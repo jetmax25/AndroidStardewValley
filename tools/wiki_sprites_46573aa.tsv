@@ -1,0 +1,96 @@
+# The 93 wiki-sourced drawables added in 46573aa (ASV-105). sha256<TAB>file<TAB>replacement<TAB>why.
+# No file with one of these sha256s may be in app/src/main/res (tools/check_reference_data.py,
+# scripts/check_item_images.py). AssetNames.WIKI_SPRITE_REPLACEMENTS must match the replacement column.
+4c5359164adbdd9389cb555f4d9212918649f80360a22acc9334552ee3fdec48	community_center_bundle_brewers.png	sv_artisan_bundle	Remixed bundle; brewed artisan goods (wine, ale, mead): the Artisan bundle card
+f3db37839ffa96e35a2615cf6f9eebdf4535458547b4ff9a78ced0a9db21307b	community_center_bundle_bridge.png	sv_joja_cola	Joja project card; iOS has no Joja project art, Joja Cola is the Joja brand sprite
+0841bbf71edb97d4c499a6e7b964ba6009567f7fe633b2f8712e9d1a87eabc73	community_center_bundle_bus.png	sv_joja_cola	Joja project card; iOS has no Joja project art, Joja Cola is the Joja brand sprite
+beac398d957aafde0cf2c857aea4a2899af5ec5aeb5816d8af4d1748d77d4a8f	community_center_bundle_childrens.png	sv_chefs_bundle	Remixed bundle; treats and snacks: the Chef's bundle card
+79a00480fc5eb9bc7313bd086e63374529777258e789e1363b3754432ab9bb39	community_center_bundle_engineers.png	sv_blacksmiths_bundle	Remixed bundle; refined materials and ore: the Blacksmith's bundle card
+be1e1751fba43d9c18f1fc25f978eb66ef20e64e6a61f461e63d604335f3b8e0	community_center_bundle_fish_farmers.png	sv_artisan_bundle	Remixed bundle; roe and aged roe are artisan goods: the Artisan bundle card
+a893d78a087749ecdc3a9af85f4d1ad9f0590d56625dd6643aadcf640fb41bf5	community_center_bundle_foragers.png	sv_summer_foraging_bundle	Remixed bundle; seasonal forage: a foraging bundle card
+8f6fbdc17cefbd01c011dac02db9c7a7fd1a93a4444dbb61401b144106b62adc	community_center_bundle_forest.png	sv_fall_foraging_bundle	Remixed bundle; woodland forage (moss, acorn, maple seed): the Fall Foraging card
+84a432632b02edbc13d33d1569a8865ee71359a2c9af96376de8a953702117d3	community_center_bundle_garden.png	sv_spring_crops_bundle	Remixed bundle; flowers and garden crops: a crops bundle card
+534987f78fd046cc0e0a60e730040ae23e0d4a51d00cf982b4c4ef7124ca9980	community_center_bundle_greenhouse.png	sv_joja_cola	Joja project card; iOS has no Joja project art, Joja Cola is the Joja brand sprite
+f0a4a6a6784cfd5f6d425a4cddad376e5a9ff11db7574044f7b6fb236b9523ef	community_center_bundle_helpers.png	default_image	Remixed bundle; no iOS bundle with this meaning (prize ticket, mystery box)
+6029b1149c979f395eea9ff34ae3d394db713975afcdbb50d79ad0f6338e65d8	community_center_bundle_home_cooks.png	sv_chefs_bundle	Remixed bundle; cooking: the Chef's bundle card
+2937aca9c05ec9365d1fb4e59cac7ec75ee485e8ad63613b49d8cc91979d9878	community_center_bundle_master_fishers.png	sv_specialty_fish_bundle	Remixed bundle; rare fish: the Specialty Fish bundle card
+26069e8cdb6534f5502d577f2b678ffd2626045c4ad8bae4b58d953a4f33b6a7	community_center_bundle_minecarts.png	sv_joja_cola	Joja project card; iOS has no Joja project art, Joja Cola is the Joja brand sprite
+809c2d70d01258b5fdee3fd5872673b9f066cea195f741d63e32b4c1b96a3575	community_center_bundle_panning.png	sv_joja_cola	Joja project card; iOS has no Joja project art, Joja Cola is the Joja brand sprite
+56defbb9e726a3c619c5bd8a8e13a6e72f01f3495f90c03e602fd5de57b00c7e	community_center_bundle_quality_fish.png	sv_lake_fish_bundle	Remixed bundle; common fish at quality: a fish bundle card
+c6d189dfee988ea54894d8d70819b326b135dbaf601122e07577ec96108a1120	community_center_bundle_rare_crops.png	sv_quality_crops_bundle	Remixed bundle; high-value crops: the Quality Crops bundle card
+7609b55fcd7ecd90c3878991153f74651ba0a8c07e6ff40d9693e4bafd1f6c44	community_center_bundle_spirits_eve.png	sv_fall_crops_bundle	Remixed bundle; autumn festival goods (pumpkin, corn): the Fall Crops card
+e38931452cdebdd806bf71fbdd40dfbb20f9540397f2dab16c59231095bddaea	community_center_bundle_sticky.png	sv_construction_bundle	Remixed bundle; tree sap, a building material: the Construction bundle card
+914aac990e4ae6f900e1bed78d1f34daa21dfb6ddf5e387821050aa218078baf	community_center_bundle_treasure_hunters.png	sv_geologists_bundle	Remixed bundle; gems: the Geologist's bundle card
+12fafa02828f76fa45e06244967b73c27f0861a285caa20528a018cebd00e17f	community_center_bundle_wild_medicine.png	sv_spring_foraging_bundle	Remixed bundle; wild herbs: the Spring Foraging bundle card
+cde25f40c53d8c267ecc11efd17b372405c1f45b87972952b39824ea4924f7b2	community_center_bundle_winter_star.png	sv_winter_foraging_bundle	Remixed bundle; winter festival: the Winter Foraging bundle card
+d7e5efe3a7355a331b0df3818a30d05567a4a297e83d96c1fedd0b931d7202d4	farm_type_beach.png	sv_single_farm_icon	farm map; iOS has no per-farm maps, its single-farm icon is the generic farm
+fa47366acdb8b2d1b17236fcb8fea2acd20a22d57cde66480785bdb550304d8a	farm_type_four_corners.png	sv_single_farm_icon	farm map; iOS has no per-farm maps, its single-farm icon is the generic farm
+8274a0b4939f14f1a7c64b237eadd3833a8d9ab62ea4eb276452adc3db87355f	farm_type_meadowlands.png	sv_single_farm_icon	farm map; iOS has no per-farm maps, its single-farm icon is the generic farm
+232307eb5295714ac6df7a05199abb0bcd409aedb32f37904cddf408f47d2d91	item_acorn.png	sv_all_seeds	tree seed; iOS generic seed-packet sprite
+7e98e28be5950b7adc963919dc563d607466c967701d0a3a063e9f2a115ae32e	item_bone_fragment.png	default_image	item; iOS has no sprite with this meaning
+ba8a38fbdb9eade043afd659ec3f372301aa0e541a9399da9d0cb939e5b51757	item_broccoli.png	default_image	crop icon; iOS has no art for this crop
+1e0c3201f5753fa97c8a43946c3db9c0443909733cfb197f5fc8303a668f962b	item_broccoli_phase_1.png	default_image	growth frame; iOS has no art for this crop
+f891b32141c91d01ff681553b7ec9b20d4fb893c799a3e9c5023d866b88a78d8	item_broccoli_phase_2.png	default_image	growth frame; iOS has no art for this crop
+85efe4119181d26ed1cc21367fab46ac96aa680bdd63c51d42dadd611eaa4217	item_broccoli_phase_3.png	default_image	growth frame; iOS has no art for this crop
+c48440e4881eba0f1deb6c86d8665d4c75c49fc5e3b99dbab9e316576ae3f45c	item_broccoli_phase_4.png	default_image	growth frame; iOS has no art for this crop
+ea943a8ce19a3bc14bdfffaa5c94d04cdcf5ab7fd6b9cb18318a8ff4b1ec6eca	item_broccoli_phase_5.png	default_image	growth frame; iOS has no art for this crop
+48626bfb7cb822ba1f6a39be538b4d4d612a96f222c411f58aaa2c8255cf6c6f	item_broccoli_seeds.png	sv_all_seeds	seed packet; iOS generic seed-packet sprite
+e6ad4d29a07fb6d444d1124b9386105ea7c4271d5681204988a3fc7ba9da733a	item_carrot.png	sv_crop_icon	crop icon; iOS has no Carrot sprite, its crop icon is drawn as a carrot
+afe077088130d6b1d2a9ae39d876bc52f570394f864875690ae6642db2853e11	item_carrot_phase_1.png	sv_crop_icon	growth frame; iOS crop icon (a carrot), same as the Carrot icon
+0807c5a2269955eed55b08d41a70ed551d0a8d2ad83b8e0f5ad5698344e997c5	item_carrot_phase_2.png	sv_crop_icon	growth frame; iOS crop icon (a carrot), same as the Carrot icon
+5bdedeb51274524ccac83f89b731c27689d79faafc175030b1b2d0e37c8dbabe	item_carrot_phase_3.png	sv_crop_icon	growth frame; iOS crop icon (a carrot), same as the Carrot icon
+f480277bab2e25112b41c434e98be4a742267a350637498a7719f7152c340c52	item_carrot_phase_4.png	sv_crop_icon	growth frame; iOS crop icon (a carrot), same as the Carrot icon
+9659cc4e25db303ea5f9db6e739cf7100b7634b8e2859c6ae93e5d4261795bad	item_carrot_seeds.png	sv_all_seeds	seed packet; iOS generic seed-packet sprite
+df773d18e3e81d4dfe5e399ebbe3589dcc31dd5772f9218fe01de61cb325077c	item_fiber_phase_1.png	sv_fiber	growth frame; the crop's iOS harvest sprite (Fiber)
+3167dfd550f92176c04d551b3e124b2e0e57e587d9d6e558b44754fc8e5f18a2	item_fiber_phase_2.png	sv_fiber	growth frame; the crop's iOS harvest sprite (Fiber)
+627eb147b912ab7843cde3197607a8185b116c22ead67c931feacfa1a92aa4e0	item_fiber_phase_3.png	sv_fiber	growth frame; the crop's iOS harvest sprite (Fiber)
+72279baf171b849668336319a9b3c22cab9ffd6f3bff121537572af4d97e3985	item_fiber_phase_4.png	sv_fiber	growth frame; the crop's iOS harvest sprite (Fiber)
+4328d1e0f92c0d11769687618f13d5ebf63e191bee32776a3ca1fddefbcb6d24	item_fiber_phase_5.png	sv_fiber	growth frame; the crop's iOS harvest sprite (Fiber)
+858a99669ad814960424581e3beeed9390b748552ea1f951c741056968fcce8f	item_fiber_seeds.png	sv_all_seeds	seed packet; iOS generic seed-packet sprite
+990cd23ecaabe669f51dd2f042ecc81bf7dc7dd912d989027c8118e1eee5f5ae	item_maple_seed.png	sv_all_seeds	tree seed; iOS generic seed-packet sprite
+242afc378df6fe0fb73b63e4b9a3f42575b6045c7cfffb22e586f9d766792ff2	item_mixed_flower_seeds.png	sv_all_seeds	seed packet; iOS generic seed-packet sprite
+21bcc2b60ad4206a645984b419210dd5acedb6e738f8081893b1c62b1ae60cca	item_mixed_seeds.png	sv_all_seeds	seed packet; iOS generic seed-packet sprite
+21e57ff34a83ae2b6a47490b6601f043ba1fb66a36b5dbc1b022abc6c5d6f8be	item_moss.png	default_image	item; iOS has no sprite with this meaning
+32972a3d51b30d1d44e57761afebc8450715d1b0c836780b659ad6edfc47272b	item_mystery_box.png	default_image	item; iOS has no sprite with this meaning
+3e554a4746eb6d7305b7d9723c869db3f5f366e9b191cca5eb3ec7cb10756a1b	item_pineapple_phase_1.png	default_image	growth frame; iOS has no art for this crop
+64f15cc559312a52a32843dcf1e73ae6e09117649bdf7fec59651e4981f43497	item_pineapple_phase_2.png	default_image	growth frame; iOS has no art for this crop
+01241cbf88765c5137c7202ee68a8a850903b2d8810877badacae0a64432ddd5	item_pineapple_phase_3.png	default_image	growth frame; iOS has no art for this crop
+4c806bdf649cfa8148f1861d24ac7fac75744f5c50eded3e7a7fbbe5f5c94fb8	item_pineapple_phase_4.png	default_image	growth frame; iOS has no art for this crop
+e90453723bfb7d2d267dc713eb1fa8b3efb0aabd036b509c2b3d22884ba0f291	item_pineapple_phase_5.png	default_image	growth frame; iOS has no art for this crop
+d0b5560321eb5fe91f1bd11929abef6fae3e905b0ce0b9c6addd3007b2f3bc45	item_pineapple_phase_6.png	default_image	growth frame; iOS has no art for this crop
+54036c6ee4d0a7dbe03f20e0c2d42cae363cedaf417088da2833b308bcd1dd5b	item_pineapple_regrowth.png	default_image	regrowth frame; iOS has no art for this crop
+81c79a8050c7475330e59d9f5c0c2f6c40b6e6a678ee68eba02b9488d997e201	item_pineapple_seeds.png	sv_all_seeds	seed packet; iOS generic seed-packet sprite
+efec1b6cc9530690d072754d2e46afa6b1ff086463657408a571d99acafe9ed4	item_powdermelon.png	default_image	crop icon; iOS has no art for this crop
+0fa77f52272c1bb591ed5df1aa52a3c1f870e548fcdc4e067997f692206369ce	item_powdermelon_phase_1.png	default_image	growth frame; iOS has no art for this crop
+7d96cf08049c60130268ee47662a4781f9ce01819fdecc03a9bc99147887f495	item_powdermelon_phase_2.png	default_image	growth frame; iOS has no art for this crop
+7e3d6486f3862720c845a786fd4a88cd09ed1bb4dc86bb07a6f57898bb8c12ce	item_powdermelon_phase_3.png	default_image	growth frame; iOS has no art for this crop
+7ea206324a087027afab58e70e7762b468bf97e30b9e91424be84443b170261c	item_powdermelon_phase_4.png	default_image	growth frame; iOS has no art for this crop
+e21a210cf4c3b83fe1da079452641aeb5ca1980d81e768e9b4ac8552f2e558cf	item_powdermelon_phase_5.png	default_image	growth frame; iOS has no art for this crop
+c338764af557ccb87f97d52a45e2c40efe91d5e454be788a429e0c1f62cf0eec	item_powdermelon_phase_6.png	default_image	growth frame; iOS has no art for this crop
+b244e510de20b7c86a31823f99bede6d07686b373fcd1f7533cec1d2d0d7073b	item_powdermelon_seeds.png	sv_all_seeds	seed packet; iOS generic seed-packet sprite
+2b1120b486dc0e1efc69f9f33717102634e4055b9771badd00ba5e0485dbda06	item_prize_ticket.png	default_image	item; iOS has no sprite with this meaning
+a7c50614652c54d57e7eeaa1334975a03e5441a44499a57aba5ab9eba12c1160	item_rice_shoot.png	sv_all_seeds	seed packet; iOS generic seed-packet sprite
+b27996d1f60850daa0270f05be6d2b2f2a88e114450504fcace6aaea7d7d0ea1	item_summer_squash.png	default_image	crop icon; iOS has no art for this crop
+ee649d7eecba692d8c57f3883764f3e0f30c3461c7523992d5892fbac31b7690	item_summer_squash_phase_1.png	default_image	growth frame; iOS has no art for this crop
+e5b22008bdddec2086fc13ffd02d2e23d51409109e80b8230fdd27838fd3dc77	item_summer_squash_phase_2.png	default_image	growth frame; iOS has no art for this crop
+dfe4d9ca6101bf825e083c39769a60840d0d10b2c5bb2e7ca30e7a1ceaa43bb2	item_summer_squash_phase_3.png	default_image	growth frame; iOS has no art for this crop
+2d9c5ad2fee07e1bb8bbe5dd9cc9cb59d8868f42c1ebf09fba1aa07a292d3534	item_summer_squash_phase_4.png	default_image	growth frame; iOS has no art for this crop
+b63ea675468e956114846c9b8166fed8168070c2cac17af022613e419202646b	item_summer_squash_phase_5.png	default_image	growth frame; iOS has no art for this crop
+e9c24b306f21118ae055e59e0fd157494058fdc4a8f8fea0a862d4c81d0d6e91	item_summer_squash_phase_6.png	default_image	growth frame; iOS has no art for this crop
+87b3c8ea28b437c68d5f5eb3272b0aa21624c3e3b2b4ccca5dfe8e19b5f00f9b	item_summer_squash_regrowth.png	default_image	regrowth frame; iOS has no art for this crop
+833080058b0ba7f27a30e309874af51c023b93441097881c0f9278ae6ced7a8c	item_summer_squash_seeds.png	sv_all_seeds	seed packet; iOS generic seed-packet sprite
+b00bdff6d65029d70b3e284d732b2311b24ddf54970cf0cf976da68694f1a85f	item_taro_root_phase_1.png	default_image	growth frame; iOS has no art for this crop
+84f20483e8690657e6f2dc5bfe52259c78a1abef77e4dc93793d56a0a0634661	item_taro_root_phase_2.png	default_image	growth frame; iOS has no art for this crop
+8b60ba8a1fa1dccecbf8f6e0ee6aeffed2ddd6bb515355fbc1b31126b51a782e	item_taro_root_phase_3.png	default_image	growth frame; iOS has no art for this crop
+ef705dbe839b62c48791319ca31ab484009082ee08f08e3b49155b03ca5a3ae2	item_taro_root_phase_4.png	default_image	growth frame; iOS has no art for this crop
+5dd070b85f84ff7a014cdb3d3aa27406c852a2a5ae89f4756a3fdfd8c5d21b7e	item_taro_root_phase_5.png	default_image	growth frame; iOS has no art for this crop
+fd22d129afd73219c18713ff2afbb10a7945f420bc3a137b76d5d3e6204f2ce5	item_tea_leaves_phase_1.png	sv_tea_leaves	growth frame; the crop's iOS harvest sprite (Tea Leaves)
+690e87552d68748506793e2aa1679c5687acebef22ed6994a72f2ec898f0addc	item_tea_leaves_phase_2.png	sv_tea_leaves	growth frame; the crop's iOS harvest sprite (Tea Leaves)
+ac4e7346b6ccc2106ec5ad809bc0d6568fb293d5a567d02e91a0f860abee5a7a	item_tea_leaves_phase_3.png	sv_tea_leaves	growth frame; the crop's iOS harvest sprite (Tea Leaves)
+e4688459b96e3e2e61d6b73cc874a18c9b204badb0f5a7df744c7792d5f67ac6	item_tea_leaves_regrowth.png	sv_tea_leaves	growth frame; the crop's iOS harvest sprite (Tea Leaves)
+1014fe0b2cbbb8567233e01b0f12d161b9c956714403f21d63dcc5b80ff1b073	item_tea_sapling.png	sv_all_seeds	seed packet; iOS generic seed-packet sprite
+6741ce10d92e67124f277da60837962fd7f7017bada1c59675090c7b49840bd0	item_unmilled_rice_phase_1.png	sv_rice	growth frame; the crop's iOS harvest sprite (Rice)
+384ce8324056d7a648937ee8c68af75780943eb2b184842157fa27b210ccb0e8	item_unmilled_rice_phase_2.png	sv_rice	growth frame; the crop's iOS harvest sprite (Rice)
+126cc8bf4cda73137a8d8755696ca8542bd58ab1b8bc75b2c604e1970d6462c4	item_unmilled_rice_phase_3.png	sv_rice	growth frame; the crop's iOS harvest sprite (Rice)
+f24e1529eed14be33f5de7b0df2dee036fc60ecd296ef71848f0c2c86ed304fb	item_unmilled_rice_phase_4.png	sv_rice	growth frame; the crop's iOS harvest sprite (Rice)
+56c38876f64517dd84194784525ba63007145dc22d3f56d8ceede24313e556d8	item_unmilled_rice_phase_5.png	sv_rice	growth frame; the crop's iOS harvest sprite (Rice)
