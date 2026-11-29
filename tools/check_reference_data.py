@@ -5,6 +5,7 @@ Run from the repository root:
     python3 tools/check_reference_data.py
 """
 import hashlib
+import importlib.util
 import json
 import re
 import sys
@@ -13,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "app/src/main/res/raw"
 DRAWABLE = ROOT / "app/src/main/res/drawable"
+NODPI = ROOT / "app/src/main/res/drawable-nodpi"
 ALLOWLIST = ROOT / "app/src/test/resources/known_placeholder_drawables.txt"
 IOS_REUSE = ROOT / "docs/ios-asset-reuse.json"
 
@@ -42,6 +44,17 @@ BUNDLE_ALIASES = {
 }
 
 
+def _load_image_checker():
+    spec = importlib.util.spec_from_file_location("check_item_images", ROOT / "scripts/check_item_images.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# One copy of the legacy -> iOS sprite rule (mirrors AssetNames.iosSpriteDrawable).
+ios_sprite_drawable = _load_image_checker().ios_sprite_drawable
+
+
 def slug(value):
     return re.sub(r"\W+", "_", value.lower()).strip("_")
 
@@ -66,7 +79,12 @@ def load_allowlist():
 
 def main():
     errors = []
-    drawables = {path.stem for path in DRAWABLE.iterdir() if path.is_file()}
+    legacy = {path.stem for path in DRAWABLE.iterdir() if path.is_file()}
+    ios = {path.stem for path in NODPI.iterdir() if path.is_file()}
+
+    def resolves(resource):
+        """True when ImageUtil.findImageId finds an iOS sprite or a legacy drawable."""
+        return ios_sprite_drawable(resource, ios.__contains__) is not None or resource in legacy
     referenced = {}
 
     def expect(resource, label):
@@ -184,9 +202,9 @@ def main():
         expect(f"farm_type_{slug(farm if farm != 'FourCorners' else 'Four Corners')}", farm)
 
     allowlist = load_allowlist()
-    missing = sorted(resource for resource in referenced if resource not in drawables)
+    missing = sorted(resource for resource in referenced if not resolves(resource))
     unexpected = [resource for resource in missing if resource not in allowlist]
-    stale = sorted(resource for resource in allowlist if resource in drawables)
+    stale = sorted(resource for resource in allowlist if resolves(resource))
     if unexpected:
         errors.append("Referenced images with no drawable and no placeholder entry:\n  " + "\n  ".join(unexpected))
     if stale:

@@ -16,6 +16,7 @@ import com.pickledgames.stardewvalleyguide.enums.Season
 import com.pickledgames.stardewvalleyguide.models.CalendarDay
 import com.pickledgames.stardewvalleyguide.models.Villager
 import com.pickledgames.stardewvalleyguide.repositories.VillagerRepository
+import com.pickledgames.stardewvalleyguide.utils.ImageUtil
 import com.pickledgames.stardewvalleyguide.views.GridDividerDecoration
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
@@ -56,9 +57,11 @@ class BirthdaysFragment : BaseFragment(), View.OnClickListener {
         sharedPreferences.edit().putInt(SEASON_INDEX, seasonIndex).apply()
         val season = seasons[seasonIndex]
         binding.headerCalendarLayout.headerCalendarSeasonTextView.text = season.type
-        binding.headerCalendarLayout.headerCalendarSeasonTextView.setCompoundDrawablesWithIntrinsicBounds(
+        ImageUtil.setLeftDrawable(
+                binding.headerCalendarLayout.headerCalendarSeasonTextView,
                 season.getImageId(activity as MainActivity),
-                0, 0, 0
+                ImageUtil.SEASON_ICON_WIDTH_DP,
+                ImageUtil.SEASON_ICON_HEIGHT_DP
         )
 
         for (i in 7..34) {
@@ -80,9 +83,11 @@ class BirthdaysFragment : BaseFragment(), View.OnClickListener {
         seasonIndex = sharedPreferences.getInt(SEASON_INDEX, 0)
         val season = seasons[seasonIndex]
         binding.headerCalendarLayout.headerCalendarSeasonTextView.text = season.type
-        binding.headerCalendarLayout.headerCalendarSeasonTextView.setCompoundDrawablesWithIntrinsicBounds(
+        ImageUtil.setLeftDrawable(
+                binding.headerCalendarLayout.headerCalendarSeasonTextView,
                 season.getImageId(activity as MainActivity),
-                0, 0, 0
+                ImageUtil.SEASON_ICON_WIDTH_DP,
+                ImageUtil.SEASON_ICON_HEIGHT_DP
         )
 
         if (initializedList) {

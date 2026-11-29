@@ -54,6 +54,10 @@ Sprites are chosen from the item or bundle name. Typos and missing apostrophes w
 
 No new game art was added. The 61 names in `app/src/test/resources/known_placeholder_drawables.txt` are the ones that still fall back to `default_image`.
 
+### Art now follows the iOS stance (ASV-005, decision D6, 29 November 2026)
+
+Superseded for art: sprites are no longer taken from the wiki. Every imageset in the iOS app's asset catalogs (StardewValleyGuide at `034ccf35`) is exported by `tools/export_ios_sprites.py` into `res/drawable-nodpi/sv_*` and listed in `assets/sprites/SPRITES.json`; Android uses them under the same licensing stance as iOS. Old screens map their drawable names to those sprites first (`AssetNames.iosSpriteDrawable`), and the old copies that the iOS export replaces were removed. The sprites added from the wiki in `46573aa` stay only where iOS has no equivalent (Carrot, Broccoli, Pineapple, Powdermelon, Summer Squash, Taro Root, Unmilled Rice, Fiber and Tea growth frames, remixed and Joja bundle cards, three farm maps, and a few items); they are listed in the ASV-005 ticket.
+
 ## Data corrections
 
 ### Crops
