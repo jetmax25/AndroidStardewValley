@@ -29,7 +29,7 @@ From the ASV-006 review (1.5 from the ASV-006 Close-out). Tickets: ASV-101 to AS
 | 2.7 | Repoint the 22 old drawables named directly in layouts (`item_gold`, `season_*`, `splash_bg` …) to `sv_*`. | S9 (cut-over) | Last old-art references; lets the old files be deleted. |
 | 2.8 | Refresh the stale lint-baseline entries (about 1,516) for deleted drawables. | S2 | Stale entries hide nothing today but bloat the baseline and mask real drift. |
 | 2.9 | ASV-009 gap: a backdrop component (`splash_bg` with blur). | S2 | Today and the hubs use the iOS backdrop. |
-| 2.10 | ASV-009 gaps: the remaining row variants, tiles, toggle row, filter sheet, list display persistence and plain button. | S2–S4 (as screens need them) | Each lands with the first screen that uses it. |
+| 2.10 | ASV-009 gaps: the remaining row variants, toggle row and plain button (tiles, the hearts and tags row variants, the filter sheet and list display persistence moved to S3 ASV-165, 166, 177). | S2–S4 (as screens need them) | Each lands with the first screen that uses it. |
 | 2.11 | Component strings into resources. | S9 | Needed for translation (D9). |
 | 2.12 | Old Checklists header (farm name and section tabs) drawn under the action bar on API 35. | S2/S9 | Likely live in 6.1.2 too; seen in the sprint-1 exit demo. |
 | 2.13 | Recover the Upheaval font's original licence text (DECISIONS A7). | S9 | Provenance is recorded but the licence text is missing. |
@@ -68,10 +68,11 @@ From the ASV-006 review (1.5 from the ASV-006 Close-out). Tickets: ASV-101 to AS
 | 5.4 | ASV-007: tighten the shell screenshot tolerance to 0.02 %. | S2 | The current tolerance can hide small regressions. |
 | 5.5 | ASV-007: fix the `SpriteResolver` comment about the warm-up owner. | S2 | Comment names the wrong caller. |
 | 5.6 | Content packs: hide `fixture: true` packs. | S6 | Test fixtures must never show to players. |
-| 5.7 | KDoc: `StatRow` energy can be negative. | S3 | Prevents a wrong clamp when Villagers/food use it. |
+| 5.7 | KDoc: `StatRow` energy can be negative. | S4 (Cooking; no S3 screen reads it) | Prevents a wrong clamp when Villagers/food use it. |
 | 5.8 | KDoc: `FestivalRow.endTime` wraps past midnight. | S7 | Prevents a wrong time comparison in Explore. |
 | 5.9 | S8 ads: put `initializeAds()` behind UMP consent and the Pro check. | S8 | D8: consent before ads; Pro shows none. |
 | 5.10 | S8 ads: remove the age-gate leftovers (`AdsService.verifyAge` / `isAgeVerified`, unused `adsService` injections, `areAdsEnabled()` always true). | S8 | Dead code left after A2. |
+| 5.11 | Villager detail "Show on map (9:00 AM)": resolve the villager's place on the farm's date (S3 ASV-163 resolver) and open the map focused there; fill `VillagersDependencies.showOnMap` (S3 ASV-167). | S7 (Map) | MATRIX Villagers row; iOS `AppShellCoordinator.swift` `villagerMapFocus`, SVG-326. |
 
 ## 6. Docs (ASV-006)
 

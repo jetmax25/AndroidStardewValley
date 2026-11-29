@@ -71,6 +71,22 @@ abstract class TrackerProgressDao {
         }
     }
 
+    @Query("DELETE FROM tracker_progress WHERE farmId = :farmId AND domain = :domain AND completed = 1 AND intValue IS NULL AND textValue IS NULL")
+    protected abstract fun deleteCompletedOnly(farmId: Long, domain: String)
+
+    @Query("UPDATE tracker_progress SET completed = 0, updatedAt = :now WHERE farmId = :farmId AND domain = :domain AND completed = 1")
+    protected abstract fun clearCompleted(farmId: Long, domain: String, now: Long)
+
+    /**
+     * "Next day" for one [domain] of farm [farmId] (iOS `SDTrackerProgressService.resetDaily`): every player's
+     * completed row loses its flag and gets `updatedAt = now`; a row whose only slot was the flag is deleted.
+     */
+    @Transaction
+    open fun resetDaily(farmId: Long, domain: String, now: Long) {
+        deleteCompletedOnly(farmId, domain)
+        clearCompleted(farmId, domain, now)
+    }
+
     /** Runs [block] in one transaction. */
     @Transaction
     open fun inTransaction(block: () -> Unit) = block()
