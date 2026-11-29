@@ -46,6 +46,6 @@ Files: `app/src/main/java/com/pickledgames/stardewvalleyguide/itemdetail/{ItemDe
 
 ## Close-out
 
-- Files: `itemdetail/{ItemDetailViewModel,ItemDetailStrings,TablePrice}.kt`, `ItemDetailViewModelTest.kt` (31 tests: 23 iOS ports by name, 4 real-data acceptance cases, 4 Android load/cancel cases).
+- Files: `itemdetail/{ItemDetailViewModel,ItemDetailStrings,TablePrice}.kt`, `ItemDetailViewModelTest.kt` (31 tests: 24 iOS ports by name, 3 real-data acceptance cases, 4 Android load, failure and cancel cases).
 - "Needed for" comes from `ItemGraph.neededFor` (standard bundles only, ASV-120). This ticket does not touch status or the Community Center domain.
 - Validate command: `BUILD SUCCESSFUL`, `Reference data ok.`, `placeholders 0`, `missing 0`, `guidedata check ok: 79 files match MANIFEST.json`, `v4 id map and seed databases up to date`.
