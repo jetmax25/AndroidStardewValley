@@ -33,7 +33,11 @@ data class QualityPrices(
     val iridium: Int?,
 )
 
-/** One quality's sell price and restore values; `energy`/`health` are null where the food is inedible at that quality. */
+/**
+ * One quality's sell price and restore values. An inedible item is `energy = 0, health = 0`.
+ * `null` means the source data does not give the value (iridium energy/health are never modelled),
+ * not that the item is inedible. iOS keeps a quality's stats only when all three values are present.
+ */
 data class StatRow(
     val price: Int?,
     val energy: Int?,
@@ -47,7 +51,10 @@ data class QualityStats(
     val iridium: StatRow?,
 )
 
-/** A time window in game time, e.g. 600 = 6 am, 2600 = 2 am. */
+/**
+ * A window of whole in-game hours on the 6–26 scale (6 = 6 am, 13 = 1 pm, 26 = 2 am the next day),
+ * as used by `FishRow.times` and `ItemSource.times`. Not the 600–2600 clock of `ScheduleEntry.time`.
+ */
 data class TimeRange(
     val start: Int,
     val end: Int,

@@ -234,7 +234,9 @@ data class FestivalRow(
     val name: String,
     val season: String,
     val days: List<Int>,
+    /** 24-hour `"HH:MM"`, e.g. `"09:00"`. */
     val startTime: String,
+    /** 24-hour `"HH:MM"`, e.g. `"14:00"`. */
     val endTime: String,
     val location: String,
     val summary: String,
@@ -297,6 +299,7 @@ data class HeartsCondition(
 )
 
 data class ScheduleEntry(
+    /** Game clock `HHMM`, 600…2600 (e.g. 1030 = 10:30 am, 2540 = 1:40 am the next day). Not `TimeRange`'s hour scale. */
     val time: Int,
     val locationId: String,
     val locationName: String,

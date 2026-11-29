@@ -33,7 +33,7 @@
 | `contentVersion` / `gameVersion` in the manifest are the single values all top-level envelopes share (8, `1.6.15`); the sync fails if tables disagree. | One version per sync is what the manifest can state truthfully. |
 | Loader is `suspend` on `Dispatchers.IO` (kotlinx-coroutines, reached transitively through `work-runtime-ktx`/Room), cached once per table. | Off-main-thread without editing `app/build.gradle`; RxJava would tie new Compose code to the old stack. Declaring coroutines explicitly is a follow-up for the build.gradle owner. |
 | Reads go through a `GuideDataSource` (assets in the app, files in JVM tests). | JVM tests run without Robolectric; assets are not on the unit-test classpath. |
-| Typed rows keep enum-like strings (season, taste, kind) as `String`; fields absent from some rows are nullable. | Matches iOS decoders; closed enums belong to the sprint that renders them. |
+| Typed rows keep enum-like strings (season, taste, kind) as `String`; a field is nullable exactly when the iOS Swift decoder (`PipelineRows.swift`) or generator allows null or absence, whatever the pinned rows hold. | Mirrors the iOS decoders; closed enums belong to the sprint that renders them. |
 | Default `--ios` path resolves `StardewValleyGuide` beside the main checkout via `git --git-common-dir`. | Works from git worktrees as well as the main checkout. |
 
 ## Close-out
@@ -52,3 +52,14 @@
 - Runtime envelope guard, as on iOS: a file whose `table` is not its name, or whose `schemaVersion` is not 1, is refused with an `IllegalStateException`. Both cases are covered in `GuideDataContractTest`.
 - `--check` and `manifestListsExactlyTheAssetFiles` skip dotfiles. With an empty `.DS_Store` planted in `guidedata/` (removed afterwards), `--check` exited 0 and all tests passed.
 - Validate: `BUILD SUCCESSFUL`; `GuideDataContractTest tests="4" failures="0"`, `GuideDataLoaderTest tests="5" failures="0"`, `GuideDataManifestTest tests="3" failures="0"`; `Reference data ok. 830 image names checked, 0 use the placeholder.`; `checked 1466 image references / placeholders 0 / missing 0`.
+
+**Review round 2 fixes**
+- KDocs corrected and added:
+  - `TimeRange` is whole in-game hours on the 6–26 scale (used by fish and item sources).
+  - `ScheduleEntry.time` is the 600…2600 `HHMM` game clock.
+  - `FestivalRow.startTime` / `endTime` are 24-hour `"HH:MM"`.
+  - `StatRow`: an inedible item is `0`/`0`; `null` means the value is not modelled. iOS keeps a quality's stats only when all three values are present.
+- The sync's `ios_files()` also skips dotfiles. The docstring no longer claims CI runs `--check`.
+- The contract-test fixture uses 24-hour `"HH:MM"` festival times.
+- New test: a failed parse is not cached (a source that throws once, then a retry, then a cached third call), and parsing runs on the injected IO dispatcher (a named single thread).
+- Validate: `BUILD SUCCESSFUL`; `GuideDataContractTest tests="5" failures="0"`, `GuideDataLoaderTest tests="5" failures="0"`, `GuideDataManifestTest tests="3" failures="0"`; `Reference data ok. 830 image names checked, 0 use the placeholder.`; `checked 1466 image references / placeholders 0 / missing 0`.
