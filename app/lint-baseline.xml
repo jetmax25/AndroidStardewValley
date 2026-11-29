@@ -13953,17 +13953,6 @@
     </issue>
 
     <issue
-        id="Autofill"
-        message="Missing `autofillHints` attribute"
-        errorLine1="    &lt;EditText"
-        errorLine2="     ~~~~~~~~">
-        <location
-            file="src/main/res/layout/activity_age_verification.xml"
-            line="43"
-            column="6"/>
-    </issue>
-
-    <issue
         id="UseKtx"
         message="Use the KTX extension function `SharedPreferences.edit` instead?"
         errorLine1="        sharedPreferences.edit().putInt(SEASON_INDEX, seasonIndex).apply()"

@@ -43,7 +43,7 @@ Implementers and reviewers are subagents, not sidebar sessions: the app does not
 
 ## Validate command
 
-`ANDROID_HOME=$HOME/Library/Android/sdk JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home timeout 1200 ./gradlew assembleDebug testDebugUnitTest lintDebug` plus `python3 tools/check_reference_data.py` and `python3 scripts/check_item_images.py`. CI (`.github/workflows/android.yml`) runs the same on every PR and on pushes to `master`; `lintDebug` fails on any lint error not recorded in `app/lint-baseline.xml`. `ANDROID_HOME` is needed because worktrees do not get the git-ignored root `local.properties`.
+`ANDROID_HOME=$HOME/Library/Android/sdk JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home timeout 1200 ./gradlew assembleDebug testDebugUnitTest lintDebug` plus `python3 tools/check_reference_data.py`, `python3 scripts/check_item_images.py` and `python3 tools/sync_ios_content.py --check`. CI (`.github/workflows/android.yml`) runs the same on every PR and on pushes to `master`; `lintDebug` fails on any lint error not recorded in `app/lint-baseline.xml`. `ANDROID_HOME` is needed because worktrees do not get the git-ignored root `local.properties`.
 
 ## Escalation
 
