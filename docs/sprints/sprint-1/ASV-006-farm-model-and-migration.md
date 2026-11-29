@@ -33,7 +33,7 @@ Today: Room v4 (`database/StardewDatabase.kt`, `exportSchema = false`, no v4 sch
 - [x] Unit test: checking an item in an old screen's repository is visible through `FarmStore` and vice versa.
 - [x] Unit test: int and text slots round-trip.
 - [x] `app/schemas/.../5.json` committed.
-- [ ] Validate command green; CI green. (Validate green locally; CI result is in the PR.)
+- [x] Validate command green; CI green. (Validate: Close-out. CI: PR #43, `build` pass, run 46302054016.)
 
 ## Stated for the review (plan jury and ASV-008 review)
 
