@@ -19,7 +19,7 @@ Rules:
 - A question that a product owner must answer (DECISIONS.md does not cover it): stop and reply `ESCALATE:` + the question. Anything else, decide yourself and record it in the ticket.
 - Emulator only if the ticket requires it, under the lock in PROCESS.md.
 - Tests must never read the iOS repo at test time (CI has no iOS checkout): copy what a test needs into `app/src/test/resources/` via the ticket's tool.
-- On "update before merge" (PROCESS step 6): `git fetch origin && git merge origin/master`, resolve, re-run the validate command, push, reply with the result lines and whether any conflict needed a code change.
+- On "Update, then merge" (PROCESS step 7): `git fetch origin && git merge origin/master`, resolve, re-run the validate command, push, reply with the result lines and whether any conflict needed a code change.
 - On a review round, the orchestrator sends you the reviewer's findings: fix each, reply on the PR with what changed per finding number, push, and reply here "fixes pushed".
 
 <ticket-specific notes>
