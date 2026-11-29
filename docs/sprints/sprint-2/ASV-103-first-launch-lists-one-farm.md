@@ -56,7 +56,7 @@ Tests in `repositories/FarmRepositoryFirstLoadTest.kt` (Robolectric, in-memory `
 |---|---|
 | Fix both causes in one ticket. | Same method, same symptom; the duplicate-list fix alone leaves the race that inserts two rows. |
 | The race test uses a waiting DAO wrapper, not repeated random runs. | Deterministic: before the fix both threads are guaranteed to pass the empty check. |
-| Single-flight by a lock (`synchronized(loadLock)`) around the load inside `Single.fromCallable`, not a cached `Single`. | The load runs on the subscriber's thread as before (callers already `subscribeOn(io)`); a thrown error leaves the cache empty, so the next caller retries with no reset logic. |
+| Single-flight by a lock (`synchronized(loadLock)`) around the load inside `Single.create` (try / `emitter.tryOnError`), not a cached `Single`. | The load runs on the subscriber's thread as before (callers already `subscribeOn(io)`); a thrown error leaves the cache empty, so the next caller retries with no reset logic. |
 | The lock-free fast path checks a `@Volatile loaded` flag as well as `farms.isNotEmpty()`. | The flag is written after the list is filled, so a reader on another thread never sees a half-filled cache. An emptied cache still reloads from the database, as before. |
 | The wrapper DAO overrides the open methods (`insertFarm`, `deleteFarm`, `updateFarm`) and stubs the protected abstract ones with `error(...)`. | A subclass cannot call the Room DAO's protected methods; the stubs are never reached because the open methods delegate. |
 
@@ -81,5 +81,7 @@ guidedata check ok: 79 files match MANIFEST.json
 v4 id map and seed databases up to date
 ```
 Test results: `FarmRepositoryFirstLoadTest` 2/2, `LegacyChecklistAdapterTest` 4/4, `FarmStoreTest` 6/6 (unchanged); all unit tests 150, 0 failures, 0 errors.
+
+**Review round 1** (REQUEST CHANGES, one blocking finding): with `Single.fromCallable`, a caller that disposed mid-load interrupted the io thread; `blockingGet` threw and the error went to `RxJavaPlugins.onError` as an `UndeliverableException`, which crashes the app. The load now runs in `Single.create` with try / `emitter.tryOnError`, so an error after disposal is dropped. Tests added: `disposingMidLoadRaisesNoUndeliverableErrorAndARetryListsOneFarm` (from the reviewer's probe) and `aFailedFirstLoadIsRetriedByTheNextCaller`. Against the pre-fix repository the dispose test fails (`expected:<[]> but was:<[io.reactivex.exceptions.UndeliverableException: ...]>`; 4 tests, 1 failed). After the fix the validate command exits 0 (`BUILD SUCCESSFUL in 1m 8s`, all four checks ok); `FarmRepositoryFirstLoadTest` 4/4, `LegacyChecklistAdapterTest` 4/4, `FarmStoreTest` 6/6; all unit tests 152, 0 failures.
 
 **Left:** nothing in scope. Thread safety of the cache's later writes (`addFarm`, `deleteFarm`, `updateFarm` from different threads) is unchanged; ASV-104 owns cache refresh.

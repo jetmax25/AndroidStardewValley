@@ -159,15 +159,24 @@ class FarmRepository(
      * The cached farms. The first call loads them once per repository (ASV-103): concurrent first callers (the
      * checklists view pager creates two tabs at once, each loading on `Schedulers.io()`) wait on [loadLock] and share
      * that one load, and the default "Unnamed" farm is inserted only when that load reads no farm. A load that fails
-     * leaves the cache empty, so the next caller retries. Later calls return the cache without touching the database.
+     * leaves the cache empty, so the next caller retries; a
+     * load whose caller disposed mid-way (an interrupted io thread) is dropped quietly, not reported to `RxJavaPlugins`. Later calls return the cache without touching the database.
      */
     fun getFarms(): Single<List<Farm>> {
         if (loaded && farms.isNotEmpty()) return Single.just(farms)
-        return Single.fromCallable<List<Farm>> {
-            synchronized(loadLock) {
-                if (farms.isEmpty()) load()
-                farms
+        return Single.create<List<Farm>> { emitter ->
+            val result = try {
+                synchronized(loadLock) {
+                    if (farms.isEmpty()) load()
+                    farms
+                }
+            } catch (e: Exception) {
+                // A caller that disposed mid-load interrupts this thread and blockingGet throws; tryOnError drops the
+                // error instead of sending it to RxJavaPlugins, which would crash the app (no global handler).
+                emitter.tryOnError(e)
+                return@create
             }
+            emitter.onSuccess(result)
         }
     }
 
