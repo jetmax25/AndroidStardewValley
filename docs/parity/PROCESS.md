@@ -42,8 +42,7 @@ Implementers and reviewers are subagents, not sidebar sessions: the app does not
 
 ## Parallelism
 
-- At most **5** implementers at once across all orchestrators (each orchestrator states its share; sprint 2: 3, sprint 3: 2).
-- Sprints overlap: a ticket starts as soon as its own `Depends on` tickets are merged, even if an earlier sprint has not closed. Cross-sprint dependencies are written `S3-16x` and coordinated between orchestrators; single-writer hotspots are claimed by the orchestrator whose PR is open first.
+- At most **3** implementer sessions at once.
 - A ticket starts only when every ticket in its `Depends on` is merged.
 - Two tickets that edit the same file never run at once even if unordered (each sprint README lists its lanes). `app/build.gradle`, `gradle/libs.versions.toml`, `AndroidManifest.xml` and the Room database class are single-writer hotspots.
 - One emulator at a time: take the lock `mkdir ~/.asv-emulator.lock && echo $$ > ~/.asv-emulator.lock/pid` (fail = wait); `rm -r` it when done. A lock whose pid is not running (`kill -0` fails) or older than 2 hours is stale and may be removed.

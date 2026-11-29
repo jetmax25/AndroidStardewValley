@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | S2 ASV-127 |
+| todo | ui | ASV-165, S2 ASV-127, S2 ASV-128 |
 
 **Parity row:** component gap for Villagers, Gifts and Friendship (BACKLOG 2.10 "tiles")
 **iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/Components/StardewTiles.swift` (`StardewTileView`, `StardewTileColumns`, `StardewTileMenuAction`), `Packages/CoreUI/Sources/CoreUI/Patterns/StardewTileTableViewController.swift`, `Packages/FriendshipFeature/Sources/FriendshipFeature/FriendshipViews.swift` (heart meter, `friendship.hearts` stepper), `Packages/VillagersFeature/Sources/VillagersFeature/VillagerRelationshipViews.swift` (hearts stepper with "not set"), `Packages/GiftsFeature/Sources/GiftsFeature/GiftTiles.swift`

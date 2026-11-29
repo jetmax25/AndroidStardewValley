@@ -9,31 +9,31 @@ Paths below shorten `app/src/main/java/com/pickledgames/stardewvalleyguide/` to 
 | Ticket | Title | Layer | Depends on |
 |--------|-------|-------|------------|
 | ASV-160 | Read the marriage and children tables, and check the villager tables against iOS | data | S2 ASV-120 |
-| ASV-161 | Store friendship like iOS: hearts, spouse, dating, talked-to and gifts | logic | ASV-160 |
+| ASV-161 | Store friendship like iOS: hearts, spouse, dating, talked-to and gifts | logic | ASV-160, S2 ASV-121 |
 | ASV-162 | Store heart events seen and port the iOS event gating | logic | ASV-161 |
 | ASV-163 | Port the iOS schedule resolver and schedule screen model | logic | ASV-160, ASV-161, ASV-165 |
 | ASV-164 | Port the Villagers, Gifts and Birthdays list models | logic | ASV-160 |
-| ASV-165 | Save list choices and port the Sort & filter menu model | logic | — |
-| ASV-166 | Add the tile grid with a long-press menu, the heart meter and the hearts stepper | ui | S2 ASV-127 |
-| ASV-167 | Add the Villagers tab's navigation graph | ui | ASV-165 |
+| ASV-165 | Save list choices and port the Sort & filter menu model | logic | S2 ASV-127, S2 ASV-128 |
+| ASV-166 | Add the tile grid with a long-press menu, the heart meter and the hearts stepper | ui | ASV-165, S2 ASV-127, S2 ASV-128 |
+| ASV-167 | Add the Villagers tab's navigation graph | ui | ASV-165, S2 ASV-131 |
 | ASV-168 | Build the Villagers grid | ui | ASV-164, ASV-166, ASV-167, ASV-177 |
 | ASV-169 | Build the villager detail with inline gifts and "Gave as gift today" | ui | ASV-161, ASV-168, S2 ASV-127 |
-| ASV-170 | Add the friendship and marriage cards and the Children screen to the villager detail | ui | ASV-166, ASV-169, S2 ASV-127 |
+| ASV-170 | Add the friendship and marriage cards and the Children screen to the villager detail | ui | ASV-166, ASV-169, ASV-175, S2 ASV-127 |
 | ASV-171 | Build the Gifts list | ui | ASV-164, ASV-166, ASV-167, ASV-177, S2 ASV-131 |
 | ASV-172 | Build Birthdays: the season calendar and its list | ui | ASV-164, ASV-168, ASV-177 |
 | ASV-173 | Build Heart Events: the list and the event page | ui | ASV-162, ASV-166, ASV-169, ASV-177, S2 ASV-127 |
 | ASV-174 | Build the villager Schedule screen | ui | ASV-162, ASV-163, ASV-169, ASV-177, S2 ASV-127 |
-| ASV-175 | Port the Friendship tracker's list and editor models | logic | ASV-161, ASV-165 |
+| ASV-175 | Port the friendship models: tracker list, tracker editor and villager relationship | logic | ASV-161, ASV-164, ASV-165 |
 | ASV-176 | Build the Friendship tracker and its villager page | ui | ASV-166, ASV-167, ASV-169, ASV-175, ASV-177, S2 ASV-127 |
-| ASV-177 | Add the Sort & filter sheet | ui | ASV-165, S2 ASV-127 |
+| ASV-177 | Add the Sort & filter sheet | ui | ASV-165, ASV-166, S2 ASV-127 |
 
-`S2 ASV-1xx` are Sprint 2 tickets (plan: `docs/sprints/sprint-2/`, PR #49): ASV-120 (item graph, public `typedTable`), ASV-121 (daily reset), ASV-127 (plain button, switch), ASV-131 (universal item detail, `item/{id}`, shell `openItem`). Sprint 2 in turn depends on ASV-161, 162, 163 and 166 here: their public APIs stay as specced, and they run first (LANES.md).
+`S2 ASV-1xx` are Sprint 2 tickets (plan: `docs/sprints/sprint-2/`, PR #49): ASV-120 (item graph, public `typedTable`), ASV-121 (daily reset, `DailyDomainRegistrations`), ASV-127 (plain button, switch), ASV-128 (backdrop; orders the shared catalog files), ASV-131 (universal item detail, `item/{id}` and `villager/{name}` on every tab, shell `openItem`, `GuideData` binding). Sprint 2 in turn depends on ASV-161, 162, 163 and 166 here: their public APIs stay as specced, and they run first (LANES.md).
 
 ## Deferred
 
 | Item | Where it goes | Why |
 |---|---|---|
-| "Show on map" on the villager detail (MATRIX Villagers row) | Sprint 7 Map ticket; `VillagersDependencies.showOnMap` is a nullable hook from ASV-167, null until then (as iOS hides the link when it resolves nil) | Needs the map; BACKLOG row added. The Villagers MATRIX row is ticked at Sprint 3 close with this noted. |
+| "Show on map" on the villager detail (MATRIX Villagers row) | Sprint 7 Map ticket; `VillagersDependencies.showOnMap` is a nullable hook from ASV-167, null until then (as iOS hides the link when it resolves nil) | Needs the map; BACKLOG 5.11. At Sprint 3 close the orchestrator moves "show on map" out of the Villagers MATRIX row into the S7 "Map + pins" row, so the Villagers row is ticked only for what shipped. |
 | Heart events in global search | Sprint 2 ASV-141 (provider); ASV-173 gives it the `event/{id}` route | Search is Sprint 2. |
 | Tablet two-pane villager detail (`openDetailBeside`) | Sprint 9 | D5 tablet layout. |
 
@@ -52,9 +52,9 @@ Saved list ids (display choices, ASV-165): `villagers` (extra `romance`), `gifts
 
 ## Lanes
 
-See `LANES.md`. At most **2** Sprint 3 implementers at once, Sprint 2's share being 3 (PROCESS "Parallelism": 5 across orchestrators).
+See `LANES.md`. At most **2** Sprint 3 implementers at once. That share and the cross-sprint file claims come from the PROCESS "Parallelism" edit in the Sprint 2 plan (PR #49); **no Sprint 3 ticket is dispatched before that PROCESS text is on `master`**.
 
-Start: ASV-165 (no dependency). ASV-160 starts as soon as Sprint 2 ASV-120 merges; ASV-166 and ASV-177 as soon as Sprint 2 ASV-127 merges. Order: LANES.md.
+Start: every first ticket waits on Sprint 2 (ASV-160 on ASV-120, ASV-165 on ASV-127/128, ASV-161 on ASV-121). Order: LANES.md.
 
 ## Exit demo (run by the orchestrator, PROCESS "Sprint exit")
 
@@ -67,5 +67,5 @@ On the emulator (`Medium_Phone_API_35`, under the lock), a debug build of the sp
 5. **Heart Events** (Relevant now on, the default): Abigail's 14-heart event is listed (she is spouse with 14 hearts); tick her 2-heart event (screenshot).
 6. **Friendship**: Abigail's row shows "Gifted today", gifts this week 1/2 is not shown for a spouse, tick talked-to (screenshot).
 7. **Birthdays**: calendar opens on the farm's season; tap a face → that villager's detail (screenshot).
-8. Kill and relaunch the app: copy the database out (`adb exec-out run-as … cat databases/<db>`), and `sqlite3` lists the rows from steps 2–6 with the domains and ids in the table above (query and output committed).
+8. Kill and relaunch the app: copy the database out with its `-wal` and `-shm` files (`adb exec-out run-as … cat databases/<db>`, `<db>-wal`, `<db>-shm`; Room uses WAL), and `sqlite3` lists the rows from steps 2–6 with the domains and ids in the table above (query and output committed).
 9. Old app screens unchanged: the old Friendships tab opens and shows villagers (screenshot; D11).

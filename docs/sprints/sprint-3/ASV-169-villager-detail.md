@@ -11,7 +11,8 @@
 
 - `…/ui/villagers/VillagerDetailScreen.kt`: the Detail pattern header (portrait `<Name>`, name, birthday "Fall 13"), the **Schedule** and **Events (n)** buttons (n = heart events, minus spouse-only ones unless this villager is the farm's spouse) routing to `villager/{name}/schedule` and `villager/{name}/events`; then the search field with reaction pills (All, Loves, Likes, Neutral, Dislikes, Hates) over the villager's gifts as a tile grid under reaction planks ("Loves +80"), sorted by list `gifts.villager` (its Sort & filter sits in the gift header), in a lazy grid (no paging; ASV-164 decision).
 - Each gift tile's long-press menu has **Gave as gift today**, enabled while `canGiftToday` (and the villager is available today); tapping it calls `FriendshipProgress.logGift` for today's absolute day. Tapping a tile calls `VillagersDependencies.openItem` (Sprint 2 ASV-131's item detail when merged).
-- `VillagersNavGraph.kt`: `villager/{name}` renders this screen.
+- `VillagersNavGraph.kt`: `villagerDestinations`' `villager/{name}` renders this screen (so it opens from every tab).
+- The whole detail is one lazy list/grid (header, buttons and planks as items, then the gift tiles): a lazy grid nested in a scrolling column throws at runtime.
 
 ## Out of scope
 

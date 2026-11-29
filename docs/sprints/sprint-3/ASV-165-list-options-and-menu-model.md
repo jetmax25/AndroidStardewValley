@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| todo | logic | S2 ASV-127, S2 ASV-128 |
 
 **Parity row:** component gap for every Sprint 3 list (BACKLOG 2.10 "filter sheet, list display persistence")
 **iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/Components/ListDisplayOptions.swift`, `ListDisplayOptionsMenu.swift`, `Patterns/List/Tracker/TrackerListState.swift` (`relevantNowExtra`, `relevantNowOff`, section title); `docs/design-system/GUIDELINES.md` (List pattern)

@@ -28,7 +28,7 @@
 
 | Decision | Why |
 |---|---|
-| No paging of gift grids on Android: a Compose lazy grid replaces iOS's UIKit paging (`StardewTilePaging`, `GiftsPagingTests` are view-controller tests). | iOS pages to keep a UITableView of 378 tiles responsive; a lazy grid composes only what is on screen. (Orchestrator, planning.) |
+| No paging of gift grids on Android: a Compose lazy grid replaces iOS's UIKit paging (`StardewTilePaging`, `GiftsPagingTests` are view-controller tests). | iOS pages to keep a table of up to 472 gift tiles responsive; a lazy grid composes only what is on screen. (Orchestrator, planning.) |
 
 ## Close-out
 
