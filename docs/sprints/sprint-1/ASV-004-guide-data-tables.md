@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | data | — |
+| done | data | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Guide data tables (decision A1)
 **iOS reference (at `034ccf35`):** `Packages/GuideData/Resources/*.json`, `Packages/GuideData/Resources/Packs/`, `Packages/GuideData/Sources/`, `tools/content/README.md`
