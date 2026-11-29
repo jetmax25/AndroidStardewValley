@@ -23,7 +23,7 @@ class GuideDataManifestTest {
     fun manifestListsExactlyTheAssetFiles() {
         val root = GuideDataTestFiles.assetsDir
         val onDisk = root.walkTopDown()
-            .filter { it.isFile }
+            .filter { it.isFile && !it.name.startsWith(".") } // Finder's .DS_Store
             .map { it.relativeTo(root).invariantSeparatorsPath }
             .filter { it != GuideData.MANIFEST }
             .toSortedSet()

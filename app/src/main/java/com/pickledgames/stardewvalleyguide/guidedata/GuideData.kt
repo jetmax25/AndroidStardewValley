@@ -8,6 +8,8 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okio.buffer
+import okio.source
 import java.io.File
 import java.io.InputStream
 import java.lang.reflect.Type
@@ -63,13 +65,25 @@ class GuideData(
      * `"Packs/test/Villagers.json"`). For tables no sprint has typed yet.
      */
     suspend fun untypedTable(path: String): GuideTable<UntypedRow> =
-        load(path, Types.newParameterizedType(GuideTable::class.java, UNTYPED_ROW))
+        checked(
+            path.substringAfterLast('/').removeSuffix(".json"), path,
+            load(path, Types.newParameterizedType(GuideTable::class.java, UNTYPED_ROW)),
+        )
 
     /** Any JSON file under `guidedata/` as a parsed object, e.g. a content pack's `manifest.json`. */
     suspend fun rawJson(path: String): Map<String, Any?> = load(path, UNTYPED_ROW)
 
     private suspend fun <R> table(name: String, row: Class<R>): GuideTable<R> =
-        load("$name.json", Types.newParameterizedType(GuideTable::class.java, row))
+        checked(name, "$name.json", load("$name.json", Types.newParameterizedType(GuideTable::class.java, row)))
+
+    /** As iOS `PipelineGuideDataLoader`: refuse a file that is not the expected table or schema. */
+    private fun <R> checked(name: String, path: String, table: GuideTable<R>): GuideTable<R> {
+        check(table.table == name) { "guidedata/$path holds table '${table.table}', expected '$name'" }
+        check(table.schemaVersion == SCHEMA_VERSION) {
+            "guidedata/$path has schemaVersion ${table.schemaVersion}, this app reads $SCHEMA_VERSION"
+        }
+        return table
+    }
 
     @Suppress("UNCHECKED_CAST")
     private suspend fun <T> load(path: String, type: Type): T = withContext(ioDispatcher) {
@@ -86,12 +100,15 @@ class GuideData(
 
     private fun <T> parse(path: String, type: Type): T {
         val adapter: JsonAdapter<T> = moshi.adapter(type)
-        val text = source.open(path).use { it.readBytes().toString(Charsets.UTF_8) }
-        return adapter.fromJson(text) ?: throw IllegalStateException("guidedata/$path is JSON null")
+        return source.open(path).source().buffer().use { adapter.fromJson(it) }
+            ?: throw IllegalStateException("guidedata/$path is JSON null")
     }
 
     companion object {
         const val MANIFEST = "MANIFEST.json"
+
+        /** The envelope schema every table carries at the pinned iOS commit. */
+        const val SCHEMA_VERSION = 1
         private val UNTYPED_ROW: Type =
             Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java)
     }

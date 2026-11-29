@@ -44,3 +44,11 @@
 - `git diff origin/master -- app/build.gradle` is empty.
 - Validate command: `BUILD SUCCESSFUL`, `Reference data ok. 830 image names checked, 0 use the placeholder.`, `checked 1466 image references / placeholders 0 / missing 0`.
 - Debug APK carries 80 `assets/guidedata/` entries (~4.8 MB of JSON).
+
+**Review round 1 fixes**
+- `BundleSlotRow.standardBundleId`, `FestivalBringItem.categoryRule` and `FestivalBringItem.note` are now `String?`, matching the iOS generator and Swift decoders. `GuideDataContractTest` decodes a row with each of them null.
+- `CropRow.regrowthDays` has a KDoc: `0` (or null) means the crop does not regrow.
+- The loader parses straight from the stream (Okio `source().buffer()`), not from a `String`.
+- Runtime envelope guard, as on iOS: a file whose `table` is not its name, or whose `schemaVersion` is not 1, is refused with an `IllegalStateException`. Both cases are covered in `GuideDataContractTest`.
+- `--check` and `manifestListsExactlyTheAssetFiles` skip dotfiles. With an empty `.DS_Store` planted in `guidedata/` (removed afterwards), `--check` exited 0 and all tests passed.
+- Validate: `BUILD SUCCESSFUL`; `GuideDataContractTest tests="4" failures="0"`, `GuideDataLoaderTest tests="5" failures="0"`, `GuideDataManifestTest tests="3" failures="0"`; `Reference data ok. 830 image names checked, 0 use the placeholder.`; `checked 1466 image references / placeholders 0 / missing 0`.

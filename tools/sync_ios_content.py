@@ -93,7 +93,8 @@ def asset_files() -> list[str]:
     return sorted(
         p.relative_to(ASSETS_DIR).as_posix()
         for p in ASSETS_DIR.rglob("*")
-        if p.is_file() and p.relative_to(ASSETS_DIR).as_posix() != MANIFEST_NAME
+        if p.is_file() and not p.name.startswith(".")  # Finder's .DS_Store and other dotfiles
+        and p.relative_to(ASSETS_DIR).as_posix() != MANIFEST_NAME
     )
 
 

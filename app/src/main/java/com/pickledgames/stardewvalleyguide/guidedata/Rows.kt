@@ -2,8 +2,9 @@ package com.pickledgames.stardewvalleyguide.guidedata
 
 // Typed rows for the tables sprints 2–3 read first. Field names and nullability mirror the
 // iOS generator (`tools/content/tables/*.py` at the pinned iOS commit) and its Swift decoders
-// (`Packages/GuideData/Sources/GuideData/PipelineRows.swift`). A field that is absent from some
-// rows is nullable here; Moshi rejects a missing non-null field, so the loader tests catch drift.
+// (`Packages/GuideData/Sources/GuideData/PipelineRows.swift`): a field is nullable here when the
+// Swift decoder or the generator allows null or absence, even if every pinned row has a value.
+// Moshi rejects a missing non-null field, so the loader tests catch drift.
 // Enum-like strings (seasons, tastes, kinds) stay strings until a screen needs a closed set.
 
 // Items
@@ -100,7 +101,8 @@ data class BundleSlotRow(
     val id: String,
     val room: String,
     val inGameOrder: Int,
-    val standardBundleId: String,
+    /** The standard bundle at the same `inGameOrder`; null when the remixed room has more slots than the standard one. */
+    val standardBundleId: String?,
     val remixOptionIds: List<String>,
 )
 
@@ -131,6 +133,7 @@ data class CropRow(
     val seedItemId: String?,
     val seasons: List<String>,
     val stages: List<Int>,
+    /** Days between harvests after the first; `0` (or null) means the crop does not regrow. */
     val regrowthDays: Int?,
     val seedPrice: Int?,
     val goldPerDay: Double?,
@@ -242,11 +245,12 @@ data class FestivalRow(
     val shopStock: List<FestivalStock>,
 )
 
+/** An entry names items, a category rule, or both. */
 data class FestivalBringItem(
     val purpose: String,
     val itemIds: List<String>,
-    val categoryRule: String,
-    val note: String,
+    val categoryRule: String?,
+    val note: String?,
 )
 
 data class FestivalStock(
