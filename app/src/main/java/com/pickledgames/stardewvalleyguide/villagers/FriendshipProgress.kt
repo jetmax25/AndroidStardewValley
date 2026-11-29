@@ -1,0 +1,156 @@
+package com.pickledgames.stardewvalleyguide.villagers
+
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * The farm's friendship hearts, its spouse or roommate, and talked-to, gifts and dating: a port of iOS
+ * `FriendshipProgress` at `034ccf35` (`Packages/FarmStorage/Sources/FarmStorage/Friendship.swift`) over [FarmStore],
+ * for farm [farmId] as [playerId] sees it (every friendship domain is per-player, so a co-op farmhand reads and writes
+ * their own rows; the host's are `""`). Reads are [Flow]s; writes suspend.
+ *
+ * - Hearts: [TrackerDomains.FRIENDSHIP_HEARTS], int under the Villagers id. `null` is "not stored", which is not 0.
+ * - Spouse: [TrackerDomains.SPOUSE], text = the Villagers id under [SPOUSE_ENTRY_ID]. One slot, so setting a second
+ *   villager replaces the first. Krobus, the roommate, is stored the same way.
+ * - The cap is 14 for the spouse or roommate and 10 for anyone else. Hearts are clamped on write and on read; a stored
+ *   value above the cap (the spouse changed after 14 hearts were set) is kept and read as the cap, so marrying back
+ *   restores it.
+ * - Talked to today: a completion flag (the only check-off here), cleared by "Next day". Gifts: comma-separated
+ *   absolute-day stamps. Dating: text [DATING_ON_VALUE]. Hearts, spouse, gifts and dating are edits (int or text).
+ */
+class FriendshipProgress(
+        private val store: FarmStore,
+        private val farmId: Long,
+        private val playerId: String = ProgressScope.HOST
+) {
+
+    /** The Villagers id of the farm's spouse or roommate, or null. */
+    fun spouseId(): Flow<String?> = text(TrackerDomains.SPOUSE, SPOUSE_ENTRY_ID)
+
+    /** Makes [villagerId] the farm's one spouse or roommate; null clears it. */
+    suspend fun setSpouse(villagerId: String?) =
+            store.setText(farmId, TrackerDomains.SPOUSE, SPOUSE_ENTRY_ID, villagerId, playerId)
+
+    fun isPartner(villagerId: String): Flow<Boolean> = spouseId().map { it == villagerId }.distinctUntilChanged()
+
+    /** 14 for the spouse or roommate, else 10. */
+    fun cap(villagerId: String): Flow<Int> = isPartner(villagerId).map(::capFor).distinctUntilChanged()
+
+    /** The stored hearts, clamped to 0…[cap]; null when nothing is stored. */
+    fun storedHearts(villagerId: String): Flow<Int?> =
+            combine(value(TrackerDomains.FRIENDSHIP_HEARTS, villagerId), cap(villagerId)) { hearts, cap ->
+                hearts?.coerceIn(0, cap)
+            }.distinctUntilChanged()
+
+    /** Stores [hearts] clamped to 0…[cap] (iOS clamps on write, `Friendship.swift:55-57`); null clears the value. */
+    suspend fun setHearts(hearts: Int?, villagerId: String) {
+        val cap = capFor(currentSpouseId() == villagerId)
+        store.setValue(farmId, TrackerDomains.FRIENDSHIP_HEARTS, villagerId, hearts?.coerceIn(0, cap), playerId)
+    }
+
+    fun isDating(villagerId: String): Flow<Boolean> =
+            text(TrackerDomains.FRIENDSHIP_DATING, villagerId).map { it == DATING_ON_VALUE }.distinctUntilChanged()
+
+    /** An edit (text), never a check-off. */
+    suspend fun setDating(dating: Boolean, villagerId: String) =
+            store.setText(farmId, TrackerDomains.FRIENDSHIP_DATING, villagerId, if (dating) DATING_ON_VALUE else null, playerId)
+
+    fun talkedToday(villagerId: String): Flow<Boolean> =
+            store.progress(farmId, TrackerDomains.FRIENDSHIP_TALKED, playerId)
+                    .map { it[villagerId]?.completed == true }.distinctUntilChanged()
+
+    /** The talked-to box: the one friendship write that is a check-off (a completion flag). */
+    suspend fun setTalked(talked: Boolean, villagerId: String) =
+            store.setCompleted(farmId, TrackerDomains.FRIENDSHIP_TALKED, villagerId, talked, playerId)
+
+    fun giftStamps(villagerId: String): Flow<List<Int>> =
+            text(TrackerDomains.FRIENDSHIP_GIFTS, villagerId).map(FriendshipRules::stamps).distinctUntilChanged()
+
+    fun giftedToday(villagerId: String, today: Int): Flow<Boolean> =
+            giftStamps(villagerId).map { FriendshipRules.giftedToday(it, today) }.distinctUntilChanged()
+
+    fun giftsThisWeek(villagerId: String, today: Int): Flow<Int> =
+            giftStamps(villagerId).map { FriendshipRules.giftsThisWeek(it, today) }.distinctUntilChanged()
+
+    fun canGiftToday(villager: VillagerRow, today: Int): Flow<Boolean> =
+            combine(giftStamps(villager.id), isPartner(villager.id)) { stamps, partner ->
+                canGift(villager, stamps, partner, today)
+            }.distinctUntilChanged()
+
+    /**
+     * The one call every "gave gift" action uses. Refuses (returns false, writes nothing) when [canGiftToday] is
+     * false; otherwise one text write adds today's stamp and drops stamps from earlier weeks. Never a check-off.
+     */
+    suspend fun logGift(villager: VillagerRow, today: Int): Boolean = giftLock.withLock {
+        val stamps = FriendshipRules.stamps(currentText(TrackerDomains.FRIENDSHIP_GIFTS, villager.id))
+        if (!canGift(villager, stamps, currentSpouseId() == villager.id, today)) return@withLock false
+        val week = FriendshipRules.giftWeek(today)
+        val kept = stamps.filter { FriendshipRules.giftWeek(it) >= week }
+        store.setText(farmId, TrackerDomains.FRIENDSHIP_GIFTS, villager.id, FriendshipRules.text(kept + today), playerId)
+        true
+    }
+
+    fun status(villagerId: String, marriage: MarriageRow?): Flow<FriendshipStatus> =
+            combine(isPartner(villagerId), isDating(villagerId)) { partner, dating ->
+                FriendshipRules.status(partner, marriage?.kind, dating)
+            }.distinctUntilChanged()
+
+    /** [FriendshipRules.meterFull] for this farm's status; dateable = the villager's `marriageable`. */
+    fun meterFull(villager: VillagerRow, marriage: MarriageRow?): Flow<Int> =
+            status(villager.id, marriage).map { FriendshipRules.meterFull(villager.marriageable, it) }.distinctUntilChanged()
+
+    /**
+     * "Loses points tonight" for this farm. A villager who is away ([FriendshipRules.isAvailable] false: Kent in
+     * Year 1, Leo before Ginger Island) never warns: the farmer cannot talk to them.
+     */
+    fun decayWarning(villager: VillagerRow, marriage: MarriageRow?, today: Int, gingerIslandUnlocked: Boolean): Flow<Boolean> =
+            combine(storedHearts(villager.id), talkedToday(villager.id), status(villager.id, marriage)) { hearts, talked, status ->
+                FriendshipRules.isAvailable(villager.id, today, gingerIslandUnlocked) &&
+                        FriendshipRules.decayWarning(
+                                hearts, talked, status, FriendshipRules.meterFull(villager.marriageable, status)
+                        )
+            }.distinctUntilChanged()
+
+    private fun canGift(villager: VillagerRow, stamps: List<Int>, isPartner: Boolean, today: Int): Boolean =
+            FriendshipRules.canGiftToday(
+                    stamps, today, isBirthday = FriendshipRules.isBirthday(villager.birthday, today), isPartner = isPartner
+            )
+
+    private fun capFor(isPartner: Boolean): Int = if (isPartner) MAX_PARTNER_HEARTS else MAX_HEARTS
+
+    private suspend fun currentSpouseId(): String? = currentText(TrackerDomains.SPOUSE, SPOUSE_ENTRY_ID)
+
+    private suspend fun currentText(domain: String, entityId: String): String? =
+            store.slots(farmId, domain, entityId, playerId).textValue
+
+    private fun text(domain: String, entityId: String): Flow<String?> =
+            store.progress(farmId, domain, playerId).map { it[entityId]?.textValue }.distinctUntilChanged()
+
+    private fun value(domain: String, entityId: String): Flow<Int?> =
+            store.progress(farmId, domain, playerId).map { it[entityId]?.intValue }.distinctUntilChanged()
+
+    companion object {
+        /** The one id [TrackerDomains.SPOUSE] is stored under. Persisted: never change it. */
+        const val SPOUSE_ENTRY_ID = "current"
+
+        /** Hearts with anyone who is not the farm's spouse or roommate. */
+        const val MAX_HEARTS = 10
+
+        /** Hearts with the farm's spouse or roommate. */
+        const val MAX_PARTNER_HEARTS = 14
+
+        /** The text stored for a villager the farmer is dating. Persisted: never change it. */
+        const val DATING_ON_VALUE = "on"
+
+        /** iOS runs `logGift` on the main actor; this keeps its read-check-write from interleaving. */
+        private val giftLock = Mutex()
+    }
+}
