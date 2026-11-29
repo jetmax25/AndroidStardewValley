@@ -16,5 +16,21 @@
             android:exported="true"
             android:label="@string/design_system_catalog_title"
             android:theme="@android:style/Theme.Material.NoActionBar" />
+        <!--
+            The new Compose app shell (ASV-007, decision D11): debug builds only. Its own launcher
+            entry, "Try the new app", beside the old app's. Also:
+            adb shell am start -n com.pickledgames.stardewvalleyguide.debug/com.pickledgames.stardewvalleyguide.ui.shell.ShellActivity
+        -->
+        <activity
+            android:name="com.pickledgames.stardewvalleyguide.ui.shell.ShellActivity"
+            android:exported="true"
+            android:label="@string/shell_launcher_label"
+            android:taskAffinity="com.pickledgames.stardewvalleyguide.shell"
+            android:theme="@android:style/Theme.Material.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
