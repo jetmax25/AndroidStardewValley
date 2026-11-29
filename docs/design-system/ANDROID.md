@@ -61,7 +61,7 @@ Every file in iOS `Packages/CoreUI/Sources/CoreUI/Foundation/` at `034ccf35`:
 |---|---|---|
 | `StardewColorRoles.swift` | `StardewColors.kt` | All 26 roles, values unchanged; `light` and `dark` tables (identical, see above). |
 | `StardewTheme.swift` | `StardewTheme.kt`, `StardewTypography.kt` | `Configuration` → the composable's parameters and composition locals; `FontStyle`, `StardewTextRole`, `primaryFont(textStyle:)` (`StardewTextStyle`), `hardShadowOffset`, `BarFontLimit`, `pixelFaceDraws`. UIKit appearance proxies (`UINavigationBar`, `UISearchBar`) have no Compose equivalent: the bar title and search field are components (`StardewBarTitle`, `StardewSearchField`). |
-| `StardewTheme+SwiftUI.swift` | `StardewTheme.kt` | `StardewPalette` → `StardewTheme.colors`; `StardewFont` → `StardewTheme.textStyle`; `StardewBackground` → later. |
+| `StardewTheme+SwiftUI.swift` | `StardewTheme.kt` | `StardewPalette` → `StardewTheme.colors`; `StardewFont` → `StardewTheme.textStyle`; `StardewBackground` → `StardewBackground.kt` (ASV-128). |
 | `StardewFontBindings.swift` | `StardewTheme.kt` (by design of Compose) | UIKit views re-reading the font on a style or size change. Compose recomposes on a theme change by itself; nothing to port. The table helpers in it (`stardewHeaderFooter`, `keepLastRowClearOfAssistantBubble`) are components: `stardewHeaderFooter` is `StardewHeaderFooter`; `keepLastRowClearOfAssistantBubble`, later (with the Ask bubble). |
 | `StardewSpacing.swift` | `StardewSpacing.kt` (`StardewSpace`) | `hairline` 2 … `xl` 24, dp. |
 | `StardewRadius.swift` | `StardewRadius.kt` | `field` 4, `plate` 10, `promo` 12.5, `card` 15, `capsule` (height ÷ 2, or `capsuleShape`). |
@@ -110,7 +110,7 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | `StardewArtToken` | Foundation | — | — | `StardewArtTokens` (`StardewArtTokens.kt`) |
 | `StardewArt` | Foundation | — | — | `StardewArtTokens` names the art; drawables are ASV-005's |
 | `StardewChrome` | Foundation | — | — | `StardewChrome` (`StardewChrome.kt`) |
-| `StardewBackground` | Foundation | — | `StardewBackground` | Later (the backdrop component: the screens' host draws it) |
+| `StardewBackground` | Foundation | — | `StardewBackground` | `StardewBackground { }` / `Modifier.stardewBackground()` (`StardewBackground.kt`, ASV-128): `surfaceScreen`, `splash_bg` aspect-fill through `StardewArtCache`, then the `.regular` blur at `StardewArtTokens.Backdrop.BLUR_ALPHA` (90%), following the appearance; a software blur made once off the main thread on every API level (minSdk 29); no TalkBack node |
 | `NibFileOwnerLoadable` | Foundation | — | — | Not ported: UIKit nib loading has no Compose equivalent. |
 | `StardewHostedScreen` | Foundation | — | — | Not ported: UIKit-in-SwiftUI hosting marker; Compose screens need none. |
 | `StardewRowContent` | Component | `StardewRowCell` | `StardewRow` | `StardewRow` (`StardewRow.kt`): the sprite-lead (`.checklist`) and `.subtitled` forms, the box, the trailing figure. `.centered` is `StardewCenteredRow(text, isHeading)` (`StardewRow.kt`, ASV-127): centred `rowTitleCompact` on the row glass, no accessory or tap, a heading when asked. The `hearts`, `stats`, `leading`, `centeredLines`, `value` and `tags` variants: later, with the lists that use them |
@@ -184,7 +184,7 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | Slider (`progressTint`) | Component | — | `Slider` + `.tint(progressTint)` | `StardewSlider(value, onValueChange, range, label, valueText)` (`StardewControls.kt`, ASV-127): whole steps, filled track `progressFill`, rest `controlOff` (the system grey iOS keeps), white thumb with `elevation.floating`, TalkBack label and value text. Not an INVENTORY row: Today's time slider (`TodayView.swift`) |
 | Screen message | Component | `UIContentUnavailableConfiguration.stardewMessage` | — | `StardewMessage(title, detail)` (`StardewMessage.kt`, ASV-127): `title3` then `body`, centred, `textPrimary`. Not an INVENTORY row: `StardewFontBindings.swift`'s |
 
-82 rows: 15 Foundation (14 mapped to a Kotlin file or not ported with a reason, 1 — `StardewBackground` — later), 67 components and patterns (21 ported by ASV-009, 1 ported by ASV-127 (Button), 1 not ported, 44 later). ASV-127 adds 3 rows that are not INVENTORY rows (switch, slider, screen message), all ported, so the table has 85.
+82 rows: 15 Foundation (14 mapped to a Kotlin file or not ported with a reason, 1 — `StardewBackground` — ported by ASV-128), 67 components and patterns (21 ported by ASV-009, 1 ported by ASV-127 (Button), 1 not ported, 44 later). ASV-127 adds 3 rows that are not INVENTORY rows (switch, slider, screen message), all ported, so the table has 85.
 
 ## Debug catalog
 
@@ -207,3 +207,4 @@ Robolectric + Compose UI test + Roborazzi (decision A4), JVM only. Goldens are c
 - Component behaviour (`StardewComponentsTest`, `app/src/test/`): what each says to TalkBack, what a tap does, and Reduce Motion (the promo sparkle never starts with animations removed).
 - A test that hosts content uses `@Config(application = Application::class)` so the real `StardewApp` (ads, billing, Dagger) does not start, and `@GraphicsMode(NATIVE)`.
 - ASV-127 goldens: `component_{button,button_disabled,row_centered,switch,slider,message}_{light,dark}.png`, all exact (none draws a sprite).
+- ASV-128 goldens: `component_backdrop_{light,dark}.png`, exact. `StardewBackgroundTest` (`app/src/test/`): the backdrop adds no TalkBack node, and the blur's maths (box radii, the 90% composite in each appearance).
