@@ -38,6 +38,7 @@ Files: only `ui/design/**`, the debug catalog, its screenshot tests and `docs/de
 | Only the row's sprite-lead (`.checklist`) and `.subtitled` variants are ported; the other row variants, tiles, toggle row, filter sheet, display-options persistence and the plain `.stardew` button stay "Later". | Ticket scope lists the standard row with sprite lead and the list's controls; the rest arrive with the screens that use them. |
 | The promo sparkle is drawn behind the label (`drawBehind`), never as a layout child. | As a child the 1x sparkle image sized the button (seen in the first golden); iOS draws it in `.background`, which never sizes the button. |
 | Reduce Motion is tested on the promo sparkle through a semantics flag (`StardewSparkleRunning`). | The flag reads the token's `shouldRun` from `rememberReduceMotion`, so the test checks the wiring under "Remove animations" on and off; pills also animate by `motion.standard.spec(reduceMotion)`. |
+| Component goldens compare with a 0.1% change threshold (`ComponentScreenshotTest.OPTIONS`); art is drawn aspect-fit with its frame snapped to whole pixels (`drawFitted`). | CI (Linux) drew one row of 53 pixels (0.011%) of the downscaled `Map` sprite from a different source row than macOS, even with the frame snapped; no visible change can fit in 0.1%. Scoped to the component shots only. |
 | Taps draw no Material ripple (`indication = null`). | iOS rows and pills have no ink; a ripple would be a Material-default look (D3). |
 
 ## Close-out

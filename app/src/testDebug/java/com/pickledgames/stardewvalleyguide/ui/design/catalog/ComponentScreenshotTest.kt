@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -82,10 +83,17 @@ class ComponentScreenshotTest {
                 }
             }
         }
-        compose.onNodeWithTag(TAG).captureRoboImage("src/test/screenshots/$name.png")
+        compose.onNodeWithTag(TAG).captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = OPTIONS)
     }
 
     private companion object {
         const val TAG = "component"
+
+        /**
+         * At most 0.1% of the pixels may differ. Large sprites drawn small (the `Map` hub icon,
+         * nearest-neighbour) sample a different source row on Linux CI than on macOS: one row of
+         * 53 pixels, 0.011% of the hub-row shot. Anything a reviewer could see is far above this.
+         */
+        val OPTIONS = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f))
     }
 }
