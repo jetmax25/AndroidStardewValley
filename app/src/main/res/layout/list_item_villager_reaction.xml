@@ -7,8 +7,9 @@
 
     <ImageView
         android:id="@+id/villager_reaction_image_view"
-        android:layout_width="wrap_content"
+        android:layout_width="50dp"
         android:layout_height="50dp"
+        android:scaleType="fitCenter"
         android:contentDescription="@null"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

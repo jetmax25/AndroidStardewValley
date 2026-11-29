@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.utils
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AssetNamesTest {
@@ -39,5 +40,55 @@ class AssetNamesTest {
     fun farmTypesSlugSpaces() {
         assertEquals("farm_type_four_corners", AssetNames.farmTypeDrawable("Four Corners"))
         assertEquals("farm_type_standard", AssetNames.farmTypeDrawable("Standard"))
+    }
+
+    private val exported: Set<String> by lazy {
+        java.io.File("src/main/res/drawable-nodpi").listFiles()!!.map { it.nameWithoutExtension }.toSet()
+    }
+
+    private fun ios(legacy: String) = AssetNames.iosSpriteDrawable(legacy) { it in exported }
+
+    @Test
+    fun legacyNamesPointAtTheIosExport() {
+        assertEquals("sv_parsnip", ios(AssetNames.itemDrawable("Parsnip")))
+        assertEquals("sv_glacierfish_jr", ios(AssetNames.itemDrawable("Glacierfish Jr.")))
+        assertEquals("sv_abigail", ios("villager_abigail"))
+        assertEquals("sv_spring", ios("season_spring"))
+        assertEquals("sv_blacksmiths_bundle", ios(AssetNames.bundleDrawable("Blacksmith's Bundle")))
+        assertEquals("sv_2_500_bundle", ios(AssetNames.bundleDrawable("2,500 Bundle")))
+        assertEquals("sv_map_angler", ios("misc_map_angler"))
+        assertEquals("sv_angler_location", ios("misc_location_angler"))
+        assertEquals("sv_lost_book", ios("misc_lost_book"))
+        assertEquals("sv_blueberry_regrowth", ios(AssetNames.cropRegrowthDrawable("Blueberry")))
+    }
+
+    @Test
+    fun theFrameAfterTheLastIosPhaseIsTheHarvestSprite() {
+        // Parsnip: iOS has Phase_1..4 and Harvest; legacy numbers the harvest frame 5.
+        assertEquals("sv_parsnip_phase_4", ios(AssetNames.cropPhaseDrawable("Parsnip", 4)))
+        assertEquals("sv_parsnip_harvest", ios(AssetNames.cropPhaseDrawable("Parsnip", 5)))
+        assertEquals(null, ios(AssetNames.cropPhaseDrawable("Parsnip", 6)))
+    }
+
+    @Test
+    fun kotlinRuleMatchesThePythonCheckerOnEveryName() {
+        // Written by scripts/check_item_images.py --write-rule-cases; that script fails when stale.
+        val stream = javaClass.classLoader!!.getResourceAsStream("legacy_sprite_rule_cases.tsv")!!
+        val cases = stream.bufferedReader().readLines()
+                .filter { it.isNotBlank() && !it.startsWith("#") }
+                .map { it.split('\t') }
+        assertTrue("expected the full name list, got ${cases.size}", cases.size > 900)
+        val mismatches = cases.filter { (name, python) ->
+            (ios(name) ?: "-") != python
+        }
+        assertTrue("Kotlin and Python rules disagree: $mismatches", mismatches.isEmpty())
+    }
+
+    @Test
+    fun spritesIosDoesNotHaveKeepTheLegacyDrawable() {
+        assertEquals(null, ios(AssetNames.farmTypeDrawable("Beach")))
+        assertEquals(null, ios(AssetNames.cropPhaseDrawable("Broccoli", 1)))
+        assertEquals(null, ios(AssetNames.bundleDrawable("Remix: Brewer's Bundle")))
+        assertEquals(null, ios("default_image"))
     }
 }
