@@ -1,14 +1,15 @@
 package com.pickledgames.stardewvalleyguide.ui.design
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.painter.BitmapPainter
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.unit.Dp
@@ -51,15 +52,9 @@ fun rememberStardewBitmap(iosName: String?): ImageBitmap? {
     return ImageBitmap.imageResource(id)
 }
 
-/** [rememberStardewBitmap] as a nearest-neighbour painter ([StardewArtTokens.HubIcon.filterQuality]). */
-@Composable
-fun rememberStardewPainter(iosName: String?): Painter? {
-    val bitmap = rememberStardewBitmap(iosName) ?: return null
-    return remember(bitmap) { BitmapPainter(bitmap, filterQuality = StardewArtTokens.HubIcon.filterQuality) }
-}
-
 /**
- * The art named [iosName], aspect-fit in [modifier]'s bounds and scaled nearest-neighbour, hidden
+ * The art named [iosName], aspect-fit in [modifier]'s bounds ([StardewArtTokens.HubIcon.contentScale])
+ * and scaled nearest-neighbour, hidden
  * from accessibility (art is never a VoiceOver/TalkBack stop). A missing sprite draws an empty
  * frame of the same size, so the text beside it still lines up.
  */
@@ -67,14 +62,29 @@ fun rememberStardewPainter(iosName: String?): Painter? {
 fun StardewArtImage(
     iosName: String?,
     modifier: Modifier = Modifier,
-    contentScale: ContentScale = StardewArtTokens.HubIcon.contentScale,
 ) {
-    val painter = rememberStardewPainter(iosName)
-    if (painter == null) {
-        Box(modifier)
-    } else {
-        Image(painter = painter, contentDescription = null, modifier = modifier, contentScale = contentScale)
-    }
+    val bitmap = rememberStardewBitmap(iosName)
+    Box(modifier.drawBehind { bitmap?.let { drawFitted(it) } })
+}
+
+/**
+ * [image] aspect-fit and centred in the bounds, nearest-neighbour, its frame snapped to whole
+ * pixels: a letterboxed sprite (such as `Map`) never lands on a fraction of a pixel, so it draws
+ * the same on every machine (and in every screenshot golden).
+ */
+internal fun DrawScope.drawFitted(image: ImageBitmap) {
+    if (image.width <= 0 || image.height <= 0 || size.width <= 0f || size.height <= 0f) return
+    val scale = minOf(size.width / image.width, size.height / image.height)
+    val width = (image.width * scale).roundToInt()
+    val height = (image.height * scale).roundToInt()
+    drawImage(
+        image = image,
+        srcOffset = IntOffset.Zero,
+        srcSize = IntSize(image.width, image.height),
+        dstOffset = IntOffset(((size.width - width) / 2).roundToInt(), ((size.height - height) / 2).roundToInt()),
+        dstSize = IntSize(width, height),
+        filterQuality = StardewArtTokens.HubIcon.filterQuality,
+    )
 }
 
 /**
