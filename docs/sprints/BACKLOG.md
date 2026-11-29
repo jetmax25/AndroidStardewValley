@@ -87,4 +87,3 @@ From the ASV-006 review (1.5 from the ASV-006 Close-out). Tickets: ASV-101 to AS
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
 | 7.1 | Two reviewers approving at about the same time can both merge (no branch protection). | S2 (process) | A stale merge can land on a moved `master`. |
-| 7.2 | Pick the S9 cut-over owner for the wiki-sprite removal (DECISIONS A6). | S9 planning | The 93 sprites must leave with the old screens. |
