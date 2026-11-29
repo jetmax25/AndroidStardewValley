@@ -12,8 +12,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.FontStyle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 
 /**
- * Debug-only catalog of the design system (ASV-003): every token, and from ASV-009 every
- * component. Declared in `src/debug/AndroidManifest.xml`, so a release build does not contain it.
+ * Debug-only catalog of the design system (ASV-003): every token (ASV-003) and every
+ * component (ASV-009). Declared in `src/debug/AndroidManifest.xml`, so a release build does not contain it.
  */
 class DesignSystemCatalogActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

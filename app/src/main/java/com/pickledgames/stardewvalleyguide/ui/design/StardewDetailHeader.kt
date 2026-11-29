@@ -1,0 +1,123 @@
+package com.pickledgames.stardewvalleyguide.ui.design
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+
+/**
+ * What sits in a detail header's frame, by iOS asset name. A sprite is drawn small inside the
+ * frame; a portrait fills it. A name with no sprite is a blank frame.
+ *
+ * iOS source: `StardewDetailHeader.swift` (`StardewDetailArt`).
+ */
+@Immutable
+sealed interface StardewDetailArt {
+    val image: String?
+
+    /** The share of the frame's side left around the art. */
+    val inset: Float
+
+    data class Sprite(override val image: String?) : StardewDetailArt {
+        override val inset: Float get() = 0.14f
+    }
+
+    data class Portrait(override val image: String?) : StardewDetailArt {
+        override val inset: Float get() = 0.07f
+    }
+}
+
+/**
+ * The `Item-Frame` art over a [StardewColors.surfaceCard] fill inset by the frame's opaque edge
+ * ([StardewNamedSize.Tile.FRAME_INSET]): the frame of tiles and the detail header. Art only, hidden
+ * from accessibility. iOS: `StardewTileFrameShape`.
+ */
+@Composable
+fun StardewTileFrame(modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
+    val frame = rememberStardewBitmap(StardewArtTokens.FRAME)
+    val fill = StardewTheme.colors.surfaceCard
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .clearAndSetSemantics {}
+            .drawBehind {
+                val insetX = size.width * StardewNamedSize.Tile.FRAME_INSET
+                val insetY = size.height * StardewNamedSize.Tile.FRAME_INSET
+                drawRect(
+                    color = fill,
+                    topLeft = androidx.compose.ui.geometry.Offset(insetX, insetY),
+                    size = androidx.compose.ui.geometry.Size(size.width - 2 * insetX, size.height - 2 * insetY),
+                )
+                frame?.let { drawStretched(it) }
+            },
+    ) {
+        content()
+    }
+}
+
+/**
+ * The top of a detail screen (iOS GUIDELINES "Detail" 2): a framed sprite or portrait on the art,
+ * then the name in [nameRole] (`screenTitle` by default; rule 10 says when the display face is used)
+ * and an optional line with an optional icon, both on one [StardewColors.surfaceCard] plate that
+ * takes the width the frame leaves. The name is the screen's heading; the frame and art are hidden.
+ * The frame grows with `title2` as the row sprite does.
+ *
+ * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/StardewDetailHeader.swift`
+ * (`StardewDetailHeaderView`, `DetailMetric`).
+ */
+@Composable
+fun StardewDetailHeader(
+    name: String,
+    art: StardewDetailArt,
+    modifier: Modifier = Modifier,
+    line: String? = null,
+    lineIcon: String? = null,
+    nameRole: StardewTextRole = StardewTextRole.ScreenTitle,
+) {
+    val frameSide = scaledSize(StardewNamedSize.Detail.frame)
+    val lineIconSide = scaledSize(StardewNamedSize.Detail.lineIcon)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StardewSpace.m),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(StardewSpace.s),
+    ) {
+        StardewTileFrame(Modifier.size(frameSide)) {
+            StardewArtImage(art.image, Modifier.fillMaxSize().padding(frameSide * art.inset))
+        }
+        Column(
+            verticalArrangement = Arrangement.spacedBy(StardewSpace.xxs),
+            modifier = Modifier
+                .weight(1f)
+                .background(StardewTheme.colors.surfaceCard, RoundedCornerShape(StardewRadius.plate))
+                .padding(horizontal = StardewSpace.s, vertical = StardewSpace.xxs),
+        ) {
+            Text(name, style = StardewTheme.textStyle(nameRole), modifier = Modifier.semantics { heading() })
+            if (line != null || lineIcon != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(StardewSpace.xs),
+                ) {
+                    if (lineIcon != null) StardewArtImage(lineIcon, Modifier.size(lineIconSide))
+                    if (line != null) Text(line, style = StardewTheme.textStyle(StardewTextRole.RowTitle))
+                }
+            }
+        }
+    }
+}
