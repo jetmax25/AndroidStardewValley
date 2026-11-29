@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.farm
 
+import com.pickledgames.stardewvalleyguide.guidedata.BundleItem
 import com.pickledgames.stardewvalleyguide.guidedata.BundleRow
 import com.pickledgames.stardewvalleyguide.guidedata.BundleSlotRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -59,13 +60,19 @@ data class StandardRecord(
  * bundle; a standard bundle's rows in [TrackerDomains.CC_STANDARD], a remixed-only bundle's in
  * [TrackerDomains.CC_REMIXED]. A remixed farm's slot choices are [CC_REMIX] `slot.<slotId>` texts (read only).
  * The only write is [toggle].
+ *
+ * Settings snapshot: the read functions take the farm's settings (route, Remixed Bundles) from the [StoredFarm]
+ * passed in, at call time; their Flows follow check-offs and slot choices only. Callers re-subscribe with
+ * `flatMapLatest` over [FarmStore.currentFarm] so a farm or settings change is picked up.
  */
 class CommunityCenterSlots(private val store: FarmStore, private val guideData: GuideData) {
 
     /**
      * Every slot of every bundle on the Community Center route; empty on the Joja route. Standard farm: the 31
-     * standard bundles' rows in table order. Remixed farm: one bundle per slot ([CommunityCenterSlotResolver]),
-     * rooms in the standard table's order then any only the slot table has, each room's slots in game order.
+     * standard bundles in iOS record order ([standardBundles]). Remixed farm: one bundle per slot
+     * ([CommunityCenterSlotResolver]), rooms in record order then any only the slot table has, each room's slots in
+     * game order; a placed standard bundle's rows in record order, a remixed-only bundle's in table order.
+     * The farm's settings are [farm]'s at call time: re-subscribe (`flatMapLatest` over [FarmStore.currentFarm]).
      */
     fun checklistSlots(farm: StoredFarm): Flow<List<ChecklistSlot>> =
             combine(
@@ -83,6 +90,7 @@ class CommunityCenterSlots(private val store: FarmStore, private val guideData: 
     /**
      * Slots of unfinished bundles not yet done, in [checklistSlots] order, one per graph item (the first wins); a
      * slot whose item the graph lacks is left out. iOS `openBundleSlots` (`AppShellCoordinator.swift:1947-1957`).
+     * The farm's settings are [farm]'s at call time: re-subscribe (`flatMapLatest` over [FarmStore.currentFarm]).
      */
     fun openBundleSlots(farm: StoredFarm): Flow<List<OpenBundleSlot>> = checklistSlots(farm).map { slots ->
         val graph = guideData.itemGraph()
@@ -97,15 +105,16 @@ class CommunityCenterSlots(private val store: FarmStore, private val guideData: 
     }
 
     /**
-     * Every row of the 31 standard bundles with its [TrackerDomains.CC_STANDARD] key and done flag, in table order,
-     * whatever the farm's remix setting or route: a Joja or remixed farm keeps its standard records
-     * (`AppShellCoordinator.swift:696-708`). For Today's forage boxes and item detail's status rows.
+     * Every row of the 31 standard bundles with its [TrackerDomains.CC_STANDARD] key and done flag, in iOS record
+     * order ([standardBundles]), whatever the farm's remix setting or route: a Joja or remixed farm keeps its
+     * standard records (`AppShellCoordinator.swift:696-708`). For Today's forage boxes and item detail's status rows.
+     * Reads only [farm]'s id, so a settings change needs no re-subscribe; a farm change does.
      */
     fun standardRecords(farm: StoredFarm): Flow<List<StandardRecord>> =
             store.completedIds(farm.id, TrackerDomains.CC_STANDARD).map { done ->
                 val graph = guideData.itemGraph()
-                standardBundles().flatMap { bundle ->
-                    bundle.items.zip(recordKeys(bundle)) { item, entityId ->
+                standardBundles().flatMap { (bundle, rows) ->
+                    rows.map { (item, entityId) ->
                         StandardRecord(
                                 bundle.id, bundle.name, bundle.room, item.name,
                                 graph.itemNamed(item.name)?.id ?: item.itemId,
@@ -124,48 +133,62 @@ class CommunityCenterSlots(private val store: FarmStore, private val guideData: 
         matches.firstOrNull { it.bundleName.contains(FORAGING) } ?: matches.firstOrNull()
     }
 
-    /** Flips the check-off at [key] on [farm]. */
+    /** Flips the check-off at [key] on [farm], the read and the write in one transaction. */
     suspend fun toggle(farm: StoredFarm, key: CcKey) {
-        val done = store.slots(farm.id, key.domain, key.entityId).completed
-        store.setCompleted(farm.id, key.domain, key.entityId, !done)
+        store.toggleCompleted(farm.id, key.domain, key.entityId)
     }
 
     private data class Progress(val standard: Set<String>, val remixed: Set<String>, val choices: Map<String, String?>)
 
-    private suspend fun standardBundles(): List<BundleRow> =
-            guideData.bundles().rows.filter { it.variant == GuideData.STANDARD_BUNDLE_VARIANT }
+    /** A bundle with its rows, each paired with its entity id (computed from table position), in display order. */
+    private data class KeyedBundle(val bundle: BundleRow, val rows: List<Pair<BundleItem, String>>)
+
+    /**
+     * The 31 standard bundles as iOS lists its records (`SDCommunityCenterService.rooms()`, `:28-36` at
+     * `034ccf35`): by room name, then bundle name, then item name. Each key is computed from table position first.
+     */
+    private suspend fun standardBundles(): List<KeyedBundle> =
+            guideData.bundles().rows
+                    .filter { it.variant == GuideData.STANDARD_BUNDLE_VARIANT }
+                    .sortedWith(compareBy({ it.room }, { it.name }))
+                    .map { bundle -> KeyedBundle(bundle, bundle.items.zip(recordKeys(bundle)).sortedBy { it.first.name }) }
 
     private suspend fun slots(context: FarmContext, progress: Progress): List<ChecklistSlot> {
         if (context.route != FarmRoute.COMMUNITY_CENTER) return emptyList()
         val standard = standardBundles()
         // iOS keys the standard table by "<bundle name>|<item name>", the first row with an id winning.
         val table = HashMap<String, Pair<String?, Boolean>>()
-        for (bundle in standard) {
-            for (item in bundle.items) {
+        for ((bundle, rows) in standard) {
+            for ((item, _) in rows) {
                 val k = "${bundle.name}|${item.name}"
                 if (table[k]?.first == null) table[k] = item.itemId to item.travelingMerchant
             }
         }
         val slotTable = guideData.bundleSlots().rows
-        val bundles: List<Pair<BundleRow, String>> = if (context.remixedBundles && slotTable.isNotEmpty()) {
+        val bundles: List<Pair<KeyedBundle, String>> = if (context.remixedBundles && slotTable.isNotEmpty()) {
+            val standardById = standard.associateBy { it.bundle.id }
             val byId = guideData.bundles().rows.associateBy { it.id }
             val resolver = CommunityCenterSlotResolver(slotTable)
             val placement = resolver.placement { progress.choices[slotKey(it)] }
-            val rooms = (standard.map { it.room } + resolver.roomsInOrder).distinct()
+            val rooms = (standard.map { it.bundle.room } + resolver.roomsInOrder).distinct()
             rooms.flatMap { room ->
-                resolver.slotsIn(room).mapNotNull { slot -> placement[slot.id]?.let(byId::get)?.let { it to room } }
+                resolver.slotsIn(room).mapNotNull { slot ->
+                    val id = placement[slot.id] ?: return@mapNotNull null
+                    val keyed = standardById[id] ?: byId[id]?.let { KeyedBundle(it, it.items.zip(recordKeys(it))) }
+                    keyed?.let { it to room }
+                }
             }
         } else {
-            standard.map { it to it.room }
+            standard.map { it to it.bundle.room }
         }
-        return bundles.flatMap { (bundle, room) ->
+        return bundles.flatMap { (keyed, room) ->
+            val bundle = keyed.bundle
             val remixedOnly = bundle.variant != GuideData.STANDARD_BUNDLE_VARIANT
             val domain = if (remixedOnly) TrackerDomains.CC_REMIXED else TrackerDomains.CC_STANDARD
             val done = if (remixedOnly) progress.remixed else progress.standard
-            val keys = recordKeys(bundle)
-            val itemDone = keys.map { it in done }
-            val bundleDone = completedCount(bundle, itemDone) >= neededCount(bundle, remixedOnly)
-            bundle.items.mapIndexed { index, item ->
+            val bundleDone = completedCount(keyed.rows.filter { it.second in done }.map { it.first }) >=
+                    neededCount(bundle, remixedOnly)
+            keyed.rows.map { (item, entityId) ->
                 val row = table["${bundle.name}|${item.name}"]
                 ChecklistSlot(
                         bundleId = bundle.id,
@@ -174,8 +197,8 @@ class CommunityCenterSlots(private val store: FarmStore, private val guideData: 
                         itemName = item.name,
                         itemId = item.itemId ?: row?.first,
                         travelingMerchant = item.travelingMerchant || (row?.second ?: false),
-                        key = CcKey(domain, keys[index]),
-                        completed = itemDone[index],
+                        key = CcKey(domain, entityId),
+                        completed = entityId in done,
                         bundleCompleted = bundleDone
                 )
             }
@@ -205,13 +228,11 @@ class CommunityCenterSlots(private val store: FarmStore, private val guideData: 
         }
 
         /** Done rows, the rows of one `alternativeGroup` counting once (iOS `CommunityCenterBundle.numItemsCompleted`). */
-        private fun completedCount(bundle: BundleRow, done: List<Boolean>): Int {
-            val checked = bundle.items.filterIndexed { i, _ -> done[i] }
-            return checked.count { it.alternativeGroup == null } + checked.mapNotNull { it.alternativeGroup }.toSet().size
-        }
+        internal fun completedCount(checked: List<BundleItem>): Int =
+                checked.count { it.alternativeGroup == null } + checked.mapNotNull { it.alternativeGroup }.toSet().size
 
         /** A remixed-only bundle needs `needed` capped at its pick count (iOS `init(remixed:)`); a standard one `needed`. */
-        private fun neededCount(bundle: BundleRow, remixedOnly: Boolean): Int =
+        internal fun neededCount(bundle: BundleRow, remixedOnly: Boolean): Int =
                 if (remixedOnly) minOf(bundle.needed, bundle.itemPickCount ?: bundle.needed) else bundle.needed
     }
 }

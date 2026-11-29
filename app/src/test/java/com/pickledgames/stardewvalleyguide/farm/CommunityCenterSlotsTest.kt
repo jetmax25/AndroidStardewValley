@@ -145,10 +145,96 @@ class CommunityCenterSlotsTest {
         }
     }
 
+    /** Keys come from table position (Wood is row 1, More Wood row 2), before the records are sorted by name. */
     @Test
     fun aRepeatedRowInABundleTakesTheHashKey() = runBlocking {
         val wood = slots.standardRecords(farm()).first().filter { it.bundleId == "construction-bundle" && it.itemId == "(O)388" }
-        assertEquals(listOf("construction-bundle.(O)388", "construction-bundle.(O)388#2"), wood.map { it.key.entityId })
+        assertEquals(listOf("More Wood", "Wood"), wood.map { it.itemName })
+        assertEquals(listOf("construction-bundle.(O)388#2", "construction-bundle.(O)388"), wood.map { it.key.entityId })
+    }
+
+    /** iOS `SDCommunityCenterService.rooms()` (`:28-36` at `034ccf35`): room, then bundle, then item, by name. */
+    @Test
+    fun recordsAndStandardSlotsAreInIosRecordOrder() = runBlocking {
+        val farm = farm()
+        val records = slots.standardRecords(farm).first()
+        val byIos = records.sortedWith(compareBy({ it.room }, { it.bundleName }, { it.itemName }))
+        assertEquals(byIos, records)
+        assertEquals(
+                listOf("Abandoned JojaMart", "Boiler Room", "Bulletin Board", "Craft Room", "Fish Tank", "Pantry", "Vault"),
+                records.map { it.room }.distinct()
+        )
+        assertEquals(records.map { it.key }, slots.checklistSlots(farm).first().map { it.key })
+    }
+
+    /** Today's bundle items: an item in two bundles shows under the first in iOS record order. */
+    @Test
+    fun todaysFirstBundlePerItemMatchesIos() = runBlocking {
+        val open = slots.openBundleSlots(farm()).first().associateBy { it.item.name }
+        assertEquals("Fodder Bundle", open.getValue("Apple").bundleName)
+        assertEquals("Enchanter's Bundle", open.getValue("Pomegranate").bundleName)
+        assertEquals("Field Research Bundle", open.getValue("Purple Mushroom").bundleName)
+    }
+
+    /** iOS `testTheSavedKeysAreTheFrozenLiterals`: the persisted strings never change. */
+    @Test
+    fun theSavedKeysAreTheFrozenLiterals() {
+        assertEquals("ccRemix", CommunityCenterSlots.CC_REMIX)
+        assertEquals("slot.bulletin-board-1", CommunityCenterSlots.slotKey("bulletin-board-1"))
+        assertEquals("ccStandard", TrackerDomains.CC_STANDARD)
+        assertEquals("ccRemixed", TrackerDomains.CC_REMIXED)
+    }
+
+    /** Remixed Dye: 6 alternative groups of 2, needed 6; both rows of one group fill one slot. */
+    @Test
+    fun aRemixedBundleCountsAnAlternativeGroupOnce() = runBlocking {
+        val farm = farm(FarmContext(remixedBundles = true))
+        val dye = { runBlocking { slots.checklistSlots(farm).first().filter { it.bundleId == "remixed-dye-bundle" } } }
+        val rows = guideData.bundles().rows.single { it.id == "remixed-dye-bundle" }
+        assertEquals(6, CommunityCenterSlots.neededCount(rows, remixedOnly = true))
+        val groups = rows.items.zip(dye()).groupBy({ it.first.alternativeGroup!! }, { it.second })
+        assertEquals(6, groups.size)
+        assertTrue(dye().all { it.key.domain == TrackerDomains.CC_REMIXED })
+        // Both rows of groups 1..5: ten rows checked, five slots.
+        for (group in 1..5) groups.getValue(group).forEach { slots.toggle(farm, it.key) }
+        assertEquals(10, dye().count { it.completed })
+        assertFalse(dye().first().bundleCompleted)
+        slots.toggle(farm, groups.getValue(6).first().key)
+        assertTrue(dye().all { it.bundleCompleted })
+        assertFalse(slots.openBundleSlots(farm).first().any { it.bundleId == "remixed-dye-bundle" })
+    }
+
+    /** Remixed Quality Crops: needed 3 of 4 picked groups; three groups finish it. The cap lowers `needed` to the pick count. */
+    @Test
+    fun aRemixedBundleCompletesAtNeededCappedByThePickCount() = runBlocking {
+        val farm = farm(FarmContext(remixedBundles = true))
+        val crops = { runBlocking { slots.checklistSlots(farm).first().filter { it.bundleId == "remixed-quality-crops-bundle" } } }
+        val rows = guideData.bundles().rows.single { it.id == "remixed-quality-crops-bundle" }
+        assertEquals(3, rows.needed)
+        assertEquals(4, rows.itemPickCount)
+        assertEquals(3, CommunityCenterSlots.neededCount(rows, remixedOnly = true))
+        val firstOfGroup = rows.items.zip(crops()).groupBy({ it.first.alternativeGroup!! }, { it.second }).mapValues { it.value.first() }
+        slots.toggle(farm, firstOfGroup.getValue(1).key)
+        slots.toggle(farm, firstOfGroup.getValue(2).key)
+        assertFalse(crops().first().bundleCompleted)
+        slots.toggle(farm, firstOfGroup.getValue(3).key)
+        assertTrue(crops().all { it.bundleCompleted })
+
+        // A pick count below `needed` caps it (iOS `init(remixed:)`); a standard bundle ignores the pick count.
+        val capped = rows.copy(needed = 5, itemPickCount = 2)
+        assertEquals(2, CommunityCenterSlots.neededCount(capped, remixedOnly = true))
+        assertEquals(5, CommunityCenterSlots.neededCount(capped, remixedOnly = false))
+        assertEquals(2, CommunityCenterSlots.completedCount(rows.items.filter { it.alternativeGroup in setOf(1, 2) }))
+    }
+
+    @Test
+    fun toggleFlipsTheFlagAndLeavesOtherSlots() = runBlocking {
+        val farm = farm()
+        store.setValue(farm.id, parsnipKey.domain, parsnipKey.entityId, 2)
+        slots.toggle(farm, parsnipKey)
+        assertEquals(TrackerSlots(true, 2, null), store.slots(farm.id, parsnipKey.domain, parsnipKey.entityId))
+        slots.toggle(farm, parsnipKey)
+        assertEquals(TrackerSlots(false, 2, null), store.slots(farm.id, parsnipKey.domain, parsnipKey.entityId))
     }
 
     @Test
@@ -156,8 +242,10 @@ class CommunityCenterSlotsTest {
         val graph = guideData.itemGraph()
         val seen = HashSet<String>()
         var expected = 0
-        for (bundle in guideData.bundles().rows.filter { it.variant == GuideData.STANDARD_BUNDLE_VARIANT }) {
-            for (item in bundle.items) {
+        // In iOS record order (room, bundle, item by name): the first bundle listing an item decides its flag.
+        val standard = guideData.bundles().rows.filter { it.variant == GuideData.STANDARD_BUNDLE_VARIANT }
+        for (bundle in standard.sortedWith(compareBy({ it.room }, { it.name }))) {
+            for (item in bundle.items.sortedBy { it.name }) {
                 val id = item.itemId ?: continue
                 if (graph.item(id) == null || !seen.add(id)) continue
                 if (item.travelingMerchant) expected++
