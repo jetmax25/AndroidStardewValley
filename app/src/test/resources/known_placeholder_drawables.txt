@@ -1,2 +1,41 @@
 # Referenced names with no drawable. The app shows default_image for these.
-# Empty once every referenced name has a file.
+# ASV-105 (D6): these names used wiki-sourced sprites from 46573aa, now deleted; iOS has no
+# sprite with the same meaning, so they use default_image (tools/wiki_sprites_46573aa.tsv).
+community_center_bundle_helpers
+item_bone_fragment
+item_broccoli
+item_broccoli_phase_1
+item_broccoli_phase_2
+item_broccoli_phase_3
+item_broccoli_phase_4
+item_broccoli_phase_5
+item_moss
+item_mystery_box
+item_pineapple_phase_1
+item_pineapple_phase_2
+item_pineapple_phase_3
+item_pineapple_phase_4
+item_pineapple_phase_5
+item_pineapple_phase_6
+item_pineapple_regrowth
+item_powdermelon
+item_powdermelon_phase_1
+item_powdermelon_phase_2
+item_powdermelon_phase_3
+item_powdermelon_phase_4
+item_powdermelon_phase_5
+item_powdermelon_phase_6
+item_prize_ticket
+item_summer_squash
+item_summer_squash_phase_1
+item_summer_squash_phase_2
+item_summer_squash_phase_3
+item_summer_squash_phase_4
+item_summer_squash_phase_5
+item_summer_squash_phase_6
+item_summer_squash_regrowth
+item_taro_root_phase_1
+item_taro_root_phase_2
+item_taro_root_phase_3
+item_taro_root_phase_4
+item_taro_root_phase_5
