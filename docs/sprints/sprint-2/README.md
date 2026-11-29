@@ -1,0 +1,42 @@
+# Sprint 2: Shell content and farm data bugs
+
+Today, universal item detail (with "Report incorrect info"), global search, and the old app's farm data bugs (backlog section 1). Status lives in each ticket file; this README is updated by the orchestrator at sprint close. Lanes, the dependency graph and the work shared with sprint 3 are in [LANES.md](LANES.md).
+
+ASV-101 is in review as PR #48 and carries its own ticket file.
+
+| Ticket | Title | Layer | Depends on |
+|--------|-------|-------|------------|
+| ASV-101 | Stop old-screen checklist ticks from re-saving the farm's name and type | logic | — |
+| ASV-102 | Keep the right farm id when adding, editing and deleting farms on the Edit Farms screen | logic | — |
+| ASV-103 | List the default farm once on a fresh install | logic | — |
+| ASV-104 | Show new-UI farm and progress changes in the old screens without a restart | logic | ASV-101, ASV-102, ASV-103 |
+| ASV-120 | Build the item graph and let later tickets type tables in their own files | data | — |
+| ASV-121 | Add the daily-reset registry and the "Next day" write | logic | — |
+| ASV-122 | Port the season calendar engine and type its tables | logic | ASV-120, ASV-121, ASV-161 (S3) |
+| ASV-123 | Read the farm's open Community Center bundle slots | logic | ASV-120 |
+| ASV-124 | Port Today's day model: snapshot, sections and aggregator | logic | ASV-161 (S3) |
+| ASV-125 | Feed Today from the farm and the tables | logic | ASV-120, ASV-122, ASV-123, ASV-124, ASV-161 (S3), ASV-162 (S3), ASV-163 (S3) |
+| ASV-126 | Build Today's view model | logic | ASV-120, ASV-121, ASV-123, ASV-124, ASV-161 (S3) |
+| ASV-127 | Port the plain button, centred row, switch, slider and screen message | ui | — |
+| ASV-128 | Port the Stardew backdrop | ui | ASV-127 |
+| ASV-129 | Build the item detail view model | logic | ASV-120 |
+| ASV-130 | Port "Report incorrect info" (the feedback email) | logic | — |
+| ASV-131 | Universal item detail: the screen, "Report incorrect info", and the `item/{id}` route on every tab | ui | ASV-127, ASV-128, ASV-129, ASV-130 |
+| ASV-132 | Item detail: "Loved by" tiles and "Needed for" | ui | ASV-131, ASV-166 (S3) |
+| ASV-133 | Item detail: "Your status" and the domain-details row | ui | ASV-131, ASV-123 |
+| ASV-134 | Today screen: date, Next day, Birthdays and In season now | ui | ASV-126, ASV-127, ASV-128 |
+| ASV-135 | Today screen: the day's sections and the "Where is everyone" slider | ui | ASV-134 |
+| ASV-136 | Put Today in the shell's Today tab | ui | ASV-121, ASV-125, ASV-131, ASV-135 |
+| ASV-137 | Port search's text folding and edit distance | logic | — |
+| ASV-138 | Port the search index and ranking | logic | ASV-137 |
+| ASV-139 | Index items, villagers, bundles, recipes and museum entries, and add the search state | data | ASV-120, ASV-138 |
+| ASV-140 | Add monsters, festivals, machines, animals, crafting and buildings to search | data | ASV-139 |
+| ASV-141 | Add quests, secret notes, skills, shops, achievements and heart events to search | data | ASV-139 |
+| ASV-142 | Build the search results screen | ui | ASV-127, ASV-139 |
+| ASV-143 | Put global search on every hub and open each result | ui | ASV-128, ASV-131, ASV-136, ASV-140, ASV-141, ASV-142 |
+
+`S3-16x` dependencies are sprint-3 tickets (PR #47, run by the sprint-3 orchestrator). A ticket that depends on one starts when that ticket merges.
+
+## Exit demo (run by the orchestrator)
+
+On the emulator, debug build: in "Try the new app", the Today tab shows today's date, birthdays and the sections for a seeded farm; "Next day" advances the date; an item opened from Today or from global search shows its detail page with "Report incorrect info"; global search from each hub finds an item, a villager and a bundle. In the old app, add, rename and delete farms on Edit Farms, tick items on each, restart, and check every tick is on the right farm (ASV-101 to 104).

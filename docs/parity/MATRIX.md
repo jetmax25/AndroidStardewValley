@@ -9,7 +9,7 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Dead code, release signing | — | — | S1 | ASV-002 | [x] |
 | Compose + design system | `Packages/CoreUI`, `docs/design-system/` | AppCompat Views | S1 | ASV-003, ASV-009 | [x] |
 | Guide data tables | `Packages/GuideData/Resources/*.json` | 8 raw JSON | S1 | ASV-004 | [x] |
-| Sprites | `StardewValleyGuide/StardewValleyGuide/Assets/*.xcassets` | ~930 drawables | S1 | ASV-005 | [x] |
+| Sprites | `StardewValleyGuide/StardewValleyGuide/Assets/*.xcassets` | ~930 drawables | S1 | ASV-005 (93 wiki sprites remain for old screens, DECISIONS A6) | [x] |
 | Farm model, per-farm trackers, migration | `Packages/FarmStorage` | Room v4 `Farm` | S1 | ASV-008, ASV-006 | [x] |
 | 5-tab shell behind debug switch | `Packages/AppShell` | 4-tab fragnav | S1 | ASV-007 | [x] |
 | **Shell content (S2)** | | | | | |
