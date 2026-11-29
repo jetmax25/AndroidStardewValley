@@ -44,6 +44,10 @@ jobs:
       - name: Check guide data against its manifest
         run: python3 tools/sync_ios_content.py --check
 
+      # The v4 id map, the id list and the committed migration seed databases (ASV-006).
+      - name: Check the v4 id map and migration seeds
+        run: python3 tools/build_v4_id_map.py --check
+
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v7

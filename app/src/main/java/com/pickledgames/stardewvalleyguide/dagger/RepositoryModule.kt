@@ -3,6 +3,10 @@ package com.pickledgames.stardewvalleyguide.dagger
 import android.content.SharedPreferences
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.database.FarmDao
+import com.pickledgames.stardewvalleyguide.database.TrackerProgressDao
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.LegacyChecklistAdapter
+import com.pickledgames.stardewvalleyguide.migration.V4IdMap
 import com.pickledgames.stardewvalleyguide.repositories.*
 import com.squareup.moshi.Moshi
 import dagger.Module
@@ -26,8 +30,24 @@ class RepositoryModule {
 
     @Provides
     @Singleton
-    fun providesFarmRepository(farmDao: FarmDao, sharedPreferences: SharedPreferences): FarmRepository {
-        return FarmRepository(farmDao, sharedPreferences)
+    fun providesFarmRepository(
+            farmDao: FarmDao,
+            sharedPreferences: SharedPreferences,
+            trackerProgressDao: TrackerProgressDao,
+            stardewApp: StardewApp
+    ): FarmRepository {
+        val checklists = LegacyChecklistAdapter(trackerProgressDao, { V4IdMap.fromAssets(stardewApp) })
+        return FarmRepository(farmDao, sharedPreferences, checklists)
+    }
+
+    @Provides
+    @Singleton
+    fun providesFarmStore(
+            farmDao: FarmDao,
+            trackerProgressDao: TrackerProgressDao,
+            sharedPreferences: SharedPreferences
+    ): FarmStore {
+        return FarmStore(farmDao, trackerProgressDao, sharedPreferences)
     }
 
     @Provides

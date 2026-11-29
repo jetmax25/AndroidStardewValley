@@ -3,15 +3,22 @@ package com.pickledgames.stardewvalleyguide.repositories
 import android.content.SharedPreferences
 import com.pickledgames.stardewvalleyguide.database.FarmDao
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.LegacyChecklistAdapter
 import com.pickledgames.stardewvalleyguide.models.Farm
 import io.reactivex.Completable
 import io.reactivex.Observable
 import io.reactivex.Single
 import io.reactivex.subjects.PublishSubject
 
+/**
+ * The old screens' farms (RxJava). Since DB v5 (ASV-006) each farm's checklist sets are read from and written to
+ * `tracker_progress` through [checklists]; the farm row itself is only written for its name and type. The new UI uses
+ * `farm.FarmStore`. [SELECTED_FARM_ID] stays the current-farm source for both.
+ */
 class FarmRepository(
         private val farmDao: FarmDao,
-        private val sharedPreferences: SharedPreferences
+        private val sharedPreferences: SharedPreferences,
+        private val checklists: LegacyChecklistAdapter
 ) {
 
     private val farms: MutableList<Farm> = mutableListOf()
@@ -36,8 +43,10 @@ class FarmRepository(
     }
 
     fun updateSelectedFarm(farm: Farm): Single<Int> {
+        checklists.stage(farm)
         return Single.create<Int> { emitter ->
             val updated = farmDao.updateFarm(farm)
+            checklists.persist(farm.id)
             farms[selectedFarmIndex] = farm
             emitter.onSuccess(updated)
         }
@@ -69,8 +78,10 @@ class FarmRepository(
     }
 
     fun updateFarm(farm: Farm, position: Int): Single<Int> {
+        checklists.stage(farm)
         return Single.create<Int> { emitter ->
             val updated = farmDao.updateFarm(farm)
+            checklists.persist(farm.id)
             farms[position] = farm
             emitter.onSuccess(updated)
         }
@@ -79,6 +90,7 @@ class FarmRepository(
     fun deleteFarm(farm: Farm, position: Int): Completable {
         return Completable.create { emitter ->
             farmDao.deleteFarm(farm)
+            checklists.forget(farm.id)
             farms.removeAt(position)
             if (selectedFarmId == farm.id || selectedFarmIndex == position) {
                 selectedFarmIndex = 0
@@ -93,6 +105,7 @@ class FarmRepository(
         return Single.create<Farm> { emitter ->
             val id = farmDao.insertFarm(farm)
             val farmWithId = Farm(farm.name, farm.farmType, farm.communityCenterItems, farm.fishes, farm.museumItems, id)
+            checklists.track(farmWithId)
             farms.add(farmWithId)
             selectedFarmIndex = farms.size - 1
             selectedFarmId = id
@@ -104,6 +117,7 @@ class FarmRepository(
         if (farms.isNotEmpty()) return Single.just(farms)
         return farmDao.getAllFarms()
                 .flatMap { f ->
+                    f.forEach(checklists::load)
                     farms.addAll(f)
 
                     if (farms.isEmpty()) {
