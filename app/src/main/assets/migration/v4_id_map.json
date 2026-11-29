@@ -1,0 +1,2241 @@
+{
+  "communityCenterItems": {
+    "10,000g10,000 Bundle": {
+      "domain": "ccStandard",
+      "entityId": "10000-bundle.10,000g"
+    },
+    "10,000gRemix: g10000 Bundle": {
+      "domain": "ccStandard",
+      "entityId": "10000-bundle.10,000g"
+    },
+    "15,000gJoja: Minecarts": {
+      "domain": "joja",
+      "entityId": "joja-minecarts"
+    },
+    "2,500g2,500 Bundle": {
+      "domain": "ccStandard",
+      "entityId": "2500-bundle.2,500g"
+    },
+    "2,500gRemix: g2500 Bundle": {
+      "domain": "ccStandard",
+      "entityId": "2500-bundle.2,500g"
+    },
+    "20,000gJoja: Panning": {
+      "domain": "joja",
+      "entityId": "joja-panning"
+    },
+    "25,000g25,000 Bundle": {
+      "domain": "ccStandard",
+      "entityId": "25000-bundle.25,000g"
+    },
+    "25,000gJoja: Bridge": {
+      "domain": "joja",
+      "entityId": "joja-bridge"
+    },
+    "25,000gRemix: g25000 Bundle": {
+      "domain": "ccStandard",
+      "entityId": "25000-bundle.25,000g"
+    },
+    "35,000gJoja: Greenhouse": {
+      "domain": "joja",
+      "entityId": "joja-greenhouse"
+    },
+    "40,000gJoja: Bus": {
+      "domain": "joja",
+      "entityId": "joja-bus"
+    },
+    "5,000g5,000 Bundle": {
+      "domain": "ccStandard",
+      "entityId": "5000-bundle.5,000g"
+    },
+    "5,000gRemix: g5000 Bundle": {
+      "domain": "ccStandard",
+      "entityId": "5000-bundle.5,000g"
+    },
+    "AcornRemix: Forest Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "forest-bundle.(O)309"
+    },
+    "Aged RoeRemix: Fish Farmer's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "fish-farmers-bundle.(O)447"
+    },
+    "AmethystRemix: Treasure Hunter's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "treasure-hunters-bundle.(O)66"
+    },
+    "Ancient DollRemix: Children's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "childrens-bundle.(O)103"
+    },
+    "Ancient Fruit (Gold Quality)The Missing Bundle": {
+      "domain": "ccStandard",
+      "entityId": "the-missing-bundle.Ancient Fruit (Gold Quality)"
+    },
+    "Ancient FruitRemix: Rare Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "rare-crops-bundle.(O)454"
+    },
+    "AppleArtisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)613"
+    },
+    "AppleFodder Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fodder-bundle.(O)613"
+    },
+    "AppleRemix: Artisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)613"
+    },
+    "AppleRemix: Fodder Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fodder-bundle.(O)613"
+    },
+    "ApricotArtisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)634"
+    },
+    "ApricotRemix: Artisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)634"
+    },
+    "AquamarineDye Bundle": {
+      "domain": "ccStandard",
+      "entityId": "dye-bundle.(O)62"
+    },
+    "AquamarineRemix: Dye Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-dye-bundle.(O)62"
+    },
+    "AquamarineRemix: Treasure Hunter's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "treasure-hunters-bundle.(O)62"
+    },
+    "Bat WingAdventurer's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "adventurers-bundle.(O)767"
+    },
+    "Bat WingAdventurers Bundle": {
+      "domain": "ccStandard",
+      "entityId": "adventurers-bundle.(O)767"
+    },
+    "Bat WingRemix: Adventurers Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-adventurers-bundle.(O)767"
+    },
+    "Bat WingRemix: Spirit's Eve Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "spirits-eve-bundle.(O)767"
+    },
+    "Battery PackRemix: Engineer's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "engineers-bundle.(O)787"
+    },
+    "BlackberryFall Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fall-foraging-bundle.(O)410"
+    },
+    "BlackberryRemix: Fall Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fall-foraging-bundle.(O)410"
+    },
+    "BlackberryRemix: Forager's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "foragers-bundle.(O)410"
+    },
+    "BlobfishRemix: Master Fishers Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "master-fishers-bundle.(O)800"
+    },
+    "Blue JazzRemix: Garden Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "garden-bundle.(O)597"
+    },
+    "BlueberryRemix: Summer Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-summer-crops-bundle.(O)258"
+    },
+    "BlueberrySummer Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "summer-crops-bundle.(O)258"
+    },
+    "Bone FragmentRemix: Adventurers Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-adventurers-bundle.(O)881"
+    },
+    "BreamNight Fishing Bundle": {
+      "domain": "ccStandard",
+      "entityId": "night-fishing-bundle.(O)132"
+    },
+    "BreamRemix: Night Fishing Bundle": {
+      "domain": "ccStandard",
+      "entityId": "night-fishing-bundle.(O)132"
+    },
+    "BroccoliRemix: Fall Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-fall-crops-bundle.(UNSOURCED)Broccoli"
+    },
+    "BullheadLake Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "lake-fish-bundle.(O)700"
+    },
+    "BullheadRemix: Lake Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "lake-fish-bundle.(O)700"
+    },
+    "Cactus FruitExotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)90"
+    },
+    "Cactus FruitRemix: Exotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)90"
+    },
+    "CarpLake Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "lake-fish-bundle.(O)142"
+    },
+    "CarpRemix: Lake Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "lake-fish-bundle.(O)142"
+    },
+    "CarrotRemix: Spring Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-spring-crops-bundle.(UNSOURCED)Carrot"
+    },
+    "CatfishRemix: River Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "river-fish-bundle.(O)143"
+    },
+    "CatfishRiver Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "river-fish-bundle.(O)143"
+    },
+    "CauliflowerRemix: Spring Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-spring-crops-bundle.(O)190"
+    },
+    "CauliflowerSpring Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "spring-crops-bundle.(O)190"
+    },
+    "Cave CarrotExotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)78"
+    },
+    "Cave CarrotRemix: Exotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)78"
+    },
+    "CaviarThe Missing Bundle": {
+      "domain": "ccStandard",
+      "entityId": "the-missing-bundle.(O)445"
+    },
+    "CheeseArtisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)424"
+    },
+    "CheeseRemix: Artisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)424"
+    },
+    "CherryArtisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)638"
+    },
+    "CherryRemix: Artisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)638"
+    },
+    "ChubField Research Bundle": {
+      "domain": "ccStandard",
+      "entityId": "field-research-bundle.(O)702"
+    },
+    "ChubRemix: Field Research Bundle": {
+      "domain": "ccStandard",
+      "entityId": "field-research-bundle.(O)702"
+    },
+    "ClamCrab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)372"
+    },
+    "ClamRemix: Crab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)372"
+    },
+    "ClothArtisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)428"
+    },
+    "ClothRemix: Artisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)428"
+    },
+    "CockleCrab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)718"
+    },
+    "CockleRemix: Crab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)718"
+    },
+    "CoconutExotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)88"
+    },
+    "CoconutRemix: Exotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)88"
+    },
+    "Common MushroomFall Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fall-foraging-bundle.(O)404"
+    },
+    "Common MushroomRemix: Fall Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fall-foraging-bundle.(O)404"
+    },
+    "CookieRemix: Children's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "childrens-bundle.(O)223"
+    },
+    "Copper BarBlacksmith's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "blacksmiths-bundle.(O)334"
+    },
+    "Copper BarBlacksmiths Bundle": {
+      "domain": "ccStandard",
+      "entityId": "blacksmiths-bundle.(O)334"
+    },
+    "Copper BarRemix: Blacksmiths Bundle": {
+      "domain": "ccStandard",
+      "entityId": "blacksmiths-bundle.(O)334"
+    },
+    "Corn High QualityQuality Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "quality-crops-bundle.Corn High Quality"
+    },
+    "CornFall Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fall-crops-bundle.(O)270"
+    },
+    "CornRemix: Fall Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-fall-crops-bundle.(O)270"
+    },
+    "CornRemix: Spirit's Eve Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "spirits-eve-bundle.(O)270"
+    },
+    "CrabCrab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)717"
+    },
+    "CrabRemix: Crab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)717"
+    },
+    "CrayfishCrab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)716"
+    },
+    "CrayfishRemix: Crab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)716"
+    },
+    "CrocusRemix: Winter Foraging Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-winter-foraging-bundle.(O)418"
+    },
+    "CrocusWinter Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "winter-foraging-bundle.(O)418"
+    },
+    "Crystal FruitRemix: Winter Foraging Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-winter-foraging-bundle.(O)414"
+    },
+    "Crystal FruitWinter Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "winter-foraging-bundle.(O)414"
+    },
+    "DaffodilRemix: Spring Foraging Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-spring-foraging-bundle.(O)18"
+    },
+    "DaffodilSpring Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "spring-foraging-bundle.(O)18"
+    },
+    "DandelionRemix: Spring Foraging Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-spring-foraging-bundle.(O)22"
+    },
+    "DandelionSpring Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "spring-foraging-bundle.(O)22"
+    },
+    "DiamondRemix: Treasure Hunter's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "treasure-hunters-bundle.(O)72"
+    },
+    "Dinosaur MayonnaiseThe Missing Bundle": {
+      "domain": "ccStandard",
+      "entityId": "the-missing-bundle.(O)807"
+    },
+    "Duck EggAnimal Bundle": {
+      "domain": "ccStandard",
+      "entityId": "animal-bundle.(O)442"
+    },
+    "Duck EggRemix: Animal Bundle": {
+      "domain": "ccStandard",
+      "entityId": "animal-bundle.(O)442"
+    },
+    "Duck FeatherDye Bundle": {
+      "domain": "ccStandard",
+      "entityId": "dye-bundle.(O)444"
+    },
+    "Duck FeatherRemix: Dye Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-dye-bundle.(O)444"
+    },
+    "Earth CrystalGeologist's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "geologists-bundle.(O)86"
+    },
+    "Earth CrystalGeologists Bundle": {
+      "domain": "ccStandard",
+      "entityId": "geologists-bundle.(O)86"
+    },
+    "Earth CrystalRemix: Geologists Bundle": {
+      "domain": "ccStandard",
+      "entityId": "geologists-bundle.(O)86"
+    },
+    "EelNight Fishing Bundle": {
+      "domain": "ccStandard",
+      "entityId": "night-fishing-bundle.(O)148"
+    },
+    "EelRemix: Night Fishing Bundle": {
+      "domain": "ccStandard",
+      "entityId": "night-fishing-bundle.(O)148"
+    },
+    "EggRemix: Home Cook's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "home-cooks-bundle.(O)176"
+    },
+    "EggplantFall Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fall-crops-bundle.(O)272"
+    },
+    "EggplantRemix: Fall Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-fall-crops-bundle.(O)272"
+    },
+    "EmeraldRemix: Treasure Hunter's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "treasure-hunters-bundle.(O)60"
+    },
+    "Fairy RoseRemix: Garden Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "garden-bundle.(O)595"
+    },
+    "FiberRemix: Forest Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "forest-bundle.(O)771"
+    },
+    "Fiddlehead FernChef's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)259"
+    },
+    "Fiddlehead FernChefs Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)259"
+    },
+    "Fiddlehead FernRemix: Chefs Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)259"
+    },
+    "Fiddlehead FernRemix: Wild Medicine Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "wild-medicine-bundle.(O)259"
+    },
+    "Fire QuartzGeologist's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "geologists-bundle.(O)82"
+    },
+    "Fire QuartzGeologists Bundle": {
+      "domain": "ccStandard",
+      "entityId": "geologists-bundle.(O)82"
+    },
+    "Fire QuartzRemix: Geologists Bundle": {
+      "domain": "ccStandard",
+      "entityId": "geologists-bundle.(O)82"
+    },
+    "Fried EggChef's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)194"
+    },
+    "Fried EggChefs Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)194"
+    },
+    "Fried EggRemix: Chefs Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)194"
+    },
+    "Frozen GeodeField Research Bundle": {
+      "domain": "ccStandard",
+      "entityId": "field-research-bundle.(O)536"
+    },
+    "Frozen GeodeRemix: Field Research Bundle": {
+      "domain": "ccStandard",
+      "entityId": "field-research-bundle.(O)536"
+    },
+    "Frozen TearGeologist's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "geologists-bundle.(O)84"
+    },
+    "Frozen TearGeologists Bundle": {
+      "domain": "ccStandard",
+      "entityId": "geologists-bundle.(O)84"
+    },
+    "Frozen TearRemix: Geologists Bundle": {
+      "domain": "ccStandard",
+      "entityId": "geologists-bundle.(O)84"
+    },
+    "GhostfishRemix: Specialty Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "specialty-fish-bundle.(O)156"
+    },
+    "GhostfishSpecialty Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "specialty-fish-bundle.(O)156"
+    },
+    "Goat CheeseArtisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)426"
+    },
+    "Goat CheeseRemix: Artisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)426"
+    },
+    "Gold BarBlacksmith's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "blacksmiths-bundle.(O)336"
+    },
+    "Gold BarBlacksmiths Bundle": {
+      "domain": "ccStandard",
+      "entityId": "blacksmiths-bundle.(O)336"
+    },
+    "Gold BarRemix: Blacksmiths Bundle": {
+      "domain": "ccStandard",
+      "entityId": "blacksmiths-bundle.(O)336"
+    },
+    "Gold or Iridium quality Void SalmonThe Missing Bundle": {
+      "domain": "ccStandard",
+      "entityId": "the-missing-bundle.Void Salmon (Gold or iridium Quality)"
+    },
+    "Gold quality Ancient FruitThe Missing Bundle": {
+      "domain": "ccStandard",
+      "entityId": "the-missing-bundle.Ancient Fruit (Gold Quality)"
+    },
+    "Gold quality BlueberryRemix: Quality Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-quality-crops-bundle.(O)258"
+    },
+    "Gold quality CauliflowerRemix: Quality Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-quality-crops-bundle.(O)190"
+    },
+    "Gold quality CornRemix: Quality Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-quality-crops-bundle.(O)270"
+    },
+    "Gold quality EggplantRemix: Quality Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-quality-crops-bundle.(O)272"
+    },
+    "Gold quality Green BeanRemix: Quality Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-quality-crops-bundle.(O)188"
+    },
+    "Gold quality Hot PepperRemix: Quality Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-quality-crops-bundle.(O)260"
+    },
+    "Gold quality Largemouth BassRemix: Quality Fish Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "quality-fish-bundle.(O)136"
+    },
+    "Gold quality MelonRemix: Quality Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-quality-crops-bundle.(O)254"
+    },
+    "Gold quality ParsnipRemix: Quality Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-quality-crops-bundle.(O)24"
+    },
+    "Gold quality PotatoRemix: Quality Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-quality-crops-bundle.(O)192"
+    },
+    "Gold quality PumpkinRemix: Quality Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-quality-crops-bundle.(O)276"
+    },
+    "Gold quality ShadRemix: Quality Fish Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "quality-fish-bundle.(O)706"
+    },
+    "Gold quality TunaRemix: Quality Fish Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "quality-fish-bundle.(O)130"
+    },
+    "Gold quality WalleyeRemix: Quality Fish Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "quality-fish-bundle.(O)140"
+    },
+    "Gold quality YamRemix: Quality Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-quality-crops-bundle.(O)280"
+    },
+    "GrapeRemix: Summer Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "summer-foraging-bundle.(O)398"
+    },
+    "GrapeSummer Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "summer-foraging-bundle.(O)398"
+    },
+    "Green BeanRemix: Spring Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-spring-crops-bundle.(O)188"
+    },
+    "Green BeanSpring Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "spring-crops-bundle.(O)188"
+    },
+    "Green TeaRemix: Brewer's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "brewers-bundle.(O)614"
+    },
+    "HardwoodConstruction Bundle": {
+      "domain": "ccStandard",
+      "entityId": "construction-bundle.(O)709"
+    },
+    "HardwoodRemix: Construction Bundle": {
+      "domain": "ccStandard",
+      "entityId": "construction-bundle.(O)709"
+    },
+    "HayFodder Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fodder-bundle.(O)178"
+    },
+    "HayRemix: Fodder Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fodder-bundle.(O)178"
+    },
+    "HazelnutFall Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fall-foraging-bundle.(O)408"
+    },
+    "HazelnutRemix: Fall Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fall-foraging-bundle.(O)408"
+    },
+    "HollyRemix: Winter Foraging Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-winter-foraging-bundle.(O)283"
+    },
+    "HollyRemix: Winter Star": {
+      "domain": "ccRemixed",
+      "entityId": "winter-star-bundle.(O)283"
+    },
+    "HoneyArtisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)340"
+    },
+    "HoneyRemix: Artisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)340"
+    },
+    "HopsRemix: Wild Medicine Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "wild-medicine-bundle.(O)304"
+    },
+    "Hot PepperRemix: Summer Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-summer-crops-bundle.(O)260"
+    },
+    "Hot PepperSummer Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "summer-crops-bundle.(O)260"
+    },
+    "Ice CreamRemix: Children's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "childrens-bundle.(O)233"
+    },
+    "Iridium OreRemix: Engineer's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "engineers-bundle.(O)386"
+    },
+    "Iron BarBlacksmith's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "blacksmiths-bundle.(O)335"
+    },
+    "Iron BarBlacksmiths Bundle": {
+      "domain": "ccStandard",
+      "entityId": "blacksmiths-bundle.(O)335"
+    },
+    "Iron BarRemix: Blacksmiths Bundle": {
+      "domain": "ccStandard",
+      "entityId": "blacksmiths-bundle.(O)335"
+    },
+    "Jack-O-LanternRemix: Spirit's Eve Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "spirits-eve-bundle.(O)746"
+    },
+    "JellyArtisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)344"
+    },
+    "JellyRemix: Artisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)344"
+    },
+    "JuiceRemix: Brewer's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "brewers-bundle.(O)350"
+    },
+    "KaleRemix: Spring Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-spring-crops-bundle.(O)250"
+    },
+    "Large Brown EggRemix: Animal Bundle": {
+      "domain": "ccStandard",
+      "entityId": "animal-bundle.(O)182"
+    },
+    "Large Egg BrownAnimal Bundle": {
+      "domain": "ccStandard",
+      "entityId": "animal-bundle.(O)182"
+    },
+    "Large Egg WhiteAnimal Bundle": {
+      "domain": "ccStandard",
+      "entityId": "animal-bundle.(O)174"
+    },
+    "Large EggRemix: Animal Bundle": {
+      "domain": "ccStandard",
+      "entityId": "animal-bundle.(O)174"
+    },
+    "Large Goat MilkAnimal Bundle": {
+      "domain": "ccStandard",
+      "entityId": "animal-bundle.(O)438"
+    },
+    "Large Goat MilkRemix: Animal Bundle": {
+      "domain": "ccStandard",
+      "entityId": "animal-bundle.(O)438"
+    },
+    "Large MilkAnimal Bundle": {
+      "domain": "ccStandard",
+      "entityId": "animal-bundle.(O)186"
+    },
+    "Large MilkRemix: Animal Bundle": {
+      "domain": "ccStandard",
+      "entityId": "animal-bundle.(O)186"
+    },
+    "Largemouth BassLake Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "lake-fish-bundle.(O)136"
+    },
+    "Largemouth BassRemix: Lake Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "lake-fish-bundle.(O)136"
+    },
+    "Lava EelRemix: Master Fishers Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "master-fishers-bundle.(O)162"
+    },
+    "LeekRemix: Spring Foraging Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-spring-foraging-bundle.(O)20"
+    },
+    "LeekSpring Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "spring-foraging-bundle.(O)20"
+    },
+    "LobsterCrab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)715"
+    },
+    "LobsterRemix: Crab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)715"
+    },
+    "Maki RollChef's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)228"
+    },
+    "Maki RollChefs Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)228"
+    },
+    "Maki RollRemix: Chefs Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)228"
+    },
+    "Maple SeedRemix: Forest Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "forest-bundle.(O)310"
+    },
+    "Maple SyrupChef's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)724"
+    },
+    "Maple SyrupChefs Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)724"
+    },
+    "Maple SyrupExotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)724"
+    },
+    "Maple SyrupRemix: Chefs Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)724"
+    },
+    "Maple SyrupRemix: Exotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)724"
+    },
+    "MeadRemix: Brewer's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "brewers-bundle.(O)459"
+    },
+    "Melon High QualityQuality Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "quality-crops-bundle.Melon High Quality"
+    },
+    "MelonRemix: Summer Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-summer-crops-bundle.(O)254"
+    },
+    "MelonSummer Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "summer-crops-bundle.(O)254"
+    },
+    "MilkRemix: Home Cook's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "home-cooks-bundle.(O)184"
+    },
+    "More WoodConstruction Bundle": {
+      "domain": "ccStandard",
+      "entityId": "construction-bundle.(O)388#2"
+    },
+    "MorelExotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)257"
+    },
+    "MorelRemix: Exotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)257"
+    },
+    "MossRemix: Forest Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "forest-bundle.(UNSOURCED)Moss"
+    },
+    "MusselCrab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)719"
+    },
+    "MusselRemix: Crab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)719"
+    },
+    "Mystery BoxRemix: Helper's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "helpers-bundle.(UNSOURCED)MysteryBox"
+    },
+    "Nautilus ShellField Research Bundle": {
+      "domain": "ccStandard",
+      "entityId": "field-research-bundle.(O)392"
+    },
+    "Nautilus ShellRemix: Field Research Bundle": {
+      "domain": "ccStandard",
+      "entityId": "field-research-bundle.(O)392"
+    },
+    "Oak ResinEnchanter's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "enchanters-bundle.(O)725"
+    },
+    "Oak ResinEnchanters Bundle": {
+      "domain": "ccStandard",
+      "entityId": "enchanters-bundle.(O)725"
+    },
+    "Oak ResinExotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)725"
+    },
+    "Oak ResinRemix: Enchanters Bundle": {
+      "domain": "ccStandard",
+      "entityId": "enchanters-bundle.(O)725"
+    },
+    "Oak ResinRemix: Exotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)725"
+    },
+    "OctopusRemix: Master Fishers Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "master-fishers-bundle.(O)149"
+    },
+    "OrangeArtisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)635"
+    },
+    "OrangeRemix: Artisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)635"
+    },
+    "OysterCrab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)723"
+    },
+    "OysterRemix: Crab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)723"
+    },
+    "Pale AleRemix: Brewer's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "brewers-bundle.(O)303"
+    },
+    "Parsnip High QualityQuality Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "quality-crops-bundle.Parsnip High Quality"
+    },
+    "ParsnipRemix: Spring Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-spring-crops-bundle.(O)24"
+    },
+    "ParsnipSpring Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "spring-crops-bundle.(O)24"
+    },
+    "PeachArtisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)636"
+    },
+    "PeachRemix: Artisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)636"
+    },
+    "PeriwinkleCrab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)722"
+    },
+    "PeriwinkleRemix: Crab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)722"
+    },
+    "Pine TarExotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)726"
+    },
+    "Pine TarRemix: Exotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)726"
+    },
+    "Plum PuddingRemix: Winter Star": {
+      "domain": "ccRemixed",
+      "entityId": "winter-star-bundle.(O)604"
+    },
+    "PomegranateArtisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)637"
+    },
+    "PomegranateEnchanter's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "enchanters-bundle.(O)637"
+    },
+    "PomegranateEnchanters Bundle": {
+      "domain": "ccStandard",
+      "entityId": "enchanters-bundle.(O)637"
+    },
+    "PomegranateRemix: Artisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)637"
+    },
+    "PomegranateRemix: Enchanters Bundle": {
+      "domain": "ccStandard",
+      "entityId": "enchanters-bundle.(O)637"
+    },
+    "PoppyChef's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)376"
+    },
+    "PoppyChefs Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)376"
+    },
+    "PoppyRemix: Chefs Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)376"
+    },
+    "PotatoRemix: Spring Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-spring-crops-bundle.(O)192"
+    },
+    "PotatoSpring Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "spring-crops-bundle.(O)192"
+    },
+    "PowdermelonRemix: Winter Star": {
+      "domain": "ccRemixed",
+      "entityId": "winter-star-bundle.(UNSOURCED)Powdermelon"
+    },
+    "Prismatic ShardThe Missing Bundle": {
+      "domain": "ccStandard",
+      "entityId": "the-missing-bundle.(O)74"
+    },
+    "Prize TicketRemix: Helper's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "helpers-bundle.(UNSOURCED)PrizeTicket"
+    },
+    "PufferfishRemix: Specialty Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "specialty-fish-bundle.(O)128"
+    },
+    "PufferfishSpecialty Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "specialty-fish-bundle.(O)128"
+    },
+    "Pumpkin High QualityQuality Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "quality-crops-bundle.Pumpkin High Quality"
+    },
+    "PumpkinFall Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fall-crops-bundle.(O)276"
+    },
+    "PumpkinRemix: Fall Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-fall-crops-bundle.(O)276"
+    },
+    "Purple MushroomExotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)422"
+    },
+    "Purple MushroomField Research Bundle": {
+      "domain": "ccStandard",
+      "entityId": "field-research-bundle.(O)422"
+    },
+    "Purple MushroomRemix: Exotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)422"
+    },
+    "Purple MushroomRemix: Field Research Bundle": {
+      "domain": "ccStandard",
+      "entityId": "field-research-bundle.(O)422"
+    },
+    "Purple MushroomRemix: Wild Medicine Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "wild-medicine-bundle.(O)422"
+    },
+    "QuartzGeologist's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "geologists-bundle.(O)80"
+    },
+    "QuartzGeologists Bundle": {
+      "domain": "ccStandard",
+      "entityId": "geologists-bundle.(O)80"
+    },
+    "QuartzRemix: Geologists Bundle": {
+      "domain": "ccStandard",
+      "entityId": "geologists-bundle.(O)80"
+    },
+    "Rabbit's FootEnchanter's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "enchanters-bundle.(O)446"
+    },
+    "Rabbit's FootRemix: Enchanters Bundle": {
+      "domain": "ccStandard",
+      "entityId": "enchanters-bundle.(O)446"
+    },
+    "Rabbits FootEnchanters Bundle": {
+      "domain": "ccStandard",
+      "entityId": "enchanters-bundle.(O)446"
+    },
+    "Red CabbageDye Bundle": {
+      "domain": "ccStandard",
+      "entityId": "dye-bundle.(O)266"
+    },
+    "Red CabbageRemix: Dye Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-dye-bundle.(O)266"
+    },
+    "Red MushroomDye Bundle": {
+      "domain": "ccStandard",
+      "entityId": "dye-bundle.(O)420"
+    },
+    "Red MushroomExotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)420"
+    },
+    "Red MushroomRemix: Dye Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-dye-bundle.(O)420"
+    },
+    "Red MushroomRemix: Exotic Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "exotic-foraging-bundle.(O)420"
+    },
+    "Red SnapperOcean Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "ocean-fish-bundle.(O)150"
+    },
+    "Red SnapperRemix: Ocean Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "ocean-fish-bundle.(O)150"
+    },
+    "Refined QuartzRemix: Engineer's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "engineers-bundle.(O)338"
+    },
+    "RoeRemix: Fish Farmer's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "fish-farmers-bundle.(O)812"
+    },
+    "RubyRemix: Treasure Hunter's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "treasure-hunters-bundle.(O)64"
+    },
+    "SalmonberryRemix: Children's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "childrens-bundle.(O)296"
+    },
+    "SalmonberryRemix: Forager's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "foragers-bundle.(O)296"
+    },
+    "SandfishRemix: Specialty Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "specialty-fish-bundle.(O)164"
+    },
+    "SandfishSpecialty Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "specialty-fish-bundle.(O)164"
+    },
+    "SapRemix: Sticky Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "sticky-bundle.(O)92"
+    },
+    "SardineOcean Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "ocean-fish-bundle.(O)131"
+    },
+    "SardineRemix: Ocean Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "ocean-fish-bundle.(O)131"
+    },
+    "Scorpion CarpRemix: Master Fishers Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "master-fishers-bundle.(O)165"
+    },
+    "Sea UrchinDye Bundle": {
+      "domain": "ccStandard",
+      "entityId": "dye-bundle.(O)397"
+    },
+    "Sea UrchinRemix: Dye Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-dye-bundle.(O)397"
+    },
+    "ShadRemix: River Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "river-fish-bundle.(O)706"
+    },
+    "ShadRiver Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "river-fish-bundle.(O)706"
+    },
+    "ShrimpCrab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)720"
+    },
+    "ShrimpRemix: Crab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)720"
+    },
+    "Silver or better quality WineThe Missing Bundle": {
+      "domain": "ccStandard",
+      "entityId": "the-missing-bundle.Wine Silver Quality"
+    },
+    "SlimeAdventurer's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "adventurers-bundle.(O)766"
+    },
+    "SlimeAdventurers Bundle": {
+      "domain": "ccStandard",
+      "entityId": "adventurers-bundle.(O)766"
+    },
+    "SlimeRemix: Adventurers Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-adventurers-bundle.(O)766"
+    },
+    "SnailCrab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)721"
+    },
+    "SnailRemix: Crab Pot Bundle": {
+      "domain": "ccStandard",
+      "entityId": "crab-pot-bundle.(O)721"
+    },
+    "Snow YamRemix: Winter Foraging Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-winter-foraging-bundle.(O)416"
+    },
+    "Snow YamWinter Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "winter-foraging-bundle.(O)416"
+    },
+    "Solar EssenceAdventurer's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "adventurers-bundle.(O)768"
+    },
+    "Solar EssenceAdventurers Bundle": {
+      "domain": "ccStandard",
+      "entityId": "adventurers-bundle.(O)768"
+    },
+    "Solar EssenceRemix: Adventurers Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-adventurers-bundle.(O)768"
+    },
+    "Spice BerryRemix: Summer Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "summer-foraging-bundle.(O)396"
+    },
+    "Spice BerrySummer Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "summer-foraging-bundle.(O)396"
+    },
+    "Spring OnionRemix: Spring Foraging Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-spring-foraging-bundle.(O)399"
+    },
+    "Squid InkRemix: Fish Farmer's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "fish-farmers-bundle.(O)814"
+    },
+    "StoneConstruction Bundle": {
+      "domain": "ccStandard",
+      "entityId": "construction-bundle.(O)390"
+    },
+    "StoneRemix: Construction Bundle": {
+      "domain": "ccStandard",
+      "entityId": "construction-bundle.(O)390"
+    },
+    "StuffingRemix: Winter Star": {
+      "domain": "ccRemixed",
+      "entityId": "winter-star-bundle.(O)239"
+    },
+    "SturgeonLake Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "lake-fish-bundle.(O)698"
+    },
+    "SturgeonRemix: Lake Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "lake-fish-bundle.(O)698"
+    },
+    "Summer SpangleRemix: Garden Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "garden-bundle.(O)593"
+    },
+    "Summer SquashRemix: Summer Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-summer-crops-bundle.(UNSOURCED)SummerSquash"
+    },
+    "SunfishRemix: River Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "river-fish-bundle.(O)145"
+    },
+    "SunfishRiver Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "river-fish-bundle.(O)145"
+    },
+    "SunflowerDye Bundle": {
+      "domain": "ccStandard",
+      "entityId": "dye-bundle.(O)421"
+    },
+    "SunflowerRemix: Dye Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-dye-bundle.(O)421"
+    },
+    "SunflowerRemix: Garden Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "garden-bundle.(O)421"
+    },
+    "Sweet Gem BerryRemix: Rare Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "rare-crops-bundle.(O)417"
+    },
+    "Sweet PeaRemix: Summer Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "summer-foraging-bundle.(O)402"
+    },
+    "Sweet PeaSummer Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "summer-foraging-bundle.(O)402"
+    },
+    "Tiger TroutRemix: River Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "river-fish-bundle.(O)699"
+    },
+    "Tiger TroutRiver Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "river-fish-bundle.(O)699"
+    },
+    "TilapiaOcean Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "ocean-fish-bundle.(O)701"
+    },
+    "TilapiaRemix: Ocean Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "ocean-fish-bundle.(O)701"
+    },
+    "TomatoRemix: Summer Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-summer-crops-bundle.(O)256"
+    },
+    "TomatoSummer Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "summer-crops-bundle.(O)256"
+    },
+    "TopazRemix: Treasure Hunter's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "treasure-hunters-bundle.(O)68"
+    },
+    "Truffle OilArtisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)432"
+    },
+    "Truffle OilRemix: Artisan Bundle": {
+      "domain": "ccStandard",
+      "entityId": "artisan-bundle.(O)432"
+    },
+    "TruffleChef's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)430"
+    },
+    "TruffleChefs Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)430"
+    },
+    "TruffleRemix: Chefs Bundle": {
+      "domain": "ccStandard",
+      "entityId": "chefs-bundle.(O)430"
+    },
+    "TulipRemix: Garden Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "garden-bundle.(O)591"
+    },
+    "TunaOcean Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "ocean-fish-bundle.(O)130"
+    },
+    "TunaRemix: Ocean Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "ocean-fish-bundle.(O)130"
+    },
+    "Void EssenceAdventurer's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "adventurers-bundle.(O)769"
+    },
+    "Void EssenceAdventurers Bundle": {
+      "domain": "ccStandard",
+      "entityId": "adventurers-bundle.(O)769"
+    },
+    "Void EssenceRemix: Adventurers Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-adventurers-bundle.(O)769"
+    },
+    "Void Salmon (Gold or iridium Quality)The Missing Bundle": {
+      "domain": "ccStandard",
+      "entityId": "the-missing-bundle.Void Salmon (Gold or iridium Quality)"
+    },
+    "WalleyeNight Fishing Bundle": {
+      "domain": "ccStandard",
+      "entityId": "night-fishing-bundle.(O)140"
+    },
+    "WalleyeRemix: Night Fishing Bundle": {
+      "domain": "ccStandard",
+      "entityId": "night-fishing-bundle.(O)140"
+    },
+    "Wheat FlourRemix: Home Cook's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "home-cooks-bundle.(O)246"
+    },
+    "WheatFodder Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fodder-bundle.(O)262"
+    },
+    "WheatRemix: Fodder Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fodder-bundle.(O)262"
+    },
+    "White AlgaeRemix: Wild Medicine Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "wild-medicine-bundle.(O)157"
+    },
+    "Wild HorseradishRemix: Spring Foraging Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-spring-foraging-bundle.(O)16"
+    },
+    "Wild HorseradishSpring Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "spring-foraging-bundle.(O)16"
+    },
+    "Wild PlumFall Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fall-foraging-bundle.(O)406"
+    },
+    "Wild PlumRemix: Fall Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fall-foraging-bundle.(O)406"
+    },
+    "Wild PlumRemix: Forager's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "foragers-bundle.(O)406"
+    },
+    "Wine Silver QualityThe Missing Bundle": {
+      "domain": "ccStandard",
+      "entityId": "the-missing-bundle.Wine Silver Quality"
+    },
+    "WineEnchanter's Bundle": {
+      "domain": "ccStandard",
+      "entityId": "enchanters-bundle.(O)348"
+    },
+    "WineEnchanters Bundle": {
+      "domain": "ccStandard",
+      "entityId": "enchanters-bundle.(O)348"
+    },
+    "WineRemix: Brewer's Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "brewers-bundle.(O)348"
+    },
+    "WineRemix: Enchanters Bundle": {
+      "domain": "ccStandard",
+      "entityId": "enchanters-bundle.(O)348"
+    },
+    "Winter RootRemix: Winter Foraging Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-winter-foraging-bundle.(O)412"
+    },
+    "Winter RootWinter Foraging Bundle": {
+      "domain": "ccStandard",
+      "entityId": "winter-foraging-bundle.(O)412"
+    },
+    "WoodConstruction Bundle": {
+      "domain": "ccStandard",
+      "entityId": "construction-bundle.(O)388"
+    },
+    "WoodRemix: Construction Bundle": {
+      "domain": "ccStandard",
+      "entityId": "construction-bundle.(O)388"
+    },
+    "WoodskipRemix: Specialty Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "specialty-fish-bundle.(O)734"
+    },
+    "WoodskipSpecialty Fish Bundle": {
+      "domain": "ccStandard",
+      "entityId": "specialty-fish-bundle.(O)734"
+    },
+    "WoolAnimal Bundle": {
+      "domain": "ccStandard",
+      "entityId": "animal-bundle.(O)440"
+    },
+    "WoolRemix: Animal Bundle": {
+      "domain": "ccStandard",
+      "entityId": "animal-bundle.(O)440"
+    },
+    "YamFall Crops Bundle": {
+      "domain": "ccStandard",
+      "entityId": "fall-crops-bundle.(O)280"
+    },
+    "YamRemix: Fall Crops Bundle": {
+      "domain": "ccRemixed",
+      "entityId": "remixed-fall-crops-bundle.(O)280"
+    }
+  },
+  "museumItems": {
+    " ???Lost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:15"
+    },
+    "...This is a book by Marnie.Lost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:20"
+    },
+    "????Lost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:17"
+    },
+    "???Lost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:15"
+    },
+    "A Study on Diamond YieldsLost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:8"
+    },
+    "AeriniteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:aerinite"
+    },
+    "AlamiteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:alamite"
+    },
+    "AmethystMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:amethyst"
+    },
+    "Amphibian FossilArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:amphibian-fossil"
+    },
+    "An Old Farmer's JournalLost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:2"
+    },
+    "AnchorArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:anchor"
+    },
+    "Ancient DollArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:ancient-doll"
+    },
+    "Ancient DrumArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:ancient-drum"
+    },
+    "Ancient SeedArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:ancient-seed"
+    },
+    "Ancient SwordArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:ancient-sword"
+    },
+    "AquamarineMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:aquamarine"
+    },
+    "ArrowheadArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:arrowhead"
+    },
+    "BaryteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:baryte"
+    },
+    "BasaltMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:basalt"
+    },
+    "BixiteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:bixite"
+    },
+    "Bone FluteArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:bone-flute"
+    },
+    "Brewmaster's GuideLost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:9"
+    },
+    "CalciteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:calcite"
+    },
+    "CelestineMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:celestine"
+    },
+    "Chewing StickArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:chewing-stick"
+    },
+    "Chicken StatueArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:chicken-statue"
+    },
+    "Chipped AmphoraArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:chipped-amphora"
+    },
+    "DiamondMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:diamond"
+    },
+    "Dinosaur EggArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:dinosaur-egg"
+    },
+    "DolomiteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:dolomite"
+    },
+    "Dried StarfishArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:dried-starfish"
+    },
+    "Dwarf GadgetArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:dwarf-gadget"
+    },
+    "Dwarf Scroll IArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:dwarf-scroll-i"
+    },
+    "Dwarf Scroll IIArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:dwarf-scroll-ii"
+    },
+    "Dwarf Scroll IIIArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:dwarf-scroll-iii"
+    },
+    "Dwarf Scroll IVArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:dwarf-scroll-iv"
+    },
+    "Dwarvish HelmArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:dwarvish-helm"
+    },
+    "Earth CrystalMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:earth-crystal"
+    },
+    "Elvish JewelryArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:elvish-jewelry"
+    },
+    "EmeraldMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:emerald"
+    },
+    "EsperiteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:esperite"
+    },
+    "Fairy StoneMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:fairy-stone"
+    },
+    "Fire OpalMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:fire-opal"
+    },
+    "Fire QuartzMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:fire-quartz"
+    },
+    "FluorapatiteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:fluorapatite"
+    },
+    "Frozen TearMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:frozen-tear"
+    },
+    "GeminiteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:geminite"
+    },
+    "Ghost CrystalMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:ghost-crystal"
+    },
+    "Glass ShardsArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:glass-shards"
+    },
+    "Goblins\n        by M. JasperLost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:16"
+    },
+    "Goblins by M. JasperLost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:16"
+    },
+    "Golden MaskArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:golden-mask"
+    },
+    "Golden RelicArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:golden-relic"
+    },
+    "GraniteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:granite"
+    },
+    "HelviteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:helvite"
+    },
+    "HematiteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:hematite"
+    },
+    "Highlights From The Book of YobaLost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:11"
+    },
+    "How deep do the mines go?Lost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:4"
+    },
+    "JadeMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:jade"
+    },
+    "JagoiteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:jagoite"
+    },
+    "JamboriteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:jamborite"
+    },
+    "JasperMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:jasper"
+    },
+    "Journey of the Prairie King -- The Smash Hit Video Game!Lost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:7"
+    },
+    "KyaniteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:kyanite"
+    },
+    "Lemon StoneMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:lemon-stone"
+    },
+    "LimestoneMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:limestone"
+    },
+    "LunariteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:lunarite"
+    },
+    "MalachiteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:malachite"
+    },
+    "MarbleMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:marble"
+    },
+    "Marriage Guide for FarmersLost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:12"
+    },
+    "MudstoneMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:mudstone"
+    },
+    "Mysteries of the DwarvesLost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:10"
+    },
+    "Nautilus FossilArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:nautilus-fossil"
+    },
+    "NekoiteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:nekoite"
+    },
+    "NeptuniteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:neptunite"
+    },
+    "Note From GuntherLost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:21"
+    },
+    "ObsidianMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:obsidian"
+    },
+    "Ocean StoneMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:ocean-stone"
+    },
+    "On Foraging Lost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:18"
+    },
+    "On ForagingLost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:18"
+    },
+    "OpalMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:opal"
+    },
+    "Ornamental FanArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:ornamental-fan"
+    },
+    "OrpimentMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:orpiment"
+    },
+    "Palm FossilArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:palm-fossil"
+    },
+    "Petrified SlimeMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:petrified-slime"
+    },
+    "Prehistoric HandaxeArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:prehistoric-handaxe"
+    },
+    "Prehistoric RibArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:prehistoric-rib"
+    },
+    "Prehistoric ScapulaArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:prehistoric-scapula"
+    },
+    "Prehistoric SkullArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:prehistoric-skull"
+    },
+    "Prehistoric TibiaArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:prehistoric-tibia"
+    },
+    "Prehistoric ToolArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:prehistoric-tool"
+    },
+    "Prehistoric VertebraArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:prehistoric-vertebra"
+    },
+    "Prismatic ShardMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:prismatic-shard"
+    },
+    "PyriteMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:pyrite"
+    },
+    "QuartzMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:quartz"
+    },
+    "Rare DiscArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:rare-disc"
+    },
+    "RubyMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:ruby"
+    },
+    "Rusty CogArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:rusty-cog"
+    },
+    "Rusty SpoonArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:rusty-spoon"
+    },
+    "Rusty SpurArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:rusty-spur"
+    },
+    "SandstoneMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:sandstone"
+    },
+    "ScarecrowsLost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:3"
+    },
+    "Secrets of the Legendary FishLost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:14"
+    },
+    "Skeletal HandArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:skeletal-hand"
+    },
+    "Skeletal TailArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:skeletal-tail"
+    },
+    "SlateMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:slate"
+    },
+    "SoapstoneMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:soapstone"
+    },
+    "Star ShardsMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:star-shards"
+    },
+    "Strange Doll 1Artifacts": {
+      "domain": "museum",
+      "entityId": "artifact:strange-doll-1"
+    },
+    "Strange Doll 2Artifacts": {
+      "domain": "museum",
+      "entityId": "artifact:strange-doll-2"
+    },
+    "Technology Report!Lost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:13"
+    },
+    "The Fisherman, Act I:Lost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:5"
+    },
+    "The Fisherman, Act II:Lost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:6"
+    },
+    "The Fisherman, Act IILost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:6"
+    },
+    "The Fisherman, Act ILost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:5"
+    },
+    "The Secret of the StardropLost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:1"
+    },
+    "Thunder EggMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:thunder-egg"
+    },
+    "TigerseyeMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:tigerseye"
+    },
+    "Tips on FarmingLost Books": {
+      "domain": "museum",
+      "entityId": "lostbook:19"
+    },
+    "TopazMinerals": {
+      "domain": "museum",
+      "entityId": "mineral:topaz"
+    },
+    "TrilobiteArtifacts": {
+      "domain": "museum",
+      "entityId": "artifact:trilobite"
+    }
+  },
+  "fishes": {
+    "Albacore": {
+      "domain": "fish",
+      "entityId": "(O)705"
+    },
+    "Anchovy": {
+      "domain": "fish",
+      "entityId": "(O)129"
+    },
+    "Angler": {
+      "domain": "fish",
+      "entityId": "(O)160"
+    },
+    "Blobfish": {
+      "domain": "fish",
+      "entityId": "(O)800"
+    },
+    "Blue Discus": {
+      "domain": "fish",
+      "entityId": "(O)838"
+    },
+    "Bream": {
+      "domain": "fish",
+      "entityId": "(O)132"
+    },
+    "Bullhead": {
+      "domain": "fish",
+      "entityId": "(O)700"
+    },
+    "Carp": {
+      "domain": "fish",
+      "entityId": "(O)142"
+    },
+    "Catfish": {
+      "domain": "fish",
+      "entityId": "(O)143"
+    },
+    "Chub": {
+      "domain": "fish",
+      "entityId": "(O)702"
+    },
+    "Clam": {
+      "domain": "fish",
+      "entityId": "(O)372"
+    },
+    "Cockle": {
+      "domain": "fish",
+      "entityId": "(O)718"
+    },
+    "Crab": {
+      "domain": "fish",
+      "entityId": "(O)717"
+    },
+    "Crayfish": {
+      "domain": "fish",
+      "entityId": "(O)716"
+    },
+    "Crimsonfish": {
+      "domain": "fish",
+      "entityId": "(O)159"
+    },
+    "Dorado": {
+      "domain": "fish",
+      "entityId": "(O)704"
+    },
+    "Eel": {
+      "domain": "fish",
+      "entityId": "(O)148"
+    },
+    "Flounder": {
+      "domain": "fish",
+      "entityId": "(O)267"
+    },
+    "Ghostfish": {
+      "domain": "fish",
+      "entityId": "(O)156"
+    },
+    "Glacierfish": {
+      "domain": "fish",
+      "entityId": "(O)775"
+    },
+    "Glacierfish Jr.": {
+      "domain": "fish",
+      "entityId": "(O)902"
+    },
+    "Goby": {
+      "domain": "fish",
+      "entityId": "(UNSOURCED)Goby"
+    },
+    "Halibut": {
+      "domain": "fish",
+      "entityId": "(O)708"
+    },
+    "Herring": {
+      "domain": "fish",
+      "entityId": "(O)147"
+    },
+    "Ice Pip": {
+      "domain": "fish",
+      "entityId": "(O)161"
+    },
+    "Largemouth Bass": {
+      "domain": "fish",
+      "entityId": "(O)136"
+    },
+    "Lava Eel": {
+      "domain": "fish",
+      "entityId": "(O)162"
+    },
+    "Legend": {
+      "domain": "fish",
+      "entityId": "(O)163"
+    },
+    "Legend II": {
+      "domain": "fish",
+      "entityId": "(O)900"
+    },
+    "Lingcod": {
+      "domain": "fish",
+      "entityId": "(O)707"
+    },
+    "Lionfish": {
+      "domain": "fish",
+      "entityId": "(O)837"
+    },
+    "Lobster": {
+      "domain": "fish",
+      "entityId": "(O)715"
+    },
+    "Midnight Carp": {
+      "domain": "fish",
+      "entityId": "(O)269"
+    },
+    "Midnight Squid": {
+      "domain": "fish",
+      "entityId": "(O)798"
+    },
+    "Ms. Angler": {
+      "domain": "fish",
+      "entityId": "(O)899"
+    },
+    "Mussel": {
+      "domain": "fish",
+      "entityId": "(O)719"
+    },
+    "Mutant Carp": {
+      "domain": "fish",
+      "entityId": "(O)682"
+    },
+    "Octopus": {
+      "domain": "fish",
+      "entityId": "(O)149"
+    },
+    "Oyster": {
+      "domain": "fish",
+      "entityId": "(O)723"
+    },
+    "Perch": {
+      "domain": "fish",
+      "entityId": "(O)141"
+    },
+    "Periwinkle": {
+      "domain": "fish",
+      "entityId": "(O)722"
+    },
+    "Pike": {
+      "domain": "fish",
+      "entityId": "(O)144"
+    },
+    "Pufferfish": {
+      "domain": "fish",
+      "entityId": "(O)128"
+    },
+    "Radioactive Carp": {
+      "domain": "fish",
+      "entityId": "(O)901"
+    },
+    "Rainbow Trout": {
+      "domain": "fish",
+      "entityId": "(O)138"
+    },
+    "Red Mullet": {
+      "domain": "fish",
+      "entityId": "(O)146"
+    },
+    "Red Snapper": {
+      "domain": "fish",
+      "entityId": "(O)150"
+    },
+    "Salmon": {
+      "domain": "fish",
+      "entityId": "(O)139"
+    },
+    "Sandfish": {
+      "domain": "fish",
+      "entityId": "(O)164"
+    },
+    "Sardine": {
+      "domain": "fish",
+      "entityId": "(O)131"
+    },
+    "Scorpion Carp": {
+      "domain": "fish",
+      "entityId": "(O)165"
+    },
+    "Sea Cucumber": {
+      "domain": "fish",
+      "entityId": "(O)154"
+    },
+    "Shad": {
+      "domain": "fish",
+      "entityId": "(O)706"
+    },
+    "Shrimp": {
+      "domain": "fish",
+      "entityId": "(O)720"
+    },
+    "Slimejack": {
+      "domain": "fish",
+      "entityId": "(O)796"
+    },
+    "Smallmouth Bass": {
+      "domain": "fish",
+      "entityId": "(O)137"
+    },
+    "Snail": {
+      "domain": "fish",
+      "entityId": "(O)721"
+    },
+    "Son of Crimsonfish": {
+      "domain": "fish",
+      "entityId": "(O)898"
+    },
+    "Spook Fish": {
+      "domain": "fish",
+      "entityId": "(O)799"
+    },
+    "Squid": {
+      "domain": "fish",
+      "entityId": "(O)151"
+    },
+    "Stingray": {
+      "domain": "fish",
+      "entityId": "(O)836"
+    },
+    "Stonefish": {
+      "domain": "fish",
+      "entityId": "(O)158"
+    },
+    "Sturgeon": {
+      "domain": "fish",
+      "entityId": "(O)698"
+    },
+    "Sunfish": {
+      "domain": "fish",
+      "entityId": "(O)145"
+    },
+    "Super Cucumber": {
+      "domain": "fish",
+      "entityId": "(O)155"
+    },
+    "Tiger Trout": {
+      "domain": "fish",
+      "entityId": "(O)699"
+    },
+    "Tilapia": {
+      "domain": "fish",
+      "entityId": "(O)701"
+    },
+    "Tuna": {
+      "domain": "fish",
+      "entityId": "(O)130"
+    },
+    "Void Salmon": {
+      "domain": "fish",
+      "entityId": "(O)795"
+    },
+    "Walleye": {
+      "domain": "fish",
+      "entityId": "(O)140"
+    },
+    "Woodskip": {
+      "domain": "fish",
+      "entityId": "(O)734"
+    }
+  },
+  "unmappable": []
+}
