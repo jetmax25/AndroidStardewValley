@@ -1,0 +1,53 @@
+{
+  "_comment": "Hand-written aliases for tools/build_v4_id_map.py (ASV-008): every old-app name that differs from the iOS tables. bundles: old bundle name with any 'Remix: ' prefix removed -> iOS Bundles.json name. ccItems: v4 id -> iOS item name in the chosen bundle ('#n' = its n-th row of that name). museum / fish: v4 id -> iOS row name. joja: old bundle name -> JojaProjects.json id. unmappable: column -> v4 id -> reason. The tool fails on an alias it never uses.",
+  "bundles": {
+    "Adventurers Bundle": "Adventurer's Bundle",
+    "Blacksmiths Bundle": "Blacksmith's Bundle",
+    "Chefs Bundle": "Chef's Bundle",
+    "Enchanters Bundle": "Enchanter's Bundle",
+    "Geologists Bundle": "Geologist's Bundle",
+    "Master Fishers Bundle": "Master Fisher's Bundle",
+    "Winter Star": "Winter Star Bundle",
+    "g2500 Bundle": "2,500 Bundle",
+    "g5000 Bundle": "5,000 Bundle",
+    "g10000 Bundle": "10,000 Bundle",
+    "g25000 Bundle": "25,000 Bundle"
+  },
+  "ccItems": {
+    "Silver or better quality WineThe Missing Bundle": "Wine Silver Quality",
+    "Gold quality Ancient FruitThe Missing Bundle": "Ancient Fruit (Gold Quality)",
+    "Gold or Iridium quality Void SalmonThe Missing Bundle": "Void Salmon (Gold or iridium Quality)",
+    "Large EggRemix: Animal Bundle": "Large Egg White",
+    "Large Brown EggRemix: Animal Bundle": "Large Egg Brown",
+    "Gold quality ParsnipRemix: Quality Crops Bundle": "Parsnip",
+    "Gold quality Green BeanRemix: Quality Crops Bundle": "Green Bean",
+    "Gold quality PotatoRemix: Quality Crops Bundle": "Potato",
+    "Gold quality CauliflowerRemix: Quality Crops Bundle": "Cauliflower",
+    "Gold quality MelonRemix: Quality Crops Bundle": "Melon",
+    "Gold quality BlueberryRemix: Quality Crops Bundle": "Blueberry",
+    "Gold quality Hot PepperRemix: Quality Crops Bundle": "Hot Pepper",
+    "Gold quality PumpkinRemix: Quality Crops Bundle": "Pumpkin",
+    "Gold quality YamRemix: Quality Crops Bundle": "Yam",
+    "Gold quality EggplantRemix: Quality Crops Bundle": "Eggplant",
+    "Gold quality CornRemix: Quality Crops Bundle": "Corn",
+    "Gold quality Largemouth BassRemix: Quality Fish Bundle": "Largemouth Bass",
+    "Gold quality ShadRemix: Quality Fish Bundle": "Shad",
+    "Gold quality TunaRemix: Quality Fish Bundle": "Tuna",
+    "Gold quality WalleyeRemix: Quality Fish Bundle": "Walleye"
+  },
+  "museum": {
+    "???Lost Books": " ???",
+    "Goblins by M. JasperLost Books": "Goblins\n        by M. Jasper",
+    "The Fisherman, Act ILost Books": "The Fisherman, Act I:",
+    "The Fisherman, Act IILost Books": "The Fisherman, Act II:"
+  },
+  "fish": {},
+  "joja": {
+    "Joja: Bridge": "joja-bridge",
+    "Joja: Bus": "joja-bus",
+    "Joja: Greenhouse": "joja-greenhouse",
+    "Joja: Minecarts": "joja-minecarts",
+    "Joja: Panning": "joja-panning"
+  },
+  "unmappable": {}
+}
