@@ -22,7 +22,7 @@ Files: `ui/design/StardewBackground.kt`, `ComponentCatalog.kt`, `ComponentScreen
 
 - [x] Goldens committed (a small tolerance like `MAP_SPRITE` allowed only if Linux/macOS sampling differs; recorded in Decisions).
 - [x] A test: the backdrop adds no TalkBack node.
-- [ ] Validate command green; CI green.
+- [x] Validate command green; CI green.
 
 ## Decisions taken by agents
 
@@ -32,11 +32,11 @@ Files: `ui/design/StardewBackground.kt`, `ComponentCatalog.kt`, `ComponentScreen
 | `UIBlurEffect(style: .regular)` is approximated with the values the system styles are known to use: light σ 30 dp, white at 30%; dark σ 20 dp, grey 0.11 at 73%; saturation 1.8 in both (`StardewBackdropBlur`). | iOS does not publish the effect's parameters, and the iOS tests only check the style and the 0.90 alpha. |
 | The art and the blur are composited into one bitmap in the art's pixels, then drawn aspect-fill with bilinear filtering. | Blending and bilinear scaling are both linear, so this equals blending on screen, at one draw per frame. |
 | The no-TalkBack-node test is a new file, `StardewBackgroundTest.kt`, not a case in `StardewComponentsTest`. | Keeps the ticket off a file other open tickets may edit. |
-| Goldens are exact; no tolerance. | Change if CI on Linux differs (ASV-009 precedent). |
+| Goldens are exact; no tolerance. | CI on Linux matched the macOS goldens exactly (PR #64, run 46321763279). |
 
 ## Close-out
 
 - `ui/design/StardewBackground.kt`: `StardewBackground { }`, `Modifier.stardewBackground()`, `StardewBackdropBlur`. Art through `SpriteResolver` → `StardewArtCache` (`rememberStardewBitmap`), the blurred composite made off the main thread and tracked by `StardewArtCache.isIdle`.
 - Catalog section "Backdrop"; goldens `component_backdrop_{light,dark}.png`; `ANDROID.md` row `StardewBackground` → ported, count line updated.
 - Tests: `StardewBackgroundTest` (no TalkBack node with `StardewBackground` or the modifier; blur maths).
-- Validate command green locally (`BUILD SUCCESSFUL`; the four Python checks ok).
+- Validate command green locally (`BUILD SUCCESSFUL`; the four Python checks ok). CI green on PR #64 (build, 3m16s).
