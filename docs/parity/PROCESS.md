@@ -17,7 +17,14 @@ How every parity ticket moves from spec to `master`. Agreed 2026-11-29 (see `DEC
 3. **Implement + PR.** Implementer runs the validate command, pushes, opens a PR titled `ASV-xxx: <ticket title>` whose body has the ticket link, the acceptance-criteria checklist with evidence, and screenshots for `ui` tickets.
 4. **Review.** Orchestrator starts a fresh reviewer session with `docs/parity/dispatch/review-template.md`. The reviewer posts one PR comment starting `VERDICT: APPROVE` or `VERDICT: REQUEST CHANGES` with numbered blocking findings. (GitHub forbids self-approval on one account, so the verdict is a comment.)
 5. **Fix loop.** On REQUEST CHANGES the orchestrator sends the findings to the implementer session; it pushes fixes; a **new** reviewer session reviews again. Max 3 request-changes rounds; a 4th escalates to Mike.
-6. **Merge.** On APPROVE (and green CI once ASV-001 lands): `gh pr merge <n> --squash --delete-branch`, confirm with `gh pr view <n> --json state` = `MERGED`, remove the worktree, archive both sessions, tick the ticket `done` in the sprint README.
+6. **Update before merge.** On APPROVE, the orchestrator asks the implementer session to bring the branch up to date with `origin/master` (merge `origin/master` into it), re-run the *current* validate command, and push. CI must be green (once ASV-001 lands). If that update needed a non-trivial conflict resolution or any code change, the PR goes back to step 4 for a fresh review.
+7. **Merge.** `gh pr merge <n> --squash --delete-branch`, confirm with `gh pr view <n> --json state` = `MERGED`, remove the worktree, archive both sessions.
+
+## Shared status files
+
+- Each ticket's own file (its header `Status`, boxes, Close-out) is the only status an implementer writes.
+- Implementers never edit the sprint README, `docs/parity/MATRIX.md` or `docs/progress/LOG.md`: parallel PRs would conflict there.
+- The orchestrator updates those three in one sprint-close PR (reviewed like any other) when the sprint's last ticket merges.
 
 ## Parallelism
 
@@ -28,7 +35,7 @@ How every parity ticket moves from spec to `master`. Agreed 2026-11-29 (see `DEC
 
 ## Validate command
 
-`JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home ./gradlew assembleDebug testDebugUnitTest` plus `python3 tools/check_reference_data.py` and `python3 scripts/check_item_images.py`. ASV-001 adds lint and CI; ASV-001 updates this line when it does.
+`ANDROID_HOME=$HOME/Library/Android/sdk JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home timeout 1200 ./gradlew assembleDebug testDebugUnitTest` plus `python3 tools/check_reference_data.py` and `python3 scripts/check_item_images.py`. ASV-001 adds lint and CI; ASV-001 updates this line when it does. `ANDROID_HOME` is needed because worktrees do not get the git-ignored root `local.properties`.
 
 ## Escalation
 

@@ -22,7 +22,7 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Birthdays | `BirthdaysFeature` | basic | S3 | | [ ] |
 | Heart events | `EventsFeature` | data only | S3 | | [ ] |
 | Schedules | `ScheduleFeature` | — | S3 | | [ ] |
-| Friendship tracker | `FriendshipFeature` | — | S3 | | [ ] |
+| Friendship tracker | `FriendshipFeature` | tab name only (`FriendshipsFragment.kt` hosts villagers/gifts/birthdays) | S3 | | [ ] |
 | **Checklists (S4–S5)** | | | | | |
 | Community Center (remixed, Joja, shopping list, slots) | `CommunityCenterFeature` | basic | S4 | | [ ] |
 | Museum | `MuseumFeature` | basic | S4 | | [ ] |
@@ -55,7 +55,7 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Shops | `ShopsFeature` | — | S7 | | [ ] |
 | More (feedback, privacy, sound, about/credits) | `MoreFeature` | — | S7 | | [ ] |
 | **Pro (S8)** | | | | | |
-| Paywall + Pro benefits, grandfathering | `PurchasesFeature`, `PurchaseManager.swift` | Pro = ad-free | S8 | | [ ] |
+| Paywall + Pro benefits, grandfathering | `PurchasesFeature`, `CoreKit/ProEntitlement.swift`, `PurchaseManager.swift` | Pro = ad-free | S8 | | [ ] |
 | Ads rules + UMP consent | `AdManager.swift` | banner + interstitial | S8 | | [ ] |
 | Review prompt policy | `ReviewPromptPolicy.swift` | every 3rd launch | S8 | | [ ] |
 | Goal planner | `GoalPlannerFeature` | — | S8 | | [ ] |
@@ -70,5 +70,5 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Cut-over: new shell default, old screens removed | — | — | S9 | | [ ] |
 | Catch-up vs latest iOS `master` | — | — | S9 | | [ ] |
 | **Skipped (D5)** | | | | | |
-| Siri / App Intents | `StardewValleyGuide/Intents` | — | — | n/a | n/a |
+| Siri / App Intents | `StardewValleyGuide/StardewValleyGuide/Intents` | — | — | n/a | n/a |
 | iCloud sync | `SyncReconciler.swift` | — | — | replaced by Auto Backup | n/a |
