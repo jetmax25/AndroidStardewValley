@@ -12,8 +12,9 @@ import io.reactivex.subjects.PublishSubject
 
 /**
  * The old screens' farms (RxJava). Since DB v5 (ASV-006) each farm's checklist sets are read from and written to
- * `tracker_progress` through [checklists]; the farm row itself is only written for its name and type. The new UI uses
- * `farm.FarmStore`. [SELECTED_FARM_ID] stays the current-farm source for both.
+ * `tracker_progress` (and `legacy_unmapped`) through [checklists]. A checklist tick ([updateSelectedFarm]) writes only
+ * those tables; only the Edit Farms dialog ([updateFarm]) writes the farm row, and only its name and type (ASV-101).
+ * The new UI uses `farm.FarmStore`. [SELECTED_FARM_ID] stays the current-farm source for both.
  */
 class FarmRepository(
         private val farmDao: FarmDao,
@@ -42,13 +43,18 @@ class FarmRepository(
                 }
     }
 
+    /**
+     * Saves an old screen's checklist tick on the selected [farm]: its checklist sets go to `tracker_progress` /
+     * `legacy_unmapped` only. The farm row is not written, so a name or type saved elsewhere (the new UI's
+     * `FarmStore.updateContext`) is never overwritten with this screen's cached copy (ASV-101). Emits 0, the number of
+     * farm rows written; no caller reads it.
+     */
     fun updateSelectedFarm(farm: Farm): Single<Int> {
         checklists.stage(farm)
         return Single.create<Int> { emitter ->
-            val updated = farmDao.updateFarm(farm)
             checklists.persist(farm.id)
             farms[selectedFarmIndex] = farm
-            emitter.onSuccess(updated)
+            emitter.onSuccess(0)
         }
     }
 
