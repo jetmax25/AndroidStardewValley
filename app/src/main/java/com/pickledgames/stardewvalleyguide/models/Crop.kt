@@ -32,7 +32,7 @@ data class Crop(
     // just use crop image id
     fun getSeedImageId(context: Context): Int {
         for (candidate in AssetNames.cropSeedDrawables(name, seeds)) {
-            val seedResource = context.resources.getIdentifier(candidate, "drawable", context.packageName)
+            val seedResource = ImageUtil.findImageId(context, candidate)
             if (seedResource != 0) return seedResource
         }
         return getImageId(context)

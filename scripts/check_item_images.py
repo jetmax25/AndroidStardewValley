@@ -11,6 +11,11 @@ Mirrors the resource names the app builds in:
 - LegendaryFishingLocation map and location sprites for the original five
   legends. Later legends show location text and do not load a map sprite.
 
+Every legacy name is first mapped to the exported iOS sprite (sv_*, in
+res/drawable-nodpi) the way ImageUtil does (AssetNames.iosSpriteDrawable);
+only names with no iOS equivalent fall back to the legacy res/drawable file.
+The script also runs `tools/export_ios_sprites.py --check` first.
+
 Names listed in app/src/test/resources/known_placeholder_drawables.txt are
 the intentional default_image fallbacks. They are not missing. A name that
 is neither a file nor on that list is missing.
@@ -26,12 +31,15 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DRAWABLE = ROOT / "app" / "src" / "main" / "res" / "drawable"
+NODPI = ROOT / "app" / "src" / "main" / "res" / "drawable-nodpi"
+EXPORT_TOOL = ROOT / "tools" / "export_ios_sprites.py"
 RAW = ROOT / "app" / "src" / "main" / "res" / "raw"
 ALLOWLIST = ROOT / "app" / "src" / "test" / "resources" / "known_placeholder_drawables.txt"
 
@@ -63,6 +71,38 @@ BUNDLE_ALIASES = {
     "g10000": "10,000",
     "g25000": "25,000",
 }
+
+
+CROP_PHASE = re.compile(r"item_(.+)_phase_(\d+)")
+LEGACY_TO_IOS = (
+    (re.compile(r"item_(.+)"), "sv_{}"),
+    (re.compile(r"villager_(.+)"), "sv_{}"),
+    (re.compile(r"season_(.+)"), "sv_{}"),
+    (re.compile(r"community_center_bundle_(.+)"), "sv_{}_bundle"),
+    (re.compile(r"misc_map_(.+)"), "sv_map_{}"),
+    (re.compile(r"misc_location_(.+)"), "sv_{}_location"),
+    (re.compile(r"misc_(.+)"), "sv_{}"),
+)
+
+
+def ios_sprite_drawable(legacy: str, exists) -> str | None:
+    """Keep in sync with AssetNames.iosSpriteDrawable."""
+    phase = CROP_PHASE.fullmatch(legacy)
+    if phase:
+        crop, number = phase.group(1), int(phase.group(2))
+        direct = f"sv_{crop}_phase_{number}"
+        if exists(direct):
+            return direct
+        harvest = f"sv_{crop}_harvest"
+        if number > 1 and exists(f"sv_{crop}_phase_{number - 1}") and exists(harvest):
+            return harvest
+        return None
+    for pattern, template in LEGACY_TO_IOS:
+        match = pattern.fullmatch(legacy)
+        if match:
+            candidate = template.format(match.group(1))
+            return candidate if exists(candidate) else None
+    return None
 
 
 def load_allowlist() -> set[str]:
@@ -137,14 +177,36 @@ def main() -> int:
         print(f"drawable directory not found: {DRAWABLE}", file=sys.stderr)
         return 1
 
-    assets = {path.stem for path in DRAWABLE.iterdir() if path.is_file()}
+    export_check = subprocess.run(
+        [sys.executable, str(EXPORT_TOOL), "--check"], capture_output=True, text=True
+    )
+    if export_check.returncode != 0:
+        print(export_check.stdout + export_check.stderr, end="")
+        print("export_ios_sprites.py --check failed")
+        return 1
+
+    legacy = {path.stem for path in DRAWABLE.iterdir() if path.is_file()}
+    ios = {path.stem for path in NODPI.iterdir() if path.is_file()} if NODPI.is_dir() else set()
     missing: list[tuple[str, str, str, str]] = []
     checked: Counter[str] = Counter()
+    sources: Counter[str] = Counter()
+
+    def resolves(resource: str) -> str | None:
+        """Which drawable ImageUtil.findImageId lands on, or None."""
+        if not RESOURCE_NAME.match(resource):
+            return None
+        sprite = ios_sprite_drawable(resource, ios.__contains__)
+        if sprite:
+            return sprite
+        return resource if resource in legacy else None
 
     def expect(kind: str, entry: str, resource: str, note: str) -> None:
         checked[kind] += 1
-        if not RESOURCE_NAME.match(resource) or resource not in assets:
+        found = resolves(resource)
+        if found is None:
             missing.append((kind, entry, resource, note))
+        else:
+            sources["ios" if found.startswith("sv_") else "legacy"] += 1
 
     crops = json.loads((RAW / "crops.json").read_text())
     for name, data in crops.items():
@@ -159,15 +221,12 @@ def main() -> int:
             )
         else:
             seed_resource = f"item_{slug(name)}_seeds"
-            if seed_resource not in assets:
-                expect(
-                    "crop-seed",
-                    name,
-                    seed_resource,
-                    "getSeedImageId falls back to the crop icon",
-                )
-            else:
-                checked["crop-seed"] += 1
+            expect(
+                "crop-seed",
+                name,
+                seed_resource,
+                "getSeedImageId falls back to the crop icon",
+            )
         stages = data.get("Stages") or []
         nonzero = sum(1 for stage in stages if stage)
         # CropRepository shows a planting frame plus one frame per growth stage.
@@ -290,9 +349,10 @@ def main() -> int:
     allowlist = load_allowlist()
     unexpected = [row for row in missing if row[2] not in allowlist]
     placeholders = [row for row in missing if row[2] in allowlist]
-    stale = sorted(name for name in allowlist if name in assets)
+    stale = sorted(name for name in allowlist if resolves(name) is not None)
 
     print(f"checked {sum(checked.values())} image references")
+    print(f"ios sprites {sources['ios']}, legacy drawables {sources['legacy']}")
     print(f"placeholders {len(placeholders)}")
     if stale:
         print("placeholder list includes files that now exist:")

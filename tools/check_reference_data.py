@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "app/src/main/res/raw"
 DRAWABLE = ROOT / "app/src/main/res/drawable"
+NODPI = ROOT / "app/src/main/res/drawable-nodpi"
 ALLOWLIST = ROOT / "app/src/test/resources/known_placeholder_drawables.txt"
 IOS_REUSE = ROOT / "docs/ios-asset-reuse.json"
 
@@ -42,6 +43,38 @@ BUNDLE_ALIASES = {
 }
 
 
+CROP_PHASE = re.compile(r"item_(.+)_phase_(\d+)")
+LEGACY_TO_IOS = (
+    (re.compile(r"item_(.+)"), "sv_{}"),
+    (re.compile(r"villager_(.+)"), "sv_{}"),
+    (re.compile(r"season_(.+)"), "sv_{}"),
+    (re.compile(r"community_center_bundle_(.+)"), "sv_{}_bundle"),
+    (re.compile(r"misc_map_(.+)"), "sv_map_{}"),
+    (re.compile(r"misc_location_(.+)"), "sv_{}_location"),
+    (re.compile(r"misc_(.+)"), "sv_{}"),
+)
+
+
+def ios_sprite_drawable(legacy, exists):
+    """Keep in sync with AssetNames.iosSpriteDrawable."""
+    phase = CROP_PHASE.fullmatch(legacy)
+    if phase:
+        crop, number = phase.group(1), int(phase.group(2))
+        direct = f"sv_{crop}_phase_{number}"
+        if exists(direct):
+            return direct
+        harvest = f"sv_{crop}_harvest"
+        if number > 1 and exists(f"sv_{crop}_phase_{number - 1}") and exists(harvest):
+            return harvest
+        return None
+    for pattern, template in LEGACY_TO_IOS:
+        match = pattern.fullmatch(legacy)
+        if match:
+            candidate = template.format(match.group(1))
+            return candidate if exists(candidate) else None
+    return None
+
+
 def slug(value):
     return re.sub(r"\W+", "_", value.lower()).strip("_")
 
@@ -66,7 +99,12 @@ def load_allowlist():
 
 def main():
     errors = []
-    drawables = {path.stem for path in DRAWABLE.iterdir() if path.is_file()}
+    legacy = {path.stem for path in DRAWABLE.iterdir() if path.is_file()}
+    ios = {path.stem for path in NODPI.iterdir() if path.is_file()}
+
+    def resolves(resource):
+        """True when ImageUtil.findImageId finds an iOS sprite or a legacy drawable."""
+        return ios_sprite_drawable(resource, ios.__contains__) is not None or resource in legacy
     referenced = {}
 
     def expect(resource, label):
@@ -184,9 +222,9 @@ def main():
         expect(f"farm_type_{slug(farm if farm != 'FourCorners' else 'Four Corners')}", farm)
 
     allowlist = load_allowlist()
-    missing = sorted(resource for resource in referenced if resource not in drawables)
+    missing = sorted(resource for resource in referenced if not resolves(resource))
     unexpected = [resource for resource in missing if resource not in allowlist]
-    stale = sorted(resource for resource in allowlist if resource in drawables)
+    stale = sorted(resource for resource in allowlist if resolves(resource))
     if unexpected:
         errors.append("Referenced images with no drawable and no placeholder entry:\n  " + "\n  ".join(unexpected))
     if stale:

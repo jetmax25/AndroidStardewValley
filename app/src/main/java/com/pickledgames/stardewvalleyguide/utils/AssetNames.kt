@@ -58,6 +58,50 @@ object AssetNames {
         return "farm_type_${slug(type)}"
     }
 
+    /**
+     * The exported iOS sprite (`sv_*`, see tools/export_ios_sprites.py) that replaces a legacy
+     * drawable name, or null when the iOS catalogs have no equivalent. [exists] says whether a
+     * drawable is in the app.
+     *
+     * - `item_<x>_phase_<n>` -> `sv_<x>_phase_<n>`; the frame after iOS's last phase is
+     *   `sv_<x>_harvest` (legacy counts the harvest-ready plant as one more phase).
+     * - `item_<x>`, `villager_<x>`, `season_<x>`, `misc_<x>` -> `sv_<x>`
+     * - `community_center_bundle_<x>` -> `sv_<x>_bundle`
+     * - `misc_map_<x>` -> `sv_map_<x>`, `misc_location_<x>` -> `sv_<x>_location`
+     *
+     * Keep in sync with `ios_sprite_drawable` in scripts/check_item_images.py and
+     * tools/check_reference_data.py.
+     */
+    fun iosSpriteDrawable(legacy: String, exists: (String) -> Boolean): String? {
+        val phase = CROP_PHASE.matchEntire(legacy)
+        if (phase != null) {
+            val crop = phase.groupValues[1]
+            val number = phase.groupValues[2].toInt()
+            val direct = "sv_${crop}_phase_$number"
+            if (exists(direct)) return direct
+            val harvest = "sv_${crop}_harvest"
+            if (number > 1 && exists("sv_${crop}_phase_${number - 1}") && exists(harvest)) return harvest
+            return null
+        }
+        for ((pattern, replacement) in LEGACY_TO_IOS) {
+            val match = pattern.matchEntire(legacy) ?: continue
+            val candidate = replacement.replace("\$1", match.groupValues[1])
+            return if (exists(candidate)) candidate else null
+        }
+        return null
+    }
+
+    private val CROP_PHASE = Regex("item_(.+)_phase_(\\d+)")
+    private val LEGACY_TO_IOS = listOf(
+            Regex("item_(.+)") to "sv_\$1",
+            Regex("villager_(.+)") to "sv_\$1",
+            Regex("season_(.+)") to "sv_\$1",
+            Regex("community_center_bundle_(.+)") to "sv_\$1_bundle",
+            Regex("misc_map_(.+)") to "sv_map_\$1",
+            Regex("misc_location_(.+)") to "sv_\$1_location",
+            Regex("misc_(.+)") to "sv_\$1"
+    )
+
     private val ITEM_ALIASES = mapOf(
             "oripment" to "orpiment",
             "dwavish helm" to "dwarvish helm",
