@@ -69,8 +69,8 @@ object AssetNames {
      * - `community_center_bundle_<x>` -> `sv_<x>_bundle`
      * - `misc_map_<x>` -> `sv_map_<x>`, `misc_location_<x>` -> `sv_<x>_location`
      *
-     * Keep in sync with `ios_sprite_drawable` in scripts/check_item_images.py and
-     * tools/check_reference_data.py.
+     * Keep in sync with `ios_sprite_drawable` in scripts/check_item_images.py (the one Python
+     * copy; tools/check_reference_data.py imports it). AssetNamesTest checks both agree.
      */
     fun iosSpriteDrawable(legacy: String, exists: (String) -> Boolean): String? {
         val phase = CROP_PHASE.matchEntire(legacy)
