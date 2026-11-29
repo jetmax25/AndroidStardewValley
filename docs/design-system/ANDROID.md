@@ -141,7 +141,8 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | `StardewDetailArt` | Component | `StardewDetailHeader` | `StardewDetailHeaderView` | `StardewDetailHeader`, `StardewDetailArt`, `StardewTileFrame` (`StardewDetailHeader.kt`). The name's `badge` (UIKit only on iOS): later |
 | Card | Component | — | `StardewCard` | `StardewCard` (`StardewProGate.kt`) |
 | Glass list row | Component | — | `StardewListRowModifier` | Later |
-| Button | Component | — | `StardewButtonStyle` | `StardewButton(title, onClick, enabled)` (`StardewButton.kt`, ASV-127): `rowTitle` in `textOnFill` on `fillButton`, `radius.card`, 20/12 padding, 44 dp minimum, 85% when pressed, text at 70% when disabled || Promo button | Component | — | `StardewPromoButtonStyle` | `StardewPromoButton` (`StardewProGate.kt`) |
+| Button | Component | — | `StardewButtonStyle` | `StardewButton(title, onClick, enabled)` (`StardewButton.kt`, ASV-127): `rowTitle` in `textOnFill` on `fillButton`, `radius.card`, 20/12 padding, 44 dp minimum, 85% when pressed, text at 70% when disabled |
+| Promo button | Component | — | `StardewPromoButtonStyle` | `StardewPromoButton` (`StardewProGate.kt`) |
 | Filter pills | Component | `StardewFilterBar` | — | `StardewPill`, `StardewPillSection`, `StardewPillChoice`; the inline rows of `StardewListHeader` (`StardewList.kt`) |
 | `StardewListSearch` | Component | `StardewListHeader` | `StardewListHeaderView` | `StardewListSearch`, `StardewSearchField`, `StardewListHeader` (`StardewList.kt`) |
 | Searchable list | Component | `StardewSearchableList` | — | Not ported: a UIKit table protocol. A Compose list filters its own rows with `StardewListSearch.matches` |
