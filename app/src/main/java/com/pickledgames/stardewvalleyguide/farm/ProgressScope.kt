@@ -1,0 +1,107 @@
+package com.pickledgames.stardewvalleyguide.farm
+
+/**
+ * Tracker domains whose raw values are persisted in `tracker_progress.domain`: never change one once shipped.
+ *
+ * The Community Center, Museum and fish domains are ASV-008's (iOS keeps those checklists in their own services, so
+ * Android names them). `coopPlayer` is iOS `TrackerDomain.coopPlayer` (`CoopPlayers.swift`).
+ */
+object TrackerDomains {
+    const val CC_STANDARD = "ccStandard"
+    const val CC_REMIXED = "ccRemixed"
+    const val JOJA = "joja"
+    const val MUSEUM = "museum"
+    const val FISH = "fish"
+
+    /**
+     * The co-op roster, as on iOS: one row per farmhand (entity id = player id, text = the player record JSON, a
+     * completion flag = removed). The host is never stored: it is derived, and its rows use `playerId = ""`.
+     */
+    const val COOP_PLAYER = "coopPlayer"
+}
+
+/**
+ * Whose progress a domain is on a co-op farm: iOS `ProgressScope` at `034ccf35`
+ * (`Packages/FarmStorage/Sources/FarmStorage/ProgressScope.swift`). Per-player when the game stores it on the player,
+ * shared when it stores it on the world, a location or the team. Decided here, never stored.
+ */
+enum class ProgressScope {
+    SHARED, PER_PLAYER;
+
+    companion object {
+        /** The host's `playerId`, and the only one a shared domain's rows use. */
+        const val HOST = ""
+
+        /** A domain missing from the table is shared (iOS: `.shared`). */
+        fun of(domain: String): ProgressScope = TABLE[domain] ?: SHARED
+
+        fun isClassified(domain: String): Boolean = domain in TABLE
+
+        /** The `playerId` a row of [domain] is stored under when [playerId] is viewing. */
+        fun storedPlayerId(domain: String, playerId: String): String =
+                if (of(domain) == PER_PLAYER) playerId else HOST
+
+        private val TABLE: Map<String, ProgressScope> = mapOf(
+                // Per-player: stored on the Farmer (iOS table).
+                "achievement" to PER_PLAYER,
+                "bookRead" to PER_PLAYER,
+                "crafting" to PER_PLAYER,
+                "craftingLearned" to PER_PLAYER,
+                "equipmentOwned" to PER_PLAYER,
+                "eradication" to PER_PLAYER,
+                "friendshipDating" to PER_PLAYER,
+                "friendshipGifts" to PER_PLAYER,
+                "friendshipHearts" to PER_PLAYER,
+                "friendshipTalked" to PER_PLAYER,
+                "journalScraps" to PER_PLAYER,
+                "mastery" to PER_PLAYER,
+                "professionToggles" to PER_PLAYER,
+                "quest" to PER_PLAYER,
+                "renovation" to PER_PLAYER,
+                "secretNote" to PER_PLAYER,
+                "secretNoteSolved" to PER_PLAYER,
+                "shipped" to PER_PLAYER,
+                "skillLevel" to PER_PLAYER,
+                "spouse" to PER_PLAYER,
+                "stardrop" to PER_PLAYER,
+                "toolUpgrade" to PER_PLAYER,
+                // iOS keeps fish caught in SDFarm.fishNames, a per-player column (FarmProgressColumn.fishNames).
+                TrackerDomains.FISH to PER_PLAYER,
+                // Shared: stored on the world, a location or the team (iOS table).
+                "activeSpecialOrder" to SHARED,
+                "animalChores" to SHARED,
+                "animalRoster" to SHARED,
+                "animals" to SHARED,
+                "building" to SHARED,
+                "caveAreas" to SHARED,
+                "ccRemix" to SHARED,
+                TrackerDomains.CC_REMIXED to SHARED,
+                "cropGrid" to SHARED,
+                "fieldOffice" to SHARED,
+                "fishPond" to SHARED,
+                TrackerDomains.JOJA to SHARED,
+                "machines" to SHARED,
+                "mines" to SHARED,
+                "parrotUnlocks" to SHARED,
+                "plantings" to SHARED,
+                "raccoonRequest" to SHARED,
+                "skullLuck" to SHARED,
+                "specialOrder" to SHARED,
+                "volcano" to SHARED,
+                "walnuts" to SHARED,
+                // Android's own domains for iOS's Community Center and Museum services: both on the world.
+                TrackerDomains.CC_STANDARD to SHARED,
+                TrackerDomains.MUSEUM to SHARED,
+                // Shared: app-only farm data (iOS gate G2).
+                "buildingPlan" to SHARED,
+                TrackerDomains.COOP_PLAYER to SHARED,
+                "festivalBring" to SHARED,
+                "goal" to SHARED,
+                "minesPrep" to SHARED,
+                "note" to SHARED,
+                "saveImport" to SHARED,
+                "skullCavern" to SHARED,
+                "todo" to SHARED
+        )
+    }
+}

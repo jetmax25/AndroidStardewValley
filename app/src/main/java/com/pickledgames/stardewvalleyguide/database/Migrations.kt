@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.database
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.pickledgames.stardewvalleyguide.migration.V4IdMap
 
 object Migrations {
 
@@ -40,5 +41,12 @@ object Migrations {
         }
     }
 
+    /** DB v1 -> v4, the migrations that need nothing from outside the database. */
     val migrations: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+
+    /** DB v3 -> v4 alone, for the 3 -> 4 -> 5 migration tests. */
+    val migration3To4: Migration get() = MIGRATION_3_4
+
+    /** Every migration up to the current version; [idMap] gives the 4 -> 5 migration `v4_id_map.json` (ASV-006). */
+    fun all(idMap: () -> V4IdMap): Array<Migration> = migrations + Migration4To5(idMap)
 }

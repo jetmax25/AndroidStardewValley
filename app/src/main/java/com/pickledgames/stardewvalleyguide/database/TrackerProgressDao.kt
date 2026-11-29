@@ -1,0 +1,88 @@
+package com.pickledgames.stardewvalleyguide.database
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+import java.util.UUID
+
+/** `tracker_progress` and `legacy_unmapped` (ASV-006). Blocking calls: callers run them off the main thread. */
+@Dao
+abstract class TrackerProgressDao {
+
+    /** The three slots of one row. */
+    data class Slots(val completed: Boolean = false, val intValue: Int? = null, val textValue: String? = null) {
+        val isEmpty: Boolean get() = !completed && intValue == null && textValue == null
+    }
+
+    @Query("SELECT * FROM tracker_progress WHERE farmId = :farmId AND domain = :domain AND entityId = :entityId AND playerId = :playerId")
+    abstract fun find(farmId: Long, domain: String, entityId: String, playerId: String): TrackerProgressEntry?
+
+    @Query("SELECT * FROM tracker_progress WHERE farmId = :farmId AND playerId = :playerId AND completed = 1")
+    abstract fun completedRows(farmId: Long, playerId: String): List<TrackerProgressEntry>
+
+    @Query("SELECT * FROM tracker_progress WHERE farmId = :farmId AND domain = :domain AND playerId = :playerId ORDER BY entityId")
+    abstract fun observeDomain(farmId: Long, domain: String, playerId: String): Flow<List<TrackerProgressEntry>>
+
+    @Query("SELECT * FROM tracker_progress WHERE farmId = :farmId ORDER BY domain, entityId, playerId")
+    abstract fun allRows(farmId: Long): List<TrackerProgressEntry>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    protected abstract fun insert(entry: TrackerProgressEntry): Long
+
+    @Update
+    protected abstract fun update(entry: TrackerProgressEntry): Int
+
+    @Query("DELETE FROM tracker_progress WHERE id = :id")
+    protected abstract fun deleteById(id: Long)
+
+    /**
+     * Applies [change] to the slots of one row in one transaction: inserts the row (new [TrackerProgressEntry.uuid])
+     * when it is missing, updates it (same uuid) when it exists, deletes it when every slot ends empty. Never leaves
+     * two rows for one `(farmId, domain, entityId, playerId)`.
+     */
+    @Transaction
+    open fun writeSlots(
+            farmId: Long, domain: String, entityId: String, playerId: String, now: Long?,
+            change: (Slots) -> Slots
+    ) {
+        val existing = find(farmId, domain, entityId, playerId)
+        val before = existing?.let { Slots(it.completed, it.intValue, it.textValue) } ?: Slots()
+        val after = change(before)
+        when {
+            after == before && existing != null -> Unit
+            after.isEmpty -> existing?.let { deleteById(it.id) }
+            existing == null -> insert(
+                    TrackerProgressEntry(
+                            farmId = farmId, domain = domain, entityId = entityId, playerId = playerId,
+                            completed = after.completed, intValue = after.intValue, textValue = after.textValue,
+                            updatedAt = now, uuid = UUID.randomUUID().toString()
+                    )
+            )
+            else -> update(
+                    existing.copy(
+                            completed = after.completed, intValue = after.intValue, textValue = after.textValue,
+                            updatedAt = now
+                    )
+            )
+        }
+    }
+
+    /** Runs [block] in one transaction. */
+    @Transaction
+    open fun inTransaction(block: () -> Unit) = block()
+
+    // legacy_unmapped
+
+    @Query("SELECT * FROM legacy_unmapped WHERE farmId = :farmId ORDER BY v4Column, v4Id")
+    abstract fun legacyRows(farmId: Long): List<LegacyUnmappedEntry>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract fun insertLegacy(entry: LegacyUnmappedEntry): Long
+
+    @Query("DELETE FROM legacy_unmapped WHERE farmId = :farmId AND v4Column = :v4Column AND v4Id = :v4Id")
+    abstract fun deleteLegacy(farmId: Long, v4Column: String, v4Id: String)
+}
