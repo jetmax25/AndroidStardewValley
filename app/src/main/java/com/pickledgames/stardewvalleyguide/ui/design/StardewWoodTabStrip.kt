@@ -5,6 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -74,7 +79,10 @@ object StardewWoodTabStripMetric {
     /** Between the icon and the title. iOS: `stack.spacing = 1`. */
     val iconTitleSpacing = 1.dp
 
-    /** The title shrinks to fit its button down to this share of its size, never wraps. iOS: `minimumScaleFactor`. */
+    /** A button is at least its title plus this. iOS: `button.width >= label.width + 6`. */
+    val titleClearance = 6.dp
+
+    /** Only when the titles together are wider than the strip, a title shrinks down to this share of its size; it never wraps. iOS: `minimumScaleFactor`. */
     const val MINIMUM_SCALE: Float = 0.5f
 
     /** The tag of tab [key]'s button. iOS: `accessibilityIdentifier = "wood_tab_\(key)"`. */
@@ -88,8 +96,9 @@ object StardewWoodTabStripMetric {
  * tall above the system navigation bar, and the wood runs down to the screen's edge under it.
  *
  * Titles are white ([StardewColors.textPrimary]) in the `tile` role with its hard shadow, capped at
- * the role's own size (the strip does not grow with text size), one line, shrinking to fit rather
- * than clipping. Each button is one TalkBack tab named by its title, selected when chosen.
+ * the role's own size (the strip does not grow with text size), one line. A long title widens its
+ * button and narrows the others ([allocateTabWidths]); it shrinks only when the titles cannot all fit.
+ * The Today and Explore icons are iOS template images, drawn white ([StardewArt.TEMPLATE_IMAGES]). Each button is one TalkBack tab named by its title, selected when chosen.
  * The strip only paints [selectedIndex]; [onSelect] is the host's router.
  *
  * iOS source: `StardewValleyGuide/StardewValleyGuide/Appearance/TabBarAppearance.swift` (`WoodTabStrip`).
@@ -104,8 +113,11 @@ fun StardewWoodTabStrip(
 ) {
     val sign = rememberStardewBitmap(StardewArtTokens.PLANK)
     val wood = StardewTheme.colors.wood
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(StardewWoodTabStripMetric.spacing),
+    val metric = StardewWoodTabStripMetric
+    val style = titleStyle()
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .testTag("wood_tab_strip")
@@ -115,23 +127,65 @@ fun StardewWoodTabStrip(
             }
             .windowInsetsPadding(windowInsets),
     ) {
-        tabs.forEachIndexed { index, tab ->
-            WoodTabButton(
-                tab = tab,
-                isSelected = index == selectedIndex,
-                onClick = { onSelect(index) },
-                modifier = Modifier.weight(1f),
-            )
+        val required = tabs.map { tab ->
+            with(density) {
+                measurer.measure(tab.title, style, maxLines = 1, softWrap = false).size.width.toDp() + metric.titleClearance
+            }.value
+        }
+        val available = (maxWidth - metric.spacing * (tabs.size - 1).coerceAtLeast(0)).value
+        val widths = allocateTabWidths(available, required)
+        Row(horizontalArrangement = Arrangement.spacedBy(metric.spacing)) {
+            tabs.forEachIndexed { index, tab ->
+                WoodTabButton(
+                    tab = tab,
+                    isSelected = index == selectedIndex,
+                    onClick = { onSelect(index) },
+                    style = style,
+                    modifier = Modifier.width(widths[index].dp),
+                )
+            }
         }
     }
 }
 
+/**
+ * The buttons' widths (dp), as iOS's strip lays them out: equal where the titles allow; a title
+ * that needs more than an equal share takes it from the others, rather than shrinking or clipping
+ * (`row.distribution = .fill`, equal widths at high priority, each button at least its title plus
+ * 6). Only when the titles together need more than [available] are they shared in proportion, and
+ * the titles shrink to fit ([StardewWoodTabStripMetric.MINIMUM_SCALE]). iOS: `WoodTabStrip.init`.
+ */
+fun allocateTabWidths(available: Float, required: List<Float>): List<Float> {
+    if (required.isEmpty()) return emptyList()
+    val total = required.sum()
+    if (total >= available) return required.map { available * it / total }
+    val fixed = BooleanArray(required.size)
+    while (true) {
+        val free = required.indices.filter { !fixed[it] }
+        val taken = required.indices.filter { fixed[it] }.fold(0f) { sum, it -> sum + required[it] }
+        val share = (available - taken) / free.size
+        val grown = free.filter { required[it] > share }
+        if (grown.isEmpty()) return required.indices.map { if (fixed[it]) required[it] else share }
+        grown.forEach { fixed[it] = true }
+    }
+}
+
+/** The titles' style: `tile`, capped at its own size (the strip follows small text sizes but never grows past it). */
 @Composable
-private fun WoodTabButton(tab: StardewTab, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val metric = StardewWoodTabStripMetric
+private fun titleStyle(): TextStyle {
     val tile = StardewTextRole.Tile
-    // Capped at the role's own size: the strip follows small text sizes but never grows past it.
-    val style = StardewTheme.textStyle(tile, maximumSize = tile.defaultSize)
+    return StardewTheme.textStyle(tile, maximumSize = tile.defaultSize).copy(textAlign = TextAlign.Center)
+}
+
+@Composable
+private fun WoodTabButton(
+    tab: StardewTab,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    style: TextStyle,
+    modifier: Modifier,
+) {
+    val metric = StardewWoodTabStripMetric
     val maximum = style.fontSize
     Box(
         contentAlignment = Alignment.Center,
@@ -157,12 +211,12 @@ private fun WoodTabButton(tab: StardewTab, isSelected: Boolean, onClick: () -> U
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(metric.iconTitleSpacing),
-            modifier = Modifier.padding(horizontal = StardewSpace.hairline),
+            modifier = Modifier.padding(horizontal = metric.titleClearance / 2),
         ) {
             StardewArtImage(metric.iconNames[tab.key], Modifier.size(metric.iconSide))
             BasicText(
                 text = tab.title,
-                style = style.copy(textAlign = TextAlign.Center),
+                style = style,
                 maxLines = 1,
                 softWrap = false,
                 autoSize = TextAutoSize.StepBased(

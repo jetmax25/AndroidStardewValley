@@ -13,7 +13,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -108,6 +112,22 @@ class StardewComponentsTest {
     }
 
     @Test
+    fun hub_keepsBarAndSearchPinned_andTheGroupPlankStuck_whileRowsScroll() {
+        val rows = (1..30).map { HubRow("Town row $it", "Parsnip", "Town", StardewHubRowAction.Push, onClick = {}) } +
+            HubRow("Fishing", "Bream", "Skills", StardewHubRowAction.Push, onClick = {})
+        compose.setContent {
+            StardewTheme(language = "en") {
+                StardewHubScreen("Checklists", rows, search = { androidx.compose.material3.Text("search slot") })
+            }
+        }
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(25)
+        compose.onNodeWithContentDescription("Checklists").assertIsDisplayed()
+        compose.onNodeWithText("search slot").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Town").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Town row 1").assertDoesNotExist()
+    }
+
+    @Test
     fun hubSections_keepRegistrationOrder() {
         val rows = listOf(
             HubRow("Museum", "Museum_Icon", "Town", StardewHubRowAction.Push, onClick = {}),
@@ -144,6 +164,36 @@ class StardewComponentsTest {
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag("Checklists")).performClick()
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag("Checklists")).assertIsSelected()
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag("Today")).assertIsNotSelected()
+    }
+
+    @Test
+    fun woodTabStrip_longTitleWidensItsButton_likeIOS() {
+        // Fits: equal shares.
+        assertEquals(listOf(100f, 100f, 100f), allocateTabWidths(300f, listOf(60f, 80f, 90f)))
+        // One title needs more than a share: it keeps its width, the others split the rest.
+        assertEquals(listOf(70f, 70f, 160f), allocateTabWidths(300f, listOf(60f, 50f, 160f)))
+        // Together too wide: shared in proportion (the titles then shrink).
+        assertEquals(listOf(100f, 200f), allocateTabWidths(300f, listOf(200f, 400f)))
+    }
+
+    @Test
+    fun templateArt_isTheElevenIOSTemplateImagesets() {
+        assertEquals(11, StardewArt.TEMPLATE_IMAGES.size)
+        assertTrue(StardewArt.isTemplate("calandar_icon"))
+        assertTrue(StardewArt.isTemplate("Map_Icon"))
+        assertFalse(StardewArt.isTemplate("Friendship_Icon"))
+        assertFalse(StardewArt.isTemplate(null))
+    }
+
+    @Test
+    fun artCache_decodesEachDrawableOnce() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        StardewArtCache.preload(context, listOf(StardewArtTokens.PLANK))
+        val id = com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver.find(context, StardewArtTokens.PLANK)!!
+        val first = StardewArtCache.cached(id)
+        StardewArtCache.preload(context, listOf(StardewArtTokens.PLANK))
+        assertTrue(first != null && first === StardewArtCache.cached(id))
+        assertTrue(StardewArtCache.isIdle)
     }
 
     @Test

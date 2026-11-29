@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import org.junit.Rule
@@ -42,8 +44,8 @@ class ComponentScreenshotTest {
     @Test fun woodTabStrip_light() = capture("component_wood_tab_strip_light", dark = false) { WoodTabStripSection() }
     @Test fun woodTabStrip_dark() = capture("component_wood_tab_strip_dark", dark = true) { WoodTabStripSection() }
 
-    @Test fun hubRow_light() = capture("component_hub_row_light", dark = false) { HubRowSection() }
-    @Test fun hubRow_dark() = capture("component_hub_row_dark", dark = true) { HubRowSection() }
+    @Test fun hubRow_light() = capture("component_hub_row_light", dark = false, options = MAP_SPRITE) { HubRowSection() }
+    @Test fun hubRow_dark() = capture("component_hub_row_dark", dark = true, options = MAP_SPRITE) { HubRowSection() }
 
     @Test fun hubScreen_light() = capture("component_hub_screen_light", dark = false) { HubScreenSection() }
     @Test fun hubScreen_dark() = capture("component_hub_screen_dark", dark = true) { HubScreenSection() }
@@ -51,8 +53,8 @@ class ComponentScreenshotTest {
     @Test fun listScreen_light() = capture("component_list_screen_light", dark = false) { ListScreenSection() }
     @Test fun listScreen_dark() = capture("component_list_screen_dark", dark = true) { ListScreenSection() }
 
-    @Test fun spriteRow_light() = capture("component_row_sprite_light", dark = false) { SpriteRowSection() }
-    @Test fun spriteRow_dark() = capture("component_row_sprite_dark", dark = true) { SpriteRowSection() }
+    @Test fun spriteRow_light() = capture("component_row_sprite_light", dark = false, options = MAP_SPRITE) { SpriteRowSection() }
+    @Test fun spriteRow_dark() = capture("component_row_sprite_dark", dark = true, options = MAP_SPRITE) { SpriteRowSection() }
 
     @Test fun detailHeader_light() = capture("component_detail_header_light", dark = false) { DetailHeaderSection() }
     @Test fun detailHeader_dark() = capture("component_detail_header_dark", dark = true) { DetailHeaderSection() }
@@ -69,7 +71,14 @@ class ComponentScreenshotTest {
     @Test fun proGate_light() = capture("component_pro_gate_light", dark = false) { ProGateSection() }
     @Test fun proGate_dark() = capture("component_pro_gate_dark", dark = true) { ProGateSection() }
 
-    private fun capture(name: String, dark: Boolean, content: @Composable () -> Unit) {
+    private fun capture(
+        name: String,
+        dark: Boolean,
+        options: RoborazziOptions = EXACT,
+        content: @Composable () -> Unit,
+    ) {
+        // The art decodes off the main thread (StardewArtCache): the shot waits for it.
+        compose.registerIdlingResource(artIdle)
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
                 Box(
@@ -83,17 +92,25 @@ class ComponentScreenshotTest {
                 }
             }
         }
-        compose.onNodeWithTag(TAG).captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = OPTIONS)
+        compose.onNodeWithTag(TAG).captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
     }
 
     private companion object {
         const val TAG = "component"
 
+        /** Every shot compares exactly, except the two below. */
+        val EXACT = RoborazziOptions()
+
         /**
-         * At most 0.1% of the pixels may differ. Large sprites drawn small (the `Map` hub icon,
-         * nearest-neighbour) sample a different source row on Linux CI than on macOS: one row of
-         * 53 pixels, 0.011% of the hub-row shot. Anything a reviewer could see is far above this.
+         * The two shots that draw the `Map` sprite (2.4 times wider than tall, drawn 48 dp
+         * nearest-neighbour) may differ by 0.02% of their pixels: Linux CI samples one source row
+         * of it differently from macOS, 53 pixels (0.011%) of the hub-row shot. A changed digit in a
+         * row figure already differs by about 128 pixels (0.026%), so a real change still fails.
          */
-        val OPTIONS = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f))
+        val MAP_SPRITE = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0002f))
+
+        val artIdle = object : IdlingResource {
+            override val isIdleNow: Boolean get() = StardewArtCache.isIdle
+        }
     }
 }

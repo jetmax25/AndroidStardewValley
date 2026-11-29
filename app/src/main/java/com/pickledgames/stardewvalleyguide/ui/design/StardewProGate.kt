@@ -71,7 +71,7 @@ private var SemanticsPropertyReceiver.sparkleRunning by StardewSparkleRunning
  * The one promotional button (iOS `StardewPromoButtonStyle`): [StardewColors.fillPromo],
  * `radius.promo`, `elevation.promo`'s shadow, white `sectionHeader` text, at most 300 dp wide and at
  * least 75 dp tall. With [sparkle], `BG_FX_sparkle` drifts through it at 25% over `motion.ambient`
- * (10 s, linear, repeating), which never starts under Reduce Motion; a press dims it to 85% over
+ * (10 s, linear, repeating), which never starts under Reduce Motion (the sparkle then holds at `sparkleStart`); a press dims it to 85% over
  * `motion.press`. The sparkle is for the paid offer only; the Pro gate's button has none.
  */
 @Composable
@@ -94,8 +94,8 @@ fun StardewPromoButton(
         label = "promoPressed",
     )
     val sparkleBitmap = if (sparkle) rememberStardewBitmap(StardewArt.SPARKLE) else null
-    val drifts = sparkleBitmap != null && StardewMotion.ambient.shouldRun(reduceMotion)
-    // Drifts from `sparkleStart` to rest; holds at rest under Reduce Motion.
+    val drifts = sparkle && StardewMotion.ambient.shouldRun(reduceMotion)
+    // Drifts from `sparkleStart` to rest; under Reduce Motion it holds at `sparkleStart`, as iOS (`drifted` stays false).
     val progress = if (drifts) {
         val transition = rememberInfiniteTransition(label = "promoSparkle")
         transition.animateFloat(
@@ -129,7 +129,7 @@ fun StardewPromoButton(
             .clip(shape)
             .background(colors.fillPromo)
             // Drawn behind the text and never sizing the button, as iOS's `.background` art.
-            .drawBehind { sparkleBitmap?.let { drawSparkle(it, 1f - (progress?.value ?: 1f)) } }
+            .drawBehind { sparkleBitmap?.let { drawSparkle(it, 1f - (progress?.value ?: 0f)) } }
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = listOfNotNull(text, hint).joinToString(". ")

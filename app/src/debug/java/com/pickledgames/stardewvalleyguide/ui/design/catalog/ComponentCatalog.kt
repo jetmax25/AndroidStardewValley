@@ -78,7 +78,7 @@ internal fun WoodTabStripSection() {
 internal fun HubRowSection() {
     CatalogSection("Hub row") {
         Column {
-            StardewHubRow("Museum", "Museum_Icon", StardewHubRowAction.Push, onClick = {})
+            StardewHubRow("Museum", "Ancient_Doll", StardewHubRowAction.Push, onClick = {})
             StardewHubRow("Farm Settings", "single_farm_icon", StardewHubRowAction.Push, onClick = {}, subtitle = "Sunny Farm")
             StardewHubRow("Wiki", "Map", StardewHubRowAction.LeavesApp, onClick = {})
             StardewHubRow("Pro", "Gold", StardewHubRowAction.InPlace, onClick = {})
@@ -89,7 +89,7 @@ internal fun HubRowSection() {
 /** A two-group hub (planks shown), as Checklists is. */
 internal val sampleHubRows: List<HubRow> = listOf(
     HubRow("Community Center", "Check_Icon", "Town", StardewHubRowAction.Push, onClick = {}),
-    HubRow("Museum", "Museum_Icon", "Town", StardewHubRowAction.Push, onClick = {}),
+    HubRow("Museum", "Ancient_Doll", "Town", StardewHubRowAction.Push, onClick = {}),
     HubRow("Fishing", "Fish_Icon", "Skills", StardewHubRowAction.Push, onClick = {}),
     HubRow("Cooking", "Pumpkin", "Skills", StardewHubRowAction.Push, onClick = {}),
 )
@@ -172,7 +172,7 @@ internal fun SectionHeaderSection() {
     CatalogSection("Section header") {
         Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.s)) {
             StardewPlank(StardewPlankForm.Plain("Town"))
-            StardewPlank(StardewPlankForm.Progress("Minerals", "Museum_Icon", 12, 53), role = StardewPlankTextRole.RowTitle)
+            StardewPlank(StardewPlankForm.Progress("Minerals", "Amethyst", 12, 53), role = StardewPlankTextRole.RowTitle)
             StardewPlank(StardewPlankForm.Progress("Crafts Room", null, 6, 6), role = StardewPlankTextRole.RowTitle)
             StardewPlank(StardewPlankForm.Reaction("Loves", "Friendship_Icon", 3), role = StardewPlankTextRole.RowTitle)
             StardewPlank(StardewPlankForm.Columns("Option", "Friendship"), role = StardewPlankTextRole.RowTitle)

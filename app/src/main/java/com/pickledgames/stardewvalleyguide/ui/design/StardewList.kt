@@ -18,6 +18,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
+import androidx.compose.foundation.text.selection.TextSelectionColors
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +38,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
@@ -142,6 +146,28 @@ fun StardewSearchField(
 ) {
     val colors = StardewTheme.colors
     val style = StardewTheme.textStyle(StardewTextStyle.Body).copy(color = colors.textOnFill)
+    // Handles and the selection highlight in the field's text colour, as iOS tints the field with
+    // `onFilledText`; Material's would be `primary` (`fillButton`), invisible on this fill.
+    val selection = remember(colors.textOnFill) {
+        TextSelectionColors(handleColor = colors.textOnFill, backgroundColor = colors.textOnFill.copy(alpha = SELECTION_ALPHA))
+    }
+    CompositionLocalProvider(LocalTextSelectionColors provides selection) {
+        SearchFieldBody(value, onValueChange, placeholder, style, modifier)
+    }
+}
+
+/** The selection highlight's opacity over the field. */
+private const val SELECTION_ALPHA: Float = 0.4f
+
+@Composable
+private fun SearchFieldBody(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    style: TextStyle,
+    modifier: Modifier,
+) {
+    val colors = StardewTheme.colors
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -218,7 +244,8 @@ data class StardewPillSection(val title: String, val choices: List<StardewPillCh
  * A pill (iOS `StardewPill`): off, its words in [StardewColors.textOnFill] with the hard shadow on a
  * [StardewColors.fillButton] capsule; on, the fill turned over: the button's black, opaque, on a
  * [StardewColors.textOnFill] capsule, no shadow. Choosing one animates by `motion.standard`, which
- * Reduce Motion turns into a snap. At least 44 dp tall.
+ * Reduce Motion turns into a snap. At least 44 dp tall. One TalkBack button, selected when on (iOS: a
+ * button with the selected trait).
  */
 @Composable
 fun StardewPill(choice: StardewPillChoice, onSelect: () -> Unit, modifier: Modifier = Modifier) {
@@ -250,7 +277,7 @@ fun StardewPill(choice: StardewPillChoice, onSelect: () -> Unit, modifier: Modif
             )
             .clearAndSetSemantics {
                 contentDescription = choice.title
-                role = Role.Tab
+                role = Role.Button
                 selected = choice.isOn
                 onClick { onSelect(); true }
             }
