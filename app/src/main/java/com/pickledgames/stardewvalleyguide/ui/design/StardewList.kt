@@ -1,0 +1,358 @@
+package com.pickledgames.stardewvalleyguide.ui.design
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import java.text.Normalizer
+import java.util.Locale
+
+/**
+ * What a list's search field holds, and whether a name matches it: anywhere in the name, ignoring
+ * case and diacritics. Spaces around the text mean nothing; an empty field matches every row.
+ *
+ * iOS source: `StardewListHeader.swift` (`StardewListSearch`).
+ */
+@Immutable
+data class StardewListSearch(private val raw: String = "") {
+    val text: String = raw.trim()
+    val isActive: Boolean get() = text.isNotEmpty()
+
+    /** The row a list shows when the search alone leaves nothing. Not a button: clearing the field is the way out. */
+    val noResultsMessage: String get() = StardewComponentStrings.noResults(text)
+
+    fun matches(name: String): Boolean = !isActive || fold(name).contains(fold(text))
+
+    private fun fold(value: String): String =
+        Normalizer.normalize(value, Normalizer.Form.NFD).replace(DIACRITICS, "").lowercase(Locale.ROOT)
+
+    private companion object {
+        val DIACRITICS = Regex("\\p{Mn}+")
+    }
+}
+
+/**
+ * What a list or section says when it has no rows to show, in place of an empty list. Both are a
+ * way out: the row is a button.
+ *
+ * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/ListEmptyState.swift`.
+ */
+enum class ListEmptyState(val message: String) {
+    AllDone(StardewComponentStrings.ALL_DONE),
+    NoMatches(StardewComponentStrings.NO_MATCHES),
+    ;
+
+    companion object {
+        /**
+         * For a list showing nothing. [matchesWithCompleted]: whether the same filters would show rows
+         * if completed ones were not hidden. Null when no filter is why the list is empty.
+         * iOS: `ListEmptyState.resolve`.
+         */
+        fun resolve(hidingCompleted: Boolean, matchesWithCompleted: Boolean, filtersActive: Boolean): ListEmptyState? =
+            when {
+                hidingCompleted && matchesWithCompleted -> AllDone
+                filtersActive -> NoMatches
+                else -> null
+            }
+    }
+}
+
+/**
+ * The empty state's row: [ListEmptyState.message] centred in the body style, in [StardewColors.tint],
+ * as one button (at least 44 dp) that takes the way out (show completed, clear filters).
+ *
+ * iOS source: `ListEmptyState.swift` (`ListEmptyStateView`).
+ */
+@Composable
+fun StardewListEmptyState(state: ListEmptyState, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = StardewListMetric.minimumHeight)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            ),
+    ) {
+        Text(
+            text = state.message,
+            style = StardewTheme.textStyle(StardewTextStyle.Body).copy(color = StardewTheme.colors.tint),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+internal object StardewListMetric {
+    /** A control's height in the list header. iOS: `StardewFilterBar.minimumHeight`. */
+    val minimumHeight = StardewNamedSize.Button.minimumHeight
+
+    /** At most this many pill rows inline; the rest are in the filter sheet. iOS: `ListDisplayOptionsMenu.maximumPillRows`. */
+    const val MAXIMUM_PILL_ROWS: Int = 2
+}
+
+/**
+ * A list's search field (iOS `StardewListHeaderView.field`): typed text and the placeholder in
+ * [StardewColors.textOnFill] on a [StardewColors.fillButton] field (`radius.field`), in the body
+ * style, at least 44 dp tall. Also the hubs' global search slot.
+ */
+@Composable
+fun StardewSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = StardewTheme.colors
+    val style = StardewTheme.textStyle(StardewTextStyle.Body).copy(color = colors.textOnFill)
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = style,
+        cursorBrush = SolidColor(colors.textOnFill),
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.None,
+            autoCorrectEnabled = false,
+            imeAction = ImeAction.Search,
+        ),
+        modifier = modifier.semantics { contentDescription = placeholder },
+        decorationBox = { field ->
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = StardewListMetric.minimumHeight)
+                    .background(colors.fillButton, RoundedCornerShape(StardewRadius.field))
+                    .padding(horizontal = StardewSpace.s),
+            ) {
+                if (value.isEmpty()) Text(placeholder, style = style, maxLines = 1)
+                field()
+            }
+        },
+    )
+}
+
+/**
+ * "Sort & filter" as `chrome.control` draws it on Android (the iOS 18–25 fallback): a
+ * [StardewColors.fillButton] capsule with its title in [StardewColors.textOnFill], in the body role.
+ * The title carries the count of non-default facets; TalkBack hears the words and the count as the
+ * value. iOS: `StardewSortAndFilterButton`, `ListDisplayOptionsButton.style`/`show`.
+ */
+@Composable
+fun StardewSortAndFilterButton(changedCount: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = StardewTheme.colors
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .defaultMinSize(minHeight = StardewListMetric.minimumHeight)
+            .background(colors.fillButton, StardewRadius.capsuleShape)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            )
+            .clearAndSetSemantics {
+                contentDescription = StardewComponentStrings.SORT_AND_FILTER
+                role = Role.Button
+                if (changedCount > 0) stateDescription = "$changedCount"
+                onClick { onClick(); true }
+            }
+            .padding(horizontal = StardewSpace.m, vertical = StardewSpace.xs),
+    ) {
+        Text(
+            StardewComponentStrings.sortAndFilter(changedCount),
+            style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = colors.textOnFill),
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+/** One choice of an inline pill row: its words, whether it is on, and an optional icon (iOS asset name). */
+@Immutable
+data class StardewPillChoice(val title: String, val isOn: Boolean, val icon: String? = null)
+
+/** One inline pill row (a list display option, such as Season or Missing | All). */
+@Immutable
+data class StardewPillSection(val title: String, val choices: List<StardewPillChoice>)
+
+/**
+ * A pill (iOS `StardewPill`): off, its words in [StardewColors.textOnFill] with the hard shadow on a
+ * [StardewColors.fillButton] capsule; on, the fill turned over: the button's black, opaque, on a
+ * [StardewColors.textOnFill] capsule, no shadow. Choosing one animates by `motion.standard`, which
+ * Reduce Motion turns into a snap. At least 44 dp tall.
+ */
+@Composable
+fun StardewPill(choice: StardewPillChoice, onSelect: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = StardewTheme.colors
+    val reduceMotion = StardewMotion.rememberReduceMotion()
+    val onWords = colors.fillButton.copy(alpha = 1f)
+    val fill by animateColorAsState(
+        targetValue = if (choice.isOn) colors.textOnFill else colors.fillButton,
+        animationSpec = StardewMotion.standard.spec(reduceMotion),
+        label = "pillFill",
+    )
+    val words by animateColorAsState(
+        targetValue = if (choice.isOn) onWords else colors.textOnFill,
+        animationSpec = StardewMotion.standard.spec(reduceMotion),
+        label = "pillWords",
+    )
+    val base = StardewTheme.textStyle(StardewTextRole.Body)
+    val style = if (choice.isOn) base.copy(color = words, shadow = null) else base.copy(color = words)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StardewSpace.xs),
+        modifier = modifier
+            .defaultMinSize(minHeight = StardewListMetric.minimumHeight)
+            .background(fill, StardewRadius.capsuleShape)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onSelect,
+            )
+            .clearAndSetSemantics {
+                contentDescription = choice.title
+                role = Role.Tab
+                selected = choice.isOn
+                onClick { onSelect(); true }
+            }
+            .padding(horizontal = StardewSpace.m, vertical = StardewSpace.xs),
+    ) {
+        if (choice.icon != null) {
+            StardewArtImage(choice.icon, Modifier.height(scaledSize(StardewTextStyle.Body.defaultSize.dp, StardewTextStyle.Body)))
+        }
+        Text(choice.title, style = style, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * The list header (iOS GUIDELINES "List" 2–3): the controls row (the list's search field, then
+ * "Sort & filter"), then at most two rows of pills, each wrapping onto further lines rather than
+ * cutting a word. Every other facet and the sort live in the filter sheet [onOpenSheet] opens.
+ *
+ * iOS source: `StardewListHeader.swift` (`StardewListHeaderView`).
+ */
+@Composable
+fun StardewListHeader(
+    placeholder: String,
+    search: String,
+    onSearchChange: (String) -> Unit,
+    changedCount: Int,
+    onOpenSheet: () -> Unit,
+    modifier: Modifier = Modifier,
+    pills: List<StardewPillSection> = emptyList(),
+    onSelectPill: (section: StardewPillSection, choice: StardewPillChoice) -> Unit = { _, _ -> },
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(StardewSpace.xxs),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = StardewSpace.m, end = StardewSpace.m, top = StardewSpace.xxs, bottom = StardewSpace.s),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(StardewSpace.s),
+        ) {
+            StardewSearchField(search, onSearchChange, placeholder, Modifier.weight(1f))
+            StardewSortAndFilterButton(changedCount, onOpenSheet)
+        }
+        pills.take(StardewListMetric.MAXIMUM_PILL_ROWS).forEach { section ->
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(StardewSpace.xs),
+                verticalArrangement = Arrangement.spacedBy(StardewSpace.xs),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = section.title },
+            ) {
+                section.choices.forEach { choice ->
+                    StardewPill(choice, onSelect = { onSelectPill(section, choice) })
+                }
+            }
+        }
+    }
+}
+
+/**
+ * `Patterns/List` (iOS GUIDELINES "List"), top to bottom and nothing else: the [StardewListHeader],
+ * then [rows], or in their place the empty state's row when [emptyState] is set. The bar is the
+ * host's. Rows sit `space.s` in from the list's sides (iOS `RowMetric.glassInset`).
+ *
+ * iOS source: `Patterns/List/StardewListScreen.swift`.
+ */
+@Composable
+fun StardewListScreen(
+    placeholder: String,
+    search: String,
+    onSearchChange: (String) -> Unit,
+    changedCount: Int,
+    onOpenSheet: () -> Unit,
+    modifier: Modifier = Modifier,
+    pills: List<StardewPillSection> = emptyList(),
+    onSelectPill: (section: StardewPillSection, choice: StardewPillChoice) -> Unit = { _, _ -> },
+    emptyState: ListEmptyState? = null,
+    onEmptyState: (ListEmptyState) -> Unit = {},
+    contentPadding: PaddingValues = PaddingValues(),
+    rows: LazyListScope.() -> Unit,
+) {
+    LazyColumn(modifier = modifier, contentPadding = contentPadding) {
+        item(key = "stardew.list.header") {
+            StardewListHeader(
+                placeholder = placeholder,
+                search = search,
+                onSearchChange = onSearchChange,
+                changedCount = changedCount,
+                onOpenSheet = onOpenSheet,
+                pills = pills,
+                onSelectPill = onSelectPill,
+            )
+        }
+        if (emptyState != null) {
+            item(key = "stardew.list.empty") {
+                StardewListEmptyState(emptyState, onClick = { onEmptyState(emptyState) })
+            }
+        } else {
+            rows()
+        }
+    }
+}
+
+/** A row's place in a [StardewListScreen] or hub: `space.s` from each side (iOS `RowMetric.glassInset`). */
+fun Modifier.stardewRowInset(): Modifier = padding(horizontal = StardewRowMetric.glassInset)

@@ -1,6 +1,6 @@
 # Android design system (Compose)
 
-**Status:** written for ASV-003 (tokens and theme). ASV-009 adds components and updates the "Android" column of the component table. **Source of truth:** the iOS design system at `034ccf35` (decision D1): `docs/design-system/GUIDELINES.md`, `docs/design-system/INVENTORY.md` and `Packages/CoreUI/Sources/CoreUI/Foundation/` in `StardewValleyGuide`. This file says where each iOS piece lives on Android; the rules themselves stay in GUIDELINES.
+**Status:** written for ASV-003 (tokens and theme); ASV-009 added the components and their "Android" column. **Source of truth:** the iOS design system at `034ccf35` (decision D1): `docs/design-system/GUIDELINES.md`, `docs/design-system/INVENTORY.md` and `Packages/CoreUI/Sources/CoreUI/Foundation/` in `StardewValleyGuide`. This file says where each iOS piece lives on Android; the rules themselves stay in GUIDELINES.
 
 Code: `app/src/main/java/com/pickledgames/stardewvalleyguide/ui/design/` (package `com.pickledgames.stardewvalleyguide.ui.design`). Every token carries a KDoc line naming its iOS source.
 
@@ -11,7 +11,7 @@ Code: `app/src/main/java/com/pickledgames/stardewvalleyguide/ui/design/` (packag
 - Units: one iOS point is one dp, and one iOS text point is one sp. Text grows with the system font scale, as iOS text grows with Dynamic Type. iOS scales each role by its own text style (`UIFontMetrics`); Android has one font scale for all text, so a role's `textStyle` is kept as its iOS reference only.
 - Text: `StardewTheme.textStyle(role)` is the role's face and size, in `textPrimary`, with the hard shadow (`elevation.textHard`) when the pixel face is drawn. The shadow's 1 or 2 dp offset follows the drawn size, as on iOS; the drawn size is the role's sp converted by the screen's `Density`, so it follows Android 14+'s non-linear font scaling. A place of fixed height passes `maximumSize` (bars: `StardewTypography.BAR_TITLE_MAXIMUM` 28, `BAR_BUTTON_MAXIMUM` 22).
 - Reduce Motion is Android's "Remove animations" (animator duration scale 0): `StardewMotion.rememberReduceMotion()`, which follows a change of the setting while the screen is open. Tokens return 0 ms and `ambient` never starts, as on iOS.
-- Icons: `material-icons-core` is on the classpath (Material 3 no longer brings it). It has no "open in new" glyph, so the external-link mark is drawn as its own `ImageVector` (ASV-009).
+- Icons: `material-icons-core` is on the classpath (Material 3 no longer brings it). It has no "open in new" glyph, so the external-link mark is drawn as its own `ImageVector`, `StardewExternalMark` (`StardewExternalMark.kt`), tinted `textPrimary`.
 - CJK fallback: the language is the device's first locale. iOS keys on the app's resolved localization, which differs for a locale the app does not ship (for example `ko`): there Android draws the system font where iOS draws Pixellari. To revisit with the S9 languages ticket.
 
 ## Material 3 base
@@ -38,11 +38,11 @@ Code: `app/src/main/java/com/pickledgames/stardewvalleyguide/ui/design/` (packag
 | `tabSelectedTitle` | `inversePrimary` |
 | transparent (no colour) | `surfaceTint`: tonal elevation adds no tint; Stardew surfaces are flat |
 
-Stock widgets still pick their own *combination* of roles (for example a Switch's off track is `surfaceContainerHighest`, not `controlOff`). ASV-009's components set the Stardew role a place needs explicitly; this base only guarantees no Material colour shows when they do not.
+Stock widgets still pick their own *combination* of roles (for example a Switch's off track is `surfaceContainerHighest`, not `controlOff`). The components below set the Stardew role a place needs explicitly, and never draw a Material `Surface` (whose tonal elevation would darken it); this base only guarantees no Material colour shows when they do not.
 
 ## Light and dark
 
-iOS keeps **one palette for both appearances** (GUIDELINES "Colour roles", 3a's Q1): white text on dark glass over the art in both. `StardewColors.light` and `StardewColors.dark` are therefore the same table today, and the light and dark token goldens are the same picture. What follows the appearance on iOS is the blur over the backdrop art (`art.backdrop`), which the backdrop component draws (ASV-009). `StardewTheme.isDark` tells it which.
+iOS keeps **one palette for both appearances** (GUIDELINES "Colour roles", 3a's Q1): white text on dark glass over the art in both. `StardewColors.light` and `StardewColors.dark` are therefore the same table today, and the light and dark token goldens are the same picture. What follows the appearance on iOS is the blur over the backdrop art (`art.backdrop`), which the backdrop component will draw (later: no ASV-009 component draws the backdrop; the screens' host does). `StardewTheme.isDark` tells it which.
 
 ## Fonts
 
@@ -60,23 +60,41 @@ Every file in iOS `Packages/CoreUI/Sources/CoreUI/Foundation/` at `034ccf35`:
 | iOS file | Android | Notes |
 |---|---|---|
 | `StardewColorRoles.swift` | `StardewColors.kt` | All 26 roles, values unchanged; `light` and `dark` tables (identical, see above). |
-| `StardewTheme.swift` | `StardewTheme.kt`, `StardewTypography.kt` | `Configuration` → the composable's parameters and composition locals; `FontStyle`, `StardewTextRole`, `primaryFont(textStyle:)` (`StardewTextStyle`), `hardShadowOffset`, `BarFontLimit`, `pixelFaceDraws`. UIKit appearance proxies (`UINavigationBar`, `UISearchBar`) have no Compose equivalent: bars are ASV-009 components. |
-| `StardewTheme+SwiftUI.swift` | `StardewTheme.kt` | `StardewPalette` → `StardewTheme.colors`; `StardewFont` → `StardewTheme.textStyle`; `StardewBackground` → ASV-009 / later. |
-| `StardewFontBindings.swift` | `StardewTheme.kt` (by design of Compose) | UIKit views re-reading the font on a style or size change. Compose recomposes on a theme change by itself; nothing to port. The table helpers in it (`stardewHeaderFooter`, `keepLastRowClearOfAssistantBubble`) are components: ASV-009 / later. |
+| `StardewTheme.swift` | `StardewTheme.kt`, `StardewTypography.kt` | `Configuration` → the composable's parameters and composition locals; `FontStyle`, `StardewTextRole`, `primaryFont(textStyle:)` (`StardewTextStyle`), `hardShadowOffset`, `BarFontLimit`, `pixelFaceDraws`. UIKit appearance proxies (`UINavigationBar`, `UISearchBar`) have no Compose equivalent: the bar title and search field are components (`StardewBarTitle`, `StardewSearchField`). |
+| `StardewTheme+SwiftUI.swift` | `StardewTheme.kt` | `StardewPalette` → `StardewTheme.colors`; `StardewFont` → `StardewTheme.textStyle`; `StardewBackground` → later. |
+| `StardewFontBindings.swift` | `StardewTheme.kt` (by design of Compose) | UIKit views re-reading the font on a style or size change. Compose recomposes on a theme change by itself; nothing to port. The table helpers in it (`stardewHeaderFooter`, `keepLastRowClearOfAssistantBubble`) are components: `stardewHeaderFooter` is `StardewHeaderFooter`; `keepLastRowClearOfAssistantBubble`, later (with the Ask bubble). |
 | `StardewSpacing.swift` | `StardewSpacing.kt` (`StardewSpace`) | `hairline` 2 … `xl` 24, dp. |
 | `StardewRadius.swift` | `StardewRadius.kt` | `field` 4, `plate` 10, `promo` 12.5, `card` 15, `capsule` (height ÷ 2, or `capsuleShape`). |
 | `StardewElevation.swift` | `StardewElevation.kt` | `TextHard` (offset rule, blur 0), `floating`, `promo`. |
 | `StardewMotion.swift` | `StardewMotion.kt` | `press`, `standard`, `ambient`, `reveal`; Core Animation curves as cubic béziers; Reduce Motion rule. |
 | `StardewNamedSizes.swift` | `StardewNamedSizes.kt` | `Tile`, `Detail`, `Button`, plus the GUIDELINES "Named sizes" and multipliers the iOS metric enums keep (`Plank`, `Stats`, `PromoButton`, `Row`). |
-| `StardewArtTokens.swift` | `StardewArtTokens.kt` | Art named by iOS asset name; `HubIcon` sizes, aspect-fit, nearest-neighbour. The SF Symbol external mark gets a Material glyph in ASV-009. |
+| `StardewArtTokens.swift` | `StardewArtTokens.kt` | Art named by iOS asset name; `HubIcon` sizes, aspect-fit, nearest-neighbour. The SF Symbol external mark is `StardewExternalMark`; art is drawn through `StardewArtImage` / `rememberStardewBitmap` (`StardewArt.kt`). |
 | `StardewArt.swift` | `StardewArtTokens.kt` (`PlankCaps`) | The host-supplied art struct is not needed: drawables are in the app (ASV-005). The plank's stretch caps are kept. |
 | `StardewChrome.swift` | `StardewChrome.kt` | Android takes the iOS 18–25 fallback column for every platform token (no system glass). |
 | `UIColorExtensions.swift` | Not ported | A hex-string `UIColor` initializer; Compose has `Color(0xAARRGGBB)`. |
 | `NibFileOwnerLoadable.swift` | Not ported | UIKit nib loading. |
 
+## Components (ASV-009)
+
+Code: `ui/design/` beside the tokens. Every component reads tokens only, sets the Stardew colour role each place needs, and takes its art by iOS asset name through `SpriteResolver` (`StardewArt.kt`): a name with no exported sprite draws a blank of the same size, never the placeholder sprite. None draws a Material `Surface` or uses Material's ripple: rows, cards and planks are flat, as on iOS.
+
+| Ticket item | Compose | iOS source (at `034ccf35`) | Notes |
+|---|---|---|---|
+| Wooden tab strip | `StardewWoodTabStrip(tabs, selectedIndex, onSelect)` | `TabBarAppearance.swift` (`WoodTabStrip`) | `sign` stretched whole over `wood`; icons by tab key (`calandar_icon`, `Friendship_Icon`, `Check_Icon`, `single_farm_icon`, `Map_Icon`); 49 dp buttons above the navigation bar. Its two fills are iOS's own literals (black 30%, `UIColor.blue` 70%), which iOS keeps outside the role table too. Titles white in `tile`, capped at 18, shrinking to fit. Test tags `wood_tab_strip`, `wood_tab_<key>` |
+| Hub screen + hub row | `StardewHubScreen(title, rows, search)`, `HubRow`, `StardewHubRow`, `StardewHubRowAction` | `Patterns/Hub/`, `Components/StardewHubRow.swift` | Bar title, the search slot, a plank per group only with two or more groups, rows in registration order. The accessory follows the action |
+| List screen | `StardewListScreen`, `StardewListHeader`, `StardewSearchField`, `StardewSortAndFilterButton`, `StardewPill` | `Patterns/List/StardewListScreen.swift`, `Components/StardewListHeader.swift`, `StardewFilterSheet.swift` (`StardewPill`) | Controls row (search, then "Sort & filter · n"), at most two pill rows (the display toggles: Season, Missing \| All), then rows or the empty state. Persisting the choices (`ListDisplayOptions`) and the filter sheet: later |
+| Row with sprite lead | `StardewRow(title, sprite = …)`, `StardewRowAccessory` | `Components/StardewRow.swift` | One TalkBack stop; `Opens` draws `Arrow`, `LeavesApp` the external mark and its hint, `Value` a trailing figure |
+| Detail header | `StardewDetailHeader(name, art, line, lineIcon, nameRole)`, `StardewDetailArt` | `Components/StardewDetailHeader.swift` | `Item-Frame` over a `surfaceCard` fill; name and line on one `surfaceCard` plate |
+| Section header | `StardewPlank(form, role)`, `StardewHeaderFooter(text)` | `Components/StardewPlankHeader.swift`; `stardewHeaderFooter` | Plank forms `Plain`, `Progress` (Check when complete), `Reaction`, `Columns`; the `sign` caps are `PlankCaps`, squeezed in a short band. Footers on opaque `surfaceOnArt` |
+| Check-off row | `StardewRow(isChecked, onToggle)`, `StardewCheckbox` | `Components/StardewRow.swift` (`StardewCheckbox`) | `Check` / `Uncheck` art, 44 dp minimum; the row says "Done" / "Not done" and carries "Mark done" as a custom action |
+| Empty state | `ListEmptyState`, `StardewListEmptyState` | `Components/ListEmptyState.swift` | One button in `tint`; `StardewListSearch.noResultsMessage` for a search that leaves nothing |
+| Pro badge | `StardewProGate`, `StardewPromoButton`, `StardewCard` | `Components/ProGateView.swift`, `StardewButtonStyles.swift`, `StardewCard.swift` | iOS has no separate Pro badge: its one Pro marker in CoreUI is the Pro gate (a card naming the feature, then "Unlock Pro"). The promo button's sparkle (`BG_FX_sparkle`) runs on `motion.ambient` and never starts under Reduce Motion |
+
+Words the components say themselves ("Done", "Sort & filter", the empty-state messages, "Unlock Pro") are English constants in `StardewComponentStrings`, until the languages ticket (S9, D9) moves them to string resources.
+
 ## Components and patterns
 
-Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in its order. Foundation rows map to the files above (except `StardewBackground`, a component in all but name); every component and pattern is **ASV-009 / later** until ASV-009 ports it and changes its cell to the Compose name (ported) or leaves it for a later sprint.
+Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in its order. Foundation rows map to the files above (except `StardewBackground`, a component in all but name); each component and pattern shows its Compose name where ASV-009 ported it, "Not ported" with a reason, or **Later** where a later ticket ports it with the screen that first needs it.
 
 | iOS name | Layer | iOS UIKit type | iOS SwiftUI type | Android |
 |---|---|---|---|---|
@@ -92,78 +110,78 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | `StardewArtToken` | Foundation | — | — | `StardewArtTokens` (`StardewArtTokens.kt`) |
 | `StardewArt` | Foundation | — | — | `StardewArtTokens` names the art; drawables are ASV-005's |
 | `StardewChrome` | Foundation | — | — | `StardewChrome` (`StardewChrome.kt`) |
-| `StardewBackground` | Foundation | — | `StardewBackground` | ASV-009 / later (the backdrop component) |
+| `StardewBackground` | Foundation | — | `StardewBackground` | Later (the backdrop component: the screens' host draws it) |
 | `NibFileOwnerLoadable` | Foundation | — | — | Not ported: UIKit nib loading has no Compose equivalent. |
 | `StardewHostedScreen` | Foundation | — | — | Not ported: UIKit-in-SwiftUI hosting marker; Compose screens need none. |
-| `StardewRowContent` | Component | `StardewRowCell` | `StardewRow` | ASV-009 / later |
-| `StardewRowContent.Accessory` | Component | `StardewRowCell` | `StardewRow` | ASV-009 / later |
-| `StardewRowStat` | Component | — | — | ASV-009 / later |
-| Checkbox | Component | `StardewCheckbox` | `StardewCheckboxView` | ASV-009 / later |
-| `StardewHubRowContent` | Component | `StardewHubRowCell` | `StardewHubRow` | ASV-009 / later |
-| Toggle row | Component | `StardewToggleRowCell` | `StardewToggleRow` | ASV-009 / later |
-| Section header/footer on art | Component | `stardewHeaderFooter` | `StardewPlank` | ASV-009 / later |
-| `StardewPlankForm` | Component | `StardewPlankHeader` | `StardewPlank` | ASV-009 / later |
-| `StardewPlankView` | Component | `StardewPlankView` | — | ASV-009 / later |
-| `StardewPlankTextRole` | Component | — | — | ASV-009 / later |
-| `StardewPlankForm.progress` | Component | `StardewPlankHeader` | `StardewPlank` | ASV-009 / later |
-| `StardewTileItem` | Component | `StardewTileView` | `StardewTile` | ASV-009 / later |
-| `StardewTileForm` | Component | — | — | ASV-009 / later |
-| `StardewTileSection` | Component | — | — | ASV-009 / later |
-| `StardewTileColumns` | Component | `StardewTileView` | `StardewTile` | ASV-009 / later |
-| Tile row | Component | `StardewTileRow` | — | ASV-009 / later |
-| `StardewTileMenuAction` | Component | `StardewTileView` | `StardewTile` | ASV-009 / later |
-| `StardewInitialsAvatar` | Component | `StardewInitialsAvatar` | — | ASV-009 / later |
-| `StardewPlayerSwitcherChip` | Component | `StardewPlayerSwitcherChip` | — | ASV-009 / later |
-| `StardewSharedBadge` | Component | `StardewSharedBadge` | — | ASV-009 / later |
-| Tile row cell | Component | `StardewTileRowCell` | — | ASV-009 / later |
-| Tile stack | Component | `StardewTileStack` | — | ASV-009 / later |
-| `StardewTileSource` | Component | — | — | ASV-009 / later |
-| `StardewTilePaging` | Component | — | — | ASV-009 / later |
-| Tile grid (SwiftUI) | Component | — | `StardewTileGridView` | ASV-009 / later |
-| `StardewDetailArt` | Component | `StardewDetailHeader` | `StardewDetailHeaderView` | ASV-009 / later |
-| Card | Component | — | `StardewCard` | ASV-009 / later |
-| Glass list row | Component | — | `StardewListRowModifier` | ASV-009 / later |
-| Button | Component | — | `StardewButtonStyle` | ASV-009 / later |
-| Promo button | Component | — | `StardewPromoButtonStyle` | ASV-009 / later |
-| Filter pills | Component | `StardewFilterBar` | — | ASV-009 / later |
-| `StardewListSearch` | Component | `StardewListHeader` | `StardewListHeaderView` | ASV-009 / later |
-| Searchable list | Component | `StardewSearchableList` | — | ASV-009 / later |
-| Filter sheet | Component | — | `StardewFilterSheet` | ASV-009 / later |
-| Display options menu | Component | `ListDisplayOptionsMenu` | — | ASV-009 / later |
-| Sort & filter button | Component | `ListDisplayOptionsButton` | — | ASV-009 / later |
-| `ListDisplayOptions` | Component | — | — | ASV-009 / later |
-| `ListDisplayOptionsStore` | Component | — | — | ASV-009 / later |
-| `ListEmptyState` | Component | `ListEmptyStateCell` | `ListEmptyStateView` | ASV-009 / later |
-| Stats block | Component | `StardewStatsView` | `StardewStatsBlock` | ASV-009 / later |
-| Growth strip | Component | `StardewGrowthStrip` | `StardewGrowthStripView` | ASV-009 / later |
-| Figure lines | Component | `StardewFigureLines` | — | ASV-009 / later |
-| Bar title | Component | `StardewBarTitleView` | `StardewBarTitle` | ASV-009 / later |
-| `ItemHeaderConfiguration` | Component | `ItemHeaderCell` | — | ASV-009 / later |
-| List pattern | Pattern | `StardewListScreenRenderer` | `StardewListScreen` | ASV-009 / later |
-| `TrackerListState` | Pattern | — | `TrackerListView` | ASV-009 / later |
-| `TrackerRow` | Pattern | — | — | ASV-009 / later |
-| `TrackerSection` | Pattern | — | — | ASV-009 / later |
-| `StardewListColumns` | Pattern | `StardewListColumnsAdapter` | `StardewAdaptiveColumns` | ASV-009 / later |
-| Packed-row activation | Pattern | `StardewListColumnsActivatable` | — | ASV-009 / later |
-| `HubRow` | Pattern | `StardewHubViewController` | — | ASV-009 / later |
-| Split shell / sidebar | Pattern | `StardewSidebarViewController` | — | ASV-009 / later |
-| Table screen base | Pattern | `StardewTableViewController` | — | ASV-009 / later |
-| Tile table screen base | Pattern | `StardewTileTableViewController` | — | ASV-009 / later |
-| Reportable screen | Pattern | `ReportableScreen` | — | ASV-009 / later |
-| Tracking screen | Pattern | `TrackingScreen` | — | ASV-009 / later |
-| Dwell reporting screen | Pattern | `DwellReportingScreen` | — | ASV-009 / later |
-| `ChecklistItem` | Pattern | — | — | ASV-009 / later |
-| `ChecklistDataSource` | Pattern | — | — | ASV-009 / later |
-| Checklist screen base | Pattern | `ChecklistViewControllerBase` | — | ASV-009 / later |
-| Wood tab strip | Component | `WoodTabStrip` | — | ASV-009 / later |
-| Ask bubble | Component | `makeAssistantBubble()` | — | ASV-009 / later |
-| Pro gate | Component | — | `ProGateView` | ASV-009 / later |
-| `PlanGridCell` | Component | — | `StardewPlanGrid` | ASV-009 / later |
-| `PlanGridGlyph` | Component | — | `StardewPlanGridSample` | ASV-009 / later |
-| Calendar | Component | — | gap | ASV-009 / later |
-| Adaptive multi-column container | Pattern | — | gap | ASV-009 / later |
+| `StardewRowContent` | Component | `StardewRowCell` | `StardewRow` | `StardewRow` (`StardewRow.kt`): the sprite-lead (`.checklist`) and `.subtitled` forms, the box, the trailing figure. The `hearts`, `stats`, `centered`, `leading`, `centeredLines`, `value` and `tags` variants: later, with the lists that use them |
+| `StardewRowContent.Accessory` | Component | `StardewRowCell` | `StardewRow` | `StardewRowAccessory` (`StardewRow.kt`) |
+| `StardewRowStat` | Component | — | — | Later |
+| Checkbox | Component | `StardewCheckbox` | `StardewCheckboxView` | `StardewCheckbox` (`StardewRow.kt`); the check-off row is `StardewRow(isChecked = …, onToggle = …)` |
+| `StardewHubRowContent` | Component | `StardewHubRowCell` | `StardewHubRow` | `StardewHubRow`, `StardewHubRowAction` (`StardewHub.kt`) |
+| Toggle row | Component | `StardewToggleRowCell` | `StardewToggleRow` | Later |
+| Section header/footer on art | Component | `stardewHeaderFooter` | `StardewPlank` | `StardewHeaderFooter` (`StardewPlank.kt`) |
+| `StardewPlankForm` | Component | `StardewPlankHeader` | `StardewPlank` | `StardewPlankForm` (`StardewPlank.kt`) |
+| `StardewPlankView` | Component | `StardewPlankView` | — | `StardewPlank` (`StardewPlank.kt`): one renderer for both iOS views |
+| `StardewPlankTextRole` | Component | — | — | `StardewPlankTextRole` (`StardewPlank.kt`) |
+| `StardewPlankForm.progress` | Component | `StardewPlankHeader` | `StardewPlank` | `StardewPlankForm.Progress` (`StardewPlank.kt`) |
+| `StardewTileItem` | Component | `StardewTileView` | `StardewTile` | Later |
+| `StardewTileForm` | Component | — | — | Later |
+| `StardewTileSection` | Component | — | — | Later |
+| `StardewTileColumns` | Component | `StardewTileView` | `StardewTile` | Later |
+| Tile row | Component | `StardewTileRow` | — | Later |
+| `StardewTileMenuAction` | Component | `StardewTileView` | `StardewTile` | Later |
+| `StardewInitialsAvatar` | Component | `StardewInitialsAvatar` | — | Later |
+| `StardewPlayerSwitcherChip` | Component | `StardewPlayerSwitcherChip` | — | Later |
+| `StardewSharedBadge` | Component | `StardewSharedBadge` | — | Later |
+| Tile row cell | Component | `StardewTileRowCell` | — | Later |
+| Tile stack | Component | `StardewTileStack` | — | Later |
+| `StardewTileSource` | Component | — | — | Later |
+| `StardewTilePaging` | Component | — | — | Later |
+| Tile grid (SwiftUI) | Component | — | `StardewTileGridView` | Later |
+| `StardewDetailArt` | Component | `StardewDetailHeader` | `StardewDetailHeaderView` | `StardewDetailHeader`, `StardewDetailArt`, `StardewTileFrame` (`StardewDetailHeader.kt`). The name's `badge` (UIKit only on iOS): later |
+| Card | Component | — | `StardewCard` | `StardewCard` (`StardewProGate.kt`) |
+| Glass list row | Component | — | `StardewListRowModifier` | Later |
+| Button | Component | — | `StardewButtonStyle` | Later |
+| Promo button | Component | — | `StardewPromoButtonStyle` | `StardewPromoButton` (`StardewProGate.kt`) |
+| Filter pills | Component | `StardewFilterBar` | — | `StardewPill`, `StardewPillSection`, `StardewPillChoice`; the inline rows of `StardewListHeader` (`StardewList.kt`) |
+| `StardewListSearch` | Component | `StardewListHeader` | `StardewListHeaderView` | `StardewListSearch`, `StardewSearchField`, `StardewListHeader` (`StardewList.kt`) |
+| Searchable list | Component | `StardewSearchableList` | — | Not ported: a UIKit table protocol. A Compose list filters its own rows with `StardewListSearch.matches` |
+| Filter sheet | Component | — | `StardewFilterSheet` | Later |
+| Display options menu | Component | `ListDisplayOptionsMenu` | — | Later |
+| Sort & filter button | Component | `ListDisplayOptionsButton` | — | `StardewSortAndFilterButton` (`StardewList.kt`); the sheet it opens: later |
+| `ListDisplayOptions` | Component | — | — | Later |
+| `ListDisplayOptionsStore` | Component | — | — | Later |
+| `ListEmptyState` | Component | `ListEmptyStateCell` | `ListEmptyStateView` | `ListEmptyState`, `StardewListEmptyState` (`StardewList.kt`) |
+| Stats block | Component | `StardewStatsView` | `StardewStatsBlock` | Later |
+| Growth strip | Component | `StardewGrowthStrip` | `StardewGrowthStripView` | Later |
+| Figure lines | Component | `StardewFigureLines` | — | Later |
+| Bar title | Component | `StardewBarTitleView` | `StardewBarTitle` | `StardewBarTitle` (`StardewHub.kt`) |
+| `ItemHeaderConfiguration` | Component | `ItemHeaderCell` | — | Later |
+| List pattern | Pattern | `StardewListScreenRenderer` | `StardewListScreen` | `StardewListScreen` (`StardewList.kt`) |
+| `TrackerListState` | Pattern | — | `TrackerListView` | Later |
+| `TrackerRow` | Pattern | — | — | Later |
+| `TrackerSection` | Pattern | — | — | Later |
+| `StardewListColumns` | Pattern | `StardewListColumnsAdapter` | `StardewAdaptiveColumns` | Later |
+| Packed-row activation | Pattern | `StardewListColumnsActivatable` | — | Later |
+| `HubRow` | Pattern | `StardewHubViewController` | — | `HubRow`, `StardewHubScreen`, `hubSections` (`StardewHub.kt`) |
+| Split shell / sidebar | Pattern | `StardewSidebarViewController` | — | Later |
+| Table screen base | Pattern | `StardewTableViewController` | — | Later |
+| Tile table screen base | Pattern | `StardewTileTableViewController` | — | Later |
+| Reportable screen | Pattern | `ReportableScreen` | — | Later |
+| Tracking screen | Pattern | `TrackingScreen` | — | Later |
+| Dwell reporting screen | Pattern | `DwellReportingScreen` | — | Later |
+| `ChecklistItem` | Pattern | — | — | Later |
+| `ChecklistDataSource` | Pattern | — | — | Later |
+| Checklist screen base | Pattern | `ChecklistViewControllerBase` | — | Later |
+| Wood tab strip | Component | `WoodTabStrip` | — | `StardewWoodTabStrip`, `StardewTab` (`StardewWoodTabStrip.kt`) |
+| Ask bubble | Component | `makeAssistantBubble()` | — | Later |
+| Pro gate | Component | — | `ProGateView` | `StardewProGate` (`StardewProGate.kt`) |
+| `PlanGridCell` | Component | — | `StardewPlanGrid` | Later |
+| `PlanGridGlyph` | Component | — | `StardewPlanGridSample` | Later |
+| Calendar | Component | — | gap | Later |
+| Adaptive multi-column container | Pattern | — | gap | Later |
 
-82 rows: 15 Foundation (14 mapped to a Kotlin file or not ported with a reason, 1 — `StardewBackground` — ASV-009 / later), 67 components and patterns (ASV-009 / later).
+82 rows: 15 Foundation (14 mapped to a Kotlin file or not ported with a reason, 1 — `StardewBackground` — later), 67 components and patterns (21 ported by ASV-009, 1 not ported, 45 later).
 
 ## Debug catalog
 
@@ -173,7 +191,7 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 adb shell am start -n com.pickledgames.stardewvalleyguide.debug/com.pickledgames.stardewvalleyguide.ui.design.catalog.DesignSystemCatalogActivity
 ```
 
-ASV-009 adds a section per component to `DesignSystemCatalog.kt`.
+Below the tokens, one section per ASV-009 component (`ComponentCatalog.kt`), with sample content that responds to taps.
 
 ## Screenshot tests
 
@@ -182,4 +200,6 @@ Robolectric + Compose UI test + Roborazzi (decision A4), JVM only. Goldens are c
 - `./gradlew recordRoborazziDebug` writes the goldens; `./gradlew verifyRoborazziDebug` fails on any difference. The validate command and CI run it with the unit tests.
 - Tests that capture debug-only code (the catalog) live in `app/src/testDebug/`; token logic tests live in `app/src/test/`.
 - Token goldens (`TokenScreenshotTest`): colour roles and type ramp, light and dark, plus the type ramp in the System font.
+- Component goldens (`ComponentScreenshotTest`): one per ASV-009 component, light and dark (`component_*_light.png`, `component_*_dark.png`), each the catalog's own section on `surfaceScreen`. Light and dark are the same picture, as the token goldens are.
+- Component behaviour (`StardewComponentsTest`, `app/src/test/`): what each says to TalkBack, what a tap does, and Reduce Motion (the promo sparkle never starts with animations removed).
 - A test that hosts content uses `@Config(application = Application::class)` so the real `StardewApp` (ads, billing, Dagger) does not start, and `@GraphicsMode(NATIVE)`.

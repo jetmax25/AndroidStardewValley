@@ -36,8 +36,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import java.util.Locale
 
 /**
- * The catalog page: controls, then one section per token family. ASV-009 adds a section per
- * component below the tokens.
+ * The catalog page: controls, then one section per token family (ASV-003), then one per component
+ * (ASV-009, `ComponentCatalog.kt`).
  */
 @Composable
 internal fun DesignSystemCatalog(
@@ -65,6 +65,7 @@ internal fun DesignSystemCatalog(
         RadiusSection()
         ElevationSection()
         MotionSection()
+        componentSections.forEach { (_, section) -> section() }
     }
 }
 

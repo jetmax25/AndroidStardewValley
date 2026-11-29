@@ -13,7 +13,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The debug catalog starts from its debug manifest entry and shows every token family (ASV-003). */
+/** The debug catalog starts from its debug manifest entry and shows every token family (ASV-003)
+ * and every component (ASV-009). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = Application::class, sdk = [35])
@@ -26,6 +27,13 @@ class DesignSystemCatalogActivityTest {
     fun showsEveryTokenFamily() {
         listOf("Colour roles", "Type roles", "Spacing", "Corner radius", "Elevation", "Motion").forEach {
             compose.onNodeWithText(it).performScrollTo().assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun showsEveryComponent() {
+        componentSections.forEach { (title, _) ->
+            compose.onNodeWithText(title).performScrollTo().assertIsDisplayed()
         }
     }
 

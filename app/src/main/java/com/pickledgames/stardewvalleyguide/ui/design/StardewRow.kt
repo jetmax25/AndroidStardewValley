@@ -1,0 +1,242 @@
+package com.pickledgames.stardewvalleyguide.ui.design
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+
+/**
+ * What a row's trailing end says about its action, and how TalkBack hears the row (iOS GUIDELINES
+ * "Accessories follow the action"). The caller names the action, never the mark.
+ *
+ * iOS source: `StardewRow.swift` (`StardewRowContent.Accessory`).
+ */
+@Immutable
+sealed interface StardewRowAccessory {
+    /** Opens something in the app, a push or a sheet: the pixel arrow, a button. */
+    data object Opens : StardewRowAccessory
+
+    /** Leaves the app: the external mark, a button, and the hint "Opens outside the app". */
+    data object LeavesApp : StardewRowAccessory
+
+    /** Acts where it is: no mark, still a button. */
+    data object InPlace : StardewRowAccessory
+
+    /** Trailing text, read as the row's value. No tap, no button role. */
+    data class Value(val text: String) : StardewRowAccessory
+
+    /** A static row: no mark, no tap, no role. */
+    data object None : StardewRowAccessory
+
+    /** The row does something when tapped, so it is a button and a 44 dp target. iOS: `Accessory.isAction`. */
+    val isAction: Boolean
+        get() = this == Opens || this == LeavesApp || this == InPlace
+}
+
+/**
+ * The row's one metrics source (iOS `RowMetric`): spacing from the tokens, art sizes from
+ * [StardewNamedSize.Row].
+ */
+internal object StardewRowMetric {
+    /** The glass's inset from the list's edges. iOS: `RowMetric.glassInset`. */
+    val glassInset = StardewSpace.s
+    val paddingVertical = StardewSpace.xxs
+    val paddingHorizontal = StardewSpace.xs
+    val spacing = StardewSpace.xxs
+    val lineSpacing = StardewSpace.hairline
+    val boxInset = StardewSpace.xxs
+
+    /** The space between two rows, half above and half below the glass. iOS: `StardewRowCell.gap`. */
+    val gap = 2.dp
+
+    /** The hit target, never smaller (iOS `StardewCheckbox.minimumSide`). */
+    val minimumSide = StardewNamedSize.Button.minimumHeight
+}
+
+/**
+ * Legacy's Stardew box, drawn from `Check` / `Uncheck`: 44 dp at the default text size, growing
+ * with `title2` to 64, never under 44. A tap calls [onToggle]; it holds no state, sound or progress
+ * logic. Alone it is its own TalkBack stop, a checkbox named [label]; inside a [StardewRow] the row
+ * is the stop and says the state.
+ *
+ * iOS source: `StardewRow.swift` (`StardewCheckbox`, `StardewCheckboxView`).
+ */
+@Composable
+fun StardewCheckbox(
+    label: String,
+    isChecked: Boolean,
+    modifier: Modifier = Modifier,
+    onToggle: (() -> Unit)? = null,
+) {
+    val side = maxOf(
+        StardewRowMetric.minimumSide,
+        scaledSize(StardewNamedSize.Row.boxSide, maximum = StardewNamedSize.Row.boxSideMaximum),
+    )
+    val clickable = if (onToggle != null) {
+        Modifier.clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            role = Role.Checkbox,
+            onClick = onToggle,
+        )
+    } else {
+        Modifier
+    }
+    Box(
+        modifier = modifier
+            .size(side)
+            .then(clickable)
+            .clearAndSetSemantics {
+                contentDescription = label
+                role = Role.Checkbox
+                toggleableState = ToggleableState(isChecked)
+                stateDescription = if (isChecked) StardewComponentStrings.DONE else StardewComponentStrings.NOT_DONE
+                if (onToggle != null) onClick { onToggle(); true }
+            }
+            .padding(StardewRowMetric.boxInset),
+    ) {
+        StardewArtImage(
+            iosName = if (isChecked) StardewArt.CHECK else StardewArt.UNCHECK,
+            modifier = Modifier.matchParentSize(),
+        )
+    }
+}
+
+/**
+ * The glass row (iOS GUIDELINES "Row"): an optional box, an optional sprite (the sprite lead), the
+ * title in `rowTitle` with an optional second line in `body`, an optional trailing figure, and the
+ * mark its [accessory] sets, on [StardewColors.surfaceRow]. Text wraps and never truncates.
+ *
+ * One TalkBack stop: it reads the title, the subtitle and the figure; a box's state is its state
+ * ("Done", "Not done") and the box's toggle is a named custom action; an action row is a button,
+ * with the hint for [StardewRowAccessory.LeavesApp].
+ *
+ * - [sprite]: an iOS asset name or `spriteKey`. [showsSprite] keeps the sprite's frame when the
+ *   name has no sprite (a blank frame, never a stand-in). By default the frame shows when a name is given.
+ * - [isChecked]: null draws no box (the check-off row is a row with a box).
+ * - [onOpen]: the row's own tap. The box keeps its own tap, [onToggle].
+ *
+ * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/StardewRow.swift` (`StardewRow`, the
+ * `.checklist` and `.subtitled` variants).
+ */
+@Composable
+fun StardewRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    sprite: String? = null,
+    showsSprite: Boolean = sprite != null,
+    isChecked: Boolean? = null,
+    accessory: StardewRowAccessory = StardewRowAccessory.Opens,
+    detail: String? = null,
+    arrowPointsDown: Boolean = false,
+    onToggle: (() -> Unit)? = null,
+    onOpen: (() -> Unit)? = null,
+) {
+    val colors = StardewTheme.colors
+    val spriteSide = scaledSize(StardewNamedSize.Row.spriteSide, maximum = StardewNamedSize.Row.spriteSide * StardewNamedSize.Row.MAXIMUM_GROWTH)
+    val arrowSide = scaledSize(StardewNamedSize.Row.arrowSide, maximum = StardewNamedSize.Row.arrowSideMaximum)
+    val spokenLabel = listOfNotNull(title, subtitle, detail).joinToString(", ")
+    val spokenValue = isChecked?.let { if (it) StardewComponentStrings.DONE else StardewComponentStrings.NOT_DONE }
+        ?: (accessory as? StardewRowAccessory.Value)?.text
+    val open = if (onOpen != null) {
+        Modifier.clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = null,
+            role = if (accessory.isAction) Role.Button else null,
+            onClick = onOpen,
+        )
+    } else {
+        Modifier
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StardewRowMetric.spacing),
+        modifier = modifier
+            .padding(vertical = StardewRowMetric.gap / 2)
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = StardewRowMetric.minimumSide)
+            .background(colors.surfaceRow)
+            .then(open)
+            .clearAndSetSemantics {
+                contentDescription = listOfNotNull(
+                    spokenLabel,
+                    if (accessory == StardewRowAccessory.LeavesApp) StardewComponentStrings.OPENS_OUTSIDE_APP else null,
+                ).joinToString(". ")
+                spokenValue?.let { stateDescription = it }
+                if (isChecked == true) selected = true
+                if (accessory.isAction) role = Role.Button
+                if (onOpen != null) onClick { onOpen(); true }
+                if (isChecked != null && onToggle != null) {
+                    customActions = listOf(
+                        CustomAccessibilityAction(
+                            if (isChecked) StardewComponentStrings.MARK_NOT_DONE else StardewComponentStrings.MARK_DONE,
+                        ) { onToggle(); true },
+                    )
+                }
+            }
+            .padding(horizontal = StardewRowMetric.paddingHorizontal, vertical = StardewRowMetric.paddingVertical),
+    ) {
+        if (isChecked != null) {
+            StardewCheckbox(label = title, isChecked = isChecked, onToggle = onToggle)
+        }
+        if (showsSprite) {
+            StardewArtImage(sprite, Modifier.size(spriteSide))
+        }
+        Column(
+            verticalArrangement = Arrangement.spacedBy(StardewRowMetric.lineSpacing),
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(title, style = StardewTheme.textStyle(StardewTextRole.RowTitle))
+            if (subtitle != null) {
+                Text(
+                    subtitle,
+                    style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = colors.textSecondary),
+                )
+            }
+        }
+        listOfNotNull(detail, (accessory as? StardewRowAccessory.Value)?.text).forEach { trailing ->
+            Text(trailing, style = StardewTheme.textStyle(StardewTextRole.RowTitleCompact), textAlign = TextAlign.End)
+        }
+        when (accessory) {
+            StardewRowAccessory.Opens -> StardewArtImage(
+                if (arrowPointsDown) StardewArt.DOWN else StardewArtTokens.ARROW,
+                Modifier.size(arrowSide),
+            )
+            StardewRowAccessory.LeavesApp -> Icon(
+                imageVector = StardewExternalMark.imageVector,
+                contentDescription = null,
+                tint = colors.textPrimary,
+                modifier = Modifier.size(arrowSide),
+            )
+            else -> Unit
+        }
+    }
+}

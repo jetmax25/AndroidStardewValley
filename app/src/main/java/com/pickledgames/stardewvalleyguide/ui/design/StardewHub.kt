@@ -1,0 +1,148 @@
+package com.pickledgames.stardewvalleyguide.ui.design
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextAlign
+
+/**
+ * The bar title (`chrome.barTitle`): the screen's name in `sectionHeader`, and the farm's display
+ * name under it in `tile`, [StardewColors.textSecondary], both capped at the bar's 28 dp
+ * ([StardewTypography.BAR_TITLE_MAXIMUM]), centred, wrapping. One heading, "Fishing, Sunny Farm". A
+ * hub's bar is the name alone ([farm] null).
+ *
+ * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/StardewBarTitle.swift` (`StardewBarTitle`).
+ */
+@Composable
+fun StardewBarTitle(screen: String, modifier: Modifier = Modifier, farm: String? = null) {
+    val maximum = StardewTypography.BAR_TITLE_MAXIMUM
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics {
+                contentDescription = listOfNotNull(screen, farm).joinToString(", ")
+                heading()
+            },
+    ) {
+        Text(screen, style = StardewTheme.textStyle(StardewTextRole.SectionHeader, maximum), textAlign = TextAlign.Center)
+        if (farm != null) {
+            Text(
+                farm,
+                style = StardewTheme.textStyle(StardewTextRole.Tile, maximum).copy(color = StardewTheme.colors.textSecondary),
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+/**
+ * What tapping a hub row does; the row derives its accessory from it, never from the caller.
+ * Push and sheet both open something in the app. iOS: `StardewHubRowContent.Action`, `HubRow.Action`.
+ */
+enum class StardewHubRowAction(val accessory: StardewRowAccessory) {
+    Push(StardewRowAccessory.Opens),
+    Sheet(StardewRowAccessory.Opens),
+    LeavesApp(StardewRowAccessory.LeavesApp),
+    InPlace(StardewRowAccessory.InPlace),
+}
+
+/**
+ * A destination on a hub: a required sprite icon ([StardewArtTokens.HubIcon], 48 dp growing to 72,
+ * aspect-fit, nearest-neighbour), a title, an optional subtitle, and the accessory its [action] sets.
+ *
+ * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/StardewHubRow.swift` (`StardewHubRow`).
+ */
+@Composable
+fun StardewHubRow(
+    title: String,
+    icon: String,
+    action: StardewHubRowAction,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+) {
+    StardewRow(
+        title = title,
+        subtitle = subtitle,
+        sprite = icon,
+        showsSprite = true,
+        accessory = action.accessory,
+        onOpen = onClick,
+        modifier = modifier,
+    )
+}
+
+/**
+ * One destination as a hub registers it (iOS `HubRow(title:icon:group:subtitle:action:)`): the
+ * icon (an iOS asset name) and the group are required, so no row ships without a sprite or outside
+ * a group. [subtitle] is read each time the hub composes.
+ */
+@Immutable
+data class HubRow(
+    val title: String,
+    val icon: String,
+    val group: String,
+    val action: StardewHubRowAction,
+    val subtitle: String? = null,
+    val onClick: () -> Unit,
+)
+
+/** [rows] in the order a hub draws them: groups in order of their first row, each group's rows in order. iOS: `StardewHubViewController.init`. */
+fun hubSections(rows: List<HubRow>): List<Pair<String, List<HubRow>>> =
+    rows.map { it.group }.distinct().map { group -> group to rows.filter { it.group == group } }
+
+/**
+ * `Patterns/Hub` (iOS GUIDELINES "Hub"): a tab's first screen. Top to bottom: the bar (the hub's
+ * name, bare), the global search slot under it ([search], the host's), a group plank per group only
+ * when there are two or more groups, then the hub rows.
+ *
+ * iOS source: `Packages/CoreUI/Sources/CoreUI/Patterns/Hub/StardewHubViewController.swift`.
+ */
+@Composable
+fun StardewHubScreen(
+    title: String,
+    rows: List<HubRow>,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
+    search: (@Composable () -> Unit)? = null,
+) {
+    val sections = hubSections(rows)
+    LazyColumn(modifier = modifier, contentPadding = contentPadding) {
+        item(key = "stardew.hub.bar") {
+            StardewBarTitle(title, Modifier.padding(vertical = StardewSpace.s))
+        }
+        if (search != null) {
+            item(key = "stardew.hub.search") {
+                Column(Modifier.padding(start = StardewSpace.m, end = StardewSpace.m, bottom = StardewSpace.s)) { search() }
+            }
+        }
+        sections.forEach { (group, groupRows) ->
+            if (sections.size > 1) {
+                item(key = "stardew.hub.plank.$group") { StardewPlank(StardewPlankForm.Plain(group)) }
+            }
+            groupRows.forEach { row ->
+                item(key = "stardew.hub.row.$group.${row.title}") {
+                    StardewHubRow(
+                        title = row.title,
+                        icon = row.icon,
+                        action = row.action,
+                        onClick = row.onClick,
+                        subtitle = row.subtitle,
+                        modifier = Modifier.stardewRowInset(),
+                    )
+                }
+            }
+        }
+    }
+}
