@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.annotation.DrawableRes
 import com.pickledgames.stardewvalleyguide.R
+import io.reactivex.schedulers.Schedulers
 
 /**
  * Resolves iOS imageset names and `spriteKey`s (iOS `Items.json`) to the exported `sv_*`
@@ -21,6 +22,19 @@ object SpriteResolver {
     @Volatile
     private var index: SpriteIndex? = null
 
+    /**
+     * Parses the manifest (~470 KB) on an IO thread so that the first [resolve] on the main
+     * thread does not pay for it. The screen that first uses this resolver (the Compose shell,
+     * ASV-009) calls it at start-up; [index] stays safe to call from any thread meanwhile.
+     */
+    fun warmUp(context: Context) {
+        val appContext = context.applicationContext
+        Schedulers.io().scheduleDirect {
+            runCatching { index(appContext) }.onFailure { Log.e(TAG, "Sprite manifest failed to load", it) }
+        }
+    }
+
+    /** The parsed manifest. Loads it on the calling thread the first time; see [warmUp]. */
     fun index(context: Context): SpriteIndex {
         index?.let { return it }
         synchronized(this) {

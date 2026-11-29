@@ -242,6 +242,7 @@ def export(ios_repo: Path) -> int:
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST.write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + "\n")
 
+    SPRITE_KEYS.parent.mkdir(parents=True, exist_ok=True)
     SPRITE_KEYS.write_text(
         f"# Non-null spriteKey values from iOS {ITEMS_JSON} at {reader.commit}.\n"
         "# Written by tools/export_ios_sprites.py; do not edit.\n"

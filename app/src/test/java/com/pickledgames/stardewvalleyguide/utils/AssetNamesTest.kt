@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.utils
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AssetNamesTest {
@@ -67,6 +68,20 @@ class AssetNamesTest {
         assertEquals("sv_parsnip_phase_4", ios(AssetNames.cropPhaseDrawable("Parsnip", 4)))
         assertEquals("sv_parsnip_harvest", ios(AssetNames.cropPhaseDrawable("Parsnip", 5)))
         assertEquals(null, ios(AssetNames.cropPhaseDrawable("Parsnip", 6)))
+    }
+
+    @Test
+    fun kotlinRuleMatchesThePythonCheckerOnEveryName() {
+        // Written by scripts/check_item_images.py --write-rule-cases; that script fails when stale.
+        val stream = javaClass.classLoader!!.getResourceAsStream("legacy_sprite_rule_cases.tsv")!!
+        val cases = stream.bufferedReader().readLines()
+                .filter { it.isNotBlank() && !it.startsWith("#") }
+                .map { it.split('\t') }
+        assertTrue("expected the full name list, got ${cases.size}", cases.size > 900)
+        val mismatches = cases.filter { (name, python) ->
+            (ios(name) ?: "-") != python
+        }
+        assertTrue("Kotlin and Python rules disagree: $mismatches", mismatches.isEmpty())
     }
 
     @Test

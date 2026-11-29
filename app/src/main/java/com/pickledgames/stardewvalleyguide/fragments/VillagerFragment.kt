@@ -22,6 +22,7 @@ import com.pickledgames.stardewvalleyguide.managers.AnalyticsManager
 import com.pickledgames.stardewvalleyguide.models.GiftReaction
 import com.pickledgames.stardewvalleyguide.models.Villager
 import com.pickledgames.stardewvalleyguide.repositories.GiftReactionRepository
+import com.pickledgames.stardewvalleyguide.utils.ImageUtil
 import com.pickledgames.stardewvalleyguide.utils.FragmentUtil
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
@@ -90,9 +91,11 @@ class VillagerFragment : InnerBaseFragment(), SearchView.OnQueryTextListener, Fi
                 headerVillagerImageView.contentDescription = villager.name
                 headerVillagerNameTextView.text = villager.name
                 headerVillagerBirthdayTextView.text = villager.birthday.toString()
-                headerVillagerBirthdayTextView.setCompoundDrawablesWithIntrinsicBounds(
+                ImageUtil.setLeftDrawable(
+                    headerVillagerBirthdayTextView,
                     villager.birthday.season.getImageId(activity as MainActivity),
-                    0, 0, 0
+                    ImageUtil.SEASON_ICON_WIDTH_DP,
+                    ImageUtil.SEASON_ICON_HEIGHT_DP
                 )
             }
 

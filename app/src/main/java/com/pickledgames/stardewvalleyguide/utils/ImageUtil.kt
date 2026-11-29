@@ -2,7 +2,11 @@ package com.pickledgames.stardewvalleyguide.utils
 
 import android.content.Context
 import android.util.Log
+import android.widget.TextView
+import androidx.annotation.DrawableRes
+import androidx.core.content.ContextCompat
 import com.pickledgames.stardewvalleyguide.R
+import kotlin.math.roundToInt
 
 object ImageUtil {
 
@@ -18,6 +22,24 @@ object ImageUtil {
             imageId
         }
     }
+
+    /**
+     * Sets [drawableId] as the left compound drawable of [textView] at a fixed dp size.
+     * The exported iOS sprites live in `drawable-nodpi`, so their intrinsic size is raw pixels;
+     * fixed bounds keep the old screens at the size the mdpi legacy files rendered at.
+     */
+    fun setLeftDrawable(textView: TextView, @DrawableRes drawableId: Int, widthDp: Int, heightDp: Int) {
+        val drawable = ContextCompat.getDrawable(textView.context, drawableId)
+        if (drawable != null) {
+            val density = textView.resources.displayMetrics.density
+            drawable.setBounds(0, 0, (widthDp * density).roundToInt(), (heightDp * density).roundToInt())
+        }
+        textView.setCompoundDrawables(drawable, null, null, null)
+    }
+
+    /** Season icons: 48x32 px mdpi in the legacy art, so 48x32 dp. */
+    const val SEASON_ICON_WIDTH_DP = 48
+    const val SEASON_ICON_HEIGHT_DP = 32
 
     /**
      * The exported iOS sprite for a legacy drawable name when one exists ([AssetNames.iosSpriteDrawable]),

@@ -24,7 +24,10 @@ Run from anywhere:
 
     python3 scripts/check_item_images.py
 
-Exits 0 when nothing is missing, 1 otherwise.
+Exits 0 when nothing is missing, 1 otherwise. It also keeps
+app/src/test/resources/legacy_sprite_rule_cases.tsv (every legacy name and the
+iOS sprite this rule picks) current; AssetNamesTest checks the Kotlin rule
+against it. `--write-rule-cases` rewrites that file.
 """
 
 from __future__ import annotations
@@ -40,6 +43,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DRAWABLE = ROOT / "app" / "src" / "main" / "res" / "drawable"
 NODPI = ROOT / "app" / "src" / "main" / "res" / "drawable-nodpi"
 EXPORT_TOOL = ROOT / "tools" / "export_ios_sprites.py"
+RULE_CASES = ROOT / "app" / "src" / "test" / "resources" / "legacy_sprite_rule_cases.tsv"
 RAW = ROOT / "app" / "src" / "main" / "res" / "raw"
 ALLOWLIST = ROOT / "app" / "src" / "test" / "resources" / "known_placeholder_drawables.txt"
 
@@ -190,6 +194,7 @@ def main() -> int:
     missing: list[tuple[str, str, str, str]] = []
     checked: Counter[str] = Counter()
     sources: Counter[str] = Counter()
+    referenced: set[str] = set()
 
     def resolves(resource: str) -> str | None:
         """Which drawable ImageUtil.findImageId lands on, or None."""
@@ -202,6 +207,7 @@ def main() -> int:
 
     def expect(kind: str, entry: str, resource: str, note: str) -> None:
         checked[kind] += 1
+        referenced.add(resource)
         found = resolves(resource)
         if found is None:
             missing.append((kind, entry, resource, note))
@@ -345,6 +351,19 @@ def main() -> int:
         ("Lost Books", "misc_lost_book"),
     ):
         expect("museum-collection", name, resource, "hardcoded collection drawable")
+
+    # Every referenced name and every legacy file, with this script's rule result. AssetNamesTest
+    # checks the Kotlin rule gives the same answer for every line.
+    cases = "".join(
+        f"{name}\t{ios_sprite_drawable(name, ios.__contains__) or '-'}\n"
+        for name in sorted(referenced | legacy)
+    )
+    header = "# legacy name<TAB>iOS sprite or -. Written by scripts/check_item_images.py --write-rule-cases.\n"
+    if "--write-rule-cases" in sys.argv[1:]:
+        RULE_CASES.write_text(header + cases)
+    elif not RULE_CASES.is_file() or RULE_CASES.read_text() != header + cases:
+        print(f"{RULE_CASES.relative_to(ROOT)} is stale; run scripts/check_item_images.py --write-rule-cases")
+        return 1
 
     allowlist = load_allowlist()
     unexpected = [row for row in missing if row[2] not in allowlist]

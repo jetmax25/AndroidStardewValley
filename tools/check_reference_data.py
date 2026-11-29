@@ -5,6 +5,7 @@ Run from the repository root:
     python3 tools/check_reference_data.py
 """
 import hashlib
+import importlib.util
 import json
 import re
 import sys
@@ -43,36 +44,15 @@ BUNDLE_ALIASES = {
 }
 
 
-CROP_PHASE = re.compile(r"item_(.+)_phase_(\d+)")
-LEGACY_TO_IOS = (
-    (re.compile(r"item_(.+)"), "sv_{}"),
-    (re.compile(r"villager_(.+)"), "sv_{}"),
-    (re.compile(r"season_(.+)"), "sv_{}"),
-    (re.compile(r"community_center_bundle_(.+)"), "sv_{}_bundle"),
-    (re.compile(r"misc_map_(.+)"), "sv_map_{}"),
-    (re.compile(r"misc_location_(.+)"), "sv_{}_location"),
-    (re.compile(r"misc_(.+)"), "sv_{}"),
-)
+def _load_image_checker():
+    spec = importlib.util.spec_from_file_location("check_item_images", ROOT / "scripts/check_item_images.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
-def ios_sprite_drawable(legacy, exists):
-    """Keep in sync with AssetNames.iosSpriteDrawable."""
-    phase = CROP_PHASE.fullmatch(legacy)
-    if phase:
-        crop, number = phase.group(1), int(phase.group(2))
-        direct = f"sv_{crop}_phase_{number}"
-        if exists(direct):
-            return direct
-        harvest = f"sv_{crop}_harvest"
-        if number > 1 and exists(f"sv_{crop}_phase_{number - 1}") and exists(harvest):
-            return harvest
-        return None
-    for pattern, template in LEGACY_TO_IOS:
-        match = pattern.fullmatch(legacy)
-        if match:
-            candidate = template.format(match.group(1))
-            return candidate if exists(candidate) else None
-    return None
+# One copy of the legacy -> iOS sprite rule (mirrors AssetNames.iosSpriteDrawable).
+ios_sprite_drawable = _load_image_checker().ios_sprite_drawable
 
 
 def slug(value):
