@@ -9,11 +9,11 @@
 
 ## Scope
 
-- `itemdetail/ItemStatus.kt`: status entries for the current farm: "Caught" (`fish` domain, entity = item id, per-player), "Donated" (`museum` domain, ASV-008 keys, `tools/build_v4_id_map.py:262-268`), one row per Community Center record of the item from ASV-123 slots (title = bundle name, or "<bundle>: <record>" when the record's name differs), each with a toggle through `FarmStore`; then the fixed "Shipped" row with "Not tracked yet".
+- `itemdetail/ItemStatus.kt`: status entries for the current farm: "Caught" (`fish` domain, entity = item id, per-player), "Donated" (`museum` domain, ASV-008 keys, `tools/build_v4_id_map.py:262-268`), one row per **standard** Community Center record of the item from ASV-123 `standardRecords` (`ccStandard` keys, whatever the remix setting or route, as iOS `itemStatus` reads `communityCenterService.rooms()`, `AppShellCoordinator.swift:2509-2519`; a record whose name resolves to no item, e.g. "Parsnip High Quality", shows on none; title = bundle name, or "<bundle>: <record>" when the record's name differs), each with a toggle through `FarmStore`; then the fixed "Shipped" row with "Not tracked yet".
 - `itemdetail/ItemDomain.kt`: the domain lookup (fish, crop, dish = `Recipes.json` id, museum, weapon/ring/boots/hat/trinket by item id via `untypedTable`, book) → its name.
 - `ui/itemdetail/ItemStatusSection.kt` and the domain button ("<name> details") above "Report incorrect info"; it opens the named Coming soon "<name> details" until that feature's sprint binds it.
 
-Files: `app/src/main/java/com/pickledgames/stardewvalleyguide/itemdetail/{ItemStatus,ItemDomain}.kt`, `ui/itemdetail/{ItemStatusSection,ItemDetailScreen}.kt`, tests and goldens in `app/src/test/.../itemdetail/` and `.../ui/itemdetail/`.
+Files: `app/src/main/java/com/pickledgames/stardewvalleyguide/itemdetail/{ItemStatus,ItemDomain,ItemDetailViewModel,ItemDetailStrings}.kt` (status list, domain title, re-read after a toggle), `ui/itemdetail/{ItemStatusSection,ItemDetailScreen}.kt`, tests and goldens in `app/src/test/.../itemdetail/` and `.../ui/itemdetail/`.
 
 ## Out of scope
 
@@ -21,7 +21,7 @@ Files: `app/src/main/java/com/pickledgames/stardewvalleyguide/itemdetail/{ItemSt
 
 ## Acceptance criteria
 
-- [ ] `ItemStatusTest` (Room in-memory): Parsnip on a new standard farm has a "Spring Crops Bundle" row (and the Quality Crops row only on a remixed farm that places it), not done; toggling writes the ASV-008 key once and re-reads done; Pufferfish has "Caught" and a "Specialty Fish Bundle" row; a farmhand's Caught is stored under its `playerId`.
+- [ ] `ItemStatusTest` (Room in-memory): Parsnip on a new standard farm has exactly one Community Center row, "Spring Crops Bundle", not done (no Quality Crops row); toggling writes `ccStandard` / `spring-crops-bundle.(O)24` once and re-reads done; on a remixed farm and on a Joja farm the same single row shows and toggles the same `ccStandard` key (never `ccRemixed`); Pufferfish has "Caught" and a "Specialty Fish Bundle" row; a farmhand's Caught is stored under its `playerId`.
 - [ ] `ItemDomainTest`: Pufferfish → "Fishing", Parsnip → "Crops", Fried Egg → "Cooking", Prismatic Shard → "Museum"; an item in none → no row.
 - [ ] Goldens: `item_pufferfish_status_light`, `item_pufferfish_status_dark`.
 - [ ] Validate command green; CI green.

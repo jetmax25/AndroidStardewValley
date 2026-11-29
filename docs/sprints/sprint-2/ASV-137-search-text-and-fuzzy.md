@@ -19,7 +19,7 @@ Files: `app/src/main/java/com/pickledgames/stardewvalleyguide/search/SearchText.
 
 ## Acceptance criteria
 
-- [ ] `SearchTextTest` ports iOS cases 172-300 by name: case and diacritics fold both ways, apostrophe dropped not a break (`Farmer's` → `farmers`), curly apostrophe too, punctuation breaks words, punctuation alone is no token, full-width letters fold, non-Latin letters kept, an emoji is a break; edit-distance table of `testEditDistance` including insertion and deletion; 3 letters 0 edits, 4 → 1, 7 → 1, 8 → 2.
+- [ ] `SearchTextTest` ports iOS `testEditDistance` (`SearchEngineTests.swift:278-297`, `FuzzyTerm` direct, including nil past 64 bytes) and tests `tokens`/`FuzzyRule` directly with the inputs of iOS `SearchNormalisationTests` and `SearchFuzzyTests` (166-277; their engine-level assertions are ASV-138's): case and diacritics fold both ways, apostrophe dropped not a break (`Farmer's` → `farmers`), curly apostrophe too, punctuation breaks words, punctuation alone is no token, full-width letters fold, non-Latin letters kept, an emoji is a break; edit-distance table of `testEditDistance` including insertion and deletion; 3 letters 0 edits, 4 → 1, 7 → 1, 8 → 2.
 - [ ] Validate command green; CI green.
 
 ## Decisions taken by agents

@@ -5,13 +5,13 @@
 | todo | ui | — |
 
 **Parity row:** component gaps for Today, item detail and search (`docs/sprints/BACKLOG.md` 2.10: "plain button"; ANDROID.md "Button", centred row)
-**iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/Components/StardewButtonStyles.swift:7-52` (`StardewButtonStyle`: `rowTitle` text, `onFilledText`, padding 20/12, `StardewButtonMetric` min height and radius, `buttonBackground`, pressed 0.85, disabled text alpha) and `StardewButton.swift` (metrics); `StardewRow.swift:204-205` (`.centered`: centred text on glass, no accessory); `Foundation/StardewTheme+SwiftUI.swift:284-305` (`toggleTint` = `controlOn`) and the slider tint `StardewPalette.progressTint` (`TodayView.swift:368-375`); `Foundation/StardewFontBindings.swift:238-251` (`stardewMessage`: title3 text, body detail, `textColor`).
+**iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/Components/StardewButtonStyles.swift:7-52` (`StardewButtonStyle`: `rowTitle` text, `onFilledText`, padding 20/12, `StardewButtonMetric` min height and radius, `buttonBackground`, pressed 0.85, disabled text alpha) and `StardewButton.swift` (metrics); `StardewRow.swift:204-205` (`.centered`: centred text on glass, no accessory); `Foundation/StardewTheme+SwiftUI.swift:284-305` (`toggleTint` = `controlOn`) and the slider tint iOS `StardewPalette.progressTint` = Android `StardewColors.progressFill` (`TodayView.swift:368-375`); `Foundation/StardewFontBindings.swift:238-251` (`stardewMessage`: title3 text, body detail, `textColor`).
 
 ## Scope
 
 - `ui/design/StardewButton.kt`: `StardewButton(title, onClick, enabled)` = iOS `.stardew`.
 - `ui/design/StardewRow.kt`: a centred form (`StardewCenteredRow(text)` or `form = Centered`): centred text on the row glass, no accessory, optional heading semantics (item detail's "Needed for" group titles).
-- `ui/design/StardewControls.kt`: `StardewSwitch` (on track `controlOn`) inside a `StardewCard` row with its title (`Show all seasons` use); `StardewSlider` over integer steps with `progressTint`, a TalkBack label and value text.
+- `ui/design/StardewControls.kt`: `StardewSwitch` (on track `controlOn`) inside a `StardewCard` row with its title (`Show all seasons` use); `StardewSlider` over integer steps with `progressFill`, a TalkBack label and value text.
 - `ui/design/StardewMessage.kt`: a screen message (title + detail) for a list's empty or prompt state.
 - Each in the debug catalog (`ComponentCatalog.kt`), in `docs/design-system/ANDROID.md` (mark ported), with goldens.
 

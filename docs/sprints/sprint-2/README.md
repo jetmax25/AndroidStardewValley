@@ -33,10 +33,18 @@ ASV-101 is in review as PR #48 and carries its own ticket file.
 | ASV-140 | Add monsters, festivals, machines, animals, crafting and buildings to search | data | ASV-139 |
 | ASV-141 | Add quests, secret notes, skills, shops, achievements and heart events to search | data | ASV-139 |
 | ASV-142 | Build the search results screen | ui | ASV-127, ASV-139 |
-| ASV-143 | Put global search on every hub and open each result | ui | ASV-128, ASV-131, ASV-136, ASV-140, ASV-141, ASV-142 |
+| ASV-143 | Put global search on every hub and open each result | ui | ASV-128, ASV-131, ASV-140, ASV-141, ASV-142 (after ASV-136 in the shell lane, file order only) |
 
 `S3-16x` dependencies are sprint-3 tickets (PR #47, run by the sprint-3 orchestrator). A ticket that depends on one starts when that ticket merges.
 
 ## Exit demo (run by the orchestrator)
 
-On the emulator, debug build: in "Try the new app", the Today tab shows today's date, birthdays and the sections for a seeded farm; "Next day" advances the date; an item opened from Today or from global search shows its detail page with "Report incorrect info"; global search from each hub finds an item, a villager and a bundle. In the old app, add, rename and delete farms on Edit Farms, tick items on each, restart, and check every tick is on the right farm (ASV-101 to 104).
+On the emulator, debug build, evidence in `docs/sprints/sprint-2/demo/`:
+
+1. Seed: push a database with one farm "Demo" at Summer 13, Year 1 (standard route, Community Center, nothing ticked, selected) with `adb shell run-as`, as sprint 1's demo pushed its seed.
+2. Open "Try the new app". Today shows "Summer 13, Year 1 · Saturday" under the bar "Today / Demo Farm", and "Alex" under "Birthdays today" with his loved gifts (screenshot).
+3. Tap "Next day": the date reads "Summer 14, Year 1 · Sunday" and Alex is gone; the farm's stored date is Summer 14 (database query).
+4. On Today, tap a loved gift of Alex's: its item detail opens with "Report incorrect info"; tap it: a mail app opens (or the "Email Not Available" dialog) with subject "Stardew Guide: Incorrect info — Item: <name>" (screenshot).
+5. From the Explore hub search "pufferfsh": Pufferfish is first; open it: sell prices Regular 200g … Iridium 400g, "Needed for" Specialty Fish Bundle. From Villagers search "abig" (Abigail, villager route); from Checklists search "cc" (31 bundles).
+6. ASV-104: in the new app's item detail for Parsnip, tick "Spring Crops Bundle"; switch to the old app's Community Center screen **without restarting**: Parsnip is ticked there (screenshot). Untick in the old screen; the new item detail shows it unticked on return.
+7. ASV-101 to 103: on Edit Farms add, rename and delete farms, tick items on each, restart, and check every tick is on the right farm and the list shows one default farm on a fresh install.

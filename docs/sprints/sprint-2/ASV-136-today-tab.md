@@ -9,7 +9,7 @@
 
 ## Scope
 
-- **S2 shell edit 2 of 3:** `ui/shell/StardewShell.kt`: the Today tab root becomes `TodayScreen` (replacing the placeholder) bound to `TodayViewModel` with `FarmTodayDataSource` (ASV-125) as `loadDay`, `FarmStore.advanceDay` (ASV-121) as Next day, ASV-123 forage boxes; item rows open `item/{id}` (ASV-131) on the Today tab; villager, Crops, Fishing, festival, schedule and to-do rows open the named Coming soon route ("Villagers", "Crops", "Fishing", "Calendar", "Villagers", "Notes & To-dos") until their sprints bind them.
+- **S2 shell edit 2 of 3:** `ui/shell/StardewShell.kt`: the Today tab root becomes `TodayScreen` (replacing the placeholder) bound to `TodayViewModel` with `FarmTodayDataSource` (ASV-125) as `loadDay`, `FarmStore.advanceDay` (ASV-121) as Next day, ASV-123 forage boxes; item rows open `item/{id}` (ASV-131) on the Today tab; villager rows open `villager/{name}` (ASV-131) and schedule rows `villager/{name}/schedule` when S3 ASV-174 has added it, else `villager/{name}`; Crops, Fishing, festival and to-do rows open the named Coming soon route ("Crops", "Fishing", "Calendar", "Notes & To-dos") until their sprints bind them.
 - `ui/today/TodayRoute.kt`: the binding composable (view model factory from `ShellEnvironment`).
 - Update the shell's Today goldens.
 

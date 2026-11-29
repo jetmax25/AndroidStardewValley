@@ -28,7 +28,7 @@ Files: `app/src/main/java/com/pickledgames/stardewvalleyguide/itemdetail/{ItemDe
 ## Acceptance criteria
 
 - [ ] `ItemDetailViewModelTest` ports iOS `ItemDetailViewModelTests.swift` cases 49-245 and 366-401 (all except status, domain row, map, to-do and UIKit hosting) by name.
-- [ ] Real data: Parsnip (`(O)24`) shows Regular 35g, Silver 43g, Gold 52g, Iridium 70g; in summer "Not in season in Summer. In season: Spring."; its source "Grow: Parsnip Seeds" links to Parsnip Seeds (`(O)472`); Needed for = Bundles (Quality Crops Bundle × 5, Spring Crops Bundle, Spring Crops Bundle), Recipes (Parsnip Soup, Farmer's Lunch); loved by Pam.
+- [ ] Real data: Parsnip (`(O)24`) shows Regular 35g, Silver 43g, Gold 52g, Iridium 70g; in summer "Not in season in Summer. In season: Spring."; its source "Grow: Parsnip Seeds" links to Parsnip Seeds (`(O)472`); Needed for = Bundles (Spring Crops Bundle), Recipes (Parsnip Soup, Farmer's Lunch): standard bundles only (ASV-120); loved by Pam.
 - [ ] Coffee Bean (`(O)433`) source "Grow: Coffee Bean" does not link (itself); Fried Egg (`(O)194`, no own price) shows "Regular 35g" from `Recipes.json` `stats.price`, and "No source listed in the guide yet."
 - [ ] An unknown id has title "Item" and no sections.
 - [ ] Validate command green; CI green.

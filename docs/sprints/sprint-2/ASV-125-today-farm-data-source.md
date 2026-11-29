@@ -11,7 +11,7 @@
 
 - `today/FarmTodayDataSource.kt` (new), implementing ASV-124's `TodayDataSource` for the current farm:
   - villagers and loved gifts from `ItemGraph.lovedGiftItems` with each gift's seasons (seasons with a source; empty = none);
-  - `canGift` from S3 `FriendshipProgress.canGiftToday`;
+  - `canGift` = S3 ASV-161 `FriendshipRules.canGiftToday(stamps, today, isBirthday, isPartner)` with stamps and partner read through S3 `FriendshipProgress` (`giftStamps`, `spouseId`);
   - calendar from ASV-122: festivals (name from `Festivals.json`), shop closures, cart on its rows **and** on the Night Market and the Desert Festival (`desert-festival`), Queen of Sauce (recipe name from the graph), Bookseller; birthdays and Krobus ignored;
   - cart count and bundle items from ASV-123 `openBundleSlots`;
   - where is everyone: every villager `isAvailable` on the day, variant from S3 ASV-163's resolver with the farm's defaults plus `married` for the spouse, hearts from S3 `FriendshipProgress.storedHearts`, event seen from S3 ASV-162; location nil before the first entry; read for all 121 slider times;
