@@ -1,0 +1,784 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "effect": "Increases knockback by 10%.",
+      "id": "amethyst-ring",
+      "itemId": "(O)529",
+      "order": 13,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Purchased from the Adventurer's Guild after completing the \"Initiation\" Quest"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "stats": [
+        {
+          "amount": 10,
+          "stat": "knockback",
+          "unit": "percent"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Increases critical strike chance by 10% (Multiplicative, like the Scout Profession).",
+      "id": "aquamarine-ring",
+      "itemId": "(O)531",
+      "order": 15,
+      "sources": [
+        {
+          "floor": 40,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Purchased from the Adventurer's Guild after reaching floor 40 in The Mines"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "stats": [
+        {
+          "amount": 10,
+          "stat": "critChance",
+          "unit": "percent"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Monsters drop items more often. The game rolls twice on the monster's drop table when equipped so items have a chance to drop twice.",
+      "id": "burglars-ring",
+      "itemId": "(O)526",
+      "order": 11,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reward for eradicating 500 Dust Sprites at the Adventurer's Guild"
+        }
+      ],
+      "stats": [],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Increases Defense by +5.",
+      "id": "crabshell-ring",
+      "itemId": "(O)810",
+      "order": 20,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reward for eradicating 60 Rock Crabs at the Adventurer's Guild"
+        }
+      ],
+      "stats": [
+        {
+          "amount": 5,
+          "stat": "defense",
+          "unit": "points"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Increases Weapon Speed by 10%.",
+      "id": "emerald-ring",
+      "itemId": "(O)533",
+      "order": 17,
+      "sources": [
+        {
+          "floor": 80,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Purchased from the Adventurer's Guild after reaching floor 80 in The Mines"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "stats": [
+        {
+          "amount": 10,
+          "stat": "weaponSpeed",
+          "unit": "percent"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Emits 10 radius circle of light. Light effect stacks with other glow rings.",
+      "id": "glow-ring",
+      "itemId": "(O)517",
+      "order": 2,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reward for completing the Night Fishing Bundle"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Killing Slimes in The Mines floor 40+"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Killing a Skeleton in The Mines floor 70-79"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Destroying various barrels and boxes in The Mines"
+        }
+      ],
+      "stats": [
+        {
+          "amount": 10,
+          "stat": "light",
+          "unit": "radius"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "effect": "A combination of the Glow and Magnet rings: emits 10 radius circle of light and increases Magnetism by two tiles.",
+      "id": "glowstone-ring",
+      "itemId": "(O)888",
+      "order": 29,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Crafting with Mining Level 4"
+        }
+      ],
+      "stats": [
+        {
+          "amount": 2,
+          "stat": "magnetism",
+          "unit": "tiles"
+        },
+        {
+          "amount": 10,
+          "stat": "light",
+          "unit": "radius"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Increases the chance to find Coffee and Triple Shot Espresso when slaying monsters.",
+      "id": "hot-java-ring",
+      "itemId": "(O)860",
+      "order": 24,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Found in chests in the Volcano Dungeon"
+        }
+      ],
+      "stats": [],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Increases Immunity by +4.",
+      "id": "immunity-band",
+      "itemId": "(O)887",
+      "order": 28,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Special item in the Skull Cavern and floor 100+ of The Mines"
+        }
+      ],
+      "stats": [
+        {
+          "amount": 4,
+          "stat": "immunity",
+          "unit": "points"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Combines the effect of the Glow Ring, the Magnet Ring, and the Ruby Ring.",
+      "id": "iridium-band",
+      "itemId": "(O)527",
+      "order": 12,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Crafting with Combat Level 9"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "stats": [],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Increases Critical Strike Power by 10%.",
+      "id": "jade-ring",
+      "itemId": "(O)532",
+      "order": 16,
+      "sources": [
+        {
+          "floor": 40,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Purchased from the Adventurer's Guild after reaching floor 40 in The Mines"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "stats": [
+        {
+          "amount": 10,
+          "stat": "critPower",
+          "unit": "percent"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Increases Luck by +1.",
+      "id": "lucky-ring",
+      "itemId": "(O)859",
+      "order": 23,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Dropped as a special item in the Skull Cavern, or rarely by panning."
+        }
+      ],
+      "stats": [
+        {
+          "amount": 1,
+          "stat": "luck",
+          "unit": "points"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Increases Magnetism by two tiles. Stacks with itself, the Small Magnet Ring, and the Iridium Band.",
+      "id": "magnet-ring",
+      "itemId": "(O)519",
+      "order": 4,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Enemy drops in The Mines between floors 40-79"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Destroying various barrels and boxes in The Mines"
+        }
+      ],
+      "stats": [
+        {
+          "amount": 2,
+          "stat": "magnetism",
+          "unit": "tiles"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Slain monsters will explode, destroying objects and damaging enemies. Does not damage the player.",
+      "id": "napalm-ring",
+      "itemId": "(O)811",
+      "order": 21,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reward for eradicating 250 Serpents at the Adventurer's Guild"
+        }
+      ],
+      "stats": [],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Once a day, be restored to 50% health after being knocked out.",
+      "id": "phoenix-ring",
+      "itemId": "(O)863",
+      "order": 27,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Found in chests in the Volcano Dungeon"
+        }
+      ],
+      "stats": [],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Increases invincibility time after taking damage by 0.4 seconds.",
+      "id": "protection-ring",
+      "itemId": "(O)861",
+      "order": 25,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Found in chests in the Volcano Dungeon"
+        }
+      ],
+      "stats": [],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Has a chance of giving the Yoba's Blessing buff after taking damage. The lower your health and the higher your luck, the higher the chance of receiving this buff.",
+      "id": "ring-of-yoba",
+      "itemId": "(O)524",
+      "order": 9,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Crafting with Combat Level 7"
+        }
+      ],
+      "stats": [],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Increases Attack by 10%.",
+      "id": "ruby-ring",
+      "itemId": "(O)534",
+      "order": 18,
+      "sources": [
+        {
+          "floor": 80,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Purchased from the Adventurer's Guild after reaching floor 80 in The Mines"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Drop from Haunted Skulls"
+        }
+      ],
+      "stats": [
+        {
+          "amount": 10,
+          "stat": "attack",
+          "unit": "percent"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Gives a 3-second Speed (+2) Buff after slaying a monster.",
+      "id": "savage-ring",
+      "itemId": "(O)523",
+      "order": 8,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reward for eradicating 150 Void Spirits (Shadow Shaman / Shadow Brute / Shadow Snipers) at the Adventurer's Guild"
+        }
+      ],
+      "stats": [],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Prevents damage from Slimes and prevents the Slimed Buff.",
+      "id": "slime-charmer-ring",
+      "itemId": "(O)520",
+      "order": 5,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reward for eradicating 1000 Slimes at the Adventurer's Guild"
+        }
+      ],
+      "stats": [],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Emits 5 radius circle of light. Light effect stacks with other glow rings.",
+      "id": "small-glow-ring",
+      "itemId": "(O)516",
+      "order": 1,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Killing Slimes in The Mines before floor 40"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "stats": [
+        {
+          "amount": 5,
+          "stat": "light",
+          "unit": "radius"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Increases Magnetism by one tile. Stacks with itself, the normal Magnet Ring, and the Iridium Band.",
+      "id": "small-magnet-ring",
+      "itemId": "(O)518",
+      "order": 3,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reward for completing the Adventurer Bundle"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Destroying various barrels and boxes in The Mines"
+        }
+      ],
+      "stats": [
+        {
+          "amount": 1,
+          "stat": "magnetism",
+          "unit": "tiles"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Gain 4 Energy after slaying a monster.",
+      "id": "soul-sapper-ring",
+      "itemId": "(O)862",
+      "order": 26,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Found in chests in the Volcano Dungeon"
+        }
+      ],
+      "stats": [],
+      "unresolvedName": null
+    },
+    {
+      "effect": "The duration of negative Buffs (e.g., Slimed Buff, Jinxed Buff) are cut in half.",
+      "id": "sturdy-ring",
+      "itemId": "(O)525",
+      "order": 10,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Crafting with Combat Level 1"
+        }
+      ],
+      "stats": [],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Monsters take damage equal to the unmitigated damage done to the player.",
+      "id": "thorns-ring",
+      "itemId": "(O)839",
+      "order": 22,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Crafting with Combat Level 7"
+        }
+      ],
+      "stats": [],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Increases Defense by +1.",
+      "id": "topaz-ring",
+      "itemId": "(O)530",
+      "order": 14,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Purchased from the Adventurer's Guild after completing the \"Initiation\" Quest"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "stats": [
+        {
+          "amount": 1,
+          "stat": "defense",
+          "unit": "points"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Restores 2 health after slaying a monster.",
+      "id": "vampire-ring",
+      "itemId": "(O)522",
+      "order": 7,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reward for eradicating 200 Bats at the Adventurer's Guild"
+        }
+      ],
+      "stats": [],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Has a chance of giving the Warrior Energy buff after slaying a monster.",
+      "id": "warrior-ring",
+      "itemId": "(O)521",
+      "order": 6,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Crafting with Combat Level 4"
+        }
+      ],
+      "stats": [],
+      "unresolvedName": null
+    },
+    {
+      "effect": "Allows you to propose marriage to another player in a Multiplayer game. No effect when worn.",
+      "id": "wedding-ring",
+      "itemId": "(O)801",
+      "order": 19,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Purchase crafting recipe from Traveling Cart for 500g"
+        }
+      ],
+      "stats": [],
+      "unresolvedName": null
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Rings"
+}

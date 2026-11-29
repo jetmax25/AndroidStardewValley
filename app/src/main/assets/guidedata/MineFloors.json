@@ -1,0 +1,5308 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "floor": 1,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-1",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "note": null,
+      "ores": [],
+      "possibleSpecialFloors": [],
+      "subTheme": "Brown Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [],
+      "floor": 10,
+      "forage": [],
+      "gems": [],
+      "geodes": [],
+      "id": "floor-10",
+      "isElevatorStop": true,
+      "monsters": [],
+      "note": "Reward floor: no monsters and no rocks.",
+      "ores": [],
+      "possibleSpecialFloors": [],
+      "subTheme": null,
+      "treasure": {
+        "itemId": "(O)506",
+        "note": "With remixed mine rewards this chest can hold a different item."
+      }
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [],
+      "floor": 100,
+      "forage": [],
+      "gems": [],
+      "geodes": [],
+      "id": "floor-100",
+      "isElevatorStop": true,
+      "monsters": [],
+      "note": "Reward floor: no monsters and no rocks.",
+      "ores": [],
+      "possibleSpecialFloors": [],
+      "subTheme": null,
+      "treasure": {
+        "itemId": "(O)434",
+        "note": null
+      }
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 101,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-101",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 102,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-102",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 103,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-103",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 104,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-104",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 105,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-105",
+      "isElevatorStop": true,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 106,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-106",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 107,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-107",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 108,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-108",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": "A minecart or bag on this floor holds 6 Coal.",
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 109,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-109",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 11,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-11",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [],
+      "floor": 110,
+      "forage": [],
+      "gems": [],
+      "geodes": [],
+      "id": "floor-110",
+      "isElevatorStop": true,
+      "monsters": [],
+      "note": "Reward floor: no monsters and no rocks.",
+      "ores": [],
+      "possibleSpecialFloors": [],
+      "subTheme": null,
+      "treasure": {
+        "itemId": "(O)514",
+        "note": "With remixed mine rewards this chest can hold a different item."
+      }
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 111,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-111",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Crimson Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 112,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-112",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Crimson Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 113,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-113",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Crimson Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 114,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-114",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Crimson Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 115,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-115",
+      "isElevatorStop": true,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [],
+      "subTheme": "Lava, Crimson Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 116,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-116",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Crimson Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 117,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-117",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Crimson Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 118,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-118",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": "A minecart or bag on this floor holds 6 Coal.",
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Crimson Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 119,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)74",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-119",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384",
+        "(O)386"
+      ],
+      "possibleSpecialFloors": [
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Crimson Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 12,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-12",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": "A ladder is already in place when you arrive. A minecart or bag on this floor holds 6 Coal.",
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "bottom",
+      "dangerousMonsters": [],
+      "floor": 120,
+      "forage": [],
+      "gems": [],
+      "geodes": [],
+      "id": "floor-120",
+      "isElevatorStop": true,
+      "monsters": [],
+      "note": "The bottom of the Mines: the Skull Key chest and, once unlocked, the Shrine of Challenge.",
+      "ores": [],
+      "possibleSpecialFloors": [],
+      "subTheme": null,
+      "treasure": {
+        "itemId": "(UNSOURCED)SkullKey",
+        "note": null
+      }
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 13,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-13",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 14,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-14",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 15,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-15",
+      "isElevatorStop": true,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 16,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-16",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 17,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-17",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 18,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-18",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": "A minecart or bag on this floor holds 6 Coal.",
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 19,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-19",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "floor": 2,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-2",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Brown Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [],
+      "floor": 20,
+      "forage": [],
+      "gems": [],
+      "geodes": [],
+      "id": "floor-20",
+      "isElevatorStop": true,
+      "monsters": [],
+      "note": "Reward floor: no monsters and no rocks.",
+      "ores": [],
+      "possibleSpecialFloors": [],
+      "subTheme": null,
+      "treasure": {
+        "itemId": "(W)11",
+        "note": "With remixed mine rewards this chest can hold a different item."
+      }
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 21,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-21",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 22,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-22",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 23,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-23",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 24,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-24",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 25,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-25",
+      "isElevatorStop": true,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 26,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-26",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 27,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-27",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 28,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-28",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": "A minecart or bag on this floor holds 6 Coal.",
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "blue-squid"
+      ],
+      "floor": 29,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-29",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab",
+        "grub",
+        "cave-fly"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "floor": 3,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-3",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Brown Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [],
+      "floor": 30,
+      "forage": [],
+      "gems": [],
+      "geodes": [],
+      "id": "floor-30",
+      "isElevatorStop": true,
+      "monsters": [],
+      "note": "Reward floor with no chest: no monsters and no rocks.",
+      "ores": [],
+      "possibleSpecialFloors": [],
+      "subTheme": null,
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "bug",
+        "bat",
+        "stone-golem",
+        "carbon-ghost"
+      ],
+      "floor": 31,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-31",
+      "isElevatorStop": false,
+      "monsters": [
+        "bug",
+        "bat",
+        "stone-golem"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Shadow, Grey Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "bug",
+        "bat",
+        "stone-golem",
+        "carbon-ghost"
+      ],
+      "floor": 32,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-32",
+      "isElevatorStop": false,
+      "monsters": [
+        "bug",
+        "bat",
+        "stone-golem"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Shadow, Grey Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "bug",
+        "bat",
+        "stone-golem",
+        "carbon-ghost"
+      ],
+      "floor": 33,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-33",
+      "isElevatorStop": false,
+      "monsters": [
+        "bug",
+        "bat",
+        "stone-golem"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Shadow, Grey Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "bug",
+        "bat",
+        "stone-golem",
+        "carbon-ghost"
+      ],
+      "floor": 34,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-34",
+      "isElevatorStop": false,
+      "monsters": [
+        "bug",
+        "bat",
+        "stone-golem"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Shadow, Grey Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "bug",
+        "bat",
+        "stone-golem",
+        "carbon-ghost"
+      ],
+      "floor": 35,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-35",
+      "isElevatorStop": true,
+      "monsters": [
+        "bug",
+        "bat",
+        "stone-golem"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [],
+      "subTheme": "Shadow, Grey Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "bug",
+        "bat",
+        "stone-golem",
+        "carbon-ghost"
+      ],
+      "floor": 36,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-36",
+      "isElevatorStop": false,
+      "monsters": [
+        "bug",
+        "bat",
+        "stone-golem"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Shadow, Grey Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "bug",
+        "bat",
+        "stone-golem",
+        "carbon-ghost"
+      ],
+      "floor": 37,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-37",
+      "isElevatorStop": false,
+      "monsters": [
+        "bug",
+        "bat",
+        "stone-golem"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Shadow, Grey Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "bug",
+        "bat",
+        "stone-golem",
+        "carbon-ghost"
+      ],
+      "floor": 38,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-38",
+      "isElevatorStop": false,
+      "monsters": [
+        "bug",
+        "bat",
+        "stone-golem"
+      ],
+      "note": "A minecart or bag on this floor holds 6 Coal.",
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Shadow, Grey Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "bug",
+        "bat",
+        "stone-golem",
+        "carbon-ghost"
+      ],
+      "floor": 39,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535",
+        "(O)749"
+      ],
+      "id": "floor-39",
+      "isElevatorStop": false,
+      "monsters": [
+        "bug",
+        "bat",
+        "stone-golem"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Shadow, Grey Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "floor": 4,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-4",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Brown Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [],
+      "floor": 40,
+      "forage": [],
+      "gems": [],
+      "geodes": [],
+      "id": "floor-40",
+      "isElevatorStop": true,
+      "monsters": [],
+      "note": "Reward floor: no monsters and no rocks.",
+      "ores": [],
+      "possibleSpecialFloors": [],
+      "subTheme": null,
+      "treasure": {
+        "itemId": "(W)32",
+        "note": null
+      }
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "grub",
+        "cave-fly",
+        "stick-bug"
+      ],
+      "floor": 41,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-41",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "grub",
+        "cave-fly",
+        "stick-bug"
+      ],
+      "floor": 42,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-42",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "grub",
+        "cave-fly",
+        "stick-bug"
+      ],
+      "floor": 43,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-43",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "grub",
+        "cave-fly",
+        "stick-bug"
+      ],
+      "floor": 44,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-44",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "grub",
+        "cave-fly",
+        "stick-bug"
+      ],
+      "floor": 45,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-45",
+      "isElevatorStop": true,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "grub",
+        "cave-fly",
+        "stick-bug"
+      ],
+      "floor": 46,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-46",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "grub",
+        "cave-fly",
+        "stick-bug"
+      ],
+      "floor": 47,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-47",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "grub",
+        "cave-fly",
+        "stick-bug"
+      ],
+      "floor": 48,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-48",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "grub",
+        "cave-fly",
+        "stick-bug"
+      ],
+      "floor": 49,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-49",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "floor": 5,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-5",
+      "isElevatorStop": true,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [],
+      "subTheme": "Brown Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [],
+      "floor": 50,
+      "forage": [],
+      "gems": [],
+      "geodes": [],
+      "id": "floor-50",
+      "isElevatorStop": true,
+      "monsters": [],
+      "note": "Reward floor: no monsters and no rocks.",
+      "ores": [],
+      "possibleSpecialFloors": [],
+      "subTheme": null,
+      "treasure": {
+        "itemId": "(O)509",
+        "note": "With remixed mine rewards this chest can hold a different item."
+      }
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 51,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-51",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 52,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-52",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": "A ladder is already in place when you arrive. A minecart or bag on this floor holds 6 Coal.",
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 53,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-53",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 54,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-54",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 55,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-55",
+      "isElevatorStop": true,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 56,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-56",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 57,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-57",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 58,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-58",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": "A minecart or bag on this floor holds 6 Coal.",
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 59,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-59",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "floor": 6,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-6",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [],
+      "floor": 60,
+      "forage": [],
+      "gems": [],
+      "geodes": [],
+      "id": "floor-60",
+      "isElevatorStop": true,
+      "monsters": [],
+      "note": "Reward floor: no monsters and no rocks.",
+      "ores": [],
+      "possibleSpecialFloors": [],
+      "subTheme": null,
+      "treasure": {
+        "itemId": "(W)21",
+        "note": "With remixed mine rewards this chest can hold a different item."
+      }
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 61,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-61",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 62,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-62",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 63,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-63",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 64,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-64",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 65,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-65",
+      "isElevatorStop": true,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 66,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-66",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 67,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-67",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 68,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-68",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": "A minecart or bag on this floor holds 6 Coal.",
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "frost-bat",
+        "dust-sprite",
+        "putrid-ghost",
+        "spider",
+        "stick-bug"
+      ],
+      "floor": 69,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-69",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Frozen Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "floor": 7,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-7",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [],
+      "floor": 70,
+      "forage": [],
+      "gems": [],
+      "geodes": [],
+      "id": "floor-70",
+      "isElevatorStop": true,
+      "monsters": [],
+      "note": "Reward floor: no monsters and no rocks.",
+      "ores": [],
+      "possibleSpecialFloors": [],
+      "subTheme": null,
+      "treasure": {
+        "itemId": "(W)33",
+        "note": null
+      }
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "skeleton-mage",
+        "skeleton",
+        "haunted-skull"
+      ],
+      "floor": 71,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-71",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost",
+        "skeleton"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Frozen Castle",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "skeleton-mage",
+        "skeleton",
+        "haunted-skull"
+      ],
+      "floor": 72,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-72",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost",
+        "skeleton"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Frozen Castle",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "skeleton-mage",
+        "skeleton",
+        "haunted-skull"
+      ],
+      "floor": 73,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-73",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost",
+        "skeleton"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Frozen Castle",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "skeleton-mage",
+        "skeleton",
+        "haunted-skull"
+      ],
+      "floor": 74,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-74",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost",
+        "skeleton"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Frozen Castle",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "skeleton-mage",
+        "skeleton",
+        "haunted-skull"
+      ],
+      "floor": 75,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-75",
+      "isElevatorStop": true,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost",
+        "skeleton"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [],
+      "subTheme": "Frozen Castle",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "skeleton-mage",
+        "skeleton",
+        "haunted-skull"
+      ],
+      "floor": 76,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-76",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost",
+        "skeleton"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Frozen Castle",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "skeleton-mage",
+        "skeleton",
+        "haunted-skull"
+      ],
+      "floor": 77,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-77",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost",
+        "skeleton"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Frozen Castle",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "skeleton-mage",
+        "skeleton",
+        "haunted-skull"
+      ],
+      "floor": 78,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-78",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost",
+        "skeleton"
+      ],
+      "note": "A minecart or bag on this floor holds 6 Coal.",
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Frozen Castle",
+      "treasure": null
+    },
+    {
+      "band": "frozen",
+      "dangerousMonsters": [
+        "skeleton-mage",
+        "skeleton",
+        "haunted-skull"
+      ],
+      "floor": 79,
+      "forage": [
+        "(O)80",
+        "(O)84",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)70",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)536",
+        "(O)749"
+      ],
+      "id": "floor-79",
+      "isElevatorStop": false,
+      "monsters": [
+        "frost-jelly",
+        "frost-bat",
+        "dust-sprite",
+        "ghost",
+        "skeleton"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)380"
+      ],
+      "possibleSpecialFloors": [
+        "quarry"
+      ],
+      "subTheme": "Frozen Castle",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "floor": 8,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-8",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [],
+      "floor": 80,
+      "forage": [],
+      "gems": [],
+      "geodes": [],
+      "id": "floor-80",
+      "isElevatorStop": true,
+      "monsters": [],
+      "note": "Reward floor: no monsters and no rocks.",
+      "ores": [],
+      "possibleSpecialFloors": [],
+      "subTheme": null,
+      "treasure": {
+        "itemId": "(O)512",
+        "note": "With remixed mine rewards this chest can hold a different item."
+      }
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "shadow-sniper"
+      ],
+      "floor": 81,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-81",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head"
+      ],
+      "note": "The first floor with Gold Ore. Floor 80, where Mining's 80+ range starts, is a reward floor with no rocks.",
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "mushroom"
+      ],
+      "subTheme": "Lava, Purple Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "shadow-sniper"
+      ],
+      "floor": 82,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-82",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "shadow-sniper"
+      ],
+      "floor": 83,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-83",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "shadow-sniper"
+      ],
+      "floor": 84,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-84",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "shadow-sniper"
+      ],
+      "floor": 85,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-85",
+      "isElevatorStop": true,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [],
+      "subTheme": "Lava, Purple Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "shadow-sniper"
+      ],
+      "floor": 86,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-86",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "shadow-sniper"
+      ],
+      "floor": 87,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-87",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "shadow-sniper"
+      ],
+      "floor": 88,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-88",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "shadow-sniper"
+      ],
+      "floor": 89,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-89",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth",
+      "treasure": null
+    },
+    {
+      "band": "earth",
+      "dangerousMonsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "floor": 9,
+      "forage": [
+        "(O)80",
+        "(O)86",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)535"
+      ],
+      "id": "floor-9",
+      "isElevatorStop": false,
+      "monsters": [
+        "green-slime",
+        "duggy",
+        "bug",
+        "rock-crab"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "quarry"
+      ],
+      "subTheme": "Brown Earth",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [],
+      "floor": 90,
+      "forage": [],
+      "gems": [],
+      "geodes": [],
+      "id": "floor-90",
+      "isElevatorStop": true,
+      "monsters": [],
+      "note": "Reward floor: no monsters and no rocks.",
+      "ores": [],
+      "possibleSpecialFloors": [],
+      "subTheme": null,
+      "treasure": {
+        "itemId": "(W)8",
+        "note": "With remixed mine rewards this chest can hold a different item."
+      }
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 91,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-91",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 92,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-92",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": "A ladder is already in place when you arrive. A minecart or bag on this floor holds 6 Coal.",
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 93,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-93",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 94,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-94",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 95,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-95",
+      "isElevatorStop": true,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 96,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-96",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 97,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-97",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 98,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-98",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": "A minecart or bag on this floor holds 6 Coal.",
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "infested",
+        "slimeInfested",
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    },
+    {
+      "band": "lava",
+      "dangerousMonsters": [
+        "red-sludge",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid",
+        "shadow-sniper"
+      ],
+      "floor": 99,
+      "forage": [
+        "(O)80",
+        "(O)82",
+        "(O)78"
+      ],
+      "gems": [
+        "(O)66",
+        "(O)62",
+        "(O)72",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68"
+      ],
+      "geodes": [
+        "(O)537",
+        "(O)749"
+      ],
+      "id": "floor-99",
+      "isElevatorStop": false,
+      "monsters": [
+        "red-sludge",
+        "lava-bat",
+        "lava-crab",
+        "shadow-brute",
+        "shadow-shaman",
+        "metal-head",
+        "squid-kid"
+      ],
+      "note": null,
+      "ores": [
+        "(O)378",
+        "(O)384"
+      ],
+      "possibleSpecialFloors": [
+        "mushroom",
+        "quarry"
+      ],
+      "subTheme": "Lava, Purple Earth, Weeds",
+      "treasure": null
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "MineFloors"
+}

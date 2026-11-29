@@ -1,0 +1,179 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "currencyItemId": "(O)CalicoEgg",
+      "festivalId": "desert-festival",
+      "id": "calicoEgg",
+      "mode": "buy",
+      "stock": [
+        {
+          "cost": 20,
+          "itemId": "(UNSOURCED)MysteryBox",
+          "limit": 10,
+          "quantity": 1,
+          "rotating": false
+        },
+        {
+          "cost": 120,
+          "itemId": "(UNSOURCED)MummyMask",
+          "limit": null,
+          "quantity": 1,
+          "rotating": false
+        },
+        {
+          "cost": 50,
+          "itemId": "(UNSOURCED)BlueBow",
+          "limit": null,
+          "quantity": 1,
+          "rotating": false
+        },
+        {
+          "cost": 75,
+          "itemId": "(UNSOURCED)DarkVelvetBow",
+          "limit": null,
+          "quantity": 1,
+          "rotating": false
+        },
+        {
+          "cost": 15,
+          "itemId": "(O)288",
+          "limit": null,
+          "quantity": 1,
+          "rotating": false
+        },
+        {
+          "cost": 10,
+          "itemId": "(O)226",
+          "limit": 5,
+          "quantity": 1,
+          "rotating": true
+        },
+        {
+          "cost": 10,
+          "itemId": "(O)732",
+          "limit": 5,
+          "quantity": 1,
+          "rotating": true
+        },
+        {
+          "cost": 10,
+          "itemId": "(O)231",
+          "limit": 5,
+          "quantity": 1,
+          "rotating": true
+        },
+        {
+          "cost": 10,
+          "itemId": "(O)236",
+          "limit": 5,
+          "quantity": 1,
+          "rotating": true
+        },
+        {
+          "cost": 10,
+          "itemId": "(O)204",
+          "limit": 5,
+          "quantity": 1,
+          "rotating": true
+        },
+        {
+          "cost": 100,
+          "itemId": "(UNSOURCED)WoodcuttersWeekly",
+          "limit": null,
+          "quantity": 1,
+          "rotating": false
+        }
+      ]
+    },
+    {
+      "currencyItemId": "(UNSOURCED)GoldenTag",
+      "festivalId": "trout-derby",
+      "id": "goldenTag",
+      "mode": "sequence",
+      "stock": [
+        {
+          "cost": 1,
+          "itemId": "(UNSOURCED)TentKit",
+          "limit": 1,
+          "quantity": 1,
+          "rotating": false
+        },
+        {
+          "cost": 1,
+          "itemId": "(UNSOURCED)BucketHat",
+          "limit": null,
+          "quantity": 1,
+          "rotating": false
+        },
+        {
+          "cost": 1,
+          "itemId": "(O)710",
+          "limit": null,
+          "quantity": 1,
+          "rotating": false
+        },
+        {
+          "cost": 1,
+          "itemId": "(UNSOURCED)MysteryBox",
+          "limit": null,
+          "quantity": 3,
+          "rotating": false
+        },
+        {
+          "cost": 1,
+          "itemId": "(O)72",
+          "limit": null,
+          "quantity": 1,
+          "rotating": false
+        },
+        {
+          "cost": 1,
+          "itemId": "(UNSOURCED)MountedTrout",
+          "limit": null,
+          "quantity": 1,
+          "rotating": false
+        },
+        {
+          "cost": 1,
+          "itemId": "(UNSOURCED)DeluxeBait",
+          "limit": null,
+          "quantity": 20,
+          "rotating": false
+        },
+        {
+          "cost": 1,
+          "itemId": "(O)253",
+          "limit": null,
+          "quantity": 2,
+          "rotating": false
+        },
+        {
+          "cost": 1,
+          "itemId": "(O)621",
+          "limit": null,
+          "quantity": 1,
+          "rotating": false
+        },
+        {
+          "cost": 1,
+          "itemId": "(O)688",
+          "limit": null,
+          "quantity": 3,
+          "rotating": false
+        },
+        {
+          "cost": 1,
+          "itemId": "(O)749",
+          "limit": null,
+          "quantity": 3,
+          "rotating": false
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "PrizeShops"
+}

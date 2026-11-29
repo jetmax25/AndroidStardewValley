@@ -1,0 +1,199 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "bats",
+      "inGameOrder": 3,
+      "killTarget": 200,
+      "memberMonsterIds": [
+        "bat",
+        "frost-bat",
+        "lava-bat",
+        "iridium-bat"
+      ],
+      "name": "Bats",
+      "reward": {
+        "itemId": "(O)522",
+        "quantity": 1,
+        "text": null
+      }
+    },
+    {
+      "id": "cave-insects",
+      "inGameOrder": 5,
+      "killTarget": 80,
+      "memberMonsterIds": [
+        "bug",
+        "cave-fly",
+        "grub",
+        "mutant-fly",
+        "mutant-grub",
+        "armored-bug"
+      ],
+      "name": "Cave Insects",
+      "reward": {
+        "itemId": "(W)13",
+        "quantity": 1,
+        "text": null
+      }
+    },
+    {
+      "id": "duggies",
+      "inGameOrder": 6,
+      "killTarget": 30,
+      "memberMonsterIds": [
+        "duggy",
+        "magma-duggy"
+      ],
+      "name": "Duggies",
+      "reward": {
+        "itemId": "(H)27",
+        "quantity": 1,
+        "text": null
+      }
+    },
+    {
+      "id": "dust-sprites",
+      "inGameOrder": 7,
+      "killTarget": 500,
+      "memberMonsterIds": [
+        "dust-sprite"
+      ],
+      "name": "Dust Sprites",
+      "reward": {
+        "itemId": "(O)526",
+        "quantity": 1,
+        "text": null
+      }
+    },
+    {
+      "id": "magma-sprites",
+      "inGameOrder": 12,
+      "killTarget": 150,
+      "memberMonsterIds": [
+        "magma-sprite",
+        "magma-sparker"
+      ],
+      "name": "Magma Sprites",
+      "reward": {
+        "itemId": null,
+        "quantity": null,
+        "text": "Marlon's Phone Number"
+      }
+    },
+    {
+      "id": "mummies",
+      "inGameOrder": 9,
+      "killTarget": 100,
+      "memberMonsterIds": [
+        "mummy"
+      ],
+      "name": "Mummies",
+      "reward": {
+        "itemId": "(H)60",
+        "quantity": 1,
+        "text": null
+      }
+    },
+    {
+      "id": "pepper-rex",
+      "inGameOrder": 10,
+      "killTarget": 50,
+      "memberMonsterIds": [
+        "pepper-rex"
+      ],
+      "name": "Pepper Rex",
+      "reward": {
+        "itemId": "(H)50",
+        "quantity": 1,
+        "text": null
+      }
+    },
+    {
+      "id": "rock-crabs",
+      "inGameOrder": 8,
+      "killTarget": 60,
+      "memberMonsterIds": [
+        "rock-crab",
+        "lava-crab",
+        "iridium-crab"
+      ],
+      "name": "Rock Crabs",
+      "reward": {
+        "itemId": "(O)810",
+        "quantity": 1,
+        "text": null
+      }
+    },
+    {
+      "id": "serpents",
+      "inGameOrder": 11,
+      "killTarget": 250,
+      "memberMonsterIds": [
+        "serpent",
+        "royal-serpent"
+      ],
+      "name": "Serpents",
+      "reward": {
+        "itemId": "(O)811",
+        "quantity": 1,
+        "text": null
+      }
+    },
+    {
+      "id": "skeletons",
+      "inGameOrder": 4,
+      "killTarget": 50,
+      "memberMonsterIds": [
+        "skeleton",
+        "skeleton-mage"
+      ],
+      "name": "Skeletons",
+      "reward": {
+        "itemId": "(H)8",
+        "quantity": 1,
+        "text": null
+      }
+    },
+    {
+      "id": "slimes",
+      "inGameOrder": 1,
+      "killTarget": 1000,
+      "memberMonsterIds": [
+        "green-slime",
+        "frost-jelly",
+        "red-sludge",
+        "purple-slime",
+        "copper-slime",
+        "iron-slime",
+        "tiger-slime"
+      ],
+      "name": "Slimes",
+      "reward": {
+        "itemId": "(O)520",
+        "quantity": 1,
+        "text": null
+      }
+    },
+    {
+      "id": "void-spirits",
+      "inGameOrder": 2,
+      "killTarget": 150,
+      "memberMonsterIds": [
+        "shadow-shaman",
+        "shadow-brute",
+        "shadow-sniper"
+      ],
+      "name": "Void Spirits",
+      "reward": {
+        "itemId": "(O)523",
+        "quantity": 1,
+        "text": null
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "EradicationGoals"
+}

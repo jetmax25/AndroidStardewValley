@@ -1,0 +1,73 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "description": "A blacksmith can break this open for you.",
+      "id": "(O)535",
+      "locations": [
+        "Duggy",
+        "Tilling on the farm",
+        "Feast of the Winter Star",
+        "The Mines (Floors 1-39)",
+        "Tilling on The Farm"
+      ],
+      "mines": {
+        "max": 39,
+        "min": 1
+      },
+      "name": "Geode"
+    },
+    {
+      "description": "A blacksmith can break this open for you.",
+      "id": "(O)536",
+      "locations": [
+        "Fishing Treasure Chest",
+        "Tilling on the farm (Winter)",
+        "Feast of the Winter Star",
+        "The Mines (Floor 41-79)"
+      ],
+      "mines": {
+        "max": 79,
+        "min": 41
+      },
+      "name": "Frozen Geode"
+    },
+    {
+      "description": "A blacksmith can break this open for you.",
+      "id": "(O)537",
+      "locations": [
+        "Fishing Treasure Chest",
+        "Feast of the Winter Star",
+        "The Mines (Floor 81-120)",
+        "Boxes/barrels in the Skull Cavern"
+      ],
+      "mines": {
+        "max": 120,
+        "min": 81
+      },
+      "name": "Magma Geode"
+    },
+    {
+      "description": "A blacksmith can break this open for you. These geodes contain a wide variety of minerals.",
+      "id": "(O)749",
+      "locations": [
+        "Skull Cavern",
+        "Panning",
+        "The Oasis (Wednesdays)",
+        "Krobus (Tuesdays)",
+        "The Mines",
+        "Ginger Island Artifact Spots",
+        "Volcano Dungeon"
+      ],
+      "mines": {
+        "max": 120,
+        "min": 1
+      },
+      "name": "Omni Geode"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Geodes"
+}

@@ -1,0 +1,55 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "days": 14,
+      "id": "stage1",
+      "name": "Newborn",
+      "order": 2,
+      "requires": null,
+      "summary": "Sleeps in the crib. Friendship cannot grow yet."
+    },
+    {
+      "days": 14,
+      "id": "stage2",
+      "name": "Baby",
+      "order": 3,
+      "requires": null,
+      "summary": "Stands in the crib. Starts at 1 heart; play once a day for friendship."
+    },
+    {
+      "days": 28,
+      "id": "stage3",
+      "name": "Crawler",
+      "order": 4,
+      "requires": null,
+      "summary": "Crawls around the house by day and returns to the crib at 6pm."
+    },
+    {
+      "days": null,
+      "id": "stage4",
+      "name": "Toddler",
+      "order": 5,
+      "requires": null,
+      "summary": "Runs around the house, sleeps in a child bed and joins festivals. The final stage."
+    },
+    {
+      "days": 14,
+      "id": "waiting",
+      "name": "Waiting",
+      "order": 1,
+      "requires": {
+        "buildingId": "kidsRoom",
+        "chancePercent": 5,
+        "marriedDays": 7,
+        "maxChildren": 2,
+        "spouseHearts": 10
+      },
+      "summary": "Your spouse may ask about a child overnight. Say yes and the baby arrives 14 days later. Two children at most."
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Children"
+}

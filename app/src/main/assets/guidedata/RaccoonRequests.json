@@ -1,0 +1,710 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "1",
+      "inGameOrder": 1,
+      "kind": "request",
+      "note": null,
+      "number": 1,
+      "questId": "the-giant-stump",
+      "rewards": [
+        {
+          "itemIds": [
+            "(UNSOURCED)CarrotSeeds",
+            "(UNSOURCED)SummerSquashSeeds",
+            "(UNSOURCED)BroccoliSeeds",
+            "(UNSOURCED)PowdermelonSeeds"
+          ],
+          "label": "Seeds for the season",
+          "quantity": 25
+        }
+      ],
+      "slots": [
+        {
+          "choose": 1,
+          "label": "Crab pot catch",
+          "options": [
+            {
+              "baseItemIds": [
+                "(O)372",
+                "(O)718",
+                "(O)716",
+                "(O)719",
+                "(O)723",
+                "(O)722",
+                "(O)721"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": []
+            }
+          ],
+          "quantity": 5
+        },
+        {
+          "choose": 1,
+          "label": "Smoked fish",
+          "options": [
+            {
+              "baseItemIds": [
+                "(O)132",
+                "(O)700",
+                "(O)702",
+                "(O)267",
+                "(O)156",
+                "(O)136",
+                "(O)706"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "spring"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)132",
+                "(O)700",
+                "(O)702",
+                "(O)267",
+                "(O)156",
+                "(O)136",
+                "(O)138",
+                "(O)146",
+                "(O)706",
+                "(O)701",
+                "(O)130"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "summer"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)132",
+                "(O)700",
+                "(O)702",
+                "(O)156",
+                "(O)136",
+                "(O)269",
+                "(O)139",
+                "(O)701"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "fall"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)132",
+                "(O)700",
+                "(O)702",
+                "(O)156",
+                "(O)136",
+                "(O)269",
+                "(O)141",
+                "(O)146",
+                "(O)130"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "winter"
+              ]
+            }
+          ],
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "inGameOrder": 2,
+      "kind": "request",
+      "note": null,
+      "number": 2,
+      "questId": null,
+      "rewards": [
+        {
+          "itemIds": [
+            "(UNSOURCED)RaccoonJournal"
+          ],
+          "label": null,
+          "quantity": 1
+        }
+      ],
+      "slots": [
+        {
+          "choose": 1,
+          "label": "Dried fruit",
+          "options": [
+            {
+              "baseItemIds": [
+                "(O)634",
+                "(O)90",
+                "(O)638",
+                "(O)88",
+                "(O)400"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "spring"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)258",
+                "(O)90",
+                "(O)88",
+                "(O)260",
+                "(O)635",
+                "(O)636",
+                "(O)396"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "summer"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)613",
+                "(O)410",
+                "(O)90",
+                "(O)88",
+                "(O)282",
+                "(O)637",
+                "(O)406"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "fall"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)90",
+                "(O)88",
+                "(O)414",
+                "(UNSOURCED)Powdermelon"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "winter"
+              ]
+            }
+          ],
+          "quantity": 1
+        },
+        {
+          "choose": 1,
+          "label": "Jelly",
+          "options": [
+            {
+              "baseItemIds": [
+                "(O)634",
+                "(O)90",
+                "(O)638",
+                "(O)88",
+                "(O)400"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "spring"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)258",
+                "(O)90",
+                "(O)88",
+                "(O)260",
+                "(O)635",
+                "(O)636",
+                "(O)396"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "summer"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)613",
+                "(O)410",
+                "(O)90",
+                "(O)88",
+                "(O)282",
+                "(O)637",
+                "(O)406"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "fall"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)90",
+                "(O)88",
+                "(O)414",
+                "(UNSOURCED)Powdermelon"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "winter"
+              ]
+            }
+          ],
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "inGameOrder": 3,
+      "kind": "request",
+      "note": null,
+      "number": 3,
+      "questId": null,
+      "rewards": [
+        {
+          "itemIds": [
+            "(UNSOURCED)RaccoonHat"
+          ],
+          "label": null,
+          "quantity": 1
+        }
+      ],
+      "slots": [
+        {
+          "choose": 1,
+          "label": "Dried mushrooms",
+          "options": [
+            {
+              "baseItemIds": [
+                "(O)404",
+                "(O)257",
+                "(O)422"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "spring"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)404",
+                "(O)422"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "summer"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)281",
+                "(O)404",
+                "(O)422"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "fall"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)404",
+                "(O)422"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "winter"
+              ]
+            }
+          ],
+          "quantity": 1
+        },
+        {
+          "choose": 1,
+          "label": "Eggs, Cave Carrots or White Algae",
+          "options": [
+            {
+              "baseItemIds": [],
+              "label": "Any egg except a Dinosaur Egg",
+              "quantity": null,
+              "seasons": []
+            },
+            {
+              "baseItemIds": [
+                "(O)78"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": []
+            },
+            {
+              "baseItemIds": [
+                "(O)157"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": []
+            }
+          ],
+          "quantity": 5
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "inGameOrder": 4,
+      "kind": "request",
+      "note": null,
+      "number": 4,
+      "questId": null,
+      "rewards": [
+        {
+          "itemIds": [
+            "(O)872"
+          ],
+          "label": null,
+          "quantity": 5
+        }
+      ],
+      "slots": [
+        {
+          "choose": 1,
+          "label": "Pickles",
+          "options": [
+            {
+              "baseItemIds": [
+                "(UNSOURCED)Carrot",
+                "(O)190",
+                "(O)22",
+                "(O)188",
+                "(O)250",
+                "(O)192",
+                "(O)16"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "spring"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)78",
+                "(O)270",
+                "(O)264",
+                "(O)256",
+                "(UNSOURCED)SummerSquash"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "summer"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)278",
+                "(UNSOURCED)Broccoli",
+                "(O)272",
+                "(O)276"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "fall"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)78",
+                "(O)416",
+                "(O)412"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "winter"
+              ]
+            }
+          ],
+          "quantity": 1
+        },
+        {
+          "choose": 1,
+          "label": "Juice",
+          "options": [
+            {
+              "baseItemIds": [
+                "(UNSOURCED)Carrot",
+                "(O)190",
+                "(O)22",
+                "(O)188",
+                "(O)250",
+                "(O)192",
+                "(O)16"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "spring"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)78",
+                "(O)270",
+                "(O)264",
+                "(O)256",
+                "(UNSOURCED)SummerSquash"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "summer"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)278",
+                "(UNSOURCED)Broccoli",
+                "(O)272",
+                "(O)276"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "fall"
+              ]
+            },
+            {
+              "baseItemIds": [
+                "(O)78",
+                "(O)416",
+                "(O)412"
+              ],
+              "label": null,
+              "quantity": null,
+              "seasons": [
+                "winter"
+              ]
+            }
+          ],
+          "quantity": 1
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "inGameOrder": 5,
+      "kind": "request",
+      "note": null,
+      "number": 5,
+      "questId": null,
+      "rewards": [
+        {
+          "itemIds": [
+            "(UNSOURCED)JungleTank"
+          ],
+          "label": null,
+          "quantity": 1
+        }
+      ],
+      "slots": [
+        {
+          "choose": 2,
+          "label": "Two of these, picked at random",
+          "options": [
+            {
+              "baseItemIds": [
+                "(O)767"
+              ],
+              "label": null,
+              "quantity": 20,
+              "seasons": []
+            },
+            {
+              "baseItemIds": [
+                "(O)684"
+              ],
+              "label": null,
+              "quantity": 20,
+              "seasons": []
+            },
+            {
+              "baseItemIds": [
+                "(O)393"
+              ],
+              "label": null,
+              "quantity": 4,
+              "seasons": []
+            },
+            {
+              "baseItemIds": [
+                "(O)72"
+              ],
+              "label": null,
+              "quantity": 1,
+              "seasons": []
+            },
+            {
+              "baseItemIds": [
+                "(O)536"
+              ],
+              "label": null,
+              "quantity": 5,
+              "seasons": []
+            },
+            {
+              "baseItemIds": [
+                "(O)535"
+              ],
+              "label": null,
+              "quantity": 8,
+              "seasons": []
+            },
+            {
+              "baseItemIds": [
+                "(O)156"
+              ],
+              "label": null,
+              "quantity": 3,
+              "seasons": []
+            },
+            {
+              "baseItemIds": [
+                "(O)537"
+              ],
+              "label": null,
+              "quantity": 3,
+              "seasons": []
+            },
+            {
+              "baseItemIds": [
+                "(UNSOURCED)Moss"
+              ],
+              "label": null,
+              "quantity": 10,
+              "seasons": []
+            },
+            {
+              "baseItemIds": [
+                "(O)110"
+              ],
+              "label": null,
+              "quantity": 1,
+              "seasons": []
+            },
+            {
+              "baseItemIds": [
+                "(O)397"
+              ],
+              "label": null,
+              "quantity": 2,
+              "seasons": []
+            },
+            {
+              "baseItemIds": [
+                "(O)766"
+              ],
+              "label": null,
+              "quantity": 99,
+              "seasons": []
+            },
+            {
+              "baseItemIds": [
+                "(O)68"
+              ],
+              "label": null,
+              "quantity": 3,
+              "seasons": []
+            },
+            {
+              "baseItemIds": [
+                "(O)168"
+              ],
+              "label": null,
+              "quantity": 5,
+              "seasons": []
+            }
+          ],
+          "quantity": null
+        }
+      ]
+    },
+    {
+      "id": "repeat",
+      "inGameOrder": 6,
+      "kind": "repeat",
+      "note": "Each request after the fifth repeats one of the first five, picked at random.",
+      "number": null,
+      "questId": null,
+      "rewards": [
+        {
+          "itemIds": [
+            "(O)872"
+          ],
+          "label": null,
+          "quantity": 7
+        },
+        {
+          "itemIds": [
+            "(UNSOURCED)BookOfStars"
+          ],
+          "label": null,
+          "quantity": 1
+        },
+        {
+          "itemIds": [],
+          "label": "The next item you have not shipped (or 5 Mystery Boxes)",
+          "quantity": null
+        },
+        {
+          "itemIds": [
+            "(UNSOURCED)StardropTea"
+          ],
+          "label": null,
+          "quantity": 1
+        },
+        {
+          "itemIds": [
+            "(UNSOURCED)CarrotSeeds",
+            "(UNSOURCED)SummerSquashSeeds",
+            "(UNSOURCED)BroccoliSeeds",
+            "(UNSOURCED)PowdermelonSeeds"
+          ],
+          "label": "Seeds for the season",
+          "quantity": 25
+        }
+      ],
+      "slots": []
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "RaccoonRequests"
+}

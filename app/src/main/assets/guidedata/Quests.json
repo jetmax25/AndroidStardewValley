@@ -1,0 +1,1888 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "farmType": null,
+      "giverId": "Wizard",
+      "giverName": "Wizard",
+      "id": "a-dark-reagent",
+      "inGameOrder": 23,
+      "kind": "story",
+      "name": "A Dark Reagent",
+      "requirements": [
+        {
+          "itemId": "(O)769",
+          "quantity": 1,
+          "text": "Bring the Wizard a void essence"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Wizard"
+        },
+        "gold": 1000,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "The Wizard needs a void essence from the depths of the Mines.",
+      "trigger": {
+        "day": 12,
+        "prerequisiteQuestId": null,
+        "season": "winter",
+        "text": "A letter arrives on Winter 12.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Clint",
+      "giverName": "Clint",
+      "id": "a-favor-for-clint",
+      "inGameOrder": 46,
+      "kind": "story",
+      "name": "A Favor For Clint",
+      "requirements": [
+        {
+          "itemId": "(O)335",
+          "quantity": 1,
+          "text": "Bring Clint an iron bar"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Clint"
+        },
+        "gold": 500,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Clint wants to try his new hammer on some metal.",
+      "trigger": {
+        "day": 17,
+        "prerequisiteQuestId": null,
+        "season": "winter",
+        "text": "A letter arrives on Winter 17.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Kent",
+      "giverName": "Kent",
+      "id": "a-soldiers-star",
+      "inGameOrder": 37,
+      "kind": "story",
+      "name": "A Soldier's Star",
+      "requirements": [
+        {
+          "itemId": "(O)268",
+          "quantity": 1,
+          "text": "Bring Kent a starfruit"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Kent"
+        },
+        "gold": 500,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Kent wants an anniversary gift for his wife.",
+      "trigger": {
+        "day": 15,
+        "prerequisiteQuestId": null,
+        "season": "summer",
+        "text": "A letter arrives on Summer 15, year 2.",
+        "year": 2
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": null,
+      "id": "a-winter-mystery",
+      "inGameOrder": 32,
+      "kind": "story",
+      "name": "A Winter Mystery",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Search the bush right of the town playground"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "Magnifying Glass, so you can find secret notes"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "A shadowy figure ran off toward town. Follow the trail.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "In winter, a cutscene when you walk from the farm to the bus stop between 6am and 4pm.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": null,
+      "id": "advancement",
+      "inGameOrder": 7,
+      "kind": "story",
+      "name": "Advancement",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Reach Farming level 1"
+        },
+        {
+          "itemId": "(BC)8",
+          "quantity": 1,
+          "text": "Craft a scarecrow"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": 100,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Level up Farming once and craft a scarecrow to guard your crops.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": "getting-started",
+        "season": null,
+        "text": "Starts once Getting Started is done.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Demetrius",
+      "giverName": "Demetrius",
+      "id": "aquatic-research",
+      "inGameOrder": 36,
+      "kind": "story",
+      "name": "Aquatic Research",
+      "requirements": [
+        {
+          "itemId": "(O)128",
+          "quantity": 1,
+          "text": "Bring Demetrius a pufferfish"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Demetrius"
+        },
+        "gold": 1000,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Demetrius is studying pufferfish toxins.",
+      "trigger": {
+        "day": 6,
+        "prerequisiteQuestId": null,
+        "season": "summer",
+        "text": "A letter arrives on Summer 6, year 2.",
+        "year": 2
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": "Gunther",
+      "id": "archaeology",
+      "inGameOrder": 11,
+      "kind": "story",
+      "name": "Archaeology",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Donate one item to the museum"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": 250,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Gunther asks you to give the museum the artifacts and minerals you find.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Walk into the museum carrying an artifact or mineral.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Linus",
+      "giverName": "Linus",
+      "id": "blackberry-basket",
+      "inGameOrder": 20,
+      "kind": "story",
+      "name": "Blackberry Basket",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Find the basket in the Backwoods and return it to Linus"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Linus"
+        },
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Linus lost his basket just as blackberries come into season.",
+      "trigger": {
+        "day": 8,
+        "prerequisiteQuestId": null,
+        "season": "fall",
+        "text": "A letter arrives on Fall 8.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Caroline",
+      "giverName": "Caroline",
+      "id": "carving-pumpkins",
+      "inGameOrder": 31,
+      "kind": "story",
+      "name": "Carving Pumpkins",
+      "requirements": [
+        {
+          "itemId": "(O)276",
+          "quantity": 1,
+          "text": "Bring Caroline a pumpkin"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Caroline"
+        },
+        "gold": 500,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Caroline wants a pumpkin to carve with her daughter.",
+      "trigger": {
+        "day": 19,
+        "prerequisiteQuestId": null,
+        "season": "fall",
+        "text": "A letter arrives on Fall 19.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Willy",
+      "giverName": "Willy",
+      "id": "catch-a-lingcod",
+      "inGameOrder": 50,
+      "kind": "story",
+      "name": "Catch a Lingcod",
+      "requirements": [
+        {
+          "itemId": "(O)707",
+          "quantity": 1,
+          "text": "Bring Willy a lingcod (one caught earlier counts)"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Willy"
+        },
+        "gold": 550,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Willy challenges you to land a lingcod.",
+      "trigger": {
+        "day": 13,
+        "prerequisiteQuestId": null,
+        "season": "winter",
+        "text": "A letter arrives on Winter 13, year 2.",
+        "year": 2
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Willy",
+      "giverName": "Willy",
+      "id": "catch-a-squid",
+      "inGameOrder": 42,
+      "kind": "story",
+      "name": "Catch a Squid",
+      "requirements": [
+        {
+          "itemId": "(O)151",
+          "quantity": 1,
+          "text": "Bring Willy a squid"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Willy"
+        },
+        "gold": 800,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Willy bets you can't land a squid on a winter night.",
+      "trigger": {
+        "day": 2,
+        "prerequisiteQuestId": null,
+        "season": "winter",
+        "text": "A letter arrives on Winter 2.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Clint",
+      "giverName": "Clint",
+      "id": "clints-attempt",
+      "inGameOrder": 45,
+      "kind": "story",
+      "name": "Clint's Attempt",
+      "requirements": [
+        {
+          "itemId": "(O)66",
+          "quantity": 1,
+          "text": "Give Emily an amethyst from Clint"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Emily"
+        },
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Clint is too shy to give Emily a gem himself.",
+      "trigger": {
+        "day": 6,
+        "prerequisiteQuestId": null,
+        "season": "winter",
+        "text": "A letter arrives on Winter 6.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Marnie",
+      "giverName": "Marnie",
+      "id": "cows-delight",
+      "inGameOrder": 24,
+      "kind": "story",
+      "name": "Cow's Delight",
+      "requirements": [
+        {
+          "itemId": "(O)300",
+          "quantity": 1,
+          "text": "Bring Marnie an amaranth"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Marnie"
+        },
+        "gold": 500,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Marnie wants a special snack for her cows.",
+      "trigger": {
+        "day": 3,
+        "prerequisiteQuestId": null,
+        "season": "fall",
+        "text": "A letter arrives on Fall 3.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Demetrius",
+      "giverName": "Demetrius",
+      "id": "crop-research",
+      "inGameOrder": 26,
+      "kind": "story",
+      "name": "Crop Research",
+      "requirements": [
+        {
+          "itemId": "(O)254",
+          "quantity": 1,
+          "text": "Bring Demetrius a melon"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Demetrius"
+        },
+        "gold": 550,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Demetrius wants a ripe melon to study.",
+      "trigger": {
+        "day": 20,
+        "prerequisiteQuestId": null,
+        "season": "summer",
+        "text": "A letter arrives on Summer 20.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": "Mr. Qi",
+      "id": "cryptic-note",
+      "inGameOrder": 34,
+      "kind": "story",
+      "name": "Cryptic Note",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Reach floor 100 of the Skull Cavern"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "Iridium snake milk: 25 more maximum health"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Someone waits for you very deep in the Skull Cavern.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Read Secret Note #10.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Wizard",
+      "giverName": "Wizard",
+      "id": "dark-talisman",
+      "inGameOrder": 51,
+      "kind": "story",
+      "name": "Dark Talisman",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Get the talisman from the Mutant Bug Lair with Krobus's help and take it to the railroad cave"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "The way into the Witch's Swamp"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "To reach the Witch's Hut you first need a dark talisman.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Railroad cutscene after the Community Center or Joja's work is finished.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": null,
+      "id": "deeper-in-the-mine",
+      "inGameOrder": 9,
+      "kind": "story",
+      "name": "Deeper In The Mine",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Reach floor 40 of the Mines"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Ride the elevator and push much deeper into the Mines.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Starts after you reach floor 5 of the Mines.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Gus",
+      "giverName": "Gus",
+      "id": "exotic-spirits",
+      "inGameOrder": 49,
+      "kind": "story",
+      "name": "Exotic Spirits",
+      "requirements": [
+        {
+          "itemId": "(O)88",
+          "quantity": 1,
+          "text": "Bring Gus a coconut"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Gus"
+        },
+        "gold": 600,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Gus needs the key ingredient for a Coco-no-no.",
+      "trigger": {
+        "day": 19,
+        "prerequisiteQuestId": null,
+        "season": "winter",
+        "text": "A letter arrives on Winter 19, year 2.",
+        "year": 2
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": "Marlon",
+      "id": "explore-the-mine",
+      "inGameOrder": 8,
+      "kind": "story",
+      "name": "Explore The Mine",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Reach floor 5 of the Mines"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Head into the Mines and work your way down the first floors.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Starts when you first enter the Mines.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": "meadowlands",
+      "giverId": "Robin",
+      "giverName": "Robin",
+      "id": "feeding-animals",
+      "inGameOrder": 6,
+      "kind": "story",
+      "name": "Feeding Animals",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Build a silo"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": 100,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Meadowlands Farm only: build a silo so cut grass turns into stored hay.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": "getting-started",
+        "season": null,
+        "text": "Meadowlands Farm, once Getting Started is done.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Jodi",
+      "giverName": "Jodi",
+      "id": "fish-casserole",
+      "inGameOrder": 41,
+      "kind": "story",
+      "name": "Fish Casserole",
+      "requirements": [
+        {
+          "itemId": "(O)136",
+          "quantity": 1,
+          "text": "Bring a largemouth bass to Jodi's house at 7pm"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "A dinner scene with Jodi's family"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Jodi invites you to dinner if you bring the fish.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Jodi's 4-heart event: leave the farmhouse on a Monday morning.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Gus",
+      "giverName": "Gus",
+      "id": "fish-stew",
+      "inGameOrder": 43,
+      "kind": "story",
+      "name": "Fish Stew",
+      "requirements": [
+        {
+          "itemId": "(O)705",
+          "quantity": 1,
+          "text": "Bring Gus an albacore"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Gus"
+        },
+        "gold": 400,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Gus needs an albacore for his fish stew.",
+      "trigger": {
+        "day": 26,
+        "prerequisiteQuestId": null,
+        "season": "winter",
+        "text": "A letter arrives on Winter 26.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Clint",
+      "giverName": "Clint",
+      "id": "forging-ahead",
+      "inGameOrder": 14,
+      "kind": "story",
+      "name": "Forging Ahead",
+      "requirements": [
+        {
+          "itemId": "(BC)13",
+          "quantity": 1,
+          "text": "Craft a furnace"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Clint hands you the furnace recipe; build your first furnace.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Clint visits the morning after you pick up copper ore.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Emily",
+      "giverName": "Emily",
+      "id": "fresh-fruit",
+      "inGameOrder": 35,
+      "kind": "story",
+      "name": "Fresh Fruit",
+      "requirements": [
+        {
+          "itemId": "(O)634",
+          "quantity": 1,
+          "text": "Bring Emily an apricot"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Emily"
+        },
+        "gold": 600,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Emily is craving a taste of spring.",
+      "trigger": {
+        "day": 6,
+        "prerequisiteQuestId": null,
+        "season": "spring",
+        "text": "A letter arrives on Spring 6, year 2.",
+        "year": 2
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": null,
+      "id": "getting-started",
+      "inGameOrder": 3,
+      "kind": "story",
+      "name": "Getting Started",
+      "requirements": [
+        {
+          "itemId": "(O)24",
+          "quantity": 1,
+          "text": "Grow and harvest a parsnip"
+        },
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Meadowlands Farm: collect an egg from your chickens instead"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": 100,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Plant, water and harvest your very first crop.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Waiting in the farmhouse on day one.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Wizard",
+      "giverName": "Wizard",
+      "id": "goblin-problem",
+      "inGameOrder": 52,
+      "kind": "story",
+      "name": "Goblin Problem",
+      "requirements": [
+        {
+          "itemId": "(O)308",
+          "quantity": 1,
+          "text": "Give the goblin a void mayonnaise"
+        },
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Bring the Wizard the magic ink kept in the Witch's Hut"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "The Wizard can build his magical buildings",
+          "Dark shrines in the Witch's Hut"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "A goblin blocks the path to the Witch's Hut.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": "dark-talisman",
+        "season": null,
+        "text": "Starts once Dark Talisman is done.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Evelyn",
+      "giverName": "Evelyn",
+      "id": "grannys-gift",
+      "inGameOrder": 48,
+      "kind": "story",
+      "name": "Granny's Gift",
+      "requirements": [
+        {
+          "itemId": "(O)20",
+          "quantity": 1,
+          "text": "Bring Evelyn a leek"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Evelyn"
+        },
+        "gold": 500,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Evelyn wants to surprise George with a gift.",
+      "trigger": {
+        "day": 15,
+        "prerequisiteQuestId": null,
+        "season": "spring",
+        "text": "A letter arrives on Spring 15, year 2.",
+        "year": 2
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": null,
+      "id": "how-to-win-friends",
+      "inGameOrder": 2,
+      "kind": "story",
+      "name": "How to Win Friends",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Give any villager a gift"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": 100,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Hand anyone a gift to learn how gifting works.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": "introductions",
+        "season": null,
+        "text": "Starts once Introductions is done.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": "Marlon",
+      "id": "initiation",
+      "inGameOrder": 16,
+      "kind": "story",
+      "name": "Initiation",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Defeat 10 slimes"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "Entry to the Adventurer's Guild"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Prove yourself to the Adventurer's Guild by fighting slimes.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "A letter the morning after you reach floor 5 of the Mines.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": null,
+      "id": "introductions",
+      "inGameOrder": 1,
+      "kind": "story",
+      "name": "Introductions",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Greet all 28 townspeople"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 100,
+          "villagerId": null
+        },
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "Friendship with everyone you met"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Say hello around town so everyone gets to know the new farmer.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Active from your first morning.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Jodi",
+      "giverName": "Jodi",
+      "id": "jodis-request",
+      "inGameOrder": 18,
+      "kind": "story",
+      "name": "Jodi's Request",
+      "requirements": [
+        {
+          "itemId": "(O)190",
+          "quantity": 1,
+          "text": "Bring Jodi a cauliflower"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Jodi"
+        },
+        "gold": 350,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Jodi needs a fresh cauliflower for tonight's dinner.",
+      "trigger": {
+        "day": 19,
+        "prerequisiteQuestId": null,
+        "season": "spring",
+        "text": "A letter arrives on Spring 19.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "George",
+      "giverName": "George",
+      "id": "knee-therapy",
+      "inGameOrder": 27,
+      "kind": "story",
+      "name": "Knee Therapy",
+      "requirements": [
+        {
+          "itemId": "(O)260",
+          "quantity": 1,
+          "text": "Bring George a hot pepper"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "George"
+        },
+        "gold": 200,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "George hopes a hot pepper will ease his sore knee.",
+      "trigger": {
+        "day": 25,
+        "prerequisiteQuestId": null,
+        "season": "summer",
+        "text": "A letter arrives on Summer 25.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Marnie",
+      "giverName": "Marnie",
+      "id": "marnies-request",
+      "inGameOrder": 21,
+      "kind": "story",
+      "name": "Marnie's Request",
+      "requirements": [
+        {
+          "itemId": "(O)78",
+          "quantity": 1,
+          "text": "Bring a cave carrot to Marnie's shop"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 100,
+          "villagerId": "Marnie"
+        },
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Marnie wants a cave carrot as a treat for her goats.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Marnie stops by once you reach 3 hearts with her.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Lewis",
+      "giverName": "Lewis",
+      "id": "mayors-need",
+      "inGameOrder": 38,
+      "kind": "story",
+      "name": "Mayor's Need",
+      "requirements": [
+        {
+          "itemId": "(O)432",
+          "quantity": 1,
+          "text": "Bring Lewis a truffle oil"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Lewis"
+        },
+        "gold": 750,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Lewis wants truffle oil and won't say why.",
+      "trigger": {
+        "day": 21,
+        "prerequisiteQuestId": null,
+        "season": "summer",
+        "text": "A letter arrives on Summer 21, year 2.",
+        "year": 2
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Lewis",
+      "giverName": "Lewis",
+      "id": "mayors-shorts",
+      "inGameOrder": 19,
+      "kind": "story",
+      "name": "Mayor's \"Shorts\"",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Find Lewis's purple shorts and hand them back"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Lewis"
+        },
+        "gold": 750,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Lewis lost something embarrassing. Find it and keep quiet about it.",
+      "trigger": {
+        "day": 3,
+        "prerequisiteQuestId": null,
+        "season": "summer",
+        "text": "A letter arrives on Summer 3.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Wizard",
+      "giverName": "Wizard",
+      "id": "meet-the-wizard",
+      "inGameOrder": 13,
+      "kind": "story",
+      "name": "Meet The Wizard",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Visit the Wizard's tower"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "A potion that lets you read the Junimos' writing"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "The Wizard has answers about the Community Center.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "A letter the morning after you read the first golden scroll.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Pam",
+      "giverName": "Pam",
+      "id": "pam-is-thirsty",
+      "inGameOrder": 22,
+      "kind": "story",
+      "name": "Pam Is Thirsty",
+      "requirements": [
+        {
+          "itemId": "(O)303",
+          "quantity": 1,
+          "text": "Bring Pam a pale ale"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Pam"
+        },
+        "gold": 350,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Pam wants a pale ale, which you can brew from hops in a keg.",
+      "trigger": {
+        "day": 14,
+        "prerequisiteQuestId": null,
+        "season": "summer",
+        "text": "A letter arrives on Summer 14.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Pam",
+      "giverName": "Pam",
+      "id": "pam-needs-juice",
+      "inGameOrder": 40,
+      "kind": "story",
+      "name": "Pam Needs Juice",
+      "requirements": [
+        {
+          "itemId": "(O)787",
+          "quantity": 1,
+          "text": "Bring Pam a battery pack"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Pam"
+        },
+        "gold": 400,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Pam's TV remote has run out of power.",
+      "trigger": {
+        "day": 19,
+        "prerequisiteQuestId": null,
+        "season": "fall",
+        "text": "A letter arrives on Fall 19, year 2.",
+        "year": 2
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Pierre",
+      "giverName": "Pierre",
+      "id": "pierres-notice",
+      "inGameOrder": 44,
+      "kind": "story",
+      "name": "Pierre's Notice",
+      "requirements": [
+        {
+          "itemId": "(O)227",
+          "quantity": 1,
+          "text": "Bring Pierre a sashimi"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Pierre"
+        },
+        "gold": 1000,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Pierre is craving sashimi and will pay well for it.",
+      "trigger": {
+        "day": 21,
+        "prerequisiteQuestId": null,
+        "season": "spring",
+        "text": "A letter arrives on Spring 21, year 2.",
+        "year": 2
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": "Mr. Qi",
+      "id": "qis-challenge",
+      "inGameOrder": 29,
+      "kind": "story",
+      "name": "Qi's Challenge",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Reach floor 25 of the Skull Cavern"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": 10000,
+        "itemIds": [],
+        "notes": [
+          "The gold comes by mail the next day"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Mr. Qi dares you to dive deep into the Skull Cavern.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "A letter the day after you first enter the Skull Cavern.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Robin",
+      "giverName": "Robin",
+      "id": "raising-animals",
+      "inGameOrder": 5,
+      "kind": "story",
+      "name": "Raising Animals",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Build a coop"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": 100,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Have Robin put up a coop so you can start keeping animals.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": "getting-started",
+        "season": null,
+        "text": "Starts once Getting Started is done.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": null,
+      "id": "rat-problem",
+      "inGameOrder": 12,
+      "kind": "story",
+      "name": "Rat Problem",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Look at the golden scroll in the Community Center's Crafts Room"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "A letter from the Wizard the next morning"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Something odd is going on inside the old Community Center.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Cutscene when you enter town from the bus stop on a sunny morning, Spring 5 or later.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Robin",
+      "giverName": "Robin",
+      "id": "robins-lost-axe",
+      "inGameOrder": 17,
+      "kind": "story",
+      "name": "Robin's Lost Axe",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Find the axe by the sewer pipe in Cindersap Forest and return it to Robin"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Robin"
+        },
+        "gold": 250,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Robin misplaced her favourite axe somewhere in the forest.",
+      "trigger": {
+        "day": 11,
+        "prerequisiteQuestId": null,
+        "season": "spring",
+        "text": "A letter arrives on Spring 11.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Robin",
+      "giverName": "Robin",
+      "id": "robins-request",
+      "inGameOrder": 28,
+      "kind": "story",
+      "name": "Robin's Request",
+      "requirements": [
+        {
+          "itemId": "(O)709",
+          "quantity": 10,
+          "text": "Bring Robin 10 hardwood"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Robin"
+        },
+        "gold": 500,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Robin is short on hardwood for a project.",
+      "trigger": {
+        "day": 21,
+        "prerequisiteQuestId": null,
+        "season": "winter",
+        "text": "A letter arrives on Winter 21.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Clint",
+      "giverName": "Clint",
+      "id": "smelting",
+      "inGameOrder": 15,
+      "kind": "story",
+      "name": "Smelting",
+      "requirements": [
+        {
+          "itemId": "(O)334",
+          "quantity": 1,
+          "text": "Smelt a copper bar in your furnace"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Turn copper ore and coal into your first metal bar.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": "forging-ahead",
+        "season": null,
+        "text": "Starts once Forging Ahead is done.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Wizard",
+      "giverName": "Wizard",
+      "id": "staff-of-power",
+      "inGameOrder": 47,
+      "kind": "story",
+      "name": "Staff of Power",
+      "requirements": [
+        {
+          "itemId": "(O)337",
+          "quantity": 1,
+          "text": "Bring the Wizard an iridium bar"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Wizard"
+        },
+        "gold": 5000,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "The Wizard needs one last bar to finish a powerful staff.",
+      "trigger": {
+        "day": 5,
+        "prerequisiteQuestId": null,
+        "season": "winter",
+        "text": "A letter arrives on Winter 5, year 2.",
+        "year": 2
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": null,
+      "id": "strange-note",
+      "inGameOrder": 33,
+      "kind": "story",
+      "name": "Strange Note",
+      "requirements": [
+        {
+          "itemId": "(O)724",
+          "quantity": 1,
+          "text": "Carry maple syrup into the Secret Woods between 6am and 7pm"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "Bear's Knowledge: blackberries and salmonberries sell for more"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "A badly spelled note asks for syrup in the woods.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Read Secret Note #23.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": null,
+      "id": "the-giant-stump",
+      "inGameOrder": 54,
+      "kind": "story",
+      "name": "The Giant Stump",
+      "requirements": [
+        {
+          "itemId": "(O)709",
+          "quantity": 100,
+          "text": "Fix the giant stump with 100 hardwood"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "Starts the raccoon requests"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Repair the fallen tree's stump and see who moves in.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "After the wind storm leaves a giant stump in Cindersap Forest.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": "Mr. Qi",
+      "id": "the-mysterious-qi",
+      "inGameOrder": 30,
+      "kind": "story",
+      "name": "The Mysterious Qi",
+      "requirements": [
+        {
+          "itemId": "(O)394",
+          "quantity": 1,
+          "text": "Drop a rainbow shell into the train platform's box"
+        },
+        {
+          "itemId": "(O)284",
+          "quantity": 10,
+          "text": "Put 10 beets in Lewis's fridge"
+        },
+        {
+          "itemId": "(O)768",
+          "quantity": 1,
+          "text": "Feed a solar essence to the sand dragon in the desert"
+        },
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Check the lumber pile beside your farmhouse"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "Club Card, which opens the casino in the Oasis"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "A trail of odd notes from Mr. Qi, one step at a time.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Place a battery pack in the lock-box inside the bus stop tunnel.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": "Birdie",
+      "id": "the-pirates-wife",
+      "inGameOrder": 53,
+      "kind": "story",
+      "name": "The Pirate's Wife",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Trade your way around the valley to find a keepsake of Birdie's husband"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [
+          "(O)73"
+        ],
+        "notes": [
+          "5 Golden Walnuts"
+        ],
+        "qiGems": null,
+        "recipeItemIds": [
+          "(O)872"
+        ]
+      },
+      "summary": "Birdie on Ginger Island hopes you can find something of her late husband's.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Talk to Birdie on Ginger Island.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": null,
+      "id": "the-skull-key",
+      "inGameOrder": 25,
+      "kind": "story",
+      "name": "The Skull Key",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Find out what the Skull Key opens"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "Entry to the Skull Cavern in the desert"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "A strange key turned up at the bottom of the Mines.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Starts when you reach the last floor of the Mines.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Willy",
+      "giverName": "Willy",
+      "id": "to-the-beach",
+      "inGameOrder": 4,
+      "kind": "story",
+      "name": "To The Beach",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Visit the beach south of town before 5pm"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "Bamboo Pole"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Willy waits at the beach with your first fishing rod.",
+      "trigger": {
+        "day": 2,
+        "prerequisiteQuestId": null,
+        "season": "spring",
+        "text": "A letter arrives on Spring 2.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": null,
+      "giverName": null,
+      "id": "to-the-bottom",
+      "inGameOrder": 10,
+      "kind": "story",
+      "name": "To The Bottom?",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Reach the last floor of the Mines"
+        }
+      ],
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Keep going down until the Mines run out of floors.",
+      "trigger": {
+        "day": null,
+        "prerequisiteQuestId": null,
+        "season": null,
+        "text": "Starts after you reach floor 40 of the Mines.",
+        "year": 1
+      }
+    },
+    {
+      "farmType": null,
+      "giverId": "Gus",
+      "giverName": "Gus",
+      "id": "wanted-lobster",
+      "inGameOrder": 39,
+      "kind": "story",
+      "name": "Wanted: Lobster",
+      "requirements": [
+        {
+          "itemId": "(O)715",
+          "quantity": 1,
+          "text": "Bring Gus a lobster"
+        }
+      ],
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Gus"
+        },
+        "gold": 500,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Gus is after a fresh lobster for the saloon.",
+      "trigger": {
+        "day": 6,
+        "prerequisiteQuestId": null,
+        "season": "fall",
+        "text": "A letter arrives on Fall 6, year 2.",
+        "year": 2
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Quests"
+}

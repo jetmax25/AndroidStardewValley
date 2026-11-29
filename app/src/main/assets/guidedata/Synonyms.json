@@ -1,0 +1,549 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "expansions": [
+        "10,000 bundle"
+      ],
+      "id": "10000",
+      "term": "10000"
+    },
+    {
+      "expansions": [
+        "2,500 bundle"
+      ],
+      "id": "2500",
+      "term": "2500"
+    },
+    {
+      "expansions": [
+        "25,000 bundle"
+      ],
+      "id": "25000",
+      "term": "25000"
+    },
+    {
+      "expansions": [
+        "5,000 bundle"
+      ],
+      "id": "5000",
+      "term": "5000"
+    },
+    {
+      "expansions": [
+        "ancient fruit"
+      ],
+      "id": "ancient",
+      "term": "ancient"
+    },
+    {
+      "expansions": [
+        "arrowhead"
+      ],
+      "id": "arrow head",
+      "term": "arrow head"
+    },
+    {
+      "expansions": [
+        "blackberry"
+      ],
+      "id": "black berry",
+      "term": "black berry"
+    },
+    {
+      "expansions": [
+        "blobfish"
+      ],
+      "id": "blob fish",
+      "term": "blob fish"
+    },
+    {
+      "expansions": [
+        "blueberry"
+      ],
+      "id": "blue berry",
+      "term": "blue berry"
+    },
+    {
+      "expansions": [
+        "blueberry"
+      ],
+      "id": "blueberries",
+      "term": "blueberries"
+    },
+    {
+      "expansions": [
+        "bok choy"
+      ],
+      "id": "bokchoy",
+      "term": "bokchoy"
+    },
+    {
+      "expansions": [
+        "bullhead"
+      ],
+      "id": "bull head",
+      "term": "bull head"
+    },
+    {
+      "expansions": [
+        "catfish"
+      ],
+      "id": "cat fish",
+      "term": "cat fish"
+    },
+    {
+      "expansions": [
+        "community center"
+      ],
+      "id": "cc",
+      "term": "cc"
+    },
+    {
+      "expansions": [
+        "cinderclown"
+      ],
+      "id": "cinder clown",
+      "term": "cinder clown"
+    },
+    {
+      "expansions": [
+        "cobblestone"
+      ],
+      "id": "cobble stone",
+      "term": "cobble stone"
+    },
+    {
+      "expansions": [
+        "coconut"
+      ],
+      "id": "coco nut",
+      "term": "coco nut"
+    },
+    {
+      "expansions": [
+        "coleslaw"
+      ],
+      "id": "cole slaw",
+      "term": "cole slaw"
+    },
+    {
+      "expansions": [
+        "cookout"
+      ],
+      "id": "cook out",
+      "term": "cook out"
+    },
+    {
+      "expansions": [
+        "cowboy"
+      ],
+      "id": "cow boy",
+      "term": "cow boy"
+    },
+    {
+      "expansions": [
+        "crabshell"
+      ],
+      "id": "crab shell",
+      "term": "crab shell"
+    },
+    {
+      "expansions": [
+        "cranberry"
+      ],
+      "id": "cranberries",
+      "term": "cranberries"
+    },
+    {
+      "expansions": [
+        "crimsonfish"
+      ],
+      "id": "crimson fish",
+      "term": "crimson fish"
+    },
+    {
+      "expansions": [
+        "dragonscale"
+      ],
+      "id": "dragon scale",
+      "term": "dragon scale"
+    },
+    {
+      "expansions": [
+        "driftwood"
+      ],
+      "id": "drift wood",
+      "term": "drift wood"
+    },
+    {
+      "expansions": [
+        "eggplant"
+      ],
+      "id": "egg plant",
+      "term": "egg plant"
+    },
+    {
+      "expansions": [
+        "fertilizer"
+      ],
+      "id": "fertiliser",
+      "term": "fertiliser"
+    },
+    {
+      "expansions": [
+        "fiddlehead"
+      ],
+      "id": "fiddle head",
+      "term": "fiddle head"
+    },
+    {
+      "expansions": [
+        "firewalker"
+      ],
+      "id": "fire walker",
+      "term": "fire walker"
+    },
+    {
+      "expansions": [
+        "fireworks"
+      ],
+      "id": "fire works",
+      "term": "fire works"
+    },
+    {
+      "expansions": [
+        "fisherman"
+      ],
+      "id": "fisher man",
+      "term": "fisher man"
+    },
+    {
+      "expansions": [
+        "ghostfish"
+      ],
+      "id": "ghost fish",
+      "term": "ghost fish"
+    },
+    {
+      "expansions": [
+        "glacierfish"
+      ],
+      "id": "glacier fish",
+      "term": "glacier fish"
+    },
+    {
+      "expansions": [
+        "glowstone"
+      ],
+      "id": "glow stone",
+      "term": "glow stone"
+    },
+    {
+      "expansions": [
+        "handaxe"
+      ],
+      "id": "hand axe",
+      "term": "hand axe"
+    },
+    {
+      "expansions": [
+        "hardwood"
+      ],
+      "id": "hard wood",
+      "term": "hard wood"
+    },
+    {
+      "expansions": [
+        "hazelnut"
+      ],
+      "id": "hazel nut",
+      "term": "hazel nut"
+    },
+    {
+      "expansions": [
+        "horseradish"
+      ],
+      "id": "horse radish",
+      "term": "horse radish"
+    },
+    {
+      "expansions": [
+        "hotpot"
+      ],
+      "id": "hot pot",
+      "term": "hot pot"
+    },
+    {
+      "expansions": [
+        "joja"
+      ],
+      "id": "jojamart",
+      "term": "jojamart"
+    },
+    {
+      "expansions": [
+        "largemouth"
+      ],
+      "id": "large mouth",
+      "term": "large mouth"
+    },
+    {
+      "expansions": [
+        "limestone"
+      ],
+      "id": "lime stone",
+      "term": "lime stone"
+    },
+    {
+      "expansions": [
+        "lingcod"
+      ],
+      "id": "ling cod",
+      "term": "ling cod"
+    },
+    {
+      "expansions": [
+        "lionfish"
+      ],
+      "id": "lion fish",
+      "term": "lion fish"
+    },
+    {
+      "expansions": [
+        "mayonnaise"
+      ],
+      "id": "mayo",
+      "term": "mayo"
+    },
+    {
+      "expansions": [
+        "mermaid's pendant"
+      ],
+      "id": "mermaid",
+      "term": "mermaid"
+    },
+    {
+      "expansions": [
+        "mudstone"
+      ],
+      "id": "mud stone",
+      "term": "mud stone"
+    },
+    {
+      "expansions": [
+        "newspaper"
+      ],
+      "id": "news paper",
+      "term": "news paper"
+    },
+    {
+      "expansions": [
+        "pineapple"
+      ],
+      "id": "pine apple",
+      "term": "pine apple"
+    },
+    {
+      "expansions": [
+        "poppyseed"
+      ],
+      "id": "poppy seed",
+      "term": "poppy seed"
+    },
+    {
+      "expansions": [
+        "potato"
+      ],
+      "id": "potatoes",
+      "term": "potatoes"
+    },
+    {
+      "expansions": [
+        "powdermelon"
+      ],
+      "id": "powder melon",
+      "term": "powder melon"
+    },
+    {
+      "expansions": [
+        "pufferfish"
+      ],
+      "id": "puffer",
+      "term": "puffer"
+    },
+    {
+      "expansions": [
+        "pufferfish"
+      ],
+      "id": "puffer fish",
+      "term": "puffer fish"
+    },
+    {
+      "expansions": [
+        "salmonberry"
+      ],
+      "id": "salmon berry",
+      "term": "salmon berry"
+    },
+    {
+      "expansions": [
+        "sandfish"
+      ],
+      "id": "sand fish",
+      "term": "sand fish"
+    },
+    {
+      "expansions": [
+        "sandstone"
+      ],
+      "id": "sand stone",
+      "term": "sand stone"
+    },
+    {
+      "expansions": [
+        "seafoam"
+      ],
+      "id": "sea foam",
+      "term": "sea foam"
+    },
+    {
+      "expansions": [
+        "seaweed"
+      ],
+      "id": "sea weed",
+      "term": "sea weed"
+    },
+    {
+      "expansions": [
+        "sea urchin"
+      ],
+      "id": "seaurchin",
+      "term": "seaurchin"
+    },
+    {
+      "expansions": [
+        "smallmouth"
+      ],
+      "id": "small mouth",
+      "term": "small mouth"
+    },
+    {
+      "expansions": [
+        "snow yam"
+      ],
+      "id": "snowyam",
+      "term": "snowyam"
+    },
+    {
+      "expansions": [
+        "soapstone"
+      ],
+      "id": "soap stone",
+      "term": "soap stone"
+    },
+    {
+      "expansions": [
+        "speed-gro"
+      ],
+      "id": "speedgro",
+      "term": "speedgro"
+    },
+    {
+      "expansions": [
+        "stardrop"
+      ],
+      "id": "star drop",
+      "term": "star drop"
+    },
+    {
+      "expansions": [
+        "starfish"
+      ],
+      "id": "star fish",
+      "term": "star fish"
+    },
+    {
+      "expansions": [
+        "starfruit"
+      ],
+      "id": "star fruit",
+      "term": "star fruit"
+    },
+    {
+      "expansions": [
+        "stocklist"
+      ],
+      "id": "stock list",
+      "term": "stock list"
+    },
+    {
+      "expansions": [
+        "stonefish"
+      ],
+      "id": "stone fish",
+      "term": "stone fish"
+    },
+    {
+      "expansions": [
+        "strawberry"
+      ],
+      "id": "straw berry",
+      "term": "straw berry"
+    },
+    {
+      "expansions": [
+        "strawberry"
+      ],
+      "id": "strawberries",
+      "term": "strawberries"
+    },
+    {
+      "expansions": [
+        "sunfish"
+      ],
+      "id": "sun fish",
+      "term": "sun fish"
+    },
+    {
+      "expansions": [
+        "sunflower"
+      ],
+      "id": "sun flower",
+      "term": "sun flower"
+    },
+    {
+      "expansions": [
+        "taro root"
+      ],
+      "id": "taroroot",
+      "term": "taroroot"
+    },
+    {
+      "expansions": [
+        "tomato"
+      ],
+      "id": "tomatoes",
+      "term": "tomatoes"
+    },
+    {
+      "expansions": [
+        "warp totem",
+        "rain totem"
+      ],
+      "id": "totem",
+      "term": "totem"
+    },
+    {
+      "expansions": [
+        "walleye"
+      ],
+      "id": "wall eye",
+      "term": "wall eye"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Synonyms"
+}

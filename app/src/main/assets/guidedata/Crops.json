@@ -1,0 +1,2667 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "canBeGiant": false,
+      "goldPerDay": 7.2,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)188",
+      "inGameOrder": 6,
+      "isPaddy": false,
+      "isTrellis": true,
+      "itemId": "(O)188",
+      "name": "Green Bean",
+      "regrowthDays": 3,
+      "seasons": [
+        "spring"
+      ],
+      "seedItemId": "(O)473",
+      "seedName": "Bean Starter",
+      "seedPrice": 60,
+      "seedPrices": [
+        {
+          "price": 60,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 75,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        1,
+        1,
+        3,
+        4
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 40
+        },
+        "gold": {
+          "energy": 38,
+          "health": 16,
+          "price": 60
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 80
+        },
+        "silver": {
+          "energy": 31,
+          "health": 14,
+          "price": 50
+        }
+      }
+    },
+    {
+      "canBeGiant": true,
+      "goldPerDay": 7.92,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)190",
+      "inGameOrder": 3,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)190",
+      "name": "Cauliflower",
+      "regrowthDays": 0,
+      "seasons": [
+        "spring"
+      ],
+      "seedItemId": "(O)474",
+      "seedName": "Cauliflower Seeds",
+      "seedPrice": 80,
+      "seedPrices": [
+        {
+          "price": 80,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 100,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        2,
+        4,
+        4,
+        1
+      ],
+      "stats": {
+        "base": {
+          "energy": 75,
+          "health": 34,
+          "price": 175
+        },
+        "gold": {
+          "energy": 112,
+          "health": 51,
+          "price": 262
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 350
+        },
+        "silver": {
+          "energy": 94,
+          "health": 42,
+          "price": 218
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 5.0,
+      "harvestYield": {
+        "extraChance": 0.2,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)192",
+      "inGameOrder": 9,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)192",
+      "name": "Potato",
+      "regrowthDays": 0,
+      "seasons": [
+        "spring"
+      ],
+      "seedItemId": "(O)475",
+      "seedName": "Potato Seeds",
+      "seedPrice": 50,
+      "seedPrices": [
+        {
+          "price": 50,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 62,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        1,
+        1,
+        2,
+        1
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 80
+        },
+        "gold": {
+          "energy": 38,
+          "health": 16,
+          "price": 120
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 160
+        },
+        "silver": {
+          "energy": 31,
+          "health": 14,
+          "price": 100
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 3.75,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)24",
+      "inGameOrder": 8,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)24",
+      "name": "Parsnip",
+      "regrowthDays": 0,
+      "seasons": [
+        "spring"
+      ],
+      "seedItemId": "(O)472",
+      "seedName": "Parsnip Seeds",
+      "seedPrice": 20,
+      "seedPrices": [
+        {
+          "price": 20,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 25,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 35
+        },
+        "gold": {
+          "energy": 38,
+          "health": 16,
+          "price": 52
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 70
+        },
+        "silver": {
+          "energy": 31,
+          "health": 14,
+          "price": 43
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 5.0,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)248",
+      "inGameOrder": 5,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)248",
+      "name": "Garlic",
+      "regrowthDays": 0,
+      "seasons": [
+        "spring"
+      ],
+      "seedItemId": "(O)476",
+      "seedName": "Garlic Seeds",
+      "seedPrice": 40,
+      "seedPrices": [
+        {
+          "price": 40,
+          "shop": "Pierre's General Store"
+        }
+      ],
+      "stages": [
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      "stats": {
+        "base": {
+          "energy": 20,
+          "health": 9,
+          "price": 60
+        },
+        "gold": {
+          "energy": 30,
+          "health": 14,
+          "price": 90
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 120
+        },
+        "silver": {
+          "energy": 25,
+          "health": 11,
+          "price": 75
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 6.67,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)250",
+      "inGameOrder": 7,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)250",
+      "name": "Kale",
+      "regrowthDays": 0,
+      "seasons": [
+        "spring"
+      ],
+      "seedItemId": "(O)477",
+      "seedName": "Kale Seeds",
+      "seedPrice": 70,
+      "seedPrices": [
+        {
+          "price": 70,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 87,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        2,
+        2,
+        1,
+        0
+      ],
+      "stats": {
+        "base": {
+          "energy": 50,
+          "health": 22,
+          "price": 110
+        },
+        "gold": {
+          "energy": 75,
+          "health": 33,
+          "price": 165
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 220
+        },
+        "silver": {
+          "energy": 62,
+          "health": 28,
+          "price": 137
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 9.23,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)252",
+      "inGameOrder": 10,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)252",
+      "name": "Rhubarb",
+      "regrowthDays": 0,
+      "seasons": [
+        "spring"
+      ],
+      "seedItemId": "(O)478",
+      "seedName": "Rhubarb Seeds",
+      "seedPrice": 100,
+      "seedPrices": [
+        {
+          "price": 100,
+          "shop": "Oasis"
+        }
+      ],
+      "stages": [
+        2,
+        2,
+        2,
+        3,
+        4
+      ],
+      "stats": {
+        "base": {
+          "energy": 0,
+          "health": 0,
+          "price": 220
+        },
+        "gold": {
+          "energy": 0,
+          "health": 0,
+          "price": 330
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 440
+        },
+        "silver": {
+          "energy": 0,
+          "health": 0,
+          "price": 275
+        }
+      }
+    },
+    {
+      "canBeGiant": true,
+      "goldPerDay": 14.17,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)254",
+      "inGameOrder": 18,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)254",
+      "name": "Melon",
+      "regrowthDays": 0,
+      "seasons": [
+        "summer"
+      ],
+      "seedItemId": "(O)479",
+      "seedName": "Melon Seeds",
+      "seedPrice": 80,
+      "seedPrices": [
+        {
+          "price": 80,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 100,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        2,
+        3,
+        3,
+        3
+      ],
+      "stats": {
+        "base": {
+          "energy": 112,
+          "health": 50,
+          "price": 250
+        },
+        "gold": {
+          "energy": 168,
+          "health": 75,
+          "price": 375
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 500
+        },
+        "silver": {
+          "energy": 140,
+          "health": 62,
+          "price": 312
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 9.26,
+      "harvestYield": {
+        "extraChance": 0.05,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)256",
+      "inGameOrder": 26,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)256",
+      "name": "Tomato",
+      "regrowthDays": 4,
+      "seasons": [
+        "summer"
+      ],
+      "seedItemId": "(O)480",
+      "seedName": "Tomato Seeds",
+      "seedPrice": 50,
+      "seedPrices": [
+        {
+          "price": 50,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 62,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        2,
+        2,
+        2,
+        2,
+        3
+      ],
+      "stats": {
+        "base": {
+          "energy": 20,
+          "health": 9,
+          "price": 60
+        },
+        "gold": {
+          "energy": 30,
+          "health": 14,
+          "price": 90
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 120
+        },
+        "silver": {
+          "energy": 25,
+          "health": 11,
+          "price": 75
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 20.8,
+      "harvestYield": {
+        "extraChance": 0.02,
+        "max": 3,
+        "min": 3
+      },
+      "id": "(O)258",
+      "inGameOrder": 14,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)258",
+      "name": "Blueberry",
+      "regrowthDays": 4,
+      "seasons": [
+        "summer"
+      ],
+      "seedItemId": "(O)481",
+      "seedName": "Blueberry Seeds",
+      "seedPrice": 80,
+      "seedPrices": [
+        {
+          "price": 80,
+          "shop": "Pierre's General Store"
+        }
+      ],
+      "stages": [
+        1,
+        3,
+        3,
+        4,
+        2
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 50
+        },
+        "gold": {
+          "energy": 38,
+          "health": 16,
+          "price": 75
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 100
+        },
+        "silver": {
+          "energy": 31,
+          "health": 14,
+          "price": 62
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 10.77,
+      "harvestYield": {
+        "extraChance": 0.03,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)260",
+      "inGameOrder": 17,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)260",
+      "name": "Hot Pepper",
+      "regrowthDays": 3,
+      "seasons": [
+        "summer"
+      ],
+      "seedItemId": "(O)482",
+      "seedName": "Pepper Seeds",
+      "seedPrice": 40,
+      "seedPrices": [
+        {
+          "price": 40,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 50,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "stats": {
+        "base": {
+          "energy": 12,
+          "health": 5,
+          "price": 40
+        },
+        "gold": {
+          "energy": 18,
+          "health": 8,
+          "price": 60
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 80
+        },
+        "silver": {
+          "energy": 15,
+          "health": 6,
+          "price": 50
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 3.75,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)262",
+      "inGameOrder": 27,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)262",
+      "name": "Wheat",
+      "regrowthDays": 0,
+      "seasons": [
+        "summer",
+        "fall"
+      ],
+      "seedItemId": "(O)483",
+      "seedName": "Wheat Seeds",
+      "seedPrice": 10,
+      "seedPrices": [
+        {
+          "price": 10,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 12,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      "stats": {
+        "base": {
+          "energy": 0,
+          "health": 0,
+          "price": 25
+        },
+        "gold": {
+          "energy": 0,
+          "health": 0,
+          "price": 37
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 50
+        },
+        "silver": {
+          "energy": 0,
+          "health": 0,
+          "price": 31
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 8.33,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)264",
+      "inGameOrder": 20,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)264",
+      "name": "Radish",
+      "regrowthDays": 0,
+      "seasons": [
+        "summer"
+      ],
+      "seedItemId": "(O)484",
+      "seedName": "Radish Seeds",
+      "seedPrice": 40,
+      "seedPrices": [
+        {
+          "price": 40,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 50,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        2,
+        1,
+        2,
+        1,
+        0
+      ],
+      "stats": {
+        "base": {
+          "energy": 45,
+          "health": 20,
+          "price": 90
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 135
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 180
+        },
+        "silver": {
+          "energy": 56,
+          "health": 25,
+          "price": 112
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 17.78,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)266",
+      "inGameOrder": 21,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)266",
+      "name": "Red Cabbage",
+      "regrowthDays": 0,
+      "seasons": [
+        "summer"
+      ],
+      "seedItemId": "(O)485",
+      "seedName": "Red Cabbage Seeds",
+      "seedPrice": 100,
+      "seedPrices": [
+        {
+          "price": 100,
+          "shop": "Pierre's General Store"
+        }
+      ],
+      "stages": [
+        2,
+        1,
+        2,
+        2,
+        2
+      ],
+      "stats": {
+        "base": {
+          "energy": 75,
+          "health": 34,
+          "price": 260
+        },
+        "gold": {
+          "energy": 112,
+          "health": 51,
+          "price": 390
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 520
+        },
+        "silver": {
+          "energy": 94,
+          "health": 42,
+          "price": 325
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 26.92,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)268",
+      "inGameOrder": 22,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)268",
+      "name": "Starfruit",
+      "regrowthDays": 0,
+      "seasons": [
+        "summer"
+      ],
+      "seedItemId": "(O)486",
+      "seedName": "Starfruit Seeds",
+      "seedPrice": 400,
+      "seedPrices": [
+        {
+          "price": 400,
+          "shop": "Oasis"
+        }
+      ],
+      "stages": [
+        2,
+        3,
+        2,
+        3,
+        3
+      ],
+      "stats": {
+        "base": {
+          "energy": 125,
+          "health": 56,
+          "price": 750
+        },
+        "gold": {
+          "energy": 188,
+          "health": 84,
+          "price": 1125
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 1500
+        },
+        "silver": {
+          "energy": 156,
+          "health": 70,
+          "price": 937
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 1.92,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)270",
+      "inGameOrder": 15,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)270",
+      "name": "Corn",
+      "regrowthDays": 4,
+      "seasons": [
+        "summer",
+        "fall"
+      ],
+      "seedItemId": "(O)487",
+      "seedName": "Corn Seeds",
+      "seedPrice": 150,
+      "seedPrices": [
+        {
+          "price": 150,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 187,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        2,
+        3,
+        3,
+        3,
+        3
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 50
+        },
+        "gold": {
+          "energy": 38,
+          "health": 16,
+          "price": 75
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 100
+        },
+        "silver": {
+          "energy": 31,
+          "health": 14,
+          "price": 62
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": -1.25,
+      "harvestYield": {
+        "extraChance": 0.1,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)271",
+      "inGameOrder": 13,
+      "isPaddy": true,
+      "isTrellis": false,
+      "itemId": "(O)271",
+      "name": "Unmilled Rice",
+      "regrowthDays": 0,
+      "seasons": [
+        "spring"
+      ],
+      "seedItemId": "(O)273",
+      "seedName": "Rice Shoot",
+      "seedPrice": 40,
+      "seedPrices": [
+        {
+          "price": 40,
+          "shop": "Pierre's General Store"
+        }
+      ],
+      "stages": [
+        1,
+        2,
+        2,
+        3
+      ],
+      "stats": {
+        "base": {
+          "energy": 3,
+          "health": 1,
+          "price": 30
+        },
+        "gold": {
+          "energy": 5,
+          "health": 2,
+          "price": 45
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 60
+        },
+        "silver": {
+          "energy": 4,
+          "health": 1,
+          "price": 37
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 11.2,
+      "harvestYield": {
+        "extraChance": 0.002,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)272",
+      "inGameOrder": 34,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)272",
+      "name": "Eggplant",
+      "regrowthDays": 5,
+      "seasons": [
+        "fall"
+      ],
+      "seedItemId": "(O)488",
+      "seedName": "Eggplant Seeds",
+      "seedPrice": 20,
+      "seedPrices": [
+        {
+          "price": 20,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 25,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "stats": {
+        "base": {
+          "energy": 20,
+          "health": 9,
+          "price": 60
+        },
+        "gold": {
+          "energy": 30,
+          "health": 14,
+          "price": 90
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 120
+        },
+        "silver": {
+          "energy": 25,
+          "health": 11,
+          "price": 75
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 16.25,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)274",
+      "inGameOrder": 29,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)274",
+      "name": "Artichoke",
+      "regrowthDays": 0,
+      "seasons": [
+        "fall"
+      ],
+      "seedItemId": "(O)489",
+      "seedName": "Artichoke Seeds",
+      "seedPrice": 30,
+      "seedPrices": [
+        {
+          "price": 30,
+          "shop": "Pierre's General Store"
+        }
+      ],
+      "stages": [
+        2,
+        2,
+        1,
+        2,
+        1
+      ],
+      "stats": {
+        "base": {
+          "energy": 30,
+          "health": 14,
+          "price": 160
+        },
+        "gold": {
+          "energy": 45,
+          "health": 21,
+          "price": 240
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 320
+        },
+        "silver": {
+          "energy": 38,
+          "health": 18,
+          "price": 200
+        }
+      }
+    },
+    {
+      "canBeGiant": true,
+      "goldPerDay": 16.92,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)276",
+      "inGameOrder": 37,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)276",
+      "name": "Pumpkin",
+      "regrowthDays": 0,
+      "seasons": [
+        "fall"
+      ],
+      "seedItemId": "(O)490",
+      "seedName": "Pumpkin Seeds",
+      "seedPrice": 100,
+      "seedPrices": [
+        {
+          "price": 100,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 125,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        2,
+        3,
+        4,
+        3
+      ],
+      "stats": {
+        "base": {
+          "energy": 0,
+          "health": 0,
+          "price": 320
+        },
+        "gold": {
+          "energy": 0,
+          "health": 0,
+          "price": 480
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 640
+        },
+        "silver": {
+          "energy": 0,
+          "health": 0,
+          "price": 400
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 7.5,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)278",
+      "inGameOrder": 31,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)278",
+      "name": "Bok Choy",
+      "regrowthDays": 0,
+      "seasons": [
+        "fall"
+      ],
+      "seedItemId": "(O)491",
+      "seedName": "Bok Choy Seeds",
+      "seedPrice": 50,
+      "seedPrices": [
+        {
+          "price": 50,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 62,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 80
+        },
+        "gold": {
+          "energy": 38,
+          "health": 16,
+          "price": 120
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 160
+        },
+        "silver": {
+          "energy": 31,
+          "health": 14,
+          "price": 100
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 10.0,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)280",
+      "inGameOrder": 38,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)280",
+      "name": "Yam",
+      "regrowthDays": 0,
+      "seasons": [
+        "fall"
+      ],
+      "seedItemId": "(O)492",
+      "seedName": "Yam Seeds",
+      "seedPrice": 60,
+      "seedPrices": [
+        {
+          "price": 60,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 75,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        3,
+        3,
+        3,
+        0
+      ],
+      "stats": {
+        "base": {
+          "energy": 45,
+          "health": 20,
+          "price": 160
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 240
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 320
+        },
+        "silver": {
+          "energy": 56,
+          "health": 25,
+          "price": 200
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 18.89,
+      "harvestYield": {
+        "extraChance": 0.1,
+        "max": 2,
+        "min": 2
+      },
+      "id": "(O)282",
+      "inGameOrder": 33,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)282",
+      "name": "Cranberries",
+      "regrowthDays": 5,
+      "seasons": [
+        "fall"
+      ],
+      "seedItemId": null,
+      "seedName": null,
+      "seedPrice": 240,
+      "seedPrices": [
+        {
+          "price": 240,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 300,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        2,
+        1,
+        1,
+        2
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 75
+        },
+        "gold": {
+          "energy": 57,
+          "health": 26,
+          "price": 112
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 150
+        },
+        "silver": {
+          "energy": 48,
+          "health": 21,
+          "price": 93
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 13.33,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)284",
+      "inGameOrder": 30,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)284",
+      "name": "Beet",
+      "regrowthDays": 0,
+      "seasons": [
+        "fall"
+      ],
+      "seedItemId": "(O)494",
+      "seedName": "Beet Seeds",
+      "seedPrice": 20,
+      "seedPrices": [
+        {
+          "price": 20,
+          "shop": "Oasis"
+        }
+      ],
+      "stages": [
+        1,
+        1,
+        2,
+        2,
+        0
+      ],
+      "stats": {
+        "base": {
+          "energy": 30,
+          "health": 14,
+          "price": 100
+        },
+        "gold": {
+          "energy": 45,
+          "health": 21,
+          "price": 150
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 200
+        },
+        "silver": {
+          "energy": 38,
+          "health": 18,
+          "price": 125
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 11.43,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)300",
+      "inGameOrder": 28,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)300",
+      "name": "Amaranth",
+      "regrowthDays": 0,
+      "seasons": [
+        "fall"
+      ],
+      "seedItemId": "(O)299",
+      "seedName": "Amaranth Seeds",
+      "seedPrice": 70,
+      "seedPrices": [
+        {
+          "price": 70,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 87,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        2,
+        2,
+        2,
+        0
+      ],
+      "stats": {
+        "base": {
+          "energy": 50,
+          "health": 22,
+          "price": 150
+        },
+        "gold": {
+          "energy": 75,
+          "health": 33,
+          "price": 225
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 300
+        },
+        "silver": {
+          "energy": 62,
+          "health": 28,
+          "price": 187
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 13.52,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)304",
+      "inGameOrder": 16,
+      "isPaddy": false,
+      "isTrellis": true,
+      "itemId": "(O)304",
+      "name": "Hops",
+      "regrowthDays": 1,
+      "seasons": [
+        "summer"
+      ],
+      "seedItemId": null,
+      "seedName": null,
+      "seedPrice": 60,
+      "seedPrices": [
+        {
+          "price": 60,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 75,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        1,
+        2,
+        3,
+        4
+      ],
+      "stats": {
+        "base": {
+          "energy": 45,
+          "health": 20,
+          "price": 25
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 37
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 50
+        },
+        "silver": {
+          "energy": 56,
+          "health": 25,
+          "price": 31
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 5.71,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)376",
+      "inGameOrder": 19,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)376",
+      "name": "Poppy",
+      "regrowthDays": 0,
+      "seasons": [
+        "summer"
+      ],
+      "seedItemId": "(O)453",
+      "seedName": "Poppy Seeds",
+      "seedPrice": 100,
+      "seedPrices": [
+        {
+          "price": 100,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 125,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        2,
+        2,
+        2,
+        0
+      ],
+      "stats": {
+        "base": {
+          "energy": 45,
+          "health": 20,
+          "price": 140
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 210
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 280
+        },
+        "silver": {
+          "energy": 56,
+          "health": 25,
+          "price": 175
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 16.8,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)398",
+      "inGameOrder": 36,
+      "isPaddy": false,
+      "isTrellis": true,
+      "itemId": "(O)398",
+      "name": "Grape",
+      "regrowthDays": 3,
+      "seasons": [
+        "fall"
+      ],
+      "seedItemId": "(O)301",
+      "seedName": "Grape Starter",
+      "seedPrice": 60,
+      "seedPrices": [
+        {
+          "price": 60,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 75,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        1,
+        2,
+        3,
+        3
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 80
+        },
+        "gold": {
+          "energy": 57,
+          "health": 26,
+          "price": 120
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 160
+        },
+        "silver": {
+          "energy": 48,
+          "health": 21,
+          "price": 100
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 20.83,
+      "harvestYield": {
+        "extraChance": 0.02,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)400",
+      "inGameOrder": 11,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)400",
+      "name": "Strawberry",
+      "regrowthDays": 4,
+      "seasons": [
+        "spring"
+      ],
+      "seedItemId": "(O)745",
+      "seedName": "Strawberry Seeds",
+      "seedPrice": 100,
+      "seedPrices": [
+        {
+          "price": 100,
+          "shop": "Egg Festival"
+        }
+      ],
+      "stages": [
+        1,
+        1,
+        2,
+        2,
+        2
+      ],
+      "stats": {
+        "base": {
+          "energy": 50,
+          "health": 22,
+          "price": 120
+        },
+        "gold": {
+          "energy": 75,
+          "health": 33,
+          "price": 180
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 240
+        },
+        "silver": {
+          "energy": 62,
+          "health": 28,
+          "price": 150
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 83.33,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)417",
+      "inGameOrder": 45,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)417",
+      "name": "Sweet Gem Berry",
+      "regrowthDays": 0,
+      "seasons": [
+        "fall"
+      ],
+      "seedItemId": "(O)347",
+      "seedName": "Rare Seed",
+      "seedPrice": 1000,
+      "seedPrices": [
+        {
+          "price": 1000,
+          "shop": "Traveling Cart"
+        }
+      ],
+      "stages": [
+        2,
+        4,
+        6,
+        6,
+        6
+      ],
+      "stats": {
+        "base": {
+          "energy": 0,
+          "health": 0,
+          "price": 3000
+        },
+        "gold": {
+          "energy": 0,
+          "health": 0,
+          "price": 4500
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 6000
+        },
+        "silver": {
+          "energy": 0,
+          "health": 0,
+          "price": 3750
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": -15.0,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)421",
+      "inGameOrder": 25,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)421",
+      "name": "Sunflower",
+      "regrowthDays": 0,
+      "seasons": [
+        "summer",
+        "fall"
+      ],
+      "seedItemId": "(O)431",
+      "seedName": "Sunflower Seeds",
+      "seedPrice": 200,
+      "seedPrices": [
+        {
+          "price": 200,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 125,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        2,
+        3,
+        2,
+        0
+      ],
+      "stats": {
+        "base": {
+          "energy": 45,
+          "health": 20,
+          "price": 80
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 120
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 160
+        },
+        "silver": {
+          "energy": 56,
+          "health": 25,
+          "price": 100
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": -20.74,
+      "harvestYield": {
+        "extraChance": 0.02,
+        "max": 4,
+        "min": 4
+      },
+      "id": "(O)433",
+      "inGameOrder": 4,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)433",
+      "name": "Coffee Bean",
+      "regrowthDays": 2,
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "seedItemId": "(O)433",
+      "seedName": "Coffee Bean",
+      "seedPrice": 2500,
+      "seedPrices": [
+        {
+          "price": 2500,
+          "shop": "Traveling Cart"
+        }
+      ],
+      "stages": [
+        1,
+        2,
+        2,
+        3,
+        2
+      ],
+      "stats": {
+        "base": {
+          "energy": 0,
+          "health": 0,
+          "price": 15
+        },
+        "gold": {
+          "energy": 0,
+          "health": 0,
+          "price": 22
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 30
+        },
+        "silver": {
+          "energy": 0,
+          "health": 0,
+          "price": 18
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 57.14,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)454",
+      "inGameOrder": 40,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)454",
+      "name": "Ancient Fruit",
+      "regrowthDays": 7,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall"
+      ],
+      "seedItemId": "(O)499",
+      "seedName": "Ancient Seeds",
+      "seedPrice": 1000,
+      "seedPrices": [],
+      "stages": [
+        2,
+        7,
+        7,
+        7,
+        5
+      ],
+      "stats": {
+        "base": {
+          "energy": 0,
+          "health": 0,
+          "price": 550
+        },
+        "gold": {
+          "energy": 0,
+          "health": 0,
+          "price": 825
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 1100
+        },
+        "silver": {
+          "energy": 0,
+          "health": 0,
+          "price": 687
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 1.67,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)591",
+      "inGameOrder": 12,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)591",
+      "name": "Tulip",
+      "regrowthDays": 0,
+      "seasons": [
+        "spring"
+      ],
+      "seedItemId": "(O)427",
+      "seedName": "Tulip Bulbs",
+      "seedPrice": 20,
+      "seedPrices": [
+        {
+          "price": 20,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 25,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        1,
+        2,
+        2,
+        0
+      ],
+      "stats": {
+        "base": {
+          "energy": 45,
+          "health": 20,
+          "price": 30
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 45
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 60
+        },
+        "silver": {
+          "energy": 56,
+          "health": 25,
+          "price": 37
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 5.0,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)593",
+      "inGameOrder": 23,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)593",
+      "name": "Summer Spangle",
+      "regrowthDays": 0,
+      "seasons": [
+        "summer"
+      ],
+      "seedItemId": "(O)455",
+      "seedName": "Spangle Seeds",
+      "seedPrice": 50,
+      "seedPrices": [
+        {
+          "price": 50,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 62,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        2,
+        3,
+        2,
+        0
+      ],
+      "stats": {
+        "base": {
+          "energy": 45,
+          "health": 20,
+          "price": 90
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 135
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 180
+        },
+        "silver": {
+          "energy": 56,
+          "health": 25,
+          "price": 112
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 7.5,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)595",
+      "inGameOrder": 35,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)595",
+      "name": "Fairy Rose",
+      "regrowthDays": 0,
+      "seasons": [
+        "fall"
+      ],
+      "seedItemId": "(O)425",
+      "seedName": "Fairy Seeds",
+      "seedPrice": 200,
+      "seedPrices": [
+        {
+          "price": 200,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 250,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        4,
+        4,
+        3,
+        0
+      ],
+      "stats": {
+        "base": {
+          "energy": 45,
+          "health": 20,
+          "price": 290
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 435
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 580
+        },
+        "silver": {
+          "energy": 56,
+          "health": 25,
+          "price": 362
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 2.86,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)597",
+      "inGameOrder": 1,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)597",
+      "name": "Blue Jazz",
+      "regrowthDays": 0,
+      "seasons": [
+        "spring"
+      ],
+      "seedItemId": "(O)429",
+      "seedName": "Jazz Seeds",
+      "seedPrice": 30,
+      "seedPrices": [
+        {
+          "price": 30,
+          "shop": "Pierre's General Store"
+        },
+        {
+          "price": 37,
+          "shop": "JojaMart"
+        }
+      ],
+      "stages": [
+        1,
+        2,
+        2,
+        2,
+        0
+      ],
+      "stats": {
+        "base": {
+          "energy": 45,
+          "health": 20,
+          "price": 50
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 75
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 100
+        },
+        "silver": {
+          "energy": 56,
+          "health": 25,
+          "price": 62
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": null,
+      "harvestYield": {
+        "extraChance": 0.01,
+        "max": 7,
+        "min": 4
+      },
+      "id": "(O)771",
+      "inGameOrder": 42,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)771",
+      "name": "Fiber",
+      "regrowthDays": 0,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "seedItemId": "(O)885",
+      "seedName": "Fiber Seeds",
+      "seedPrice": null,
+      "seedPrices": [],
+      "stages": [
+        1,
+        2,
+        2,
+        2
+      ],
+      "stats": {
+        "base": {
+          "energy": 0,
+          "health": 0,
+          "price": 1
+        },
+        "gold": null,
+        "iridium": null,
+        "silver": null
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": null,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)815",
+      "inGameOrder": 46,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)815",
+      "name": "Tea Leaves",
+      "regrowthDays": 1,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall"
+      ],
+      "seedItemId": "(O)251",
+      "seedName": "Tea Sapling",
+      "seedPrice": null,
+      "seedPrices": [],
+      "stages": [
+        10,
+        10
+      ],
+      "stats": {
+        "base": {
+          "energy": 0,
+          "health": 0,
+          "price": 50
+        },
+        "gold": null,
+        "iridium": null,
+        "silver": null
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 10.0,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)830",
+      "inGameOrder": 44,
+      "isPaddy": true,
+      "isTrellis": false,
+      "itemId": "(O)830",
+      "name": "Taro Root",
+      "regrowthDays": 0,
+      "seasons": [
+        "summer"
+      ],
+      "seedItemId": "(O)831",
+      "seedName": "Taro Tuber",
+      "seedPrice": null,
+      "seedPrices": [],
+      "stages": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 100
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 150
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 200
+        },
+        "silver": {
+          "energy": 53,
+          "health": 23,
+          "price": 125
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 28.57,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)832",
+      "inGameOrder": 43,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)832",
+      "name": "Pineapple",
+      "regrowthDays": 7,
+      "seasons": [
+        "summer"
+      ],
+      "seedItemId": "(O)833",
+      "seedName": "Pineapple Seeds",
+      "seedPrice": null,
+      "seedPrices": [],
+      "stages": [
+        1,
+        3,
+        3,
+        4,
+        3
+      ],
+      "stats": {
+        "base": {
+          "energy": 138,
+          "health": 62,
+          "price": 300
+        },
+        "gold": {
+          "energy": 248,
+          "health": 111,
+          "price": 450
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 600
+        },
+        "silver": {
+          "energy": 193,
+          "health": 86,
+          "price": 375
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 11.11,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(O)90",
+      "inGameOrder": 41,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(O)90",
+      "name": "Cactus Fruit",
+      "regrowthDays": 3,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "seedItemId": "(O)802",
+      "seedName": "Cactus Seeds",
+      "seedPrice": 150,
+      "seedPrices": [
+        {
+          "price": 150,
+          "shop": "Oasis"
+        }
+      ],
+      "stages": [
+        2,
+        2,
+        2,
+        3,
+        3
+      ],
+      "stats": {
+        "base": {
+          "energy": 75,
+          "health": 34,
+          "price": 75
+        },
+        "gold": {
+          "energy": 112,
+          "health": 51,
+          "price": 112
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 150
+        },
+        "silver": {
+          "energy": 94,
+          "health": 42,
+          "price": 93
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 14.58,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(UNSOURCED)Broccoli",
+      "inGameOrder": 32,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(UNSOURCED)Broccoli",
+      "name": "Broccoli",
+      "regrowthDays": 4,
+      "seasons": [
+        "fall"
+      ],
+      "seedItemId": "(UNSOURCED)BroccoliSeeds",
+      "seedName": "Broccoli Seeds",
+      "seedPrice": null,
+      "seedPrices": [],
+      "stages": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "stats": {
+        "base": {
+          "energy": 63,
+          "health": 28,
+          "price": 70
+        },
+        "gold": {
+          "energy": 113,
+          "health": 50,
+          "price": 105
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 140
+        },
+        "silver": {
+          "energy": 88,
+          "health": 39,
+          "price": 87
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 11.67,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(UNSOURCED)Carrot",
+      "inGameOrder": 2,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(UNSOURCED)Carrot",
+      "name": "Carrot",
+      "regrowthDays": 0,
+      "seasons": [
+        "spring"
+      ],
+      "seedItemId": "(UNSOURCED)CarrotSeeds",
+      "seedName": "Carrot Seeds",
+      "seedPrice": null,
+      "seedPrices": [],
+      "stages": [
+        1,
+        1,
+        1
+      ],
+      "stats": {
+        "base": {
+          "energy": 75,
+          "health": 33,
+          "price": 35
+        },
+        "gold": {
+          "energy": 135,
+          "health": 60,
+          "price": 52
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 70
+        },
+        "silver": {
+          "energy": 105,
+          "health": 47,
+          "price": 43
+        }
+      }
+    },
+    {
+      "canBeGiant": true,
+      "goldPerDay": 8.57,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(UNSOURCED)Powdermelon",
+      "inGameOrder": 39,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(UNSOURCED)Powdermelon",
+      "name": "Powdermelon",
+      "regrowthDays": 0,
+      "seasons": [
+        "winter"
+      ],
+      "seedItemId": "(UNSOURCED)PowdermelonSeeds",
+      "seedName": "Powdermelon Seeds",
+      "seedPrice": null,
+      "seedPrices": [],
+      "stages": [
+        1,
+        2,
+        1,
+        2,
+        1
+      ],
+      "stats": {
+        "base": {
+          "energy": 63,
+          "health": 28,
+          "price": 60
+        },
+        "gold": {
+          "energy": 113,
+          "health": 50,
+          "price": 90
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 120
+        },
+        "silver": {
+          "energy": 88,
+          "health": 39,
+          "price": 75
+        }
+      }
+    },
+    {
+      "canBeGiant": false,
+      "goldPerDay": 13.33,
+      "harvestYield": {
+        "extraChance": 0.0,
+        "max": 1,
+        "min": 1
+      },
+      "id": "(UNSOURCED)SummerSquash",
+      "inGameOrder": 24,
+      "isPaddy": false,
+      "isTrellis": false,
+      "itemId": "(UNSOURCED)SummerSquash",
+      "name": "Summer Squash",
+      "regrowthDays": 3,
+      "seasons": [
+        "summer"
+      ],
+      "seedItemId": "(UNSOURCED)SummerSquashSeeds",
+      "seedName": "Summer Squash Seeds",
+      "seedPrice": null,
+      "seedPrices": [],
+      "stages": [
+        1,
+        1,
+        1,
+        2,
+        1
+      ],
+      "stats": {
+        "base": {
+          "energy": 63,
+          "health": 28,
+          "price": 45
+        },
+        "gold": {
+          "energy": 113,
+          "health": 50,
+          "price": 67
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 90
+        },
+        "silver": {
+          "energy": 88,
+          "health": 39,
+          "price": 56
+        }
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Crops"
+}

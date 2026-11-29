@@ -1,0 +1,1287 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "description": "The relatively short hind legs suggest some kind of primordial toad.",
+      "id": "artifact:amphibian-fossil",
+      "itemId": "(O)587",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Amphibian Fossil",
+      "price": 150
+    },
+    {
+      "description": "It may have belonged to ancient pirates.",
+      "id": "artifact:anchor",
+      "itemId": "(O)117",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Anchor",
+      "price": 100
+    },
+    {
+      "description": "An ancient doll covered in grime. This doll may have been used as a toy, a decoration, or a prop in some kind of ritual.",
+      "id": "artifact:ancient-doll",
+      "itemId": "(O)103",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Ancient Doll",
+      "price": 60
+    },
+    {
+      "description": "It's a drum made from wood and animal skin. It has a low, reverberating tone.",
+      "id": "artifact:ancient-drum",
+      "itemId": "(O)123",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Ancient Drum",
+      "price": 100
+    },
+    {
+      "description": "It's a dry old seed from some ancient plant. By all appearances it's long since dead...",
+      "id": "artifact:ancient-seed",
+      "itemId": "(O)114",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Ancient Seed",
+      "price": 5
+    },
+    {
+      "description": "It's the remains of an ancient sword. Most of the blade has turned to rust, but the hilt is very finely crafted.",
+      "id": "artifact:ancient-sword",
+      "itemId": "(O)109",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Ancient Sword",
+      "price": 100
+    },
+    {
+      "description": "A crudely fashioned point used for hunting.",
+      "id": "artifact:arrowhead",
+      "itemId": "(O)101",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Arrowhead",
+      "price": 40
+    },
+    {
+      "description": "It's a prehistoric wind instrument carved from an animal's bone. It produces an eerie tone.",
+      "id": "artifact:bone-flute",
+      "itemId": "(O)119",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Bone Flute",
+      "price": 100
+    },
+    {
+      "description": "Ancient people chewed on these to keep their teeth clean.",
+      "id": "artifact:chewing-stick",
+      "itemId": "(O)105",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Chewing Stick",
+      "price": 50
+    },
+    {
+      "description": "It's a statue of a chicken on a bronze base. The ancient people of this area must have been very fond of chickens.",
+      "id": "artifact:chicken-statue",
+      "itemId": "(O)113",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Chicken Statue",
+      "price": 50
+    },
+    {
+      "description": "An ancient vessel made of ceramic material. Used to transport both dry and wet goods.",
+      "id": "artifact:chipped-amphora",
+      "itemId": "(O)100",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Chipped Amphora",
+      "price": 40
+    },
+    {
+      "description": "A giant dino egg... The entire shell is still intact!",
+      "id": "artifact:dinosaur-egg",
+      "itemId": "(O)107",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Dinosaur Egg",
+      "price": 350
+    },
+    {
+      "description": "A starfish from the primordial ocean. It's an unusually pristine specimen!",
+      "id": "artifact:dried-starfish",
+      "itemId": "(O)116",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Dried Starfish",
+      "price": 40
+    },
+    {
+      "description": "It's a piece of the advanced technology once known to the dwarves. It's still glowing and humming, but you're unable to understand how it works.",
+      "id": "artifact:dwarf-gadget",
+      "itemId": "(O)122",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Dwarf Gadget",
+      "price": 200
+    },
+    {
+      "description": "A yellowed scroll of parchment filled with dwarven script. This one's tied with a red bow.",
+      "id": "artifact:dwarf-scroll-i",
+      "itemId": "(O)96",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Dwarf Scroll I",
+      "price": 1
+    },
+    {
+      "description": "A yellowed scroll of parchment filled with dwarven script. This one's tied with a green ribbon.",
+      "id": "artifact:dwarf-scroll-ii",
+      "itemId": "(O)97",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Dwarf Scroll II",
+      "price": 1
+    },
+    {
+      "description": "A yellowed scroll of parchment filled with dwarven script. This one's tied with a blue rope.",
+      "id": "artifact:dwarf-scroll-iii",
+      "itemId": "(O)98",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Dwarf Scroll III",
+      "price": 1
+    },
+    {
+      "description": "A yellowed scroll of parchment filled with dwarven script. This one's tied with a golden chain.",
+      "id": "artifact:dwarf-scroll-iv",
+      "itemId": "(O)99",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Dwarf Scroll IV",
+      "price": 1
+    },
+    {
+      "description": "It's one of the helmets commonly worn by dwarves. The thick metal plating protects them from falling debris and stalactites.",
+      "id": "artifact:dwarvish-helm",
+      "itemId": "(O)121",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Dwarvish Helm",
+      "price": 100
+    },
+    {
+      "description": "Dirty but still beautiful. On the side is a flowing script thought by some to be the ancient language of the elves. No Elvish bones have ever been found.",
+      "id": "artifact:elvish-jewelry",
+      "itemId": "(O)104",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Elvish Jewelry",
+      "price": 200
+    },
+    {
+      "description": "A mixture of glass shards smoothed by centuries of ocean surf. These could have belonged to an ancient mosaic or necklace.",
+      "id": "artifact:glass-shards",
+      "itemId": "(O)118",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Glass Shards",
+      "price": 20
+    },
+    {
+      "description": "A creepy golden mask probably used in an ancient magic ritual. A socket in the forehead contains a large purple gemstone.",
+      "id": "artifact:golden-mask",
+      "itemId": "(O)124",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Golden Mask",
+      "price": 500
+    },
+    {
+      "description": "It's a golden slab with hieroglyphs and pictures emblazoned onto the front.",
+      "id": "artifact:golden-relic",
+      "itemId": "(O)125",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Golden Relic",
+      "price": 250
+    },
+    {
+      "description": "This must've washed up ages ago from an ancient coral reef.",
+      "id": "artifact:nautilus-fossil",
+      "itemId": "(O)586",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Nautilus Fossil",
+      "price": 80
+    },
+    {
+      "description": "This exquisite fan most likely belonged to a noblewoman. Historians believe that the valley was a popular sixth-era vacation spot for the wealthy.",
+      "id": "artifact:ornamental-fan",
+      "itemId": "(O)106",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Ornamental Fan",
+      "price": 300
+    },
+    {
+      "description": "Palm Fossils are relatively common, but this happens to be a particularly well-preserved specimen.",
+      "id": "artifact:palm-fossil",
+      "itemId": "(O)588",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Palm Fossil",
+      "price": 100
+    },
+    {
+      "description": "One of the earliest tools employed by humans. This \"crude\" tool was created by striking one rock with another to form a sharp edge.",
+      "id": "artifact:prehistoric-handaxe",
+      "itemId": "(O)120",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Prehistoric Handaxe",
+      "price": 50
+    },
+    {
+      "description": "Little gouge marks on the side suggest that this rib was someone's dinner.",
+      "id": "artifact:prehistoric-rib",
+      "itemId": "(O)583",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Prehistoric Rib",
+      "price": 100
+    },
+    {
+      "description": "Commonly known as a \"shoulder blade\"... It's unclear what species it belonged to.",
+      "id": "artifact:prehistoric-scapula",
+      "itemId": "(O)579",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Prehistoric Scapula",
+      "price": 100
+    },
+    {
+      "description": "This is definitely a mammalian skull.",
+      "id": "artifact:prehistoric-skull",
+      "itemId": "(O)581",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Prehistoric Skull",
+      "price": 100
+    },
+    {
+      "description": "A thick and sturdy leg bone.",
+      "id": "artifact:prehistoric-tibia",
+      "itemId": "(O)580",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Prehistoric Tibia",
+      "price": 100
+    },
+    {
+      "description": "Some kind of gnarly old digging tool.",
+      "id": "artifact:prehistoric-tool",
+      "itemId": "(O)115",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Prehistoric Tool",
+      "price": 50
+    },
+    {
+      "description": "A segment of some prehistoric creature's spine.",
+      "id": "artifact:prehistoric-vertebra",
+      "itemId": "(O)584",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Prehistoric Vertebra",
+      "price": 100
+    },
+    {
+      "description": "A heavy black disc studded with peculiar red stones. When you hold it, you're overwhelmed with a feeling of dread.",
+      "id": "artifact:rare-disc",
+      "itemId": "(O)108",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Rare Disc",
+      "price": 300
+    },
+    {
+      "description": "A well preserved cog that must have been part of some ancient machine. This could be dwarven technology.",
+      "id": "artifact:rusty-cog",
+      "itemId": "(O)112",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Rusty Cog",
+      "price": 25
+    },
+    {
+      "description": "A plain old spoon, probably ten years old. Not very interesting.",
+      "id": "artifact:rusty-spoon",
+      "itemId": "(O)110",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Rusty Spoon",
+      "price": 25
+    },
+    {
+      "description": "An old spur that was once attached to a cowboy's boot. People must have been raising animals in this area for many generations.",
+      "id": "artifact:rusty-spur",
+      "itemId": "(O)111",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Rusty Spur",
+      "price": 25
+    },
+    {
+      "description": "It's a wonder all these ancient little pieces lasted so long.",
+      "id": "artifact:skeletal-hand",
+      "itemId": "(O)582",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Skeletal Hand",
+      "price": 100
+    },
+    {
+      "description": "It's pretty short for a tail.",
+      "id": "artifact:skeletal-tail",
+      "itemId": "(O)585",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Skeletal Tail",
+      "price": 100
+    },
+    {
+      "description": "???",
+      "id": "artifact:strange-doll-1",
+      "itemId": "(UNSOURCED)StrangeDoll1",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Strange Doll 1",
+      "price": 1000
+    },
+    {
+      "description": "???",
+      "id": "artifact:strange-doll-2",
+      "itemId": "(UNSOURCED)StrangeDoll2",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Strange Doll 2",
+      "price": 1000
+    },
+    {
+      "description": "A long extinct relative of the crab.",
+      "id": "artifact:trilobite",
+      "itemId": "(O)589",
+      "kind": "artifact",
+      "locations": [],
+      "name": "Trilobite",
+      "price": 50
+    },
+    {
+      "description": "For thousands of years, people have been intrigued by the mysterious powers from the stardrop... but no one knows where they come from!\nProfessor R. J. Kutler, a leading researcher on strange fruit, says this: \"We've discovered traces of genetic material on meteorites that closely resemble the Stardrop, but it's not a proven match\".\nRegardless of where they come from, the peculiar fruit is said to be uncommonly delicious... and some even claim they grant special power to those who eat them.",
+      "id": "lostbook:1",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "The Secret of the Stardrop",
+      "price": null
+    },
+    {
+      "description": "The Dwarves call themselves 'Smoluanu'... which translates to 'sky people'. An odd name for a group that lives deep underground, isn't it?\nAnother mystery of the dwarves is the advanced technology they supposedly possess. Evidence such as this had led me, despite the ridicule of my colleagues, to propose a new theory:\nI believe the dwarves are the remnants of a once advanced civilization whos interplanetary vehicle crashed on this planet long ago.\nI propose that this dwarvish spaceship bore down, deep underground... and over time, the dwarves became adapted to their new underground environment.\nMy colleagues ask, 'Why didn't they come above ground and live on the surface?' ...Perhaps their old planet had a thicker atmosphere that protected them from stellar radiation, and they simply could not survive in our sunlight.\nThat would explain why they only surface at night to take what they need from our houses...\n-M. Jasper",
+      "id": "lostbook:10",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "Mysteries of the Dwarves",
+      "price": null
+    },
+    {
+      "description": "Before time there was only the endless golden light.\nThe light called out to itself...'Yoba'.\nYoba wanted more.\nYoba swirled the golden light into a vortex. Yoba swirled and swirled until a hole formed in the eye of the vortex.\nFrom this hole sprung a seed.\nYoba smoothed the golden light.\nYoba smoothed and smoothed, and the light became soil.\nInto this soil, Yoba planted the seed.\nThe seed sprouted, and behold! A vine sprung skyward, twisting and probing, casting a writhing shadow onto the golden void.\nAfter 11 days, the vine bore fruit.\nYoba, with knowing wisdom, peeled the tough skin off the fruit and saw that the world was inside.\nAnd so that is how the world came to be.",
+      "id": "lostbook:11",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "Highlights From The Book of Yoba",
+      "price": null
+    },
+    {
+      "description": "Before you ask someone to marry you, you'll have to date them for a while first (Ask someone to date you with a bouquet from Pierre's).\nWhen you're ready to pop the big question, you'll need to give them a 'Mermaid's Pendant'. Everyone knows what it means when you present them with one of those.\nIt's rumored that on stormy days, the ghost of an old mariner appears in Stardew Valley, clutching just such a pendant.\nAfter the wedding ceremony, your partner will move in with you. Remember to treat your spouse well...\nThey still like gifts even after marriage!\n(Paid for by Pierre)",
+      "id": "lostbook:12",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "Marriage Guide for Farmers",
+      "price": null
+    },
+    {
+      "description": "The blueprints for an advanced piece of machinery called a 'Crystalarium' have recently been published.\nThis machine can grow crystals from almost nothing, providing their owners with endless supplies of valuable gems!\nHere's how it works: Place a gem of your choice inside the crystalarium...\nnow be patient, it can take up to several days... but eventually the crystalarium will grow a copy of whatever you placed inside!\nYou'll know it's ready when it stops wiggling. Once you remove your gem the crystalarium will start working on yet another clone... You'll never need to restock it unless you want to change the kind of gem it produces!\nUnfortunately, the crystalarium doesn't work with the extremely rare gemstone known as 'Prismatic Shard'... For some reason, the EMF from the shard interacts negatively with the crystalarium.",
+      "id": "lostbook:13",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "Technology Report!",
+      "price": null
+    },
+    {
+      "description": "Fisherman speak of five rare and unique fish that can only be caught by skilled anglers. Once caught, they will never appear again.\nThe Crimsonfish lives in the warm ocean waters of summer. It's been sighted on the far eastern side of the beach.\nThe Glacierfish, which only appears in winter, can be caught off the southern tip of arrowhead island in Cindersap Forest... near where the river meets the ocean.\nThe Anglerfish has been spotted in fall, north of town where the river flows down from the mountains.\nThere's rumor of a strange, twisted fish that lives in the sewer.\nThe final fish, of a species never before caught, is known simply as 'Legend'. It is rumored that he lives in a log submerged in the mountain lake, and only ventures out on rainy spring days to nibble at the frog's eggs. Only the most skilled fisherman can hope to catch this one.\nTrain at fishing and be persistent, and eventually you will catch these elusive fish. Make sure to respect the water and don't remove too many fish from the ecosystem.",
+      "id": "lostbook:14",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "Secrets of the Legendary Fish",
+      "price": null
+    },
+    {
+      "description": "...Saw something weird in the tunnel leading out from Pelican Town. There's a little door hidden in the dark. Couldn't get it open, though.\n-Gunther",
+      "id": "lostbook:15",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": " ???",
+      "price": null
+    },
+    {
+      "description": "The species commonly known as \"Goblin\" seems to have originated in the forests of the far northeast, beyond the Bluemire Hills. Characterized by their green skin, bright red eyes, and foul smell, initial encounters with Goblins can be frightening for unexperienced travellers.\nDespite their unsettling appearance, Goblins possess an intellectual and emotional capacity akin to humans, and have no trouble learning our customs and languages. The goblins I've met have been rather friendly and amiable, once I've shown that I mean no harm. Unfortunately, centuries of distrust and ill-treatment from humans has led many Goblins to pursue careers in the employment of witches, warlocks, necromancers, and other unsavory types.\nA traditional Goblin diet consists of grub meat, typically from the large and juicy grub varieties native to the Goblin home-forest. On special occasions, Goblins will indulge in an item called 'void mayonnaise'... considered perhaps the finest delicacy in all Goblin cuisine.",
+      "id": "lostbook:16",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "Goblins\n        by M. Jasper",
+      "price": null
+    },
+    {
+      "description": "Solok Ulan Paa Eno Ra Coto Ulan Coto Ulan Mabo Bel Eno Ra Teba Omi Walo Nemo\nDop Ulan Coto Kui Mabo Awa Yoba Omi Solok Awa Lon Omi Omi Nemo\nSolok Teba Ra Awa Nemo Gawa Eno Bel Ulan Nemo Teba Omi Yoba Bel Omi Xi",
+      "id": "lostbook:17",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "????",
+      "price": null
+    },
+    {
+      "description": "The local woods and mountains are great places to find wild produce! A good forager will clear out any weeds, stumps, or stones from these areas, so the wild produce has plenty of space to grow!\nExpert foragers know the secret to cultivating wild food so that it can be grown on the farm. Isn't that amazing?",
+      "id": "lostbook:18",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "On Foraging",
+      "price": null
+    },
+    {
+      "description": "• Use fertilizer to improve quality, reduce workload, or hasten crop growth.\n• Fruit trees take a whole season to grow, but they require very little maintenance. Keep the area directly around your new sapling clear, or else it may not grow properly.\n• Crops will die as soon as the season ends, unless they grow in multiple seasons (e.g., Corn).\n• Some crops, such as kale and wheat, need to be harvested with the scythe.",
+      "id": "lostbook:19",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "Tips on Farming",
+      "price": null
+    },
+    {
+      "description": "I've been here for a year now, and I've started to make friends with the local townspeople. It sure feels great! And they're sending me gifts and secret family recipes in the mail, too! That's really helpful.",
+      "id": "lostbook:2",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "An Old Farmer's Journal",
+      "price": null
+    },
+    {
+      "description": "'Animals are very sensitive. They like to be pet every day, and prefer to eat grass outdoors than dry hay. They don't like being outside in the rain, though. Happy animals produce higher quality products!'",
+      "id": "lostbook:20",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "...This is a book by Marnie.",
+      "price": null
+    },
+    {
+      "description": "Wow, this library has really become great, thanks to your help! Thanks a bunch!",
+      "id": "lostbook:21",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "Note From Gunther",
+      "price": null
+    },
+    {
+      "description": "Once you start growing a lot of crops on your farm, you can expect to be visited by crows. In the morning, you might discover that a crow has made breakfast out of your hard work!\nOne way to prevent those bothersome crows from eating your crops is to set up scarecrows near your crops.\nBe aware that scarecrows have limited range, so you'll need multiple if your farm is large.\nScarecrows keep track of how many crows they've diverted. You can use that to tell they're in a useful spot.\n'Collectible Scarecrows' aren't just for looks!\nThey work just the same as the regular model.",
+      "id": "lostbook:3",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "Scarecrows",
+      "price": null
+    },
+    {
+      "description": "This question has been pondered by many Stardew Valley explorers over the years... The truth is, no one really knows. Or at least, they aren't telling anyone.\nUnfortunately, many of those who venture deep into the mines never return...\nHowever, there have been a few bold adventurers who have traveled deep into the mines, and have resurfaced with interesting reports.\nApparently, there are three distinct areas in the mine, each with unique monsters and treasures. Some adventurers speak of gigantic underground lakes and strange creatures... But none of these claims have been proven.",
+      "id": "lostbook:4",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "How deep do the mines go?",
+      "price": null
+    },
+    {
+      "description": "Tex: Gordy, how do you catch so many fish? For me, it takes forever!\nGordy: You must take the choice to become a true fisherman... and over time your fishing speed will increase!\nTex: So you're saying that improving my fishing skill will make me fish faster?\nGordy: Correct. One day you may even learn the secret to creating your very own bobbers, improving your mastery even more. Now, begone!",
+      "id": "lostbook:5",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "The Fisherman, Act I:",
+      "price": null
+    },
+    {
+      "description": "Tex: Gordy, tell me your best fisherman's story.\nGordy: -deep sigh-... I've caught a lot of big fish in my time... And some that are very rare and difficult... But there was one that I struggled to catch for three days and three nights.\nGordy: I call this fish... 'The Legend'. He was a huge beast... And the harder I tugged on the line, the harder he tugged back. I let my guard down for a moment and he snapped my boat in two. I've never fished since.\nTex: Do you think anyone will ever catch him?\nGordy: Hmm... If this person were a master at fishing, and caught all other rare fish first, and made sure they ate the correct kind of food... then maybe. Above all you've got to have respect for the water, son.\nTex: ...son? Do you mean... you're... f...father?\nGordy: Yes, my boy.\n--Dramatic Music as the curtains fall--",
+      "id": "lostbook:6",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "The Fisherman, Act II:",
+      "price": null
+    },
+    {
+      "description": "Did you know? Anyone who beats 'Journey of the Prairie King' is automatically entered into a drawing for a special prize?\nDid you know? The developer has stated that the protagonist is based on a real-life character... A true cowboy hero from the prairie-island in the Gem Sea!",
+      "id": "lostbook:7",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "Journey of the Prairie King -- The Smash Hit Video Game!",
+      "price": null
+    },
+    {
+      "description": "After years of research in the mines, I believe I've learned something about diamond frequency. My research involved only the stones that are scattered about the mines... The ones that are broken with a pickaxe. Mineral yields from other sources require more research.\nDiamonds seem to only form at mine level 50 or greater. At level 50, approximately 1 in 500 stones will be diamond-rich.\nAfter level 50, the frequency of diamond formation seems to increase by about .000016 per level. Quite a rare gem!\n-M. Jasper",
+      "id": "lostbook:8",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "A Study on Diamond Yields",
+      "price": null
+    },
+    {
+      "description": "Ah... to brew!\nThe rich smell of yeast wafting through a cedar loft... The floral overtones of freshly cut hops on a winter's eve... but I digress. You are probably more interested in the practical side of brewing... To brew, you will need a keg. I'll leave it up to you to devise blueprints for a keg.\nKegs can be used to make several kinds of product. If vegetables are placed inside, the keg will produce juice. Juice takes the least amount of time to brew.\nIf wheat is placed in the keg, it will produce beer.\nBeer takes a while to brew, but it is quite profitable.\nPlacing hops in a keg will produced the beloved 'Pale Ale'\nPlace fruit in the keg to make wine. Wine takes the longest of all to make, but a wine made from the finest fruit is worth quite a bit!\nBe patient with your keg... you'll know it's finished when it's perfectly still. And only drink in moderation, or you'll surely regret it!",
+      "id": "lostbook:9",
+      "itemId": null,
+      "kind": "lostBook",
+      "locations": [],
+      "name": "Brewmaster's Guide",
+      "price": null
+    },
+    {
+      "description": "These crystals are curiously light.",
+      "id": "mineral:aerinite",
+      "itemId": "(O)541",
+      "kind": "mineral",
+      "locations": [
+        "Frozen Geode",
+        "Omni Geode"
+      ],
+      "name": "Aerinite",
+      "price": 125
+    },
+    {
+      "description": "Its distinctive fluorescence makes it a favorite among rock collectors.",
+      "id": "mineral:alamite",
+      "itemId": "(O)538",
+      "kind": "mineral",
+      "locations": [
+        "Geode",
+        "Omni Geode"
+      ],
+      "name": "Alamite",
+      "price": 150
+    },
+    {
+      "description": "A purple variant of quartz.",
+      "id": "mineral:amethyst",
+      "itemId": "(O)66",
+      "kind": "mineral",
+      "locations": [
+        "Amethyst Node",
+        "Gem Node",
+        "Slimes",
+        "Dwarvish Sentry",
+        "Panning",
+        "Garbage Can",
+        "Fishing Treasure Chest"
+      ],
+      "name": "Amethyst",
+      "price": 100
+    },
+    {
+      "description": "A shimmery blue-green gem.",
+      "id": "mineral:aquamarine",
+      "itemId": "(O)62",
+      "kind": "mineral",
+      "locations": [
+        "Aquamarine Node",
+        "Gem Node",
+        "Dwarvish Sentry",
+        "Panning",
+        "Garbage Can",
+        "Fishing Treasure Chest"
+      ],
+      "name": "Aquamarine",
+      "price": 180
+    },
+    {
+      "description": "The best specimens resemble a desert rose.",
+      "id": "mineral:baryte",
+      "itemId": "(O)540",
+      "kind": "mineral",
+      "locations": [
+        "Magma Geode",
+        "Omni Geode"
+      ],
+      "name": "Baryte",
+      "price": 50
+    },
+    {
+      "description": "Forms near searing hot magma.",
+      "id": "mineral:basalt",
+      "itemId": "(O)570",
+      "kind": "mineral",
+      "locations": [
+        "Magma Geode",
+        "Omni Geode"
+      ],
+      "name": "Basalt",
+      "price": 175
+    },
+    {
+      "description": "A dark metallic Mineral sought after for its cubic structure.",
+      "id": "mineral:bixite",
+      "itemId": "(O)539",
+      "kind": "mineral",
+      "locations": [
+        "Magma Geode",
+        "Omni Geode",
+        "Slimes"
+      ],
+      "name": "Bixite",
+      "price": 300
+    },
+    {
+      "description": "This yellow crystal is speckled with shimmering nodules.",
+      "id": "mineral:calcite",
+      "itemId": "(O)542",
+      "kind": "mineral",
+      "locations": [
+        "Geode",
+        "Omni Geode"
+      ],
+      "name": "Calcite",
+      "price": 75
+    },
+    {
+      "description": "Some early life forms had bones made from this.",
+      "id": "mineral:celestine",
+      "itemId": "(O)566",
+      "kind": "mineral",
+      "locations": [
+        "Geode",
+        "Omni Geode"
+      ],
+      "name": "Celestine",
+      "price": 125
+    },
+    {
+      "description": "A rare and valuable gem.",
+      "id": "mineral:diamond",
+      "itemId": "(O)72",
+      "kind": "mineral",
+      "locations": [
+        "Diamond Node",
+        "Gem Node",
+        "Dwarvish Sentry",
+        "Panning",
+        "Garbage Can",
+        "Fishing Treasure Chest",
+        "Any monster after reaching the bottom of the mines (0.05%)"
+      ],
+      "name": "Diamond",
+      "price": 750
+    },
+    {
+      "description": "It can occur in coral reefs, often near an underwater volcano.",
+      "id": "mineral:dolomite",
+      "itemId": "(O)543",
+      "kind": "mineral",
+      "locations": [
+        "Magma Geode",
+        "Omni Geode"
+      ],
+      "name": "Dolomite",
+      "price": 300
+    },
+    {
+      "description": "A resinous substance found near the surface.",
+      "id": "mineral:earth-crystal",
+      "itemId": "(O)86",
+      "kind": "mineral",
+      "locations": [
+        "The Mines (Floors 1-39)",
+        "Duggy (10%)",
+        "Haunted Skull (1.3%)",
+        "Fishing Treasure Chest",
+        "Panning",
+        "Geode",
+        "Omni Geode",
+        "Garbage Can"
+      ],
+      "mines": {
+        "max": 39,
+        "min": 1
+      },
+      "name": "Earth Crystal",
+      "price": 50
+    },
+    {
+      "description": "A precious stone with a brilliant green color.",
+      "id": "mineral:emerald",
+      "itemId": "(O)60",
+      "kind": "mineral",
+      "locations": [
+        "Emerald Node",
+        "Gem Node",
+        "Dwarvish Sentry",
+        "Panning",
+        "Garbage Can",
+        "Fishing Treasure Chest",
+        "Feast of the Winter Star"
+      ],
+      "name": "Emerald",
+      "price": 250
+    },
+    {
+      "description": "The crystals glow bright green when stimulated.",
+      "id": "mineral:esperite",
+      "itemId": "(O)544",
+      "kind": "mineral",
+      "locations": [
+        "Frozen Geode",
+        "Omni Geode"
+      ],
+      "name": "Esperite",
+      "price": 100
+    },
+    {
+      "description": "An old miner's song suggests these are made from the bones of ancient fairies.",
+      "id": "mineral:fairy-stone",
+      "itemId": "(O)577",
+      "kind": "mineral",
+      "locations": [
+        "Frozen Geode",
+        "Omni Geode"
+      ],
+      "name": "Fairy Stone",
+      "price": 250
+    },
+    {
+      "description": "A rare variety of opal, named for its red spots.",
+      "id": "mineral:fire-opal",
+      "itemId": "(O)565",
+      "kind": "mineral",
+      "locations": [
+        "Magma Geode",
+        "Omni Geode"
+      ],
+      "name": "Fire Opal",
+      "price": 350
+    },
+    {
+      "description": "A glowing red crystal commonly found near hot lava.",
+      "id": "mineral:fire-quartz",
+      "itemId": "(O)82",
+      "kind": "mineral",
+      "locations": [
+        "The Mines (Floors 80-120)",
+        "Fishing Treasure Chest",
+        "Panning",
+        "Magma Geode",
+        "Omni Geode",
+        "Garbage Can"
+      ],
+      "mines": {
+        "max": 120,
+        "min": 80
+      },
+      "name": "Fire Quartz",
+      "price": 100
+    },
+    {
+      "description": "Small amounts are found in human teeth.",
+      "id": "mineral:fluorapatite",
+      "itemId": "(O)545",
+      "kind": "mineral",
+      "locations": [
+        "Frozen Geode",
+        "Omni Geode"
+      ],
+      "name": "Fluorapatite",
+      "price": 200
+    },
+    {
+      "description": "A crystal fabled to be the frozen tears of a yeti.",
+      "id": "mineral:frozen-tear",
+      "itemId": "(O)84",
+      "kind": "mineral",
+      "locations": [
+        "The Mines (Floors 40-79)",
+        "Fishing Treasure Chest",
+        "Panning",
+        "Frozen Geode",
+        "Omni Geode",
+        "Dust Sprite (2%)",
+        "Garbage Can"
+      ],
+      "mines": {
+        "max": 79,
+        "min": 40
+      },
+      "name": "Frozen Tear",
+      "price": 75
+    },
+    {
+      "description": "Occurs in brilliant clusters.",
+      "id": "mineral:geminite",
+      "itemId": "(O)546",
+      "kind": "mineral",
+      "locations": [
+        "Frozen Geode",
+        "Omni Geode"
+      ],
+      "name": "Geminite",
+      "price": 150
+    },
+    {
+      "description": "There is an aura of coldness around this crystal.",
+      "id": "mineral:ghost-crystal",
+      "itemId": "(O)561",
+      "kind": "mineral",
+      "locations": [
+        "Frozen Geode",
+        "Omni Geode"
+      ],
+      "name": "Ghost Crystal",
+      "price": 200
+    },
+    {
+      "description": "A speckled Mineral that is commonly used in construction.",
+      "id": "mineral:granite",
+      "itemId": "(O)569",
+      "kind": "mineral",
+      "locations": [
+        "Geode",
+        "Omni Geode"
+      ],
+      "name": "Granite",
+      "price": 75
+    },
+    {
+      "description": "It grows in a triangular column.",
+      "id": "mineral:helvite",
+      "itemId": "(O)547",
+      "kind": "mineral",
+      "locations": [
+        "Magma Geode",
+        "Omni Geode"
+      ],
+      "name": "Helvite",
+      "price": 450
+    },
+    {
+      "description": "An iron-based Mineral with interesting magnetic properties.",
+      "id": "mineral:hematite",
+      "itemId": "(O)573",
+      "kind": "mineral",
+      "locations": [
+        "Frozen Geode",
+        "Omni Geode"
+      ],
+      "name": "Hematite",
+      "price": 150
+    },
+    {
+      "description": "A pale green ornamental stone.",
+      "id": "mineral:jade",
+      "itemId": "(O)70",
+      "kind": "mineral",
+      "locations": [
+        "Jade Node",
+        "Gem Node",
+        "Slimes",
+        "Dwarvish Sentry",
+        "Garbage Can",
+        "Fishing Treasure Chest",
+        "Feast of the Winter Star"
+      ],
+      "name": "Jade",
+      "price": 200
+    },
+    {
+      "description": "A high volume of tiny crystals makes it very glittery.",
+      "id": "mineral:jagoite",
+      "itemId": "(O)549",
+      "kind": "mineral",
+      "locations": [
+        "Geode",
+        "Omni Geode"
+      ],
+      "name": "Jagoite",
+      "price": 115
+    },
+    {
+      "description": "The crystals are so tightly packed it almost looks fuzzy.",
+      "id": "mineral:jamborite",
+      "itemId": "(O)548",
+      "kind": "mineral",
+      "locations": [
+        "Geode",
+        "Omni Geode"
+      ],
+      "name": "Jamborite",
+      "price": 150
+    },
+    {
+      "description": "When polished, this stone becomes attractively luminous. Prized by ancient peoples for thousands of years.",
+      "id": "mineral:jasper",
+      "itemId": "(O)563",
+      "kind": "mineral",
+      "locations": [
+        "Magma Geode",
+        "Omni Geode"
+      ],
+      "name": "Jasper",
+      "price": 150
+    },
+    {
+      "description": "The geometric faces are as smooth as glass.",
+      "id": "mineral:kyanite",
+      "itemId": "(O)550",
+      "kind": "mineral",
+      "locations": [
+        "Frozen Geode",
+        "Omni Geode"
+      ],
+      "name": "Kyanite",
+      "price": 250
+    },
+    {
+      "description": "Some claim the powdered crystal is a dwarvish delicacy.",
+      "id": "mineral:lemon-stone",
+      "itemId": "(O)554",
+      "kind": "mineral",
+      "locations": [
+        "Magma Geode",
+        "Omni Geode"
+      ],
+      "name": "Lemon Stone",
+      "price": 200
+    },
+    {
+      "description": "A very common type of stone. It's not worth very much.",
+      "id": "mineral:limestone",
+      "itemId": "(O)571",
+      "kind": "mineral",
+      "locations": [
+        "Geode",
+        "Omni Geode"
+      ],
+      "name": "Limestone",
+      "price": 15
+    },
+    {
+      "description": "The cratered white orbs form a tight cluster.",
+      "id": "mineral:lunarite",
+      "itemId": "(O)551",
+      "kind": "mineral",
+      "locations": [
+        "Frozen Geode",
+        "Omni Geode"
+      ],
+      "name": "Lunarite",
+      "price": 200
+    },
+    {
+      "description": "A popular ornamental stone, used in sculpture and to make green paint.",
+      "id": "mineral:malachite",
+      "itemId": "(O)552",
+      "kind": "mineral",
+      "locations": [
+        "Geode",
+        "Omni Geode"
+      ],
+      "name": "Malachite",
+      "price": 100
+    },
+    {
+      "description": "A very popular material for sculptures and construction.",
+      "id": "mineral:marble",
+      "itemId": "(O)567",
+      "kind": "mineral",
+      "locations": [
+        "Frozen Geode",
+        "Omni Geode"
+      ],
+      "name": "Marble",
+      "price": 110
+    },
+    {
+      "description": "A fine-grained rock made from ancient clay or mud.",
+      "id": "mineral:mudstone",
+      "itemId": "(O)574",
+      "kind": "mineral",
+      "locations": [
+        "Geode",
+        "Omni Geode"
+      ],
+      "name": "Mudstone",
+      "price": 25
+    },
+    {
+      "description": "The delicate shards form a tiny pink meadow.",
+      "id": "mineral:nekoite",
+      "itemId": "(O)555",
+      "kind": "mineral",
+      "locations": [
+        "Geode",
+        "Omni Geode"
+      ],
+      "name": "Nekoite",
+      "price": 80
+    },
+    {
+      "description": "A jet-black crystal that is unusually reflective.",
+      "id": "mineral:neptunite",
+      "itemId": "(O)553",
+      "kind": "mineral",
+      "locations": [
+        "Magma Geode",
+        "Omni Geode",
+        "Slimes"
+      ],
+      "name": "Neptunite",
+      "price": 400
+    },
+    {
+      "description": "A volcanic glass that forms when lava cools rapidly.",
+      "id": "mineral:obsidian",
+      "itemId": "(O)575",
+      "kind": "mineral",
+      "locations": [
+        "Magma Geode",
+        "Omni Geode"
+      ],
+      "name": "Obsidian",
+      "price": 200
+    },
+    {
+      "description": "An old legend claims these stones are the mosaics of ancient mermaids.",
+      "id": "mineral:ocean-stone",
+      "itemId": "(O)560",
+      "kind": "mineral",
+      "locations": [
+        "Frozen Geode",
+        "Omni Geode"
+      ],
+      "name": "Ocean Stone",
+      "price": 220
+    },
+    {
+      "description": "Its internal structure causes it to reflect a rainbow of light.",
+      "id": "mineral:opal",
+      "itemId": "(O)564",
+      "kind": "mineral",
+      "locations": [
+        "Frozen Geode",
+        "Omni Geode"
+      ],
+      "name": "Opal",
+      "price": 150
+    },
+    {
+      "description": "Despite its high toxicity, this Mineral is widely used in manufacturing and folk medicine.",
+      "id": "mineral:orpiment",
+      "itemId": "(O)556",
+      "kind": "mineral",
+      "locations": [
+        "Geode",
+        "Omni Geode"
+      ],
+      "name": "Orpiment",
+      "price": 80
+    },
+    {
+      "description": "This little guy may be 100,000 years old.",
+      "id": "mineral:petrified-slime",
+      "itemId": "(O)557",
+      "kind": "mineral",
+      "locations": [
+        "Geode",
+        "Omni Geode",
+        "Slime Ball"
+      ],
+      "name": "Petrified Slime",
+      "price": 120
+    },
+    {
+      "description": "A very rare and powerful substance with unknown origins.",
+      "id": "mineral:prismatic-shard",
+      "itemId": "(O)74",
+      "kind": "mineral",
+      "locations": [
+        "Iridium Node (4%)",
+        "Mystic Stone (25%)",
+        "Omni Geode (0.4%)",
+        "Shadow Brute (0.05%)",
+        "Shadow Shaman (0.05%)",
+        "Mummy (0.1%)",
+        "Serpent (0.1%)",
+        "Fishing Treasure Chest",
+        "Any monster after reaching the bottom of the mines (0.05%)"
+      ],
+      "name": "Prismatic Shard",
+      "price": 2000
+    },
+    {
+      "description": "Commonly known as \"Fool's Gold\".",
+      "id": "mineral:pyrite",
+      "itemId": "(O)559",
+      "kind": "mineral",
+      "locations": [
+        "Frozen Geode",
+        "Omni Geode"
+      ],
+      "name": "Pyrite",
+      "price": 120
+    },
+    {
+      "description": "A clear crystal commonly found in caves and mines.",
+      "id": "mineral:quartz",
+      "itemId": "(O)80",
+      "kind": "mineral",
+      "locations": [
+        "The Mines (Floors 1-120)",
+        "Garbage Can",
+        "Stone Golem (10%)"
+      ],
+      "mines": {
+        "max": 120,
+        "min": 1
+      },
+      "name": "Quartz",
+      "price": 25
+    },
+    {
+      "description": "A precious stone that is sought after for its rich color and beautiful luster.",
+      "id": "mineral:ruby",
+      "itemId": "(O)64",
+      "kind": "mineral",
+      "locations": [
+        "Ruby Node",
+        "Gem Node",
+        "Dwarvish Sentry",
+        "Panning",
+        "Garbage Can",
+        "Fishing Treasure Chest",
+        "Feast of the Winter Star"
+      ],
+      "name": "Ruby",
+      "price": 250
+    },
+    {
+      "description": "A common type of stone with red and brown striations.",
+      "id": "mineral:sandstone",
+      "itemId": "(O)568",
+      "kind": "mineral",
+      "locations": [
+        "Geode",
+        "Omni Geode"
+      ],
+      "name": "Sandstone",
+      "price": 60
+    },
+    {
+      "description": "It's extremely resistant to water, making it a good roofing material.",
+      "id": "mineral:slate",
+      "itemId": "(O)576",
+      "kind": "mineral",
+      "locations": [
+        "Geode",
+        "Omni Geode"
+      ],
+      "name": "Slate",
+      "price": 85
+    },
+    {
+      "description": "Because of its relatively soft consistency, this stone is very popular for carving.",
+      "id": "mineral:soapstone",
+      "itemId": "(O)572",
+      "kind": "mineral",
+      "locations": [
+        "Frozen Geode",
+        "Omni Geode"
+      ],
+      "name": "Soapstone",
+      "price": 120
+    },
+    {
+      "description": "No one knows how these form. Some scientists claim that the microscopic structure displays unnatural regularity.",
+      "id": "mineral:star-shards",
+      "itemId": "(O)578",
+      "kind": "mineral",
+      "locations": [
+        "Magma Geode",
+        "Omni Geode"
+      ],
+      "name": "Star Shards",
+      "price": 500
+    },
+    {
+      "description": "According to legend, angry thunder spirits would throw these stones at one another.",
+      "id": "mineral:thunder-egg",
+      "itemId": "(O)558",
+      "kind": "mineral",
+      "locations": [
+        "Geode",
+        "Omni Geode"
+      ],
+      "name": "Thunder Egg",
+      "price": 100
+    },
+    {
+      "description": "A stripe of shimmering gold gives this gem a warm luster.",
+      "id": "mineral:tigerseye",
+      "itemId": "(O)562",
+      "kind": "mineral",
+      "locations": [
+        "Magma Geode",
+        "Omni Geode"
+      ],
+      "name": "Tigerseye",
+      "price": 275
+    },
+    {
+      "description": "Fairly common but still prized for its beauty.",
+      "id": "mineral:topaz",
+      "itemId": "(O)68",
+      "kind": "mineral",
+      "locations": [
+        "Topaz Node",
+        "Gem Node",
+        "Dwarvish Sentry",
+        "Panning",
+        "Garbage Can",
+        "Fishing Treasure Chest"
+      ],
+      "name": "Topaz",
+      "price": 80
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Museum"
+}

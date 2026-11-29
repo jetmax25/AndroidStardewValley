@@ -1,0 +1,61 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "alsoItemIds": [
+        "(UNSOURCED)SmokedFish"
+      ],
+      "appliesTo": "fish",
+      "excludedItemIds": [],
+      "id": "angler",
+      "note": "Raises the sell price of fish by 50%; Smoked Fish gets it too.",
+      "percent": 50,
+      "profession": "angler"
+    },
+    {
+      "alsoItemIds": [],
+      "appliesTo": "artisanGoods",
+      "excludedItemIds": [
+        "(O)247",
+        "(O)395"
+      ],
+      "id": "artisan",
+      "note": "Raises the sell price of artisan goods by 40%. Oil and Coffee do not get it.",
+      "percent": 40,
+      "profession": "artisan"
+    },
+    {
+      "alsoItemIds": [
+        "(UNSOURCED)SmokedFish"
+      ],
+      "appliesTo": "fish",
+      "excludedItemIds": [],
+      "id": "fisher",
+      "note": "Raises the sell price of fish by 25%; Smoked Fish gets it too.",
+      "percent": 25,
+      "profession": "fisher"
+    },
+    {
+      "alsoItemIds": [],
+      "appliesTo": "animalProducts",
+      "excludedItemIds": [],
+      "id": "rancher",
+      "note": "Raises the sell price of animal products by 20%.",
+      "percent": 20,
+      "profession": "rancher"
+    },
+    {
+      "alsoItemIds": [],
+      "appliesTo": "crops",
+      "excludedItemIds": [],
+      "id": "tiller",
+      "note": "Raises the sell price of crops by 10%.",
+      "percent": 10,
+      "profession": "tiller"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "ProfessionModifiers"
+}

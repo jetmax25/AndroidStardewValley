@@ -1,0 +1,81 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "goldCost": 60000,
+      "id": "addAttic",
+      "inGameOrder": 7,
+      "name": "Add Attic",
+      "requiresId": "kidsRoom",
+      "summary": "Puts in stairs up to a new attic room."
+    },
+    {
+      "goldCost": 20000,
+      "id": "addCornerRoom",
+      "inGameOrder": 4,
+      "name": "Add Corner Room",
+      "requiresId": "kidsRoom",
+      "summary": "Builds a small room in the house's northeast corner."
+    },
+    {
+      "goldCost": 10000,
+      "id": "addCubby",
+      "inGameOrder": 6,
+      "name": "Add Cubby",
+      "requiresId": "kidsRoom",
+      "summary": "Builds a small nook beside the front door."
+    },
+    {
+      "goldCost": 150000,
+      "id": "addDiningRoom",
+      "inGameOrder": 5,
+      "name": "Add Dining Room",
+      "requiresId": "kidsRoom",
+      "summary": "Builds a big dining room on the left of the kitchen."
+    },
+    {
+      "goldCost": 30000,
+      "id": "addSouthernRoom",
+      "inGameOrder": 3,
+      "name": "Add Southern Room",
+      "requiresId": "kidsRoom",
+      "summary": "Builds a new room on the south side of the bedroom."
+    },
+    {
+      "goldCost": 100000,
+      "id": "expandCornerRoom",
+      "inGameOrder": 8,
+      "name": "Expand Corner Room",
+      "requiresId": "kidsRoom",
+      "summary": "Grows the corner room into a much larger space."
+    },
+    {
+      "goldCost": 10000,
+      "id": "openBedroom",
+      "inGameOrder": 2,
+      "name": "Open Bedroom",
+      "requiresId": "kidsRoom",
+      "summary": "Takes down the wall between the bedroom and the entry for more floor space."
+    },
+    {
+      "goldCost": 10000,
+      "id": "openDiningRoom",
+      "inGameOrder": 9,
+      "name": "Open Dining Room",
+      "requiresId": "kidsRoom",
+      "summary": "Opens up the wall between the kitchen and the dining room."
+    },
+    {
+      "goldCost": 0,
+      "id": "removeCrib",
+      "inGameOrder": 1,
+      "name": "Remove Crib",
+      "requiresId": "kidsRoom",
+      "summary": "Takes the crib out of the nursery, so no more children will come."
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Renovations"
+}

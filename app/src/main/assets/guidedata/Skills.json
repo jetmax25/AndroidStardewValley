@@ -1,0 +1,497 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "combat",
+      "inGameOrder": 5,
+      "levels": [
+        {
+          "itemIds": [],
+          "level": 1,
+          "notes": [],
+          "recipeIds": [
+            "(O)525",
+            "(O)874"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 2,
+          "notes": [],
+          "recipeIds": [
+            "(O)773"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 3,
+          "notes": [],
+          "recipeIds": [
+            "(O)244"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 4,
+          "notes": [],
+          "recipeIds": [
+            "(O)521"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 5,
+          "notes": [],
+          "recipeIds": []
+        },
+        {
+          "itemIds": [],
+          "level": 6,
+          "notes": [],
+          "recipeIds": [
+            "(BC)158",
+            "(O)772"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 7,
+          "notes": [],
+          "recipeIds": [
+            "(O)524",
+            "(O)839"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 8,
+          "notes": [],
+          "recipeIds": [
+            "(BC)156",
+            "(O)441"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 9,
+          "notes": [],
+          "recipeIds": [
+            "(O)527",
+            "(O)921"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 10,
+          "notes": [],
+          "recipeIds": []
+        }
+      ],
+      "name": "Combat"
+    },
+    {
+      "id": "farming",
+      "inGameOrder": 1,
+      "levels": [
+        {
+          "itemIds": [],
+          "level": 1,
+          "notes": [],
+          "recipeIds": [
+            "(BC)8",
+            "(O)368"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 2,
+          "notes": [],
+          "recipeIds": [
+            "(BC)24",
+            "(O)323",
+            "(O)599"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 3,
+          "notes": [],
+          "recipeIds": [
+            "(BC)10",
+            "(O)465",
+            "(O)240"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 4,
+          "notes": [],
+          "recipeIds": [
+            "(BC)15",
+            "(O)370",
+            "(O)324"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 5,
+          "notes": [],
+          "recipeIds": []
+        },
+        {
+          "itemIds": [],
+          "level": 6,
+          "notes": [],
+          "recipeIds": [
+            "(BC)16",
+            "(O)298",
+            "(O)621"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 7,
+          "notes": [],
+          "recipeIds": [
+            "(BC)17",
+            "(O)371"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 8,
+          "notes": [],
+          "recipeIds": [
+            "(BC)19",
+            "(BC)12",
+            "(O)466"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 9,
+          "notes": [],
+          "recipeIds": [
+            "(BC)25",
+            "(O)645",
+            "(O)369"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 10,
+          "notes": [],
+          "recipeIds": []
+        }
+      ],
+      "name": "Farming"
+    },
+    {
+      "id": "fishing",
+      "inGameOrder": 4,
+      "levels": [
+        {
+          "itemIds": [],
+          "level": 1,
+          "notes": [
+            "You cast one tile further."
+          ],
+          "recipeIds": []
+        },
+        {
+          "itemIds": [
+            "(O)685"
+          ],
+          "level": 2,
+          "notes": [
+            "Willy starts selling the Fiberglass Rod."
+          ],
+          "recipeIds": [
+            "(O)685"
+          ]
+        },
+        {
+          "itemIds": [
+            "(O)710"
+          ],
+          "level": 3,
+          "notes": [],
+          "recipeIds": [
+            "(O)710",
+            "(O)242"
+          ]
+        },
+        {
+          "itemIds": [
+            "(UNSOURCED)DeluxeBait"
+          ],
+          "level": 4,
+          "notes": [
+            "You cast one tile further."
+          ],
+          "recipeIds": [
+            "(UNSOURCED)DeluxeBait",
+            "(BC)154",
+            "(BC)20"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 5,
+          "notes": [],
+          "recipeIds": []
+        },
+        {
+          "itemIds": [
+            "(O)SonarBobber",
+            "(O)692",
+            "(O)686",
+            "(O)694"
+          ],
+          "level": 6,
+          "notes": [
+            "Willy starts selling the Iridium Rod."
+          ],
+          "recipeIds": [
+            "(BC)BaitMaker",
+            "(O)686",
+            "(O)694",
+            "(O)SonarBobber"
+          ]
+        },
+        {
+          "itemIds": [
+            "(O)695",
+            "(O)693"
+          ],
+          "level": 7,
+          "notes": [],
+          "recipeIds": [
+            "(O)695",
+            "(O)693"
+          ]
+        },
+        {
+          "itemIds": [
+            "(O)691",
+            "(O)687"
+          ],
+          "level": 8,
+          "notes": [
+            "You cast one tile further."
+          ],
+          "recipeIds": [
+            "(BC)DeluxeWormBin",
+            "(O)691",
+            "(O)687"
+          ]
+        },
+        {
+          "itemIds": [
+            "(O)703"
+          ],
+          "level": 9,
+          "notes": [],
+          "recipeIds": [
+            "(O)265",
+            "(O)703"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 10,
+          "notes": [],
+          "recipeIds": []
+        }
+      ],
+      "name": "Fishing"
+    },
+    {
+      "id": "foraging",
+      "inGameOrder": 3,
+      "levels": [
+        {
+          "itemIds": [],
+          "level": 1,
+          "notes": [
+            "Trees sometimes drop seeds."
+          ],
+          "recipeIds": [
+            "(O)495",
+            "(O)403"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 2,
+          "notes": [],
+          "recipeIds": [
+            "(BC)114"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 3,
+          "notes": [],
+          "recipeIds": [
+            "(O)926",
+            "(UNSOURCED)MossSoup"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 4,
+          "notes": [
+            "Wild berry bushes give one more berry."
+          ],
+          "recipeIds": [
+            "(O)496",
+            "(BC)105",
+            "(BC)MushroomLog"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 5,
+          "notes": [],
+          "recipeIds": []
+        },
+        {
+          "itemIds": [],
+          "level": 6,
+          "notes": [],
+          "recipeIds": [
+            "(BC)9",
+            "(O)497",
+            "(O)690"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 7,
+          "notes": [],
+          "recipeIds": [
+            "(O)498",
+            "(O)689",
+            "(O)805"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 8,
+          "notes": [
+            "Wild berry bushes give one more berry."
+          ],
+          "recipeIds": [
+            "(O)241",
+            "(O)688",
+            "(UNSOURCED)TentKit"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 9,
+          "notes": [],
+          "recipeIds": [
+            "(O)681"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 10,
+          "notes": [],
+          "recipeIds": []
+        }
+      ],
+      "name": "Foraging"
+    },
+    {
+      "id": "mining",
+      "inGameOrder": 2,
+      "levels": [
+        {
+          "itemIds": [],
+          "level": 1,
+          "notes": [],
+          "recipeIds": [
+            "(O)286"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 2,
+          "notes": [],
+          "recipeIds": [
+            "(BC)71"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 3,
+          "notes": [],
+          "recipeIds": [
+            "(O)243"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 4,
+          "notes": [],
+          "recipeIds": [
+            "(O)888",
+            "(O)335"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 5,
+          "notes": [],
+          "recipeIds": []
+        },
+        {
+          "itemIds": [],
+          "level": 6,
+          "notes": [],
+          "recipeIds": [
+            "(O)287"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 7,
+          "notes": [],
+          "recipeIds": [
+            "(O)336"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 8,
+          "notes": [],
+          "recipeIds": [
+            "(O)288"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 9,
+          "notes": [],
+          "recipeIds": [
+            "(BC)21"
+          ]
+        },
+        {
+          "itemIds": [],
+          "level": 10,
+          "notes": [],
+          "recipeIds": []
+        }
+      ],
+      "name": "Mining"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Skills"
+}
