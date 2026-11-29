@@ -86,9 +86,43 @@ class AssetNamesTest {
 
     @Test
     fun spritesIosDoesNotHaveKeepTheLegacyDrawable() {
-        assertEquals(null, ios(AssetNames.farmTypeDrawable("Beach")))
-        assertEquals(null, ios(AssetNames.cropPhaseDrawable("Broccoli", 1)))
-        assertEquals(null, ios(AssetNames.bundleDrawable("Remix: Brewer's Bundle")))
+        assertEquals(null, ios("farm_type_standard"))
         assertEquals(null, ios("default_image"))
+    }
+
+    /** tools/wiki_sprites_46573aa.tsv: sha256, file, replacement, why (ASV-105 Close-out table). */
+    private val wikiSprites: List<Pair<String, String>> by lazy {
+        java.io.File("../tools/wiki_sprites_46573aa.tsv").readLines()
+                .filter { it.isNotBlank() && !it.startsWith("#") }
+                .map { it.split('\t') }
+                .map { (_, file, replacement) -> file.removeSuffix(".png") to replacement }
+    }
+
+    @Test
+    fun everyWikiSpriteNameResolvesToItsChosenReplacement() {
+        assertEquals(93, wikiSprites.size)
+        assertEquals(wikiSprites.toMap(), AssetNames.WIKI_SPRITE_REPLACEMENTS)
+        val legacy = java.io.File("src/main/res/drawable").listFiles()!!.map { it.nameWithoutExtension }.toSet()
+        for ((name, replacement) in wikiSprites) {
+            assertTrue("$name: the wiki file must be deleted", name !in legacy)
+            val expected = if (replacement == "default_image") null else replacement
+            assertEquals(name, expected, ios(name))
+            if (expected != null) assertTrue("$replacement is not exported", expected in exported)
+        }
+    }
+
+    @Test
+    fun oldScreenNamesThatUsedWikiSpritesPickTheirReplacement() {
+        assertEquals("sv_artisan_bundle", ios(AssetNames.bundleDrawable("Remix: Brewer's Bundle")))
+        assertEquals("sv_joja_cola", ios(AssetNames.bundleDrawable("Joja: Bus")))
+        assertEquals("sv_single_farm_icon", ios(AssetNames.farmTypeDrawable("Beach")))
+        assertEquals("sv_single_farm_icon", ios(AssetNames.farmTypeDrawable("Four Corners")))
+        assertEquals("sv_crop_icon", ios(AssetNames.cropPhaseDrawable("Carrot", 1)))
+        assertEquals("sv_tea_leaves", ios(AssetNames.cropRegrowthDrawable("Tea Leaves")))
+        assertEquals("sv_rice", ios(AssetNames.cropPhaseDrawable("Unmilled Rice", 5)))
+        assertEquals(listOf("sv_all_seeds"), AssetNames.cropSeedDrawables("Carrot", null).take(1).map { ios(it) })
+        assertEquals(null, ios(AssetNames.cropPhaseDrawable("Broccoli", 1)))
+        assertEquals(null, ios(AssetNames.cropRegrowthDrawable("Broccoli")))
+        assertEquals(null, ios(AssetNames.itemDrawable("Prize Ticket")))
     }
 }
