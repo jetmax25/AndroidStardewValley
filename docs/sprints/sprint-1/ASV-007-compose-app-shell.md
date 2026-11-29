@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-005, ASV-006, ASV-009 |
+| done | ui | ASV-005, ASV-006, ASV-009 |
 
 **Parity row:** `docs/parity/MATRIX.md` → 5-tab shell behind debug switch (decision D11)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift` (hub wiring ~178–272), `Packages/CoreUI/Sources/CoreUI/Patterns/Hub/`, `TabIcons.xcassets` and `Icons.xcassets` (Today and Farm icons, see `TabBarAppearance.swift:66-72`)
