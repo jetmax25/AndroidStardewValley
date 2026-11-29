@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | data | ASV-004 |
+| done | data | ASV-004 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Farm model, per-farm trackers, migration (decision D10)
 **iOS reference (at `034ccf35`):** `Packages/GuideData/Resources/Bundles.json`, `JojaProjects.json`, `Museum.json`, `Fish.json`, `Items.json`; `StardewValleyGuide/StardewValleyGuide/SwiftData/SDModels.swift:329-359` (`SDTrackerEntry`); `Packages/FarmStorage/Sources/FarmStorage/TrackerProgress.swift:1-4` (CC, Museum and fish keep their own services on iOS); `Packages/AppShell/Sources/AppShell/AppShellCoop.swift:56` and `Packages/AppShell/Tests/AppShellTests/AssistantTodayContextTests.swift:124`, `CommunityCenterJojaWiringTests.swift:76` (the `ccRemixed` / `joja` id formats)

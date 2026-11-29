@@ -5,13 +5,13 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Area | iOS source | Android today | Sprint | Ticket(s) | Done |
 |---|---|---|---|---|---|
 | **Foundation** | | | | | |
-| CI + toolchain | — | none | S1 | ASV-001 | [ ] |
-| Dead code, release signing | — | — | S1 | ASV-002 | [ ] |
-| Compose + design system | `Packages/CoreUI`, `docs/design-system/` | AppCompat Views | S1 | ASV-003, ASV-009 | [ ] |
-| Guide data tables | `Packages/GuideData/Resources/*.json` | 8 raw JSON | S1 | ASV-004 | [ ] |
-| Sprites | `StardewValleyGuide/StardewValleyGuide/Assets/*.xcassets` | ~930 drawables | S1 | ASV-005 | [ ] |
-| Farm model, per-farm trackers, migration | `Packages/FarmStorage` | Room v4 `Farm` | S1 | ASV-008, ASV-006 | [ ] |
-| 5-tab shell behind debug switch | `Packages/AppShell` | 4-tab fragnav | S1 | ASV-007 | [ ] |
+| CI + toolchain | — | none | S1 | ASV-001 | [x] |
+| Dead code, release signing | — | — | S1 | ASV-002 | [x] |
+| Compose + design system | `Packages/CoreUI`, `docs/design-system/` | AppCompat Views | S1 | ASV-003, ASV-009 | [x] |
+| Guide data tables | `Packages/GuideData/Resources/*.json` | 8 raw JSON | S1 | ASV-004 | [x] |
+| Sprites | `StardewValleyGuide/StardewValleyGuide/Assets/*.xcassets` | ~930 drawables | S1 | ASV-005 | [x] |
+| Farm model, per-farm trackers, migration | `Packages/FarmStorage` | Room v4 `Farm` | S1 | ASV-008, ASV-006 | [x] |
+| 5-tab shell behind debug switch | `Packages/AppShell` | 4-tab fragnav | S1 | ASV-007 | [x] |
 | **Shell content (S2)** | | | | | |
 | Today | `TodayFeature` | — | S2 | | [ ] |
 | Universal item detail + Report incorrect info | `ItemDetailFeature` | — | S2 | | [ ] |
