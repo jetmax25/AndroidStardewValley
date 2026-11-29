@@ -3,7 +3,9 @@ package com.pickledgames.stardewvalleyguide.dagger
 import android.content.SharedPreferences
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.database.FarmDao
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.database.TrackerProgressDao
+import com.pickledgames.stardewvalleyguide.database.tableChanges
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.LegacyChecklistAdapter
 import com.pickledgames.stardewvalleyguide.migration.V4IdMap
@@ -34,10 +36,12 @@ class RepositoryModule {
             farmDao: FarmDao,
             sharedPreferences: SharedPreferences,
             trackerProgressDao: TrackerProgressDao,
-            stardewApp: StardewApp
+            stardewApp: StardewApp,
+            stardewDatabase: StardewDatabase
     ): FarmRepository {
         val checklists = LegacyChecklistAdapter(trackerProgressDao, { V4IdMap.fromAssets(stardewApp) })
-        return FarmRepository(farmDao, sharedPreferences, checklists)
+        // The old screens see the new UI's writes live (ASV-104).
+        return FarmRepository(farmDao, sharedPreferences, checklists, stardewDatabase.tableChanges())
     }
 
     @Provides
