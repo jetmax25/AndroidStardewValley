@@ -66,6 +66,12 @@ android {
         }
     }
 
+    // Room's exported schemas (ASV-006): MigrationTestHelper reads them from the app's assets. Robolectric unit tests
+    // only see the tested variant's assets (a `test` assets folder is ignored), so they go into debug builds only.
+    sourceSets {
+        debug.assets.srcDirs += files("$projectDir/schemas")
+    }
+
     buildFeatures {
         viewBinding true
         buildConfig true
@@ -77,6 +83,11 @@ android {
 // writes them, `./gradlew verifyRoborazziDebug` fails on any difference.
 roborazzi {
     outputDir = file("src/test/screenshots")
+}
+
+// Room writes each database version's schema here (ASV-006); the files are committed.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 // Build with JDK 21 (Gradle toolchain) while emitting Java 17 bytecode.
@@ -138,6 +149,8 @@ dependencies {
     implementation "androidx.room:room-runtime:$room_version"
     ksp "androidx.room:room-compiler:$room_version"
     implementation "androidx.room:room-rxjava2:$room_version"
+    testImplementation "androidx.room:room-testing:$room_version"
+    testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0"
     implementation "com.google.android.gms:play-services-ads:25.5.0"
     implementation "com.android.billingclient:billing:9.1.0"
     implementation "com.google.firebase:firebase-core:21.1.1"

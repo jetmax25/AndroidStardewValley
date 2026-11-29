@@ -15,15 +15,18 @@ see the ticket's decisions table for why they can still be stored).
 Known gap: apps 1.0 and 1.0.1 (before `ad70fe6`) saved Community Center ids as bare item names
 (`Parsnip`, `2,500g`). They are not in this universe; `V4IdParser` returns them as unmapped.
 
-Build (writes the map and the test copy of the id universe):
+Build (writes the map, the test copy of the id universe and the committed seed databases in
+`app/src/test/resources/migration/`, which ASV-006's migration tests open):
 
     python3 tools/build_v4_id_map.py
 
-Check (exit 1 when the committed files differ from a fresh build; CI-safe, stdlib only, no iOS repo):
+Check (exit 1 when the committed files differ from a fresh build: the map and id list byte for byte, the
+seed databases by content (schema, rows, user_version), since SQLite stamps its own version into the file;
+CI-safe, stdlib only, no iOS repo):
 
     python3 tools/build_v4_id_map.py --check
 
-Seed databases for migration tests and the sprint exit demo:
+Seed databases for migration tests and the sprint exit demo, anywhere:
 
     python3 tools/build_v4_id_map.py --seed-db build/v4_seed.db
 
@@ -32,6 +35,11 @@ writes `v4_seed.db` (a v4 install: today's `Farm` table) and, beside it, `v4_see
 because `fishes` and `museumItems` were added by `ALTER TABLE`). Each has `user_version` 4, Room's
 v4 identity hash and two farms: farm 1 holds every v4 id, comma ids fragmented the way the v4
 converter leaves them after a reload; farm 2 a small distinct set.
+
+Each shape also gets a DB v3 seed, `v4_seed.v3.db`, `v4_seed.v1_0.v3.db`, `v4_seed.v1_1.v3.db` (ASV-006):
+`user_version` 3, the same table, farm 1 holding every id a DB v3 install can have (all but the
+`Remix: ` and Joja bundles' ids, which came later), farm 2 a small set with pre-3->4 spellings. The
+last released app is on DB v3, so every real upgrade runs 3 -> 4 -> 5.
 
 Inputs: the `res/raw` files above, `ChecklistIdMigration.kt`, the iOS tables in
 `app/src/main/assets/guidedata/` (`Bundles.json`, `JojaProjects.json`, `Museum.json`, `Fish.json`)
@@ -45,6 +53,7 @@ import json
 import re
 import sqlite3
 import sys
+import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -55,6 +64,8 @@ MIGRATION_KT = (REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "pickledga
 ALIASES = REPO_ROOT / "tools" / "v4_id_aliases.json"
 MAP_OUT = REPO_ROOT / "app" / "src" / "main" / "assets" / "migration" / "v4_id_map.json"
 IDS_OUT = REPO_ROOT / "app" / "src" / "test" / "resources" / "v4_ids_all.json"
+# The committed seeds ASV-006's migration tests open (JVM tests cannot run this tool).
+SEED_OUT = REPO_ROOT / "app" / "src" / "test" / "resources" / "migration" / "seed.db"
 
 COLUMNS = ("communityCenterItems", "museumItems", "fishes")
 REMIX_PREFIX = "Remix: "
@@ -331,37 +342,91 @@ def save_all(ids: list[str]) -> str:
     return stored
 
 
+FARM2_IDS = {
+    "communityCenterItems": ["ParsnipSpring Crops Bundle", "WoodConstruction Bundle",
+                             "2,500g2,500 Bundle", "Spring OnionRemix: Spring Foraging Bundle"],
+    "museumItems": ["Dwarf Scroll IArtifacts", "QuartzMinerals", "The Fisherman, Act ILost Books"],
+    "fishes": ["Pufferfish", "Anchovy"],
+}
+# A DB v3 install (ASV-006): the last released app (1.3.x) is on DB v3, so every real upgrade runs 3 -> 4 -> 5. It
+# cannot hold a "Remix: " or Joja id (those bundles came after DB v3), so its farm 2 has a pre-3->4 spelling instead.
+FARM2_IDS_V3 = {
+    "communityCenterItems": ["ParsnipSpring Crops Bundle", "WoodConstruction Bundle",
+                             "2,500g2,500 Bundle", "Gold BarBlacksmiths Bundle"],
+    "museumItems": ["Dwarf Scroll IArtifacts", "QuartzMinerals", "The Fisherman, Act I:Lost Books"],
+    "fishes": ["Pufferfish", "Anchovy"],
+}
+
+
+def v3_universe(universe: dict[str, list[str]]) -> dict[str, list[str]]:
+    """The ids a DB v3 install can hold: every id but those of the "Remix: " and Joja bundles."""
+    later = {i for i, src in current_ids()["communityCenterItems"] if src["room"] in (REMIXED_ROOM, JOJA_ROOM)}
+    return {c: [i for i in ids if i not in later] for c, ids in universe.items()}
+
+
+def seed_paths(out: Path) -> list[tuple[Path, int, str]]:
+    """`(path, user_version, shape suffix)` of every seed for `--seed-db OUT.db`: `OUT<shape>.db` (DB v4) and
+    `OUT<shape>.v3.db` (DB v3) for each historic `Farm` shape."""
+    return [(out.with_name(out.stem + suffix + version + out.suffix), user_version, suffix)
+            for suffix in SEED_SHAPES for version, user_version in (("", 4), (".v3", 3))]
+
+
 def write_seeds(out: Path, universe: dict[str, list[str]]) -> list[Path]:
-    farm1 = {c: save_all(universe[c]) for c in COLUMNS}
-    farm2 = {
-        "communityCenterItems": save_all(["ParsnipSpring Crops Bundle", "WoodConstruction Bundle",
-                                          "2,500g2,500 Bundle", "Spring OnionRemix: Spring Foraging Bundle"]),
-        "museumItems": save_all(["Dwarf Scroll IArtifacts", "QuartzMinerals", "The Fisherman, Act ILost Books"]),
-        "fishes": save_all(["Pufferfish", "Anchovy"]),
+    contents = {
+        4: ({c: save_all(universe[c]) for c in COLUMNS}, {c: save_all(ids) for c, ids in FARM2_IDS.items()}),
+        3: ({c: save_all(ids) for c, ids in v3_universe(universe).items()},
+            {c: save_all(ids) for c, ids in FARM2_IDS_V3.items()}),
     }
+    for farm2 in (FARM2_IDS, FARM2_IDS_V3):
+        for c, ids in farm2.items():
+            missing = [i for i in ids if i not in universe[c]]
+            if missing:
+                raise MapError(f"seed farm 2 ids not in the v4 universe: {missing}")
     written = []
     out.parent.mkdir(parents=True, exist_ok=True)
-    for suffix, statements in SEED_SHAPES.items():
-        path = out.with_name(out.stem + suffix + out.suffix)
+    for path, user_version, suffix in seed_paths(out):
+        farm1, farm2 = contents[user_version]
         if path.exists():
             path.unlink()
         db = sqlite3.connect(path)
         db.execute("CREATE TABLE android_metadata (locale TEXT)")
         db.execute("INSERT INTO android_metadata VALUES ('en_US')")
-        for sql in statements:
+        for sql in SEED_SHAPES[suffix]:
             db.execute(sql)
         db.execute(ROOM_MASTER_CREATE)
+        # DB v3 had the same Farm table; Room does not check the stored hash when it upgrades, so v3 seeds use it too.
         db.execute("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, ?)", (ROOM_IDENTITY_HASH,))
         for farm_id, (name, farm_type, farm) in enumerate(
                 [("Every id", "Standard", farm1), ("Small farm", "Riverland", farm2)], start=1):
             db.execute("INSERT INTO Farm (id, name, farmType, communityCenterItems, fishes, museumItems) "
                        "VALUES (?, ?, ?, ?, ?, ?)",
                        (farm_id, name, farm_type, farm["communityCenterItems"], farm["fishes"], farm["museumItems"]))
-        db.execute("PRAGMA user_version = 4")
+        db.execute(f"PRAGMA user_version = {user_version}")
         db.commit()
         db.close()
         written.append(path)
     return written
+
+
+def logical_dump(path: Path) -> str:
+    """A seed's content (schema, rows, user_version), independent of the SQLite version that wrote the file."""
+    db = sqlite3.connect(path)
+    try:
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        return f"user_version {version}\n" + "\n".join(db.iterdump())
+    finally:
+        db.close()
+
+
+def stale_seeds(universe: dict[str, list[str]]) -> list[Path]:
+    """Committed seeds (`SEED_OUT`) whose content differs from a fresh build, or that are missing."""
+    with tempfile.TemporaryDirectory() as tmp:
+        fresh = write_seeds(Path(tmp) / SEED_OUT.name, universe)
+        stale = []
+        for new, (committed, _, _) in zip(fresh, seed_paths(SEED_OUT)):
+            if not committed.is_file() or logical_dump(committed) != logical_dump(new):
+                stale.append(committed)
+        return stale
 
 
 def main() -> int:
@@ -377,14 +442,17 @@ def main() -> int:
     outputs = {MAP_OUT: dump(id_map), IDS_OUT: dump(universe)}
     if args.check:
         stale = [p for p, text in outputs.items() if not p.is_file() or p.read_text(encoding="utf-8") != text]
+        stale += stale_seeds(universe)
         for p in stale:
             print(f"stale: {p.relative_to(REPO_ROOT)} (run python3 tools/build_v4_id_map.py)", file=sys.stderr)
         if not stale:
-            print("v4 id map up to date")
+            print("v4 id map and seed databases up to date")
         return 1 if stale else 0
     for path, text in outputs.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
+    for path in write_seeds(SEED_OUT, universe):
+        print("seed:", path.relative_to(REPO_ROOT))
     counts: dict[str, int] = {}
     for column in COLUMNS:
         for target in id_map[column].values():
