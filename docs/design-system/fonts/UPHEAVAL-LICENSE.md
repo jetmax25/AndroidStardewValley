@@ -16,8 +16,6 @@ The font's own name table (read from the file, 2026-11-29):
 | 5, version | `Version 2.09` |
 | 6, PostScript name | `UpheavalTT-BRK-` |
 
-It is one of Brian Kent's Ænigma fonts, which Ænigma distributed as freeware.
-
 ## Licence file
 
 The iOS repository at `034ccf35` ships **no licence or readme file for this font**: its `Fonts/`

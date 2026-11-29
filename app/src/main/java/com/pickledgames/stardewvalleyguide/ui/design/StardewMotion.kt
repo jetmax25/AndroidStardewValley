@@ -1,6 +1,9 @@
 package com.pickledgames.stardewvalleyguide.ui.design
 
 import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
@@ -11,8 +14,12 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 
 /**
@@ -81,11 +88,28 @@ data class StardewMotion(
         fun isReduceMotionEnabled(context: Context): Boolean =
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
-        /** [isReduceMotionEnabled] for the current composition. */
+        /**
+         * [isReduceMotionEnabled] for the current composition, kept current: a change of the
+         * setting while the screen is open recomposes with the new value (iOS reads it on every call).
+         */
         @Composable
         fun rememberReduceMotion(): Boolean {
             val context = LocalContext.current
-            return remember(context) { isReduceMotionEnabled(context) }
+            var reduceMotion by remember(context) { mutableStateOf(isReduceMotionEnabled(context)) }
+            DisposableEffect(context) {
+                val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                    override fun onChange(selfChange: Boolean) {
+                        reduceMotion = isReduceMotionEnabled(context)
+                    }
+                }
+                context.contentResolver.registerContentObserver(
+                    Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+                    false,
+                    observer,
+                )
+                onDispose { context.contentResolver.unregisterContentObserver(observer) }
+            }
+            return reduceMotion
         }
     }
 }

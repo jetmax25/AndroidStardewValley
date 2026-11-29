@@ -9,6 +9,8 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pickledgames.stardewvalleyguide.R
 
@@ -121,7 +123,7 @@ data class StardewTypography(val fontStyle: FontStyle, val language: String) {
         shadowColor: Color = Color.Black,
         maximumSize: Float? = null,
     ): TextStyle {
-        val drawn = drawnSize(role.defaultSize, density.fontScale, maximumSize)
+        val (fontSize, drawn) = sizes(role.defaultSize, density, maximumSize)
         val shadow = if (drawsPixelFace) {
             val offset = StardewElevation.TextHard.offset(drawn)
             with(density) {
@@ -138,7 +140,7 @@ data class StardewTypography(val fontStyle: FontStyle, val language: String) {
             color = color,
             fontFamily = family(role),
             fontWeight = FontWeight.Normal,
-            fontSize = (drawn / density.fontScale).sp,
+            fontSize = fontSize,
             shadow = shadow,
         )
     }
@@ -149,16 +151,16 @@ data class StardewTypography(val fontStyle: FontStyle, val language: String) {
      */
     fun textStyle(
         style: StardewTextStyle,
-        fontScale: Float,
+        density: Density,
         color: Color = Color.Unspecified,
         maximumSize: Float? = null,
     ): TextStyle {
-        val drawn = drawnSize(style.defaultSize, fontScale, maximumSize)
+        val (fontSize, _) = sizes(style.defaultSize, density, maximumSize)
         return TextStyle(
             color = color,
             fontFamily = if (drawsPixelFace) StardewFonts.pixellari else FontFamily.Default,
             fontWeight = if (drawsPixelFace) FontWeight.Normal else style.systemWeight,
-            fontSize = (drawn / fontScale).sp,
+            fontSize = fontSize,
         )
     }
 
@@ -179,9 +181,20 @@ data class StardewTypography(val fontStyle: FontStyle, val language: String) {
             return base !in setOf("zh", "ja", "ko")
         }
 
-        private fun drawnSize(defaultSize: Float, fontScale: Float, maximumSize: Float?): Float {
-            val scaled = defaultSize * fontScale
-            return if (maximumSize != null) minOf(scaled, maximumSize) else scaled
-        }
+        /**
+         * The font size to set for [defaultSize] sp, and the size it is drawn at in dp. The drawn
+         * size goes through [density]'s own sp conversion, which on Android 14+ is non-linear
+         * above a font scale of about 1.03, so "sp × font scale" would be wrong there. A
+         * [maximumSize] (a drawn size, in dp) is turned back into sp the same way.
+         */
+        private fun sizes(defaultSize: Float, density: Density, maximumSize: Float?): Pair<TextUnit, Float> =
+            with(density) {
+                val drawn = defaultSize.sp.toDp().value
+                if (maximumSize != null && drawn > maximumSize) {
+                    maximumSize.dp.toSp() to maximumSize
+                } else {
+                    defaultSize.sp to drawn
+                }
+            }
     }
 }

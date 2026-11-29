@@ -35,8 +35,9 @@ object StardewArtTokens {
 
     /**
      * `art.externalMark`: rows that leave the app. iOS draws SF Symbol `arrow.up.right.square` in
-     * `textPrimary` in the arrow's frame; Android has no SF Symbols, so ASV-009 picks the
-     * equivalent Material "open in new" glyph. iOS: `StardewArtToken.externalMarkSymbolName`.
+     * `textPrimary` in the arrow's frame. Android has no SF Symbols; `material-icons-core` (on the
+     * classpath) has no "open in new" glyph (that is only in the large `material-icons-extended`),
+     * so ASV-009 draws the mark as its own `ImageVector`. iOS: `StardewArtToken.externalMarkSymbolName`.
      */
     const val EXTERNAL_MARK_IOS_SYMBOL: String = "arrow.up.right.square"
 

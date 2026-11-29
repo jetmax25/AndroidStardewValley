@@ -6,11 +6,39 @@ Code: `app/src/main/java/com/pickledgames/stardewvalleyguide/ui/design/` (packag
 
 ## Using it
 
-- Wrap a Compose screen in `StardewTheme { … }`. It picks the light or dark table from the system, takes the font-style choice (`FontStyle.Pixel` by default) and the UI language (for the CJK fallback), and sets a Material 3 base mapped from the Stardew roles, so a Material widget never draws Material's own colours (decision D3: not Material-default).
+- Wrap a Compose screen in `StardewTheme { … }`. It picks the light or dark table from the system, takes the font-style choice (`FontStyle.Pixel` by default) and the UI language (for the CJK fallback), and sets a Material 3 base in which **every one of Material 3's 48 colour roles** is a Stardew role (table below) and every type slot a Stardew face, so a stock Material widget draws no Material baseline colour (decision D3: not Material-default). `StardewMaterialSchemeTest` fails if a role is not wired to a Stardew role or keeps a Material baseline value.
 - Read tokens through the object: `StardewTheme.colors.surfaceRow`, `StardewTheme.textStyle(StardewTextRole.RowTitle)`, `StardewSpace.l`, `StardewRadius.card`, `StardewMotion.standard.spec(reduceMotion)`.
 - Units: one iOS point is one dp, and one iOS text point is one sp. Text grows with the system font scale, as iOS text grows with Dynamic Type. iOS scales each role by its own text style (`UIFontMetrics`); Android has one font scale for all text, so a role's `textStyle` is kept as its iOS reference only.
-- Text: `StardewTheme.textStyle(role)` is the role's face and size, in `textPrimary`, with the hard shadow (`elevation.textHard`) when the pixel face is drawn. The shadow's 1 or 2 dp offset follows the drawn size (sp × font scale), as on iOS. A place of fixed height passes `maximumSize` (bars: `StardewTypography.BAR_TITLE_MAXIMUM` 28, `BAR_BUTTON_MAXIMUM` 22).
-- Reduce Motion is Android's "Remove animations" (animator duration scale 0): `StardewMotion.rememberReduceMotion()`. Tokens return 0 ms and `ambient` never starts, as on iOS.
+- Text: `StardewTheme.textStyle(role)` is the role's face and size, in `textPrimary`, with the hard shadow (`elevation.textHard`) when the pixel face is drawn. The shadow's 1 or 2 dp offset follows the drawn size, as on iOS; the drawn size is the role's sp converted by the screen's `Density`, so it follows Android 14+'s non-linear font scaling. A place of fixed height passes `maximumSize` (bars: `StardewTypography.BAR_TITLE_MAXIMUM` 28, `BAR_BUTTON_MAXIMUM` 22).
+- Reduce Motion is Android's "Remove animations" (animator duration scale 0): `StardewMotion.rememberReduceMotion()`, which follows a change of the setting while the screen is open. Tokens return 0 ms and `ambient` never starts, as on iOS.
+- Icons: `material-icons-core` is on the classpath (Material 3 no longer brings it). It has no "open in new" glyph, so the external-link mark is drawn as its own `ImageVector` (ASV-009).
+- CJK fallback: the language is the device's first locale. iOS keys on the app's resolved localization, which differs for a locale the app does not ship (for example `ko`): there Android draws the system font where iOS draws Pixellari. To revisit with the S9 languages ticket.
+
+## Material 3 base
+
+`stardewMaterialColorScheme` (`StardewTheme.kt`) builds the scheme with the full constructor, one table for both appearances:
+
+| Stardew role | Material 3 roles |
+|---|---|
+| `fillButton` | `primary`, `primaryFixed`, `primaryFixedDim`, `surfaceContainerHigh` (search bar: iOS search fields are `fillButton`) |
+| `textOnFill` | `onPrimary`, `onSecondary`, `onTertiary`, `onTertiaryContainer`, every `on*Fixed` and `on*FixedVariant` |
+| `surfaceCard` | `primaryContainer`, `surfaceContainer`, `surfaceContainerHighest` (Card, Switch off track, TextField), `surfaceContainerLow` (bottom sheet: `chrome.sheet`) |
+| `surfaceRow` | `surfaceVariant`, `surfaceContainerLowest`, `scrim` |
+| `surfaceScreen` | `background`, `surface`, `surfaceDim`, `inverseOnSurface` |
+| `surfaceOnArt` | `surfaceBright` |
+| `textPrimary` | `onPrimaryContainer`, `onSecondaryContainer`, `onBackground`, `onSurface`, `onError`, `onErrorContainer` |
+| `textSecondary` | `onSurfaceVariant` |
+| `wood` | `secondary`, `secondaryFixed`, `secondaryFixedDim` |
+| `progressTrack` | `secondaryContainer` (progress track, chips) |
+| `fillPromo` | `tertiary`, `tertiaryFixed`, `tertiaryFixedDim` |
+| `assistant` | `tertiaryContainer` |
+| `messageError` | `error`, `errorContainer` |
+| `separator` | `outline`, `outlineVariant` |
+| `tabTitle` | `inverseSurface` |
+| `tabSelectedTitle` | `inversePrimary` |
+| transparent (no colour) | `surfaceTint`: tonal elevation adds no tint; Stardew surfaces are flat |
+
+Stock widgets still pick their own *combination* of roles (for example a Switch's off track is `surfaceContainerHighest`, not `controlOff`). ASV-009's components set the Stardew role a place needs explicitly; this base only guarantees no Material colour shows when they do not.
 
 ## Light and dark
 
@@ -48,7 +76,7 @@ Every file in iOS `Packages/CoreUI/Sources/CoreUI/Foundation/` at `034ccf35`:
 
 ## Components and patterns
 
-Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in its order. Foundation rows map to the files above; every component and pattern is **ASV-009 / later** until ASV-009 ports it and changes its cell to the Compose name (ported) or leaves it for a later sprint.
+Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in its order. Foundation rows map to the files above (except `StardewBackground`, a component in all but name); every component and pattern is **ASV-009 / later** until ASV-009 ports it and changes its cell to the Compose name (ported) or leaves it for a later sprint.
 
 | iOS name | Layer | iOS UIKit type | iOS SwiftUI type | Android |
 |---|---|---|---|---|
@@ -135,7 +163,7 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | Calendar | Component | — | gap | ASV-009 / later |
 | Adaptive multi-column container | Pattern | — | gap | ASV-009 / later |
 
-82 rows: 15 Foundation, 67 components and patterns.
+82 rows: 15 Foundation (14 mapped to a Kotlin file or not ported with a reason, 1 — `StardewBackground` — ASV-009 / later), 67 components and patterns (ASV-009 / later).
 
 ## Debug catalog
 
@@ -151,7 +179,7 @@ ASV-009 adds a section per component to `DesignSystemCatalog.kt`.
 
 Robolectric + Compose UI test + Roborazzi (decision A4), JVM only. Goldens are committed in `app/src/test/screenshots/`.
 
-- `./gradlew recordRoborazziDebug` writes the goldens; `./gradlew verifyRoborazziDebug` fails on any difference (CI runs it with the unit tests).
+- `./gradlew recordRoborazziDebug` writes the goldens; `./gradlew verifyRoborazziDebug` fails on any difference. The validate command and CI run it with the unit tests.
 - Tests that capture debug-only code (the catalog) live in `app/src/testDebug/`; token logic tests live in `app/src/test/`.
 - Token goldens (`TokenScreenshotTest`): colour roles and type ramp, light and dark, plus the type ramp in the System font.
 - A test that hosts content uses `@Config(application = Application::class)` so the real `StardewApp` (ads, billing, Dagger) does not start, and `@GraphicsMode(NATIVE)`.

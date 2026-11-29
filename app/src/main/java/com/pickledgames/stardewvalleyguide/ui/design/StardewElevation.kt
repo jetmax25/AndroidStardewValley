@@ -20,7 +20,7 @@ object StardewElevation {
      * iOS: `StardewElevation.TextHard`.
      */
     object TextHard {
-        /** At or below this drawn size (sp × font scale) the offset is [smallOffset]. iOS: `TextHard.threshold`. */
+        /** At or below this drawn size (dp, the sp size converted by the density) the offset is [smallOffset]. iOS: `TextHard.threshold`. */
         const val THRESHOLD_SP: Float = 20f
 
         /** 1 × 1 at a drawn size ≤ 20. iOS: `TextHard.smallOffset`. */
@@ -32,7 +32,7 @@ object StardewElevation {
         /** Hard: no blur. iOS: `TextHard.blur`. */
         const val BLUR: Float = 0f
 
-        /** The offset for text drawn at [drawnSize] (the role's sp times the font scale). iOS: `TextHard.offset(forPointSize:)`. */
+        /** The offset for text drawn at [drawnSize] (dp, the role's sp converted by the density). iOS: `TextHard.offset(forPointSize:)`. */
         fun offset(drawnSize: Float): DpOffset = if (drawnSize > THRESHOLD_SP) largeOffset else smallOffset
     }
 

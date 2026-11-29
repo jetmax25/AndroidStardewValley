@@ -62,13 +62,18 @@ class StardewTokensTest {
 
     @Test
     fun maximumSize_capsTheDrawnSize() {
+        val density = Density(1f, fontScale = 2f)
         val style = StardewTypography(FontStyle.Pixel, "en").textStyle(
             StardewTextRole.SectionHeader,
-            Density(1f, fontScale = 2f),
+            density,
             maximumSize = StardewTypography.BAR_TITLE_MAXIMUM,
         )
-        // 28 drawn at a font scale of 2 is 14 sp.
-        assertEquals(14f, style.fontSize.value, 0.001f)
+        // Whatever the density's sp conversion (linear, or Android 14+'s non-linear tables), the
+        // capped size is drawn at exactly 28.
+        assertEquals(28f, with(density) { style.fontSize.toDp().value }, 0.01f)
+        // Below the cap the role keeps its own sp size.
+        val body = StardewTypography(FontStyle.Pixel, "en").textStyle(StardewTextRole.Body, density, maximumSize = 100f)
+        assertEquals(17f, body.fontSize.value, 0.001f)
     }
 
     @Test
