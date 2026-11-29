@@ -2,17 +2,17 @@
 
 Sets up everything later parity sprints build on. Status lives in each ticket file; this README is updated only by the orchestrator at sprint close. See `docs/parity/DECISIONS.md` and `docs/parity/PROCESS.md`.
 
-| Ticket | Title | Layer | Depends on |
-|--------|-------|-------|------------|
-| ASV-001 | Add CI and pin the build toolchain | infra | — |
-| ASV-002 | Remove dead code and stop signing release builds with the debug key | infra | ASV-001 |
-| ASV-003 | Add Jetpack Compose and port the iOS design tokens | ui | ASV-002 |
-| ASV-004 | Bring the iOS guide data tables into the app with a loader | data | — |
-| ASV-005 | Replace the wiki sprites with the iOS sprite sets | data | — |
-| ASV-008 | Map every saved checklist id to its iOS id | data | ASV-004 |
-| ASV-009 | Port the iOS components and screen patterns to Compose | ui | ASV-003, ASV-005 |
-| ASV-006 | Store farms and tracker progress like iOS and migrate saved checklists | logic | ASV-003, ASV-008 |
-| ASV-007 | Build the five-tab Compose shell behind a debug switch | ui | ASV-005, ASV-006, ASV-009 |
+| Ticket | Title | Layer | Depends on | Status | PR |
+|--------|-------|-------|------------|--------|----|
+| ASV-001 | Add CI and pin the build toolchain | infra | — | done | #36 |
+| ASV-002 | Remove dead code and stop signing release builds with the debug key | infra | ASV-001 | done | #40 |
+| ASV-003 | Add Jetpack Compose and port the iOS design tokens | ui | ASV-002 | done | #41 |
+| ASV-004 | Bring the iOS guide data tables into the app with a loader | data | — | done | #37 |
+| ASV-005 | Replace the wiki sprites with the iOS sprite sets | data | — | done | #38 |
+| ASV-008 | Map every saved checklist id to its iOS id | data | ASV-004 | done | #39 |
+| ASV-009 | Port the iOS components and screen patterns to Compose | ui | ASV-003, ASV-005 | done | #42 |
+| ASV-006 | Store farms and tracker progress like iOS and migrate saved checklists | logic | ASV-003, ASV-008 | done | #43 |
+| ASV-007 | Build the five-tab Compose shell behind a debug switch | ui | ASV-005, ASV-006, ASV-009 | done | #45 |
 
 ## Lanes
 

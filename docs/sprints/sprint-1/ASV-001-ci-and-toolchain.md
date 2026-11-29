@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | infra | — |
+| done | infra | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → CI + toolchain
 

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-003, ASV-008 |
+| done | logic | ASV-003, ASV-008 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Farm model, per-farm trackers, migration (decision D10)
 **iOS reference (at `034ccf35`):** `Packages/FarmStorage/Sources/FarmStorage/` (`FarmContext.swift`, `TrackerProgress.swift`, `CoopPlayers.swift`, `ProgressScope.swift`), `StardewValleyGuide/StardewValleyGuide/SwiftData/SDModels.swift:329-359` (`SDTrackerEntry`, the live V4 row), `SDSchemaVersions.swift` ~627-671 (roster)

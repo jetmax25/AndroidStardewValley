@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | data | — |
+| done | data | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Sprites (decision D6)
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/Assets/*.xcassets` (all catalogs, incl. `TabIcons`, `Icons`, `Seasons`, `Weather`, `Villagers`, `FishLocations`, `Crop Phases`), `Packages/GuideData/Resources/Items.json` (`spriteKey`), `Packages/CoreUI/Sources/CoreUI/Foundation/StardewArt*.swift`

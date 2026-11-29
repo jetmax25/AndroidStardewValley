@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-002 |
+| done | ui | ASV-002 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Compose + design system (decisions D3, D4, A4)
 **iOS reference (at `034ccf35`):** `docs/design-system/GUIDELINES.md`, `Packages/CoreUI/Sources/CoreUI/Foundation/` (incl. `StardewArt*.swift`), the iOS fonts (Pixellari and the Upheaval display font, with their licence files)

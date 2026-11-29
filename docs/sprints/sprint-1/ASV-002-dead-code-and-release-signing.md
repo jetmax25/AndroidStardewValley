@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | infra | ASV-001 |
+| done | infra | ASV-001 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Dead code, release signing (decisions A2, A3)
 
