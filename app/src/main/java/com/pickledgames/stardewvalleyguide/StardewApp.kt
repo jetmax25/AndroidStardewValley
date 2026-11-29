@@ -34,6 +34,9 @@ open class StardewApp : Application(), HasAndroidInjector {
      * Starts the Google Mobile Ads SDK once per process. Ad behaviour is
      * otherwise unchanged (the ads rework is sprint 8). Open so a Robolectric
      * test application can record the call without touching the real SDK.
+     *
+     * S8 must move this behind UMP consent and the Pro check, as iOS does
+     * (`AdHostController.swift:262`, `:341-342`).
      */
     protected open fun initializeAds() {
         MobileAds.initialize(this) {}
