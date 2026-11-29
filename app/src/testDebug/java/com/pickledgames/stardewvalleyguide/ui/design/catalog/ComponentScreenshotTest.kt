@@ -71,6 +71,25 @@ class ComponentScreenshotTest {
     @Test fun proGate_light() = capture("component_pro_gate_light", dark = false) { ProGateSection() }
     @Test fun proGate_dark() = capture("component_pro_gate_dark", dark = true) { ProGateSection() }
 
+    // ASV-127
+    @Test fun button_light() = capture("component_button_light", dark = false) { ButtonSection() }
+    @Test fun button_dark() = capture("component_button_dark", dark = true) { ButtonSection() }
+
+    @Test fun buttonDisabled_light() = capture("component_button_disabled_light", dark = false) { DisabledButtonSection() }
+    @Test fun buttonDisabled_dark() = capture("component_button_disabled_dark", dark = true) { DisabledButtonSection() }
+
+    @Test fun rowCentered_light() = capture("component_row_centered_light", dark = false) { CenteredRowSection() }
+    @Test fun rowCentered_dark() = capture("component_row_centered_dark", dark = true) { CenteredRowSection() }
+
+    @Test fun switch_light() = capture("component_switch_light", dark = false) { SwitchSection() }
+    @Test fun switch_dark() = capture("component_switch_dark", dark = true) { SwitchSection() }
+
+    @Test fun slider_light() = capture("component_slider_light", dark = false) { SliderSection() }
+    @Test fun slider_dark() = capture("component_slider_dark", dark = true) { SliderSection() }
+
+    @Test fun message_light() = capture("component_message_light", dark = false) { MessageSection() }
+    @Test fun message_dark() = capture("component_message_dark", dark = true) { MessageSection() }
+
     private fun capture(
         name: String,
         dark: Boolean,
