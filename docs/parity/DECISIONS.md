@@ -1,0 +1,41 @@
+# iOS parity: decisions
+
+Agreed with Mike on 2026-11-29 (grilling session; every recommended option accepted).
+These bind every ticket in the parity effort. A ticket that needs to break one escalates.
+
+## Target
+
+| # | Decision |
+|---|---|
+| D1 | Parity target is iOS `StardewValleyGuide` `master` at **`034ccf35`** (8.8.0, sprints 1–11), frozen. A catch-up pass against later iOS `master` is the last sprint. |
+| D2 | Done = Android `master` builds, all tests pass, `docs/parity/MATRIX.md` fully ticked. Mike does the Play Console release; agents never upload, sign with a real key, or touch Play Console. |
+
+## Product
+
+| # | Decision |
+|---|---|
+| D3 | Look: port the iOS design system (`docs/design-system/GUIDELINES.md`, `INVENTORY.md`, `Packages/CoreUI/Sources/CoreUI/Foundation` in the iOS repo) to **Jetpack Compose**: wooden tab strip, Pixellari pixel font, iOS colour/type/spacing/radius roles, Hub/List/Detail/Offer patterns. Not Material-default. |
+| D4 | New screens are written in Compose. Old View/fragment screens are replaced, not extended. |
+| D5 | Platform equivalents: Glance home-screen widgets (same 3 widgets, same free/Pro split); save import via the system file picker (`.xml` save + `SaveGameInfo`); local notifications for reminders (Pro); tablet/foldable two-pane layout; offline assistant from the same corpus. **Siri/App Intents: skipped.** iCloud sync: replaced by Android Auto Backup (free); no cloud sync. |
+| D6 | Sprites: export the iOS `Assets/*.xcassets` sprite sets and use them on Android (same licensing stance as iOS). Wiki-sourced sprites added in `46573aa` are replaced by the iOS export. |
+| D7 | Pro: same benefits as iOS — no ads, reminders, widgets (Pro ones), Goal Planner, Layout/Crop Planner (backup replaces iCloud sync). Existing Play SKUs `pro` / `pro_update` stay and are grandfathered as Pro. Price is not changed by agents. |
+| D8 | Ads follow the iOS rules (`AdManager.swift`): banner; interstitials none in the first 3 launches, ≤3 per session, ≥180 s apart, none within 120 s of a check-off; UMP consent before ads. Review prompt follows `ReviewPromptPolicy.swift`. |
+| D9 | Languages: en + es, pt-BR, de, fr, zh-Hans, ja, reusing the iOS String Catalog translations, marked `needs_review` like iOS. Game content names stay English. |
+| D10 | Saved farms and checklist progress from the current app (Room v4) carry over to the new model. No user loses progress. |
+
+## Release shape
+
+| # | Decision |
+|---|---|
+| D11 | `master` stays releasable throughout. The new Compose shell lives behind a debug-only switch until the final sprint's ticket makes it the default and removes the old screens. |
+| D12 | Order: S1 foundation → S2 shell + Today + shared detail/search → S3 Villagers → S4–S5 Checklists → S6 Farm → S7 Explore → S8 Pro/widgets/reminders → S9 languages, tablet, assistant, cut-over, iOS catch-up. |
+
+## Taken by agents (no Developer answer needed)
+
+| # | Decision | Why |
+|---|---|---|
+| A1 | Game data: copy the iOS `Packages/GuideData/Resources/*.json` tables verbatim into `app/src/main/assets/guidedata/` via a sync script pinned to the D1 commit with a checksum manifest. Never hand-edit. | Single source of truth; iOS pipeline already validated. |
+| A2 | Remove dead code (unreachable `AgeVerificationActivity`, ad slots for non-existent screens, Fabric key, stray `app/gradlew`). | Noise for every later ticket. |
+| A3 | Release build stops using the debug signing config; it signs only when a local, git-ignored `keystore.properties` exists. | Releasing with the debug key is a bug. |
+| A4 | UI verification is JVM-side: Robolectric + Compose UI tests + Roborazzi screenshots committed per screen. The emulator (`Medium_Phone_API_35`) is used only for sprint exit demos, one at a time. | Parallel lanes can't share one emulator. |
+| A5 | Build JDK pinned via Gradle toolchain (21). | `3f7841c` claims JDK 25 but none is installed; builds must be reproducible. |

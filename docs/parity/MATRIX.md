@@ -1,0 +1,74 @@
+# iOS parity matrix
+
+Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034ccf35`. A row is ticked only by the ticket that ships it on the new Compose shell, merged to `master`.
+
+| Area | iOS source | Android today | Sprint | Ticket(s) | Done |
+|---|---|---|---|---|---|
+| **Foundation** | | | | | |
+| CI + toolchain | — | none | S1 | ASV-001 | [ ] |
+| Dead code, release signing | — | — | S1 | ASV-002 | [ ] |
+| Compose + design system | `Packages/CoreUI`, `docs/design-system/` | AppCompat Views | S1 | ASV-003 | [ ] |
+| Guide data tables | `Packages/GuideData/Resources/*.json` | 8 raw JSON | S1 | ASV-004 | [ ] |
+| Sprites | `StardewValleyGuide/StardewValleyGuide/Assets/*.xcassets` | ~930 drawables | S1 | ASV-005 | [ ] |
+| Farm model, per-farm trackers, migration | `Packages/FarmStorage` | Room v4 `Farm` | S1 | ASV-006 | [ ] |
+| 5-tab shell behind debug switch | `Packages/AppShell` | 4-tab fragnav | S1 | ASV-007 | [ ] |
+| **Shell content (S2)** | | | | | |
+| Today | `TodayFeature` | — | S2 | | [ ] |
+| Universal item detail + Report incorrect info | `ItemDetailFeature` | — | S2 | | [ ] |
+| Global search | `SearchFeature` | per-screen search | S2 | | [ ] |
+| **Villagers (S3)** | | | | | |
+| Villagers grid + detail (marriage, children, show on map) | `VillagersFeature` | basic | S3 | | [ ] |
+| Gifts (+ gave today) | `GiftsFeature` | basic | S3 | | [ ] |
+| Birthdays | `BirthdaysFeature` | basic | S3 | | [ ] |
+| Heart events | `EventsFeature` | data only | S3 | | [ ] |
+| Schedules | `ScheduleFeature` | — | S3 | | [ ] |
+| Friendship tracker | `FriendshipFeature` | — | S3 | | [ ] |
+| **Checklists (S4–S5)** | | | | | |
+| Community Center (remixed, Joja, shopping list, slots) | `CommunityCenterFeature` | basic | S4 | | [ ] |
+| Museum | `MuseumFeature` | basic | S4 | | [ ] |
+| Fishing | `FishingFeature` | basic | S4 | | [ ] |
+| Cooking | `CookingFeature` | — | S4 | | [ ] |
+| Crafting (+ craft-from-materials) | `CraftingFeature` | — | S4 | | [ ] |
+| Quests + special orders | `QuestsFeature` | — | S4 | | [ ] |
+| Secret notes + lost books | `SecretNotesFeature` | lost books only | S4 | | [ ] |
+| Raccoon requests, books, fish ponds | `ExtrasFeature` | — | S4 | | [ ] |
+| Monsters + eradication | `MonstersFeature` | — | S5 | | [ ] |
+| Perfection calculator | `PerfectionFeature` | — | S5 | | [ ] |
+| Skills, professions, mastery | `SkillsFeature` | — | S5 | | [ ] |
+| Achievements | `AchievementsFeature` | — | S5 | | [ ] |
+| Equipment (+ compare weapons) | `EquipmentFeature` | — | S5 | | [ ] |
+| **Farm (S6)** | | | | | |
+| Farms list, farm settings (date, type, route, remixed, island, players, packs) | `FarmCreationFeature` | edit farms | S6 | | [ ] |
+| Co-op players, per-player/shared progress | `FarmStorage/CoopPlayers.swift`, `ProgressScope.swift` | — | S6 | | [ ] |
+| Content packs toggle | `GuideData/Resources/Packs`, SVG-543 | — | S6 | | [ ] |
+| Save import (file picker) | `SaveImport`, `SaveImportFeature` | — | S6 | | [ ] |
+| Crops (profit, my plantings, fruit trees, best use) | `CropsFeature`, `FarmCalc` | basic | S6 | | [ ] |
+| Machines / artisan | `ArtisanFeature` | — | S6 | | [ ] |
+| Animals + chores | `AnimalsFeature` | — | S6 | | [ ] |
+| Buildings, tools, renovations | `BuildingsFeature` | — | S6 | | [ ] |
+| Notes & to-dos | `NotesFeature` | — | S6 | | [ ] |
+| **Explore (S7)** | | | | | |
+| Map + pins | `MapFeature` | — | S7 | | [ ] |
+| Ginger Island | `IslandFeature` | — | S7 | | [ ] |
+| Cave guide | `CaveGuideFeature` | — | S7 | | [ ] |
+| Calendar + festivals | `CalendarFeature` | — | S7 | | [ ] |
+| Shops | `ShopsFeature` | — | S7 | | [ ] |
+| More (feedback, privacy, sound, about/credits) | `MoreFeature` | — | S7 | | [ ] |
+| **Pro (S8)** | | | | | |
+| Paywall + Pro benefits, grandfathering | `PurchasesFeature`, `PurchaseManager.swift` | Pro = ad-free | S8 | | [ ] |
+| Ads rules + UMP consent | `AdManager.swift` | banner + interstitial | S8 | | [ ] |
+| Review prompt policy | `ReviewPromptPolicy.swift` | every 3rd launch | S8 | | [ ] |
+| Goal planner | `GoalPlannerFeature` | — | S8 | | [ ] |
+| Crop / layout planner | `FarmPlannerFeature` | — | S8 | | [ ] |
+| Reminders (notifications) | `AppShell/AppShellReminders.swift` | — | S8 | | [ ] |
+| Widgets (Glance) | `StardewGuideWidgets`, `WidgetSupport` | — | S8 | | [ ] |
+| Auto Backup | (replaces iCloud sync) | — | S8 | | [ ] |
+| **Reach (S9)** | | | | | |
+| 6 languages | `*.xcstrings` | en only | S9 | | [ ] |
+| Tablet / foldable two-pane | `AppShell/SplitShell.swift` | portrait only | S9 | | [ ] |
+| Offline assistant | `AssistantFeature`, `GuideKnowledge` | — | S9 | | [ ] |
+| Cut-over: new shell default, old screens removed | — | — | S9 | | [ ] |
+| Catch-up vs latest iOS `master` | — | — | S9 | | [ ] |
+| **Skipped (D5)** | | | | | |
+| Siri / App Intents | `StardewValleyGuide/Intents` | — | — | n/a | n/a |
+| iCloud sync | `SyncReconciler.swift` | — | — | replaced by Auto Backup | n/a |
