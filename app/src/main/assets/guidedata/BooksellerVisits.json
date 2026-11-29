@@ -1,0 +1,65 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "datesVaryByYear": true,
+      "days": [
+        4,
+        7,
+        8,
+        9,
+        12,
+        19,
+        22,
+        25
+      ],
+      "id": "fall",
+      "season": "fall",
+      "visitsPerSeason": 2
+    },
+    {
+      "datesVaryByYear": true,
+      "days": [
+        11,
+        12,
+        21,
+        22,
+        25
+      ],
+      "id": "spring",
+      "season": "spring",
+      "visitsPerSeason": 2
+    },
+    {
+      "datesVaryByYear": true,
+      "days": [
+        9,
+        12,
+        18,
+        25,
+        27
+      ],
+      "id": "summer",
+      "season": "summer",
+      "visitsPerSeason": 2
+    },
+    {
+      "datesVaryByYear": true,
+      "days": [
+        5,
+        11,
+        12,
+        19,
+        22,
+        24
+      ],
+      "id": "winter",
+      "season": "winter",
+      "visitsPerSeason": 2
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "BooksellerVisits"
+}

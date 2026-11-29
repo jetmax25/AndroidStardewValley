@@ -1,0 +1,75 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "scrap-1",
+      "location": "Opening entry: how the sailor came to be stranded. No walnut clue.",
+      "number": 1,
+      "walnutId": null
+    },
+    {
+      "id": "scrap-10",
+      "location": "Map: a dig spot by a looping palm south-west of the volcano entrance.",
+      "number": 10,
+      "walnutId": "scrap-10-dig"
+    },
+    {
+      "id": "scrap-11",
+      "location": "Joining two rings at the forge.",
+      "number": 11,
+      "walnutId": null
+    },
+    {
+      "id": "scrap-2",
+      "location": "Fishing around the island, walnuts included.",
+      "number": 2,
+      "walnutId": "island-fishing"
+    },
+    {
+      "id": "scrap-3",
+      "location": "Signs of hidden walnuts, and a nut up a tree by the volcano.",
+      "number": 3,
+      "walnutId": "volcano-slingshot-tree"
+    },
+    {
+      "id": "scrap-4",
+      "location": "Map: a dig spot just north of Birdie's hut.",
+      "number": 4,
+      "walnutId": "scrap-4-dig"
+    },
+    {
+      "id": "scrap-5",
+      "location": "The volcano and the forge at its summit.",
+      "number": 5,
+      "walnutId": null
+    },
+    {
+      "id": "scrap-6",
+      "location": "Map: a dig spot on the beach south-east of the island farmhouse.",
+      "number": 6,
+      "walnutId": "scrap-6-dig"
+    },
+    {
+      "id": "scrap-7",
+      "location": "Forge reference: which gem adds which weapon bonus.",
+      "number": 7,
+      "walnutId": null
+    },
+    {
+      "id": "scrap-8",
+      "location": "Reference list of weapon and tool enchantments.",
+      "number": 8,
+      "walnutId": null
+    },
+    {
+      "id": "scrap-9",
+      "location": "A riddle about the mermaid and the shore stones in the south-east.",
+      "number": 9,
+      "walnutId": "mermaid-song"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "JournalScraps"
+}

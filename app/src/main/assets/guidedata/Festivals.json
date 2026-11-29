@@ -1,0 +1,679 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "bringList": [],
+      "days": [
+        28
+      ],
+      "endTime": "00:00",
+      "id": "dance-of-the-moonlight-jellies",
+      "inGameOrder": 6,
+      "location": "The docks on the Beach",
+      "minigameTips": [
+        "Talk to Lewis when you are ready for the jellies to arrive."
+      ],
+      "name": "Dance of the Moonlight Jellies",
+      "season": "summer",
+      "shopStock": [
+        {
+          "currencyItemId": null,
+          "itemId": "(F)2626",
+          "kind": "item",
+          "limit": null,
+          "price": 800
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)CloudDecal",
+          "kind": "item",
+          "limit": null,
+          "price": 1200
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)2631",
+          "kind": "item",
+          "limit": null,
+          "price": 1000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)2875",
+          "kind": "item",
+          "limit": null,
+          "price": 4000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(O)265",
+          "kind": "item",
+          "limit": 1,
+          "price": 5000
+        }
+      ],
+      "shopsClosed": false,
+      "startTime": "22:00",
+      "summary": "An evening gathering on the docks to watch glowing jellyfish drift past."
+    },
+    {
+      "bringList": [],
+      "days": [
+        15,
+        16,
+        17
+      ],
+      "endTime": "02:00",
+      "id": "desert-festival",
+      "inGameOrder": 2,
+      "location": "The Calico Desert",
+      "minigameTips": [
+        "Calico Eggs are the festival's money, and they vanish once it is over.",
+        "Backing the winning racer pays 20 Calico Eggs."
+      ],
+      "name": "Desert Festival",
+      "season": "spring",
+      "shopStock": [],
+      "shopsClosed": false,
+      "startTime": "10:00",
+      "summary": "A desert fair over several days with races, challenges and shops that take Calico Eggs. Town shops stay open and the clock keeps running."
+    },
+    {
+      "bringList": [
+        {
+          "categoryRule": "Gold for Strawberry Seeds, which the booth sells for 100g each",
+          "itemIds": [
+            "(O)745"
+          ],
+          "note": "Planted by spring 16, they give two harvests before summer.",
+          "purpose": "other"
+        }
+      ],
+      "days": [
+        13
+      ],
+      "endTime": "14:00",
+      "id": "egg-festival",
+      "inGameOrder": 1,
+      "location": "Pelican Town square",
+      "minigameTips": [
+        "Playing alone, find 9 eggs within 50 seconds to beat Abigail.",
+        "Your first win earns a Straw Hat; wins in later years earn a Prize Ticket."
+      ],
+      "name": "Egg Festival",
+      "season": "spring",
+      "shopStock": [
+        {
+          "currencyItemId": null,
+          "itemId": "(BC)36",
+          "kind": "item",
+          "limit": null,
+          "price": 400
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(BC)107",
+          "kind": "item",
+          "limit": 1,
+          "price": 2000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(O)745",
+          "kind": "item",
+          "limit": null,
+          "price": 100
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)SeasonalPlant",
+          "kind": "item",
+          "limit": null,
+          "price": 350
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)1684",
+          "kind": "item",
+          "limit": null,
+          "price": 500
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)2624",
+          "kind": "item",
+          "limit": null,
+          "price": 1000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)2632",
+          "kind": "item",
+          "limit": null,
+          "price": 1000
+        }
+      ],
+      "shopsClosed": true,
+      "startTime": "09:00",
+      "summary": "Spring's first festival fills the town square and ends with Lewis's Egg Hunt."
+    },
+    {
+      "bringList": [
+        {
+          "categoryRule": "A gift your secret-gift villager likes",
+          "itemIds": [],
+          "note": "Lewis names them by letter on winter 18.",
+          "purpose": "other"
+        }
+      ],
+      "days": [
+        25
+      ],
+      "endTime": "14:00",
+      "id": "feast-of-the-winter-star",
+      "inGameOrder": 11,
+      "location": "Pelican Town",
+      "minigameTips": [
+        "Lewis's letter on winter 18 names the villager you give a gift to."
+      ],
+      "name": "Feast of the Winter Star",
+      "season": "winter",
+      "shopStock": [
+        {
+          "currencyItemId": null,
+          "itemId": "(F)2625",
+          "kind": "item",
+          "limit": null,
+          "price": 1000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)1745",
+          "kind": "item",
+          "limit": null,
+          "price": 800
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)1747",
+          "kind": "item",
+          "limit": null,
+          "price": 500
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)1678",
+          "kind": "item",
+          "limit": null,
+          "price": 1000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)HousePlant",
+          "kind": "item",
+          "limit": null,
+          "price": 700
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)807",
+          "kind": "item",
+          "limit": null,
+          "price": 3000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)2798",
+          "kind": "item",
+          "limit": null,
+          "price": 1000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)2634",
+          "kind": "item",
+          "limit": null,
+          "price": 1000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)2633",
+          "kind": "item",
+          "limit": null,
+          "price": 500
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)LogPanel",
+          "kind": "item",
+          "limit": null,
+          "price": 500
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)LogPanel",
+          "kind": "item",
+          "limit": null,
+          "price": 700
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)1440",
+          "kind": "item",
+          "limit": null,
+          "price": 5000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)1296",
+          "kind": "item",
+          "limit": null,
+          "price": 800
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)Wallpaper",
+          "kind": "item",
+          "limit": null,
+          "price": 500
+        }
+      ],
+      "shopsClosed": true,
+      "startTime": "09:00",
+      "summary": "The year's last festival: a town feast with a secret gift exchange."
+    },
+    {
+      "bringList": [],
+      "days": [
+        8
+      ],
+      "endTime": "14:00",
+      "id": "festival-of-ice",
+      "inGameOrder": 9,
+      "location": "Cindersap Forest",
+      "minigameTips": [
+        "Catch 5 or more fish in the contest to beat Willy; a rod is lent to you."
+      ],
+      "name": "Festival of Ice",
+      "season": "winter",
+      "shopStock": [
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)Rarecrow4",
+          "kind": "item",
+          "limit": 1,
+          "price": 5000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)1440",
+          "kind": "item",
+          "limit": null,
+          "price": 5000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)Wallpaper",
+          "kind": "item",
+          "limit": null,
+          "price": 500
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)2730",
+          "kind": "item",
+          "limit": null,
+          "price": 2000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)2790",
+          "kind": "item",
+          "limit": null,
+          "price": 4000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)800",
+          "kind": "item",
+          "limit": null,
+          "price": 3000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)2653",
+          "kind": "item",
+          "limit": null,
+          "price": 800
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)WallSconce",
+          "kind": "item",
+          "limit": null,
+          "price": 1000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)1401",
+          "kind": "item",
+          "limit": null,
+          "price": 1000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(O)238",
+          "kind": "item",
+          "limit": 1,
+          "price": 200
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(O)239",
+          "kind": "item",
+          "limit": 1,
+          "price": 200
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(O)236",
+          "kind": "item",
+          "limit": 1,
+          "price": 250
+        }
+      ],
+      "shopsClosed": true,
+      "startTime": "09:00",
+      "summary": "A winter day in the forest with ice sculptures and an ice fishing contest."
+    },
+    {
+      "bringList": [],
+      "days": [
+        24
+      ],
+      "endTime": "14:00",
+      "id": "flower-dance",
+      "inGameOrder": 3,
+      "location": "A clearing in the far west of Cindersap Forest",
+      "minigameTips": [
+        "A partner only accepts at 4 or more hearts.",
+        "Dancing adds a heart of friendship with your partner."
+      ],
+      "name": "Flower Dance",
+      "season": "spring",
+      "shopStock": [
+        {
+          "currencyItemId": null,
+          "itemId": "(BC)48",
+          "kind": "item",
+          "limit": null,
+          "price": 350
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)SeasonalPlant",
+          "kind": "item",
+          "limit": null,
+          "price": 350
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)TubOFlowers",
+          "kind": "item",
+          "limit": null,
+          "price": 250
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)TubOFlowers",
+          "kind": "recipe",
+          "limit": null,
+          "price": 1000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(O)18",
+          "kind": "item",
+          "limit": 10,
+          "price": 50
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(O)22",
+          "kind": "item",
+          "limit": 10,
+          "price": 50
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)Rarecrow5",
+          "kind": "item",
+          "limit": 1,
+          "price": 2500
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)1973",
+          "kind": "item",
+          "limit": null,
+          "price": 800
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)1974",
+          "kind": "item",
+          "limit": null,
+          "price": 800
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)CeilingLeaves",
+          "kind": "item",
+          "limit": null,
+          "price": 400
+        }
+      ],
+      "shopsClosed": true,
+      "startTime": "09:00",
+      "summary": "Villagers meet in a forest clearing for the spring dance."
+    },
+    {
+      "bringList": [
+        {
+          "categoryRule": "One edible, uncooked item with high quality and a high sell price",
+          "itemIds": [],
+          "note": "Cooked dishes and inedible items do not count.",
+          "purpose": "luauSoup"
+        }
+      ],
+      "days": [
+        11
+      ],
+      "endTime": "14:00",
+      "id": "luau",
+      "inGameOrder": 4,
+      "location": "The Beach",
+      "minigameTips": [
+        "Only edible items that are not cooked dishes count for the soup.",
+        "Quality, base sell price and how much energy the item restores decide the Governor's verdict, which moves friendship with most villagers."
+      ],
+      "name": "Luau",
+      "season": "summer",
+      "shopStock": [
+        {
+          "currencyItemId": null,
+          "itemId": "(F)2654",
+          "kind": "item",
+          "limit": null,
+          "price": 1000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)JungleDecal",
+          "kind": "item",
+          "limit": null,
+          "price": 800
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)CeilingLeaves",
+          "kind": "item",
+          "limit": null,
+          "price": 400
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)1295",
+          "kind": "item",
+          "limit": null,
+          "price": 1000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(O)268",
+          "kind": "item",
+          "limit": 1,
+          "price": 3000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)2397",
+          "kind": "item",
+          "limit": null,
+          "price": 700
+        }
+      ],
+      "shopsClosed": true,
+      "startTime": "09:00",
+      "summary": "A beach party where everyone adds something to a shared soup for the Governor to taste."
+    },
+    {
+      "bringList": [],
+      "days": [
+        27
+      ],
+      "endTime": "23:50",
+      "id": "spirits-eve",
+      "inGameOrder": 8,
+      "location": "Pelican Town",
+      "minigameTips": [
+        "The maze hides a Golden Pumpkin in odd years and a Prize Ticket in even years."
+      ],
+      "name": "Spirit's Eve",
+      "season": "fall",
+      "shopStock": [
+        {
+          "currencyItemId": null,
+          "itemId": "(O)746",
+          "kind": "item",
+          "limit": 5,
+          "price": 750
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(O)746",
+          "kind": "recipe",
+          "limit": null,
+          "price": 2000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)Rarecrow2",
+          "kind": "item",
+          "limit": 1,
+          "price": 5000
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(BC)47",
+          "kind": "item",
+          "limit": null,
+          "price": 350
+        },
+        {
+          "currencyItemId": null,
+          "itemId": "(F)2870",
+          "kind": "item",
+          "limit": null,
+          "price": 4000
+        }
+      ],
+      "shopsClosed": false,
+      "startTime": "22:00",
+      "summary": "A night festival in town with a haunted maze to walk through."
+    },
+    {
+      "bringList": [],
+      "days": [
+        12,
+        13
+      ],
+      "endTime": "02:00",
+      "id": "squidfest",
+      "inGameOrder": 10,
+      "location": "The Beach",
+      "minigameTips": [
+        "Catch 8 Squid on the first day and 10 on the second to claim every prize tier.",
+        "The catch counter starts over each day."
+      ],
+      "name": "SquidFest",
+      "season": "winter",
+      "shopStock": [],
+      "shopsClosed": false,
+      "startTime": "06:10",
+      "summary": "A fishing contest where the Squid you catch each day earn tiered prizes. Town shops stay open and the clock keeps running."
+    },
+    {
+      "bringList": [
+        {
+          "categoryRule": "Up to 9 items from at least 6 categories, in the best quality you have",
+          "itemIds": [],
+          "note": "Pick them up after judging: they are not handed back on their own.",
+          "purpose": "grangeDisplay"
+        }
+      ],
+      "days": [
+        16
+      ],
+      "endTime": "15:00",
+      "id": "stardew-valley-fair",
+      "inGameOrder": 7,
+      "location": "Pelican Town",
+      "minigameTips": [
+        "Fill all 9 grange slots and cover 6 categories; 90 points or more takes first place.",
+        "Star Tokens from the games and the grange buy prizes at the token shop and do not carry over to next year."
+      ],
+      "name": "Stardew Valley Fair",
+      "season": "fall",
+      "shopStock": [],
+      "shopsClosed": true,
+      "startTime": "09:00",
+      "summary": "Fall's fair in town, with games that pay Star Tokens and a grange display contest."
+    },
+    {
+      "bringList": [],
+      "days": [
+        20,
+        21
+      ],
+      "endTime": "02:00",
+      "id": "trout-derby",
+      "inGameOrder": 5,
+      "location": "The Cindersap Forest river, below Marnie's ranch",
+      "minigameTips": [
+        "Each Rainbow Trout catch has a 33% chance of carrying a Golden Tag.",
+        "Your first tag always buys a Tent Kit; after that the booth pays out its prizes in a fixed order."
+      ],
+      "name": "Trout Derby",
+      "season": "summer",
+      "shopStock": [],
+      "shopsClosed": false,
+      "startTime": "06:10",
+      "summary": "A fishing contest where Rainbow Trout can carry Golden Tags to trade at the derby booth. Town shops stay open and the clock keeps running."
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Festivals"
+}

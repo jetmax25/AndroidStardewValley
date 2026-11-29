@@ -1,0 +1,233 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "day": 14,
+      "id": "qos-y1-fall-14",
+      "recipeItemId": "(O)219",
+      "season": "fall",
+      "year": 1
+    },
+    {
+      "day": 21,
+      "id": "qos-y1-fall-21",
+      "recipeItemId": "(O)208",
+      "season": "fall",
+      "year": 1
+    },
+    {
+      "day": 28,
+      "id": "qos-y1-fall-28",
+      "recipeItemId": "(O)605",
+      "season": "fall",
+      "year": 1
+    },
+    {
+      "day": 7,
+      "id": "qos-y1-fall-7",
+      "recipeItemId": "(O)229",
+      "season": "fall",
+      "year": 1
+    },
+    {
+      "day": 14,
+      "id": "qos-y1-spring-14",
+      "recipeItemId": "(O)648",
+      "season": "spring",
+      "year": 1
+    },
+    {
+      "day": 21,
+      "id": "qos-y1-spring-21",
+      "recipeItemId": "(O)609",
+      "season": "spring",
+      "year": 1
+    },
+    {
+      "day": 28,
+      "id": "qos-y1-spring-28",
+      "recipeItemId": "(O)195",
+      "season": "spring",
+      "year": 1
+    },
+    {
+      "day": 7,
+      "id": "qos-y1-spring-7",
+      "recipeItemId": "(O)606",
+      "season": "spring",
+      "year": 1
+    },
+    {
+      "day": 14,
+      "id": "qos-y1-summer-14",
+      "recipeItemId": "(O)211",
+      "season": "summer",
+      "year": 1
+    },
+    {
+      "day": 21,
+      "id": "qos-y1-summer-21",
+      "recipeItemId": "(O)228",
+      "season": "summer",
+      "year": 1
+    },
+    {
+      "day": 28,
+      "id": "qos-y1-summer-28",
+      "recipeItemId": "(O)216",
+      "season": "summer",
+      "year": 1
+    },
+    {
+      "day": 7,
+      "id": "qos-y1-summer-7",
+      "recipeItemId": "(O)198",
+      "season": "summer",
+      "year": 1
+    },
+    {
+      "day": 14,
+      "id": "qos-y1-winter-14",
+      "recipeItemId": "(O)220",
+      "season": "winter",
+      "year": 1
+    },
+    {
+      "day": 21,
+      "id": "qos-y1-winter-21",
+      "recipeItemId": "(O)608",
+      "season": "winter",
+      "year": 1
+    },
+    {
+      "day": 28,
+      "id": "qos-y1-winter-28",
+      "recipeItemId": "(O)612",
+      "season": "winter",
+      "year": 1
+    },
+    {
+      "day": 7,
+      "id": "qos-y1-winter-7",
+      "recipeItemId": "(O)604",
+      "season": "winter",
+      "year": 1
+    },
+    {
+      "day": 14,
+      "id": "qos-y2-fall-14",
+      "recipeItemId": "(O)611",
+      "season": "fall",
+      "year": 2
+    },
+    {
+      "day": 21,
+      "id": "qos-y2-fall-21",
+      "recipeItemId": "(O)732",
+      "season": "fall",
+      "year": 2
+    },
+    {
+      "day": 28,
+      "id": "qos-y2-fall-28",
+      "recipeItemId": "(O)649",
+      "season": "fall",
+      "year": 2
+    },
+    {
+      "day": 7,
+      "id": "qos-y2-fall-7",
+      "recipeItemId": "(O)610",
+      "season": "fall",
+      "year": 2
+    },
+    {
+      "day": 14,
+      "id": "qos-y2-spring-14",
+      "recipeItemId": "(O)210",
+      "season": "spring",
+      "year": 2
+    },
+    {
+      "day": 21,
+      "id": "qos-y2-spring-21",
+      "recipeItemId": "(O)201",
+      "season": "spring",
+      "year": 2
+    },
+    {
+      "day": 28,
+      "id": "qos-y2-spring-28",
+      "recipeItemId": "(O)204",
+      "season": "spring",
+      "year": 2
+    },
+    {
+      "day": 7,
+      "id": "qos-y2-spring-7",
+      "recipeItemId": "(O)206",
+      "season": "spring",
+      "year": 2
+    },
+    {
+      "day": 14,
+      "id": "qos-y2-summer-14",
+      "recipeItemId": "(O)731",
+      "season": "summer",
+      "year": 2
+    },
+    {
+      "day": 21,
+      "id": "qos-y2-summer-21",
+      "recipeItemId": "(O)221",
+      "season": "summer",
+      "year": 2
+    },
+    {
+      "day": 28,
+      "id": "qos-y2-summer-28",
+      "recipeItemId": "(O)607",
+      "season": "summer",
+      "year": 2
+    },
+    {
+      "day": 7,
+      "id": "qos-y2-summer-7",
+      "recipeItemId": "(O)209",
+      "season": "summer",
+      "year": 2
+    },
+    {
+      "day": 14,
+      "id": "qos-y2-winter-14",
+      "recipeItemId": "(O)730",
+      "season": "winter",
+      "year": 2
+    },
+    {
+      "day": 21,
+      "id": "qos-y2-winter-21",
+      "recipeItemId": "(O)618",
+      "season": "winter",
+      "year": 2
+    },
+    {
+      "day": 28,
+      "id": "qos-y2-winter-28",
+      "recipeItemId": "(O)733",
+      "season": "winter",
+      "year": 2
+    },
+    {
+      "day": 7,
+      "id": "qos-y2-winter-7",
+      "recipeItemId": "(O)651",
+      "season": "winter",
+      "year": 2
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "QueenOfSauce"
+}

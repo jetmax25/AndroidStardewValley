@@ -1,0 +1,1311 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "fuel": null,
+      "id": "cask:beer",
+      "input": {
+        "itemId": "(O)346",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)163",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)346",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "days": 28
+      },
+      "qualityRule": "aged",
+      "qualitySteps": [
+        {
+          "days": 7,
+          "priceMultiplier": 1.25,
+          "quality": "silver"
+        },
+        {
+          "days": 14,
+          "priceMultiplier": 1.5,
+          "quality": "gold"
+        },
+        {
+          "days": 28,
+          "priceMultiplier": 2,
+          "quality": "iridium"
+        }
+      ],
+      "value": {
+        "addend": 0,
+        "multiplier": 1
+      }
+    },
+    {
+      "fuel": null,
+      "id": "cask:cheese",
+      "input": {
+        "itemId": "(O)424",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)163",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)424",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "days": 14
+      },
+      "qualityRule": "aged",
+      "qualitySteps": [
+        {
+          "days": 3,
+          "priceMultiplier": 1.25,
+          "quality": "silver"
+        },
+        {
+          "days": 7,
+          "priceMultiplier": 1.5,
+          "quality": "gold"
+        },
+        {
+          "days": 14,
+          "priceMultiplier": 2,
+          "quality": "iridium"
+        }
+      ],
+      "value": {
+        "addend": 0,
+        "multiplier": 1
+      }
+    },
+    {
+      "fuel": null,
+      "id": "cask:goat-cheese",
+      "input": {
+        "itemId": "(O)426",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)163",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)426",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "days": 14
+      },
+      "qualityRule": "aged",
+      "qualitySteps": [
+        {
+          "days": 3,
+          "priceMultiplier": 1.25,
+          "quality": "silver"
+        },
+        {
+          "days": 7,
+          "priceMultiplier": 1.5,
+          "quality": "gold"
+        },
+        {
+          "days": 14,
+          "priceMultiplier": 2,
+          "quality": "iridium"
+        }
+      ],
+      "value": {
+        "addend": 0,
+        "multiplier": 1
+      }
+    },
+    {
+      "fuel": null,
+      "id": "cask:mead",
+      "input": {
+        "itemId": "(O)459",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)163",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)459",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "days": 28
+      },
+      "qualityRule": "aged",
+      "qualitySteps": [
+        {
+          "days": 7,
+          "priceMultiplier": 1.25,
+          "quality": "silver"
+        },
+        {
+          "days": 14,
+          "priceMultiplier": 1.5,
+          "quality": "gold"
+        },
+        {
+          "days": 28,
+          "priceMultiplier": 2,
+          "quality": "iridium"
+        }
+      ],
+      "value": {
+        "addend": 0,
+        "multiplier": 1
+      }
+    },
+    {
+      "fuel": null,
+      "id": "cask:pale-ale",
+      "input": {
+        "itemId": "(O)303",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)163",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)303",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "days": 34
+      },
+      "qualityRule": "aged",
+      "qualitySteps": [
+        {
+          "days": 9,
+          "priceMultiplier": 1.25,
+          "quality": "silver"
+        },
+        {
+          "days": 17,
+          "priceMultiplier": 1.5,
+          "quality": "gold"
+        },
+        {
+          "days": 34,
+          "priceMultiplier": 2,
+          "quality": "iridium"
+        }
+      ],
+      "value": {
+        "addend": 0,
+        "multiplier": 1
+      }
+    },
+    {
+      "fuel": null,
+      "id": "cask:wine",
+      "input": {
+        "itemId": "(O)348",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)163",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(O)348",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "days": 56
+      },
+      "qualityRule": "aged",
+      "qualitySteps": [
+        {
+          "days": 14,
+          "priceMultiplier": 1.25,
+          "quality": "silver"
+        },
+        {
+          "days": 28,
+          "priceMultiplier": 1.5,
+          "quality": "gold"
+        },
+        {
+          "days": 56,
+          "priceMultiplier": 2,
+          "quality": "iridium"
+        }
+      ],
+      "value": {
+        "addend": 0,
+        "multiplier": 1
+      }
+    },
+    {
+      "fuel": null,
+      "id": "cheese-press:cheese:large-milk",
+      "input": {
+        "itemId": "(O)186",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)16",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)424",
+        "quantity": 1
+      },
+      "outputQuality": "gold",
+      "processingTime": {
+        "minutes": 200
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 230
+      }
+    },
+    {
+      "fuel": null,
+      "id": "cheese-press:cheese:milk",
+      "input": {
+        "itemId": "(O)184",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)16",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)424",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 200
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 230
+      }
+    },
+    {
+      "fuel": null,
+      "id": "cheese-press:goat-cheese:goat-milk",
+      "input": {
+        "itemId": "(O)436",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)16",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)426",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 200
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 400
+      }
+    },
+    {
+      "fuel": null,
+      "id": "cheese-press:goat-cheese:large-goat-milk",
+      "input": {
+        "itemId": "(O)438",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)16",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)426",
+        "quantity": 1
+      },
+      "outputQuality": "gold",
+      "processingTime": {
+        "minutes": 200
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 400
+      }
+    },
+    {
+      "fuel": null,
+      "id": "dehydrator:dried-fruit",
+      "input": {
+        "category": "Fruit",
+        "excludeItemIds": [
+          "(O)398"
+        ],
+        "quantity": 5
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)Dehydrator",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(UNSOURCED)DriedFruit",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "days": 1
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 25,
+        "multiplier": 7.5
+      }
+    },
+    {
+      "fuel": null,
+      "id": "dehydrator:dried-mushrooms:chanterelle",
+      "input": {
+        "itemId": "(O)281",
+        "quantity": 5
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)Dehydrator",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(UNSOURCED)DriedMushrooms",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "days": 1
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 25,
+        "multiplier": 7.5
+      }
+    },
+    {
+      "fuel": null,
+      "id": "dehydrator:dried-mushrooms:common-mushroom",
+      "input": {
+        "itemId": "(O)404",
+        "quantity": 5
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)Dehydrator",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(UNSOURCED)DriedMushrooms",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "days": 1
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 25,
+        "multiplier": 7.5
+      }
+    },
+    {
+      "fuel": null,
+      "id": "dehydrator:dried-mushrooms:magma-cap",
+      "input": {
+        "itemId": "(O)851",
+        "quantity": 5
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)Dehydrator",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(UNSOURCED)DriedMushrooms",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "days": 1
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 25,
+        "multiplier": 7.5
+      }
+    },
+    {
+      "fuel": null,
+      "id": "dehydrator:dried-mushrooms:morel",
+      "input": {
+        "itemId": "(O)257",
+        "quantity": 5
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)Dehydrator",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(UNSOURCED)DriedMushrooms",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "days": 1
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 25,
+        "multiplier": 7.5
+      }
+    },
+    {
+      "fuel": null,
+      "id": "dehydrator:dried-mushrooms:purple-mushroom",
+      "input": {
+        "itemId": "(O)422",
+        "quantity": 5
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)Dehydrator",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(UNSOURCED)DriedMushrooms",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "days": 1
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 25,
+        "multiplier": 7.5
+      }
+    },
+    {
+      "fuel": null,
+      "id": "dehydrator:raisins",
+      "input": {
+        "itemId": "(O)398",
+        "quantity": 5
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)Dehydrator",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)Raisins",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "days": 1
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 600
+      }
+    },
+    {
+      "fuel": {
+        "itemId": "(O)382",
+        "quantity": 1
+      },
+      "id": "fish-smoker:smoked-fish",
+      "input": {
+        "category": "Fish",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)FishSmoker",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(UNSOURCED)SmokedFish",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 50
+      },
+      "qualityRule": "keepsInput",
+      "qualitySteps": [],
+      "value": {
+        "addend": 0,
+        "multiplier": 2
+      }
+    },
+    {
+      "fuel": null,
+      "id": "keg:beer",
+      "input": {
+        "itemId": "(O)262",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)12",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)346",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 1750
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 200
+      }
+    },
+    {
+      "fuel": null,
+      "id": "keg:coffee",
+      "input": {
+        "itemId": "(O)433",
+        "quantity": 5
+      },
+      "isArtisanGood": false,
+      "machineItemId": "(BC)12",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)395",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 120
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 150
+      }
+    },
+    {
+      "fuel": null,
+      "id": "keg:green-tea",
+      "input": {
+        "itemId": "(O)815",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)12",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)614",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 180
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 100
+      }
+    },
+    {
+      "fuel": null,
+      "id": "keg:juice",
+      "input": {
+        "category": "Vegetable",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)12",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(O)350",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 6000
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 0,
+        "multiplier": 2.25
+      }
+    },
+    {
+      "fuel": null,
+      "id": "keg:mead",
+      "input": {
+        "itemId": "(O)340",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)12",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)459",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 600
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 300
+      }
+    },
+    {
+      "fuel": null,
+      "id": "keg:pale-ale",
+      "input": {
+        "itemId": "(O)304",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)12",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)303",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 2250
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 300
+      }
+    },
+    {
+      "fuel": null,
+      "id": "keg:vinegar",
+      "input": {
+        "itemId": "(O)423",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)12",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)419",
+        "quantity": 2
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 600
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 100
+      }
+    },
+    {
+      "fuel": null,
+      "id": "keg:wine",
+      "input": {
+        "category": "Fruit",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)12",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(O)348",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 10000
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 0,
+        "multiplier": 3
+      }
+    },
+    {
+      "fuel": null,
+      "id": "loom:cloth",
+      "input": {
+        "itemId": "(O)440",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)17",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)428",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 240
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 470
+      }
+    },
+    {
+      "fuel": null,
+      "id": "mayonnaise-machine:dinosaur-mayonnaise",
+      "input": {
+        "itemId": "(O)107",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)24",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)807",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 180
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 800
+      }
+    },
+    {
+      "fuel": null,
+      "id": "mayonnaise-machine:duck-mayonnaise",
+      "input": {
+        "itemId": "(O)442",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)24",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)307",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 180
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 375
+      }
+    },
+    {
+      "fuel": null,
+      "id": "mayonnaise-machine:mayonnaise:brown-egg",
+      "input": {
+        "itemId": "(O)180",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)24",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)306",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 180
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 190
+      }
+    },
+    {
+      "fuel": null,
+      "id": "mayonnaise-machine:mayonnaise:egg",
+      "input": {
+        "itemId": "(O)176",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)24",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)306",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 180
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 190
+      }
+    },
+    {
+      "fuel": null,
+      "id": "mayonnaise-machine:mayonnaise:golden-egg",
+      "input": {
+        "itemId": "(O)928",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)24",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)306",
+        "quantity": 3
+      },
+      "outputQuality": "gold",
+      "processingTime": {
+        "minutes": 180
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 190
+      }
+    },
+    {
+      "fuel": null,
+      "id": "mayonnaise-machine:mayonnaise:large-brown-egg",
+      "input": {
+        "itemId": "(O)182",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)24",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)306",
+        "quantity": 1
+      },
+      "outputQuality": "gold",
+      "processingTime": {
+        "minutes": 180
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 190
+      }
+    },
+    {
+      "fuel": null,
+      "id": "mayonnaise-machine:mayonnaise:large-egg",
+      "input": {
+        "itemId": "(O)174",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)24",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)306",
+        "quantity": 1
+      },
+      "outputQuality": "gold",
+      "processingTime": {
+        "minutes": 180
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 190
+      }
+    },
+    {
+      "fuel": null,
+      "id": "mayonnaise-machine:mayonnaise:ostrich-egg",
+      "input": {
+        "itemId": "(O)289",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)24",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)306",
+        "quantity": 10
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 180
+      },
+      "qualityRule": "keepsInput",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 190
+      }
+    },
+    {
+      "fuel": null,
+      "id": "mayonnaise-machine:void-mayonnaise",
+      "input": {
+        "itemId": "(O)305",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)24",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)308",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 180
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 275
+      }
+    },
+    {
+      "fuel": null,
+      "id": "oil-maker:oil:corn",
+      "input": {
+        "itemId": "(O)270",
+        "quantity": 1
+      },
+      "isArtisanGood": false,
+      "machineItemId": "(BC)19",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)247",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 1000
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 100
+      }
+    },
+    {
+      "fuel": null,
+      "id": "oil-maker:oil:sunflower",
+      "input": {
+        "itemId": "(O)421",
+        "quantity": 1
+      },
+      "isArtisanGood": false,
+      "machineItemId": "(BC)19",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)247",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 60
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 100
+      }
+    },
+    {
+      "fuel": null,
+      "id": "oil-maker:oil:sunflower-seeds",
+      "input": {
+        "itemId": "(O)431",
+        "quantity": 1
+      },
+      "isArtisanGood": false,
+      "machineItemId": "(BC)19",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)247",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 3200
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 100
+      }
+    },
+    {
+      "fuel": null,
+      "id": "oil-maker:truffle-oil",
+      "input": {
+        "itemId": "(O)430",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)19",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)432",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 360
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 1065
+      }
+    },
+    {
+      "fuel": null,
+      "id": "preserves-jar:aged-roe",
+      "input": {
+        "itemId": "(O)812",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)15",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(O)447",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 4000
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 0,
+        "multiplier": 2
+      }
+    },
+    {
+      "fuel": null,
+      "id": "preserves-jar:caviar",
+      "input": {
+        "flavorItemId": "(O)698",
+        "itemId": "(O)812",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)15",
+      "output": {
+        "flavoredFrom": null,
+        "itemId": "(O)445",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 6000
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "fixed": 500
+      }
+    },
+    {
+      "fuel": null,
+      "id": "preserves-jar:jelly",
+      "input": {
+        "category": "Fruit",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)15",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(O)344",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 4000
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 50,
+        "multiplier": 2
+      }
+    },
+    {
+      "fuel": null,
+      "id": "preserves-jar:pickles:chanterelle",
+      "input": {
+        "itemId": "(O)281",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)15",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(O)342",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 4000
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 50,
+        "multiplier": 2
+      }
+    },
+    {
+      "fuel": null,
+      "id": "preserves-jar:pickles:common-mushroom",
+      "input": {
+        "itemId": "(O)404",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)15",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(O)342",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 4000
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 50,
+        "multiplier": 2
+      }
+    },
+    {
+      "fuel": null,
+      "id": "preserves-jar:pickles:magma-cap",
+      "input": {
+        "itemId": "(O)851",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)15",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(O)342",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 4000
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 50,
+        "multiplier": 2
+      }
+    },
+    {
+      "fuel": null,
+      "id": "preserves-jar:pickles:morel",
+      "input": {
+        "itemId": "(O)257",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)15",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(O)342",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 4000
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 50,
+        "multiplier": 2
+      }
+    },
+    {
+      "fuel": null,
+      "id": "preserves-jar:pickles:purple-mushroom",
+      "input": {
+        "itemId": "(O)422",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)15",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(O)342",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 4000
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 50,
+        "multiplier": 2
+      }
+    },
+    {
+      "fuel": null,
+      "id": "preserves-jar:pickles:vegetable",
+      "input": {
+        "category": "Vegetable",
+        "quantity": 1
+      },
+      "isArtisanGood": true,
+      "machineItemId": "(BC)15",
+      "output": {
+        "flavoredFrom": "input",
+        "itemId": "(O)342",
+        "quantity": 1
+      },
+      "outputQuality": null,
+      "processingTime": {
+        "minutes": 4000
+      },
+      "qualityRule": "none",
+      "qualitySteps": [],
+      "value": {
+        "addend": 50,
+        "multiplier": 2
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "MachineRecipes"
+}

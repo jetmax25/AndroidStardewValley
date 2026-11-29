@@ -1,0 +1,4568 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "close": 2600,
+      "id": "adventurers-guild",
+      "location": "The Mountain",
+      "name": "Adventurer's Guild",
+      "note": null,
+      "open": 1400,
+      "ownerName": "Marlon",
+      "ownerVillagerId": null,
+      "stock": [
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)0",
+          "kind": "item",
+          "name": "Rusty Sword",
+          "price": 250,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)12",
+          "kind": "item",
+          "name": "Wooden Blade",
+          "price": 250,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 10 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)31",
+          "kind": "item",
+          "name": "Femur",
+          "price": 350,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 15 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)17",
+          "kind": "item",
+          "name": "Iron Dirk",
+          "price": 500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 20 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)1",
+          "kind": "item",
+          "name": "Silver Saber",
+          "price": 750,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 20 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)20",
+          "kind": "item",
+          "name": "Elf Blade",
+          "price": 750,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 20 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)11",
+          "kind": "item",
+          "name": "Steel Smallsword",
+          "price": 750,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 25 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)43",
+          "kind": "item",
+          "name": "Pirate's Sword",
+          "price": 850,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 25 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)44",
+          "kind": "item",
+          "name": "Cutlass",
+          "price": 1500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 40 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)27",
+          "kind": "item",
+          "name": "Wood Mallet",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 45 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)10",
+          "kind": "item",
+          "name": "Claymore",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 55 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)7",
+          "kind": "item",
+          "name": "Templar's Blade",
+          "price": 4000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 60 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)21",
+          "kind": "item",
+          "name": "Crystal Dagger",
+          "price": 4500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 75 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)5",
+          "kind": "item",
+          "name": "Bone Sword",
+          "price": 6000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 90 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)50",
+          "kind": "item",
+          "name": "Steel Falchion",
+          "price": 9000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 90 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)8",
+          "kind": "item",
+          "name": "Obsidian Edge",
+          "price": 9000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 120 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)9",
+          "kind": "item",
+          "name": "Lava Katana",
+          "price": 25000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After getting the Galaxy Sword at the Three Pillars",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)4",
+          "kind": "item",
+          "name": "Galaxy Sword",
+          "price": 50000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After getting the Galaxy Sword",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)23",
+          "kind": "item",
+          "name": "Galaxy Dagger",
+          "price": 35000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After getting the Galaxy Sword",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)29",
+          "kind": "item",
+          "name": "Galaxy Hammer",
+          "price": 75000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)504",
+          "kind": "item",
+          "name": "Sneakers",
+          "price": 500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 10 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)506",
+          "kind": "item",
+          "name": "Leather Boots",
+          "price": 500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 10 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)507",
+          "kind": "item",
+          "name": "Work Boots",
+          "price": 700,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 50 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)509",
+          "kind": "item",
+          "name": "Tundra Boots",
+          "price": 750,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 40 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)508",
+          "kind": "item",
+          "name": "Combat Boots",
+          "price": 1250,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 80 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)512",
+          "kind": "item",
+          "name": "Firewalker Boots",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 80 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)511",
+          "kind": "item",
+          "name": "Dark Boots",
+          "price": 2500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 110 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)514",
+          "kind": "item",
+          "name": "Space Boots",
+          "price": 5000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)529",
+          "kind": "item",
+          "name": "Amethyst Ring",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)530",
+          "kind": "item",
+          "name": "Topaz Ring",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 40 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)531",
+          "kind": "item",
+          "name": "Aquamarine Ring",
+          "price": 2500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 40 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)532",
+          "kind": "item",
+          "name": "Jade Ring",
+          "price": 2500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 80 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)533",
+          "kind": "item",
+          "name": "Emerald Ring",
+          "price": 5000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 80 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)534",
+          "kind": "item",
+          "name": "Ruby Ring",
+          "price": 5000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 40 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)32",
+          "kind": "item",
+          "name": "Slingshot",
+          "price": 500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mines floor 70 reached",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)33",
+          "kind": "item",
+          "name": "Master Slingshot",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After learning the Explosive Ammo recipe",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)441",
+          "kind": "item",
+          "name": "Explosive Ammo",
+          "price": 300,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)WallSword",
+          "kind": "item",
+          "name": "Wall Sword",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)DecorativeSword",
+          "kind": "item",
+          "name": "Decorative Sword",
+          "price": 10000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Guild goal: slay 1000 Slimes",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)520",
+          "kind": "item",
+          "name": "Slime Charmer Ring",
+          "price": 25000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Guild goal: slay 150 Void Spirits (Shadow Shaman / Shadow Brute)",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)523",
+          "kind": "item",
+          "name": "Savage Ring",
+          "price": 25000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Guild goal: slay 500 Dust Sprites",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)526",
+          "kind": "item",
+          "name": "Burglar's Ring",
+          "price": 20000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Guild goal: slay 200 Bats",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)522",
+          "kind": "item",
+          "name": "Vampire Ring",
+          "price": 15000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Guild goal: slay 60 Rock Crabs",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)810",
+          "kind": "item",
+          "name": "Crabshell Ring",
+          "price": 15000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Guild goal: slay 250 Serpents",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)811",
+          "kind": "item",
+          "name": "Napalm Ring",
+          "price": 30000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Guild goal: slay 50 Skeletons",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(H)8",
+          "kind": "item",
+          "name": "Skeleton Mask",
+          "price": 20000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Guild goal: slay 30 Duggies",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(H)27",
+          "kind": "item",
+          "name": "Hard Hat",
+          "price": 20000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Guild goal: slay 100 Mummies",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(H)60",
+          "kind": "item",
+          "name": "Arcane Hat",
+          "price": 20000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Guild goal: slay 50 Pepper Rex",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(H)50",
+          "kind": "item",
+          "name": "Knight's Helmet",
+          "price": 20000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Guild goal: slay 80 Cave Insects",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(W)13",
+          "kind": "item",
+          "name": "Insect Head",
+          "price": 10000,
+          "refId": null,
+          "seasons": []
+        }
+      ],
+      "stockRotates": false
+    },
+    {
+      "close": 1600,
+      "id": "blacksmith",
+      "location": "Pelican Town",
+      "name": "Blacksmith",
+      "note": "Tool upgrades and geode cracking happen at the same counter; see Tool Upgrades for prices.",
+      "open": 900,
+      "ownerName": "Clint",
+      "ownerVillagerId": "Clint",
+      "stock": [
+        {
+          "condition": "Year 1",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)378",
+          "kind": "item",
+          "name": "Copper Ore",
+          "price": 75,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "From year 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)378",
+          "kind": "item",
+          "name": "Copper Ore",
+          "price": 150,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Year 1",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)380",
+          "kind": "item",
+          "name": "Iron Ore",
+          "price": 150,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "From year 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)380",
+          "kind": "item",
+          "name": "Iron Ore",
+          "price": 250,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Year 1",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)382",
+          "kind": "item",
+          "name": "Coal",
+          "price": 150,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "From year 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)382",
+          "kind": "item",
+          "name": "Coal",
+          "price": 250,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Year 1",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)384",
+          "kind": "item",
+          "name": "Gold Ore",
+          "price": 400,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "From year 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)384",
+          "kind": "item",
+          "name": "Gold Ore",
+          "price": 750,
+          "refId": null,
+          "seasons": []
+        }
+      ],
+      "stockRotates": false
+    },
+    {
+      "close": 1700,
+      "id": "carpenters-shop",
+      "location": "The Mountain",
+      "name": "Carpenter's Shop",
+      "note": "Closes at 4:00 PM on Fridays, and Robin is away while she builds on your farm.",
+      "open": 900,
+      "ownerName": "Robin",
+      "ownerVillagerId": "Robin",
+      "stock": [
+        {
+          "condition": "Year 1",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)388",
+          "kind": "item",
+          "name": "Wood",
+          "price": 10,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "From year 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)388",
+          "kind": "item",
+          "name": "Wood",
+          "price": 50,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Year 1",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)390",
+          "kind": "item",
+          "name": "Stone",
+          "price": 20,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "From year 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)390",
+          "kind": "item",
+          "name": "Stone",
+          "price": 100,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Basic Window",
+          "price": 300,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Small Window",
+          "price": 300,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Calendar",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Workbench",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After Robin's winter letter",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Wood Chipper",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After the first house upgrade",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Mini-Fridge",
+          "price": 3000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Telephone",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Floor TV",
+          "price": 700,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Budget TV",
+          "price": 750,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After the first house upgrade",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Plasma TV",
+          "price": 4500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After the first house upgrade",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Furniture Catalogue",
+          "price": 200000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Seasonal Plant",
+          "price": 400,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Basic Log",
+          "price": 250,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Log Section",
+          "price": 350,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Brick Fireplace",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Stone Fireplace",
+          "price": 1500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Stove Fireplace",
+          "price": 3000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After Robin's Project special order",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Deluxe Red Double Bed",
+          "price": 6000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Bed",
+          "price": 500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After the first house upgrade",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Double Bed",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After the second house upgrade",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Child Bed",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Wooden Brazier",
+          "price": 250,
+          "refId": "(BC)143",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Stone Brazier",
+          "price": 400,
+          "refId": "(BC)144",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Barrel Brazier",
+          "price": 800,
+          "refId": "(BC)150",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Stump Brazier",
+          "price": 800,
+          "refId": "(BC)147",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Gold Brazier",
+          "price": 1000,
+          "refId": "(BC)145",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Carved Brazier",
+          "price": 2000,
+          "refId": "(BC)148",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Skull Brazier",
+          "price": 3000,
+          "refId": "(BC)149",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Marble Brazier",
+          "price": 5000,
+          "refId": "(BC)151",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Wood Lamp-post",
+          "price": 500,
+          "refId": "(BC)152",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Iron Lamp-post",
+          "price": 1000,
+          "refId": "(BC)153",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Wood Floor",
+          "price": 100,
+          "refId": "(O)328",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Stone Floor",
+          "price": 100,
+          "refId": "(O)329",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Brick Floor",
+          "price": 500,
+          "refId": "(O)293",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Stepping Stone Path",
+          "price": 100,
+          "refId": "(O)415",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Straw Floor",
+          "price": 200,
+          "refId": "(O)401",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Crystal Path",
+          "price": 200,
+          "refId": "(O)409",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Rustic Plank Floor",
+          "price": 200,
+          "refId": "(O)840",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Stone Walkway Floor",
+          "price": 200,
+          "refId": "(O)841",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Big Chest",
+          "price": 5000,
+          "refId": "(BC)BigChest",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Barn",
+          "price": 6000,
+          "refId": "barn",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Big Barn",
+          "price": 12000,
+          "refId": "bigBarn",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Deluxe Barn",
+          "price": 25000,
+          "refId": "deluxeBarn",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Coop",
+          "price": 4000,
+          "refId": "coop",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Big Coop",
+          "price": 10000,
+          "refId": "bigCoop",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Deluxe Coop",
+          "price": 20000,
+          "refId": "deluxeCoop",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Fish Pond",
+          "price": 5000,
+          "refId": "fishPond",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Mill",
+          "price": 2500,
+          "refId": "mill",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Shed",
+          "price": 15000,
+          "refId": "shed",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Big Shed",
+          "price": 20000,
+          "refId": "bigShed",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Silo",
+          "price": 100,
+          "refId": "silo",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Slime Hutch",
+          "price": 10000,
+          "refId": "slimeHutch",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Stable",
+          "price": 10000,
+          "refId": "stable",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Well",
+          "price": 1000,
+          "refId": "well",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Cabin",
+          "price": 100,
+          "refId": "cabin",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Shipping Bin",
+          "price": 250,
+          "refId": "shippingBin",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Pet Bowl",
+          "price": 5000,
+          "refId": "petBowl",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Kitchen",
+          "price": 10000,
+          "refId": "kitchen",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Kids Room",
+          "price": 65000,
+          "refId": "kidsRoom",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Cellar",
+          "price": 100000,
+          "refId": "cellar",
+          "seasons": []
+        }
+      ],
+      "stockRotates": true
+    },
+    {
+      "close": 2350,
+      "id": "casino",
+      "location": "Calico Desert",
+      "name": "Casino",
+      "note": "Behind the Oasis; you need the Club Card to get in. Prices are in Qi Coins.",
+      "open": 900,
+      "ownerName": "Mr. Qi",
+      "ownerVillagerId": null,
+      "stock": [
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "'Primal Motion'",
+          "price": 5000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "'Burnt Offering'",
+          "price": 4000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "'Highway 89'",
+          "price": 4000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "'Spires'",
+          "price": 3000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": "(H)2",
+          "kind": "item",
+          "name": "Top Hat",
+          "price": 8000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Rarecrow #3",
+          "price": 10000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": "(O)298",
+          "kind": "item",
+          "name": "Hardwood Fence",
+          "price": 100,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": "(O)703",
+          "kind": "item",
+          "name": "Magnet",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": "(O)688",
+          "kind": "item",
+          "name": "Warp Totem: Farm",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Modern Double Bed",
+          "price": 8000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": "(O)893",
+          "kind": "item",
+          "name": "Fireworks (Red)",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": "(O)894",
+          "kind": "item",
+          "name": "Fireworks (Purple)",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": "(O)895",
+          "kind": "item",
+          "name": "Fireworks (Green)",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Wallpaper",
+          "price": 10000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Wallpaper",
+          "price": 100000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "qiCoins",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Flooring",
+          "price": 100000,
+          "refId": null,
+          "seasons": []
+        }
+      ],
+      "stockRotates": false
+    },
+    {
+      "close": 2600,
+      "id": "desert-trader",
+      "location": "Calico Desert",
+      "name": "Desert Trader",
+      "note": "Trades items for items; nothing here costs gold.",
+      "open": 600,
+      "ownerName": "Desert Trader",
+      "ownerVillagerId": null,
+      "stock": [
+        {
+          "condition": null,
+          "currency": "item",
+          "currencyItemId": "(O)749",
+          "itemId": "(O)275",
+          "kind": "item",
+          "name": "Artifact Trove",
+          "price": 5,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "item",
+          "currencyItemId": "(O)749",
+          "itemId": "(O)261",
+          "kind": "item",
+          "name": "Warp Totem: Desert",
+          "price": 3,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "item",
+          "currencyItemId": "(O)72",
+          "itemId": "(O)253",
+          "kind": "item",
+          "name": "Triple Shot Espresso",
+          "price": 1,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "item",
+          "currencyItemId": "(O)64",
+          "itemId": "(O)226",
+          "kind": "item",
+          "name": "Spicy Eel",
+          "price": 1,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "item",
+          "currencyItemId": "(O)386",
+          "itemId": "(O)288",
+          "kind": "item",
+          "name": "Mega Bomb",
+          "price": 5,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "item",
+          "currencyItemId": "(O)80",
+          "itemId": "(O)287",
+          "kind": "item",
+          "name": "Bomb",
+          "price": 5,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "item",
+          "currencyItemId": "(O)337",
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Warp Totem: Desert",
+          "price": 10,
+          "refId": "(O)261",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "item",
+          "currencyItemId": "(O)767",
+          "itemId": null,
+          "kind": "item",
+          "name": "Butterfly Hutch",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "item",
+          "currencyItemId": "(O)749",
+          "itemId": "(H)72",
+          "kind": "item",
+          "name": "Green Turban",
+          "price": 50,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "item",
+          "currencyItemId": "(O)797",
+          "itemId": null,
+          "kind": "item",
+          "name": "Birch Double Bed",
+          "price": 1,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "item",
+          "currencyItemId": "(O)337",
+          "itemId": null,
+          "kind": "item",
+          "name": "Midnight Beach Bed",
+          "price": 15,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "item",
+          "currencyItemId": "(O)337",
+          "itemId": null,
+          "kind": "item",
+          "name": "Midnight Beach Double Bed",
+          "price": 30,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "item",
+          "currencyItemId": "(O)382",
+          "itemId": null,
+          "kind": "item",
+          "name": "Dark Piano",
+          "price": 999,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mondays",
+          "currency": "item",
+          "currencyItemId": "(O)749",
+          "itemId": "(O)178",
+          "kind": "item",
+          "name": "Hay",
+          "price": 1,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Tuesdays",
+          "currency": "item",
+          "currencyItemId": "(O)390",
+          "itemId": "(O)771",
+          "kind": "item",
+          "name": "Fiber",
+          "price": 5,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Wednesdays",
+          "currency": "item",
+          "currencyItemId": "(O)62",
+          "itemId": "(O)428",
+          "kind": "item",
+          "name": "Cloth",
+          "price": 3,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Thursdays, one per week",
+          "currency": "item",
+          "currencyItemId": "(O)74",
+          "itemId": "(O)279",
+          "kind": "item",
+          "name": "Magic Rock Candy",
+          "price": 3,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fridays",
+          "currency": "item",
+          "currencyItemId": "(O)60",
+          "itemId": "(O)424",
+          "kind": "item",
+          "name": "Cheese",
+          "price": 1,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Saturdays",
+          "currency": "item",
+          "currencyItemId": "(O)496",
+          "itemId": "(O)495",
+          "kind": "item",
+          "name": "Spring Seeds",
+          "price": 2,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Saturdays",
+          "currency": "item",
+          "currencyItemId": "(O)497",
+          "itemId": "(O)496",
+          "kind": "item",
+          "name": "Summer Seeds",
+          "price": 2,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Saturdays",
+          "currency": "item",
+          "currencyItemId": "(O)498",
+          "itemId": "(O)497",
+          "kind": "item",
+          "name": "Fall Seeds",
+          "price": 2,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Saturdays",
+          "currency": "item",
+          "currencyItemId": "(O)495",
+          "itemId": "(O)498",
+          "kind": "item",
+          "name": "Winter Seeds",
+          "price": 2,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Sundays",
+          "currency": "item",
+          "currencyItemId": "(O)70",
+          "itemId": "(BC)71",
+          "kind": "item",
+          "name": "Staircase",
+          "price": 1,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Even-numbered days",
+          "currency": "item",
+          "currencyItemId": "(O)749",
+          "itemId": "(H)74",
+          "kind": "item",
+          "name": "Magic Turban",
+          "price": 333,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Odd-numbered days",
+          "currency": "item",
+          "currencyItemId": "(O)749",
+          "itemId": "(H)73",
+          "kind": "item",
+          "name": "Magic Cowboy Hat",
+          "price": 333,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "At 10 hearts with Krobus, while unmarried, after a house upgrade",
+          "currency": "item",
+          "currencyItemId": "(O)769",
+          "itemId": "(O)808",
+          "kind": "item",
+          "name": "Void Ghost Pendant",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        }
+      ],
+      "stockRotates": false
+    },
+    {
+      "close": 2600,
+      "id": "dwarf",
+      "location": "The Mines",
+      "name": "Dwarf",
+      "note": "Talk to the Dwarf in the Mines whenever you are there.",
+      "open": 600,
+      "ownerName": "Dwarf",
+      "ownerVillagerId": "Dwarf",
+      "stock": [
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)DwarvishSafetyManual",
+          "kind": "item",
+          "name": "Dwarvish Safety Manual",
+          "price": 4000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Big Stone Chest",
+          "price": 5000,
+          "refId": "(BC)BigStoneChest",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)773",
+          "kind": "item",
+          "name": "Life Elixir",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)772",
+          "kind": "item",
+          "name": "Oil of Garlic",
+          "price": 3000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)286",
+          "kind": "item",
+          "name": "Cherry Bomb",
+          "price": 450,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)287",
+          "kind": "item",
+          "name": "Bomb",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)288",
+          "kind": "item",
+          "name": "Mega Bomb",
+          "price": 1600,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)243",
+          "kind": "item",
+          "name": "Miner's Treat",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Rarecrow #6",
+          "price": 2500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Stone Cairn",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Weathered Floor",
+          "price": 500,
+          "refId": "(O)331",
+          "seasons": []
+        }
+      ],
+      "stockRotates": false
+    },
+    {
+      "close": 1700,
+      "id": "fish-shop",
+      "location": "The Beach",
+      "name": "Fish Shop",
+      "note": null,
+      "open": 900,
+      "ownerName": "Willy",
+      "ownerVillagerId": "Willy",
+      "stock": [
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Fish Smoker",
+          "price": 10000,
+          "refId": "(BC)FishSmoker",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)219",
+          "kind": "item",
+          "name": "Trout Soup",
+          "price": 250,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fishing level 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)685",
+          "kind": "item",
+          "name": "Bait",
+          "price": 5,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fishing level 4",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)DeluxeBait",
+          "kind": "item",
+          "name": "Deluxe Bait",
+          "price": 100,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "One kind each day, a few at a time",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Targeted Bait",
+          "price": 100,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fishing level 3",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)710",
+          "kind": "item",
+          "name": "Crab Pot",
+          "price": 1500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fishing level 6",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)SonarBobber",
+          "kind": "item",
+          "name": "Sonar Bobber",
+          "price": 500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fishing level 6",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)686",
+          "kind": "item",
+          "name": "Spinner",
+          "price": 500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fishing level 6",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)694",
+          "kind": "item",
+          "name": "Trap Bobber",
+          "price": 500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fishing level 6",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)692",
+          "kind": "item",
+          "name": "Lead Bobber",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fishing level 7",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)693",
+          "kind": "item",
+          "name": "Treasure Hunter",
+          "price": 750,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fishing level 7",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)695",
+          "kind": "item",
+          "name": "Cork Bobber",
+          "price": 750,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fishing level 8",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)691",
+          "kind": "item",
+          "name": "Barbed Hook",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fishing level 8",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)687",
+          "kind": "item",
+          "name": "Dressed Spinner",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fishing level 9",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)703",
+          "kind": "item",
+          "name": "Magnet",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Bamboo Pole",
+          "price": 500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Training Rod",
+          "price": 25,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fishing level 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Fiberglass Rod",
+          "price": 1800,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fishing level 6",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Iridium Rod",
+          "price": 7500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After claiming one in the Mastery Cave",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Advanced Iridium Rod",
+          "price": 25000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After the Fish Tank bundles are done",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Copper Pan",
+          "price": 2500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Large Fish Tank",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Small Fish Tank",
+          "price": 500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After the Tropical Fish quest",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Deluxe Fish Tank",
+          "price": 5000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Hanging Fish",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Fisher Double Bed",
+          "price": 25000,
+          "refId": null,
+          "seasons": []
+        }
+      ],
+      "stockRotates": false
+    },
+    {
+      "close": 1500,
+      "id": "harveys-clinic",
+      "location": "Pelican Town",
+      "name": "Harvey's Clinic",
+      "note": "Harvey leaves the counter at noon on Sunday, Monday, Wednesday and Friday, and at 2:00 PM on Tuesday and Thursday.",
+      "open": 900,
+      "ownerName": "Harvey",
+      "ownerVillagerId": "Harvey",
+      "stock": [
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)349",
+          "kind": "item",
+          "name": "Energy Tonic",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)351",
+          "kind": "item",
+          "name": "Muscle Remedy",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        }
+      ],
+      "stockRotates": false
+    },
+    {
+      "close": 1700,
+      "id": "ice-cream-stand",
+      "location": "Pelican Town",
+      "name": "Ice Cream Stand",
+      "note": null,
+      "open": 1300,
+      "ownerName": "Alex",
+      "ownerVillagerId": "Alex",
+      "stock": [
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)233",
+          "kind": "item",
+          "name": "Ice Cream",
+          "price": 250,
+          "refId": null,
+          "seasons": []
+        }
+      ],
+      "stockRotates": false
+    },
+    {
+      "close": 2300,
+      "id": "jojamart",
+      "location": "Pelican Town",
+      "name": "JojaMart",
+      "note": null,
+      "open": 900,
+      "ownerName": "Morris",
+      "ownerVillagerId": null,
+      "stock": [
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)167",
+          "kind": "item",
+          "name": "Joja Cola",
+          "price": 75,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Joja Furniture Catalogue",
+          "price": 25000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Joja Wallpaper",
+          "price": 20,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "J. Cola Light",
+          "price": 500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)297",
+          "kind": "item",
+          "name": "Grass Starter",
+          "price": 125,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)245",
+          "kind": "item",
+          "name": "Sugar",
+          "price": 125,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)246",
+          "kind": "item",
+          "name": "Wheat Flour",
+          "price": 125,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)423",
+          "kind": "item",
+          "name": "Rice",
+          "price": 250,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Only on the Joja route",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Auto-Petter",
+          "price": 50000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "A different design each day",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Wallpaper",
+          "price": 250,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "A different design each day",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Flooring",
+          "price": 250,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)472",
+          "kind": "item",
+          "name": "Parsnip Seeds",
+          "price": 25,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)473",
+          "kind": "item",
+          "name": "Bean Starter",
+          "price": 75,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)474",
+          "kind": "item",
+          "name": "Cauliflower Seeds",
+          "price": 100,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)475",
+          "kind": "item",
+          "name": "Potato Seeds",
+          "price": 62,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)427",
+          "kind": "item",
+          "name": "Tulip Bulb",
+          "price": 25,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)477",
+          "kind": "item",
+          "name": "Kale Seeds",
+          "price": 87,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)429",
+          "kind": "item",
+          "name": "Jazz Seeds",
+          "price": 37,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)480",
+          "kind": "item",
+          "name": "Tomato Seeds",
+          "price": 62,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)482",
+          "kind": "item",
+          "name": "Pepper Seeds",
+          "price": 50,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)483",
+          "kind": "item",
+          "name": "Wheat Seeds",
+          "price": 12,
+          "refId": null,
+          "seasons": [
+            "summer",
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)484",
+          "kind": "item",
+          "name": "Radish Seeds",
+          "price": 50,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)479",
+          "kind": "item",
+          "name": "Melon Seeds",
+          "price": 100,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)302",
+          "kind": "item",
+          "name": "Hops Starter",
+          "price": 75,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)453",
+          "kind": "item",
+          "name": "Poppy Seeds",
+          "price": 125,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)455",
+          "kind": "item",
+          "name": "Spangle Seeds",
+          "price": 62,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)431",
+          "kind": "item",
+          "name": "Sunflower Seeds",
+          "price": 125,
+          "refId": null,
+          "seasons": [
+            "summer",
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)487",
+          "kind": "item",
+          "name": "Corn Seeds",
+          "price": 187,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)488",
+          "kind": "item",
+          "name": "Eggplant Seeds",
+          "price": 25,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)490",
+          "kind": "item",
+          "name": "Pumpkin Seeds",
+          "price": 125,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)299",
+          "kind": "item",
+          "name": "Amaranth Seeds",
+          "price": 87,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)301",
+          "kind": "item",
+          "name": "Grape Starter",
+          "price": 75,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)492",
+          "kind": "item",
+          "name": "Yam Seeds",
+          "price": 75,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)491",
+          "kind": "item",
+          "name": "Bok Choy Seeds",
+          "price": 62,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)493",
+          "kind": "item",
+          "name": "Cranberry Seeds",
+          "price": 300,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)425",
+          "kind": "item",
+          "name": "Fairy Seeds",
+          "price": 250,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        }
+      ],
+      "stockRotates": false
+    },
+    {
+      "close": 2600,
+      "id": "krobus",
+      "location": "The Sewers",
+      "name": "Krobus",
+      "note": "Open whenever you can reach the Sewers, festival days included.",
+      "open": 600,
+      "ownerName": "Krobus",
+      "ownerVillagerId": "Krobus",
+      "stock": [
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)305",
+          "kind": "item",
+          "name": "Void Egg",
+          "price": 5000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)769",
+          "kind": "item",
+          "name": "Void Essence",
+          "price": 100,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)768",
+          "kind": "item",
+          "name": "Solar Essence",
+          "price": 80,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Sign Of The Vessel",
+          "price": 350,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Monster Fireplace",
+          "price": 20000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)434",
+          "kind": "item",
+          "name": "Stardrop",
+          "price": 20000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Crystal Floor",
+          "price": 500,
+          "refId": "(O)333",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Wicked Statue",
+          "price": 1000,
+          "refId": "(BC)83",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Butterfly Powder",
+          "price": 20000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Wizard Catalogue",
+          "price": 150000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Return Scepter",
+          "price": 2000000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mondays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)766",
+          "kind": "item",
+          "name": "Slime",
+          "price": 10,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Tuesdays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)749",
+          "kind": "item",
+          "name": "Omni Geode",
+          "price": 300,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Thursdays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)770",
+          "kind": "item",
+          "name": "Mixed Seeds",
+          "price": 30,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fridays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)645",
+          "kind": "item",
+          "name": "Iridium Sprinkler",
+          "price": 10000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Sundays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)767",
+          "kind": "item",
+          "name": "Bat Wing",
+          "price": 30,
+          "refId": null,
+          "seasons": []
+        }
+      ],
+      "stockRotates": true
+    },
+    {
+      "close": 1600,
+      "id": "marnies-ranch",
+      "location": "Cindersap Forest",
+      "name": "Marnie's Ranch",
+      "note": "Once you have read the Animal Catalogue, you can shop until 6:00 PM even when Marnie is away from the counter.",
+      "open": 900,
+      "ownerName": "Marnie",
+      "ownerVillagerId": "Marnie",
+      "stock": [
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)178",
+          "kind": "item",
+          "name": "Hay",
+          "price": 50,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Heater",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "From year 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(UNSOURCED)AnimalCatalogue",
+          "kind": "item",
+          "name": "Animal Catalogue",
+          "price": 5000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Milk Pail",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Shears",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Farming level 10",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Auto-Grabber",
+          "price": 25000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Ornamental Hay Bale",
+          "price": 250,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After reaching Perfection",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)928",
+          "kind": "item",
+          "name": "Golden Egg",
+          "price": 100000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After winning one from Lewis's prize machine",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Cow Decal",
+          "price": 10000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Doghouse",
+          "price": 10000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Dark Doghouse",
+          "price": 10000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Cat Tree",
+          "price": 10000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Dark Cat Tree",
+          "price": 10000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Bird House",
+          "price": 5000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "animal",
+          "name": "Chicken",
+          "price": 800,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "animal",
+          "name": "Cow",
+          "price": 1500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "animal",
+          "name": "Goat",
+          "price": 4000,
+          "refId": "goat",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "animal",
+          "name": "Duck",
+          "price": 1200,
+          "refId": "duck",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "animal",
+          "name": "Sheep",
+          "price": 8000,
+          "refId": "sheep",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "animal",
+          "name": "Rabbit",
+          "price": 8000,
+          "refId": "rabbit",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "animal",
+          "name": "Pig",
+          "price": 16000,
+          "refId": "pig",
+          "seasons": []
+        }
+      ],
+      "stockRotates": false
+    },
+    {
+      "close": 2350,
+      "id": "oasis",
+      "location": "Calico Desert",
+      "name": "Oasis",
+      "note": null,
+      "open": 900,
+      "ownerName": "Sandy",
+      "ownerVillagerId": "Sandy",
+      "stock": [
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)802",
+          "kind": "item",
+          "name": "Cactus Seeds",
+          "price": 150,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)478",
+          "kind": "item",
+          "name": "Rhubarb Seeds",
+          "price": 100,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)486",
+          "kind": "item",
+          "name": "Starfruit Seeds",
+          "price": 400,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)494",
+          "kind": "item",
+          "name": "Beet Seeds",
+          "price": 20,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Seasonal Plant",
+          "price": 100,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Random shirt",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Mannequins(M)",
+          "price": 12000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Mannequins(F)",
+          "price": 12000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Coat Stand",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Clothesline",
+          "price": 5000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Wall Cactus",
+          "price": 700,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Farmer Pants",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Shorts",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Long Dress",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Skirt",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Pleated Skirt",
+          "price": 1000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mondays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)88",
+          "kind": "item",
+          "name": "Coconut",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Mondays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Large Cottage Rug",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Tuesdays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)90",
+          "kind": "item",
+          "name": "Cactus Fruit",
+          "price": 150,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Some Tuesdays, at random",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Wall Sconce",
+          "price": 500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Wednesdays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)749",
+          "kind": "item",
+          "name": "Omni Geode",
+          "price": 500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Wednesdays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "'Jade Hills Extended'",
+          "price": 5000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Thursdays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)466",
+          "kind": "item",
+          "name": "Deluxe Speed-Gro",
+          "price": 80,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Thursdays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Old World Rug",
+          "price": 2500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fridays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)340",
+          "kind": "item",
+          "name": "Honey",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Fridays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Large Green Rug",
+          "price": 2500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Saturdays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)371",
+          "kind": "item",
+          "name": "Quality Retaining Soil",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Saturdays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Wall Sconce",
+          "price": 500,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Sundays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)233",
+          "kind": "item",
+          "name": "Ice Cream",
+          "price": 240,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "Sundays",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Large Brown Couch",
+          "price": 3000,
+          "refId": null,
+          "seasons": []
+        }
+      ],
+      "stockRotates": false
+    },
+    {
+      "close": 1700,
+      "id": "pierres-general-store",
+      "location": "Pelican Town",
+      "name": "Pierre's General Store",
+      "note": "The counter closes at 5:00 PM; the building stays open until 9:00 PM.",
+      "open": 900,
+      "ownerName": "Pierre",
+      "ownerVillagerId": "Pierre",
+      "stock": [
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)297",
+          "kind": "item",
+          "name": "Grass Starter",
+          "price": 100,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Grass Starter",
+          "price": 1000,
+          "refId": "(O)297",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)245",
+          "kind": "item",
+          "name": "Sugar",
+          "price": 100,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)246",
+          "kind": "item",
+          "name": "Wheat Flour",
+          "price": 100,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)423",
+          "kind": "item",
+          "name": "Rice",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)247",
+          "kind": "item",
+          "name": "Oil",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)419",
+          "kind": "item",
+          "name": "Vinegar",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "From spring 15 of year 1",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)368",
+          "kind": "item",
+          "name": "Basic Fertilizer",
+          "price": 100,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "From year 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)369",
+          "kind": "item",
+          "name": "Quality Fertilizer",
+          "price": 150,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "From spring 15 of year 1",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)370",
+          "kind": "item",
+          "name": "Basic Retaining Soil",
+          "price": 100,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "From year 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)371",
+          "kind": "item",
+          "name": "Quality Retaining Soil",
+          "price": 150,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "From spring 15 of year 1",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)465",
+          "kind": "item",
+          "name": "Speed-Gro",
+          "price": 100,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "From year 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)466",
+          "kind": "item",
+          "name": "Deluxe Speed-Gro",
+          "price": 150,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "A different design each day",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Wallpaper",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "A different design each day",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Flooring",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)628",
+          "kind": "item",
+          "name": "Cherry Sapling",
+          "price": 3400,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)629",
+          "kind": "item",
+          "name": "Apricot Sapling",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)630",
+          "kind": "item",
+          "name": "Orange Sapling",
+          "price": 4000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)631",
+          "kind": "item",
+          "name": "Peach Sapling",
+          "price": 6000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)632",
+          "kind": "item",
+          "name": "Pomegranate Sapling",
+          "price": 6000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)633",
+          "kind": "item",
+          "name": "Apple Sapling",
+          "price": 4000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Catalogue",
+          "price": 30000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Dehydrator",
+          "price": 10000,
+          "refId": "(BC)Dehydrator",
+          "seasons": []
+        },
+        {
+          "condition": "At 8 hearts with a marriage candidate",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)458",
+          "kind": "item",
+          "name": "Bouquet",
+          "price": 200,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Large Pack",
+          "price": 2000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": "After buying the Large Pack",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "item",
+          "name": "Deluxe Pack",
+          "price": 10000,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)472",
+          "kind": "item",
+          "name": "Parsnip Seeds",
+          "price": 20,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)473",
+          "kind": "item",
+          "name": "Bean Starter",
+          "price": 60,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)474",
+          "kind": "item",
+          "name": "Cauliflower Seeds",
+          "price": 80,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)475",
+          "kind": "item",
+          "name": "Potato Seeds",
+          "price": 50,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)427",
+          "kind": "item",
+          "name": "Tulip Bulb",
+          "price": 20,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)477",
+          "kind": "item",
+          "name": "Kale Seeds",
+          "price": 70,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)429",
+          "kind": "item",
+          "name": "Jazz Seeds",
+          "price": 30,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": "From year 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)476",
+          "kind": "item",
+          "name": "Garlic Seeds",
+          "price": 40,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": "From year 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)273",
+          "kind": "item",
+          "name": "Rice Shoot",
+          "price": 40,
+          "refId": null,
+          "seasons": [
+            "spring"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)479",
+          "kind": "item",
+          "name": "Melon Seeds",
+          "price": 80,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)480",
+          "kind": "item",
+          "name": "Tomato Seeds",
+          "price": 50,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)481",
+          "kind": "item",
+          "name": "Blueberry Seeds",
+          "price": 80,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)482",
+          "kind": "item",
+          "name": "Pepper Seeds",
+          "price": 40,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)483",
+          "kind": "item",
+          "name": "Wheat Seeds",
+          "price": 10,
+          "refId": null,
+          "seasons": [
+            "summer",
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)484",
+          "kind": "item",
+          "name": "Radish Seeds",
+          "price": 40,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)453",
+          "kind": "item",
+          "name": "Poppy Seeds",
+          "price": 100,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)455",
+          "kind": "item",
+          "name": "Spangle Seeds",
+          "price": 50,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)302",
+          "kind": "item",
+          "name": "Hops Starter",
+          "price": 60,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)487",
+          "kind": "item",
+          "name": "Corn Seeds",
+          "price": 150,
+          "refId": null,
+          "seasons": [
+            "summer",
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)431",
+          "kind": "item",
+          "name": "Sunflower Seeds",
+          "price": 200,
+          "refId": null,
+          "seasons": [
+            "summer",
+            "fall"
+          ]
+        },
+        {
+          "condition": "From year 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)485",
+          "kind": "item",
+          "name": "Red Cabbage Seeds",
+          "price": 100,
+          "refId": null,
+          "seasons": [
+            "summer"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)488",
+          "kind": "item",
+          "name": "Eggplant Seeds",
+          "price": 20,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)490",
+          "kind": "item",
+          "name": "Pumpkin Seeds",
+          "price": 100,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)491",
+          "kind": "item",
+          "name": "Bok Choy Seeds",
+          "price": 50,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)492",
+          "kind": "item",
+          "name": "Yam Seeds",
+          "price": 60,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)493",
+          "kind": "item",
+          "name": "Cranberry Seeds",
+          "price": 240,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)425",
+          "kind": "item",
+          "name": "Fairy Seeds",
+          "price": 200,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)299",
+          "kind": "item",
+          "name": "Amaranth Seeds",
+          "price": 70,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)301",
+          "kind": "item",
+          "name": "Grape Starter",
+          "price": 60,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        },
+        {
+          "condition": "From year 2",
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)489",
+          "kind": "item",
+          "name": "Artichoke Seeds",
+          "price": 30,
+          "refId": null,
+          "seasons": [
+            "fall"
+          ]
+        }
+      ],
+      "stockRotates": false
+    },
+    {
+      "close": 2400,
+      "id": "the-stardrop-saloon",
+      "location": "Pelican Town",
+      "name": "The Stardrop Saloon",
+      "note": null,
+      "open": 1200,
+      "ownerName": "Gus",
+      "ownerVillagerId": "Gus",
+      "stock": [
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)346",
+          "kind": "item",
+          "name": "Beer",
+          "price": 400,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)196",
+          "kind": "item",
+          "name": "Salad",
+          "price": 220,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)216",
+          "kind": "item",
+          "name": "Bread",
+          "price": 120,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)224",
+          "kind": "item",
+          "name": "Spaghetti",
+          "price": 240,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)206",
+          "kind": "item",
+          "name": "Pizza",
+          "price": 600,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": "(O)395",
+          "kind": "item",
+          "name": "Coffee",
+          "price": 300,
+          "refId": null,
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Hashbrowns",
+          "price": 50,
+          "refId": "(O)210",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Omelet",
+          "price": 100,
+          "refId": "(O)195",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Pancakes",
+          "price": 100,
+          "refId": "(O)211",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Bread",
+          "price": 100,
+          "refId": "(O)216",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Tortilla",
+          "price": 100,
+          "refId": "(O)229",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Pizza",
+          "price": 150,
+          "refId": "(O)206",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Maki Roll",
+          "price": 300,
+          "refId": "(O)228",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Triple Shot Espresso",
+          "price": 5000,
+          "refId": "(O)253",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "recipe",
+          "name": "Cookie",
+          "price": 300,
+          "refId": "(O)223",
+          "seasons": []
+        }
+      ],
+      "stockRotates": true
+    },
+    {
+      "close": 2000,
+      "id": "traveling-cart",
+      "location": "Cindersap Forest",
+      "name": "Traveling Cart",
+      "note": "Its stock is picked at random for every visit, so the app lists none.",
+      "open": 600,
+      "ownerName": "Traveling merchant",
+      "ownerVillagerId": null,
+      "stock": [],
+      "stockRotates": true
+    },
+    {
+      "close": 2300,
+      "id": "wizards-tower",
+      "location": "Cindersap Forest",
+      "name": "Wizard's Tower",
+      "note": "Sells magical buildings only, built overnight.",
+      "open": 600,
+      "ownerName": "Wizard",
+      "ownerVillagerId": "Wizard",
+      "stock": [
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Earth Obelisk",
+          "price": 500000,
+          "refId": "earthObelisk",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Water Obelisk",
+          "price": 500000,
+          "refId": "waterObelisk",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Desert Obelisk",
+          "price": 1000000,
+          "refId": "desertObelisk",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Island Obelisk",
+          "price": 1000000,
+          "refId": "islandObelisk",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Junimo Hut",
+          "price": 20000,
+          "refId": "junimoHut",
+          "seasons": []
+        },
+        {
+          "condition": null,
+          "currency": "gold",
+          "currencyItemId": null,
+          "itemId": null,
+          "kind": "building",
+          "name": "Gold Clock",
+          "price": 10000000,
+          "refId": "goldClock",
+          "seasons": []
+        }
+      ],
+      "stockRotates": false
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Shops"
+}

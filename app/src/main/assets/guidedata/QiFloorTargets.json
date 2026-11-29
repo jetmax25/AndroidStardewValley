@@ -1,0 +1,49 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "cave": "mines",
+      "dangerous": true,
+      "id": "danger-in-the-deep",
+      "reward": "50 Qi Gems",
+      "source": "specialOrder",
+      "sourceId": "Danger In The Deep",
+      "targetFloor": 120,
+      "timeLimitDays": 7
+    },
+    {
+      "cave": "skullCavern",
+      "dangerous": false,
+      "id": "qis-challenge",
+      "reward": "10,000g, sent by mail the next day",
+      "source": "quest",
+      "sourceId": "Qi's Challenge",
+      "targetFloor": 25,
+      "timeLimitDays": null
+    },
+    {
+      "cave": "skullCavern",
+      "dangerous": false,
+      "id": "qis-hungry-challenge",
+      "reward": "25 Qi Gems",
+      "source": "specialOrder",
+      "sourceId": "Qi's Hungry Challenge",
+      "targetFloor": 100,
+      "timeLimitDays": 7
+    },
+    {
+      "cave": "skullCavern",
+      "dangerous": true,
+      "id": "skull-cavern-invasion",
+      "reward": "40 Qi Gems",
+      "source": "specialOrder",
+      "sourceId": "Skull Cavern Invasion",
+      "targetFloor": 100,
+      "timeLimitDays": 7
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "QiFloorTargets"
+}

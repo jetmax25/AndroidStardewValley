@@ -1,0 +1,355 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "buildingId": "coop",
+      "daysToMature": 3,
+      "gameKey": "Blue Chicken",
+      "housing": "coop",
+      "id": "blue-chicken",
+      "inGameOrder": 3,
+      "name": "Blue Chicken",
+      "obtainText": "Only from Marnie, after Shane's eight-heart event: from then on a bought chicken is sometimes blue. Eggs never hatch into one.",
+      "products": [
+        {
+          "condition": "Left on the coop floor each morning when the hen ate the day before.",
+          "everyNDays": 1,
+          "itemId": "(O)176",
+          "tool": "none"
+        },
+        {
+          "condition": "Sometimes left in place of the egg by a hen that trusts you and is in a good mood.",
+          "everyNDays": 1,
+          "itemId": "(O)174",
+          "tool": "none"
+        }
+      ],
+      "purchasePrice": 800,
+      "variants": [
+        "white-chicken",
+        "brown-chicken",
+        "blue-chicken"
+      ]
+    },
+    {
+      "buildingId": "coop",
+      "daysToMature": 3,
+      "gameKey": "Brown Chicken",
+      "housing": "coop",
+      "id": "brown-chicken",
+      "inGameOrder": 2,
+      "name": "Brown Chicken",
+      "obtainText": "Sold by Marnie once you have a coop (she picks the colour), or hatched from a brown egg in an incubator.",
+      "products": [
+        {
+          "condition": "Left on the coop floor each morning when the hen ate the day before.",
+          "everyNDays": 1,
+          "itemId": "(O)180",
+          "tool": "none"
+        },
+        {
+          "condition": "Sometimes left in place of the egg by a hen that trusts you and is in a good mood.",
+          "everyNDays": 1,
+          "itemId": "(O)182",
+          "tool": "none"
+        }
+      ],
+      "purchasePrice": 800,
+      "variants": [
+        "white-chicken",
+        "brown-chicken",
+        "blue-chicken"
+      ]
+    },
+    {
+      "buildingId": "barn",
+      "daysToMature": 5,
+      "gameKey": "Brown Cow",
+      "housing": "barn",
+      "id": "brown-cow",
+      "inGameOrder": 10,
+      "name": "Brown Cow",
+      "obtainText": "Sold by Marnie once you have a barn (she picks the colour), or born to a cow in a Big Barn or better.",
+      "products": [
+        {
+          "condition": "Milk it with the pail once it is grown and eating.",
+          "everyNDays": 1,
+          "itemId": "(O)184",
+          "tool": "pail"
+        },
+        {
+          "condition": "Comes from the pail in place of milk when the cow trusts you and is in a good mood.",
+          "everyNDays": 1,
+          "itemId": "(O)186",
+          "tool": "pail"
+        }
+      ],
+      "purchasePrice": 1500,
+      "variants": [
+        "white-cow",
+        "brown-cow"
+      ]
+    },
+    {
+      "buildingId": "bigCoop",
+      "daysToMature": 0,
+      "gameKey": "Dinosaur",
+      "housing": "coop",
+      "id": "dinosaur",
+      "inGameOrder": 8,
+      "name": "Dinosaur",
+      "obtainText": "Not sold. Hatch a dinosaur egg, an artifact, in a coop incubator; it hatches already grown.",
+      "products": [
+        {
+          "condition": "Left on the coop floor on laying mornings when the dinosaur has been eating.",
+          "everyNDays": 7,
+          "itemId": "(O)107",
+          "tool": "none"
+        }
+      ],
+      "purchasePrice": null,
+      "variants": []
+    },
+    {
+      "buildingId": "bigCoop",
+      "daysToMature": 5,
+      "gameKey": "Duck",
+      "housing": "coop",
+      "id": "duck",
+      "inGameOrder": 6,
+      "name": "Duck",
+      "obtainText": "Sold by Marnie once you have a Big Coop, or hatched from a duck egg in an incubator.",
+      "products": [
+        {
+          "condition": "Left on the coop floor on laying mornings when the duck has been eating.",
+          "everyNDays": 2,
+          "itemId": "(O)442",
+          "tool": "none"
+        },
+        {
+          "condition": "Sometimes left in place of the egg; a happier, friendlier duck drops more of them.",
+          "everyNDays": 2,
+          "itemId": "(O)444",
+          "tool": "none"
+        }
+      ],
+      "purchasePrice": 1200,
+      "variants": []
+    },
+    {
+      "buildingId": "bigBarn",
+      "daysToMature": 5,
+      "gameKey": "Goat",
+      "housing": "barn",
+      "id": "goat",
+      "inGameOrder": 11,
+      "name": "Goat",
+      "obtainText": "Sold by Marnie once you have a Big Barn, or born to a goat in the barn.",
+      "products": [
+        {
+          "condition": "Milk it with the pail on milking days once it is eating.",
+          "everyNDays": 2,
+          "itemId": "(O)436",
+          "tool": "pail"
+        },
+        {
+          "condition": "Comes from the pail in place of goat milk when the goat trusts you and is in a good mood.",
+          "everyNDays": 2,
+          "itemId": "(O)438",
+          "tool": "pail"
+        }
+      ],
+      "purchasePrice": 4000,
+      "variants": []
+    },
+    {
+      "buildingId": "bigCoop",
+      "daysToMature": 3,
+      "gameKey": "Golden Chicken",
+      "housing": "coop",
+      "id": "golden-chicken",
+      "inGameOrder": 5,
+      "name": "Golden Chicken",
+      "obtainText": "Not sold. After Perfection, buy a golden egg from Marnie or Qi's Walnut Room and hatch it in a coop incubator.",
+      "products": [
+        {
+          "condition": "Left on the coop floor each morning when the hen ate the day before.",
+          "everyNDays": 1,
+          "itemId": "(O)928",
+          "tool": "none"
+        }
+      ],
+      "purchasePrice": null,
+      "variants": []
+    },
+    {
+      "buildingId": "barn",
+      "daysToMature": 7,
+      "gameKey": "Ostrich",
+      "housing": "barn",
+      "id": "ostrich",
+      "inGameOrder": 14,
+      "name": "Ostrich",
+      "obtainText": "Not sold. Hatch an ostrich egg in an Ostrich Incubator placed inside a barn.",
+      "products": [
+        {
+          "condition": "Left on the barn floor on laying mornings when the ostrich has been eating.",
+          "everyNDays": 7,
+          "itemId": "(O)289",
+          "tool": "none"
+        }
+      ],
+      "purchasePrice": null,
+      "variants": []
+    },
+    {
+      "buildingId": "deluxeBarn",
+      "daysToMature": 10,
+      "gameKey": "Pig",
+      "housing": "barn",
+      "id": "pig",
+      "inGameOrder": 13,
+      "name": "Pig",
+      "obtainText": "Sold by Marnie once you have a Deluxe Barn, or born to a pig in the barn.",
+      "products": [
+        {
+          "condition": "Dug up around the farm while the pig is out; never in winter, rain or snow. Pick them up off the ground.",
+          "everyNDays": 1,
+          "itemId": "(O)430",
+          "tool": "none"
+        }
+      ],
+      "purchasePrice": 16000,
+      "variants": []
+    },
+    {
+      "buildingId": "deluxeCoop",
+      "daysToMature": 6,
+      "gameKey": "Rabbit",
+      "housing": "coop",
+      "id": "rabbit",
+      "inGameOrder": 7,
+      "name": "Rabbit",
+      "obtainText": "Sold by Marnie once you have a Deluxe Coop. Rabbits do not breed.",
+      "products": [
+        {
+          "condition": "Shed onto the coop floor by a fed, content rabbit; no shears needed.",
+          "everyNDays": 4,
+          "itemId": "(O)440",
+          "tool": "none"
+        },
+        {
+          "condition": "Sometimes shed in place of the wool by a rabbit that is very happy and close to you.",
+          "everyNDays": 4,
+          "itemId": "(O)446",
+          "tool": "none"
+        }
+      ],
+      "purchasePrice": 8000,
+      "variants": []
+    },
+    {
+      "buildingId": "deluxeBarn",
+      "daysToMature": 4,
+      "gameKey": "Sheep",
+      "housing": "barn",
+      "id": "sheep",
+      "inGameOrder": 12,
+      "name": "Sheep",
+      "obtainText": "Sold by Marnie once you have a Deluxe Barn, or born to a sheep in the barn.",
+      "products": [
+        {
+          "condition": "Shear it once the coat has grown back; a fed, happy sheep regrows it, sooner with high friendship and sooner again with the Shepherd profession.",
+          "everyNDays": 3,
+          "itemId": "(O)440",
+          "tool": "shears"
+        }
+      ],
+      "purchasePrice": 8000,
+      "variants": []
+    },
+    {
+      "buildingId": "bigCoop",
+      "daysToMature": 3,
+      "gameKey": "Void Chicken",
+      "housing": "coop",
+      "id": "void-chicken",
+      "inGameOrder": 4,
+      "name": "Void Chicken",
+      "obtainText": "Not sold. Hatch a void egg in a coop incubator; Krobus sells them, the witch may leave one overnight, and Shane may give one once you are married.",
+      "products": [
+        {
+          "condition": "Left on the coop floor each morning when the hen ate the day before.",
+          "everyNDays": 1,
+          "itemId": "(O)305",
+          "tool": "none"
+        }
+      ],
+      "purchasePrice": null,
+      "variants": []
+    },
+    {
+      "buildingId": "coop",
+      "daysToMature": 3,
+      "gameKey": "White Chicken",
+      "housing": "coop",
+      "id": "white-chicken",
+      "inGameOrder": 1,
+      "name": "White Chicken",
+      "obtainText": "Sold by Marnie once you have a coop (she picks the colour), or hatched from a white egg in an incubator.",
+      "products": [
+        {
+          "condition": "Left on the coop floor each morning when the hen ate the day before.",
+          "everyNDays": 1,
+          "itemId": "(O)176",
+          "tool": "none"
+        },
+        {
+          "condition": "Sometimes left in place of the egg by a hen that trusts you and is in a good mood.",
+          "everyNDays": 1,
+          "itemId": "(O)174",
+          "tool": "none"
+        }
+      ],
+      "purchasePrice": 800,
+      "variants": [
+        "white-chicken",
+        "brown-chicken",
+        "blue-chicken"
+      ]
+    },
+    {
+      "buildingId": "barn",
+      "daysToMature": 5,
+      "gameKey": "White Cow",
+      "housing": "barn",
+      "id": "white-cow",
+      "inGameOrder": 9,
+      "name": "White Cow",
+      "obtainText": "Sold by Marnie once you have a barn (she picks the colour), or born to a cow in a Big Barn or better.",
+      "products": [
+        {
+          "condition": "Milk it with the pail once it is grown and eating.",
+          "everyNDays": 1,
+          "itemId": "(O)184",
+          "tool": "pail"
+        },
+        {
+          "condition": "Comes from the pail in place of milk when the cow trusts you and is in a good mood.",
+          "everyNDays": 1,
+          "itemId": "(O)186",
+          "tool": "pail"
+        }
+      ],
+      "purchasePrice": 1500,
+      "variants": [
+        "white-cow",
+        "brown-cow"
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Animals"
+}

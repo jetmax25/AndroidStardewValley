@@ -1,0 +1,2214 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "abigails-bow",
+      "itemId": "(UNSOURCED)AbigailsBow",
+      "order": 93,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Purchase for 60 Calico Eggs from Abigail's shop at the Desert Festival."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "arcane-hat",
+      "itemId": "(H)60",
+      "order": 60,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Monster Eradication Goal - Defeat 100 Mummies."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "archers-cap",
+      "itemId": "(H)35",
+      "order": 36,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Cook every recipe."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "beanie",
+      "itemId": "(H)53",
+      "order": 53,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "blobfish-mask",
+      "itemId": "(H)56",
+      "order": 56,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "blue-bonnet",
+      "itemId": "(H)6",
+      "order": 7,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Donate 40 different items to The Museum."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "blue-bow",
+      "itemId": "(UNSOURCED)BlueBow",
+      "order": 98,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Purchase for 50 Calico Eggs from the Calico Egg Merchant at the Desert Festival."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "blue-cowboy-hat",
+      "itemId": "(H)37",
+      "order": 37,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern treasure chests"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "blue-ribbon",
+      "itemId": "(UNSOURCED)BlueRibbon",
+      "order": 113,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Get 1st place in the Stardew Valley Fair competition."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "bluebird-mask",
+      "itemId": "(H)80",
+      "order": 79,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Island Trader on Wednesdays in exchange for 30 Taro Roots."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "bowler-hat",
+      "itemId": "(H)1",
+      "order": 2,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Earn 1,000,000g."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "bridal-veil",
+      "itemId": "(H)69",
+      "order": 69,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "bucket-hat",
+      "itemId": "(UNSOURCED)BucketHat",
+      "order": 101,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Obtained as a reward from the Trout Derby."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "butterfly-bow",
+      "itemId": "(H)14",
+      "order": 15,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reach a 5-heart friend level with someone."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "cat-ears",
+      "itemId": "(H)32",
+      "order": 33,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reach a 10-heart friend level with 8 people."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "chef-hat",
+      "itemId": "(H)61",
+      "order": 61,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Cook every recipe."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "chicken-mask",
+      "itemId": "(H)10",
+      "order": 11,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Complete 40 'Help Wanted' requests."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "cone-hat",
+      "itemId": "(H)39",
+      "order": 39,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Purchase from the Magic Shop Boat at the Night Market."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "cool-cap",
+      "itemId": "(H)20",
+      "order": 21,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Earn 250,000g."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "cowboy-hat",
+      "itemId": "(H)0",
+      "order": 1,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Complete the museum collection."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "cowgal-hat",
+      "itemId": "(H)33",
+      "order": 34,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Ship 300 of one crop."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "cowpoke-hat",
+      "itemId": "(H)34",
+      "order": 35,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Ship 15 of each crop."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "daisy",
+      "itemId": "(H)29",
+      "order": 30,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Craft 15 different items."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "dark-ballcap",
+      "itemId": "(UNSOURCED)DarkBallcap",
+      "order": 107,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Randomly obtained from Emily's outfit services at the Desert Festival."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "dark-cowboy-hat",
+      "itemId": "(H)83",
+      "order": 82,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern treasure chests"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "dark-velvet-bow",
+      "itemId": "(UNSOURCED)DarkVelvetBow",
+      "order": 99,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Purchase for 75 Calico Eggs from the Calico Egg Merchant at the Desert Festival."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "delicate-bow",
+      "itemId": "(H)12",
+      "order": 13,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Cook 10 different recipes."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "deluxe-cowboy-hat",
+      "itemId": "(H)81",
+      "order": 80,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Island Trader on Fridays in exchange for 30 Taro Roots."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "deluxe-pirate-hat",
+      "itemId": "(H)76",
+      "order": 75,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Volcano Dungeon rare chests"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "dinosaur-hat",
+      "itemId": "(H)43",
+      "order": 43,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "earmuffs",
+      "itemId": "(H)11",
+      "order": 12,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reach a 5-heart friend level with 20 people."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "elegant-turban",
+      "itemId": "(H)64",
+      "order": 64,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Earn all other Achievements."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "emilys-magic-hat",
+      "itemId": "(H)41",
+      "order": 41,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Obtained in Emily's 14-heart cutscene."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "eye-patch",
+      "itemId": "(H)24",
+      "order": 25,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Catch every fish."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "fashion-hat",
+      "itemId": "(H)47",
+      "order": 47,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "fedora",
+      "itemId": "(H)19",
+      "order": 20,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Purchase for 500 Star Tokens at the Stardew Valley Fair."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "fishing-hat",
+      "itemId": "(H)55",
+      "order": 55,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "flat-topped-hat",
+      "itemId": "(H)63",
+      "order": 63,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "floppy-beanie",
+      "itemId": "(H)54",
+      "order": 54,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "foragers-hat",
+      "itemId": "(H)90",
+      "order": 89,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "frog-hat",
+      "itemId": "(H)78",
+      "order": 77,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fish in the Gourmand Frog's cave on Ginger Island."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "garbage-hat",
+      "itemId": "(H)66",
+      "order": 66,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "0.2% chance to find while checking Garbage Cans in Town, only after checking 20 cans."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "gils-hat",
+      "itemId": "(UNSOURCED)GilsHat",
+      "order": 97,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Obtained as a reward for submitting an egg rating of 25-54 to Gil during Desert Festival."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "gnomes-cap",
+      "itemId": "(H)23",
+      "order": 24,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Craft every Item."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "goblin-mask",
+      "itemId": "(H)9",
+      "order": 10,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Ship every item."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "goggles",
+      "itemId": "(H)89",
+      "order": 88,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "golden-helmet",
+      "itemId": "(H)75",
+      "order": 74,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Golden Coconuts (5% chance on opening)."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "golden-mask-hat",
+      "itemId": null,
+      "order": 67,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        }
+      ],
+      "unresolvedName": "Golden Mask"
+    },
+    {
+      "id": "good-ol-cap",
+      "itemId": "(H)18",
+      "order": 19,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Earn 15,000g."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "governors-hat",
+      "itemId": "(UNSOURCED)GovernorsHat",
+      "order": 114,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Delight the Governor."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "green-turban",
+      "itemId": "(H)72",
+      "order": 71,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "desert-trader",
+          "text": "Desert Trader in exchange for 50 Omni Geodes."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "hair-bone",
+      "itemId": "(H)49",
+      "order": 49,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "hard-hat",
+      "itemId": "(H)27",
+      "order": 28,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Monster Eradication Goal - Defeat 30 Duggies."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "hunters-cap",
+      "itemId": "(H)15",
+      "order": 16,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Upgrade your house to the maximum size."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "infinity-crown",
+      "itemId": "(UNSOURCED)InfinityCrown",
+      "order": 117,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Obtain the most powerful weapon."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "jester-hat",
+      "itemId": "(UNSOURCED)JesterHat",
+      "order": 112,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "See a movie."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "joja-cap",
+      "itemId": "(UNSOURCED)JojaCap",
+      "order": 95,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Randomly obtained from Emily's outfit services at the Desert Festival."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "junimo-hat",
+      "itemId": "(UNSOURCED)JunimoHat",
+      "order": 109,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reach the summit."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "knights-helmet",
+      "itemId": "(H)50",
+      "order": 50,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Monster Eradication Goal - Defeat 50 Pepper Rex."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "laurel-wreath-crown",
+      "itemId": "(UNSOURCED)LaurelWreathCrown",
+      "order": 96,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Randomly obtained from Emily's outfit services at the Desert Festival."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "leprechaun-hat",
+      "itemId": "(UNSOURCED)LeprechaunHat",
+      "order": 108,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Drops from the pot of gold by the rainbow next to the Abandoned House on Spring 17th."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "living-hat",
+      "itemId": "(H)40",
+      "order": 40,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "0.001% chance to find while cutting weeds."
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "0.01% chance of dropping from Wilderness Golems."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "logo-cap",
+      "itemId": "(H)45",
+      "order": 45,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "lucky-bow",
+      "itemId": "(H)21",
+      "order": 22,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Earn 50,000g."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "magic-cowboy-hat",
+      "itemId": "(H)73",
+      "order": 72,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "desert-trader",
+          "text": "Desert Trader in exchange for 333 Omni Geodes, odd days."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "magic-turban",
+      "itemId": "(H)74",
+      "order": 73,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "desert-trader",
+          "text": "Desert Trader in exchange for 333 Omni Geodes, even days."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "mouse-ears",
+      "itemId": "(H)31",
+      "order": 32,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reach a 10-heart friend level with someone."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "mr-qis-hat",
+      "itemId": "(H)82",
+      "order": 81,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Purchase for 5 Qi Gems in Qi's Walnut Room."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "mummy-mask",
+      "itemId": "(UNSOURCED)MummyMask",
+      "order": 100,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Purchase for 120 Calico Eggs from the Calico Egg Merchant at the Desert Festival."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "mushroom-cap",
+      "itemId": "(H)42",
+      "order": 42,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "1% chance of obtaining when chopping down a Mushroom Tree."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "mystery-hat",
+      "itemId": "(UNSOURCED)MysteryHat",
+      "order": 106,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Mystery Boxes or Golden Mystery Boxes."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "official-cap",
+      "itemId": "(H)5",
+      "order": 6,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Catch 24 different fish."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "pageboy-cap",
+      "itemId": "(UNSOURCED)PageboyCap",
+      "order": 111,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Read every book."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "paper-hat",
+      "itemId": "(UNSOURCED)PaperHat",
+      "order": 110,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reach Ginger Island."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "party-hat-blue",
+      "itemId": null,
+      "order": 58,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": "Party Hat"
+    },
+    {
+      "id": "party-hat-green",
+      "itemId": null,
+      "order": 59,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": "Party Hat"
+    },
+    {
+      "id": "party-hat-red",
+      "itemId": null,
+      "order": 57,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": "Party Hat"
+    },
+    {
+      "id": "pink-bow",
+      "itemId": "(H)77",
+      "order": 76,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Purchase for 10,000g from the Dwarf Shop in the Volcano Dungeon."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "pirate-hat",
+      "itemId": "(H)62",
+      "order": 62,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "plum-chapeau",
+      "itemId": "(H)7",
+      "order": 8,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Cook 25 different recipes."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "polka-bow",
+      "itemId": "(H)22",
+      "order": 23,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Complete 10 'Help Wanted' requests."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "propeller-hat",
+      "itemId": "(H)68",
+      "order": 68,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "pumpkin-mask",
+      "itemId": "(H)48",
+      "order": 48,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "qi-mask",
+      "itemId": "(H)86",
+      "order": 85,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "question-marks-hat",
+      "itemId": null,
+      "order": 92,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Interact with the monkey in the Volcano Caldera once you have achieved 100% Perfection."
+        }
+      ],
+      "unresolvedName": "???"
+    },
+    {
+      "id": "raccoon-hat",
+      "itemId": "(UNSOURCED)RaccoonHat",
+      "order": 105,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fulfill the third request from the Raccoon at the Giant Stump."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "radioactive-goggles",
+      "itemId": "(H)84",
+      "order": 83,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "red-cowboy-hat",
+      "itemId": "(H)38",
+      "order": 38,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern treasure chests"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "red-fez",
+      "itemId": "(UNSOURCED)RedFez",
+      "order": 104,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "traveling-cart",
+          "text": "Purchase for 8,000g from the Traveling Cart (10% chance to be sold)."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "sailors-cap",
+      "itemId": "(H)17",
+      "order": 18,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Win the fishing competition at the Festival of Ice."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "santa-hat",
+      "itemId": "(H)25",
+      "order": 26,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reach a 5-heart friend level with 10 people."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "skeleton-mask",
+      "itemId": "(H)8",
+      "order": 9,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Monster Eradication Goal - Defeat 50 Skeletons."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "small-cap",
+      "itemId": "(H)79",
+      "order": 78,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Island Trader on Mondays in exchange for 30 Taro Roots."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "sombrero",
+      "itemId": "(H)3",
+      "order": 4,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Earn 10,000,000g."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "souwester",
+      "itemId": "(H)28",
+      "order": 29,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Catch 10 different fish."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "space-helmet",
+      "itemId": "(UNSOURCED)SpaceHelmet",
+      "order": 116,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reach the bottom of the 'dangerous' mines."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "sports-cap",
+      "itemId": "(UNSOURCED)SportsCap",
+      "order": 103,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Can be obtained from the Prize Machine."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "spotted-headscarf",
+      "itemId": "(H)52",
+      "order": 52,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "squid-hat",
+      "itemId": "(UNSOURCED)SquidHat",
+      "order": 102,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Obtained as a reward from the SquidFest."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "squires-helmet",
+      "itemId": "(H)51",
+      "order": 51,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Monster drop from Metal Heads."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "star-helmet",
+      "itemId": "(H)87",
+      "order": 86,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "straw-hat",
+      "itemId": "(H)4",
+      "order": 5,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Win the egg hunt at the Egg Festival."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "sunglasses",
+      "itemId": "(H)88",
+      "order": 87,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "swashbuckler-hat",
+      "itemId": "(H)85",
+      "order": 84,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "tiara",
+      "itemId": "(H)26",
+      "order": 27,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reach a 5-heart friend level with 4 people."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "tiger-hat",
+      "itemId": "(H)91",
+      "order": 90,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "0.1% chance of dropping from Tiger Slimes."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "top-hat",
+      "itemId": "(H)2",
+      "order": 3,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "casino",
+          "text": "Purchase for 8,000 Qi Coins in Qi's Casino."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "totem-mask",
+      "itemId": "(H)44",
+      "order": 44,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "tricorn-hat",
+      "itemId": "(UNSOURCED)TricornHat",
+      "order": 94,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Purchase for 100 Calico Eggs from Elliott's shop at the Desert Festival."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "tropiclip",
+      "itemId": "(H)13",
+      "order": 14,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Upgrade your house."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "trucker-hat",
+      "itemId": "(H)16",
+      "order": 17,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Craft 30 different items."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "warrior-helmet",
+      "itemId": "(H)93",
+      "order": 91,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "watermelon-band",
+      "itemId": "(H)30",
+      "order": 31,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Catch 100 Fish."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "wearable-dwarf-helm",
+      "itemId": "(H)46",
+      "order": 46,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "white-bow",
+      "itemId": "(UNSOURCED)WhiteBow",
+      "order": 115,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Help your forest neighbors grow their family."
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "white-turban",
+      "itemId": "(H)65",
+      "order": 65,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern treasure chests"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "witch-hat",
+      "itemId": "(H)70",
+      "order": 70,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Tailoring"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Random drop during various player actions"
+        }
+      ],
+      "unresolvedName": null
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Hats"
+}

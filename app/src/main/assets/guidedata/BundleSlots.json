@@ -1,0 +1,359 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "abandoned-jojamart-1",
+      "inGameOrder": 1,
+      "remixOptionIds": [
+        "the-missing-bundle"
+      ],
+      "room": "Abandoned JojaMart",
+      "standardBundleId": "the-missing-bundle"
+    },
+    {
+      "id": "boiler-room-1",
+      "inGameOrder": 1,
+      "remixOptionIds": [
+        "blacksmiths-bundle",
+        "geologists-bundle",
+        "remixed-adventurers-bundle",
+        "treasure-hunters-bundle",
+        "engineers-bundle"
+      ],
+      "room": "Boiler Room",
+      "standardBundleId": "blacksmiths-bundle"
+    },
+    {
+      "id": "boiler-room-2",
+      "inGameOrder": 2,
+      "remixOptionIds": [
+        "blacksmiths-bundle",
+        "geologists-bundle",
+        "remixed-adventurers-bundle",
+        "treasure-hunters-bundle",
+        "engineers-bundle"
+      ],
+      "room": "Boiler Room",
+      "standardBundleId": "geologists-bundle"
+    },
+    {
+      "id": "boiler-room-3",
+      "inGameOrder": 3,
+      "remixOptionIds": [
+        "blacksmiths-bundle",
+        "geologists-bundle",
+        "remixed-adventurers-bundle",
+        "treasure-hunters-bundle",
+        "engineers-bundle"
+      ],
+      "room": "Boiler Room",
+      "standardBundleId": "adventurers-bundle"
+    },
+    {
+      "id": "bulletin-board-1",
+      "inGameOrder": 1,
+      "remixOptionIds": [
+        "chefs-bundle",
+        "remixed-dye-bundle",
+        "field-research-bundle",
+        "fodder-bundle",
+        "enchanters-bundle",
+        "childrens-bundle",
+        "foragers-bundle",
+        "home-cooks-bundle",
+        "helpers-bundle",
+        "spirits-eve-bundle",
+        "winter-star-bundle"
+      ],
+      "room": "Bulletin Board",
+      "standardBundleId": "chefs-bundle"
+    },
+    {
+      "id": "bulletin-board-2",
+      "inGameOrder": 2,
+      "remixOptionIds": [
+        "chefs-bundle",
+        "remixed-dye-bundle",
+        "field-research-bundle",
+        "fodder-bundle",
+        "enchanters-bundle",
+        "childrens-bundle",
+        "foragers-bundle",
+        "home-cooks-bundle",
+        "helpers-bundle",
+        "spirits-eve-bundle",
+        "winter-star-bundle"
+      ],
+      "room": "Bulletin Board",
+      "standardBundleId": "dye-bundle"
+    },
+    {
+      "id": "bulletin-board-3",
+      "inGameOrder": 3,
+      "remixOptionIds": [
+        "chefs-bundle",
+        "remixed-dye-bundle",
+        "field-research-bundle",
+        "fodder-bundle",
+        "enchanters-bundle",
+        "childrens-bundle",
+        "foragers-bundle",
+        "home-cooks-bundle",
+        "helpers-bundle",
+        "spirits-eve-bundle",
+        "winter-star-bundle"
+      ],
+      "room": "Bulletin Board",
+      "standardBundleId": "field-research-bundle"
+    },
+    {
+      "id": "bulletin-board-4",
+      "inGameOrder": 4,
+      "remixOptionIds": [
+        "chefs-bundle",
+        "remixed-dye-bundle",
+        "field-research-bundle",
+        "fodder-bundle",
+        "enchanters-bundle",
+        "childrens-bundle",
+        "foragers-bundle",
+        "home-cooks-bundle",
+        "helpers-bundle",
+        "spirits-eve-bundle",
+        "winter-star-bundle"
+      ],
+      "room": "Bulletin Board",
+      "standardBundleId": "fodder-bundle"
+    },
+    {
+      "id": "bulletin-board-5",
+      "inGameOrder": 5,
+      "remixOptionIds": [
+        "chefs-bundle",
+        "remixed-dye-bundle",
+        "field-research-bundle",
+        "fodder-bundle",
+        "enchanters-bundle",
+        "childrens-bundle",
+        "foragers-bundle",
+        "home-cooks-bundle",
+        "helpers-bundle",
+        "spirits-eve-bundle",
+        "winter-star-bundle"
+      ],
+      "room": "Bulletin Board",
+      "standardBundleId": "enchanters-bundle"
+    },
+    {
+      "id": "craft-room-1",
+      "inGameOrder": 1,
+      "remixOptionIds": [
+        "remixed-spring-foraging-bundle"
+      ],
+      "room": "Craft Room",
+      "standardBundleId": "spring-foraging-bundle"
+    },
+    {
+      "id": "craft-room-2",
+      "inGameOrder": 2,
+      "remixOptionIds": [
+        "summer-foraging-bundle"
+      ],
+      "room": "Craft Room",
+      "standardBundleId": "summer-foraging-bundle"
+    },
+    {
+      "id": "craft-room-3",
+      "inGameOrder": 3,
+      "remixOptionIds": [
+        "fall-foraging-bundle"
+      ],
+      "room": "Craft Room",
+      "standardBundleId": "fall-foraging-bundle"
+    },
+    {
+      "id": "craft-room-4",
+      "inGameOrder": 4,
+      "remixOptionIds": [
+        "remixed-winter-foraging-bundle"
+      ],
+      "room": "Craft Room",
+      "standardBundleId": "winter-foraging-bundle"
+    },
+    {
+      "id": "craft-room-5",
+      "inGameOrder": 5,
+      "remixOptionIds": [
+        "construction-bundle",
+        "sticky-bundle",
+        "forest-bundle"
+      ],
+      "room": "Craft Room",
+      "standardBundleId": "construction-bundle"
+    },
+    {
+      "id": "craft-room-6",
+      "inGameOrder": 6,
+      "remixOptionIds": [
+        "exotic-foraging-bundle",
+        "wild-medicine-bundle"
+      ],
+      "room": "Craft Room",
+      "standardBundleId": "exotic-foraging-bundle"
+    },
+    {
+      "id": "fish-tank-1",
+      "inGameOrder": 1,
+      "remixOptionIds": [
+        "river-fish-bundle"
+      ],
+      "room": "Fish Tank",
+      "standardBundleId": "river-fish-bundle"
+    },
+    {
+      "id": "fish-tank-2",
+      "inGameOrder": 2,
+      "remixOptionIds": [
+        "lake-fish-bundle"
+      ],
+      "room": "Fish Tank",
+      "standardBundleId": "lake-fish-bundle"
+    },
+    {
+      "id": "fish-tank-3",
+      "inGameOrder": 3,
+      "remixOptionIds": [
+        "ocean-fish-bundle"
+      ],
+      "room": "Fish Tank",
+      "standardBundleId": "ocean-fish-bundle"
+    },
+    {
+      "id": "fish-tank-4",
+      "inGameOrder": 4,
+      "remixOptionIds": [
+        "night-fishing-bundle"
+      ],
+      "room": "Fish Tank",
+      "standardBundleId": "night-fishing-bundle"
+    },
+    {
+      "id": "fish-tank-5",
+      "inGameOrder": 5,
+      "remixOptionIds": [
+        "crab-pot-bundle"
+      ],
+      "room": "Fish Tank",
+      "standardBundleId": "crab-pot-bundle"
+    },
+    {
+      "id": "fish-tank-6",
+      "inGameOrder": 6,
+      "remixOptionIds": [
+        "specialty-fish-bundle",
+        "quality-fish-bundle",
+        "master-fishers-bundle"
+      ],
+      "room": "Fish Tank",
+      "standardBundleId": "specialty-fish-bundle"
+    },
+    {
+      "id": "pantry-1",
+      "inGameOrder": 1,
+      "remixOptionIds": [
+        "remixed-spring-crops-bundle"
+      ],
+      "room": "Pantry",
+      "standardBundleId": "spring-crops-bundle"
+    },
+    {
+      "id": "pantry-2",
+      "inGameOrder": 2,
+      "remixOptionIds": [
+        "remixed-summer-crops-bundle"
+      ],
+      "room": "Pantry",
+      "standardBundleId": "summer-crops-bundle"
+    },
+    {
+      "id": "pantry-3",
+      "inGameOrder": 3,
+      "remixOptionIds": [
+        "remixed-fall-crops-bundle"
+      ],
+      "room": "Pantry",
+      "standardBundleId": "fall-crops-bundle"
+    },
+    {
+      "id": "pantry-4",
+      "inGameOrder": 4,
+      "remixOptionIds": [
+        "remixed-quality-crops-bundle",
+        "rare-crops-bundle"
+      ],
+      "room": "Pantry",
+      "standardBundleId": "quality-crops-bundle"
+    },
+    {
+      "id": "pantry-5",
+      "inGameOrder": 5,
+      "remixOptionIds": [
+        "animal-bundle",
+        "fish-farmers-bundle",
+        "garden-bundle"
+      ],
+      "room": "Pantry",
+      "standardBundleId": "animal-bundle"
+    },
+    {
+      "id": "pantry-6",
+      "inGameOrder": 6,
+      "remixOptionIds": [
+        "artisan-bundle",
+        "brewers-bundle"
+      ],
+      "room": "Pantry",
+      "standardBundleId": "artisan-bundle"
+    },
+    {
+      "id": "vault-1",
+      "inGameOrder": 1,
+      "remixOptionIds": [
+        "2500-bundle"
+      ],
+      "room": "Vault",
+      "standardBundleId": "2500-bundle"
+    },
+    {
+      "id": "vault-2",
+      "inGameOrder": 2,
+      "remixOptionIds": [
+        "5000-bundle"
+      ],
+      "room": "Vault",
+      "standardBundleId": "5000-bundle"
+    },
+    {
+      "id": "vault-3",
+      "inGameOrder": 3,
+      "remixOptionIds": [
+        "10000-bundle"
+      ],
+      "room": "Vault",
+      "standardBundleId": "10000-bundle"
+    },
+    {
+      "id": "vault-4",
+      "inGameOrder": 4,
+      "remixOptionIds": [
+        "25000-bundle"
+      ],
+      "room": "Vault",
+      "standardBundleId": "25000-bundle"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "BundleSlots"
+}

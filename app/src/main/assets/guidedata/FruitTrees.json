@@ -1,0 +1,105 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "daysToMature": 28,
+      "fruitItemId": "(O)613",
+      "id": "(O)613",
+      "inGameOrder": 7,
+      "name": "Apple Tree",
+      "saplingItemId": "(O)633",
+      "saplingPrice": 4000,
+      "seasons": [
+        "fall"
+      ]
+    },
+    {
+      "daysToMature": 28,
+      "fruitItemId": "(O)634",
+      "id": "(O)634",
+      "inGameOrder": 1,
+      "name": "Apricot Tree",
+      "saplingItemId": "(O)629",
+      "saplingPrice": 2000,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "daysToMature": 28,
+      "fruitItemId": "(O)635",
+      "id": "(O)635",
+      "inGameOrder": 5,
+      "name": "Orange Tree",
+      "saplingItemId": "(O)630",
+      "saplingPrice": 4000,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "daysToMature": 28,
+      "fruitItemId": "(O)636",
+      "id": "(O)636",
+      "inGameOrder": 6,
+      "name": "Peach Tree",
+      "saplingItemId": "(O)631",
+      "saplingPrice": 6000,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "daysToMature": 28,
+      "fruitItemId": "(O)637",
+      "id": "(O)637",
+      "inGameOrder": 8,
+      "name": "Pomegranate Tree",
+      "saplingItemId": "(O)632",
+      "saplingPrice": 6000,
+      "seasons": [
+        "fall"
+      ]
+    },
+    {
+      "daysToMature": 28,
+      "fruitItemId": "(O)638",
+      "id": "(O)638",
+      "inGameOrder": 2,
+      "name": "Cherry Tree",
+      "saplingItemId": "(O)628",
+      "saplingPrice": 3400,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "daysToMature": 28,
+      "fruitItemId": "(O)834",
+      "id": "(O)834",
+      "inGameOrder": 4,
+      "name": "Mango Tree",
+      "saplingItemId": "(O)835",
+      "saplingPrice": null,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "daysToMature": 28,
+      "fruitItemId": "(O)91",
+      "id": "(O)91",
+      "inGameOrder": 3,
+      "name": "Banana Tree",
+      "saplingItemId": "(O)69",
+      "saplingPrice": null,
+      "seasons": [
+        "summer"
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "FruitTrees"
+}

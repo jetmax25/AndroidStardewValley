@@ -1,0 +1,1362 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "meta": {
+    "image": {
+      "height": 818,
+      "name": "Rotated Map",
+      "width": 538
+    },
+    "offMap": [
+      "calico-desert",
+      "island-east",
+      "island-north",
+      "island-south",
+      "leos-hut",
+      "leos-treehouse",
+      "oasis"
+    ]
+  },
+  "rows": [
+    {
+      "area": "backwoods",
+      "id": "forage:backwoods:common-mushroom",
+      "itemId": "(O)404",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "fall"
+      ],
+      "text": null,
+      "x": 0.7946,
+      "y": 0.3674
+    },
+    {
+      "area": "backwoods",
+      "id": "forage:backwoods:crocus",
+      "itemId": "(O)418",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.7946,
+      "y": 0.3674
+    },
+    {
+      "area": "backwoods",
+      "id": "forage:backwoods:crystal-fruit",
+      "itemId": "(O)414",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.7946,
+      "y": 0.3674
+    },
+    {
+      "area": "backwoods",
+      "id": "forage:backwoods:grape",
+      "itemId": "(O)398",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer"
+      ],
+      "text": null,
+      "x": 0.7946,
+      "y": 0.3674
+    },
+    {
+      "area": "backwoods",
+      "id": "forage:backwoods:hazelnut",
+      "itemId": "(O)408",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "fall"
+      ],
+      "text": null,
+      "x": 0.7946,
+      "y": 0.3674
+    },
+    {
+      "area": "backwoods",
+      "id": "forage:backwoods:holly",
+      "itemId": "(O)283",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.7946,
+      "y": 0.3674
+    },
+    {
+      "area": "backwoods",
+      "id": "forage:backwoods:leek",
+      "itemId": "(O)20",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.7946,
+      "y": 0.3674
+    },
+    {
+      "area": "backwoods",
+      "id": "forage:backwoods:spice-berry",
+      "itemId": "(O)396",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer"
+      ],
+      "text": null,
+      "x": 0.7946,
+      "y": 0.3674
+    },
+    {
+      "area": "backwoods",
+      "id": "forage:backwoods:wild-horseradish",
+      "itemId": "(O)16",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.7946,
+      "y": 0.3674
+    },
+    {
+      "area": "backwoods",
+      "id": "forage:backwoods:wild-plum",
+      "itemId": "(O)406",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "fall"
+      ],
+      "text": null,
+      "x": 0.7946,
+      "y": 0.3674
+    },
+    {
+      "area": "beach",
+      "id": "forage:beach:clam",
+      "itemId": "(O)372",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "text": null,
+      "x": 0.2091,
+      "y": 0.7035
+    },
+    {
+      "area": "beach",
+      "id": "forage:beach:cockle",
+      "itemId": "(O)718",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "text": null,
+      "x": 0.2091,
+      "y": 0.7035
+    },
+    {
+      "area": "beach",
+      "id": "forage:beach:coral",
+      "itemId": "(O)393",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "text": null,
+      "x": 0.2091,
+      "y": 0.7035
+    },
+    {
+      "area": "beach",
+      "id": "forage:beach:mussel",
+      "itemId": "(O)719",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "text": null,
+      "x": 0.2091,
+      "y": 0.7035
+    },
+    {
+      "area": "beach",
+      "id": "forage:beach:nautilus-shell",
+      "itemId": "(O)392",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.2091,
+      "y": 0.7035
+    },
+    {
+      "area": "beach",
+      "id": "forage:beach:oyster",
+      "itemId": "(O)723",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "text": null,
+      "x": 0.2091,
+      "y": 0.7035
+    },
+    {
+      "area": "beach",
+      "id": "forage:beach:rainbow-shell",
+      "itemId": "(O)394",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer"
+      ],
+      "text": null,
+      "x": 0.2091,
+      "y": 0.7035
+    },
+    {
+      "area": "beach",
+      "id": "forage:beach:sea-urchin",
+      "itemId": "(O)397",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "text": null,
+      "x": 0.2091,
+      "y": 0.7035
+    },
+    {
+      "area": "beach",
+      "id": "forage:beach:seaweed",
+      "itemId": "(O)152",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "text": null,
+      "x": 0.2091,
+      "y": 0.7035
+    },
+    {
+      "area": "bus-stop",
+      "id": "forage:bus-stop:crocus",
+      "itemId": "(O)418",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.4652
+    },
+    {
+      "area": "bus-stop",
+      "id": "forage:bus-stop:crystal-fruit",
+      "itemId": "(O)414",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.4652
+    },
+    {
+      "area": "bus-stop",
+      "id": "forage:bus-stop:daffodil",
+      "itemId": "(O)18",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.4652
+    },
+    {
+      "area": "bus-stop",
+      "id": "forage:bus-stop:dandelion",
+      "itemId": "(O)22",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.4652
+    },
+    {
+      "area": "bus-stop",
+      "id": "forage:bus-stop:grape",
+      "itemId": "(O)398",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.4652
+    },
+    {
+      "area": "bus-stop",
+      "id": "forage:bus-stop:hazelnut",
+      "itemId": "(O)408",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "fall"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.4652
+    },
+    {
+      "area": "bus-stop",
+      "id": "forage:bus-stop:holly",
+      "itemId": "(O)283",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.4652
+    },
+    {
+      "area": "bus-stop",
+      "id": "forage:bus-stop:leek",
+      "itemId": "(O)20",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.4652
+    },
+    {
+      "area": "bus-stop",
+      "id": "forage:bus-stop:spice-berry",
+      "itemId": "(O)396",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.4652
+    },
+    {
+      "area": "bus-stop",
+      "id": "forage:bus-stop:sweet-pea",
+      "itemId": "(O)402",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.4652
+    },
+    {
+      "area": "bus-stop",
+      "id": "forage:bus-stop:wild-plum",
+      "itemId": "(O)406",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "fall"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.4652
+    },
+    {
+      "area": "cindersap-forest",
+      "id": "forage:cindersap-forest:blackberry",
+      "itemId": "(O)410",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "fall"
+      ],
+      "text": null,
+      "x": 0.3299,
+      "y": 0.2451
+    },
+    {
+      "area": "cindersap-forest",
+      "id": "forage:cindersap-forest:common-mushroom",
+      "itemId": "(O)404",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "fall"
+      ],
+      "text": null,
+      "x": 0.3299,
+      "y": 0.2451
+    },
+    {
+      "area": "cindersap-forest",
+      "id": "forage:cindersap-forest:crocus",
+      "itemId": "(O)418",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.3299,
+      "y": 0.2451
+    },
+    {
+      "area": "cindersap-forest",
+      "id": "forage:cindersap-forest:crystal-fruit",
+      "itemId": "(O)414",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.3299,
+      "y": 0.2451
+    },
+    {
+      "area": "cindersap-forest",
+      "id": "forage:cindersap-forest:dandelion",
+      "itemId": "(O)22",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.3299,
+      "y": 0.2451
+    },
+    {
+      "area": "cindersap-forest",
+      "id": "forage:cindersap-forest:holly",
+      "itemId": "(O)283",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.3299,
+      "y": 0.2451
+    },
+    {
+      "area": "cindersap-forest",
+      "id": "forage:cindersap-forest:spice-berry",
+      "itemId": "(O)396",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer"
+      ],
+      "text": null,
+      "x": 0.3299,
+      "y": 0.2451
+    },
+    {
+      "area": "cindersap-forest",
+      "id": "forage:cindersap-forest:spring-onion",
+      "itemId": "(O)399",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.3299,
+      "y": 0.2451
+    },
+    {
+      "area": "cindersap-forest",
+      "id": "forage:cindersap-forest:sweet-pea",
+      "itemId": "(O)402",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer"
+      ],
+      "text": null,
+      "x": 0.3299,
+      "y": 0.2451
+    },
+    {
+      "area": "cindersap-forest",
+      "id": "forage:cindersap-forest:wild-horseradish",
+      "itemId": "(O)16",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.3299,
+      "y": 0.2451
+    },
+    {
+      "area": "mountain",
+      "id": "forage:mountain:common-mushroom",
+      "itemId": "(O)404",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "fall"
+      ],
+      "text": null,
+      "x": 0.7203,
+      "y": 0.7341
+    },
+    {
+      "area": "mountain",
+      "id": "forage:mountain:crocus",
+      "itemId": "(O)418",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.7203,
+      "y": 0.7341
+    },
+    {
+      "area": "mountain",
+      "id": "forage:mountain:crystal-fruit",
+      "itemId": "(O)414",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.7203,
+      "y": 0.7341
+    },
+    {
+      "area": "mountain",
+      "id": "forage:mountain:grape",
+      "itemId": "(O)398",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer"
+      ],
+      "text": null,
+      "x": 0.7203,
+      "y": 0.7341
+    },
+    {
+      "area": "mountain",
+      "id": "forage:mountain:hazelnut",
+      "itemId": "(O)408",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "fall"
+      ],
+      "text": null,
+      "x": 0.7203,
+      "y": 0.7341
+    },
+    {
+      "area": "mountain",
+      "id": "forage:mountain:holly",
+      "itemId": "(O)283",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.7203,
+      "y": 0.7341
+    },
+    {
+      "area": "mountain",
+      "id": "forage:mountain:leek",
+      "itemId": "(O)20",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.7203,
+      "y": 0.7341
+    },
+    {
+      "area": "mountain",
+      "id": "forage:mountain:spice-berry",
+      "itemId": "(O)396",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer"
+      ],
+      "text": null,
+      "x": 0.7203,
+      "y": 0.7341
+    },
+    {
+      "area": "mountain",
+      "id": "forage:mountain:wild-horseradish",
+      "itemId": "(O)16",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.7203,
+      "y": 0.7341
+    },
+    {
+      "area": "mountain",
+      "id": "forage:mountain:wild-plum",
+      "itemId": "(O)406",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "fall"
+      ],
+      "text": null,
+      "x": 0.7203,
+      "y": 0.7341
+    },
+    {
+      "area": "pelican-town",
+      "id": "forage:pelican-town:blackberry",
+      "itemId": "(O)410",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "fall"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.7097
+    },
+    {
+      "area": "pelican-town",
+      "id": "forage:pelican-town:crocus",
+      "itemId": "(O)418",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.7097
+    },
+    {
+      "area": "pelican-town",
+      "id": "forage:pelican-town:crystal-fruit",
+      "itemId": "(O)414",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.7097
+    },
+    {
+      "area": "pelican-town",
+      "id": "forage:pelican-town:daffodil",
+      "itemId": "(O)18",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.7097
+    },
+    {
+      "area": "pelican-town",
+      "id": "forage:pelican-town:holly",
+      "itemId": "(O)283",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.7097
+    },
+    {
+      "area": "pelican-town",
+      "id": "forage:pelican-town:sweet-pea",
+      "itemId": "(O)402",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer"
+      ],
+      "text": null,
+      "x": 0.6273,
+      "y": 0.7097
+    },
+    {
+      "area": "railroad",
+      "id": "forage:railroad:blackberry",
+      "itemId": "(O)410",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "fall"
+      ],
+      "text": null,
+      "x": 0.9247,
+      "y": 0.6363
+    },
+    {
+      "area": "railroad",
+      "id": "forage:railroad:crocus",
+      "itemId": "(O)418",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.9247,
+      "y": 0.6363
+    },
+    {
+      "area": "railroad",
+      "id": "forage:railroad:crystal-fruit",
+      "itemId": "(O)414",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.9247,
+      "y": 0.6363
+    },
+    {
+      "area": "railroad",
+      "id": "forage:railroad:daffodil",
+      "itemId": "(O)18",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.9247,
+      "y": 0.6363
+    },
+    {
+      "area": "railroad",
+      "id": "forage:railroad:dandelion",
+      "itemId": "(O)22",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.9247,
+      "y": 0.6363
+    },
+    {
+      "area": "railroad",
+      "id": "forage:railroad:grape",
+      "itemId": "(O)398",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer"
+      ],
+      "text": null,
+      "x": 0.9247,
+      "y": 0.6363
+    },
+    {
+      "area": "railroad",
+      "id": "forage:railroad:hazelnut",
+      "itemId": "(O)408",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "fall"
+      ],
+      "text": null,
+      "x": 0.9247,
+      "y": 0.6363
+    },
+    {
+      "area": "railroad",
+      "id": "forage:railroad:leek",
+      "itemId": "(O)20",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.9247,
+      "y": 0.6363
+    },
+    {
+      "area": "railroad",
+      "id": "forage:railroad:spice-berry",
+      "itemId": "(O)396",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer"
+      ],
+      "text": null,
+      "x": 0.9247,
+      "y": 0.6363
+    },
+    {
+      "area": "railroad",
+      "id": "forage:railroad:sweet-pea",
+      "itemId": "(O)402",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer"
+      ],
+      "text": null,
+      "x": 0.9247,
+      "y": 0.6363
+    },
+    {
+      "area": "railroad",
+      "id": "forage:railroad:wild-plum",
+      "itemId": "(O)406",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "fall"
+      ],
+      "text": null,
+      "x": 0.9247,
+      "y": 0.6363
+    },
+    {
+      "area": "secret-woods",
+      "id": "forage:secret-woods:chanterelle",
+      "itemId": "(O)281",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "fall"
+      ],
+      "text": null,
+      "x": 0.5344,
+      "y": 0.0984
+    },
+    {
+      "area": "secret-woods",
+      "id": "forage:secret-woods:common-mushroom",
+      "itemId": "(O)404",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring",
+        "fall"
+      ],
+      "text": null,
+      "x": 0.5344,
+      "y": 0.0984
+    },
+    {
+      "area": "secret-woods",
+      "id": "forage:secret-woods:fiddlehead-fern",
+      "itemId": "(O)259",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer"
+      ],
+      "text": null,
+      "x": 0.5344,
+      "y": 0.0984
+    },
+    {
+      "area": "secret-woods",
+      "id": "forage:secret-woods:holly",
+      "itemId": "(O)283",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "winter"
+      ],
+      "text": null,
+      "x": 0.5344,
+      "y": 0.0984
+    },
+    {
+      "area": "secret-woods",
+      "id": "forage:secret-woods:morel",
+      "itemId": "(O)257",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.5344,
+      "y": 0.0984
+    },
+    {
+      "area": "secret-woods",
+      "id": "forage:secret-woods:red-mushroom",
+      "itemId": "(O)420",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "summer",
+        "fall"
+      ],
+      "text": null,
+      "x": 0.5344,
+      "y": 0.0984
+    },
+    {
+      "area": "secret-woods",
+      "id": "forage:secret-woods:wild-horseradish",
+      "itemId": "(O)16",
+      "kind": "forage",
+      "locationId": null,
+      "seasons": [
+        "spring"
+      ],
+      "text": null,
+      "x": 0.5344,
+      "y": 0.0984
+    },
+    {
+      "area": null,
+      "id": "location:beach",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "beach",
+      "seasons": [],
+      "text": null,
+      "x": 0.2035,
+      "y": 0.7219
+    },
+    {
+      "area": null,
+      "id": "location:blacksmith",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "blacksmith",
+      "seasons": [],
+      "text": null,
+      "x": 0.4191,
+      "y": 0.7903
+    },
+    {
+      "area": null,
+      "id": "location:bus-stop",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "bus-stop",
+      "seasons": [],
+      "text": null,
+      "x": 0.6794,
+      "y": 0.5018
+    },
+    {
+      "area": null,
+      "id": "location:carpenters-shop",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "carpenters-shop",
+      "seasons": [],
+      "text": null,
+      "x": 0.7612,
+      "y": 0.6791
+    },
+    {
+      "area": null,
+      "id": "location:cindersap-forest",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "cindersap-forest",
+      "seasons": [],
+      "text": null,
+      "x": 0.3578,
+      "y": 0.3123
+    },
+    {
+      "area": null,
+      "id": "location:community-center",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "community-center",
+      "seasons": [],
+      "text": null,
+      "x": 0.6719,
+      "y": 0.651
+    },
+    {
+      "area": null,
+      "id": "location:elliotts-cabin",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "elliotts-cabin",
+      "seasons": [],
+      "text": null,
+      "x": 0.1924,
+      "y": 0.7708
+    },
+    {
+      "area": null,
+      "id": "location:farm",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "farm",
+      "seasons": [],
+      "text": null,
+      "x": 0.6013,
+      "y": 0.4358
+    },
+    {
+      "area": null,
+      "id": "location:fish-shop",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "fish-shop",
+      "seasons": [],
+      "text": null,
+      "x": 0.1162,
+      "y": 0.7879
+    },
+    {
+      "area": null,
+      "id": "location:graveyard",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "graveyard",
+      "seasons": [],
+      "text": null,
+      "x": 0.3857,
+      "y": 0.6791
+    },
+    {
+      "area": null,
+      "id": "location:harveys-clinic",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "harveys-clinic",
+      "seasons": [],
+      "text": null,
+      "x": 0.54,
+      "y": 0.6314
+    },
+    {
+      "area": null,
+      "id": "location:ice-cream-stand",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "ice-cream-stand",
+      "seasons": [],
+      "text": null,
+      "x": 0.3615,
+      "y": 0.7806
+    },
+    {
+      "area": null,
+      "id": "location:jojamart",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "jojamart",
+      "seasons": [],
+      "text": null,
+      "x": 0.5567,
+      "y": 0.8197
+    },
+    {
+      "area": null,
+      "id": "location:leahs-cottage",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "leahs-cottage",
+      "seasons": [],
+      "text": null,
+      "x": 0.3783,
+      "y": 0.4248
+    },
+    {
+      "area": null,
+      "id": "location:linus-tent",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "linus-tent",
+      "seasons": [],
+      "text": null,
+      "x": 0.8113,
+      "y": 0.7207
+    },
+    {
+      "area": null,
+      "id": "location:marnies-ranch",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "marnies-ranch",
+      "seasons": [],
+      "text": null,
+      "x": 0.4322,
+      "y": 0.4126
+    },
+    {
+      "area": null,
+      "id": "location:mayors-manor",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "mayors-manor",
+      "seasons": [],
+      "text": null,
+      "x": 0.408,
+      "y": 0.7182
+    },
+    {
+      "area": null,
+      "id": "location:mines-entrance",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "mines-entrance",
+      "seasons": [],
+      "text": null,
+      "x": 0.8429,
+      "y": 0.8111
+    },
+    {
+      "area": null,
+      "id": "location:mountain",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "mountain",
+      "seasons": [],
+      "text": null,
+      "x": 0.7481,
+      "y": 0.7463
+    },
+    {
+      "area": null,
+      "id": "location:museum",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "museum",
+      "seasons": [],
+      "text": null,
+      "x": 0.3857,
+      "y": 0.827
+    },
+    {
+      "area": null,
+      "id": "location:night-market",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "night-market",
+      "seasons": [],
+      "text": null,
+      "x": 0.1403,
+      "y": 0.8661
+    },
+    {
+      "area": null,
+      "id": "location:pierres-general-store",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "pierres-general-store",
+      "seasons": [],
+      "text": null,
+      "x": 0.54,
+      "y": 0.6522
+    },
+    {
+      "area": null,
+      "id": "location:railroad",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "railroad",
+      "seasons": [],
+      "text": null,
+      "x": 0.934,
+      "y": 0.6119
+    },
+    {
+      "area": null,
+      "id": "location:river-road-1",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "river-road-1",
+      "seasons": [],
+      "text": null,
+      "x": 0.5195,
+      "y": 0.6999
+    },
+    {
+      "area": null,
+      "id": "location:sewers",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "sewers",
+      "seasons": [],
+      "text": null,
+      "x": 0.3597,
+      "y": 0.6449
+    },
+    {
+      "area": null,
+      "id": "location:spa",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "spa",
+      "seasons": [],
+      "text": null,
+      "x": 0.8913,
+      "y": 0.5385
+    },
+    {
+      "area": null,
+      "id": "location:stardrop-saloon",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "stardrop-saloon",
+      "seasons": [],
+      "text": null,
+      "x": 0.4712,
+      "y": 0.6669
+    },
+    {
+      "area": null,
+      "id": "location:town-square",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "town-square",
+      "seasons": [],
+      "text": null,
+      "x": 0.4935,
+      "y": 0.6265
+    },
+    {
+      "area": null,
+      "id": "location:trailer",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "trailer",
+      "seasons": [],
+      "text": null,
+      "x": 0.4842,
+      "y": 0.7231
+    },
+    {
+      "area": null,
+      "id": "location:willow-lane-1",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "willow-lane-1",
+      "seasons": [],
+      "text": null,
+      "x": 0.3875,
+      "y": 0.5764
+    },
+    {
+      "area": null,
+      "id": "location:willow-lane-2",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "willow-lane-2",
+      "seasons": [],
+      "text": null,
+      "x": 0.3894,
+      "y": 0.6131
+    },
+    {
+      "area": null,
+      "id": "location:wizards-tower",
+      "itemId": null,
+      "kind": "location",
+      "locationId": "wizards-tower",
+      "seasons": [],
+      "text": null,
+      "x": 0.46,
+      "y": 0.1925
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "MapPins"
+}

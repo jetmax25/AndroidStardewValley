@@ -1,0 +1,165 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "beach",
+      "name": "The beach"
+    },
+    {
+      "id": "blacksmith",
+      "name": "Blacksmith"
+    },
+    {
+      "id": "bus-stop",
+      "name": "Bus stop"
+    },
+    {
+      "id": "calico-desert",
+      "name": "Calico Desert"
+    },
+    {
+      "id": "carpenters-shop",
+      "name": "Carpenter's Shop"
+    },
+    {
+      "id": "cindersap-forest",
+      "name": "Cindersap Forest"
+    },
+    {
+      "id": "community-center",
+      "name": "Community Center"
+    },
+    {
+      "id": "elliotts-cabin",
+      "name": "Elliott's Cabin"
+    },
+    {
+      "id": "farm",
+      "name": "Your farm"
+    },
+    {
+      "id": "fish-shop",
+      "name": "Fish Shop"
+    },
+    {
+      "id": "graveyard",
+      "name": "Graveyard"
+    },
+    {
+      "id": "harveys-clinic",
+      "name": "Harvey's Clinic"
+    },
+    {
+      "id": "ice-cream-stand",
+      "name": "Ice cream stand"
+    },
+    {
+      "id": "island-east",
+      "name": "Ginger Island jungle"
+    },
+    {
+      "id": "island-north",
+      "name": "Ginger Island north"
+    },
+    {
+      "id": "island-south",
+      "name": "Ginger Island south"
+    },
+    {
+      "id": "jojamart",
+      "name": "JojaMart"
+    },
+    {
+      "id": "leahs-cottage",
+      "name": "Leah's Cottage"
+    },
+    {
+      "id": "leos-hut",
+      "name": "Leo's hut"
+    },
+    {
+      "id": "leos-treehouse",
+      "name": "Leo's treehouse"
+    },
+    {
+      "id": "linus-tent",
+      "name": "Linus's tent"
+    },
+    {
+      "id": "marnies-ranch",
+      "name": "Marnie's Ranch"
+    },
+    {
+      "id": "mayors-manor",
+      "name": "Mayor's Manor"
+    },
+    {
+      "id": "mines-entrance",
+      "name": "Mines entrance"
+    },
+    {
+      "id": "mountain",
+      "name": "The mountain"
+    },
+    {
+      "id": "museum",
+      "name": "Museum and library"
+    },
+    {
+      "id": "night-market",
+      "name": "Night Market"
+    },
+    {
+      "id": "oasis",
+      "name": "Oasis"
+    },
+    {
+      "id": "pierres-general-store",
+      "name": "Pierre's General Store"
+    },
+    {
+      "id": "railroad",
+      "name": "Railroad"
+    },
+    {
+      "id": "river-road-1",
+      "name": "1 River Road"
+    },
+    {
+      "id": "sewers",
+      "name": "Sewers"
+    },
+    {
+      "id": "spa",
+      "name": "Spa"
+    },
+    {
+      "id": "stardrop-saloon",
+      "name": "Stardrop Saloon"
+    },
+    {
+      "id": "town-square",
+      "name": "Town square"
+    },
+    {
+      "id": "trailer",
+      "name": "Trailer"
+    },
+    {
+      "id": "willow-lane-1",
+      "name": "1 Willow Lane"
+    },
+    {
+      "id": "willow-lane-2",
+      "name": "2 Willow Lane"
+    },
+    {
+      "id": "wizards-tower",
+      "name": "Wizard's Tower"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "ScheduleLocations"
+}

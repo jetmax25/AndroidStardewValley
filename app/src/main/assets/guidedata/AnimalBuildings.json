@@ -1,0 +1,51 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "capacity": 4,
+      "housing": "barn",
+      "id": "barn",
+      "name": "Barn",
+      "upgradesFromId": null
+    },
+    {
+      "capacity": 8,
+      "housing": "barn",
+      "id": "bigBarn",
+      "name": "Big Barn",
+      "upgradesFromId": "barn"
+    },
+    {
+      "capacity": 8,
+      "housing": "coop",
+      "id": "bigCoop",
+      "name": "Big Coop",
+      "upgradesFromId": "coop"
+    },
+    {
+      "capacity": 4,
+      "housing": "coop",
+      "id": "coop",
+      "name": "Coop",
+      "upgradesFromId": null
+    },
+    {
+      "capacity": 12,
+      "housing": "barn",
+      "id": "deluxeBarn",
+      "name": "Deluxe Barn",
+      "upgradesFromId": "bigBarn"
+    },
+    {
+      "capacity": 12,
+      "housing": "coop",
+      "id": "deluxeCoop",
+      "name": "Deluxe Coop",
+      "upgradesFromId": "bigCoop"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "AnimalBuildings"
+}

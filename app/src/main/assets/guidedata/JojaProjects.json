@@ -1,0 +1,57 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "goldCost": 25000,
+      "id": "joja-bridge",
+      "kind": "project",
+      "name": "Bridge Repair",
+      "replacesRoom": "Craft Room",
+      "unlockText": "Fixes the broken bridge past the Mines and opens the Quarry."
+    },
+    {
+      "goldCost": 40000,
+      "id": "joja-bus",
+      "kind": "project",
+      "name": "Bus Repair",
+      "replacesRoom": "Vault",
+      "unlockText": "Repairs the bus at the Bus Stop, so you can ride to the Calico Desert."
+    },
+    {
+      "goldCost": 35000,
+      "id": "joja-greenhouse",
+      "kind": "project",
+      "name": "Greenhouse",
+      "replacesRoom": "Pantry",
+      "unlockText": "Rebuilds the greenhouse on your farm for growing crops in any season."
+    },
+    {
+      "goldCost": 5000,
+      "id": "joja-membership",
+      "kind": "membership",
+      "name": "JojaMart Membership",
+      "replacesRoom": null,
+      "unlockText": "Buy it from Morris at JojaMart. The Community Center becomes a Joja Warehouse and the development form opens the next day."
+    },
+    {
+      "goldCost": 15000,
+      "id": "joja-minecarts",
+      "kind": "project",
+      "name": "Minecart Repair",
+      "replacesRoom": "Boiler Room",
+      "unlockText": "Gets the minecarts running for quick travel around the valley."
+    },
+    {
+      "goldCost": 20000,
+      "id": "joja-panning",
+      "kind": "project",
+      "name": "Glittering Boulder Removal",
+      "replacesRoom": "Fish Tank",
+      "unlockText": "Clears the boulder by the Mines entrance, which makes panning possible."
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "JojaProjects"
+}

@@ -1,0 +1,750 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "area": "islandEast",
+      "count": 3,
+      "hint": "The altar by Leo's stairs wants fruit.",
+      "id": "banana-shrine",
+      "inGameOrder": 4,
+      "itemIds": [
+        "(O)91"
+      ],
+      "method": "puzzle",
+      "requiresUnlockId": null,
+      "solution": "Set a Banana on the altar next to the stairs up to Leo's hut; a gorilla pays out three walnuts."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "Follow the cliff edge east of the slime grove.",
+      "id": "cliff-edge-bush",
+      "inGameOrder": 28,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "islandWest",
+      "solution": "Clear the rocks and weeds along the cliff east of the slime grove; the bush waits where the path ends."
+    },
+    {
+      "area": "islandWest",
+      "count": 3,
+      "hint": "A lion in a cave plays a memory game.",
+      "id": "colored-crystals",
+      "inGameOrder": 27,
+      "itemIds": null,
+      "method": "puzzle",
+      "requiresUnlockId": "islandWest",
+      "solution": "In the cave north of the slime grove, repeat the crystals' tone pattern each round until every round is won."
+    },
+    {
+      "area": "islandNorth",
+      "count": 2,
+      "hint": "Two plants behind the dig site's cliff.",
+      "id": "dig-site-east-plants",
+      "inGameOrder": 39,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "digSite",
+      "solution": "From the top of the dig site's north steps, go east through a gap in the cliff and over a bridge to two walnut plants."
+    },
+    {
+      "area": "islandNorth",
+      "count": 1,
+      "hint": "A stone ring above the dig site.",
+      "id": "dig-site-stone-ring",
+      "inGameOrder": 37,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "digSite",
+      "solution": "Climb the dig site's north steps and dig inside the ring of stones."
+    },
+    {
+      "area": "islandNorth",
+      "count": 1,
+      "hint": "Over a bridge west of the dig site steps.",
+      "id": "dig-site-west-plant",
+      "inGameOrder": 38,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "digSite",
+      "solution": "From the top of the dig site's north steps, cross the bridge west to a walnut plant."
+    },
+    {
+      "area": "islandNorth",
+      "count": 1,
+      "hint": "A secluded bush west of the volcano.",
+      "id": "far-northwest-bush",
+      "inGameOrder": 51,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "islandNorth",
+      "solution": "In the far north-west, follow the wall west, step north, and take the hidden gap west to the bush."
+    },
+    {
+      "area": "islandNorth",
+      "count": 1,
+      "hint": "Leo sometimes stands by this ring.",
+      "id": "far-northwest-stone-ring",
+      "inGameOrder": 50,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "islandNorth",
+      "solution": "Dig inside the stone ring in the far north-west corner of the island."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "A bush looking down on the farmhouse.",
+      "id": "farm-overlook-bush",
+      "inGameOrder": 31,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "islandWest",
+      "solution": "Head south from the farm's Parrot Express stop along the cliff and curve east to the bush above the farmhouse."
+    },
+    {
+      "area": "fieldOffice",
+      "count": 1,
+      "hint": "A preserved bat belongs in the office.",
+      "id": "field-office-bat",
+      "inGameOrder": 43,
+      "itemIds": [
+        "(O)827"
+      ],
+      "method": "collection",
+      "requiresUnlockId": "islandNorth",
+      "solution": "Donate a Mummified Bat, a rare find from volcano rocks, at the Island Field Office."
+    },
+    {
+      "area": "fieldOffice",
+      "count": 1,
+      "hint": "A preserved frog belongs in the office.",
+      "id": "field-office-frog",
+      "inGameOrder": 42,
+      "itemIds": [
+        "(O)828"
+      ],
+      "method": "collection",
+      "requiresUnlockId": "islandNorth",
+      "solution": "Donate a Mummified Frog, which turns up when cutting jungle weeds, at the Island Field Office."
+    },
+    {
+      "area": "fieldOffice",
+      "count": 6,
+      "hint": "Professor Snail wants a big skeleton.",
+      "id": "field-office-large-animal",
+      "inGameOrder": 40,
+      "itemIds": [
+        "(O)823",
+        "(O)824",
+        "(O)820",
+        "(O)821",
+        "(O)822"
+      ],
+      "method": "collection",
+      "requiresUnlockId": "digSite",
+      "solution": "Donate all five large animal fossils, two legs included, at the Island Field Office."
+    },
+    {
+      "area": "islandNorth",
+      "count": 1,
+      "hint": "Odd-looking sand near the field office.",
+      "id": "field-office-odd-sand",
+      "inGameOrder": 36,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "islandNorth",
+      "solution": "South-east of the Island Field Office, dig the patch of strangely textured sand."
+    },
+    {
+      "area": "fieldOffice",
+      "count": 3,
+      "hint": "Professor Snail wants a snake skeleton.",
+      "id": "field-office-snake",
+      "inGameOrder": 41,
+      "itemIds": [
+        "(O)825",
+        "(O)826"
+      ],
+      "method": "collection",
+      "requiresUnlockId": "islandWest",
+      "solution": "Donate a Snake Skull and two Snake Vertebrae at the Island Field Office."
+    },
+    {
+      "area": "volcano",
+      "count": 2,
+      "hint": "Plants guard the forge.",
+      "id": "forge-plants",
+      "inGameOrder": 58,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "islandNorth",
+      "solution": "Reach the forge at the top of the volcano; one walnut plant grows by its entrance and one by its exit."
+    },
+    {
+      "area": "islandEast",
+      "count": 5,
+      "hint": "Four pedestals each want the right gem.",
+      "id": "gem-birds",
+      "inGameOrder": 7,
+      "itemIds": [
+        "(O)66",
+        "(O)62",
+        "(O)60",
+        "(O)64",
+        "(O)68"
+      ],
+      "method": "puzzle",
+      "requiresUnlockId": null,
+      "solution": "Find the gem bird in each part of the island, note the gem it shows, and place that gem on the matching shrine pedestal."
+    },
+    {
+      "area": "islandEast",
+      "count": 1,
+      "hint": "Look around the hidden shrine east of Leo's stairs.",
+      "id": "gem-shrine-bush",
+      "inGameOrder": 6,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": null,
+      "solution": "Take the concealed trail east from the foot of Leo's stairs to the gem bird shrine; the walnut sits just south of it."
+    },
+    {
+      "area": "anywhere",
+      "count": 1,
+      "hint": "Clint can crack something golden for you.",
+      "id": "golden-coconut",
+      "inGameOrder": 1,
+      "itemIds": [
+        "(O)791"
+      ],
+      "method": "other",
+      "requiresUnlockId": null,
+      "solution": "Bring any Golden Coconut to Clint; the first one he opens has a walnut inside."
+    },
+    {
+      "area": "islandWest",
+      "count": 15,
+      "hint": "A hungry frog in the farm's cave misses old crops.",
+      "id": "gourmand-frog",
+      "inGameOrder": 9,
+      "itemIds": [
+        "(O)254",
+        "(O)262",
+        "(O)248"
+      ],
+      "method": "farming",
+      "requiresUnlockId": "islandFarmhouse",
+      "solution": "Grow a Melon, then Wheat, then Garlic on the island farm and show each ripe crop to the frog before harvesting it; each one earns five walnuts."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "A hidden trail winds away from the farm's parrot stop.",
+      "id": "hidden-trail-bush",
+      "inGameOrder": 30,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "islandWest",
+      "solution": "East of the farm's Parrot Express stop, follow the concealed trail east and then north to its far end."
+    },
+    {
+      "area": "islandWest",
+      "count": 5,
+      "hint": "Island farm crops sometimes give more than food.",
+      "id": "island-farm-harvest",
+      "inGameOrder": 8,
+      "itemIds": null,
+      "method": "farming",
+      "requiresUnlockId": "islandWest",
+      "solution": "Harvesting single-harvest crops that need no scythe on the island farm can drop a walnut, five in all."
+    },
+    {
+      "area": "anywhere",
+      "count": 5,
+      "hint": "Cast a line anywhere on the island.",
+      "id": "island-fishing",
+      "inGameOrder": 2,
+      "itemIds": null,
+      "method": "fishing",
+      "requiresUnlockId": null,
+      "solution": "Any cast on the island has a small chance to reel in a walnut, until five have come up that way."
+    },
+    {
+      "area": "islandEast",
+      "count": 1,
+      "hint": "A bush along the jungle trail.",
+      "id": "jungle-path-bush",
+      "inGameOrder": 3,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": null,
+      "solution": "Shake the walnut bush beside the jungle path that leads to Leo's hut."
+    },
+    {
+      "area": "volcano",
+      "count": 2,
+      "hint": "Follow the fire river to its end.",
+      "id": "lava-river-exit",
+      "inGameOrder": 52,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "islandNorth",
+      "solution": "At the volcano's lava river, water a path west and then south to the last landing, leave by the south exit, and shake the two bushes outside."
+    },
+    {
+      "area": "islandEast",
+      "count": 1,
+      "hint": "Leo keeps a tree indoors.",
+      "id": "leo-hut-tree",
+      "inGameOrder": 5,
+      "itemIds": null,
+      "method": "other",
+      "requiresUnlockId": null,
+      "solution": "Chop at the tree inside Leo's hut with an axe."
+    },
+    {
+      "area": "islandSouthEast",
+      "count": 5,
+      "hint": "On rainy days a mermaid waits on a rock for a song.",
+      "id": "mermaid-song",
+      "inGameOrder": 62,
+      "itemIds": [
+        "(O)464"
+      ],
+      "method": "puzzle",
+      "requiresUnlockId": "islandResort",
+      "solution": "When it rains, put a Flute Block by each stone group on the shore, tune each to its stones (big counts 5, small counts 1), then walk past them left to right."
+    },
+    {
+      "area": "islandWest",
+      "count": 5,
+      "hint": "Shelled stones by the shore.",
+      "id": "mussel-nodes",
+      "inGameOrder": 11,
+      "itemIds": [
+        "(O)719"
+      ],
+      "method": "other",
+      "requiresUnlockId": "islandWest",
+      "solution": "Breaking mussel nodes on the west beach now and then drops a walnut, up to five."
+    },
+    {
+      "area": "islandNorth",
+      "count": 1,
+      "hint": "Another stone ring further east.",
+      "id": "north-east-stone-ring",
+      "inGameOrder": 35,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "islandNorth",
+      "solution": "Past the flower ring, carry on east to the next grassy patch and dig inside its stone ring."
+    },
+    {
+      "area": "islandNorth",
+      "count": 1,
+      "hint": "Flowers in a ring on the grass.",
+      "id": "north-flower-ring",
+      "inGameOrder": 34,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "islandNorth",
+      "solution": "Go north-east from the north stairs to the grassy patch and dig inside the ring of flowers."
+    },
+    {
+      "area": "islandNorth",
+      "count": 1,
+      "hint": "A secret grove west of the north stairs.",
+      "id": "north-hidden-grove",
+      "inGameOrder": 33,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "islandNorth",
+      "solution": "From the top of the north stairs, take the hidden gap west into a small grove with a walnut bush."
+    },
+    {
+      "area": "islandNorth",
+      "count": 1,
+      "hint": "Stones in a ring just past the north stairs.",
+      "id": "north-stairs-stone-ring",
+      "inGameOrder": 32,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "islandNorth",
+      "solution": "At the top of the Island North stairs, go west and dig inside the ring of stones."
+    },
+    {
+      "area": "islandSouth",
+      "count": 1,
+      "hint": "A bush on the south cliff, reached from the north.",
+      "id": "north-to-south-cliff-bush",
+      "inGameOrder": 59,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "islandNorth",
+      "solution": "Climb to Island North, turn east, then slip south behind a tree to the bush on the upper cliff over Island South."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "Pebbles in a diamond near the farm's parrot stop.",
+      "id": "pebble-diamond",
+      "inGameOrder": 29,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "islandWest",
+      "solution": "Dig in the middle of the pebble diamond east of the farm's Parrot Express stop."
+    },
+    {
+      "area": "pirateCove",
+      "count": 1,
+      "hint": "Sand among the barrels in the cove.",
+      "id": "pirate-cove-dig",
+      "inGameOrder": 64,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "islandResort",
+      "solution": "In Pirate Cove, dig the bare sand between the barrels east of the water."
+    },
+    {
+      "area": "pirateCove",
+      "count": 3,
+      "hint": "Pirates play darts on some nights.",
+      "id": "pirate-darts",
+      "inGameOrder": 63,
+      "itemIds": null,
+      "method": "minigame",
+      "requiresUnlockId": "islandResort",
+      "solution": "After 8pm on a dry, even-numbered day, win at darts in Pirate Cove; each of the first three wins pays a walnut."
+    },
+    {
+      "area": "islandWest",
+      "count": 5,
+      "hint": "Birdie has a story that needs an ending.",
+      "id": "pirates-wife",
+      "inGameOrder": 19,
+      "itemIds": null,
+      "method": "other",
+      "requiresUnlockId": "islandWest",
+      "solution": "Finish Birdie's quest, The Pirate's Wife; its reward includes five walnuts."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "Something waits behind a palm by the pond.",
+      "id": "pond-palm",
+      "inGameOrder": 18,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "islandWest",
+      "solution": "Check behind the coconut palm next to the pond west of the island farm."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "A bush on the way to Qi's room.",
+      "id": "qi-path-cliff-bush",
+      "inGameOrder": 21,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "islandWest",
+      "solution": "Follow the west coast toward Qi's Walnut Room; the bush is against a cliff to the lower right."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "Wade on past Qi's room.",
+      "id": "qi-path-water-bush",
+      "inGameOrder": 22,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "islandWest",
+      "solution": "Keep going beyond Qi's Walnut Room through the shallows to a walnut bush."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "Dents in the sand close to the waves.",
+      "id": "sand-dent-diamond",
+      "inGameOrder": 17,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "islandWest",
+      "solution": "Below and left of the tide pools, near the water, dig in the middle of the diamond of dents."
+    },
+    {
+      "area": "islandNorth",
+      "count": 1,
+      "hint": "Journal Scrap #10 points near the volcano.",
+      "id": "scrap-10-dig",
+      "inGameOrder": 49,
+      "itemIds": [
+        "(O)289"
+      ],
+      "method": "dig",
+      "requiresUnlockId": "islandNorth",
+      "solution": "Once Journal Scrap #10 is read, dig inside the loop of the bent palm on the cliff south-west of the volcano entrance; an Ostrich Egg comes up too."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "Journal Scrap #4 shows a spot near Birdie's home.",
+      "id": "scrap-4-dig",
+      "inGameOrder": 20,
+      "itemIds": [
+        "(O)877"
+      ],
+      "method": "dig",
+      "requiresUnlockId": "islandWest",
+      "solution": "Once Journal Scrap #4 is read, dig the sand just north of Birdie's hut; a Quality Bobber comes up with the walnut."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "Journal Scrap #6 marks a spot on the farm's beach.",
+      "id": "scrap-6-dig",
+      "inGameOrder": 10,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "islandWest",
+      "solution": "Once Journal Scrap #6 is read, dig the corner tile where the two cliffs meet by the bent palm, at the south-east end of the beach below the farm."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "The wrecked ship has a way in.",
+      "id": "shipwreck-plant",
+      "inGameOrder": 12,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "islandWest",
+      "solution": "Slip through the hidden gap at the wreck's west corner and shake the plant inside the ship."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "A ring of grass in the slime grove.",
+      "id": "slime-grove-grass-ring",
+      "inGameOrder": 25,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "islandWest",
+      "solution": "Dig at the middle of the grass ring in the tiger slime grove; a mahogany tree may block the view."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "A tree in the slime grove hides something.",
+      "id": "slime-grove-mahogany",
+      "inGameOrder": 24,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "islandWest",
+      "solution": "Look behind a mahogany tree inside the tiger slime grove."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "Starfish near the tide pools form a diamond.",
+      "id": "starfish-diamond",
+      "inGameOrder": 15,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "islandWest",
+      "solution": "Dig at the centre of the starfish diamond by the tide pools; a boulder may half cover it."
+    },
+    {
+      "area": "islandSouthEast",
+      "count": 1,
+      "hint": "A star-shaped pool in the south-east.",
+      "id": "starfish-tide-pool",
+      "inGameOrder": 60,
+      "itemIds": null,
+      "method": "fishing",
+      "requiresUnlockId": "islandResort",
+      "solution": "The first catch from the starfish-shaped tide pool in Island Southeast is a walnut."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "Blue starfish make a shape on the farm's beach.",
+      "id": "starfish-triangle",
+      "inGameOrder": 14,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "islandWest",
+      "solution": "Dig in the middle of the blue starfish triangle on the beach below the farm."
+    },
+    {
+      "area": "fieldOffice",
+      "count": 1,
+      "hint": "The office survey asks about purple flowers.",
+      "id": "survey-purple-flowers",
+      "inGameOrder": 44,
+      "itemIds": null,
+      "method": "puzzle",
+      "requiresUnlockId": "islandNorth",
+      "solution": "Count the island's purple flowers and answer 22 on the survey at the back of the field office."
+    },
+    {
+      "area": "fieldOffice",
+      "count": 1,
+      "hint": "The office survey asks about purple starfish.",
+      "id": "survey-purple-starfish",
+      "inGameOrder": 45,
+      "itemIds": null,
+      "method": "puzzle",
+      "requiresUnlockId": "islandNorth",
+      "solution": "Count the island's purple starfish and answer 18 on the survey at the back of the field office."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "X marks the spot in the tide pools.",
+      "id": "tide-pool-x",
+      "inGameOrder": 16,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "islandWest",
+      "solution": "Dig at the centre of the X scratched into the tide-pool sand."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "Striped slimes in the west.",
+      "id": "tiger-slimes",
+      "inGameOrder": 23,
+      "itemIds": null,
+      "method": "combat",
+      "requiresUnlockId": "islandWest",
+      "solution": "Defeat tiger slimes in their grove; one of them can drop a walnut."
+    },
+    {
+      "area": "volcano",
+      "count": 1,
+      "hint": "Treasure chests in the volcano.",
+      "id": "volcano-common-chest",
+      "inGameOrder": 56,
+      "itemIds": null,
+      "method": "other",
+      "requiresUnlockId": "islandNorth",
+      "solution": "One walnut can come from an ordinary Volcano Dungeon chest."
+    },
+    {
+      "area": "volcano",
+      "count": 5,
+      "hint": "Smash the metal crates in the volcano.",
+      "id": "volcano-crates",
+      "inGameOrder": 55,
+      "itemIds": null,
+      "method": "other",
+      "requiresUnlockId": "islandNorth",
+      "solution": "Metal crates smashed in the Volcano Dungeon can drop walnuts, five at most."
+    },
+    {
+      "area": "volcano",
+      "count": 5,
+      "hint": "Volcano monsters carry nuts.",
+      "id": "volcano-monsters",
+      "inGameOrder": 54,
+      "itemIds": null,
+      "method": "combat",
+      "requiresUnlockId": "islandNorth",
+      "solution": "Monsters slain in the Volcano Dungeon can drop walnuts, five at most."
+    },
+    {
+      "area": "volcano",
+      "count": 1,
+      "hint": "Rare treasure chests in the volcano.",
+      "id": "volcano-rare-chest",
+      "inGameOrder": 57,
+      "itemIds": null,
+      "method": "other",
+      "requiresUnlockId": "islandNorth",
+      "solution": "One walnut can come from a rare Volcano Dungeon chest."
+    },
+    {
+      "area": "volcano",
+      "count": 5,
+      "hint": "Break stones inside the volcano.",
+      "id": "volcano-rocks",
+      "inGameOrder": 53,
+      "itemIds": null,
+      "method": "other",
+      "requiresUnlockId": "islandNorth",
+      "solution": "Rocks broken in the Volcano Dungeon can drop walnuts, five at most."
+    },
+    {
+      "area": "islandNorth",
+      "count": 1,
+      "hint": "Sand between two bushes east of the volcano.",
+      "id": "volcano-sand-nook",
+      "inGameOrder": 47,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "islandNorth",
+      "solution": "East of the volcano entrance, dig the sand framed by two bushes and a curve of stones."
+    },
+    {
+      "area": "islandNorth",
+      "count": 1,
+      "hint": "A nut sits high in a tree on the volcano's flank.",
+      "id": "volcano-slingshot-tree",
+      "inGameOrder": 48,
+      "itemIds": [
+        "(W)32"
+      ],
+      "method": "other",
+      "requiresUnlockId": "islandNorth",
+      "solution": "North-east of the volcano entrance, shoot the walnut out of the curved tree with a slingshot."
+    },
+    {
+      "area": "islandNorth",
+      "count": 1,
+      "hint": "A plant behind a tree by the volcano.",
+      "id": "volcano-tree-plant",
+      "inGameOrder": 46,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "islandNorth",
+      "solution": "South-east of the volcano entrance, check behind the tree for a walnut plant."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "Over the bridge west of the farm's parrot stop.",
+      "id": "west-bridge-bush",
+      "inGameOrder": 26,
+      "itemIds": null,
+      "method": "bush",
+      "requiresUnlockId": "islandWest",
+      "solution": "From the farm's Parrot Express stop, cross the river bridge west; the bush is tucked against the south wall."
+    },
+    {
+      "area": "islandWest",
+      "count": 1,
+      "hint": "A mole pops between holes south of Birdie's hut.",
+      "id": "whack-a-mole",
+      "inGameOrder": 13,
+      "itemIds": null,
+      "method": "minigame",
+      "requiresUnlockId": "islandWest",
+      "solution": "Block three of its four holes with placed objects and hit the mole with a tool; an upgraded watering can reaches it without blocking."
+    },
+    {
+      "area": "islandSouthEast",
+      "count": 1,
+      "hint": "Yellow starfish in a diamond.",
+      "id": "yellow-starfish-diamond",
+      "inGameOrder": 61,
+      "itemIds": null,
+      "method": "dig",
+      "requiresUnlockId": "islandResort",
+      "solution": "In Island Southeast, dig in the middle of the yellow starfish diamond."
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Walnuts"
+}

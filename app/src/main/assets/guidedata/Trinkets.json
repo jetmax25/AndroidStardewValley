@@ -1,0 +1,287 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "basilisk-paw",
+      "itemId": "(UNSOURCED)BasiliskPaw",
+      "maxStat": null,
+      "order": 1,
+      "reforgeStat": null,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Monster drops"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Crates and barrels"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern treasure rooms"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "fairy-box",
+      "itemId": "(UNSOURCED)FairyBox",
+      "maxStat": "5",
+      "order": 2,
+      "reforgeStat": "Level",
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Monster drops"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Crates and barrels"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern treasure rooms"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "frog-egg",
+      "itemId": "(UNSOURCED)FrogEgg",
+      "maxStat": null,
+      "order": 3,
+      "reforgeStat": "Color",
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Monster drops"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Crates and barrels"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern treasure rooms"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "golden-spur",
+      "itemId": "(UNSOURCED)GoldenSpur",
+      "maxStat": "10 Seconds",
+      "order": 4,
+      "reforgeStat": "Duration",
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Monster drops"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Crates and barrels"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern treasure rooms"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "ice-rod",
+      "itemId": "(UNSOURCED)IceRod",
+      "maxStat": "3 Seconds (min); 4 Seconds",
+      "order": 5,
+      "reforgeStat": "Frequency; Duration",
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Monster drops"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Crates and barrels"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern treasure rooms"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "magic-hair-gel",
+      "itemId": "(UNSOURCED)MagicHairGel",
+      "maxStat": null,
+      "order": 6,
+      "reforgeStat": null,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Purchased from Alex's shop during the Desert Festival"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "magic-quiver",
+      "itemId": "(UNSOURCED)MagicQuiver",
+      "maxStat": "Varies by Type",
+      "order": 7,
+      "reforgeStat": "Type: (None), Perfect, Rapid, Heavy",
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Monster drops"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Crates and barrels"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern treasure rooms"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "id": "parrot-egg",
+      "itemId": "(UNSOURCED)ParrotEgg",
+      "maxStat": "4",
+      "order": 8,
+      "reforgeStat": "Level",
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Monster drops"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Crates and barrels"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern treasure rooms"
+        }
+      ],
+      "unresolvedName": null
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Trinkets"
+}

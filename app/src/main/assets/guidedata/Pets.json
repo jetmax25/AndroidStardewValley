@@ -1,0 +1,81 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "breeds": [
+        {
+          "adoptionPrice": 40000,
+          "name": "Cat 1"
+        },
+        {
+          "adoptionPrice": 40000,
+          "name": "Cat 2"
+        },
+        {
+          "adoptionPrice": 40000,
+          "name": "Cat 3"
+        },
+        {
+          "adoptionPrice": 40000,
+          "name": "Cat 4"
+        },
+        {
+          "adoptionPrice": 40000,
+          "name": "Cat 5"
+        }
+      ],
+      "id": "cat",
+      "inGameOrder": 1,
+      "kind": "Cat",
+      "obtainText": "Pick a cat when you create the farm and Marnie brings one in early spring. Once more pets unlock, she sells cat licenses."
+    },
+    {
+      "breeds": [
+        {
+          "adoptionPrice": 40000,
+          "name": "Dog 1"
+        },
+        {
+          "adoptionPrice": 40000,
+          "name": "Dog 2"
+        },
+        {
+          "adoptionPrice": 40000,
+          "name": "Dog 3"
+        },
+        {
+          "adoptionPrice": 40000,
+          "name": "Dog 4"
+        },
+        {
+          "adoptionPrice": 40000,
+          "name": "Dog 5"
+        }
+      ],
+      "id": "dog",
+      "inGameOrder": 2,
+      "kind": "Dog",
+      "obtainText": "Pick a dog when you create the farm and Marnie brings one in early spring. Once more pets unlock, she sells dog licenses."
+    },
+    {
+      "breeds": [
+        {
+          "adoptionPrice": 60000,
+          "name": "Turtle"
+        },
+        {
+          "adoptionPrice": 500000,
+          "name": "Iridium Turtle"
+        }
+      ],
+      "id": "turtle",
+      "inGameOrder": 3,
+      "kind": "Turtle",
+      "obtainText": "Only from Marnie's pet licenses, once more pets unlock (your first pet at full friendship, or year two without a pet)."
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Pets"
+}

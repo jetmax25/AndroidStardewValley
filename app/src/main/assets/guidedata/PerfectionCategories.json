@@ -1,0 +1,86 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "cookingRecipes",
+      "inGameOrder": 8,
+      "name": "Cooking Recipes Made",
+      "weight": 10,
+      "wikiTotal": 81
+    },
+    {
+      "id": "craftingRecipes",
+      "inGameOrder": 9,
+      "name": "Crafting Recipes Made",
+      "weight": 10,
+      "wikiTotal": 149
+    },
+    {
+      "id": "farmerLevel",
+      "inGameOrder": 6,
+      "name": "Farmer Level",
+      "weight": 5,
+      "wikiTotal": 25
+    },
+    {
+      "id": "fishCaught",
+      "inGameOrder": 10,
+      "name": "Fish Caught",
+      "weight": 10,
+      "wikiTotal": 72
+    },
+    {
+      "id": "goldenClock",
+      "inGameOrder": 3,
+      "name": "Golden Clock on Farm",
+      "weight": 10,
+      "wikiTotal": 1
+    },
+    {
+      "id": "goldenWalnuts",
+      "inGameOrder": 11,
+      "name": "Golden Walnuts found",
+      "weight": 5,
+      "wikiTotal": 130
+    },
+    {
+      "id": "greatFriends",
+      "inGameOrder": 5,
+      "name": "Great Friends",
+      "weight": 11,
+      "wikiTotal": 34
+    },
+    {
+      "id": "monsterSlayer",
+      "inGameOrder": 4,
+      "name": "Monster Slayer Hero",
+      "weight": 10,
+      "wikiTotal": 12
+    },
+    {
+      "id": "obelisks",
+      "inGameOrder": 2,
+      "name": "Obelisks on Farm",
+      "weight": 4,
+      "wikiTotal": 4
+    },
+    {
+      "id": "produceShipped",
+      "inGameOrder": 1,
+      "name": "Produce & Forage Shipped",
+      "weight": 15,
+      "wikiTotal": 154
+    },
+    {
+      "id": "stardrops",
+      "inGameOrder": 7,
+      "name": "Found All Stardrops",
+      "weight": 10,
+      "wikiTotal": 7
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "PerfectionCategories"
+}
