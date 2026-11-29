@@ -28,10 +28,24 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    lint {
+        baseline = file("lint-baseline.xml")
+        abortOnError true
+        // Network-dependent "newer version available" reminders: they change
+        // without any code change, and for files outside app/ lint writes them
+        // to the baseline with machine-specific absolute paths.
+        disable "AndroidGradlePluginVersion", "GradleDependency"
+    }
+
     buildFeatures {
         viewBinding true
         buildConfig true
     }
+}
+
+// Build with JDK 21 (Gradle toolchain) while emitting Java 17 bytecode.
+kotlin {
+    jvmToolchain(21)
 }
 
 dependencies {
