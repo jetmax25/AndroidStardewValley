@@ -12,6 +12,9 @@ The v4 `Farm` row keeps three checklists as comma-joined strings (`database/Conv
 plus the names `database/ChecklistIdMigration.kt` renamed in the 3 -> 4 migration (kept as aliases:
 see the ticket's decisions table for why they can still be stored).
 
+Known gap: apps 1.0 and 1.0.1 (before `ad70fe6`) saved Community Center ids as bare item names
+(`Parsnip`, `2,500g`). They are not in this universe; `V4IdParser` returns them as unmapped.
+
 Build (writes the map and the test copy of the id universe):
 
     python3 tools/build_v4_id_map.py
@@ -25,7 +28,7 @@ Seed databases for migration tests and the sprint exit demo:
     python3 tools/build_v4_id_map.py --seed-db build/v4_seed.db
 
 writes `v4_seed.db` (a v4 install: today's `Farm` table) and, beside it, `v4_seed.v1_0.db` and
-`v4_seed.v1_1.db` (installs that began on app 1.0 / 1.1, whose `Farm` columns are in another order
+`v4_seed.v1_1.db` (installs that began on app 1.0-1.0.2 (DB v1) / 1.1 (DB v2), whose `Farm` columns are in another order
 because `fishes` and `museumItems` were added by `ALTER TABLE`). Each has `user_version` 4, Room's
 v4 identity hash and two farms: farm 1 holds every v4 id, comma ids fragmented the way the v4
 converter leaves them after a reload; farm 2 a small distinct set.
@@ -70,7 +73,7 @@ ROOM_MASTER_CREATE = "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER P
 ADD_FISHES = "ALTER TABLE Farm ADD COLUMN fishes TEXT NOT NULL DEFAULT ''"
 ADD_MUSEUM = "ALTER TABLE Farm ADD COLUMN museumItems TEXT NOT NULL DEFAULT ''"
 # Historic Farm shapes: the Room CREATE of the version the install began on, then the migrations' ALTERs.
-# v1.0 shipped DB version 1 (models/Farm.kt at ad70fe6), v1.1 DB version 2 (22e1d63), v1.2+ version 3/4.
+# v1.0-1.0.2 shipped DB version 1 (models/Farm.kt columns as at ad70fe6, first shipped in 1.0.2), v1.1 DB version 2 (22e1d63), v1.2+ version 3/4.
 SEED_SHAPES = {
     "": [FARM_V4_CREATE],
     ".v1_1": ["CREATE TABLE IF NOT EXISTS `Farm` (`name` TEXT NOT NULL, `farmType` TEXT NOT NULL, "
