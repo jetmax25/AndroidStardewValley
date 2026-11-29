@@ -58,6 +58,10 @@ No new game art was added. The 61 names in `app/src/test/resources/known_placeho
 
 Superseded for art: sprites are no longer taken from the wiki. Every imageset in the iOS app's asset catalogs (StardewValleyGuide at `034ccf35`) is exported by `tools/export_ios_sprites.py` into `res/drawable-nodpi/sv_*` and listed in `assets/sprites/SPRITES.json`; Android uses them under the same licensing stance as iOS. Old screens map their drawable names to those sprites first (`AssetNames.iosSpriteDrawable`), and the old copies that the iOS export replaces were removed. The sprites added from the wiki in `46573aa` stay only where iOS has no equivalent (Carrot, Broccoli, Pineapple, Powdermelon, Summer Squash, Taro Root, Unmilled Rice, Fiber and Tea growth frames, remixed and Joja bundle cards, three farm maps, and a few items); they are listed in the ASV-005 ticket.
 
+### Wiki sprites removed (ASV-105, Mike's ruling 29 November 2026)
+
+No wiki-sourced sprite ships. All 93 files added from the wiki in `46573aa` were deleted. Each old-screen name that used one now shows the exported iOS sprite with the closest meaning (the iOS bundle card with the nearest theme for remixed bundles, the Joja Cola sprite for Joja project cards, the iOS farm icon for the Beach, Four Corners and Meadowlands maps, the harvest sprite for Fiber, Tea and Rice growth frames, the iOS seed packet for seed items) or the `default_image` placeholder where iOS has nothing that fits (Broccoli, Pineapple, Powdermelon, Summer Squash and Taro Root growth frames, and a few items). `tools/wiki_sprites_46573aa.tsv` lists each file's sha256, its replacement and why; `tools/check_reference_data.py` and `scripts/check_item_images.py` fail if a file with one of those sha256s is back under `res/`. Release 6.1.2 never had these sprites.
+
 ## Data corrections
 
 ### Crops

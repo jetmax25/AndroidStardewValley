@@ -113,7 +113,7 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | `StardewBackground` | Foundation | — | `StardewBackground` | Later (the backdrop component: the screens' host draws it) |
 | `NibFileOwnerLoadable` | Foundation | — | — | Not ported: UIKit nib loading has no Compose equivalent. |
 | `StardewHostedScreen` | Foundation | — | — | Not ported: UIKit-in-SwiftUI hosting marker; Compose screens need none. |
-| `StardewRowContent` | Component | `StardewRowCell` | `StardewRow` | `StardewRow` (`StardewRow.kt`): the sprite-lead (`.checklist`) and `.subtitled` forms, the box, the trailing figure. The `hearts`, `stats`, `centered`, `leading`, `centeredLines`, `value` and `tags` variants: later, with the lists that use them |
+| `StardewRowContent` | Component | `StardewRowCell` | `StardewRow` | `StardewRow` (`StardewRow.kt`): the sprite-lead (`.checklist`) and `.subtitled` forms, the box, the trailing figure. `.centered` is `StardewCenteredRow(text, isHeading)` (`StardewRow.kt`, ASV-127): centred `rowTitleCompact` on the row glass, no accessory or tap, a heading when asked. The `hearts`, `stats`, `leading`, `centeredLines`, `value` and `tags` variants: later, with the lists that use them |
 | `StardewRowContent.Accessory` | Component | `StardewRowCell` | `StardewRow` | `StardewRowAccessory` (`StardewRow.kt`) |
 | `StardewRowStat` | Component | — | — | Later |
 | Checkbox | Component | `StardewCheckbox` | `StardewCheckboxView` | `StardewCheckbox` (`StardewRow.kt`); the check-off row is `StardewRow(isChecked = …, onToggle = …)` |
@@ -141,7 +141,7 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | `StardewDetailArt` | Component | `StardewDetailHeader` | `StardewDetailHeaderView` | `StardewDetailHeader`, `StardewDetailArt`, `StardewTileFrame` (`StardewDetailHeader.kt`). The name's `badge` (UIKit only on iOS): later |
 | Card | Component | — | `StardewCard` | `StardewCard` (`StardewProGate.kt`) |
 | Glass list row | Component | — | `StardewListRowModifier` | Later |
-| Button | Component | — | `StardewButtonStyle` | Later |
+| Button | Component | — | `StardewButtonStyle` | `StardewButton(title, onClick, enabled)` (`StardewButton.kt`, ASV-127): `rowTitle` in `textOnFill` on `fillButton`, `radius.card`, 20/12 padding, 44 dp minimum, 85% when pressed, text at 70% when disabled |
 | Promo button | Component | — | `StardewPromoButtonStyle` | `StardewPromoButton` (`StardewProGate.kt`) |
 | Filter pills | Component | `StardewFilterBar` | — | `StardewPill`, `StardewPillSection`, `StardewPillChoice`; the inline rows of `StardewListHeader` (`StardewList.kt`) |
 | `StardewListSearch` | Component | `StardewListHeader` | `StardewListHeaderView` | `StardewListSearch`, `StardewSearchField`, `StardewListHeader` (`StardewList.kt`) |
@@ -180,8 +180,11 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | `PlanGridGlyph` | Component | — | `StardewPlanGridSample` | Later |
 | Calendar | Component | — | gap | Later |
 | Adaptive multi-column container | Pattern | — | gap | Later |
+| Switch (`toggleTint`) | Component | — | `Toggle` + `stardewToggleTint()` | `StardewSwitch(title, checked, onCheckedChange)` (`StardewControls.kt`, ASV-127): the title and a switch on a `StardewCard`, on track `controlOn`, off track `controlOff`, white thumb the same size on and off; the whole card is one TalkBack switch. Not an INVENTORY row: the tint is `StardewTheme+SwiftUI.swift`'s |
+| Slider (`progressTint`) | Component | — | `Slider` + `.tint(progressTint)` | `StardewSlider(value, onValueChange, range, label, valueText)` (`StardewControls.kt`, ASV-127): whole steps, filled track `progressFill`, rest `controlOff` (the system grey iOS keeps), white thumb with `elevation.floating`, TalkBack label and value text. Not an INVENTORY row: Today's time slider (`TodayView.swift`) |
+| Screen message | Component | `UIContentUnavailableConfiguration.stardewMessage` | — | `StardewMessage(title, detail)` (`StardewMessage.kt`, ASV-127): `title3` then `body`, centred, `textPrimary`. Not an INVENTORY row: `StardewFontBindings.swift`'s |
 
-82 rows: 15 Foundation (14 mapped to a Kotlin file or not ported with a reason, 1 — `StardewBackground` — later), 67 components and patterns (21 ported by ASV-009, 1 not ported, 45 later).
+82 rows: 15 Foundation (14 mapped to a Kotlin file or not ported with a reason, 1 — `StardewBackground` — later), 67 components and patterns (21 ported by ASV-009, 1 ported by ASV-127 (Button), 1 not ported, 44 later). ASV-127 adds 3 rows that are not INVENTORY rows (switch, slider, screen message), all ported, so the table has 85.
 
 ## Debug catalog
 
@@ -203,3 +206,4 @@ Robolectric + Compose UI test + Roborazzi (decision A4), JVM only. Goldens are c
 - Component goldens (`ComponentScreenshotTest`): one per ASV-009 component, light and dark (`component_*_light.png`, `component_*_dark.png`), each the catalog's own section on `surfaceScreen`. Light and dark are the same picture, as the token goldens are. They compare exactly, except the two that draw the `Map` sprite (`hub_row`, `row_sprite`), which allow 0.02% of their pixels: Linux CI samples one row of that sprite differently from macOS (53 pixels). The test waits for `StardewArtCache` to finish decoding before each shot.
 - Component behaviour (`StardewComponentsTest`, `app/src/test/`): what each says to TalkBack, what a tap does, and Reduce Motion (the promo sparkle never starts with animations removed).
 - A test that hosts content uses `@Config(application = Application::class)` so the real `StardewApp` (ads, billing, Dagger) does not start, and `@GraphicsMode(NATIVE)`.
+- ASV-127 goldens: `component_{button,button_disabled,row_centered,switch,slider,message}_{light,dark}.png`, all exact (none draws a sprite).

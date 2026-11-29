@@ -20,6 +20,11 @@ Names listed in app/src/test/resources/known_placeholder_drawables.txt are
 the intentional default_image fallbacks. They are not missing. A name that
 is neither a file nor on that list is missing.
 
+The 93 wiki-sourced drawables added in 46573aa were deleted (ASV-105, D6).
+tools/wiki_sprites_46573aa.tsv lists their sha256 and the iOS sprite or
+default_image each old name now uses. The script fails if any file under
+app/src/main/res has one of those sha256s.
+
 Run from anywhere:
 
     python3 scripts/check_item_images.py
@@ -32,6 +37,7 @@ against it. `--write-rule-cases` rewrites that file.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -46,6 +52,8 @@ EXPORT_TOOL = ROOT / "tools" / "export_ios_sprites.py"
 RULE_CASES = ROOT / "app" / "src" / "test" / "resources" / "legacy_sprite_rule_cases.tsv"
 RAW = ROOT / "app" / "src" / "main" / "res" / "raw"
 ALLOWLIST = ROOT / "app" / "src" / "test" / "resources" / "known_placeholder_drawables.txt"
+RES = ROOT / "app" / "src" / "main" / "res"
+WIKI_SPRITES = ROOT / "tools" / "wiki_sprites_46573aa.tsv"
 
 RESOURCE_NAME = re.compile(r"^[a-z_][a-z0-9_]*$")
 
@@ -89,8 +97,35 @@ LEGACY_TO_IOS = (
 )
 
 
+def load_wiki_sprites() -> list[tuple[str, str, str]]:
+    """(sha256, file, replacement) for each wiki-sourced drawable deleted by ASV-105."""
+    rows = []
+    for line in WIKI_SPRITES.read_text().splitlines():
+        if line and not line.startswith("#"):
+            sha, name, replacement = line.split("\t")[:3]
+            rows.append((sha, name, replacement))
+    return rows
+
+
+# Legacy name -> chosen replacement (sv_* or default_image). Mirrors AssetNames.WIKI_SPRITE_REPLACEMENTS.
+WIKI_SPRITE_REPLACEMENTS = {Path(name).stem: replacement for _, name, replacement in load_wiki_sprites()}
+
+
+def wiki_sprites_in_res() -> list[str]:
+    """Files under app/src/main/res whose bytes match one of the 46573aa wiki sprites."""
+    hashes = {sha for sha, _, _ in load_wiki_sprites()}
+    return sorted(
+        str(path.relative_to(ROOT))
+        for path in RES.rglob("*")
+        if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() in hashes
+    )
+
+
 def ios_sprite_drawable(legacy: str, exists) -> str | None:
     """Keep in sync with AssetNames.iosSpriteDrawable."""
+    replacement = WIKI_SPRITE_REPLACEMENTS.get(legacy)
+    if replacement is not None:
+        return replacement if replacement.startswith("sv_") and exists(replacement) else None
     phase = CROP_PHASE.fullmatch(legacy)
     if phase:
         crop, number = phase.group(1), int(phase.group(2))
@@ -179,6 +214,13 @@ def main() -> int:
     check_normalizer()
     if not DRAWABLE.is_dir():
         print(f"drawable directory not found: {DRAWABLE}", file=sys.stderr)
+        return 1
+
+    wiki_files = wiki_sprites_in_res()
+    if wiki_files:
+        print("wiki-sourced sprites from 46573aa are in res/ (D6, ASV-105):")
+        for path in wiki_files:
+            print(path)
         return 1
 
     export_check = subprocess.run(
@@ -372,7 +414,14 @@ def main() -> int:
 
     print(f"checked {sum(checked.values())} image references")
     print(f"ios sprites {sources['ios']}, legacy drawables {sources['legacy']}")
+    wiki_placeholders = sorted(
+        {row[2] for row in placeholders if WIKI_SPRITE_REPLACEMENTS.get(row[2]) == "default_image"}
+    )
     print(f"placeholders {len(placeholders)}")
+    print(
+        f"of which {len(wiki_placeholders)} names are expected: their 46573aa wiki sprite was "
+        "replaced by default_image (tools/wiki_sprites_46573aa.tsv)"
+    )
     if stale:
         print("placeholder list includes files that now exist:")
         for name in stale:
