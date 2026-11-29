@@ -32,6 +32,13 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasText
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -340,5 +347,111 @@ class StardewComponentsTest {
         compose.onNodeWithContentDescription(
             "${StardewComponentStrings.UNLOCK_PRO}. ${StardewComponentStrings.OPENS_PRO_PAGE}",
         ).assertExists()
+    }
+
+    // ASV-127
+
+    @Test
+    fun button_isATalkBackButton_andDoesNotFireWhenDisabled() {
+        var taps = 0
+        var enabled by mutableStateOf(true)
+        compose.setContent {
+            StardewTheme(language = "en") {
+                StardewButton("Add New Farm", onClick = { taps++ }, enabled = enabled)
+            }
+        }
+        val button = compose.onNodeWithText("Add New Farm")
+        button.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        button.assertIsEnabled()
+        button.performClick()
+        assertEquals(1, taps)
+
+        enabled = false
+        compose.waitForIdle()
+        button.assertIsNotEnabled()
+        button.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        button.performClick()
+        assertEquals(1, taps)
+    }
+
+    @Test
+    fun switch_togglesAndReadsOnOrOff() {
+        var checked by mutableStateOf(false)
+        compose.setContent {
+            StardewTheme(language = "en") {
+                StardewSwitch("Show all seasons", checked, onCheckedChange = { checked = it })
+            }
+        }
+        // One TalkBack stop: a switch named by its title.
+        val switch = compose.onNode(hasText("Show all seasons") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch))
+        switch.assertIsOff()
+        switch.performClick()
+        assertTrue(checked)
+        switch.assertIsOn()
+        assertEquals(ToggleableState.On, switch.fetchSemanticsNode().config[SemanticsProperties.ToggleableState])
+        switch.performClick()
+        assertFalse(checked)
+        switch.assertIsOff()
+        assertEquals(1, compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState)).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun slider_snapsToWholeSteps_andReportsItsValueText() {
+        var step by mutableIntStateOf(3)
+        val reported = mutableListOf<Int>()
+        compose.setContent {
+            StardewTheme(language = "en") {
+                StardewSlider(
+                    value = step,
+                    onValueChange = { reported += it; step = it },
+                    range = 0..20,
+                    label = "Time",
+                    valueText = "${6 + step}:00",
+                )
+            }
+        }
+        val slider = compose.onNodeWithContentDescription("Time")
+        slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "9:00"))
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(7.4f) }
+        assertEquals(7, step)
+        slider.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "13:00"))
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(11.6f) }
+        assertEquals(12, step)
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(40f) }
+        assertEquals(20, step)
+        assertTrue(reported.all { it in 0..20 })
+        val range = slider.fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo]
+        assertEquals(20f, range.current)
+        assertEquals(19, range.steps)
+    }
+
+    @Test
+    fun centeredRow_hasNoClickAction_andIsAHeadingWhenAsked() {
+        compose.setContent {
+            StardewTheme(language = "en") {
+                Column {
+                    StardewCenteredRow("Community Center", isHeading = true)
+                    StardewCenteredRow("Plain line")
+                }
+            }
+        }
+        val heading = compose.onNodeWithContentDescription("Community Center")
+        heading.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        heading.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+        heading.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
+        val plain = compose.onNodeWithContentDescription("Plain line")
+        plain.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Heading))
+        plain.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+    }
+
+    @Test
+    fun message_isOneStopReadingTitleThenDetail() {
+        compose.setContent {
+            StardewTheme(language = "en") {
+                StardewMessage("No results", detail = "Try another word.")
+            }
+        }
+        compose.onNodeWithContentDescription("No results. Try another word.")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
     }
 }

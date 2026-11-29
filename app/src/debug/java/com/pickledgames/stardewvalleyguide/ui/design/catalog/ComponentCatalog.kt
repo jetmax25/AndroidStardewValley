@@ -16,6 +16,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pickledgames.stardewvalleyguide.ui.design.HubRow
+import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
+import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
+import com.pickledgames.stardewvalleyguide.ui.design.StardewMessage
+import com.pickledgames.stardewvalleyguide.ui.design.StardewSlider
+import com.pickledgames.stardewvalleyguide.ui.design.StardewSwitch
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailArt
@@ -59,6 +64,13 @@ internal val componentSections: List<Pair<String, @Composable () -> Unit>> = lis
     "Check-off row" to { CheckOffRowSection() },
     "Empty state" to { EmptyStateSection() },
     "Pro gate" to { ProGateSection() },
+    // ASV-127
+    "Button" to { ButtonSection() },
+    "Button, disabled" to { DisabledButtonSection() },
+    "Centred row" to { CenteredRowSection() },
+    "Switch" to { SwitchSection() },
+    "Slider" to { SliderSection() },
+    "Screen message" to { MessageSection() },
 )
 
 /** The iOS tab keys, in the shell's order. */
@@ -219,6 +231,75 @@ internal fun ProGateSection() {
                 Text("Pro content shows here.", style = StardewTheme.textStyle(StardewTextRole.Body))
             }
             StardewPromoButton("Purchase", onClick = {}, sparkle = true)
+        }
+    }
+}
+
+// ASV-127: the plain button, centred row, switch, slider and screen message.
+
+@Composable
+internal fun ButtonSection() {
+    var taps by remember { mutableIntStateOf(0) }
+    CatalogSection("Button") {
+        Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.s)) {
+            StardewButton(if (taps == 0) "Add New Farm" else "Tapped $taps", onClick = { taps++ })
+            StardewButton("Report incorrect info about this item", onClick = {})
+        }
+    }
+}
+
+@Composable
+internal fun DisabledButtonSection() {
+    CatalogSection("Button, disabled") {
+        StardewButton("Purchase", onClick = {}, enabled = false)
+    }
+}
+
+@Composable
+internal fun CenteredRowSection() {
+    CatalogSection("Centred row") {
+        Column {
+            StardewCenteredRow("Community Center", isHeading = true)
+            StardewCenteredRow("No villager loves this gift, but every one of them likes it a little")
+        }
+    }
+}
+
+@Composable
+internal fun SwitchSection() {
+    var allSeasons by remember { mutableStateOf(false) }
+    CatalogSection("Switch") {
+        Column {
+            StardewSwitch("Show all seasons", allSeasons, onCheckedChange = { allSeasons = it })
+            StardewSwitch("Show all seasons", true, onCheckedChange = {})
+        }
+    }
+}
+
+/** A sample slider step's time: 6:00 AM, then one an hour. */
+private fun sampleTime(step: Int): String {
+    val hour = (6 + step) % 24
+    val twelve = if (hour % 12 == 0) 12 else hour % 12
+    return "$twelve:00 ${if (hour < 12) "AM" else "PM"}"
+}
+
+@Composable
+internal fun SliderSection() {
+    var step by remember { mutableIntStateOf(3) }
+    CatalogSection("Slider") {
+        Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.s)) {
+            Text(sampleTime(step), style = StardewTheme.textStyle(StardewTextRole.Body))
+            StardewSlider(step, onValueChange = { step = it }, range = 0..20, label = "Time", valueText = sampleTime(step))
+        }
+    }
+}
+
+@Composable
+internal fun MessageSection() {
+    CatalogSection("Screen message") {
+        Column {
+            StardewMessage("Search everything", detail = "Items, villagers, bundles and more.")
+            StardewMessage("No results")
         }
     }
 }
