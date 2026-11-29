@@ -22,7 +22,7 @@
 ## Acceptance criteria
 
 - [x] `./gradlew assembleDebug testDebugUnitTest lintDebug` passes locally on JDK 21 (quote result lines).
-- [ ] The workflow run on this PR is green (`gh pr checks`).
+- [x] The workflow run on this PR is green (`gh pr checks`).
 - [x] `app/gradlew` and `app/gradle/` no longer exist.
 - [x] Adding an obvious new lint error (tried and reverted) fails `lintDebug` — noted in Close-out.
 
@@ -43,4 +43,4 @@
 - Bytecode: `javap -v` on `MainActivity.class` (kotlinc) and `StardewApp_MembersInjector.class` (javac) both report `major version: 61` (Java 17).
 - Lint gate probe (added then deleted `LintProbe.kt` calling an API-33 method): `lintDebug` → `LintProbe.kt:8: Error: Call requires API level 33 (current min is 29) [NewApi]`, `Lint found errors in the project; aborting build.`, `BUILD FAILED`. After deleting the file, lint is clean again.
 - Removed: `app/gradlew`, `app/gradlew.bat`, `app/gradle/` (wrapper jar + properties), `app/local.properties`.
-- CI: see the PR checks for the workflow run result.
+- CI: PR #36, run `46287744281`, `gh pr checks 36` → `build pass 3m9s`. Log: `Lint found 1 warning (and 24 errors and 1991 warnings filtered by baseline lint-baseline.xml)`, `BUILD SUCCESSFUL in 2m 58s`, `Reference data ok. 830 image names checked, 0 use the placeholder.`, `missing 0`. The one unbaselined warning on Linux CI (locally 0) is a warning, so it does not fail the build; it is likely one of the network/version-dependent checks (`GradleDependency`/`AndroidGradlePluginVersion`) whose message differs between machines.
