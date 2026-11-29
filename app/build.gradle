@@ -1,6 +1,8 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.plugin.parcelize"
 apply plugin: "com.google.devtools.ksp"
+apply plugin: "org.jetbrains.kotlin.plugin.compose"
+apply plugin: "io.github.takahirom.roborazzi"
 
 // Release signing reads a git-ignored keystore.properties at the repo root
 // (storeFile, storePassword, keyAlias, keyPassword). Without it the release
@@ -13,7 +15,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace "com.pickledgames.stardewvalleyguide"
-    compileSdk 36
+    compileSdk 37
     defaultConfig {
         applicationId "com.pickledgames.stardewvalleyguide"
         minSdkVersion 29
@@ -67,7 +69,14 @@ android {
     buildFeatures {
         viewBinding true
         buildConfig true
+        compose true
     }
+}
+
+// Screenshot goldens (ASV-003, decision A4): `./gradlew recordRoborazziDebug`
+// writes them, `./gradlew verifyRoborazziDebug` fails on any difference.
+roborazzi {
+    outputDir = file("src/test/screenshots")
 }
 
 // Build with JDK 21 (Gradle toolchain) while emitting Java 17 bytecode.
@@ -89,6 +98,23 @@ dependencies {
     testImplementation "junit:junit:4.13.2"
     testImplementation "org.robolectric:robolectric:4.16"
     testImplementation "androidx.test:core:1.7.0"
+    // Compose (ASV-003). Versions live in gradle/libs.versions.toml.
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.ui
+    implementation libs.compose.ui.graphics
+    implementation libs.compose.foundation
+    implementation libs.compose.material3
+    implementation libs.compose.ui.tooling.preview
+    implementation libs.activity.compose
+    implementation libs.navigation.compose
+    debugImplementation libs.compose.ui.tooling
+    // Registers the empty activity compose tests host their content in.
+    debugImplementation libs.compose.ui.test.manifest
+    testImplementation platform(libs.compose.bom)
+    testImplementation libs.compose.ui.test.junit4
+    testImplementation libs.roborazzi
+    testImplementation libs.roborazzi.compose
+    testImplementation libs.roborazzi.junit.rule
     androidTestImplementation "androidx.test.ext:junit:1.3.0"
     androidTestImplementation "androidx.test.espresso:espresso-core:3.7.0"
     implementation "io.reactivex.rxjava2:rxjava:2.2.21"
