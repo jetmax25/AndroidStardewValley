@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-003 |
+| todo | ui | ASV-003, ASV-005 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Compose + design system (decision D3)
 **iOS reference (at `034ccf35`):** `docs/design-system/INVENTORY.md`, `docs/design-system/GUIDELINES.md`, `Packages/CoreUI/Sources/CoreUI/Components/`, `Packages/CoreUI/Sources/CoreUI/Patterns/` (Hub, List, Detail, Offer), the wood tab strip source (`TabBarAppearance.swift` and the art it uses)
