@@ -31,6 +31,8 @@ Android keeps **one** tracker table for everything (ASV-006). iOS keeps CC, Muse
 | Museum item (artifact, mineral, lost book) | `museum` | `Museum.json` row id | Deviation: iOS matches Museum rows by name |
 | Fish | `fish` | `Fish.json` row id (qualified id) | Deviation: iOS keeps a `fishNames` list |
 
+**Standard vs remixed is decided by the iOS bundle's type (`variant` in `Bundles.json`), never by the old Android `Remix:` prefix.** 22 old `Remix:` bundles (94 item ids, incl. the four `Remix: gNNNN` vault bundles) are standard bundles on iOS that iOS reuses in remixed mode with one shared check state (`CommunityCenterViewModel.swift:53-57,69`); they map to `ccStandard`.
+
 The implementer confirms each table and id field against the iOS JSON and records any change to this table under "Decisions taken by agents", before writing the map.
 
 ### Work
@@ -54,6 +56,7 @@ The implementer confirms each table and id field against the iOS JSON and record
 - [ ] Test: `V4IdParser` recovers all 15 comma ids from a fragmented string (pieces split, shuffled, shared pieces de-duplicated), and returns any unknown piece as unmapped.
 - [ ] `--seed-db` output opens with `sqlite3`, has `user_version` 4 and 2 farms; command and row counts quoted in Close-out.
 - [ ] Test: every mapped iOS key exists in the iOS tables in assets (ASV-004).
+- [ ] Test: every `ccStandard` key's bundle has the standard `variant` in `Bundles.json` and every `ccRemixed` key's bundle the remixed one.
 - [ ] `python3 tools/build_v4_id_map.py --check` exits 0 (committed map equals a fresh build).
 - [ ] Validate command green.
 
