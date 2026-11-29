@@ -426,6 +426,17 @@ class StardewComponentsTest {
     }
 
     @Test
+    fun sliderStep_roundsToTheNearestWholeStep_andStaysInRange() {
+        // The component's own rounding, apart from Material's snapping (review round 1, note 6).
+        assertEquals(7, sliderStep(7.4f, 0..20))
+        assertEquals(8, sliderStep(7.5f, 0..20))
+        assertEquals(12, sliderStep(11.6f, 0..20))
+        assertEquals(20, sliderStep(40f, 0..20))
+        assertEquals(0, sliderStep(-3f, 0..20))
+        assertEquals(5, sliderStep(2f, 5..9))
+    }
+
+    @Test
     fun centeredRow_hasNoClickAction_andIsAHeadingWhenAsked() {
         compose.setContent {
             StardewTheme(language = "en") {

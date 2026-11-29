@@ -16,11 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pickledgames.stardewvalleyguide.ui.design.HubRow
-import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
-import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
-import com.pickledgames.stardewvalleyguide.ui.design.StardewMessage
-import com.pickledgames.stardewvalleyguide.ui.design.StardewSlider
-import com.pickledgames.stardewvalleyguide.ui.design.StardewSwitch
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailArt
@@ -48,6 +43,12 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStrip
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
+// ASV-127
+import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
+import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
+import com.pickledgames.stardewvalleyguide.ui.design.StardewMessage
+import com.pickledgames.stardewvalleyguide.ui.design.StardewSlider
+import com.pickledgames.stardewvalleyguide.ui.design.StardewSwitch
 
 /**
  * One catalog section per ASV-009 component, each with sample content. The screenshot tests

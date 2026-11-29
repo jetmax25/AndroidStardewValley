@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,10 +38,14 @@ import kotlin.math.roundToInt
  * A switch with its title on a [StardewCard] (iOS: a SwiftUI `Toggle` in a `StardewCard` with
  * `.stardewToggleTint()`, item detail's "Show all seasons"): [title] in `rowTitle`, wrapping, then the
  * switch. Its on track is [StardewColors.controlOn] (never the progress fill), its off track
- * [StardewColors.controlOff], and its thumb white at full size in both states, as iOS draws it.
+ * [StardewColors.controlOff], and its thumb white and the same size in both states, as iOS draws it
+ * (Material 3 shrinks an off thumb to 16 dp unless the thumb has content of a real size, so it gets
+ * an empty [SwitchDefaults.IconSize] spacer). The thumb is [StardewColors.textOnFill]: the palette
+ * has no thumb or white fill role, and `textOnFill` is the white drawn on a filled control.
  *
- * The whole card is one TalkBack stop, a switch named by its title that says "On" or "Off"; a tap
- * anywhere on it calls [onCheckedChange] with the other state. It holds no state of its own.
+ * The whole card, its padding included, is one TalkBack stop, a switch named by its title that says
+ * "On" or "Off"; a tap anywhere on it calls [onCheckedChange] with the other state. It holds no
+ * state of its own.
  *
  * iOS source: `Foundation/StardewTheme+SwiftUI.swift` (`StardewPalette.toggleTint`,
  * `stardewToggleTint()`), `ItemDetailFeature/ItemDetailView.swift` (the "Show all seasons" card).
@@ -53,28 +58,32 @@ fun StardewSwitch(
     modifier: Modifier = Modifier,
 ) {
     val colors = StardewTheme.colors
-    StardewCard(modifier.padding(vertical = StardewRowMetric.gap / 2)) {
+    StardewCard(
+        modifier
+            .padding(vertical = StardewRowMetric.gap / 2)
+            // On the card, before its padding: the whole card toggles.
+            .toggleable(
+                value = checked,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            ),
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(StardewSpace.s),
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = StardewNamedSize.Button.minimumHeight)
-                .toggleable(
-                    value = checked,
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    role = Role.Switch,
-                    onValueChange = onCheckedChange,
-                ),
+                .defaultMinSize(minHeight = StardewNamedSize.Button.minimumHeight),
         ) {
             Text(title, style = StardewTheme.textStyle(StardewTextRole.RowTitle), modifier = Modifier.weight(1f))
             Switch(
                 checked = checked,
                 // The card is the control: the switch only draws, so TalkBack has one stop.
                 onCheckedChange = null,
-                // Content keeps the thumb at its full size when off, as iOS's thumb.
-                thumbContent = {},
+                // Material keeps the full-size thumb only for content with a non-zero intrinsic size.
+                thumbContent = { Spacer(Modifier.size(SwitchDefaults.IconSize)) },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = colors.textOnFill,
                     checkedTrackColor = colors.controlOn,
@@ -93,9 +102,11 @@ fun StardewSwitch(
 /**
  * A slider over the whole numbers of [range] (iOS: a SwiftUI `Slider` with `step: 1`, Today's time
  * slider): it snaps to each step and calls [onValueChange] with the step it rests on. The filled
- * track is [StardewColors.progressFill] (iOS `StardewPalette.progressTint`), the rest
- * [StardewColors.progressTrack], the thumb a white disc; no tick marks, as iOS draws none. Never
- * under 44 dp tall.
+ * track is [StardewColors.progressFill] (iOS `StardewPalette.progressTint`); the rest is
+ * [StardewColors.controlOff], the system's dark fill that iOS's `Slider` keeps for its unfilled track
+ * (`progressTrack` is for progress bars only). The thumb is a white ([StardewColors.textOnFill])
+ * disc with `elevation.floating`'s soft shadow, standing in for the system thumb's; no tick marks,
+ * as iOS draws none. Never under 44 dp tall.
  *
  * TalkBack names it [label] and reads [valueText] as its value (iOS `accessibilityLabel` and
  * `accessibilityValue`: "Time", "9:00 AM"), not a percentage.
@@ -116,7 +127,7 @@ fun StardewSlider(
     Slider(
         value = value.coerceIn(range).toFloat(),
         onValueChange = { raw ->
-            val step = raw.roundToInt().coerceIn(range)
+            val step = sliderStep(raw, range)
             if (step != value) onValueChange(step)
         },
         valueRange = range.first.toFloat()..range.last.toFloat(),
@@ -135,10 +146,10 @@ fun StardewSlider(
                 Modifier
                     .size(StardewSliderMetric.thumbSide)
                     .shadow(
-                        StardewSliderMetric.thumbShadow,
+                        StardewElevation.floating.radius,
                         CircleShape,
-                        ambientColor = colors.shadowSoft,
-                        spotColor = colors.shadowSoft,
+                        ambientColor = colors.shadowSoft.copy(alpha = StardewElevation.floating.opacity),
+                        spotColor = colors.shadowSoft.copy(alpha = StardewElevation.floating.opacity),
                     )
                     .background(colors.textOnFill, CircleShape),
             )
@@ -152,7 +163,7 @@ fun StardewSlider(
                     .height(StardewSliderMetric.trackHeight),
             ) {
                 val radius = CornerRadius(size.height / 2, size.height / 2)
-                drawRoundRect(colors.progressTrack, cornerRadius = radius)
+                drawRoundRect(colors.controlOff, cornerRadius = radius)
                 drawRoundRect(colors.progressFill, size = Size(size.width * fraction, size.height), cornerRadius = radius)
             }
         },
@@ -163,5 +174,7 @@ fun StardewSlider(
 internal object StardewSliderMetric {
     val trackHeight = 4.dp
     val thumbSide = 28.dp
-    val thumbShadow = 2.dp
 }
+
+/** The whole step of [range] nearest [raw]; a value past either end rests on that end. */
+internal fun sliderStep(raw: Float, range: IntRange): Int = raw.roundToInt().coerceIn(range)
