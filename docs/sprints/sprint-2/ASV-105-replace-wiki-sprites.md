@@ -25,7 +25,7 @@ Mike ruled on 2026-11-29 that no wiki-sourced sprite ships in any release (D6 to
 - [x] `git ls-files app/src/main/res | xargs sha256sum` matches none of the 93 sha256s in the committed list (the checker does this; tried by restoring one file, then reverted — noted in Close-out).
 - [x] Unit test: every old-screen name that used a wiki sprite resolves to the chosen `sv_*` or `default_image` (table-driven from the Close-out list).
 - [x] Before/after emulator screenshots (under the PROCESS emulator lock) of the old Community Center remixed/Joja bundles, a farm map and one affected crop's growth stages, committed under `docs/sprints/sprint-2/demo/ASV-105/`.
-- [ ] Validate command green; CI green.
+- [x] Validate command green; CI green.
 
 ## Decisions taken by agents
 
@@ -146,3 +146,5 @@ Mike ruled on 2026-11-29 that no wiki-sourced sprite ships in any release (D6 to
 | `item_unmilled_rice_phase_3.png` | `sv_rice` | growth frame; the crop's iOS harvest sprite (Rice) |
 | `item_unmilled_rice_phase_4.png` | `sv_rice` | growth frame; the crop's iOS harvest sprite (Rice) |
 | `item_unmilled_rice_phase_5.png` | `sv_rice` | growth frame; the crop's iOS harvest sprite (Rice) |
+
+- Validate green locally after merging `origin/master` (`9507a80`; only conflict: DECISIONS A6, kept the ruling over #49's open-question wording). CI green on PR #55: https://github.com/jetmax25/AndroidStardewValley/actions/runs/46318224477
