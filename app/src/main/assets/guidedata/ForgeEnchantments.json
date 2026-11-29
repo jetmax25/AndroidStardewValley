@@ -1,0 +1,510 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "appliesTo": [
+        "innate"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)852",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 10
+        }
+      ],
+      "effect": "Adds 1 or 2 defense (only on weapons of level 10 or lower).",
+      "id": "1-2-defense",
+      "innateSet": 1,
+      "name": "+1-2 Defense"
+    },
+    {
+      "appliesTo": [
+        "innate"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)852",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 10
+        }
+      ],
+      "effect": "Critical hits become a little more likely.",
+      "id": "1-3-crit-chance",
+      "innateSet": 2,
+      "name": "+1-3 Crit. Chance"
+    },
+    {
+      "appliesTo": [
+        "innate"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)852",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 10
+        }
+      ],
+      "effect": "Adds 1 to 5 attack.",
+      "id": "1-5-attack",
+      "innateSet": 2,
+      "name": "+1-5 Attack"
+    },
+    {
+      "appliesTo": [
+        "innate"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)852",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 10
+        }
+      ],
+      "effect": "Takes 1 to 5 off the weapon's weight, so foes are knocked back less.",
+      "id": "1-5-weight",
+      "innateSet": 1,
+      "name": "−1-5 Weight"
+    },
+    {
+      "appliesTo": [
+        "innate"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)852",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 10
+        }
+      ],
+      "effect": "The weapon swings faster; the cap depends on its own speed.",
+      "id": "1-x-speed",
+      "innateSet": 2,
+      "name": "+1-X Speed"
+    },
+    {
+      "appliesTo": [
+        "innate"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)852",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 10
+        }
+      ],
+      "effect": "Critical hits gain 25, 50 or 75 power.",
+      "id": "25-75-crit-power",
+      "innateSet": 2,
+      "name": "+25-75 Crit. Power"
+    },
+    {
+      "appliesTo": [
+        "hoe",
+        "pan"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Turns up more artifacts when hoeing, and more troves, bones and artifacts when panning.",
+      "id": "archaeologist",
+      "innateSet": null,
+      "name": "Archaeologist"
+    },
+    {
+      "appliesTo": [
+        "weapon"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Special moves recharge twice as fast.",
+      "id": "artful",
+      "innateSet": null,
+      "name": "Artful"
+    },
+    {
+      "appliesTo": [
+        "fishingRod"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Bites are hooked for you automatically.",
+      "id": "auto-hook",
+      "innateSet": null,
+      "name": "Auto-Hook"
+    },
+    {
+      "appliesTo": [
+        "wateringCan"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "The can never needs a refill.",
+      "id": "bottomless",
+      "innateSet": null,
+      "name": "Bottomless"
+    },
+    {
+      "appliesTo": [
+        "weapon"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Double damage to grubs, flies, bugs, spiders and rock crabs; armored bugs can be killed.",
+      "id": "bug-killer",
+      "innateSet": null,
+      "name": "Bug Killer"
+    },
+    {
+      "appliesTo": [
+        "ring-combine"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Joins two different rings into one that keeps both effects.",
+      "id": "combined-rings",
+      "innateSet": null,
+      "name": "Combined Rings"
+    },
+    {
+      "appliesTo": [
+        "weapon"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Extra damage to mummies, ghosts, skeletons and void spirits; mummies stay down without a bomb.",
+      "id": "crusader",
+      "innateSet": null,
+      "name": "Crusader"
+    },
+    {
+      "appliesTo": [
+        "axe",
+        "fishingRod",
+        "hoe",
+        "pickaxe",
+        "wateringCan"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Using the tool costs no energy.",
+      "id": "efficient",
+      "innateSet": null,
+      "name": "Efficient"
+    },
+    {
+      "appliesTo": [
+        "pan"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Panning sometimes brings up a fish from that spot.",
+      "id": "fisher",
+      "innateSet": null,
+      "name": "Fisher"
+    },
+    {
+      "appliesTo": [
+        "hoe",
+        "pan"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Hoeing can give a second item; panning finds more non-ore items.",
+      "id": "generous",
+      "innateSet": null,
+      "name": "Generous"
+    },
+    {
+      "appliesTo": [
+        "weapon"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Cutting weeds can yield extra fiber and sometimes hay.",
+      "id": "haymaker",
+      "innateSet": null,
+      "name": "Haymaker"
+    },
+    {
+      "appliesTo": [
+        "fishingRod"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Holding the rod counts as one more fishing level.",
+      "id": "master",
+      "innateSet": null,
+      "name": "Master"
+    },
+    {
+      "appliesTo": [
+        "axe",
+        "pickaxe"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "One extra power level on a pickaxe, two on an axe.",
+      "id": "powerful",
+      "innateSet": null,
+      "name": "Powerful"
+    },
+    {
+      "appliesTo": [
+        "fishingRod"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Bait and tackle are spared half the time.",
+      "id": "preserving",
+      "innateSet": null,
+      "name": "Preserving"
+    },
+    {
+      "appliesTo": [
+        "hoe",
+        "wateringCan",
+        "pan"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Charges up to a 5x5 area.",
+      "id": "reaching",
+      "innateSet": null,
+      "name": "Reaching"
+    },
+    {
+      "appliesTo": [
+        "axe"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Chopping gives bonus wood, or hardwood, mushrooms or ferns depending on the tree.",
+      "id": "shaving",
+      "innateSet": null,
+      "name": "Shaving"
+    },
+    {
+      "appliesTo": [
+        "innate"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)852",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 10
+        }
+      ],
+      "effect": "Slimes leave behind more slime when killed.",
+      "id": "slime-gatherer",
+      "innateSet": 1,
+      "name": "Slime Gatherer"
+    },
+    {
+      "appliesTo": [
+        "innate"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)852",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 10
+        }
+      ],
+      "effect": "Hits slimes harder (big slimes excepted).",
+      "id": "slime-slayer",
+      "innateSet": 2,
+      "name": "Slime Slayer"
+    },
+    {
+      "appliesTo": [
+        "axe",
+        "hoe",
+        "pickaxe"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Swings a third faster.",
+      "id": "swift",
+      "innateSet": null,
+      "name": "Swift"
+    },
+    {
+      "appliesTo": [
+        "weapon"
+      ],
+      "cost": [
+        {
+          "itemId": "(O)74",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)848",
+          "quantity": 20
+        }
+      ],
+      "effect": "Now and then a kill gives back a share of the monster's health to you.",
+      "id": "vampiric",
+      "innateSet": null,
+      "name": "Vampiric"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "ForgeEnchantments"
+}

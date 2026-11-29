@@ -1,0 +1,640 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "buildDays": 3,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 4,
+        "width": 7
+      },
+      "goldCost": 6000,
+      "id": "barn",
+      "inGameOrder": 1,
+      "materials": [
+        {
+          "itemId": "(O)388",
+          "quantity": 350
+        },
+        {
+          "itemId": "(O)390",
+          "quantity": 150
+        }
+      ],
+      "name": "Barn",
+      "summary": "Home for barn animals. The basic barn holds cows; its upgrades open goats, then sheep and pigs.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 2,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 4,
+        "width": 7
+      },
+      "goldCost": 12000,
+      "id": "bigBarn",
+      "inGameOrder": 2,
+      "materials": [
+        {
+          "itemId": "(O)388",
+          "quantity": 450
+        },
+        {
+          "itemId": "(O)390",
+          "quantity": 200
+        }
+      ],
+      "name": "Big Barn",
+      "summary": "Second barn level: more room, goats for sale, and barn animals can give birth inside.",
+      "upgradesFromId": "barn"
+    },
+    {
+      "buildDays": 2,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 3,
+        "width": 6
+      },
+      "goldCost": 10000,
+      "id": "bigCoop",
+      "inGameOrder": 5,
+      "materials": [
+        {
+          "itemId": "(O)388",
+          "quantity": 400
+        },
+        {
+          "itemId": "(O)390",
+          "quantity": 150
+        }
+      ],
+      "name": "Big Coop",
+      "summary": "Second coop level: more room, ducks for sale, and an incubator for hatching eggs.",
+      "upgradesFromId": "coop"
+    },
+    {
+      "buildDays": 2,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 3,
+        "width": 7
+      },
+      "goldCost": 20000,
+      "id": "bigShed",
+      "inGameOrder": 10,
+      "materials": [
+        {
+          "itemId": "(O)388",
+          "quantity": 550
+        },
+        {
+          "itemId": "(O)390",
+          "quantity": 300
+        }
+      ],
+      "name": "Big Shed",
+      "summary": "Shed upgrade with a much larger floor inside.",
+      "upgradesFromId": "shed"
+    },
+    {
+      "buildDays": 0,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 3,
+        "width": 5
+      },
+      "goldCost": 100,
+      "id": "cabin",
+      "inGameOrder": 15,
+      "materials": [],
+      "name": "Cabin",
+      "summary": "A home for one extra farmhand in a multiplayer game.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 3,
+      "builder": "robin",
+      "category": "house",
+      "footprint": {
+        "height": 5,
+        "width": 9
+      },
+      "goldCost": 100000,
+      "id": "cellar",
+      "inGameOrder": 20,
+      "materials": [],
+      "name": "Cellar",
+      "summary": "Third house upgrade: a cellar under the kitchen where casks age wine, cheese and more.",
+      "upgradesFromId": "kidsRoom"
+    },
+    {
+      "buildDays": 3,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 3,
+        "width": 6
+      },
+      "goldCost": 4000,
+      "id": "coop",
+      "inGameOrder": 4,
+      "materials": [
+        {
+          "itemId": "(O)388",
+          "quantity": 300
+        },
+        {
+          "itemId": "(O)390",
+          "quantity": 100
+        }
+      ],
+      "name": "Coop",
+      "summary": "Home for coop animals. The basic coop holds chickens; its upgrades open ducks, dinosaurs and rabbits.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 2,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 4,
+        "width": 7
+      },
+      "goldCost": 25000,
+      "id": "deluxeBarn",
+      "inGameOrder": 3,
+      "materials": [
+        {
+          "itemId": "(O)388",
+          "quantity": 550
+        },
+        {
+          "itemId": "(O)390",
+          "quantity": 300
+        }
+      ],
+      "name": "Deluxe Barn",
+      "summary": "Top barn level: the most room, sheep and pigs for sale, and hay goes into the troughs by itself.",
+      "upgradesFromId": "bigBarn"
+    },
+    {
+      "buildDays": 2,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 3,
+        "width": 6
+      },
+      "goldCost": 20000,
+      "id": "deluxeCoop",
+      "inGameOrder": 6,
+      "materials": [
+        {
+          "itemId": "(O)388",
+          "quantity": 500
+        },
+        {
+          "itemId": "(O)390",
+          "quantity": 200
+        }
+      ],
+      "name": "Deluxe Coop",
+      "summary": "Top coop level: the most room, rabbits for sale, and hay goes into the troughs by itself.",
+      "upgradesFromId": "bigCoop"
+    },
+    {
+      "buildDays": 0,
+      "builder": "wizard",
+      "category": "magic",
+      "footprint": {
+        "height": 2,
+        "width": 3
+      },
+      "goldCost": 1000000,
+      "id": "desertObelisk",
+      "inGameOrder": 23,
+      "materials": [
+        {
+          "itemId": "(O)337",
+          "quantity": 20
+        },
+        {
+          "itemId": "(O)88",
+          "quantity": 10
+        },
+        {
+          "itemId": "(O)90",
+          "quantity": 10
+        }
+      ],
+      "name": "Desert Obelisk",
+      "summary": "Warps you from the farm to the Calico Desert.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 0,
+      "builder": "wizard",
+      "category": "magic",
+      "footprint": {
+        "height": 2,
+        "width": 3
+      },
+      "goldCost": 500000,
+      "id": "earthObelisk",
+      "inGameOrder": 21,
+      "materials": [
+        {
+          "itemId": "(O)337",
+          "quantity": 10
+        },
+        {
+          "itemId": "(O)86",
+          "quantity": 10
+        }
+      ],
+      "name": "Earth Obelisk",
+      "summary": "Warps you from the farm to the Mountain, close to the mines.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 2,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 5,
+        "width": 5
+      },
+      "goldCost": 5000,
+      "id": "fishPond",
+      "inGameOrder": 7,
+      "materials": [
+        {
+          "itemId": "(O)390",
+          "quantity": 200
+        },
+        {
+          "itemId": "(O)152",
+          "quantity": 5
+        },
+        {
+          "itemId": "(O)153",
+          "quantity": 5
+        }
+      ],
+      "name": "Fish Pond",
+      "summary": "Keeps one kind of fish, which multiplies over time and now and then leaves an item to collect.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 0,
+      "builder": "wizard",
+      "category": "magic",
+      "footprint": {
+        "height": 2,
+        "width": 3
+      },
+      "goldCost": 10000000,
+      "id": "goldClock",
+      "inGameOrder": 26,
+      "materials": [],
+      "name": "Gold Clock",
+      "summary": "Stops fences from decaying and keeps weeds, stones and twigs from appearing on the farm.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 0,
+      "builder": "wizard",
+      "category": "magic",
+      "footprint": {
+        "height": 2,
+        "width": 3
+      },
+      "goldCost": 1000000,
+      "id": "islandObelisk",
+      "inGameOrder": 24,
+      "materials": [
+        {
+          "itemId": "(O)337",
+          "quantity": 10
+        },
+        {
+          "itemId": "(O)852",
+          "quantity": 10
+        },
+        {
+          "itemId": "(O)91",
+          "quantity": 10
+        }
+      ],
+      "name": "Island Obelisk",
+      "summary": "Warps you from the farm to Ginger Island; on sale once you have reached the island.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 0,
+      "builder": "wizard",
+      "category": "magic",
+      "footprint": {
+        "height": 2,
+        "width": 3
+      },
+      "goldCost": 20000,
+      "id": "junimoHut",
+      "inGameOrder": 25,
+      "materials": [
+        {
+          "itemId": "(O)390",
+          "quantity": 200
+        },
+        {
+          "itemId": "(O)268",
+          "quantity": 9
+        },
+        {
+          "itemId": "(O)771",
+          "quantity": 100
+        }
+      ],
+      "name": "Junimo Hut",
+      "summary": "Junimos from the hut pick ripe crops nearby and keep the harvest inside the hut.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 3,
+      "builder": "robin",
+      "category": "house",
+      "footprint": {
+        "height": 5,
+        "width": 9
+      },
+      "goldCost": 65000,
+      "id": "kidsRoom",
+      "inGameOrder": 19,
+      "materials": [
+        {
+          "itemId": "(O)709",
+          "quantity": 100
+        }
+      ],
+      "name": "Kids Room",
+      "summary": "Second house upgrade: larger rooms and a nursery for up to two children; renovations open up.",
+      "upgradesFromId": "kitchen"
+    },
+    {
+      "buildDays": 3,
+      "builder": "robin",
+      "category": "house",
+      "footprint": {
+        "height": 5,
+        "width": 9
+      },
+      "goldCost": 10000,
+      "id": "kitchen",
+      "inGameOrder": 18,
+      "materials": [
+        {
+          "itemId": "(O)388",
+          "quantity": 450
+        }
+      ],
+      "name": "Kitchen",
+      "summary": "First house upgrade: a kitchen with a stove for cooking and a fridge, a bigger bed, and marriage.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 2,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 2,
+        "width": 4
+      },
+      "goldCost": 2500,
+      "id": "mill",
+      "inGameOrder": 8,
+      "materials": [
+        {
+          "itemId": "(O)390",
+          "quantity": 50
+        },
+        {
+          "itemId": "(O)388",
+          "quantity": 150
+        },
+        {
+          "itemId": "(O)428",
+          "quantity": 4
+        }
+      ],
+      "name": "Mill",
+      "summary": "Put in wheat, beets or unmilled rice and collect flour, sugar or rice the next morning.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 0,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 2,
+        "width": 2
+      },
+      "goldCost": 5000,
+      "id": "petBowl",
+      "inGameOrder": 17,
+      "materials": [
+        {
+          "itemId": "(O)709",
+          "quantity": 25
+        }
+      ],
+      "name": "Pet Bowl",
+      "summary": "Food and water for a pet. Every pet needs a bowl of its own.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 2,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 3,
+        "width": 7
+      },
+      "goldCost": 15000,
+      "id": "shed",
+      "inGameOrder": 9,
+      "materials": [
+        {
+          "itemId": "(O)388",
+          "quantity": 300
+        }
+      ],
+      "name": "Shed",
+      "summary": "An empty room of your own for machines, chests or decorating.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 0,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 1,
+        "width": 2
+      },
+      "goldCost": 250,
+      "id": "shippingBin",
+      "inGameOrder": 16,
+      "materials": [
+        {
+          "itemId": "(O)388",
+          "quantity": 150
+        }
+      ],
+      "name": "Shipping Bin",
+      "summary": "An extra spot to drop items you want sold overnight.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 2,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 3,
+        "width": 3
+      },
+      "goldCost": 100,
+      "id": "silo",
+      "inGameOrder": 11,
+      "materials": [
+        {
+          "itemId": "(O)390",
+          "quantity": 100
+        },
+        {
+          "itemId": "(O)330",
+          "quantity": 10
+        },
+        {
+          "itemId": "(O)334",
+          "quantity": 5
+        }
+      ],
+      "name": "Silo",
+      "summary": "Stores hay. With one built, cutting grass with the scythe sends hay straight into storage.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 2,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 4,
+        "width": 7
+      },
+      "goldCost": 10000,
+      "id": "slimeHutch",
+      "inGameOrder": 12,
+      "materials": [
+        {
+          "itemId": "(O)390",
+          "quantity": 500
+        },
+        {
+          "itemId": "(O)338",
+          "quantity": 10
+        },
+        {
+          "itemId": "(O)337",
+          "quantity": 1
+        }
+      ],
+      "name": "Slime Hutch",
+      "summary": "Raise slimes indoors. Fill the water troughs and they leave slime balls behind.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 2,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 2,
+        "width": 4
+      },
+      "goldCost": 10000,
+      "id": "stable",
+      "inGameOrder": 13,
+      "materials": [
+        {
+          "itemId": "(O)709",
+          "quantity": 100
+        },
+        {
+          "itemId": "(O)335",
+          "quantity": 5
+        }
+      ],
+      "name": "Stable",
+      "summary": "Comes with a horse to name and ride, so you cross the valley much faster.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 0,
+      "builder": "wizard",
+      "category": "magic",
+      "footprint": {
+        "height": 2,
+        "width": 3
+      },
+      "goldCost": 500000,
+      "id": "waterObelisk",
+      "inGameOrder": 22,
+      "materials": [
+        {
+          "itemId": "(O)337",
+          "quantity": 5
+        },
+        {
+          "itemId": "(O)372",
+          "quantity": 10
+        },
+        {
+          "itemId": "(O)393",
+          "quantity": 10
+        }
+      ],
+      "name": "Water Obelisk",
+      "summary": "Warps you from the farm to the beach.",
+      "upgradesFromId": null
+    },
+    {
+      "buildDays": 2,
+      "builder": "robin",
+      "category": "farm",
+      "footprint": {
+        "height": 3,
+        "width": 3
+      },
+      "goldCost": 1000,
+      "id": "well",
+      "inGameOrder": 14,
+      "materials": [
+        {
+          "itemId": "(O)390",
+          "quantity": 75
+        }
+      ],
+      "name": "Well",
+      "summary": "A water source you can place by your crops to refill the watering can.",
+      "upgradesFromId": null
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Buildings"
+}

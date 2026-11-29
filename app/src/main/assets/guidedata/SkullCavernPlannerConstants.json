@@ -1,0 +1,25 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "cherryEquivalentsPerFloor": {
+        "bad": 4,
+        "good": 2,
+        "neutral": 3,
+        "veryBad": 4,
+        "veryGood": 2
+      },
+      "explosiveWeights": {
+        "bomb": 2,
+        "cherryBomb": 1,
+        "megaBomb": 4
+      },
+      "id": "skull-cavern-planner",
+      "isAppEstimate": true
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "SkullCavernPlannerConstants"
+}

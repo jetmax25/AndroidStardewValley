@@ -1,0 +1,17 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "GiftTastes|Abigail|(O)66",
+      "set": {
+        "taste": "hate"
+      },
+      "table": "GiftTastes",
+      "targetId": "Abigail|(O)66"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Overrides"
+}

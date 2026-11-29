@@ -1,0 +1,45 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "days": [],
+      "id": "krobus-special",
+      "itemId": "(O)645",
+      "kind": "krobusSpecial",
+      "note": "Krobus's rotating stock that day is 1 Iridium Sprinkler for 10,000g.",
+      "season": null,
+      "weekdays": [
+        "friday"
+      ]
+    },
+    {
+      "days": [
+        15,
+        16,
+        17
+      ],
+      "id": "night-market",
+      "itemId": null,
+      "kind": "nightMarket",
+      "note": "Boats and stalls at the Beach docks, 17:00 to 02:00. Town shops stay open and the clock keeps running.",
+      "season": "winter",
+      "weekdays": []
+    },
+    {
+      "days": [],
+      "id": "traveling-cart",
+      "itemId": null,
+      "kind": "travelingCart",
+      "note": "Parked in Cindersap Forest from 06:00 to 20:00, with new stock each visit. It also comes to the Desert Festival and the Night Market.",
+      "season": null,
+      "weekdays": [
+        "friday",
+        "sunday"
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "RecurringEvents"
+}

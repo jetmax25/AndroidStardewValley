@@ -1,0 +1,44 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "(O)465",
+      "itemId": "(O)465",
+      "kind": "fertilizer",
+      "name": "Speed-Gro",
+      "speedPercent": 10
+    },
+    {
+      "id": "(O)466",
+      "itemId": "(O)466",
+      "kind": "fertilizer",
+      "name": "Deluxe Speed-Gro",
+      "speedPercent": 25
+    },
+    {
+      "id": "(O)918",
+      "itemId": "(O)918",
+      "kind": "fertilizer",
+      "name": "Hyper Speed-Gro",
+      "speedPercent": 33
+    },
+    {
+      "id": "agriculturist",
+      "itemId": null,
+      "kind": "profession",
+      "name": "Agriculturist",
+      "speedPercent": 10
+    },
+    {
+      "id": "paddy-near-water",
+      "itemId": null,
+      "kind": "paddy",
+      "name": "Paddy crop near water",
+      "speedPercent": 25
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "GrowthModifiers"
+}

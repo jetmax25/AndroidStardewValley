@@ -1,0 +1,117 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "area": "islandNorth",
+      "id": "digSite",
+      "inGameOrder": 6,
+      "name": "Dig Site Bridge",
+      "prerequisiteIds": [
+        "islandNorth"
+      ],
+      "walnutCost": 10
+    },
+    {
+      "area": "islandWest",
+      "id": "farmObelisk",
+      "inGameOrder": 5,
+      "name": "Farm Obelisk",
+      "prerequisiteIds": [
+        "farmhouseMailbox"
+      ],
+      "walnutCost": 20
+    },
+    {
+      "area": "islandWest",
+      "id": "farmhouseMailbox",
+      "inGameOrder": 4,
+      "name": "Farmhouse Mailbox",
+      "prerequisiteIds": [
+        "islandFarmhouse"
+      ],
+      "walnutCost": 5
+    },
+    {
+      "area": "islandWest",
+      "id": "islandFarmhouse",
+      "inGameOrder": 3,
+      "name": "Island Farmhouse",
+      "prerequisiteIds": [
+        "islandWest"
+      ],
+      "walnutCost": 20
+    },
+    {
+      "area": "islandEast",
+      "id": "islandNorth",
+      "inGameOrder": 1,
+      "name": "Island North",
+      "prerequisiteIds": [],
+      "walnutCost": 1
+    },
+    {
+      "area": "islandSouth",
+      "id": "islandResort",
+      "inGameOrder": 10,
+      "name": "Island Resort",
+      "prerequisiteIds": [
+        "islandFarmhouse"
+      ],
+      "walnutCost": 20
+    },
+    {
+      "area": "islandNorth",
+      "id": "islandTrader",
+      "inGameOrder": 7,
+      "name": "Island Trader",
+      "prerequisiteIds": [
+        "islandFarmhouse"
+      ],
+      "walnutCost": 10
+    },
+    {
+      "area": "islandSouth",
+      "id": "islandWest",
+      "inGameOrder": 2,
+      "name": "Island West",
+      "prerequisiteIds": [
+        "islandNorth"
+      ],
+      "walnutCost": 10
+    },
+    {
+      "area": "islandWest",
+      "id": "parrotExpress",
+      "inGameOrder": 11,
+      "name": "Parrot Express",
+      "prerequisiteIds": [
+        "islandWest"
+      ],
+      "walnutCost": 10
+    },
+    {
+      "area": "volcano",
+      "id": "volcanoBridge",
+      "inGameOrder": 8,
+      "name": "Volcano Bridge",
+      "prerequisiteIds": [
+        "islandNorth"
+      ],
+      "walnutCost": 5
+    },
+    {
+      "area": "volcano",
+      "id": "volcanoShortcut",
+      "inGameOrder": 9,
+      "name": "Volcano Exit Shortcut",
+      "prerequisiteIds": [
+        "islandNorth"
+      ],
+      "walnutCost": 5
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "ParrotUnlocks"
+}

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | data | — |
+| in-review | data | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Guide data tables (decision A1)
 **iOS reference (at `034ccf35`):** `Packages/GuideData/Resources/*.json`, `Packages/GuideData/Resources/Packs/`, `Packages/GuideData/Sources/`, `tools/content/README.md`
@@ -19,14 +19,28 @@
 
 ## Acceptance criteria
 
-- [ ] `python3 tools/sync_ios_content.py --check` exits 0; editing one asset byte (tried and reverted) makes it and the sha256 JVM test fail — noted in Close-out.
-- [ ] JVM tests parse every table and assert the counts (quote test count line).
-- [ ] `app/build.gradle` unchanged.
-- [ ] Validate command green.
+- [x] `python3 tools/sync_ios_content.py --check` exits 0; editing one asset byte (tried and reverted) makes it and the sha256 JVM test fail — noted in Close-out.
+- [x] JVM tests parse every table and assert the counts (quote test count line).
+- [x] `app/build.gradle` unchanged.
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
+| Expected row counts live in `app/src/test/resources/guidedata/row_counts.json`, written by the sync script from the iOS files and re-checked by `--check`. | Tests must not read the iOS repo; the counts come from the iOS files at sync time, so a test asserting them is an iOS-count check. |
+| `MANIFEST.json` `files` covers the 75 top-level tables + 4 `Packs/test/` files (79); `Localizable.xcstrings` is not copied. | Ticket says `*.json` tables and `Packs/`; strings are S9 (D9). |
+| `contentVersion` / `gameVersion` in the manifest are the single values all top-level envelopes share (8, `1.6.15`); the sync fails if tables disagree. | One version per sync is what the manifest can state truthfully. |
+| Loader is `suspend` on `Dispatchers.IO` (kotlinx-coroutines, reached transitively through `work-runtime-ktx`/Room), cached once per table. | Off-main-thread without editing `app/build.gradle`; RxJava would tie new Compose code to the old stack. Declaring coroutines explicitly is a follow-up for the build.gradle owner. |
+| Reads go through a `GuideDataSource` (assets in the app, files in JVM tests). | JVM tests run without Robolectric; assets are not on the unit-test classpath. |
+| Typed rows keep enum-like strings (season, taste, kind) as `String`; fields absent from some rows are nullable. | Matches iOS decoders; closed enums belong to the sprint that renders them. |
+| Default `--ios` path resolves `StardewValleyGuide` beside the main checkout via `git --git-common-dir`. | Works from git worktrees as well as the main checkout. |
 
 ## Close-out
+
+- Sync: `python3 tools/sync_ios_content.py` → `synced 79 files from iOS 034ccf35 (content v8, game 1.6.15)`; `--check` → `guidedata check ok: 79 files match MANIFEST.json` (exit 0).
+- Tamper test (tried and reverted): one byte added to `Pets.json` → `--check` printed `Pets.json: sha256 differs from MANIFEST.json` and exited 1; `GuideDataManifestTest` → `3 tests completed, 1 failed`. After restoring the file, `--check` exited 0.
+- JVM tests: `GuideDataLoaderTest tests="5" failures="0"`, `GuideDataManifestTest tests="3" failures="0"`. Every manifest file parses (75 tables + 3 pack envelopes as untyped tables with row counts equal to the iOS files, pack `manifest.json` as JSON); the 12 typed tables parse with iOS counts (Items 1054, Villagers 34, GiftTastes 16048, …); all 16048 GiftTastes rows reference existing villager and item ids.
+- `git diff origin/master -- app/build.gradle` is empty.
+- Validate command: `BUILD SUCCESSFUL`, `Reference data ok. 830 image names checked, 0 use the placeholder.`, `checked 1466 image references / placeholders 0 / missing 0`.
+- Debug APK carries 80 `assets/guidedata/` entries (~4.8 MB of JSON).

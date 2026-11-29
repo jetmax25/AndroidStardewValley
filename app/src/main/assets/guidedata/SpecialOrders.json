@@ -1,0 +1,1195 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "anchor": "week",
+      "board": "town",
+      "durationDays": 7,
+      "id": "a-curious-substance",
+      "inGameOrder": 17,
+      "name": "A Curious Substance",
+      "repeatable": false,
+      "requesterId": "Wizard",
+      "requesterName": "Wizard",
+      "requirements": [
+        {
+          "itemId": "(O)875",
+          "quantity": 1,
+          "text": "Deliver an ectoplasm"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": 2500,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": [
+          "(BC)238"
+        ]
+      },
+      "summary": "The Wizard seeks ectoplasm from slain ghosts.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [],
+        "text": "Town board, from Fall 2 of year 1.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "town",
+      "durationDays": 7,
+      "id": "aquatic-overpopulation",
+      "inGameOrder": 3,
+      "name": "Aquatic Overpopulation",
+      "repeatable": true,
+      "requesterId": "Demetrius",
+      "requesterName": "Demetrius",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": 10,
+          "text": "Catch 10 of one of this season's listed fish"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "Gold equal to the fish's sell price"
+        ],
+        "qiGems": null,
+        "recipeItemIds": [
+          "(BC)239"
+        ]
+      },
+      "summary": "Demetrius needs one overgrown fish population cut back.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [],
+        "text": "Town board, from Fall 2 of year 1.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "town",
+      "durationDays": 7,
+      "id": "biome-balance",
+      "inGameOrder": 4,
+      "name": "Biome Balance",
+      "repeatable": true,
+      "requesterId": "Demetrius",
+      "requesterName": "Demetrius",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": 20,
+          "text": "Catch 20 river, ocean or lake fish (all from one kind)"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": 1500,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": [
+          "(BC)239"
+        ]
+      },
+      "summary": "Demetrius wants fish caught from one kind of water.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [],
+        "text": "Town board, from Fall 2 of year 1.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "town",
+      "durationDays": 7,
+      "id": "cave-patrol",
+      "inGameOrder": 2,
+      "name": "Cave Patrol",
+      "repeatable": true,
+      "requesterId": "Clint",
+      "requesterName": "Clint",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": 50,
+          "text": "Defeat 50 bats"
+        },
+        {
+          "itemId": null,
+          "quantity": 50,
+          "text": "Defeat 50 dust sprites"
+        },
+        {
+          "itemId": null,
+          "quantity": 50,
+          "text": "Defeat 50 skeletons"
+        },
+        {
+          "itemId": null,
+          "quantity": 50,
+          "text": "Defeat 50 grubs"
+        }
+      ],
+      "requirementsMode": "any",
+      "rewards": {
+        "friendship": null,
+        "gold": 6000,
+        "itemIds": [],
+        "notes": [
+          "After the first time, a letter with bombs or a dish"
+        ],
+        "qiGems": null,
+        "recipeItemIds": [
+          "(BC)182"
+        ]
+      },
+      "summary": "Clint pays you to thin out one kind of monster in the caves.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [],
+        "text": "Town board, from Fall 2 of year 1.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "town",
+      "durationDays": 7,
+      "id": "community-cleanup",
+      "inGameOrder": 10,
+      "name": "Community Cleanup",
+      "repeatable": false,
+      "requesterId": "Linus",
+      "requesterName": "Linus",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": 20,
+          "text": "Fish out 20 pieces of trash and drop them in the bin at the train platform"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Linus"
+        },
+        "gold": 500,
+        "itemIds": [],
+        "notes": [
+          "A scene at the mountain lake"
+        ],
+        "qiGems": null,
+        "recipeItemIds": [
+          "(O)885"
+        ]
+      },
+      "summary": "Linus wants trash fished out of the valley's water.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [],
+        "text": "Town board, from Fall 2 of year 1.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "season",
+      "board": "town",
+      "durationDays": 28,
+      "id": "crop-order",
+      "inGameOrder": 9,
+      "name": "Crop Order",
+      "repeatable": true,
+      "requesterId": "Lewis",
+      "requesterName": "Lewis",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": 100,
+          "text": "Harvest and ship 100 of one of this season's listed crops"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "Gold worth half the crop's base price",
+          "Mini-Shipping Bin by mail (first time only)"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Lewis is collecting one crop in bulk this season.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [
+          "spring",
+          "summer",
+          "fall"
+        ],
+        "text": "Town board, from Fall 2 of year 1; offered in Spring, Summer, Fall.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "qi",
+      "durationDays": 7,
+      "id": "danger-in-the-deep",
+      "inGameOrder": 8,
+      "name": "Danger In The Deep",
+      "repeatable": null,
+      "requesterId": null,
+      "requesterName": "Mr. Qi",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Reach the last floor of the harder Mines"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "Also resets the Adventurer's Guild purchases"
+        ],
+        "qiGems": 50,
+        "recipeItemIds": []
+      },
+      "summary": "The Mines reset with nastier monsters. Reach the bottom.",
+      "unlock": {
+        "day": null,
+        "gingerIsland": true,
+        "goldenWalnuts": 100,
+        "season": null,
+        "seasons": [],
+        "text": "Mr. Qi's board in the Walnut Room on Ginger Island, opened with 100 Golden Walnuts.",
+        "year": null
+      }
+    },
+    {
+      "anchor": "accepted",
+      "board": "qi",
+      "durationDays": 3,
+      "id": "extended-family",
+      "inGameOrder": 7,
+      "name": "Extended Family",
+      "repeatable": null,
+      "requesterId": null,
+      "requesterName": "Mr. Qi",
+      "requirements": [
+        {
+          "itemId": "(O)899",
+          "quantity": 1,
+          "text": "Catch Ms. Angler"
+        },
+        {
+          "itemId": "(O)902",
+          "quantity": 1,
+          "text": "Catch Glacierfish Jr."
+        },
+        {
+          "itemId": "(O)898",
+          "quantity": 1,
+          "text": "Catch Son of Crimsonfish"
+        },
+        {
+          "itemId": "(O)901",
+          "quantity": 1,
+          "text": "Catch Radioactive Carp"
+        },
+        {
+          "itemId": "(O)900",
+          "quantity": 1,
+          "text": "Catch Legend II"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": 20,
+        "recipeItemIds": []
+      },
+      "summary": "Catch all five children of the legendary fish in three days.",
+      "unlock": {
+        "day": null,
+        "gingerIsland": true,
+        "goldenWalnuts": 100,
+        "season": null,
+        "seasons": [],
+        "text": "Mr. Qi's board in the Walnut Room on Ginger Island, opened with 100 Golden Walnuts.",
+        "year": null
+      }
+    },
+    {
+      "anchor": "season",
+      "board": "qi",
+      "durationDays": 28,
+      "id": "four-precious-stones",
+      "inGameOrder": 3,
+      "name": "Four Precious Stones",
+      "repeatable": null,
+      "requesterId": null,
+      "requesterName": "Mr. Qi",
+      "requirements": [
+        {
+          "itemId": "(O)74",
+          "quantity": 4,
+          "text": "Find 4 prismatic shards and put them in Qi's box"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": 40,
+        "recipeItemIds": []
+      },
+      "summary": "Collect prismatic shards for Qi's box.",
+      "unlock": {
+        "day": null,
+        "gingerIsland": true,
+        "goldenWalnuts": 100,
+        "season": null,
+        "seasons": [],
+        "text": "Mr. Qi's board in the Walnut Room on Ginger Island, opened with 100 Golden Walnuts.",
+        "year": null
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "town",
+      "durationDays": 7,
+      "id": "fragments-of-the-past",
+      "inGameOrder": 7,
+      "name": "Fragments of the past",
+      "repeatable": false,
+      "requesterId": null,
+      "requesterName": "Gunther",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": 100,
+          "text": "Find 100 bone items and drop them in the museum's box"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": 3500,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": [
+          "(BC)90"
+        ]
+      },
+      "summary": "Gunther wants a hundred bone finds for his studies.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [],
+        "text": "Town board, from Fall 2 of year 1.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "season",
+      "board": "town",
+      "durationDays": 28,
+      "id": "gifts-for-george",
+      "inGameOrder": 6,
+      "name": "Gifts for George",
+      "repeatable": false,
+      "requesterId": "Evelyn",
+      "requesterName": "Evelyn",
+      "requirements": [
+        {
+          "itemId": "(O)20",
+          "quantity": 12,
+          "text": "Gather 12 leeks and put them on Evelyn's stove"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": 2000,
+        "itemIds": [],
+        "notes": [
+          "Coffee Maker",
+          "A scene at George's house"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Evelyn wants a dozen leeks to show George he is cared for.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [
+          "spring"
+        ],
+        "text": "Town board, from Fall 2 of year 1; offered in Spring.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "town",
+      "durationDays": 14,
+      "id": "gus-famous-omelet",
+      "inGameOrder": 8,
+      "name": "Gus' Famous Omelet",
+      "repeatable": true,
+      "requesterId": "Gus",
+      "requesterName": "Gus",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": 24,
+          "text": "Gather 24 eggs of any kind and put them in the saloon fridge"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": 3000,
+        "itemIds": [],
+        "notes": [
+          "Mini-Fridge (first time only)",
+          "A scene at the saloon (first time only)"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Gus needs two dozen eggs for his giant omelet.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [],
+        "text": "Town board, from Fall 2 of year 1.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "season",
+      "board": "town",
+      "durationDays": 28,
+      "id": "island-ingredients",
+      "inGameOrder": 1,
+      "name": "Island Ingredients",
+      "repeatable": true,
+      "requesterId": "Caroline",
+      "requesterName": "Caroline",
+      "requirements": [
+        {
+          "itemId": "(O)830",
+          "quantity": 100,
+          "text": "Harvest and ship 100 taro root"
+        },
+        {
+          "itemId": "(O)829",
+          "quantity": 100,
+          "text": "Harvest and ship 100 ginger"
+        },
+        {
+          "itemId": "(O)832",
+          "quantity": 100,
+          "text": "Harvest and ship 100 pineapple"
+        }
+      ],
+      "requirementsMode": "any",
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [
+          "Gold worth half the crop's base price"
+        ],
+        "qiGems": null,
+        "recipeItemIds": [
+          "(BC)231"
+        ]
+      },
+      "summary": "Caroline wants a big shipment of one island crop for her cooking.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": true,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [],
+        "text": "Town board, from Fall 2 of year 1; needs Ginger Island.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "town",
+      "durationDays": 7,
+      "id": "juicy-bugs-wanted",
+      "inGameOrder": 15,
+      "name": "Juicy Bugs Wanted!",
+      "repeatable": false,
+      "requesterId": "Willy",
+      "requesterName": "Willy",
+      "requirements": [
+        {
+          "itemId": "(O)684",
+          "quantity": 100,
+          "text": "Gather 100 bug meat and drop it in the bin by the fish shop"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": 3000,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": [
+          "(O)877"
+        ]
+      },
+      "summary": "Willy needs a pile of bug meat for bait.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [],
+        "text": "Town board, from Fall 2 of year 1.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "qi",
+      "durationDays": 7,
+      "id": "lets-play-a-game",
+      "inGameOrder": 2,
+      "name": "Let's Play A Game",
+      "repeatable": null,
+      "requesterId": null,
+      "requesterName": "Mr. Qi",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Score 50,000 points in Junimo Kart's endless mode"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": 20,
+        "recipeItemIds": []
+      },
+      "summary": "Mr. Qi wants a big Junimo Kart score.",
+      "unlock": {
+        "day": null,
+        "gingerIsland": true,
+        "goldenWalnuts": 100,
+        "season": null,
+        "seasons": [],
+        "text": "Mr. Qi's board in the Walnut Room on Ginger Island, opened with 100 Golden Walnuts.",
+        "year": null
+      }
+    },
+    {
+      "anchor": "season",
+      "board": "town",
+      "durationDays": 28,
+      "id": "pierres-prime-produce",
+      "inGameOrder": 12,
+      "name": "Pierre's Prime Produce",
+      "repeatable": false,
+      "requesterId": "Pierre",
+      "requesterName": "Pierre",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": 25,
+          "text": "Harvest 25 gold-quality vegetables and drop them in Pierre's bin"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": 2500,
+        "itemIds": [],
+        "notes": [
+          "Mini-Shipping Bin by mail after the scene"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Pierre wants top-quality vegetables for the store.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [],
+        "text": "Town board, from Fall 2 of year 1.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "town",
+      "durationDays": 7,
+      "id": "prismatic-jelly",
+      "inGameOrder": 18,
+      "name": "Prismatic Jelly",
+      "repeatable": false,
+      "requesterId": "Wizard",
+      "requesterName": "Wizard",
+      "requirements": [
+        {
+          "itemId": "(O)876",
+          "quantity": 1,
+          "text": "Deliver a prismatic jelly"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": 5000,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": [
+          "(O)879"
+        ]
+      },
+      "summary": "The Wizard wants jelly from the rare prismatic slime.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [],
+        "text": "Town board, from Fall 2 of year 1.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "season",
+      "board": "qi",
+      "durationDays": 28,
+      "id": "qis-crop",
+      "inGameOrder": 1,
+      "name": "Qi's Crop",
+      "repeatable": null,
+      "requesterId": null,
+      "requesterName": "Mr. Qi",
+      "requirements": [
+        {
+          "itemId": "(O)889",
+          "quantity": 500,
+          "text": "Ship 500 qi fruit through the shipping bin"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": 100,
+        "recipeItemIds": []
+      },
+      "summary": "Find Qi Beans, grow them and ship a mountain of Qi Fruit.",
+      "unlock": {
+        "day": null,
+        "gingerIsland": true,
+        "goldenWalnuts": 100,
+        "season": null,
+        "seasons": [],
+        "text": "Mr. Qi's board in the Walnut Room on Ginger Island, opened with 100 Golden Walnuts.",
+        "year": null
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "qi",
+      "durationDays": 14,
+      "id": "qis-cuisine",
+      "inGameOrder": 5,
+      "name": "Qi's Cuisine",
+      "repeatable": null,
+      "requesterId": null,
+      "requesterName": "Mr. Qi",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Ship 100,000g of dishes cooked after you accept"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": 25,
+        "recipeItemIds": []
+      },
+      "summary": "Cook and ship a fortune in fresh dishes.",
+      "unlock": {
+        "day": null,
+        "gingerIsland": true,
+        "goldenWalnuts": 100,
+        "season": null,
+        "seasons": [],
+        "text": "Mr. Qi's board in the Walnut Room on Ginger Island, opened with 100 Golden Walnuts.",
+        "year": null
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "qi",
+      "durationDays": 7,
+      "id": "qis-hungry-challenge",
+      "inGameOrder": 4,
+      "name": "Qi's Hungry Challenge",
+      "repeatable": null,
+      "requesterId": null,
+      "requesterName": "Mr. Qi",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Get to Skull Cavern floor 100 with no food or drink on the way"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": 25,
+        "recipeItemIds": []
+      },
+      "summary": "Go deep in the Skull Cavern without eating or drinking.",
+      "unlock": {
+        "day": null,
+        "gingerIsland": true,
+        "goldenWalnuts": 100,
+        "season": null,
+        "seasons": [],
+        "text": "Mr. Qi's board in the Walnut Room on Ginger Island, opened with 100 Golden Walnuts.",
+        "year": null
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "qi",
+      "durationDays": 7,
+      "id": "qis-kindness",
+      "inGameOrder": 6,
+      "name": "Qi's Kindness",
+      "repeatable": null,
+      "requesterId": null,
+      "requesterName": "Mr. Qi",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Give 50 loved gifts"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": 40,
+        "recipeItemIds": []
+      },
+      "summary": "Give out a huge number of loved gifts in a single week.",
+      "unlock": {
+        "day": null,
+        "gingerIsland": true,
+        "goldenWalnuts": 100,
+        "season": null,
+        "seasons": [],
+        "text": "Mr. Qi's board in the Walnut Room on Ginger Island, opened with 100 Golden Walnuts.",
+        "year": null
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "qi",
+      "durationDays": 14,
+      "id": "qis-prismatic-grange",
+      "inGameOrder": 10,
+      "name": "Qi's Prismatic Grange",
+      "repeatable": null,
+      "requesterId": null,
+      "requesterName": "Mr. Qi",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Fill Qi's box with 100 items of each colour: red, orange, yellow, green, blue, purple"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": 35,
+        "recipeItemIds": []
+      },
+      "summary": "Fill Qi's box with items of every colour of the rainbow.",
+      "unlock": {
+        "day": null,
+        "gingerIsland": true,
+        "goldenWalnuts": 100,
+        "season": null,
+        "seasons": [],
+        "text": "Mr. Qi's board in the Walnut Room on Ginger Island, opened with 100 Golden Walnuts.",
+        "year": null
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "town",
+      "durationDays": 7,
+      "id": "robins-project",
+      "inGameOrder": 13,
+      "name": "Robin's Project",
+      "repeatable": false,
+      "requesterId": "Robin",
+      "requesterName": "Robin",
+      "requirements": [
+        {
+          "itemId": "(O)709",
+          "quantity": 80,
+          "text": "Gather 80 hardwood"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Robin"
+        },
+        "gold": 2000,
+        "itemIds": [],
+        "notes": [
+          "Robin starts selling a deluxe red double bed"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Robin needs hardwood for a new bed design.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [],
+        "text": "Town board, from Fall 2 of year 1.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "town",
+      "durationDays": 7,
+      "id": "robins-resource-rush",
+      "inGameOrder": 14,
+      "name": "Robin's Resource Rush",
+      "repeatable": true,
+      "requesterId": "Robin",
+      "requesterName": "Robin",
+      "requirements": [
+        {
+          "itemId": "(O)388",
+          "quantity": 1000,
+          "text": "Gather 1000 wood"
+        },
+        {
+          "itemId": "(O)390",
+          "quantity": 1000,
+          "text": "Gather 1000 stone"
+        }
+      ],
+      "requirementsMode": "any",
+      "rewards": {
+        "friendship": null,
+        "gold": 2500,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": null,
+        "recipeItemIds": [
+          "(BC)232"
+        ]
+      },
+      "summary": "Robin's promotion: gather a huge pile of wood or stone.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [],
+        "text": "Town board, from Fall 2 of year 1.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "town",
+      "durationDays": 7,
+      "id": "rock-rejuvenation",
+      "inGameOrder": 5,
+      "name": "Rock Rejuvenation",
+      "repeatable": false,
+      "requesterId": "Emily",
+      "requesterName": "Emily",
+      "requirements": [
+        {
+          "itemId": "(O)64",
+          "quantity": 1,
+          "text": "Give Emily a ruby"
+        },
+        {
+          "itemId": "(O)68",
+          "quantity": 1,
+          "text": "Give Emily a topaz"
+        },
+        {
+          "itemId": "(O)60",
+          "quantity": 1,
+          "text": "Give Emily an emerald"
+        },
+        {
+          "itemId": "(O)70",
+          "quantity": 1,
+          "text": "Give Emily a jade"
+        },
+        {
+          "itemId": "(O)66",
+          "quantity": 1,
+          "text": "Give Emily an amethyst"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Emily"
+        },
+        "gold": 1000,
+        "itemIds": [],
+        "notes": [
+          "Sewing Machine",
+          "A ceremony at Emily's house"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Emily wants one of each of five gems.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [],
+        "text": "Town board, from Fall 2 of year 1; needs access to Emily's sewing machine.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "qi",
+      "durationDays": 7,
+      "id": "skull-cavern-invasion",
+      "inGameOrder": 9,
+      "name": "Skull Cavern Invasion",
+      "repeatable": null,
+      "requesterId": null,
+      "requesterName": "Mr. Qi",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": null,
+          "text": "Reach floor 100 of the harder Skull Cavern"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": null,
+        "itemIds": [],
+        "notes": [],
+        "qiGems": 40,
+        "recipeItemIds": []
+      },
+      "summary": "Stronger monsters fill the Skull Cavern. Get to floor 100.",
+      "unlock": {
+        "day": null,
+        "gingerIsland": true,
+        "goldenWalnuts": 100,
+        "season": null,
+        "seasons": [],
+        "text": "Mr. Qi's board in the Walnut Room on Ginger Island, opened with 100 Golden Walnuts.",
+        "year": null
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "town",
+      "durationDays": 14,
+      "id": "the-strong-stuff",
+      "inGameOrder": 11,
+      "name": "The Strong Stuff",
+      "repeatable": false,
+      "requesterId": "Pam",
+      "requesterName": "Pam",
+      "requirements": [
+        {
+          "itemId": null,
+          "quantity": 12,
+          "text": "Make 12 potato juice in kegs and leave them in Pam's kitchen"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": {
+          "points": 250,
+          "villagerId": "Pam"
+        },
+        "gold": 3000,
+        "itemIds": [],
+        "notes": [
+          "A new TV channel"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Pam wants potato juice from your kegs.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": false,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [
+          "spring"
+        ],
+        "text": "Town board, from Fall 2 of year 1; offered in Spring.",
+        "year": 1
+      }
+    },
+    {
+      "anchor": "week",
+      "board": "town",
+      "durationDays": 7,
+      "id": "tropical-fish",
+      "inGameOrder": 16,
+      "name": "Tropical Fish",
+      "repeatable": false,
+      "requesterId": "Willy",
+      "requesterName": "Willy",
+      "requirements": [
+        {
+          "itemId": "(O)836",
+          "quantity": 5,
+          "text": "Deliver 5 stingray"
+        },
+        {
+          "itemId": "(O)838",
+          "quantity": 5,
+          "text": "Deliver 5 blue discus"
+        },
+        {
+          "itemId": "(O)837",
+          "quantity": 5,
+          "text": "Deliver 5 lionfish"
+        }
+      ],
+      "requirementsMode": "all",
+      "rewards": {
+        "friendship": null,
+        "gold": 2500,
+        "itemIds": [],
+        "notes": [
+          "Deluxe Fish Tank"
+        ],
+        "qiGems": null,
+        "recipeItemIds": []
+      },
+      "summary": "Willy wants a few tropical fish from Ginger Island.",
+      "unlock": {
+        "day": 2,
+        "gingerIsland": true,
+        "goldenWalnuts": null,
+        "season": "fall",
+        "seasons": [],
+        "text": "Town board, from Fall 2 of year 1; needs Ginger Island; needs the Island Resort.",
+        "year": 1
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "SpecialOrders"
+}

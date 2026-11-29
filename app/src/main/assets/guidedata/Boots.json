@@ -1,0 +1,550 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "defense": 6,
+      "id": "cinderclown-shoes",
+      "immunity": 5,
+      "itemId": "(O)853",
+      "order": 15,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Volcano Dungeon Shop"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 3,
+      "id": "combat-boots",
+      "immunity": 0,
+      "itemId": "(O)508",
+      "order": 5,
+      "sources": [
+        {
+          "floor": 40,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Purchased from Adventurer's Guild after reaching Floor 40 in The Mines"
+        },
+        {
+          "floor": 50,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "Possible Remixed Reward from Chest on Floor 50 of The Mines"
+        },
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": 79,
+              "min": 61
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Special Item drops on Floors 61-79 of The Mines"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 3,
+      "id": "crystal-shoes",
+      "immunity": 5,
+      "itemId": "(O)878",
+      "order": 13,
+      "sources": [
+        {
+          "floor": 110,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "Possible Remixed Reward from Chest on Floor 110 of The Mines"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Special Item drops in the Skull Cavern and Quarry Mine"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 4,
+      "id": "dark-boots",
+      "immunity": 2,
+      "itemId": "(O)511",
+      "order": 9,
+      "sources": [
+        {
+          "floor": 80,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Purchased from Adventurer's Guild after reaching Floor 80 in The Mines"
+        },
+        {
+          "floor": 80,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "Possible Remixed Reward from Chest on Floor 80 of The Mines"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Special Item drops on Floors 81-119 of The Mines, in the Skull Cavern, and in the Quarry Mine"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 7,
+      "id": "dragonscale-boots",
+      "immunity": 0,
+      "itemId": "(O)855",
+      "order": 17,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "From a Rare Chest in the Volcano Dungeon"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 4,
+      "id": "emilys-magic-boots",
+      "immunity": 4,
+      "itemId": "(O)804",
+      "order": 14,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Received during Emily's 14-heart event"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 3,
+      "id": "firewalker-boots",
+      "immunity": 3,
+      "itemId": "(O)512",
+      "order": 10,
+      "sources": [
+        {
+          "floor": 80,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reward from Chest on Floor 80 of The Mines"
+        },
+        {
+          "floor": 80,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Purchased from Adventurer's Guild after reaching Floor 80 in The Mines"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 1,
+      "id": "genie-shoes",
+      "immunity": 6,
+      "itemId": "(O)513",
+      "order": 11,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Special Item drops on Floors 81-119 of The Mines, in the Skull Cavern, and in the Quarry Mine"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 1,
+      "id": "leather-boots",
+      "immunity": 1,
+      "itemId": "(O)506",
+      "order": 3,
+      "sources": [
+        {
+          "floor": 10,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reward from Chest on Floor 10 of The Mines"
+        },
+        {
+          "floor": 10,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Purchased from Adventurer's Guild after reaching Floor 10 in The Mines"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 2,
+      "id": "leprechaun-shoes",
+      "immunity": 1,
+      "itemId": "(O)806",
+      "order": 7,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Trains"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 5,
+      "id": "mermaid-boots",
+      "immunity": 8,
+      "itemId": "(O)854",
+      "order": 16,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "From a Rare Chest in the Volcano Dungeon"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 0,
+      "id": "rubber-boots",
+      "immunity": 1,
+      "itemId": "(O)505",
+      "order": 2,
+      "sources": [
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": 39,
+              "min": 1
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Special Item drops on Floors 1-39 of The Mines"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 1,
+      "id": "sneakers",
+      "immunity": 0,
+      "itemId": "(O)504",
+      "order": 1,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Purchased from Adventurer's Guild after completing the \"Initiation\" quest"
+        },
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": 39,
+              "min": 1
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Special Item drops on Floors 1-39 of The Mines"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 4,
+      "id": "space-boots",
+      "immunity": 4,
+      "itemId": "(O)514",
+      "order": 12,
+      "sources": [
+        {
+          "floor": 110,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reward from Chest on Floor 110 of The Mines"
+        },
+        {
+          "floor": 110,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Purchased from Adventurer's Guild after reaching Floor 110 in The Mines"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 1,
+      "id": "thermal-boots",
+      "immunity": 2,
+      "itemId": "(O)510",
+      "order": 8,
+      "sources": [
+        {
+          "floor": 50,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "Possible Remixed Reward from Chest on Floor 50 of The Mines"
+        },
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": 79,
+              "min": 41
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Special Item drops on Floors 41-79 of The Mines"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 2,
+      "id": "tundra-boots",
+      "immunity": 1,
+      "itemId": "(O)509",
+      "order": 6,
+      "sources": [
+        {
+          "floor": 50,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Reward from Chest on Floor 50 of The Mines"
+        },
+        {
+          "floor": 50,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Purchased from Adventurer's Guild after reaching Floor 50 in The Mines"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "unresolvedName": null
+    },
+    {
+      "defense": 2,
+      "id": "work-boots",
+      "immunity": 0,
+      "itemId": "(O)507",
+      "order": 4,
+      "sources": [
+        {
+          "floor": 10,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Purchased from Adventurer's Guild after reaching Floor 10 in The Mines"
+        },
+        {
+          "floor": 10,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "Possible Remixed Reward from Chest on Floor 10 of The Mines"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests"
+        }
+      ],
+      "unresolvedName": null
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Boots"
+}

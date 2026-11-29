@@ -1,0 +1,67 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "effect": "Adds a trinket slot; trinkets turn up while adventuring and grant special powers.",
+      "id": "combat",
+      "inGameOrder": 5,
+      "name": "Combat Mastery",
+      "recipeIds": [
+        "(BC)Anvil",
+        "(BC)MiniForge"
+      ],
+      "skillId": "combat",
+      "toolName": null
+    },
+    {
+      "effect": "Golden Animal Crackers can turn up; feeding one doubles a farm animal's produce for good (not pigs).",
+      "id": "farming",
+      "inGameOrder": 1,
+      "name": "Farming Mastery",
+      "recipeIds": [
+        "(BC)StatueOfBlessings"
+      ],
+      "skillId": "farming",
+      "toolName": "Iridium Scythe"
+    },
+    {
+      "effect": "Golden fishing treasure chests can appear.",
+      "id": "fishing",
+      "inGameOrder": 4,
+      "name": "Fishing Mastery",
+      "recipeIds": [
+        "(O)ChallengeBait"
+      ],
+      "skillId": "fishing",
+      "toolName": "Advanced Iridium Rod"
+    },
+    {
+      "effect": "Golden Mystery Boxes can turn up, with better items inside.",
+      "id": "foraging",
+      "inGameOrder": 3,
+      "name": "Foraging Mastery",
+      "recipeIds": [
+        "(O)MysticTreeSeed",
+        "(O)TreasureTotem"
+      ],
+      "skillId": "foraging",
+      "toolName": null
+    },
+    {
+      "effect": "Gem-bearing rocks give twice as many gems.",
+      "id": "mining",
+      "inGameOrder": 2,
+      "name": "Mining Mastery",
+      "recipeIds": [
+        "(BC)StatueOfTheDwarfKing",
+        "(BC)HeavyFurnace"
+      ],
+      "skillId": "mining",
+      "toolName": null
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Mastery"
+}

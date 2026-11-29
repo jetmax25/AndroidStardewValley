@@ -1,0 +1,20 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "birthday": {
+        "day": 9,
+        "season": "summer"
+      },
+      "events": [],
+      "giftable": true,
+      "id": "test:Pack Fixture",
+      "marriageable": false,
+      "name": "Pack Fixture"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Villagers"
+}

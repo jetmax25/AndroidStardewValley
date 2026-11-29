@@ -1,0 +1,2066 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "critChance": 0.06,
+      "critPower": 0,
+      "damageMax": 30,
+      "damageMin": 24,
+      "defense": 0,
+      "id": "abbys-planchette",
+      "itemId": "(W)40",
+      "knockback": 0,
+      "level": 8,
+      "order": 44,
+      "precision": null,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Sold by Abigail for 70 Calico Eggs during the Desert Festival"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 55,
+      "damageMin": 40,
+      "defense": 0,
+      "id": "alexs-bat",
+      "itemId": "(W)25",
+      "knockback": 0,
+      "level": 7,
+      "order": 55,
+      "precision": null,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Sold by Alex for 70 Calico Eggs during the Desert Festival"
+        }
+      ],
+      "special": null,
+      "speed": -2,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 30,
+      "damageMin": 20,
+      "defense": 0,
+      "id": "bone-sword",
+      "itemId": "(W)5",
+      "knockback": 2,
+      "level": 5,
+      "order": 10,
+      "precision": 5,
+      "sources": [
+        {
+          "floor": 90,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 90 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": 75,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Adventurer's Guild (after unlocking the Mines floor 75)"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skeleton drops"
+        }
+      ],
+      "special": null,
+      "speed": 4,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 26,
+      "damageMin": 15,
+      "defense": 0,
+      "id": "broken-trident",
+      "itemId": "(W)51",
+      "knockback": 0,
+      "level": 5,
+      "order": 36,
+      "precision": 8,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing treasure chests"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.04,
+      "critPower": 25,
+      "damageMax": 12,
+      "damageMin": 7,
+      "defense": 0,
+      "id": "burglars-shank",
+      "itemId": "(W)18",
+      "knockback": 0,
+      "level": 4,
+      "order": 33,
+      "precision": 5,
+      "sources": [
+        {
+          "floor": 60,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 60 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": null,
+              "min": 81
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines (Floors 81+)"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.04,
+      "critPower": 0,
+      "damageMax": 3,
+      "damageMin": 1,
+      "defense": 0,
+      "id": "carving-knife",
+      "itemId": "(W)16",
+      "knockback": 0,
+      "level": 1,
+      "order": 29,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": 19,
+              "min": 1
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines (Floors 1-19)"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 32,
+      "damageMin": 20,
+      "defense": 2,
+      "id": "claymore",
+      "itemId": "(W)10",
+      "knockback": 3,
+      "level": 5,
+      "order": 11,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 80,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 80 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": 45,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Adventurer's Guild (after unlocking the Mines floor 45)"
+        }
+      ],
+      "special": null,
+      "speed": -4,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.03,
+      "critPower": 50,
+      "damageMax": 10,
+      "damageMin": 4,
+      "defense": 0,
+      "id": "crystal-dagger",
+      "itemId": "(W)21",
+      "knockback": 5,
+      "level": 4,
+      "order": 34,
+      "precision": 10,
+      "sources": [
+        {
+          "floor": 60,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines floor 60 chest reward"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 17,
+      "damageMin": 9,
+      "defense": 0,
+      "id": "cutlass",
+      "itemId": "(W)44",
+      "knockback": 0,
+      "level": 3,
+      "order": 6,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 60,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 60 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": 25,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Adventurer's Guild (after unlocking the Mines floor 25)"
+        }
+      ],
+      "special": null,
+      "speed": 2,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.04,
+      "critPower": 0,
+      "damageMax": 45,
+      "damageMin": 30,
+      "defense": 0,
+      "id": "dark-sword",
+      "itemId": "(W)2",
+      "knockback": 5,
+      "level": 9,
+      "order": 20,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Haunted Skull drop"
+        }
+      ],
+      "special": "Vampiric (9%)",
+      "speed": -5,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 50,
+      "damageMax": 100,
+      "damageMin": 80,
+      "defense": 0,
+      "id": "dragontooth-club",
+      "itemId": "(W)58",
+      "knockback": 3,
+      "level": 14,
+      "order": 53,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Volcano Dungeon Chest"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 50,
+      "damageMax": 90,
+      "damageMin": 75,
+      "defense": 0,
+      "id": "dragontooth-cutlass",
+      "itemId": "(W)57",
+      "knockback": 0,
+      "level": 13,
+      "order": 22,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Volcano Dungeon Chest"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.05,
+      "critPower": 100,
+      "damageMax": 50,
+      "damageMin": 40,
+      "defense": 0,
+      "id": "dragontooth-shiv",
+      "itemId": "(W)59",
+      "knockback": 5,
+      "level": 12,
+      "order": 40,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Volcano Dungeon Chest"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.03,
+      "critPower": 0,
+      "damageMax": 38,
+      "damageMin": 32,
+      "defense": 6,
+      "id": "dwarf-dagger",
+      "itemId": "(W)56",
+      "knockback": 5,
+      "level": 11,
+      "order": 39,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Volcano Dungeon Chest"
+        }
+      ],
+      "special": null,
+      "speed": 1,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 85,
+      "damageMin": 75,
+      "defense": 2,
+      "id": "dwarf-hammer",
+      "itemId": "(W)55",
+      "knockback": 5,
+      "level": 13,
+      "order": 52,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Volcano Dungeon Chest"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 75,
+      "damageMin": 65,
+      "defense": 4,
+      "id": "dwarf-sword",
+      "itemId": "(W)54",
+      "knockback": 0,
+      "level": 13,
+      "order": 23,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": true,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Volcano Dungeon Chest"
+        }
+      ],
+      "special": null,
+      "speed": 2,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.04,
+      "critPower": 0,
+      "damageMax": 5,
+      "damageMin": 3,
+      "defense": 0,
+      "id": "elf-blade",
+      "itemId": "(W)20",
+      "knockback": 0,
+      "level": 2,
+      "order": 32,
+      "precision": 5,
+      "sources": [
+        {
+          "floor": 20,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 20 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": 20,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Adventurer's Guild (after unlocking the Mines floor 20)"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.06,
+      "critPower": 0,
+      "damageMax": 30,
+      "damageMin": 24,
+      "defense": 0,
+      "id": "elliotts-pencil",
+      "itemId": "(W)35",
+      "knockback": 0,
+      "level": 8,
+      "order": 43,
+      "precision": null,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Sold by Elliott for 70 Calico Eggs during the Desert Festival"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 11,
+      "damageMin": 6,
+      "defense": 0,
+      "id": "femur",
+      "itemId": "(W)31",
+      "knockback": 0,
+      "level": 2,
+      "order": 45,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 10,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 10 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": 10,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Adventurer's Guild (after unlocking the Mines floor 10)"
+        }
+      ],
+      "special": null,
+      "speed": 2,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 18,
+      "damageMin": 8,
+      "defense": 1,
+      "id": "forest-sword",
+      "itemId": "(W)15",
+      "knockback": 0,
+      "level": 3,
+      "order": 7,
+      "precision": 5,
+      "sources": [
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": 60,
+              "min": 20
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines (Floors 20-60)"
+        }
+      ],
+      "special": null,
+      "speed": 2,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 40,
+      "damageMin": 30,
+      "defense": 0,
+      "id": "galaxy-dagger",
+      "itemId": "(W)23",
+      "knockback": 5,
+      "level": 8,
+      "order": 38,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Adventurer's Guild (after obtaining the Galaxy Sword)"
+        }
+      ],
+      "special": null,
+      "speed": 1,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 90,
+      "damageMin": 70,
+      "defense": 0,
+      "id": "galaxy-hammer",
+      "itemId": "(W)29",
+      "knockback": 5,
+      "level": 12,
+      "order": 51,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Adventurer's Guild (after obtaining the Galaxy Sword)"
+        }
+      ],
+      "special": null,
+      "speed": 2,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 80,
+      "damageMin": 60,
+      "defense": 0,
+      "id": "galaxy-sword",
+      "itemId": "(W)4",
+      "knockback": 0,
+      "level": 13,
+      "order": 24,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Desert (bring a Prismatic Shard to the Three Pillars)"
+        }
+      ],
+      "special": null,
+      "speed": 4,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 10,
+      "damageMax": 45,
+      "damageMin": 30,
+      "defense": 0,
+      "id": "haleys-iron",
+      "itemId": "(W)42",
+      "knockback": 0,
+      "level": 6,
+      "order": 26,
+      "precision": null,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Sold by Haley for 70 Calico Eggs during the Desert Festival"
+        }
+      ],
+      "special": null,
+      "speed": -1,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 55,
+      "damageMin": 40,
+      "defense": 0,
+      "id": "harveys-mallet",
+      "itemId": "(W)37",
+      "knockback": 0,
+      "level": 7,
+      "order": 56,
+      "precision": null,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Sold by Harvey for 70 Calico Eggs during the Desert Festival"
+        }
+      ],
+      "special": null,
+      "speed": -2,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 27,
+      "damageMin": 20,
+      "defense": 2,
+      "id": "holy-blade",
+      "itemId": "(W)3",
+      "knockback": 0,
+      "level": 7,
+      "order": 16,
+      "precision": null,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines after level 80"
+        }
+      ],
+      "special": "Crusader",
+      "speed": 4,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 100,
+      "damageMin": 80,
+      "defense": 2,
+      "id": "infinity-blade",
+      "itemId": "(W)62",
+      "knockback": 0,
+      "level": 17,
+      "order": 25,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Combine the Galaxy Sword with 3 Galaxy Soul and 60 Cinder Shard in the Forge"
+        }
+      ],
+      "special": null,
+      "speed": 4,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.06,
+      "critPower": 0,
+      "damageMax": 70,
+      "damageMin": 50,
+      "defense": 3,
+      "id": "infinity-dagger",
+      "itemId": "(W)64",
+      "knockback": 5,
+      "level": 16,
+      "order": 42,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Combine the Galaxy Dagger with 3 Galaxy Soul and 60 Cinder Shard in the Forge"
+        }
+      ],
+      "special": null,
+      "speed": 1,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 120,
+      "damageMin": 100,
+      "defense": 1,
+      "id": "infinity-gavel",
+      "itemId": "(W)63",
+      "knockback": 5,
+      "level": 17,
+      "order": 54,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Combine the Galaxy Hammer with 3 Galaxy Soul and 60 Cinder Shard in the Forge"
+        }
+      ],
+      "special": null,
+      "speed": 2,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.04,
+      "critPower": 0,
+      "damageMax": 30,
+      "damageMin": 20,
+      "defense": 0,
+      "id": "insect-head",
+      "itemId": "(W)13",
+      "knockback": 0,
+      "level": 6,
+      "order": 9,
+      "precision": null,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Adventurer's Guild reward for killing 80 Bugs"
+        }
+      ],
+      "special": null,
+      "speed": 2,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.1,
+      "critPower": 200,
+      "damageMax": 35,
+      "damageMin": 20,
+      "defense": 0,
+      "id": "iridium-needle",
+      "itemId": "(W)61",
+      "knockback": 0,
+      "level": 12,
+      "order": 41,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "14% chance of dropping from special slimes in mines when Shrine of Challenge is active"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.03,
+      "critPower": 0,
+      "damageMax": 4,
+      "damageMin": 2,
+      "defense": 0,
+      "id": "iron-dirk",
+      "itemId": "(W)17",
+      "knockback": 0,
+      "level": 1,
+      "order": 30,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 10,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 10 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": 15,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Adventurer's Guild (after unlocking the Mines floor 15)"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 25,
+      "damageMin": 12,
+      "defense": 1,
+      "id": "iron-edge",
+      "itemId": "(W)6",
+      "knockback": 3,
+      "level": 3,
+      "order": 8,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 60,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 60 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": 59,
+              "min": 41
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines (Floors 41-59)"
+        }
+      ],
+      "special": null,
+      "speed": -2,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 50,
+      "damageMax": 40,
+      "damageMin": 27,
+      "defense": 0,
+      "id": "kudgel",
+      "itemId": "(W)46",
+      "knockback": 2,
+      "level": 5,
+      "order": 49,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 80,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 80 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": null,
+              "min": 101
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines (Floors 101+)"
+        }
+      ],
+      "special": null,
+      "speed": -1,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.015,
+      "critPower": 25,
+      "damageMax": 64,
+      "damageMin": 55,
+      "defense": 3,
+      "id": "lava-katana",
+      "itemId": "(W)9",
+      "knockback": 3,
+      "level": 10,
+      "order": 21,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 120,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Adventurer's Guild (after unlocking the Mines floor 120)"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 27,
+      "damageMin": 18,
+      "defense": 0,
+      "id": "lead-rod",
+      "itemId": "(W)26",
+      "knockback": 0,
+      "level": 4,
+      "order": 48,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": 79,
+              "min": 41
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines (Floors 41-79)"
+        }
+      ],
+      "special": null,
+      "speed": -4,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 10,
+      "damageMax": 45,
+      "damageMin": 30,
+      "defense": 0,
+      "id": "leahs-whittler",
+      "itemId": "(W)39",
+      "knockback": 0,
+      "level": 6,
+      "order": 27,
+      "precision": null,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Sold by Leah for 70 Calico Eggs during the Desert Festival"
+        }
+      ],
+      "special": null,
+      "speed": -1,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 55,
+      "damageMin": 40,
+      "defense": 0,
+      "id": "marus-wrench",
+      "itemId": "(W)36",
+      "knockback": 0,
+      "level": 7,
+      "order": 57,
+      "precision": null,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Sold by Maru for 70 Calico Eggs during the Desert Festival"
+        }
+      ],
+      "special": null,
+      "speed": -2,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": null,
+      "damageMin": null,
+      "defense": 0,
+      "id": "master-slingshot",
+      "itemId": "(W)33",
+      "knockback": 0,
+      "level": null,
+      "order": 62,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 70,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines (Floor 70 chest reward)"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "slingshot",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 20,
+      "damageMin": 20,
+      "defense": 0,
+      "id": "meowmere",
+      "itemId": "(UNSOURCED)Meowmere",
+      "knockback": 2,
+      "level": 4,
+      "order": 28,
+      "precision": null,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Basement in Wizard's Tower"
+        }
+      ],
+      "special": null,
+      "speed": 4,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 35,
+      "damageMin": 18,
+      "defense": 2,
+      "id": "neptunes-glaive",
+      "itemId": "(W)14",
+      "knockback": 4,
+      "level": 5,
+      "order": 12,
+      "precision": 6,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Fishing Treasure Chests (Fishing Level 2+)"
+        }
+      ],
+      "special": null,
+      "speed": -1,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 10,
+      "damageMax": 45,
+      "damageMin": 30,
+      "defense": 0,
+      "id": "obsidian-edge",
+      "itemId": "(W)8",
+      "knockback": 0,
+      "level": 6,
+      "order": 14,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 90,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines floor 90 chest reward"
+        }
+      ],
+      "special": null,
+      "speed": -1,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 42,
+      "damageMin": 26,
+      "defense": 1,
+      "id": "ossified-blade",
+      "itemId": "(W)60",
+      "knockback": 2,
+      "level": 6,
+      "order": 15,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 90,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 90 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Mystery Box"
+        }
+      ],
+      "special": null,
+      "speed": -2,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 55,
+      "damageMin": 40,
+      "defense": 0,
+      "id": "pennys-fryer",
+      "itemId": "(W)38",
+      "knockback": 0,
+      "level": 7,
+      "order": 58,
+      "precision": null,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Sold by Penny for 70 Calico Eggs during the Desert Festival"
+        }
+      ],
+      "special": null,
+      "speed": -2,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 14,
+      "damageMin": 8,
+      "defense": 0,
+      "id": "pirates-sword",
+      "itemId": "(W)43",
+      "knockback": 0,
+      "level": 2,
+      "order": 4,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 50,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 50 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": 30,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Adventurer's Guild (after unlocking the Mines floor 30)"
+        }
+      ],
+      "special": null,
+      "speed": 2,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 5,
+      "damageMin": 2,
+      "defense": 0,
+      "id": "rusty-sword",
+      "itemId": "(W)0",
+      "knockback": 0,
+      "level": 1,
+      "order": 1,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines entrance"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 55,
+      "damageMin": 40,
+      "defense": 0,
+      "id": "sams-old-guitar",
+      "itemId": "(W)30",
+      "knockback": 0,
+      "level": 7,
+      "order": 59,
+      "precision": null,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Sold by Sam for 70 Calico Eggs during the Desert Festival"
+        }
+      ],
+      "special": null,
+      "speed": -2,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 55,
+      "damageMin": 40,
+      "defense": 0,
+      "id": "sebs-lost-mace",
+      "itemId": "(W)41",
+      "knockback": 0,
+      "level": 7,
+      "order": 60,
+      "precision": null,
+      "sources": [
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Sold by Sebastian for 70 Calico Eggs during the Desert Festival"
+        }
+      ],
+      "special": null,
+      "speed": -2,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.04,
+      "critPower": 0,
+      "damageMax": 20,
+      "damageMin": 10,
+      "defense": 0,
+      "id": "shadow-dagger",
+      "itemId": "(W)19",
+      "knockback": 0,
+      "level": 4,
+      "order": 35,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 80,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 80 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": 79,
+              "min": 61
+            },
+            {
+              "max": 119,
+              "min": 101
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines (Floors 61-79, 101-119)"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 15,
+      "damageMin": 8,
+      "defense": 1,
+      "id": "silver-saber",
+      "itemId": "(W)1",
+      "knockback": 0,
+      "level": 2,
+      "order": 5,
+      "precision": 1,
+      "sources": [
+        {
+          "floor": 50,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 50 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": 20,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Adventurer's Guild (after unlocking the Mines floor 20)"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": null,
+      "damageMin": null,
+      "defense": 0,
+      "id": "slingshot",
+      "itemId": "(W)32",
+      "knockback": 0,
+      "level": null,
+      "order": 61,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 40,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines (Floor 40 chest reward)"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "slingshot",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 20,
+      "damageMax": 46,
+      "damageMin": 28,
+      "defense": 0,
+      "id": "steel-falchion",
+      "itemId": "(W)50",
+      "knockback": 0,
+      "level": 8,
+      "order": 19,
+      "precision": 5,
+      "sources": [
+        {
+          "floor": 110,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 110 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": null,
+              "min": 101
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines (Floors 101+)"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern"
+        },
+        {
+          "floor": 90,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Adventurer's Guild (after unlocking the Mines floor 90)"
+        }
+      ],
+      "special": null,
+      "speed": 4,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 8,
+      "damageMin": 4,
+      "defense": 0,
+      "id": "steel-smallsword",
+      "itemId": "(W)11",
+      "knockback": 0,
+      "level": 1,
+      "order": 2,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 20,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines floor 20 chest reward"
+        }
+      ],
+      "special": null,
+      "speed": 2,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 44,
+      "damageMin": 29,
+      "defense": 3,
+      "id": "tempered-broadsword",
+      "itemId": "(W)52",
+      "knockback": 3,
+      "level": 7,
+      "order": 17,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 90,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 90 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern"
+        }
+      ],
+      "special": null,
+      "speed": -3,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.0,
+      "critPower": 0,
+      "damageMax": 29,
+      "damageMin": 22,
+      "defense": 1,
+      "id": "templars-blade",
+      "itemId": "(W)7",
+      "knockback": 0,
+      "level": 5,
+      "order": 13,
+      "precision": 10,
+      "sources": [
+        {
+          "floor": 80,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 80 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": 55,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Adventurer's Guild (after unlocking the Mines floor 55)"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 55,
+      "damageMin": 40,
+      "defense": 0,
+      "id": "the-slammer",
+      "itemId": "(W)28",
+      "knockback": 0,
+      "level": 7,
+      "order": 50,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 110,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 110 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": 99,
+              "min": 81
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines (Floors 81-99)"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern"
+        }
+      ],
+      "special": null,
+      "speed": -2,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.06,
+      "critPower": 0,
+      "damageMax": 30,
+      "damageMin": 24,
+      "defense": 0,
+      "id": "wicked-kris",
+      "itemId": "(W)45",
+      "knockback": 0,
+      "level": 8,
+      "order": 37,
+      "precision": 8,
+      "sources": [
+        {
+          "floor": 90,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 90 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "other",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "Skull Cavern"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 10,
+      "damageMax": 5,
+      "damageMin": 1,
+      "defense": 0,
+      "id": "wind-spire",
+      "itemId": "(W)22",
+      "knockback": 5,
+      "level": 1,
+      "order": 31,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 10,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 10 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": 39,
+              "min": 21
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines (Floors 21-39)"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "dagger",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 16,
+      "damageMin": 9,
+      "defense": 0,
+      "id": "wood-club",
+      "itemId": "(W)24",
+      "knockback": 0,
+      "level": 2,
+      "order": 46,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 20,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 20 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": 39,
+              "min": 1
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines (Floors 1-39)"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 24,
+      "damageMin": 15,
+      "defense": 0,
+      "id": "wood-mallet",
+      "itemId": "(W)27",
+      "knockback": 2,
+      "level": 3,
+      "order": 47,
+      "precision": 1,
+      "sources": [
+        {
+          "floor": 60,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 60 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": 79,
+              "min": 41
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines (Floors 41-79)"
+        },
+        {
+          "floor": 40,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Adventurer's Guild (after unlocking the Mines floor 40)"
+        }
+      ],
+      "special": null,
+      "speed": 2,
+      "type": "club",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 0,
+      "damageMax": 7,
+      "damageMin": 3,
+      "defense": 0,
+      "id": "wooden-blade",
+      "itemId": "(W)12",
+      "knockback": 0,
+      "level": 1,
+      "order": 3,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": 10,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "mineChest",
+          "remixedOnly": true,
+          "shopId": null,
+          "text": "The Mines floor 10 chest reward (remixed mine rewards only)"
+        },
+        {
+          "floor": null,
+          "floors": null,
+          "islandOnly": false,
+          "kind": "shop",
+          "remixedOnly": false,
+          "shopId": "adventurers-guild",
+          "text": "Adventurer's Guild"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "sword",
+      "unresolvedName": null
+    },
+    {
+      "critChance": 0.02,
+      "critPower": 10,
+      "damageMax": 42,
+      "damageMin": 26,
+      "defense": 4,
+      "id": "yeti-tooth",
+      "itemId": "(W)48",
+      "knockback": 0,
+      "level": 7,
+      "order": 18,
+      "precision": 0,
+      "sources": [
+        {
+          "floor": null,
+          "floors": [
+            {
+              "max": 99,
+              "min": 81
+            }
+          ],
+          "islandOnly": false,
+          "kind": "mineFloors",
+          "remixedOnly": false,
+          "shopId": null,
+          "text": "The Mines (Floors 81-99)"
+        }
+      ],
+      "special": null,
+      "speed": 0,
+      "type": "sword",
+      "unresolvedName": null
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Weapons"
+}

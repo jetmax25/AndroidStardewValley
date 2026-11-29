@@ -1,0 +1,16 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "queenOfSauce",
+      "note": "A new recipe airs every Sunday from Spring 7. Each Wednesday repeats an earlier recipe chosen at random, favouring ones you have not learned; the 2-year schedule then starts over.",
+      "rerunIsRandom": true,
+      "rerunWeekday": "wednesday",
+      "scheduleYears": 2
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "QueenOfSauceRules"
+}

@@ -1,0 +1,2629 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "damage": 8,
+      "description": "An insect with a shell no ordinary weapon can crack, roaming the Skull Cavern.",
+      "drops": [
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)114"
+        },
+        {
+          "chancePercent": 76,
+          "itemId": "(O)684"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)874"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)96"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)157"
+        }
+      ],
+      "eradicationGroupId": "cave-insects",
+      "hp": 1,
+      "id": "armored-bug",
+      "inGameOrder": 21,
+      "locations": [
+        {
+          "area": "skullCavern",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        },
+        {
+          "area": "skullCavern",
+          "dangerousOnly": true,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Armored Bug",
+      "xp": 1
+    },
+    {
+      "damage": 6,
+      "description": "A fast flier that dives at you on the floors just above the frozen levels.",
+      "drops": [
+        {
+          "chancePercent": 94,
+          "itemId": "(O)767"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)287"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)96"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)108"
+        }
+      ],
+      "eradicationGroupId": "bats",
+      "hp": 24,
+      "id": "bat",
+      "inGameOrder": 7,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 39,
+          "floorMin": 31
+        },
+        {
+          "area": "other",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 39,
+          "floorMin": 31
+        }
+      ],
+      "name": "Bat",
+      "xp": 3
+    },
+    {
+      "damage": 15,
+      "description": "An oversized purple slime that splits into smaller slimes when it bursts.",
+      "drops": [
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 99,
+          "itemId": "(O)766"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 240,
+      "id": "big-purple-slime",
+      "inGameOrder": 22,
+      "locations": [
+        {
+          "area": "skullCavern",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Big Purple Slime",
+      "xp": 21
+    },
+    {
+      "damage": 18,
+      "description": "A dangerous-mode squid that fires at you on the upper floors when the shrine is lit.",
+      "drops": [
+        {
+          "chancePercent": 10,
+          "itemId": "(O)287"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 5,
+          "itemId": "(O)336"
+        },
+        {
+          "chancePercent": 5,
+          "itemId": "(O)288"
+        },
+        {
+          "chancePercent": 75,
+          "itemId": "(O)768"
+        },
+        {
+          "chancePercent": 20,
+          "itemId": "(O)814"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 310,
+      "id": "blue-squid",
+      "inGameOrder": 46,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 29,
+          "floorMin": 1
+        }
+      ],
+      "name": "Blue Squid",
+      "xp": 15
+    },
+    {
+      "damage": 8,
+      "description": "A tiny crawler that flies in a straight line and takes a single hit to squash.",
+      "drops": [
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)114"
+        },
+        {
+          "chancePercent": 76,
+          "itemId": "(O)684"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)96"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)157"
+        }
+      ],
+      "eradicationGroupId": "cave-insects",
+      "hp": 1,
+      "id": "bug",
+      "inGameOrder": 2,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 29,
+          "floorMin": 1
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 39,
+          "floorMin": 31
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 29,
+          "floorMin": 1
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 39,
+          "floorMin": 31
+        }
+      ],
+      "name": "Bug",
+      "xp": 1
+    },
+    {
+      "damage": 25,
+      "description": "A darker, stronger ghost that turns up in the Skull Cavern.",
+      "drops": [
+        {
+          "chancePercent": 99,
+          "itemId": "(O)749"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)338"
+        },
+        {
+          "chancePercent": 9.5,
+          "condition": "quest",
+          "conditionNote": "Only while the quest \"A Curious Substance\" is active",
+          "itemId": "(O)875"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 190,
+      "id": "carbon-ghost",
+      "inGameOrder": 23,
+      "locations": [
+        {
+          "area": "skullCavern",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 39,
+          "floorMin": 31
+        }
+      ],
+      "name": "Carbon Ghost",
+      "xp": 20
+    },
+    {
+      "damage": 6,
+      "description": "A buzzing insect that swoops at you from across the upper Mines.",
+      "drops": [
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)114"
+        },
+        {
+          "chancePercent": 90,
+          "itemId": "(O)684"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)96"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)157"
+        }
+      ],
+      "eradicationGroupId": "cave-insects",
+      "hp": 22,
+      "id": "cave-fly",
+      "inGameOrder": 3,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 29,
+          "floorMin": 1
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 69,
+          "floorMin": 41
+        }
+      ],
+      "name": "Cave Fly",
+      "xp": 10
+    },
+    {
+      "damage": 16,
+      "description": "A copper-tinted slime from the Quarry Mine that can leave ore behind.",
+      "drops": [
+        {
+          "chancePercent": 33,
+          "itemId": "(O)378"
+        },
+        {
+          "chancePercent": 1,
+          "itemId": "(O)72"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 50,
+          "itemId": "(O)92"
+        },
+        {
+          "chancePercent": 80,
+          "itemId": "(O)766"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)157"
+        }
+      ],
+      "eradicationGroupId": "slimes",
+      "hp": 102,
+      "id": "copper-slime",
+      "inGameOrder": 30,
+      "locations": [
+        {
+          "area": "quarryMine",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Copper Slime",
+      "xp": 10
+    },
+    {
+      "damage": 6,
+      "description": "A mole-like pest that hides in soft dirt and pops up underneath you.",
+      "drops": [
+        {
+          "chancePercent": 25,
+          "itemId": "(O)286"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)105"
+        },
+        {
+          "chancePercent": 1,
+          "itemId": "(O)72"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)96"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)86"
+        },
+        {
+          "chancePercent": 25,
+          "itemId": "(O)535"
+        },
+        {
+          "chancePercent": 3,
+          "itemId": "(O)280"
+        }
+      ],
+      "eradicationGroupId": "duggies",
+      "hp": 40,
+      "id": "duggy",
+      "inGameOrder": 4,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 29,
+          "floorMin": 1
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 29,
+          "floorMin": 1
+        }
+      ],
+      "name": "Duggy",
+      "xp": 10
+    },
+    {
+      "damage": 6,
+      "description": "Small soot balls that hop around the frozen levels in groups and are easy to swat.",
+      "drops": [
+        {
+          "chancePercent": 50,
+          "itemId": "(O)382"
+        },
+        {
+          "chancePercent": 1,
+          "itemId": "(O)433"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)414"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)97"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)84"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)336"
+        }
+      ],
+      "eradicationGroupId": "dust-sprites",
+      "hp": 40,
+      "id": "dust-sprite",
+      "inGameOrder": 9,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 79,
+          "floorMin": 41
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 69,
+          "floorMin": 41
+        }
+      ],
+      "name": "Dust Sprite",
+      "xp": 2
+    },
+    {
+      "damage": 18,
+      "description": "A floating dwarven machine that guards the Volcano Dungeon.",
+      "drops": [
+        {
+          "chancePercent": 10,
+          "itemId": "(O)66"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)62"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)72"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)60"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)70"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)64"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)68"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 300,
+      "id": "dwarvish-sentry",
+      "inGameOrder": 35,
+      "locations": [
+        {
+          "area": "volcano",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Dwarvish Sentry",
+      "xp": 15
+    },
+    {
+      "damage": 15,
+      "description": "A mushroom that pretends to be harvestable until you get near it in the volcano.",
+      "drops": [
+        {
+          "chancePercent": 50,
+          "itemId": "(O)848"
+        },
+        {
+          "chancePercent": 99,
+          "itemId": "(O)851"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 290,
+      "id": "false-magma-cap",
+      "inGameOrder": 36,
+      "locations": [
+        {
+          "area": "volcano",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "False Magma Cap",
+      "xp": 14
+    },
+    {
+      "damage": 7,
+      "description": "A pale blue bat that haunts the icy middle section of the Mines.",
+      "drops": [
+        {
+          "chancePercent": 95,
+          "itemId": "(O)767"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)287"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)97"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)108"
+        }
+      ],
+      "eradicationGroupId": "bats",
+      "hp": 36,
+      "id": "frost-bat",
+      "inGameOrder": 10,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 79,
+          "floorMin": 41
+        },
+        {
+          "area": "other",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 69,
+          "floorMin": 41
+        }
+      ],
+      "name": "Frost Bat",
+      "xp": 7
+    },
+    {
+      "damage": 7,
+      "description": "The blue slime of the frozen levels, tougher than its green cousin.",
+      "drops": [
+        {
+          "chancePercent": 1,
+          "condition": "other",
+          "conditionNote": "Only once a Slime Hutch is built",
+          "itemId": "(O)413"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)97"
+        },
+        {
+          "chancePercent": 1.5,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)70"
+        },
+        {
+          "chancePercent": 10,
+          "condition": "other",
+          "conditionNote": "Only in the Secret Woods",
+          "itemId": "(O)292"
+        },
+        {
+          "chancePercent": 50,
+          "itemId": "(O)92"
+        },
+        {
+          "chancePercent": 75,
+          "itemId": "(O)766"
+        },
+        {
+          "chancePercent": 8,
+          "itemId": "(O)412"
+        }
+      ],
+      "eradicationGroupId": "slimes",
+      "hp": 106,
+      "id": "frost-jelly",
+      "inGameOrder": 11,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 79,
+          "floorMin": 41
+        },
+        {
+          "area": "other",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Frost Jelly",
+      "xp": 6
+    },
+    {
+      "damage": 10,
+      "description": "A floating spirit that drifts through walls on the icy floors.",
+      "drops": [
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)97"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 8,
+          "itemId": "(O)156"
+        },
+        {
+          "chancePercent": 20,
+          "itemId": "(O)384"
+        },
+        {
+          "chancePercent": 8,
+          "itemId": "(O)338"
+        },
+        {
+          "chancePercent": 95,
+          "itemId": "(O)768"
+        },
+        {
+          "chancePercent": 9.5,
+          "condition": "quest",
+          "conditionNote": "Only while the quest \"A Curious Substance\" is active",
+          "itemId": "(O)875"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 96,
+      "id": "ghost",
+      "inGameOrder": 12,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 79,
+          "floorMin": 41
+        }
+      ],
+      "name": "Ghost",
+      "xp": 15
+    },
+    {
+      "damage": 5,
+      "description": "The first slime most farmers meet, bouncing around the upper Mines and sometimes the farm at night.",
+      "drops": [
+        {
+          "chancePercent": 1.5,
+          "itemId": "(O)66"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)96"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)153"
+        },
+        {
+          "chancePercent": 1,
+          "condition": "other",
+          "conditionNote": "Only once a Slime Hutch is built",
+          "itemId": "(O)680"
+        },
+        {
+          "chancePercent": 10,
+          "condition": "other",
+          "conditionNote": "Only in the Secret Woods",
+          "itemId": "(O)292"
+        },
+        {
+          "chancePercent": 15,
+          "itemId": "(O)92"
+        },
+        {
+          "chancePercent": 75,
+          "itemId": "(O)766"
+        }
+      ],
+      "eradicationGroupId": "slimes",
+      "hp": 24,
+      "id": "green-slime",
+      "inGameOrder": 1,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 120,
+          "floorMin": 1
+        },
+        {
+          "area": "other",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 120,
+          "floorMin": 1
+        }
+      ],
+      "name": "Green Slime",
+      "xp": 3
+    },
+    {
+      "damage": 4,
+      "description": "A slow larva that can turn into a Cave Fly if you leave it alone too long.",
+      "drops": [
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)114"
+        },
+        {
+          "chancePercent": 60,
+          "itemId": "(O)684"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)96"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)157"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)273"
+        },
+        {
+          "chancePercent": null,
+          "itemId": "(UNSOURCED)BaitAndBobber"
+        }
+      ],
+      "eradicationGroupId": "cave-insects",
+      "hp": 20,
+      "id": "grub",
+      "inGameOrder": 5,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 29,
+          "floorMin": 1
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 69,
+          "floorMin": 41
+        }
+      ],
+      "name": "Grub",
+      "xp": 2
+    },
+    {
+      "damage": 15,
+      "description": "A flying skull that hunts you through the Quarry Mine and dungeon floors.",
+      "drops": [
+        {
+          "chancePercent": 1.3,
+          "itemId": "(O)531"
+        },
+        {
+          "chancePercent": 1.3,
+          "itemId": "(W)2"
+        },
+        {
+          "chancePercent": 1.3,
+          "itemId": "(O)86"
+        },
+        {
+          "chancePercent": 0.13,
+          "itemId": "(O)279"
+        },
+        {
+          "chancePercent": 1.3,
+          "itemId": "(O)288"
+        },
+        {
+          "chancePercent": 1.3,
+          "itemId": "(O)725"
+        },
+        {
+          "chancePercent": 1.3,
+          "itemId": "(O)581"
+        },
+        {
+          "chancePercent": 1.3,
+          "itemId": "(O)534"
+        },
+        {
+          "chancePercent": 1.3,
+          "itemId": "(O)582"
+        },
+        {
+          "chancePercent": 1.3,
+          "itemId": "(O)768"
+        },
+        {
+          "chancePercent": 1.3,
+          "itemId": "(O)769"
+        },
+        {
+          "chancePercent": 21.43,
+          "condition": "season",
+          "conditionNote": "Only in winter",
+          "itemId": "(O)273",
+          "season": "winter"
+        },
+        {
+          "chancePercent": 1.3,
+          "condition": "exclusiveGroup",
+          "conditionNote": "Only once the Vault bundles are complete",
+          "exclusiveGroup": "vault-bundles",
+          "itemId": "(O)275"
+        },
+        {
+          "chancePercent": 1.3,
+          "condition": "exclusiveGroup",
+          "conditionNote": "Only until the Vault bundles are complete",
+          "exclusiveGroup": "vault-bundles",
+          "itemId": "(O)749"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 160,
+      "id": "haunted-skull",
+      "inGameOrder": 31,
+      "locations": [
+        {
+          "area": "quarryMine",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 120,
+          "floorMin": 1
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 79,
+          "floorMin": 71
+        }
+      ],
+      "name": "Haunted Skull",
+      "xp": 15
+    },
+    {
+      "damage": 18,
+      "description": "A volcano creature that lights up and explodes after it is struck.",
+      "drops": [
+        {
+          "chancePercent": 10,
+          "itemId": "(O)287"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)382"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)378"
+        },
+        {
+          "chancePercent": 0.05,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.01,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)380"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)833"
+        },
+        {
+          "chancePercent": 65,
+          "itemId": "(O)768"
+        },
+        {
+          "chancePercent": null,
+          "itemId": "(H)51"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 215,
+      "id": "hot-head",
+      "inGameOrder": 37,
+      "locations": [
+        {
+          "area": "volcano",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Hot Head",
+      "xp": 16
+    },
+    {
+      "damage": 30,
+      "description": "The toughest bat in the game, swarming the deeper Skull Cavern floors.",
+      "drops": [
+        {
+          "chancePercent": 5,
+          "itemId": "(O)787"
+        },
+        {
+          "chancePercent": 5,
+          "itemId": "(O)349"
+        },
+        {
+          "chancePercent": 0.8,
+          "itemId": "(O)337"
+        },
+        {
+          "chancePercent": 97,
+          "itemId": "(O)386"
+        },
+        {
+          "chancePercent": 5,
+          "itemId": "(O)773"
+        },
+        {
+          "chancePercent": 5,
+          "itemId": "(O)288"
+        },
+        {
+          "chancePercent": 50,
+          "itemId": "(O)768"
+        }
+      ],
+      "eradicationGroupId": "bats",
+      "hp": 300,
+      "id": "iridium-bat",
+      "inGameOrder": 24,
+      "locations": [
+        {
+          "area": "skullCavern",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        },
+        {
+          "area": "other",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Iridium Bat",
+      "xp": 22
+    },
+    {
+      "damage": 15,
+      "description": "A crab with an iridium-studded shell hiding among the Skull Cavern rocks.",
+      "drops": [
+        {
+          "chancePercent": 50,
+          "itemId": "(O)732"
+        },
+        {
+          "chancePercent": 50,
+          "itemId": "(O)386"
+        }
+      ],
+      "eradicationGroupId": "rock-crabs",
+      "hp": 240,
+      "id": "iridium-crab",
+      "inGameOrder": 25,
+      "locations": [
+        {
+          "area": "skullCavern",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Iridium Crab",
+      "xp": 20
+    },
+    {
+      "damage": 15,
+      "description": "The stronger golem that rises on the Wilderness Farm once your combat level is high.",
+      "drops": [
+        {
+          "chancePercent": 0.2,
+          "itemId": "(UNSOURCED)BaitAndBobber"
+        },
+        {
+          "chancePercent": 50,
+          "condition": "other",
+          "conditionNote": "Only from summer 21 to fall 20",
+          "itemId": "(UNSOURCED)BroccoliSeeds"
+        },
+        {
+          "chancePercent": 50,
+          "condition": "other",
+          "conditionNote": "Only from winter 21 to spring 23",
+          "itemId": "(UNSOURCED)CarrotSeeds"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)382"
+        },
+        {
+          "chancePercent": 0.2,
+          "itemId": "(UNSOURCED)CombatQuarterly"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)72"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)86"
+        },
+        {
+          "chancePercent": 90,
+          "itemId": "(O)771"
+        },
+        {
+          "chancePercent": 3,
+          "itemId": "(O)337"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)527"
+        },
+        {
+          "chancePercent": 20,
+          "itemId": "(O)386"
+        },
+        {
+          "chancePercent": 0.02,
+          "itemId": "(H)40"
+        },
+        {
+          "chancePercent": 0.2,
+          "itemId": "(UNSOURCED)MiningMonthly"
+        },
+        {
+          "chancePercent": 50,
+          "itemId": "(O)770"
+        },
+        {
+          "chancePercent": 5,
+          "itemId": "(O)749"
+        },
+        {
+          "chancePercent": 50,
+          "condition": "other",
+          "conditionNote": "Only from fall 21 to winter 20",
+          "itemId": "(UNSOURCED)PowdermelonSeeds"
+        },
+        {
+          "chancePercent": 0.2,
+          "itemId": "(UNSOURCED)StardewValleyAlmanac"
+        },
+        {
+          "chancePercent": 50,
+          "condition": "other",
+          "conditionNote": "Only from spring 24 to summer 20",
+          "itemId": "(UNSOURCED)SummerSquashSeeds"
+        },
+        {
+          "chancePercent": 0.2,
+          "itemId": "(UNSOURCED)WoodcuttersWeekly"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 430,
+      "id": "iridium-golem",
+      "inGameOrder": 45,
+      "locations": [
+        {
+          "area": "other",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Iridium Golem",
+      "xp": 15
+    },
+    {
+      "damage": 16,
+      "description": "An iron-grey slime from the Quarry Mine that can leave ore behind.",
+      "drops": [
+        {
+          "chancePercent": 1,
+          "itemId": "(O)72"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 33,
+          "itemId": "(O)380"
+        },
+        {
+          "chancePercent": 50,
+          "itemId": "(O)92"
+        },
+        {
+          "chancePercent": 80,
+          "itemId": "(O)766"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)157"
+        }
+      ],
+      "eradicationGroupId": "slimes",
+      "hp": 205,
+      "id": "iron-slime",
+      "inGameOrder": 32,
+      "locations": [
+        {
+          "area": "quarryMine",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Iron Slime",
+      "xp": 10
+    },
+    {
+      "damage": 15,
+      "description": "A red bat from the deepest Mines floors that hits hard and flies fast.",
+      "drops": [
+        {
+          "chancePercent": 97,
+          "itemId": "(O)767"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)287"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)108"
+        }
+      ],
+      "eradicationGroupId": "bats",
+      "hp": 80,
+      "id": "lava-bat",
+      "inGameOrder": 14,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 119,
+          "floorMin": 81
+        },
+        {
+          "area": "skullCavern",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        },
+        {
+          "area": "other",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 119,
+          "floorMin": 81
+        }
+      ],
+      "name": "Lava Bat",
+      "xp": 15
+    },
+    {
+      "damage": 15,
+      "description": "The hardened, fire-coloured crab of the lava levels.",
+      "drops": [
+        {
+          "chancePercent": 40,
+          "itemId": "(O)287"
+        },
+        {
+          "chancePercent": 25,
+          "itemId": "(O)717"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        }
+      ],
+      "eradicationGroupId": "rock-crabs",
+      "hp": 120,
+      "id": "lava-crab",
+      "inGameOrder": 15,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 119,
+          "floorMin": 81
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 119,
+          "floorMin": 81
+        }
+      ],
+      "name": "Lava Crab",
+      "xp": 12
+    },
+    {
+      "damage": 15,
+      "description": "A fish-like creature that hides in the volcano's lava and spits fire.",
+      "drops": [
+        {
+          "chancePercent": 50,
+          "itemId": "(O)881"
+        },
+        {
+          "chancePercent": 15,
+          "itemId": "(O)852"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 220,
+      "id": "lava-lurk",
+      "inGameOrder": 38,
+      "locations": [
+        {
+          "area": "volcano",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Lava Lurk",
+      "xp": 12
+    },
+    {
+      "damage": 16,
+      "description": "A heat-proof duggy that burrows through the volcano floor.",
+      "drops": [
+        {
+          "chancePercent": 40,
+          "itemId": "(O)848"
+        },
+        {
+          "chancePercent": 40,
+          "itemId": "(O)288"
+        },
+        {
+          "chancePercent": 50,
+          "itemId": "(O)831"
+        }
+      ],
+      "eradicationGroupId": "duggies",
+      "hp": 380,
+      "id": "magma-duggy",
+      "inGameOrder": 41,
+      "locations": [
+        {
+          "area": "volcano",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Magma Duggy",
+      "xp": 18
+    },
+    {
+      "damage": 15,
+      "description": "A brighter magma sprite that throws sparks on the deeper volcano floors.",
+      "drops": [
+        {
+          "chancePercent": 50,
+          "itemId": "(O)848"
+        }
+      ],
+      "eradicationGroupId": "magma-sprites",
+      "hp": 310,
+      "id": "magma-sparker",
+      "inGameOrder": 40,
+      "locations": [
+        {
+          "area": "volcano",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Magma Sparker",
+      "xp": 17
+    },
+    {
+      "damage": 15,
+      "description": "A fiery sprite that darts around the Volcano Dungeon.",
+      "drops": [
+        {
+          "chancePercent": 50,
+          "itemId": "(O)848"
+        }
+      ],
+      "eradicationGroupId": "magma-sprites",
+      "hp": 220,
+      "id": "magma-sprite",
+      "inGameOrder": 39,
+      "locations": [
+        {
+          "area": "volcano",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Magma Sprite",
+      "xp": 15
+    },
+    {
+      "damage": 15,
+      "description": "A helmeted creature that shrugs off weak hits in the lava levels.",
+      "drops": [
+        {
+          "chancePercent": 10,
+          "itemId": "(O)382"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)378"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)380"
+        },
+        {
+          "chancePercent": 65,
+          "itemId": "(O)768"
+        },
+        {
+          "chancePercent": null,
+          "itemId": "(H)51"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 40,
+      "id": "metal-head",
+      "inGameOrder": 16,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 119,
+          "floorMin": 81
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 119,
+          "floorMin": 81
+        }
+      ],
+      "name": "Metal Head",
+      "xp": 6
+    },
+    {
+      "damage": 30,
+      "description": "A wrapped undead that only stays down if you finish it off with a bomb or keep hitting it.",
+      "drops": [
+        {
+          "chancePercent": 20,
+          "itemId": "(O)428"
+        },
+        {
+          "chancePercent": 1,
+          "itemId": "(O)856"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 4,
+          "itemId": "(O)243"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)74"
+        },
+        {
+          "chancePercent": 0.2,
+          "itemId": "(O)485"
+        },
+        {
+          "chancePercent": 99,
+          "itemId": "(O)768"
+        }
+      ],
+      "eradicationGroupId": "mummies",
+      "hp": 260,
+      "id": "mummy",
+      "inGameOrder": 26,
+      "locations": [
+        {
+          "area": "skullCavern",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        },
+        {
+          "area": "skullCavern",
+          "dangerousOnly": true,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Mummy",
+      "xp": 20
+    },
+    {
+      "damage": 12,
+      "description": "A mutated fly that lives in the sewer lair under the town.",
+      "drops": [
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)114"
+        },
+        {
+          "chancePercent": 90,
+          "itemId": "(O)684"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)96"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)157"
+        }
+      ],
+      "eradicationGroupId": "cave-insects",
+      "hp": 66,
+      "id": "mutant-fly",
+      "inGameOrder": 33,
+      "locations": [
+        {
+          "area": "bugLair",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Mutant Fly",
+      "xp": 10
+    },
+    {
+      "damage": 12,
+      "description": "A swollen grub from the sewer lair that hatches into a Mutant Fly.",
+      "drops": [
+        {
+          "chancePercent": 10,
+          "itemId": "(O)456"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)114"
+        },
+        {
+          "chancePercent": 60,
+          "itemId": "(O)684"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)96"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)273"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)157"
+        }
+      ],
+      "eradicationGroupId": "cave-insects",
+      "hp": 100,
+      "id": "mutant-grub",
+      "inGameOrder": 34,
+      "locations": [
+        {
+          "area": "bugLair",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Mutant Grub",
+      "xp": 6
+    },
+    {
+      "damage": 15,
+      "description": "A small dinosaur that breathes fire, mostly met on the cavern's prehistoric floors.",
+      "drops": [
+        {
+          "chancePercent": 10,
+          "itemId": "(O)107"
+        },
+        {
+          "chancePercent": 30,
+          "itemId": "(O)583"
+        },
+        {
+          "chancePercent": 30,
+          "itemId": "(O)580"
+        },
+        {
+          "chancePercent": 30,
+          "itemId": "(O)584"
+        }
+      ],
+      "eradicationGroupId": "pepper-rex",
+      "hp": 300,
+      "id": "pepper-rex",
+      "inGameOrder": 27,
+      "locations": [
+        {
+          "area": "skullCavern",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Pepper Rex",
+      "xp": 7
+    },
+    {
+      "damage": 16,
+      "description": "The purple slime of the Skull Cavern, with a lot of health for its size.",
+      "drops": [
+        {
+          "chancePercent": 10,
+          "itemId": "(O)382"
+        },
+        {
+          "chancePercent": 1,
+          "itemId": "(O)72"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 0.9,
+          "itemId": "(O)337"
+        },
+        {
+          "chancePercent": 8,
+          "itemId": "(O)386"
+        },
+        {
+          "chancePercent": 1,
+          "condition": "other",
+          "conditionNote": "Only once a Slime Hutch is built",
+          "itemId": "(O)439"
+        },
+        {
+          "chancePercent": 0.125,
+          "condition": "other",
+          "conditionNote": "Only from a first-generation slime",
+          "itemId": "(O)485"
+        },
+        {
+          "chancePercent": 50,
+          "itemId": "(O)92"
+        },
+        {
+          "chancePercent": 80,
+          "itemId": "(O)766"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)157"
+        }
+      ],
+      "eradicationGroupId": "slimes",
+      "hp": 410,
+      "id": "purple-slime",
+      "inGameOrder": 28,
+      "locations": [
+        {
+          "area": "skullCavern",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        },
+        {
+          "area": "other",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        },
+        {
+          "area": "skullCavern",
+          "dangerousOnly": true,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Purple Slime",
+      "xp": 10
+    },
+    {
+      "damage": 25,
+      "description": "A sickly ghost that only appears in dangerous mode and leaves you feeling nauseous.",
+      "drops": [
+        {
+          "chancePercent": 99,
+          "itemId": "(O)749"
+        },
+        {
+          "chancePercent": 9.5,
+          "condition": "quest",
+          "conditionNote": "Only while the quest \"A Curious Substance\" is active",
+          "itemId": "(O)875"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 500,
+      "id": "putrid-ghost",
+      "inGameOrder": 47,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 69,
+          "floorMin": 41
+        }
+      ],
+      "name": "Putrid Ghost",
+      "xp": 25
+    },
+    {
+      "damage": 16,
+      "description": "A red slime found deep in the Mines, sturdier than the slimes above it.",
+      "drops": [
+        {
+          "chancePercent": 10,
+          "itemId": "(O)382"
+        },
+        {
+          "chancePercent": 1,
+          "itemId": "(O)72"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 1,
+          "condition": "other",
+          "conditionNote": "Only once a Slime Hutch is built",
+          "itemId": "(O)437"
+        },
+        {
+          "chancePercent": 50,
+          "itemId": "(O)92"
+        },
+        {
+          "chancePercent": 80,
+          "itemId": "(O)766"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)157"
+        }
+      ],
+      "eradicationGroupId": "slimes",
+      "hp": 205,
+      "id": "red-sludge",
+      "inGameOrder": 17,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 119,
+          "floorMin": 81
+        },
+        {
+          "area": "other",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Red Sludge",
+      "xp": 10
+    },
+    {
+      "damage": 5,
+      "description": "Looks like an ordinary rock until you hit it; break its shell before it scuttles off.",
+      "drops": [
+        {
+          "chancePercent": 40,
+          "itemId": "(O)286"
+        },
+        {
+          "chancePercent": 15,
+          "itemId": "(O)717"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)96"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        }
+      ],
+      "eradicationGroupId": "rock-crabs",
+      "hp": 30,
+      "id": "rock-crab",
+      "inGameOrder": 6,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 29,
+          "floorMin": 1
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 29,
+          "floorMin": 1
+        }
+      ],
+      "name": "Rock Crab",
+      "xp": 4
+    },
+    {
+      "damage": 32,
+      "description": "A long serpent with a trailing tail that only appears in a dangerous Skull Cavern.",
+      "drops": [
+        {
+          "chancePercent": 15,
+          "itemId": "(O)287"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)74"
+        },
+        {
+          "chancePercent": 0.8,
+          "itemId": "(O)446"
+        },
+        {
+          "chancePercent": 0.2,
+          "itemId": "(O)485"
+        },
+        {
+          "chancePercent": 6,
+          "itemId": "(O)226"
+        },
+        {
+          "chancePercent": 99,
+          "itemId": "(O)769"
+        }
+      ],
+      "eradicationGroupId": "serpents",
+      "hp": 150,
+      "id": "royal-serpent",
+      "inGameOrder": 52,
+      "locations": [
+        {
+          "area": "skullCavern",
+          "dangerousOnly": true,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Royal Serpent",
+      "xp": 20
+    },
+    {
+      "damage": 23,
+      "description": "A flying snake that weaves through the air and strikes hard in the Skull Cavern.",
+      "drops": [
+        {
+          "chancePercent": 15,
+          "itemId": "(O)287"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)74"
+        },
+        {
+          "chancePercent": 0.8,
+          "itemId": "(O)446"
+        },
+        {
+          "chancePercent": 0.2,
+          "itemId": "(O)485"
+        },
+        {
+          "chancePercent": 6,
+          "itemId": "(O)226"
+        },
+        {
+          "chancePercent": 99,
+          "itemId": "(O)769"
+        }
+      ],
+      "eradicationGroupId": "serpents",
+      "hp": 150,
+      "id": "serpent",
+      "inGameOrder": 29,
+      "locations": [
+        {
+          "area": "skullCavern",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        },
+        {
+          "area": "other",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Serpent",
+      "xp": 20
+    },
+    {
+      "damage": 18,
+      "description": "A hulking void creature that charges at you on the lowest Mines floors.",
+      "drops": [
+        {
+          "chancePercent": 10,
+          "itemId": "(O)382"
+        },
+        {
+          "chancePercent": 4,
+          "itemId": "(O)334"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 1,
+          "itemId": "(O)336"
+        },
+        {
+          "chancePercent": 0.2,
+          "itemId": "(O)337"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)335"
+        },
+        {
+          "chancePercent": 0.05,
+          "itemId": "(O)74"
+        },
+        {
+          "chancePercent": 0.3,
+          "itemId": "(O)108"
+        },
+        {
+          "chancePercent": 4,
+          "itemId": "(O)203"
+        },
+        {
+          "chancePercent": 75,
+          "itemId": "(O)769"
+        },
+        {
+          "chancePercent": null,
+          "itemId": "(UNSOURCED)MonsterCompendium"
+        }
+      ],
+      "eradicationGroupId": "void-spirits",
+      "hp": 160,
+      "id": "shadow-brute",
+      "inGameOrder": 18,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 119,
+          "floorMin": 81
+        },
+        {
+          "area": "other",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 119,
+          "floorMin": 81
+        }
+      ],
+      "name": "Shadow Brute",
+      "xp": 15
+    },
+    {
+      "damage": 17,
+      "description": "A void caster that heals nearby monsters and hurls dark bolts.",
+      "drops": [
+        {
+          "chancePercent": 10,
+          "itemId": "(O)382"
+        },
+        {
+          "chancePercent": 4,
+          "itemId": "(O)334"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 1,
+          "itemId": "(O)336"
+        },
+        {
+          "chancePercent": 0.2,
+          "itemId": "(O)337"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)335"
+        },
+        {
+          "chancePercent": 0.05,
+          "itemId": "(O)74"
+        },
+        {
+          "chancePercent": 0.3,
+          "itemId": "(O)108"
+        },
+        {
+          "chancePercent": 75,
+          "itemId": "(O)769"
+        }
+      ],
+      "eradicationGroupId": "void-spirits",
+      "hp": 80,
+      "id": "shadow-shaman",
+      "inGameOrder": 19,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 119,
+          "floorMin": 81
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 119,
+          "floorMin": 81
+        }
+      ],
+      "name": "Shadow Shaman",
+      "xp": 15
+    },
+    {
+      "damage": 18,
+      "description": "A void archer met only in dangerous mode on the lowest floors.",
+      "drops": [
+        {
+          "chancePercent": 10,
+          "itemId": "(O)382"
+        },
+        {
+          "chancePercent": 4,
+          "itemId": "(O)334"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 1,
+          "itemId": "(O)336"
+        },
+        {
+          "chancePercent": 0.2,
+          "itemId": "(O)337"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)335"
+        },
+        {
+          "chancePercent": 0.05,
+          "itemId": "(O)74"
+        },
+        {
+          "chancePercent": 0.3,
+          "itemId": "(O)108"
+        },
+        {
+          "chancePercent": 4,
+          "itemId": "(O)203"
+        },
+        {
+          "chancePercent": 75,
+          "itemId": "(O)769"
+        }
+      ],
+      "eradicationGroupId": "void-spirits",
+      "hp": 300,
+      "id": "shadow-sniper",
+      "inGameOrder": 51,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 119,
+          "floorMin": 81
+        }
+      ],
+      "name": "Shadow Sniper",
+      "xp": 20
+    },
+    {
+      "damage": 10,
+      "description": "A bony warrior that throws bones at you from a distance.",
+      "drops": [
+        {
+          "chancePercent": 50,
+          "itemId": "(O)881"
+        },
+        {
+          "chancePercent": 4,
+          "itemId": "(W)5"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)579"
+        }
+      ],
+      "eradicationGroupId": "skeletons",
+      "hp": 140,
+      "id": "skeleton",
+      "inGameOrder": 13,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 79,
+          "floorMin": 41
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 79,
+          "floorMin": 71
+        }
+      ],
+      "name": "Skeleton",
+      "xp": 8
+    },
+    {
+      "damage": 20,
+      "description": "A skeleton that casts spells at you, seen in dangerous mode.",
+      "drops": [
+        {
+          "chancePercent": 50,
+          "itemId": "(O)881"
+        },
+        {
+          "chancePercent": 4,
+          "itemId": "(W)5"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)579"
+        }
+      ],
+      "eradicationGroupId": "skeletons",
+      "hp": 355,
+      "id": "skeleton-mage",
+      "inGameOrder": 50,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 79,
+          "floorMin": 71
+        }
+      ],
+      "name": "Skeleton Mage",
+      "xp": 8
+    },
+    {
+      "damage": 15,
+      "description": "A jumping spider met only in dangerous mode on the middle floors.",
+      "drops": [
+        {
+          "chancePercent": 10,
+          "itemId": "(O)382"
+        },
+        {
+          "chancePercent": 4,
+          "itemId": "(O)334"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 1,
+          "itemId": "(O)336"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)335"
+        },
+        {
+          "chancePercent": 0.2,
+          "itemId": "(O)337"
+        },
+        {
+          "chancePercent": 0.05,
+          "itemId": "(O)74"
+        },
+        {
+          "chancePercent": 0.3,
+          "itemId": "(O)108"
+        },
+        {
+          "chancePercent": 4,
+          "itemId": "(O)203"
+        },
+        {
+          "chancePercent": 75,
+          "itemId": "(O)769"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 200,
+      "id": "spider",
+      "inGameOrder": 48,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 69,
+          "floorMin": 41
+        }
+      ],
+      "name": "Spider",
+      "xp": 15
+    },
+    {
+      "damage": 18,
+      "description": "A floating squid that shoots fireballs and dies in one hit if you can reach it.",
+      "drops": [
+        {
+          "chancePercent": 10,
+          "itemId": "(O)287"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 5,
+          "itemId": "(O)336"
+        },
+        {
+          "chancePercent": 5,
+          "itemId": "(O)288"
+        },
+        {
+          "chancePercent": 75,
+          "itemId": "(O)768"
+        },
+        {
+          "chancePercent": 20,
+          "itemId": "(O)814"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 1,
+      "id": "squid-kid",
+      "inGameOrder": 20,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 119,
+          "floorMin": 81
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 119,
+          "floorMin": 81
+        },
+        {
+          "area": "skullCavern",
+          "dangerousOnly": true,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Squid Kid",
+      "xp": 15
+    },
+    {
+      "damage": 20,
+      "description": "A camouflaged insect that looks like a twig until it attacks in dangerous mode.",
+      "drops": [
+        {
+          "chancePercent": 100,
+          "itemId": "(O)829"
+        },
+        {
+          "chancePercent": 100,
+          "itemId": "(O)858"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 700,
+      "id": "stick-bug",
+      "inGameOrder": 49,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 69,
+          "floorMin": 41
+        }
+      ],
+      "name": "Stick Bug",
+      "xp": 4
+    },
+    {
+      "damage": 5,
+      "description": "A walking pile of stones that only stands up when you get close.",
+      "drops": [
+        {
+          "chancePercent": 10,
+          "itemId": "(O)382"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)96"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)380"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)80"
+        },
+        {
+          "chancePercent": 90,
+          "itemId": "(O)390"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 45,
+      "id": "stone-golem",
+      "inGameOrder": 8,
+      "locations": [
+        {
+          "area": "mines",
+          "dangerousOnly": false,
+          "floorMax": 39,
+          "floorMin": 31
+        },
+        {
+          "area": "mines",
+          "dangerousOnly": true,
+          "floorMax": 39,
+          "floorMin": 31
+        }
+      ],
+      "name": "Stone Golem",
+      "xp": 5
+    },
+    {
+      "damage": 23,
+      "description": "A striped slime from Ginger Island's volcano and slime grove that hops in quick bursts.",
+      "drops": [
+        {
+          "chancePercent": 1,
+          "itemId": "(O)72"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)98"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)99"
+        },
+        {
+          "chancePercent": 9,
+          "itemId": "(O)829"
+        },
+        {
+          "chancePercent": 2,
+          "itemId": "(O)70"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)835"
+        },
+        {
+          "chancePercent": 1.6,
+          "itemId": "(O)833"
+        },
+        {
+          "chancePercent": 50,
+          "itemId": "(O)92"
+        },
+        {
+          "chancePercent": 80,
+          "itemId": "(O)766"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)831"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(H)91"
+        },
+        {
+          "chancePercent": 1,
+          "condition": "other",
+          "conditionNote": "Only once a Slime Hutch is built",
+          "itemId": "(O)857"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)157"
+        }
+      ],
+      "eradicationGroupId": "slimes",
+      "hp": 415,
+      "id": "tiger-slime",
+      "inGameOrder": 42,
+      "locations": [
+        {
+          "area": "volcano",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Tiger Slime",
+      "xp": 20
+    },
+    {
+      "damage": 5,
+      "description": "A rare crab that can come out of a truffle your pig digs up.",
+      "drops": [
+        {
+          "chancePercent": 25,
+          "itemId": "(O)717"
+        },
+        {
+          "chancePercent": 99.9,
+          "itemId": "(O)430"
+        },
+        {
+          "chancePercent": 10,
+          "itemId": "(O)432"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 30,
+      "id": "truffle-crab",
+      "inGameOrder": 43,
+      "locations": [
+        {
+          "area": "other",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Truffle Crab",
+      "xp": 4
+    },
+    {
+      "damage": 5,
+      "description": "A mossy golem that rises on the Wilderness Farm at night.",
+      "drops": [
+        {
+          "chancePercent": 10,
+          "itemId": "(O)382"
+        },
+        {
+          "chancePercent": 0.1,
+          "itemId": "(O)72"
+        },
+        {
+          "chancePercent": 0.5,
+          "itemId": "(O)86"
+        },
+        {
+          "chancePercent": 90,
+          "itemId": "(O)771"
+        },
+        {
+          "chancePercent": 0.01,
+          "itemId": "(H)40"
+        },
+        {
+          "chancePercent": 50,
+          "itemId": "(O)770"
+        },
+        {
+          "chancePercent": 6.25,
+          "condition": "season",
+          "conditionNote": "Only in spring",
+          "itemId": "(O)273",
+          "season": "spring"
+        }
+      ],
+      "eradicationGroupId": null,
+      "hp": 30,
+      "id": "wilderness-golem",
+      "inGameOrder": 44,
+      "locations": [
+        {
+          "area": "other",
+          "dangerousOnly": false,
+          "floorMax": null,
+          "floorMin": null
+        }
+      ],
+      "name": "Wilderness Golem",
+      "xp": 5
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Monsters"
+}

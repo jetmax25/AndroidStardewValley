@@ -1,0 +1,2391 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "buff": null,
+      "id": "(O)194",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)176",
+          "name": "Egg"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 28,
+      "name": "Fried Egg",
+      "sources": [
+        "Starter"
+      ],
+      "stats": {
+        "energy": 50,
+        "health": 22,
+        "price": 35
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)195",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)176",
+          "name": "Egg"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)184",
+          "name": "Milk"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 7,
+      "name": "Omelet",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 100,
+        "health": 45,
+        "price": 125
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)196",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)20",
+          "name": "Leek"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)22",
+          "name": "Dandelion"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)419",
+          "name": "Vinegar"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 69,
+      "name": "Salad",
+      "sources": [
+        "3+ Hearts with Emily (Mail)"
+      ],
+      "stats": {
+        "energy": 112,
+        "health": 50,
+        "price": 110
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)197",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)190",
+          "name": "Cauliflower"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)424",
+          "name": "Cheese"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 54,
+      "name": "Cheese Cauliflower",
+      "sources": [
+        "3+ Hearts with Pam (Mail)"
+      ],
+      "stats": {
+        "energy": 138,
+        "health": 62,
+        "price": 300
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)198",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)145",
+          "name": "Sunfish"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)132",
+          "name": "Bream"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 4,
+      "name": "Baked Fish",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 75,
+        "health": 34,
+        "price": 100
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)199",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)24",
+          "name": "Parsnip"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)184",
+          "name": "Milk"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)419",
+          "name": "Vinegar"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 59,
+      "name": "Parsnip Soup",
+      "sources": [
+        "3+ Hearts with Caroline (Mail)"
+      ],
+      "stats": {
+        "energy": 85,
+        "health": 38,
+        "price": 120
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)200",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)256",
+          "name": "Tomato"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)284",
+          "name": "Beet"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 64,
+      "name": "Vegetable Medley",
+      "sources": [
+        "7+ Hearts with Caroline (Mail)"
+      ],
+      "stats": {
+        "energy": 165,
+        "health": 74,
+        "price": 120
+      }
+    },
+    {
+      "buff": "Farming+2, Max Energy+50",
+      "id": "(O)201",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)194",
+          "name": "Fried Egg"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)184",
+          "name": "Milk"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)210",
+          "name": "Hashbrowns"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)211",
+          "name": "Pancakes"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 11,
+      "name": "Complete Breakfast",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 200,
+        "health": 90,
+        "price": 350
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)202",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)151",
+          "name": "Squid"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)247",
+          "name": "Oil"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 46,
+      "name": "Fried Calamari",
+      "sources": [
+        "3+ Hearts with Jodi (Mail)"
+      ],
+      "stats": {
+        "energy": 80,
+        "health": 36,
+        "price": 150
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)203",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)722",
+          "name": "Periwinkle"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)308",
+          "name": "Void Mayonnaise"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 1,
+      "name": "Strange Bun",
+      "sources": [
+        "7+ Hearts with Shane (Mail)"
+      ],
+      "stats": {
+        "energy": 100,
+        "health": 45,
+        "price": 225
+      }
+    },
+    {
+      "buff": "Luck+3",
+      "id": "(O)204",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)154",
+          "name": "Sea Cucumber"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)229",
+          "name": "Tortilla"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)597",
+          "name": "Blue Jazz"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 37,
+      "name": "Lucky Lunch",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 100,
+        "health": 45,
+        "price": 250
+      }
+    },
+    {
+      "buff": "Attack+2",
+      "id": "(O)205",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)404",
+          "name": "Common Mushroom"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)257",
+          "name": "Morel"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)247",
+          "name": "Oil"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 61,
+      "name": "Fried Mushroom",
+      "sources": [
+        "3+ Hearts with Demetrius (Mail)"
+      ],
+      "stats": {
+        "energy": 135,
+        "health": 61,
+        "price": 200
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)206",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)256",
+          "name": "Tomato"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)424",
+          "name": "Cheese"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 34,
+      "name": "Pizza",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 150,
+        "health": 68,
+        "price": 300
+      }
+    },
+    {
+      "buff": "Max Energy+30, Magnetism+32",
+      "id": "(O)207",
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)188",
+          "name": "Green Bean"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 13,
+      "name": "Bean Hotpot",
+      "sources": [
+        "7+ Hearts with Clint (Mail)"
+      ],
+      "stats": {
+        "energy": 125,
+        "health": 56,
+        "price": 100
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)208",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)280",
+          "name": "Yam"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 29,
+      "name": "Glazed Yams",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 200,
+        "health": 90,
+        "price": 200
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)209",
+      "ingredients": [
+        {
+          "count": 4,
+          "itemId": "(O)142",
+          "name": "Carp"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 36,
+      "name": "Carp Surprise",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 90,
+        "health": 40,
+        "price": 150
+      }
+    },
+    {
+      "buff": "Farming+1",
+      "id": "(O)210",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)192",
+          "name": "Potato"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)247",
+          "name": "Oil"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 30,
+      "name": "Hashbrowns",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 90,
+        "health": 40,
+        "price": 120
+      }
+    },
+    {
+      "buff": "Foraging+2",
+      "id": "(O)211",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)176",
+          "name": "Egg"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 48,
+      "name": "Pancakes",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 90,
+        "health": 40,
+        "price": 80
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)212",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)139",
+          "name": "Salmon"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)300",
+          "name": "Amaranth"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)250",
+          "name": "Kale"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 40,
+      "name": "Salmon Dinner",
+      "sources": [
+        "3+ Hearts with Gus (Mail)"
+      ],
+      "stats": {
+        "energy": 125,
+        "health": 56,
+        "price": 300
+      }
+    },
+    {
+      "buff": "Fishing+2",
+      "id": "(O)213",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)130",
+          "name": "Tuna"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)229",
+          "name": "Tortilla"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)266",
+          "name": "Red Cabbage"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)306",
+          "name": "Mayonnaise"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 2,
+      "name": "Fish Taco",
+      "sources": [
+        "7+ Hearts with Linus (Mail)"
+      ],
+      "stats": {
+        "energy": 165,
+        "health": 74,
+        "price": 500
+      }
+    },
+    {
+      "buff": "Magnetism+64",
+      "id": "(O)214",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)136",
+          "name": "Largemouth Bass"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)247",
+          "name": "Oil"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 8,
+      "name": "Crispy Bass",
+      "sources": [
+        "3+ Hearts with Kent (Mail)"
+      ],
+      "stats": {
+        "energy": 90,
+        "health": 40,
+        "price": 150
+      }
+    },
+    {
+      "buff": "Farming+2, Speed+1",
+      "id": "(O)215",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)260",
+          "name": "Hot Pepper"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)424",
+          "name": "Cheese"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 63,
+      "name": "Pepper Poppers",
+      "sources": [
+        "3+ Hearts with Shane (Mail)"
+      ],
+      "stats": {
+        "energy": 130,
+        "health": 58,
+        "price": 200
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)216",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 5,
+      "name": "Bread",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 50,
+        "health": 22,
+        "price": 60
+      }
+    },
+    {
+      "buff": "Farming+2, Max Energy+30",
+      "id": "(O)218",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)88",
+          "name": "Coconut"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)720",
+          "name": "Shrimp"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)404",
+          "name": "Common Mushroom"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 79,
+      "name": "Tom Kha Soup",
+      "sources": [
+        "7+ Hearts with Sandy (Mail)"
+      ],
+      "stats": {
+        "energy": 175,
+        "health": 79,
+        "price": 250
+      }
+    },
+    {
+      "buff": "Fishing+1",
+      "id": "(O)219",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)138",
+          "name": "Rainbow Trout"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)153",
+          "name": "Green Algae"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 42,
+      "name": "Trout Soup",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 100,
+        "health": 45,
+        "price": 100
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)220",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)176",
+          "name": "Egg"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 33,
+      "name": "Chocolate Cake",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 150,
+        "health": 68,
+        "price": 200
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)221",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)254",
+          "name": "Melon"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)176",
+          "name": "Egg"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 68,
+      "name": "Pink Cake",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 250,
+        "health": 112,
+        "price": 480
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)222",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)252",
+          "name": "Rhubarb"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 32,
+      "name": "Rhubarb Pie",
+      "sources": [
+        "7+ Hearts with Marnie (Mail)"
+      ],
+      "stats": {
+        "energy": 215,
+        "health": 97,
+        "price": 400
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)223",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)176",
+          "name": "Egg"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 50,
+      "name": "Cookie",
+      "sources": [
+        "Evelyn: 4-heart event"
+      ],
+      "stats": {
+        "energy": 90,
+        "health": 40,
+        "price": 140
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)224",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)256",
+          "name": "Tomato"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 51,
+      "name": "Spaghetti",
+      "sources": [
+        "3+ Hearts with Lewis (Mail)"
+      ],
+      "stats": {
+        "energy": 75,
+        "health": 34,
+        "price": 120
+      }
+    },
+    {
+      "buff": "Luck+1",
+      "id": "(O)225",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)148",
+          "name": "Eel"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)247",
+          "name": "Oil"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 23,
+      "name": "Fried Eel",
+      "sources": [
+        "3+ Hearts with George (Mail)"
+      ],
+      "stats": {
+        "energy": 75,
+        "health": 34,
+        "price": 120
+      }
+    },
+    {
+      "buff": "Luck+1, Speed+1",
+      "id": "(O)226",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)148",
+          "name": "Eel"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)260",
+          "name": "Hot Pepper"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 57,
+      "name": "Spicy Eel",
+      "sources": [
+        "7+ Hearts with George (Mail)"
+      ],
+      "stats": {
+        "energy": 115,
+        "health": 52,
+        "price": 175
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)227",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": null,
+          "name": "Fish"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 9,
+      "name": "Sashimi",
+      "sources": [
+        "3+ Hearts with Linus (Mail)"
+      ],
+      "stats": {
+        "energy": 75,
+        "health": 34,
+        "price": 75
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)228",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)152",
+          "name": "Seaweed"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)423",
+          "name": "Rice"
+        },
+        {
+          "count": 1,
+          "itemId": null,
+          "name": "Fish"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 47,
+      "name": "Maki Roll",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 100,
+        "health": 45,
+        "price": 220
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)229",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)270",
+          "name": "Corn"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 60,
+      "name": "Tortilla",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 50,
+        "health": 22,
+        "price": 50
+      }
+    },
+    {
+      "buff": "Max Energy+50",
+      "id": "(O)230",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)266",
+          "name": "Red Cabbage"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)264",
+          "name": "Radish"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 43,
+      "name": "Red Plate",
+      "sources": [
+        "7+ Hearts with Emily (Mail)"
+      ],
+      "stats": {
+        "energy": 240,
+        "health": 108,
+        "price": 400
+      }
+    },
+    {
+      "buff": "Mining+1, Defense+3",
+      "id": "(O)231",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)272",
+          "name": "Eggplant"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)256",
+          "name": "Tomato"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 14,
+      "name": "Eggplant Parmesan",
+      "sources": [
+        "7+ Hearts with Lewis (Mail)"
+      ],
+      "stats": {
+        "energy": 175,
+        "health": 79,
+        "price": 200
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)232",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)184",
+          "name": "Milk"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)423",
+          "name": "Rice"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 55,
+      "name": "Rice Pudding",
+      "sources": [
+        "7+ Hearts with Evelyn (Mail)"
+      ],
+      "stats": {
+        "energy": 115,
+        "health": 52,
+        "price": 260
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)233",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)184",
+          "name": "Milk"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 31,
+      "name": "Ice Cream",
+      "sources": [
+        "7+ Hearts with Jodi (Mail)"
+      ],
+      "stats": {
+        "energy": 100,
+        "health": 45,
+        "price": 120
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)234",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)258",
+          "name": "Blueberry"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)176",
+          "name": "Egg"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 67,
+      "name": "Blueberry Tart",
+      "sources": [
+        "3+ Hearts with Pierre (Mail)"
+      ],
+      "stats": {
+        "energy": 125,
+        "health": 56,
+        "price": 150
+      }
+    },
+    {
+      "buff": "Foraging+2, Defense+2",
+      "id": "(O)235",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)280",
+          "name": "Yam"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)276",
+          "name": "Pumpkin"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 26,
+      "name": "Autumn's Bounty",
+      "sources": [
+        "7+ Hearts with Demetrius (Mail)"
+      ],
+      "stats": {
+        "energy": 220,
+        "health": 99,
+        "price": 350
+      }
+    },
+    {
+      "buff": "Defense+2, Luck+2",
+      "id": "(O)236",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)276",
+          "name": "Pumpkin"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)184",
+          "name": "Milk"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 0,
+      "name": "Pumpkin Soup",
+      "sources": [
+        "7+ Hearts with Robin (Mail)"
+      ],
+      "stats": {
+        "energy": 200,
+        "health": 90,
+        "price": 300
+      }
+    },
+    {
+      "buff": "Max Energy+40, Speed+1",
+      "id": "(O)237",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)278",
+          "name": "Bok Choy"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)282",
+          "name": "Cranberries"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)274",
+          "name": "Artichoke"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 10,
+      "name": "Super Meal",
+      "sources": [
+        "7+ Hearts with Kent (Mail)"
+      ],
+      "stats": {
+        "energy": 160,
+        "health": 72,
+        "price": 220
+      }
+    },
+    {
+      "buff": "Mining+2",
+      "id": "(O)238",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)282",
+          "name": "Cranberries"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 62,
+      "name": "Cranberry Sauce",
+      "sources": [
+        "7+ Hearts with Gus (Mail)"
+      ],
+      "stats": {
+        "energy": 125,
+        "health": 56,
+        "price": 120
+      }
+    },
+    {
+      "buff": "Defense+2",
+      "id": "(O)239",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)216",
+          "name": "Bread"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)282",
+          "name": "Cranberries"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)408",
+          "name": "Hazelnut"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 41,
+      "name": "Stuffing",
+      "sources": [
+        "7+ Hearts with Pam (Mail)"
+      ],
+      "stats": {
+        "energy": 170,
+        "health": 76,
+        "price": 165
+      }
+    },
+    {
+      "buff": "Farming+3",
+      "id": "(O)240",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)195",
+          "name": "Omelet"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)24",
+          "name": "Parsnip"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 56,
+      "name": "Farmer's Lunch",
+      "sources": [
+        "Farming Level 3"
+      ],
+      "stats": {
+        "energy": 200,
+        "health": 90,
+        "price": 150
+      }
+    },
+    {
+      "buff": "Foraging+3",
+      "id": "(O)241",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)216",
+          "name": "Bread"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)78",
+          "name": "Cave Carrot"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)272",
+          "name": "Eggplant"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 22,
+      "name": "Survival Burger",
+      "sources": [
+        "File:Foraging Skill Icon.png Foraging Level 8"
+      ],
+      "stats": {
+        "energy": 125,
+        "health": 56,
+        "price": 180
+      }
+    },
+    {
+      "buff": "Fishing+3",
+      "id": "(O)242",
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)131",
+          "name": "Sardine"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)210",
+          "name": "Hashbrowns"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 27,
+      "name": "Dish O' The Sea",
+      "sources": [
+        "Fishing Level 3"
+      ],
+      "stats": {
+        "energy": 150,
+        "health": 68,
+        "price": 220
+      }
+    },
+    {
+      "buff": "Mining+3, Magnetism+32",
+      "id": "(O)243",
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)78",
+          "name": "Cave Carrot"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)184",
+          "name": "Milk"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 12,
+      "name": "Miner's Treat",
+      "sources": [
+        "Mining Level 3"
+      ],
+      "stats": {
+        "energy": 125,
+        "health": 56,
+        "price": 200
+      }
+    },
+    {
+      "buff": "Attack+3",
+      "id": "(O)244",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)78",
+          "name": "Cave Carrot"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)412",
+          "name": "Winter Root"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 49,
+      "name": "Roots Platter",
+      "sources": [
+        "Combat Level 3"
+      ],
+      "stats": {
+        "energy": 125,
+        "health": 56,
+        "price": 100
+      }
+    },
+    {
+      "buff": "Speed+1",
+      "id": "(O)253",
+      "ingredients": [
+        {
+          "count": 3,
+          "itemId": "(O)395",
+          "name": "Coffee"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 72,
+      "name": "Triple Shot Espresso",
+      "sources": [
+        "Stardrop Saloon"
+      ],
+      "stats": {
+        "energy": 8,
+        "health": 4,
+        "price": 450
+      }
+    },
+    {
+      "buff": "Fishing+4",
+      "id": "(O)265",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)267",
+          "name": "Flounder"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)269",
+          "name": "Midnight Carp"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)814",
+          "name": "Squid Ink"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 35,
+      "name": "Seafoam Pudding",
+      "sources": [
+        "Fishing Level 9"
+      ],
+      "stats": {
+        "energy": 175,
+        "health": 79,
+        "price": 300
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)456",
+      "ingredients": [
+        {
+          "count": 4,
+          "itemId": "(O)153",
+          "name": "Green Algae"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 66,
+      "name": "Algae Soup",
+      "sources": [
+        "3+ Hearts with Clint (Mail)"
+      ],
+      "stats": {
+        "energy": 75,
+        "health": 34,
+        "price": 100
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)457",
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)157",
+          "name": "White Algae"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 25,
+      "name": "Pale Broth",
+      "sources": [
+        "3+ Hearts with Marnie (Mail)"
+      ],
+      "stats": {
+        "energy": 125,
+        "health": 56,
+        "price": 150
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)604",
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)406",
+          "name": "Wild Plum"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 6,
+      "name": "Plum Pudding",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 175,
+        "health": 79,
+        "price": 260
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)605",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)274",
+          "name": "Artichoke"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)184",
+          "name": "Milk"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 65,
+      "name": "Artichoke Dip",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 100,
+        "health": 45,
+        "price": 210
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)606",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)78",
+          "name": "Cave Carrot"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)404",
+          "name": "Common Mushroom"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)250",
+          "name": "Kale"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)247",
+          "name": "Oil"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 16,
+      "name": "Stir Fry",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 200,
+        "health": 90,
+        "price": 335
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)607",
+      "ingredients": [
+        {
+          "count": 3,
+          "itemId": "(O)408",
+          "name": "Hazelnut"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 44,
+      "name": "Roasted Hazelnuts",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 175,
+        "health": 79,
+        "price": 270
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)608",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)276",
+          "name": "Pumpkin"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)184",
+          "name": "Milk"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 15,
+      "name": "Pumpkin Pie",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 225,
+        "health": 101,
+        "price": 385
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)609",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)247",
+          "name": "Oil"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)419",
+          "name": "Vinegar"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)264",
+          "name": "Radish"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 38,
+      "name": "Radish Salad",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 200,
+        "health": 90,
+        "price": 300
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)610",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)258",
+          "name": "Blueberry"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)254",
+          "name": "Melon"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)634",
+          "name": "Apricot"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 24,
+      "name": "Fruit Salad",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 262,
+        "health": 118,
+        "price": 450
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)611",
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)410",
+          "name": "Blackberry"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 53,
+      "name": "Blackberry Cobbler",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 175,
+        "health": 79,
+        "price": 260
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)612",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)282",
+          "name": "Cranberries"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)613",
+          "name": "Apple"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 19,
+      "name": "Cranberry Candy",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 125,
+        "health": 56,
+        "price": 175
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)618",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)216",
+          "name": "Bread"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)247",
+          "name": "Oil"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)256",
+          "name": "Tomato"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 58,
+      "name": "Bruschetta",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 112,
+        "health": 50,
+        "price": 210
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)648",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)266",
+          "name": "Red Cabbage"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)419",
+          "name": "Vinegar"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)306",
+          "name": "Mayonnaise"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 39,
+      "name": "Coleslaw",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 212,
+        "health": 95,
+        "price": 345
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)649",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)247",
+          "name": "Oil"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)259",
+          "name": "Fiddlehead Fern"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)248",
+          "name": "Garlic"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 71,
+      "name": "Fiddlehead Risotto",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 225,
+        "health": 101,
+        "price": 350
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)651",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)376",
+          "name": "Poppy"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 3,
+      "name": "Poppyseed Muffin",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 150,
+        "health": 68,
+        "price": 250
+      }
+    },
+    {
+      "buff": "Fishing+1",
+      "id": "(O)727",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)372",
+          "name": "Clam"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)184",
+          "name": "Milk"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 45,
+      "name": "Chowder",
+      "sources": [
+        "3+ Hearts with Willy (Mail)"
+      ],
+      "stats": {
+        "energy": 225,
+        "health": 101,
+        "price": 135
+      }
+    },
+    {
+      "buff": "Fishing+3",
+      "id": "(O)728",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)716",
+          "name": "Crayfish"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)719",
+          "name": "Mussel"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)722",
+          "name": "Periwinkle"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)256",
+          "name": "Tomato"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 21,
+      "name": "Fish Stew",
+      "sources": [
+        "7+ Hearts with Willy (Mail)"
+      ],
+      "stats": {
+        "energy": 225,
+        "health": 101,
+        "price": 175
+      }
+    },
+    {
+      "buff": "Fishing+2",
+      "id": "(O)729",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)721",
+          "name": "Snail"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)248",
+          "name": "Garlic"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 20,
+      "name": "Escargot",
+      "sources": [
+        "3+ Hearts with Willy (Mail)"
+      ],
+      "stats": {
+        "energy": 225,
+        "health": 101,
+        "price": 125
+      }
+    },
+    {
+      "buff": "Fishing+3, Max Energy+50",
+      "id": "(O)730",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)715",
+          "name": "Lobster"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)184",
+          "name": "Milk"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 17,
+      "name": "Lobster Bisque",
+      "sources": [
+        "3+ Hearts with Willy (Mail)"
+      ],
+      "stats": {
+        "energy": 225,
+        "health": 101,
+        "price": 205
+      }
+    },
+    {
+      "buff": "Farming+1, Fishing+1, Mining+1",
+      "id": "(O)731",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)724",
+          "name": "Maple Syrup"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 52,
+      "name": "Maple Bar",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 225,
+        "health": 101,
+        "price": 300
+      }
+    },
+    {
+      "buff": "Speed+1, Defense+1",
+      "id": "(O)732",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)717",
+          "name": "Crab"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)176",
+          "name": "Egg"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)247",
+          "name": "Oil"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 18,
+      "name": "Crab Cakes",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 225,
+        "health": 101,
+        "price": 275
+      }
+    },
+    {
+      "buff": "Fishing+1, Luck+1",
+      "id": "(O)733",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)256",
+          "name": "Tomato"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)720",
+          "name": "Shrimp"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)16",
+          "name": "Wild Horseradish"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 70,
+      "name": "Shrimp Cocktail",
+      "sources": [
+        "Cooking Channel"
+      ],
+      "stats": {
+        "energy": 225,
+        "health": 101,
+        "price": 160
+      }
+    },
+    {
+      "buff": "Luck+1",
+      "id": "(O)903",
+      "ingredients": [
+        {
+          "count": 3,
+          "itemId": "(O)829",
+          "name": "Ginger"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 74,
+      "name": "Ginger Ale",
+      "sources": [
+        "Volcano Dungeon#Shop in Volcano Dungeon for"
+      ],
+      "stats": {
+        "energy": 62,
+        "health": 28,
+        "price": 200
+      }
+    },
+    {
+      "buff": "Mining+1, Luck+1, Defense+1",
+      "id": "(O)904",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)91",
+          "name": "Banana"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)245",
+          "name": "Sugar"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 73,
+      "name": "Banana Pudding",
+      "sources": [
+        "Island Trader: size=24"
+      ],
+      "stats": {
+        "energy": 125,
+        "health": 56,
+        "price": 260
+      }
+    },
+    {
+      "buff": "Defense+3",
+      "id": "(O)905",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)834",
+          "name": "Mango"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)88",
+          "name": "Coconut"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)423",
+          "name": "Rice"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 75,
+      "name": "Mango Sticky Rice",
+      "sources": [
+        "7+ Hearts with Leo (Mail)"
+      ],
+      "stats": {
+        "energy": 112,
+        "health": 50,
+        "price": 250
+      }
+    },
+    {
+      "buff": null,
+      "id": "(O)906",
+      "ingredients": [
+        {
+          "count": 4,
+          "itemId": "(O)830",
+          "name": "Taro Root"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 77,
+      "name": "Poi",
+      "sources": [
+        "3+ Hearts with Leo (Mail)"
+      ],
+      "stats": {
+        "energy": 75,
+        "health": 34,
+        "price": 400
+      }
+    },
+    {
+      "buff": "Foraging+4",
+      "id": "(O)907",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)88",
+          "name": "Coconut"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)832",
+          "name": "Pineapple"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)260",
+          "name": "Hot Pepper"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 80,
+      "name": "Tropical Curry",
+      "sources": [
+        "File:Gus Icon.png Ginger Island#Island South for"
+      ],
+      "stats": {
+        "energy": 150,
+        "health": 68,
+        "price": 500
+      }
+    },
+    {
+      "buff": "Mining+1",
+      "id": "(O)921",
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)814",
+          "name": "Squid Ink"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)246",
+          "name": "Wheat Flour"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)256",
+          "name": "Tomato"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 78,
+      "name": "Squid Ink Ravioli",
+      "sources": [
+        "Combat Level 9"
+      ],
+      "stats": {
+        "energy": 125,
+        "health": 56,
+        "price": 150
+      }
+    },
+    {
+      "buff": null,
+      "id": "(UNSOURCED)MossSoup",
+      "ingredients": [
+        {
+          "count": 20,
+          "itemId": "(UNSOURCED)Moss",
+          "name": "Moss"
+        }
+      ],
+      "kind": "cooking",
+      "legacyKey": 76,
+      "name": "Moss Soup",
+      "sources": [
+        "File:Foraging Skill Icon.png Foraging Level 3"
+      ],
+      "stats": {
+        "energy": 70,
+        "health": 32,
+        "price": 80
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Recipes"
+}

@@ -1,0 +1,81 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "bat",
+      "inGameOrder": 3,
+      "name": "Bat",
+      "slots": [
+        {
+          "itemId": "(O)827",
+          "quantity": 1
+        }
+      ],
+      "walnutId": "field-office-bat",
+      "walnutReward": 1
+    },
+    {
+      "id": "frog",
+      "inGameOrder": 2,
+      "name": "Frog",
+      "slots": [
+        {
+          "itemId": "(O)828",
+          "quantity": 1
+        }
+      ],
+      "walnutId": "field-office-frog",
+      "walnutReward": 1
+    },
+    {
+      "id": "large-animal",
+      "inGameOrder": 1,
+      "name": "Large Animal",
+      "slots": [
+        {
+          "itemId": "(O)823",
+          "quantity": 2
+        },
+        {
+          "itemId": "(O)824",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)820",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)821",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)822",
+          "quantity": 1
+        }
+      ],
+      "walnutId": "field-office-large-animal",
+      "walnutReward": 6
+    },
+    {
+      "id": "snake",
+      "inGameOrder": 4,
+      "name": "Snake",
+      "slots": [
+        {
+          "itemId": "(O)825",
+          "quantity": 1
+        },
+        {
+          "itemId": "(O)826",
+          "quantity": 2
+        }
+      ],
+      "walnutId": "field-office-snake",
+      "walnutReward": 3
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "FieldOfficeCollections"
+}

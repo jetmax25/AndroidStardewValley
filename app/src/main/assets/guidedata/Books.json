@@ -1,0 +1,981 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "effect": "Use Marnie's shop even when she is away from the counter.",
+      "id": "animal-catalogue",
+      "inGameOrder": 19,
+      "itemId": "(UNSOURCED)AnimalCatalogue",
+      "kind": "power",
+      "name": "Animal Catalogue",
+      "sources": [
+        {
+          "fromYear": 2,
+          "kind": "shop",
+          "price": {
+            "amount": 5000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": "marnies-ranch",
+          "text": "Sold by Marnie from year 2."
+        }
+      ]
+    },
+    {
+      "effect": "Gives 250 Fishing XP.",
+      "id": "bait-and-bobber",
+      "inGameOrder": 20,
+      "itemId": "(UNSOURCED)BaitAndBobber",
+      "kind": "skill",
+      "name": "Bait And Bobber",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "bookseller",
+          "price": {
+            "amount": 5000,
+            "currency": "gold",
+            "maxAmount": 10000
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Can turn up in any Mystery Box, golden or not."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Found in fishing treasure chests."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Dug up from artifact spots."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Shake seeded trees or chop them down."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Monster drops and broken crates in the Mines, the Volcano Dungeon or Skull Cavern."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "A prize from the machine in Lewis's house."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Sometimes sold at the Traveling Cart."
+        }
+      ]
+    },
+    {
+      "effect": "Mystery Boxes turn up a little more often.",
+      "id": "book-of-mysteries",
+      "inGameOrder": 15,
+      "itemId": "(UNSOURCED)BookOfMysteries",
+      "kind": "power",
+      "name": "Book of Mysteries",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Can turn up in any Mystery Box, golden or not."
+        }
+      ]
+    },
+    {
+      "effect": "Gives 250 XP in every skill.",
+      "id": "book-of-stars",
+      "inGameOrder": 21,
+      "itemId": "(UNSOURCED)BookOfStars",
+      "kind": "skill",
+      "name": "Book Of Stars",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "bookseller",
+          "price": {
+            "amount": 15000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        },
+        {
+          "fromYear": null,
+          "kind": "raccoonRequest",
+          "price": null,
+          "requestId": "repeat",
+          "shopId": null,
+          "text": "A possible raccoon reward after the fifth request."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Can turn up in any Mystery Box, golden or not."
+        }
+      ]
+    },
+    {
+      "effect": "Gives 250 Combat XP.",
+      "id": "combat-quarterly",
+      "inGameOrder": 22,
+      "itemId": "(UNSOURCED)CombatQuarterly",
+      "kind": "skill",
+      "name": "Combat Quarterly",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "bookseller",
+          "price": {
+            "amount": 5000,
+            "currency": "gold",
+            "maxAmount": 10000
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Can turn up in any Mystery Box, golden or not."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Found in fishing treasure chests."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Dug up from artifact spots."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Shake seeded trees or chop them down."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Monster drops and broken crates in the Mines, the Volcano Dungeon or Skull Cavern."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "A prize from the machine in Lewis's house."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Sometimes sold at the Traveling Cart."
+        }
+      ]
+    },
+    {
+      "effect": "Your own bombs hurt you 25% less.",
+      "id": "dwarvish-safety-manual",
+      "inGameOrder": 11,
+      "itemId": "(UNSOURCED)DwarvishSafetyManual",
+      "kind": "power",
+      "name": "Dwarvish Safety Manual",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "shop",
+          "price": {
+            "amount": 4000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": "dwarf",
+          "text": "Sold by the Dwarf in the Mines."
+        },
+        {
+          "fromYear": 3,
+          "kind": "bookseller",
+          "price": {
+            "amount": 20000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        }
+      ]
+    },
+    {
+      "effect": "Friendship points build up a bit faster.",
+      "id": "friendship-101",
+      "inGameOrder": 6,
+      "itemId": "(UNSOURCED)Friendship101",
+      "kind": "power",
+      "name": "Friendship 101",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "A prize from the machine in Lewis's house."
+        },
+        {
+          "fromYear": 3,
+          "kind": "bookseller",
+          "price": {
+            "amount": 20000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        }
+      ]
+    },
+    {
+      "effect": "Your horse moves a little faster.",
+      "id": "horse-the-book",
+      "inGameOrder": 16,
+      "itemId": "(UNSOURCED)HorseTheBook",
+      "kind": "power",
+      "name": "Horse: The Book",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "bookseller",
+          "price": {
+            "amount": 25000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        }
+      ]
+    },
+    {
+      "effect": "Adds 1 to your Defense.",
+      "id": "jack-be-nimble-jack-be-thick",
+      "inGameOrder": 7,
+      "itemId": "(UNSOURCED)JackBeNimbleJackBeThick",
+      "kind": "power",
+      "name": "Jack Be Nimble, Jack Be Thick",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Dug up from artifact spots."
+        },
+        {
+          "fromYear": 3,
+          "kind": "bookseller",
+          "price": {
+            "amount": 20000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        }
+      ]
+    },
+    {
+      "effect": "Roe can turn up in fishing treasure chests.",
+      "id": "jewels-of-the-sea",
+      "inGameOrder": 10,
+      "itemId": "(UNSOURCED)JewelsOfTheSea",
+      "kind": "power",
+      "name": "Jewels Of The Sea",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Found in fishing treasure chests."
+        },
+        {
+          "fromYear": 3,
+          "kind": "bookseller",
+          "price": {
+            "amount": 20000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        }
+      ]
+    },
+    {
+      "effect": "Marlon charges half as much to get back the items you lost.",
+      "id": "mapping-cave-systems",
+      "inGameOrder": 2,
+      "itemId": "(UNSOURCED)MappingCaveSystems",
+      "kind": "power",
+      "name": "Mapping Cave Systems",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "In a box behind the Adventurer's Guild door, which opens at 1000 monster kills."
+        },
+        {
+          "fromYear": 3,
+          "kind": "bookseller",
+          "price": {
+            "amount": 20000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        }
+      ]
+    },
+    {
+      "effect": "Gives 250 Mining XP.",
+      "id": "mining-monthly",
+      "inGameOrder": 23,
+      "itemId": "(UNSOURCED)MiningMonthly",
+      "kind": "skill",
+      "name": "Mining Monthly",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "bookseller",
+          "price": {
+            "amount": 5000,
+            "currency": "gold",
+            "maxAmount": 10000
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Can turn up in any Mystery Box, golden or not."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Found in fishing treasure chests."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Dug up from artifact spots."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Shake seeded trees or chop them down."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Monster drops and broken crates in the Mines, the Volcano Dungeon or Skull Cavern."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "A prize from the machine in Lewis's house."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Sometimes sold at the Traveling Cart."
+        }
+      ]
+    },
+    {
+      "effect": "Slain monsters sometimes leave twice the loot.",
+      "id": "monster-compendium",
+      "inGameOrder": 5,
+      "itemId": "(UNSOURCED)MonsterCompendium",
+      "kind": "power",
+      "name": "Monster Compendium",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "A rare drop from monsters."
+        },
+        {
+          "fromYear": 3,
+          "kind": "bookseller",
+          "price": {
+            "amount": 20000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        }
+      ]
+    },
+    {
+      "effect": "Grass and crops barely slow you down any more.",
+      "id": "ol-slitherlegs",
+      "inGameOrder": 18,
+      "itemId": "(UNSOURCED)OlSlitherlegs",
+      "kind": "power",
+      "name": "Ol' Slitherlegs",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "bookseller",
+          "price": {
+            "amount": 25000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        }
+      ]
+    },
+    {
+      "effect": "Shows the sell price of the items in your inventory.",
+      "id": "price-catalogue",
+      "inGameOrder": 1,
+      "itemId": "(UNSOURCED)PriceCatalogue",
+      "kind": "power",
+      "name": "Price Catalogue",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "bookseller",
+          "price": {
+            "amount": 3000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        }
+      ]
+    },
+    {
+      "effect": "Teaches every Queen of Sauce recipe you have not learned yet.",
+      "id": "queen-of-sauce-cookbook",
+      "inGameOrder": 26,
+      "itemId": "(UNSOURCED)QueenOfSauceCookbook",
+      "kind": "skill",
+      "name": "Queen Of Sauce Cookbook",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "bookseller",
+          "price": {
+            "amount": 50000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller once you have found 100 Golden Walnuts."
+        }
+      ]
+    },
+    {
+      "effect": "Cutting weeds turns up Mixed Seeds more often.",
+      "id": "raccoon-journal",
+      "inGameOrder": 9,
+      "itemId": "(UNSOURCED)RaccoonJournal",
+      "kind": "power",
+      "name": "Raccoon Journal",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "raccoonRequest",
+          "price": null,
+          "requestId": "2",
+          "shopId": null,
+          "text": "The reward for the raccoon's second request."
+        },
+        {
+          "fromYear": 3,
+          "kind": "bookseller",
+          "price": {
+            "amount": 20000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Trade 999 Fiber at the raccoon wife's shop."
+        }
+      ]
+    },
+    {
+      "effect": "Gives 250 Farming XP.",
+      "id": "stardew-valley-almanac",
+      "inGameOrder": 24,
+      "itemId": "(UNSOURCED)StardewValleyAlmanac",
+      "kind": "skill",
+      "name": "Stardew Valley Almanac",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "bookseller",
+          "price": {
+            "amount": 5000,
+            "currency": "gold",
+            "maxAmount": 10000
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Can turn up in any Mystery Box, golden or not."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Found in fishing treasure chests."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Dug up from artifact spots."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Shake seeded trees or chop them down."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Monster drops and broken crates in the Mines, the Volcano Dungeon or Skull Cavern."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "A prize from the machine in Lewis's house."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Sometimes sold at the Traveling Cart."
+        }
+      ]
+    },
+    {
+      "effect": "Garbage cans give up items more often.",
+      "id": "the-alleyway-buffet",
+      "inGameOrder": 13,
+      "itemId": "(UNSOURCED)TheAlleywayBuffet",
+      "kind": "power",
+      "name": "The Alleyway Buffet",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "In the gold trash can behind the fence by the Blacksmith and JojaMart."
+        },
+        {
+          "fromYear": 3,
+          "kind": "bookseller",
+          "price": {
+            "amount": 20000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        }
+      ]
+    },
+    {
+      "effect": "Each crab pot catch has a 25% chance to be doubled.",
+      "id": "the-art-o-crabbing",
+      "inGameOrder": 12,
+      "itemId": "(UNSOURCED)TheArtOCrabbing",
+      "kind": "power",
+      "name": "The Art O' Crabbing",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "An iridium-tier SquidFest prize, given only once."
+        },
+        {
+          "fromYear": 3,
+          "kind": "bookseller",
+          "price": {
+            "amount": 20000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        }
+      ]
+    },
+    {
+      "effect": "Breaking stones by hand can drop a diamond.",
+      "id": "the-diamond-hunter",
+      "inGameOrder": 14,
+      "itemId": "(UNSOURCED)TheDiamondHunter",
+      "kind": "power",
+      "name": "The Diamond Hunter",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "The Volcano Dungeon dwarf trades it for 10 Diamonds."
+        }
+      ]
+    },
+    {
+      "effect": "Artifacts sell for more.",
+      "id": "treasure-appraisal-guide",
+      "inGameOrder": 17,
+      "itemId": "(UNSOURCED)TreasureAppraisalGuide",
+      "kind": "power",
+      "name": "Treasure Appraisal Guide",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Found in Artifact Troves."
+        },
+        {
+          "fromYear": 3,
+          "kind": "bookseller",
+          "price": {
+            "amount": 20000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        }
+      ]
+    },
+    {
+      "effect": "Raises your walking and running speed a little.",
+      "id": "way-of-the-wind-pt-1",
+      "inGameOrder": 3,
+      "itemId": "(UNSOURCED)WayOfTheWindPt1",
+      "kind": "power",
+      "name": "Way Of The Wind pt. 1",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "bookseller",
+          "price": {
+            "amount": 15000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        }
+      ]
+    },
+    {
+      "effect": "Raises your speed a little more, on top of part 1.",
+      "id": "way-of-the-wind-pt-2",
+      "inGameOrder": 4,
+      "itemId": "(UNSOURCED)WayOfTheWindPt2",
+      "kind": "power",
+      "name": "Way Of The Wind pt. 2",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "bookseller",
+          "price": {
+            "amount": 35000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller once you have read part 1."
+        }
+      ]
+    },
+    {
+      "effect": "Gives 250 Foraging XP.",
+      "id": "woodcutters-weekly",
+      "inGameOrder": 25,
+      "itemId": "(UNSOURCED)WoodcuttersWeekly",
+      "kind": "skill",
+      "name": "Woodcutter's Weekly",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "bookseller",
+          "price": {
+            "amount": 5000,
+            "currency": "gold",
+            "maxAmount": 10000
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": {
+            "amount": 100,
+            "currency": "calicoEgg",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Calico Egg Merchant at the Desert Festival."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Can turn up in any Mystery Box, golden or not."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Found in fishing treasure chests."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Dug up from artifact spots."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Shake seeded trees or chop them down."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Monster drops and broken crates in the Mines, the Volcano Dungeon or Skull Cavern."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "A prize from the machine in Lewis's house."
+        },
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Sometimes sold at the Traveling Cart."
+        }
+      ]
+    },
+    {
+      "effect": "Each felled tree has a 5% chance of giving twice the wood.",
+      "id": "woodys-secret",
+      "inGameOrder": 8,
+      "itemId": "(UNSOURCED)WoodysSecret",
+      "kind": "power",
+      "name": "Woody's Secret",
+      "sources": [
+        {
+          "fromYear": null,
+          "kind": "other",
+          "price": null,
+          "requestId": null,
+          "shopId": null,
+          "text": "Chop down trees."
+        },
+        {
+          "fromYear": 3,
+          "kind": "bookseller",
+          "price": {
+            "amount": 20000,
+            "currency": "gold",
+            "maxAmount": null
+          },
+          "requestId": null,
+          "shopId": null,
+          "text": "Sold by the Bookseller."
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Books"
+}

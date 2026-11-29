@@ -1,0 +1,2796 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "birthday": {
+        "day": 13,
+        "season": "fall"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "You play Journey of the Prairie King with Abigail in her room. Friendship does not change.",
+          "hearts": 2,
+          "id": 133,
+          "spouseOnly": false,
+          "trigger": "Enter Pierre's General Store when Abigail is there, any day except Saturday."
+        },
+        {
+          "choices": [
+            {
+              "option": "Just doing some work.",
+              "reaction": 0
+            },
+            {
+              "option": "Enjoying the weather.",
+              "reaction": 50
+            },
+            {
+              "option": "I could ask you the same question.",
+              "reaction": 10
+            }
+          ],
+          "details": "Abigail plays her flute in the rain and asks what brings you out.",
+          "hearts": 4,
+          "id": 134,
+          "spouseOnly": false,
+          "trigger": "Visit The Mountain between noon and 7pm on a rainy day, any season except Winter."
+        },
+        {
+          "choices": [
+            {
+              "option": "Yes, and it's exciting!",
+              "reaction": 10
+            },
+            {
+              "option": "Yes, but only in self-defense.",
+              "reaction": 10
+            },
+            {
+              "option": "Yes, but it's dangerous. You should stay safe.",
+              "reaction": -100
+            },
+            {
+              "option": "No.",
+              "reaction": 0
+            }
+          ],
+          "details": "In the graveyard Abigail talks about sword practice and her dreams of adventure.",
+          "hearts": 6,
+          "id": 135,
+          "spouseOnly": false,
+          "trigger": "Between 9pm and midnight on a day when it is not raining, enter Pelican Town from any direction. (This includes exiting homes or shops in Town.)"
+        },
+        {
+          "choices": [],
+          "details": "Abigail's spirit board hints at her feelings, and she hurries you out. She apologizes the next morning.",
+          "hearts": 8,
+          "id": 136,
+          "spouseOnly": false,
+          "trigger": "After receiving a letter from Abigail, enter Pierre's General Store between 8pm and 10pm when she's there. (Note that, unless you have the Key To The Town, you cannot enter the store from outside after 9pm, but you can wait in Caroline's greenhouse and trigger the event by exiting to the kitchen.)"
+        },
+        {
+          "choices": [
+            {
+              "option": "What happened?",
+              "reaction": 20
+            },
+            {
+              "option": "Are you okay?",
+              "reaction": 40
+            },
+            {
+              "option": "You're safe with me.",
+              "reaction": 20
+            },
+            {
+              "option": "I get scared too.",
+              "reaction": 40
+            },
+            {
+              "option": "You're crying like a little baby. Stop.",
+              "reaction": -50
+            }
+          ],
+          "details": "Bats swarm Abigail at the mine shaft, and you comfort her.",
+          "hearts": 10,
+          "id": 137,
+          "spouseOnly": false,
+          "trigger": "Enter The Mines or the Quarry Mine (or ascend from a lower floor of the mines) between 5pm and midnight. The event won't trigger if you've already given her the Mermaid's Pendant."
+        },
+        {
+          "choices": [
+            {
+              "option": "You're safe with me.",
+              "reaction": 20
+            },
+            {
+              "option": "I get scared too.",
+              "reaction": 40
+            },
+            {
+              "option": "You're crying like a little baby. Stop.",
+              "reaction": -50
+            }
+          ],
+          "details": "After the bats, Abigail admits she is not as tough as she thought.",
+          "hearts": 10,
+          "id": 138,
+          "spouseOnly": false,
+          "trigger": "After you comfort Abigail when thee bats overwhelm her in the previous 10-heart event."
+        },
+        {
+          "choices": [],
+          "details": "A monster ambushes you while foraging; Abigail arrives and saves you.",
+          "hearts": 14,
+          "id": 154,
+          "spouseOnly": true,
+          "trigger": "Enter the Backwoods between 6:10am and 5pm."
+        }
+      ],
+      "giftable": true,
+      "id": "Abigail",
+      "marriageable": true,
+      "name": "Abigail"
+    },
+    {
+      "birthday": {
+        "day": 13,
+        "season": "summer"
+      },
+      "events": [
+        {
+          "choices": [
+            {
+              "option": "I believe in you!",
+              "reaction": 0
+            },
+            {
+              "option": "Wow, you're really arrogant.",
+              "reaction": 0
+            }
+          ],
+          "details": "Alex tosses you his gridball, you miss, and he asks how likely you think he is to turn pro.",
+          "hearts": 2,
+          "id": 16,
+          "spouseOnly": false,
+          "trigger": "On a sunny Summer day, visit the Beach when Alex is there."
+        },
+        {
+          "choices": [
+            {
+              "option": "Yes, I heard everything.",
+              "reaction": 0
+            },
+            {
+              "option": "Not really... why?",
+              "reaction": 0
+            }
+          ],
+          "details": "You overhear Alex confiding in his dog Dusty that nobody understands him; he asks what you heard.",
+          "hearts": 4,
+          "id": 17,
+          "spouseOnly": false,
+          "trigger": "Enter town between 9am and 4pm."
+        },
+        {
+          "choices": [
+            {
+              "option": "That's crazy. You're a genius!",
+              "reaction": 0
+            },
+            {
+              "option": "We all have our strengths and weaknesses.",
+              "reaction": 50
+            },
+            {
+              "option": "Worthless? Yeah, that about sums it up.",
+              "reaction": -50
+            }
+          ],
+          "details": "Alex frets over his unread bookshelf and worries he is going nowhere without learning.",
+          "hearts": 5,
+          "id": 18,
+          "spouseOnly": false,
+          "trigger": "Enter Alex's house when he's there."
+        },
+        {
+          "choices": [],
+          "details": "Alex doubts his gridball future, apologizes for his past attitude and returns to training with your support.",
+          "hearts": 6,
+          "id": 19,
+          "spouseOnly": false,
+          "trigger": "Enter Alex's house when he's there."
+        },
+        {
+          "choices": [
+            {
+              "option": "Honor your mother's memory by always doing your best.",
+              "reaction": 0
+            },
+            {
+              "option": "You shouldn't dwell in the past.",
+              "reaction": 0
+            },
+            {
+              "option": "I'll always be here for you if you get lonely.",
+              "reaction": 0
+            },
+            {
+              "option": "Get over it. Life is hard for everyone.",
+              "reaction": 0
+            }
+          ],
+          "details": "On the beach Alex mourns his late mother and plays her music box for you.",
+          "hearts": 8,
+          "id": 20,
+          "spouseOnly": false,
+          "trigger": "On a sunny day, visit the Beach when Alex is there. He is only scheduled to go to the beach in Summer, but may pass by on the way to the Ginger Island#Beach Resort in any season after it is completed."
+        },
+        {
+          "choices": [
+            {
+              "option": "I feel the same way.",
+              "reaction": 0
+            },
+            {
+              "option": "I'm sorry... I don't feel that way about you.",
+              "reaction": 0
+            }
+          ],
+          "details": "Alex books a private room at the saloon for a dinner date and confesses his feelings.",
+          "hearts": 10,
+          "id": 21,
+          "spouseOnly": false,
+          "trigger": "Alex will send you a letter to meet him at The Stardrop Saloon after dark. After receiving the letter, enter The Stardrop Saloon between 7pm and 10pm."
+        },
+        {
+          "choices": [],
+          "details": "Alex asks for 5,000g. Visit the saloon that Sunday to see the gridball room it paid for.",
+          "hearts": 14,
+          "id": 155,
+          "spouseOnly": true,
+          "trigger": "Exit the Farmhouse in year 2+ between 6am and 8:20am on any day other than Sunday. You must have 5,000g available."
+        }
+      ],
+      "giftable": true,
+      "id": "Alex",
+      "marriageable": true,
+      "name": "Alex"
+    },
+    {
+      "birthday": {
+        "day": 7,
+        "season": "winter"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Caroline shows off her new private sunroom and asks your opinion.",
+          "hearts": 2,
+          "id": 152,
+          "spouseOnly": false,
+          "trigger": "Enter the sunroom via the door in Caroline's kitchen between 9am and 5pm on a day when it's not raining."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Caroline sends the Parsnip Soup recipe.",
+          "hearts": 3,
+          "id": 104,
+          "spouseOnly": false,
+          "trigger": "Caroline sends you a recipe in the mail."
+        },
+        {
+          "choices": [],
+          "details": "You overhear Caroline and Abigail fighting about clothes, then slip away.",
+          "hearts": 6,
+          "id": 105,
+          "spouseOnly": false,
+          "trigger": "Enter Pierre's General Store when Caroline and Abigail are there."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Caroline sends the Vegetable Medley recipe (her letter calls it a stew).",
+          "hearts": 7,
+          "id": 106,
+          "spouseOnly": false,
+          "trigger": "Caroline sends you a recipe in the mail."
+        }
+      ],
+      "giftable": true,
+      "id": "Caroline",
+      "marriageable": false,
+      "name": "Caroline"
+    },
+    {
+      "birthday": {
+        "day": 26,
+        "season": "winter"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Mail: Clint sends one Copper Bar, Iron Bar or Gold Bar.",
+          "hearts": 1,
+          "id": 107,
+          "spouseOnly": false,
+          "trigger": "At any friendship level greater than 0, you have a chance to receive a gift in the mail."
+        },
+        {
+          "choices": [
+            {
+              "option": "Impress women with your strength and charm.",
+              "reaction": 25
+            },
+            {
+              "option": "Act crazy, to keep people guessing.",
+              "reaction": 25
+            },
+            {
+              "option": "Just act natural... be yourself.",
+              "reaction": 0
+            },
+            {
+              "option": "Treat women the same as men.",
+              "reaction": 50
+            }
+          ],
+          "details": "Mail: Clint sends the Algae Soup recipe.",
+          "hearts": 3,
+          "id": 108,
+          "spouseOnly": false,
+          "trigger": "Clint sends you a recipe in the mail."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Clint sends the Algae Soup recipe.",
+          "hearts": 3,
+          "id": 109,
+          "spouseOnly": false,
+          "trigger": "Clint sends you a recipe in the mail."
+        },
+        {
+          "choices": [],
+          "details": "Clint hides from Emily in the bushes; you push him until he invites her to a carnival.",
+          "hearts": 6,
+          "id": 110,
+          "spouseOnly": false,
+          "trigger": "Enter town from Cindersap Forest between 9am and 6:30pm. Only happens if you saw his #Three Hearts I event. Note: This event will not trigger if you are married to Emily, or have seen or triggered her Emily#Eight Hearts or Emily#Ten Hearts."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Clint sends the Bean Hotpot recipe.",
+          "hearts": 7,
+          "id": 111,
+          "spouseOnly": false,
+          "trigger": "Clint sends you a recipe in the mail."
+        }
+      ],
+      "giftable": true,
+      "id": "Clint",
+      "marriageable": false,
+      "name": "Clint"
+    },
+    {
+      "birthday": {
+        "day": 19,
+        "season": "summer"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Mail: Demetrius sends a Nautilus Shell, a Rainbow Shell, an Amethyst or a Bream.",
+          "hearts": 1,
+          "id": 92,
+          "spouseOnly": false,
+          "trigger": "At any friendship level greater than 0, you have a chance to receive a gift in the mail."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Demetrius sends the Fried Mushroom recipe.",
+          "hearts": 3,
+          "id": 93,
+          "spouseOnly": false,
+          "trigger": "Demetrius sends you a recipe in the mail."
+        },
+        {
+          "choices": [
+            {
+              "option": "Vegetable.",
+              "reaction": -30
+            },
+            {
+              "option": "Fruit.",
+              "reaction": 50
+            }
+          ],
+          "details": "Demetrius and Robin argue about tomatoes; you settle whether it is a fruit or a vegetable.",
+          "hearts": 6,
+          "id": 94,
+          "spouseOnly": false,
+          "trigger": "Enter Demetrius' house while he and Robin are inside."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Demetrius sends the Autumn's Bounty recipe.",
+          "hearts": 7,
+          "id": 95,
+          "spouseOnly": false,
+          "trigger": "Demetrius sends you a recipe in the mail."
+        }
+      ],
+      "giftable": true,
+      "id": "Demetrius",
+      "marriageable": false,
+      "name": "Demetrius"
+    },
+    {
+      "birthday": {
+        "day": 22,
+        "season": "summer"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "The Dwarf and Krobus fight over an old war; the Wizard stops them and binds them to keep the peace.",
+          "hearts": 1,
+          "id": 45,
+          "spouseOnly": false,
+          "trigger": "After earning 50 Friendship points with the Dwarf, enter the Sewers. A Stardrop must have been purchased from Krobus."
+        }
+      ],
+      "giftable": true,
+      "id": "Dwarf",
+      "marriageable": false,
+      "name": "Dwarf"
+    },
+    {
+      "birthday": {
+        "day": 5,
+        "season": "fall"
+      },
+      "events": [
+        {
+          "choices": [
+            {
+              "option": "Mystery",
+              "reaction": 30
+            },
+            {
+              "option": "Romance",
+              "reaction": 30
+            },
+            {
+              "option": "Sci-Fi",
+              "reaction": 30
+            }
+          ],
+          "details": "Elliott talks about becoming a writer and asks which genre you enjoy.",
+          "hearts": 2,
+          "id": 122,
+          "spouseOnly": false,
+          "trigger": "Enter Elliott's cabin when he's there."
+        },
+        {
+          "choices": [
+            {
+              "option": "To Pelican Town!",
+              "reaction": 25
+            },
+            {
+              "option": "To our friendship!",
+              "reaction": 50
+            },
+            {
+              "option": "To my good health!",
+              "reaction": -10
+            },
+            {
+              "option": "To your doom!",
+              "reaction": -50
+            }
+          ],
+          "details": "Elliott joins you at the saloon, orders drinks, and you propose a toast.",
+          "hearts": 4,
+          "id": 123,
+          "spouseOnly": false,
+          "trigger": "Enter the Stardrop Saloon between 3pm and 10pm when Gus is there."
+        },
+        {
+          "choices": [
+            {
+              "option": "That was wonderful",
+              "reaction": 0
+            },
+            {
+              "option": "How long have you been playing?",
+              "reaction": 0
+            },
+            {
+              "option": "It's just as hard to be a farmer, you know",
+              "reaction": 0
+            },
+            {
+              "option": "Come live on the farm, I could use the extra help",
+              "reaction": 0
+            }
+          ],
+          "details": "Elliott plays the piano for you and asks what you thought.",
+          "hearts": 6,
+          "id": 124,
+          "spouseOnly": false,
+          "trigger": "Enter Elliott's home when he's there."
+        },
+        {
+          "choices": [
+            {
+              "option": "It's just as hard to be a farmer, you know.",
+              "reaction": 0
+            },
+            {
+              "option": "Come live on the farm, I could use the extra help.",
+              "reaction": 0
+            }
+          ],
+          "details": "Elliott confides that his novel is draining him and his money is running low.",
+          "hearts": 6,
+          "id": 125,
+          "spouseOnly": false,
+          "trigger": "Triggered immediately after the previous 6-heart event regardless of your answer."
+        },
+        {
+          "choices": [],
+          "details": "Elliott reads from his finished novel at the library; the story depends on your 2-heart answer.",
+          "hearts": 8,
+          "id": 126,
+          "spouseOnly": false,
+          "trigger": "After receiving a letter from Elliott, visit the museum between 1pm and 7pm. (It doesn't need to be the same day.)"
+        },
+        {
+          "choices": [
+            {
+              "option": "Yes.",
+              "reaction": 0
+            },
+            {
+              "option": "No.",
+              "reaction": 0
+            }
+          ],
+          "details": "Elliott has repaired the old rowboat and invites you on its first trip.",
+          "hearts": 10,
+          "id": 127,
+          "spouseOnly": false,
+          "trigger": "Go to the beach on a day when it is not raining between 7am and 1pm. A letter will be sent to you but it is not needed to trigger the event."
+        },
+        {
+          "choices": [
+            {
+              "option": "I'm happy!",
+              "reaction": 250
+            },
+            {
+              "option": "You're making me uncomfortable. Stop.",
+              "reaction": -125
+            }
+          ],
+          "details": "Out on the boat, Elliott shares his feelings and leans in for a kiss.",
+          "hearts": 10,
+          "id": 128,
+          "spouseOnly": false,
+          "trigger": "Triggered immediately after previous 10-heart event but only if you agree to ride the boat with Elliott."
+        },
+        {
+          "choices": [],
+          "details": "Elliott leaves on a week-long book tour and writes daily. Crab Cakes arrive on day 2, and he returns on day 8.",
+          "hearts": 14,
+          "id": 156,
+          "spouseOnly": true,
+          "trigger": "Exit the farmhouse or enter the farm while Elliott is in it (not in the farmhouse) between 6am and 3pm on a day when there are no Festivals occurring for the next 8 days."
+        }
+      ],
+      "giftable": true,
+      "id": "Elliott",
+      "marriageable": true,
+      "name": "Elliott"
+    },
+    {
+      "birthday": {
+        "day": 27,
+        "season": "spring"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "You appear in Emily's dream, and she senses your fates are linked.",
+          "hearts": 2,
+          "id": 22,
+          "spouseOnly": false,
+          "trigger": "Enter Emily's house."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Emily sends the Salad recipe.",
+          "hearts": 3,
+          "id": 23,
+          "spouseOnly": false,
+          "trigger": "After reaching 3 hearts with Emily she will send you a recipe in the mail."
+        },
+        {
+          "choices": [],
+          "details": "Emily finds a hurt parrot outside her house and nurses it back to health.",
+          "hearts": 4,
+          "id": 24,
+          "spouseOnly": false,
+          "trigger": "Enter town on a sunny day. Cannot be triggered in Winter."
+        },
+        {
+          "choices": [
+            {
+              "option": "That was amazing!",
+              "reaction": 25
+            },
+            {
+              "option": "That was embarrassing...",
+              "reaction": -50
+            },
+            {
+              "option": "(Say nothing and do a slow clap)",
+              "reaction": 25
+            }
+          ],
+          "details": "Emily reveals a secret hobby by dancing for you, then asks your opinion.",
+          "hearts": 6,
+          "id": 25,
+          "spouseOnly": false,
+          "trigger": "Visit Emily's house when she's there."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Emily sends the Red Plate recipe.",
+          "hearts": 7,
+          "id": 26,
+          "spouseOnly": false,
+          "trigger": "Reach 7 hearts with Emily."
+        },
+        {
+          "choices": [],
+          "details": "At the Mayor's Manor Emily shows you her clothing therapy idea.",
+          "hearts": 8,
+          "id": 27,
+          "spouseOnly": false,
+          "trigger": "A letter in the mail will invite the player to the Mayor's Manor that same day during open hours."
+        },
+        {
+          "choices": [],
+          "details": "Camping with Emily in the Secret Woods, a bear scares you both into one tent. Emily writes the next day.",
+          "hearts": 10,
+          "id": 28,
+          "spouseOnly": false,
+          "trigger": "A letter will invite the player to meet Emily in the Secret Woods after 10pm that night. You will need a Axes in order to break the Large Log blocking the entrance to the Secret Woods. If you do not have a Steel Axe, do not worry, as the heart event will trigger whenever you next go into the Secret Woods after 10 pm and when it is not raining or a festival day. After triggering the cut-scene, the night will immediately end for the player."
+        },
+        {
+          "choices": [],
+          "details": "Emily asks for 200 Fiber. Three days after you deliver, she gives you a matching magic outfit.",
+          "hearts": 14,
+          "id": 157,
+          "spouseOnly": true,
+          "trigger": "Exit the farmhouse between 6am and 8:20am."
+        }
+      ],
+      "giftable": true,
+      "id": "Emily",
+      "marriageable": true,
+      "name": "Emily"
+    },
+    {
+      "birthday": {
+        "day": 20,
+        "season": "winter"
+      },
+      "events": [
+        {
+          "choices": [
+            {
+              "option": "It's delicious!",
+              "reaction": 100
+            },
+            {
+              "option": "It was like chewing on a hockey puck",
+              "reaction": -100
+            }
+          ],
+          "details": "At her house Evelyn is baking cookies; she shares some and gives you the recipe.",
+          "hearts": 4,
+          "id": 96,
+          "spouseOnly": false,
+          "trigger": "Enter 1 River Road while she is inside."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Evelyn sends the Rice Pudding recipe.",
+          "hearts": 7,
+          "id": 97,
+          "spouseOnly": false,
+          "trigger": "Reach 7 hearts with Evelyn."
+        }
+      ],
+      "giftable": true,
+      "id": "Evelyn",
+      "marriageable": false,
+      "name": "Evelyn"
+    },
+    {
+      "birthday": {
+        "day": 24,
+        "season": "fall"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Mail: George sends 35 Stone.",
+          "hearts": 1,
+          "id": 12,
+          "spouseOnly": false,
+          "trigger": "At any friendship level greater than 0, you have a chance to receive a gift in the mail."
+        },
+        {
+          "choices": [],
+          "details": "Mail: George sends the Fried Eel recipe.",
+          "hearts": 3,
+          "id": 13,
+          "spouseOnly": false,
+          "trigger": "Reach 3 hearts with George."
+        },
+        {
+          "choices": [],
+          "details": "You fetch something from a high shelf for George, and he explains how he came to use a wheelchair.",
+          "hearts": 6,
+          "id": 14,
+          "spouseOnly": false,
+          "trigger": "Enter George's house when he is home."
+        },
+        {
+          "choices": [],
+          "details": "Mail: George sends the Spicy Eel recipe.",
+          "hearts": 7,
+          "id": 15,
+          "spouseOnly": false,
+          "trigger": "Reach 7 hearts with George."
+        }
+      ],
+      "giftable": true,
+      "id": "George",
+      "marriageable": false,
+      "name": "George"
+    },
+    {
+      "birthday": {
+        "day": 8,
+        "season": "summer"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Mail: Gus sends one cooked dish, such as Baked Fish, Omelet or Pancakes.",
+          "hearts": 1,
+          "id": 0,
+          "spouseOnly": false,
+          "trigger": "At any friendship level greater than 0, you have a chance to receive a gift in the mail."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Gus sends the Salmon Dinner recipe.",
+          "hearts": 3,
+          "id": 1,
+          "spouseOnly": false,
+          "trigger": "Reach 3 hearts with Gus."
+        },
+        {
+          "choices": [
+            {
+              "option": "The saloon isn't doing well, financially.",
+              "reaction": 15
+            },
+            {
+              "option": "You need to pay your tab right now!",
+              "reaction": -50
+            }
+          ],
+          "details": "Gus admits the saloon is short on money and Pam never settles her tab. Pam walks in and you decide what to say.",
+          "hearts": 4,
+          "id": 2,
+          "spouseOnly": false,
+          "trigger": "Enter The Stardrop Saloon during open hours, when Gus is inside. Note: Only occurs if your friendship with Pam is at 2 hearts or more."
+        },
+        {
+          "choices": [],
+          "details": "Gus calls you a good friend and gives you a Mini-Jukebox and its recipe.",
+          "hearts": 5,
+          "id": 153,
+          "spouseOnly": false,
+          "trigger": "Exit the farmhouse on a non-rainy day between 6am and 11:30am."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Gus sends the Cranberry Sauce recipe.",
+          "hearts": 7,
+          "id": 3,
+          "spouseOnly": false,
+          "trigger": "Reach 7 hearts with Gus."
+        }
+      ],
+      "giftable": true,
+      "id": "Gus",
+      "marriageable": false,
+      "name": "Gus"
+    },
+    {
+      "birthday": {
+        "day": 14,
+        "season": "spring"
+      },
+      "events": [
+        {
+          "choices": [
+            {
+              "option": "Stop whining and just clean it!",
+              "reaction": -50
+            },
+            {
+              "option": "Haley, why not have this be your one weekly job?",
+              "reaction": 30
+            },
+            {
+              "option": "Emily, take the high road and do it this time.",
+              "reaction": -30
+            }
+          ],
+          "details": "Haley and Emily quarrel over who cleans the couch cushions, and you settle it.",
+          "hearts": 2,
+          "id": 6,
+          "spouseOnly": false,
+          "trigger": "Enter 2 Willow Lane when they're both there."
+        },
+        {
+          "choices": [
+            {
+              "option": "Yes.",
+              "reaction": 30
+            },
+            {
+              "option": "No.",
+              "reaction": -30
+            }
+          ],
+          "details": "Haley cannot open a jar and asks whether you are strong enough to help.",
+          "hearts": 4,
+          "id": 7,
+          "spouseOnly": false,
+          "trigger": "Enter 2 Willow Lane when she's there."
+        },
+        {
+          "choices": [
+            {
+              "option": "Relax, I'll just buy you a new one!",
+              "reaction": -30
+            },
+            {
+              "option": "I'm really sorry...",
+              "reaction": 50
+            }
+          ],
+          "details": "Haley is upset on the beach: she lost a bracelet that belonged to her great-grandmother.",
+          "hearts": 6,
+          "id": 8,
+          "spouseOnly": false,
+          "trigger": "Go to The Beach between 10 AM and 4 PM during any season except Winter."
+        },
+        {
+          "choices": [],
+          "details": "At Marnie's ranch Haley takes photos with you, tumbles off a cow and heads home muddy. A letter follows next day.",
+          "hearts": 8,
+          "id": 9,
+          "spouseOnly": false,
+          "trigger": "On a sunny day during any season except Winter, enter Cindersap Forest between 10 AM and 4 PM."
+        },
+        {
+          "choices": [
+            {
+              "option": "It looks great!",
+              "reaction": 10
+            },
+            {
+              "option": "What does it do?",
+              "reaction": 0
+            },
+            {
+              "option": "I've seen better.",
+              "reaction": -50
+            }
+          ],
+          "details": "Haley invites you into her darkroom to develop photographs together.",
+          "hearts": 10,
+          "id": 10,
+          "spouseOnly": false,
+          "trigger": "Enter 2 Willow Lane when she's there."
+        },
+        {
+          "choices": [
+            {
+              "option": "Offer to help decorate room.",
+              "reaction": 0
+            },
+            {
+              "option": "Make an excuse and leave.",
+              "reaction": 0
+            },
+            {
+              "option": "Try to kiss her.",
+              "reaction": 0
+            }
+          ],
+          "details": "After the darkroom, Haley wonders what to do next and you pick how the evening ends.",
+          "hearts": 10,
+          "id": 11,
+          "spouseOnly": false,
+          "trigger": "Event follows immediately after triggering previous 10-heart event."
+        },
+        {
+          "choices": [],
+          "details": "Haley plans a charity cake-walk for the kids' schoolbooks; bring a Chocolate Cake to town.",
+          "hearts": 14,
+          "id": 158,
+          "spouseOnly": true,
+          "trigger": "Part 1: Enter Pelican Town between 8am and 3pm on a day that's not raining. Part 2: At least one day later, enter the Farm House between 6:20am and 5pm. Part 3: At least one day later, enter Pelican Town with a Chocolate Cake in inventory between 6am and 3pm on a day that's not raining."
+        }
+      ],
+      "giftable": true,
+      "id": "Haley",
+      "marriageable": true,
+      "name": "Haley"
+    },
+    {
+      "birthday": {
+        "day": 14,
+        "season": "winter"
+      },
+      "events": [
+        {
+          "choices": [
+            {
+              "option": "George should follow Dr. Harvey's advice.",
+              "reaction": 40
+            },
+            {
+              "option": "George knows what's best for his own body.",
+              "reaction": -40
+            }
+          ],
+          "details": "Harvey struggles to get George to follow his health advice and asks you for a second opinion.",
+          "hearts": 2,
+          "id": 46,
+          "spouseOnly": false,
+          "trigger": "Enter 1 River Road while George is there."
+        },
+        {
+          "choices": [
+            {
+              "option": "I'm a little nervous...",
+              "reaction": 20
+            },
+            {
+              "option": "I'm out of breath from working on the farm.",
+              "reaction": 20
+            },
+            {
+              "option": "Are you really a doctor? My pulse is fine!",
+              "reaction": -50
+            }
+          ],
+          "details": "Harvey gives you a check-up and notices your pulse is racing.",
+          "hearts": 4,
+          "id": 47,
+          "spouseOnly": false,
+          "trigger": "Enter the Harvey's Clinic when Harvey is there."
+        },
+        {
+          "choices": [
+            {
+              "option": "I won't tell",
+              "reaction": 20
+            },
+            {
+              "option": "I can't promise that.",
+              "reaction": -50
+            }
+          ],
+          "details": "You catch Harvey at a dance aerobics class; embarrassed, he asks you to keep it quiet.",
+          "hearts": 6,
+          "id": 48,
+          "spouseOnly": false,
+          "trigger": "Enter the Pierre's General Store between 11am and 3pm."
+        },
+        {
+          "choices": [
+            {
+              "option": "Ask Harvey why he's all flustered.",
+              "reaction": 0
+            },
+            {
+              "option": "Pretend like everything's normal.",
+              "reaction": 0
+            }
+          ],
+          "details": "Harvey radios a pilot from his room and is flustered when you walk in.",
+          "hearts": 8,
+          "id": 49,
+          "spouseOnly": false,
+          "trigger": "Enter the Harvey's Clinic."
+        },
+        {
+          "choices": [
+            {
+              "option": "That looks fun! Let's take a ride!",
+              "reaction": 0
+            },
+            {
+              "option": "But aren't you afraid of heights?",
+              "reaction": 0
+            }
+          ],
+          "details": "Harvey rents a hot air balloon for the two of you, despite his fear of heights.",
+          "hearts": 10,
+          "id": 50,
+          "spouseOnly": false,
+          "trigger": "Harvey sends you a letter asking to meet at the Railroad. Go there between 9am and 5pm."
+        },
+        {
+          "choices": [],
+          "details": "Harvey rents a hot air balloon for the two of you, despite his fear of heights.",
+          "hearts": 10,
+          "id": 51,
+          "spouseOnly": false,
+          "trigger": "Harvey sends you a letter asking to meet at the Railroad. Go there between 9am and 5pm."
+        },
+        {
+          "choices": [],
+          "details": "Harvey cooks you a pasta and clam dinner at home and asks about your day.",
+          "hearts": 14,
+          "id": 159,
+          "spouseOnly": true,
+          "trigger": "Enter an upgraded farm house (needs to be upgraded at least twice) between 8pm and midnight."
+        }
+      ],
+      "giftable": true,
+      "id": "Harvey",
+      "marriageable": true,
+      "name": "Harvey"
+    },
+    {
+      "birthday": {
+        "day": 4,
+        "season": "summer"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Vincent shows how to clean Spring Onions; Jas spares the bugs. You learn Spring Onion Mastery (5x price).",
+          "hearts": 8,
+          "id": 1001,
+          "spouseOnly": false,
+          "trigger": "After reaching 8 hearts with both Jas and Vincent, enter Cindersap Forest during Spring on a sunny day between 6am and 5pm."
+        }
+      ],
+      "giftable": true,
+      "id": "Jas",
+      "marriageable": false,
+      "name": "Jas"
+    },
+    {
+      "birthday": {
+        "day": 11,
+        "season": "fall"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Vincent shows how to clean Spring Onions; you learn Spring Onion Mastery (they sell for 5x).",
+          "hearts": 8,
+          "id": 29,
+          "spouseOnly": false,
+          "trigger": "Reach 8 hearts with Jas and Vincent, then enter Cindersap Forest during Spring on a sunny day betwen 6am and 5pm."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Jodi sends 5 Basic Fertilizer, 5 Quality Fertilizer or 5 Basic Retaining Soil.",
+          "hearts": 1,
+          "id": 30,
+          "spouseOnly": false,
+          "trigger": "At any friendship level greater than 0, you have a chance to receive a gift in the mail."
+        },
+        {
+          "choices": [],
+          "details": "In Jodi's room you can find a letter from Kent in the drawer by her bed.",
+          "hearts": 2,
+          "id": 31,
+          "spouseOnly": false,
+          "trigger": "Reach 2 hearts with Jodi."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Jodi sends the Fried Calamari recipe.",
+          "hearts": 3,
+          "id": 32,
+          "spouseOnly": false,
+          "trigger": "After reaching 3 hearts, Jodi will send you a recipe in the mail."
+        },
+        {
+          "choices": [],
+          "details": "Jodi invites you over for dinner; she needs a Largemouth Bass for the casserole.",
+          "hearts": 4,
+          "id": 33,
+          "spouseOnly": false,
+          "trigger": "Leave your farmhouse between 6:00am - 9:30am to find Jodi waiting outside."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Jodi sends the Ice Cream recipe.",
+          "hearts": 7,
+          "id": 34,
+          "spouseOnly": false,
+          "trigger": "After reaching 7 hearts, Jodi sends you a recipe in the mail."
+        }
+      ],
+      "giftable": true,
+      "id": "Jodi",
+      "marriageable": false,
+      "name": "Jodi"
+    },
+    {
+      "birthday": {
+        "day": 4,
+        "season": "spring"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Mail: Kent sends a Cherry Bomb, a Bomb, a Mega Bomb or a Battery Pack.",
+          "hearts": 1,
+          "id": 139,
+          "spouseOnly": false,
+          "trigger": "At any friendship level greater than 0, you have a chance to receive a gift in the mail."
+        },
+        {
+          "choices": [
+            {
+              "option": "I know you're hurting...but don't blame your wife.",
+              "reaction": 50
+            },
+            {
+              "option": "Jodi's to blame...she should've known better.",
+              "reaction": -25
+            },
+            {
+              "option": "(Lie) Blame me...I asked for popcorn.",
+              "reaction": -50
+            }
+          ],
+          "details": "Popping corn brings back Kent's war memories; Jodi asks you to say something to him.",
+          "hearts": 3,
+          "id": 140,
+          "spouseOnly": false,
+          "trigger": "Enter Kent's home while he and Jodi are both there."
+        },
+        {
+          "choices": [],
+          "details": "Popping corn brings back Kent's war memories; Jodi asks you to say something to him.",
+          "hearts": 3,
+          "id": 141,
+          "spouseOnly": false,
+          "trigger": "Enter Kent's home while he and Jodi are both there."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Kent sends the Super Meal recipe.",
+          "hearts": 7,
+          "id": 142,
+          "spouseOnly": false,
+          "trigger": "Reach 7 hearts with Kent."
+        }
+      ],
+      "giftable": true,
+      "id": "Kent",
+      "marriageable": false,
+      "name": "Kent"
+    },
+    {
+      "birthday": {
+        "day": 1,
+        "season": "winter"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Krobus watches the Moonlight Jellies on the beach docks and rides off on a sea monster.",
+          "hearts": 14,
+          "id": 160,
+          "spouseOnly": true,
+          "trigger": "Enter the Beach between 8pm and 1am on a non-rainy day."
+        }
+      ],
+      "giftable": true,
+      "id": "Krobus",
+      "marriageable": false,
+      "name": "Krobus"
+    },
+    {
+      "birthday": {
+        "day": 23,
+        "season": "winter"
+      },
+      "events": [
+        {
+          "choices": [
+            {
+              "option": "It's the same with people.",
+              "reaction": 0
+            },
+            {
+              "option": "I actually prefer the look of raw, unadulterated wood.",
+              "reaction": 0
+            },
+            {
+              "option": "(creepy) May I have a kiss?",
+              "reaction": -100
+            },
+            {
+              "option": "Why don't you have an art show in town?",
+              "reaction": 0
+            },
+            {
+              "option": "Why don't you sell your art on the internet?",
+              "reaction": 0
+            }
+          ],
+          "details": "Leah is sculpting and talks with you about her craft.",
+          "hearts": 2,
+          "id": 35,
+          "spouseOnly": false,
+          "trigger": "Enter Leah's Cottage when she's there."
+        },
+        {
+          "choices": [
+            {
+              "option": "Why don't you have an art show in town?",
+              "reaction": 0
+            },
+            {
+              "option": "Why don't you sell your art on the internet?",
+              "reaction": 0
+            }
+          ],
+          "details": "Leah admits art barely pays the bills; you suggest an art show or an online shop.",
+          "hearts": 2,
+          "id": 36,
+          "spouseOnly": false,
+          "trigger": "Immediately occurs after your 2-heart event with Leah"
+        },
+        {
+          "choices": [
+            {
+              "option": "No, it had to be done.",
+              "reaction": 0
+            },
+            {
+              "option": "No, and your ex sounds like an idiot.",
+              "reaction": 0
+            },
+            {
+              "option": "No, but you would've been better off staying in the city.",
+              "reaction": -20
+            },
+            {
+              "option": "Yeah, a little.",
+              "reaction": -20
+            },
+            {
+              "option": "Yeah, but it's natural to care about yourself first.",
+              "reaction": -20
+            }
+          ],
+          "details": "After a phone row with her ex, Leah tells you why she left the city and asks if that was selfish.",
+          "hearts": 4,
+          "id": 37,
+          "spouseOnly": false,
+          "trigger": "Enter Leah's Cottage when she's there."
+        },
+        {
+          "choices": [],
+          "details": "Leah cannot reach a fruit by the forest lake, so you lift her onto your shoulders.",
+          "hearts": 6,
+          "id": 38,
+          "spouseOnly": false,
+          "trigger": "Enter Cindersap Forest when Leah is there, in any season except winter."
+        },
+        {
+          "choices": [],
+          "details": "Leah cannot reach a fruit by the forest lake, so you lift her onto your shoulders.",
+          "hearts": 6,
+          "id": 39,
+          "spouseOnly": false,
+          "trigger": "Enter Cindersap Forest when Leah is there, in any season except winter."
+        },
+        {
+          "choices": [],
+          "details": "Leah holds her first art show in town and presents her sculptures to a crowd that includes you.",
+          "hearts": 8,
+          "id": 40,
+          "spouseOnly": false,
+          "trigger": "If you suggested an art show in her two-heart event, Leah is at your farmhouse door between 6 AM and 8 AM (except in winter) to invite you to her art show. Enter Pelican Town between 3 PM and 5 PM (not necessarily the same day)."
+        },
+        {
+          "choices": [],
+          "details": "Leah's online art shop is a success; a mysterious buyer keeps purchasing her work.",
+          "hearts": 8,
+          "id": 41,
+          "spouseOnly": false,
+          "trigger": "If you suggested an art website in her two-heart event, enter Leah's Cottage when she's there."
+        },
+        {
+          "choices": [
+            {
+              "option": "Punch Kel",
+              "reaction": 0
+            },
+            {
+              "option": "Reason with Kel",
+              "reaction": 0
+            }
+          ],
+          "details": "Leah surprises you with a forest picnic, then her ex turns up uninvited.",
+          "hearts": 10,
+          "id": 42,
+          "spouseOnly": false,
+          "trigger": "Enter Cindersap Forest between 11 AM and 4 PM on a sunny day, in any season except winter."
+        },
+        {
+          "choices": [],
+          "details": "Leah greets you at the farmhouse; on a later sunny day you paint Marnie with her in the forest.",
+          "hearts": 14,
+          "id": 161,
+          "spouseOnly": true,
+          "trigger": "Exit the farmhouse between 6am and 8:20am on a sunny day that isn't Sunday and isn't in winter."
+        }
+      ],
+      "giftable": true,
+      "id": "Leah",
+      "marriageable": true,
+      "name": "Leah"
+    },
+    {
+      "birthday": {
+        "day": 26,
+        "season": "summer"
+      },
+      "events": [
+        {
+          "choices": [
+            {
+              "option": "Just enjoying the waves.",
+              "reaction": 0
+            },
+            {
+              "option": "Looking for fish.",
+              "reaction": 0
+            },
+            {
+              "option": "Thinking about someone special.",
+              "reaction": 0
+            },
+            {
+              "option": "Pondering the big questions.",
+              "reaction": 0
+            },
+            {
+              "option": "There's a town full of people.",
+              "reaction": 0
+            },
+            {
+              "option": "There's forests, beaches, and mountains.",
+              "reaction": 0
+            },
+            {
+              "option": "It's like here, but colder.",
+              "reaction": 0
+            },
+            {
+              "option": "I live on a farm.",
+              "reaction": 0
+            },
+            {
+              "option": "Yes.",
+              "reaction": 0
+            },
+            {
+              "option": "What does that matter to a bird?",
+              "reaction": 0
+            }
+          ],
+          "details": "Leo asks about your home and admits he feels lonely, knowing he is not really a parrot.",
+          "hearts": 2,
+          "id": 167,
+          "spouseOnly": false,
+          "trigger": "Visit Island West on a sunny day, 6am to 6pm."
+        },
+        {
+          "choices": [],
+          "details": "Leo startles you with a squawk and wonders whether he could ever be an ordinary kid.",
+          "hearts": 4,
+          "id": 168,
+          "spouseOnly": false,
+          "trigger": "Visit Island North on a sunny day, 6am to 6pm, before Leo moves to the valley."
+        },
+        {
+          "choices": [],
+          "details": "Linus and Willy invite Leo to the valley. He agrees, and the parrots build him a treehouse.",
+          "hearts": 6,
+          "id": 169,
+          "spouseOnly": false,
+          "trigger": "Visit Island South on a sunny day, 6am to 6pm."
+        },
+        {
+          "choices": [],
+          "details": "A day of Leo's new valley life: cooking, school, fishing and the treehouse.",
+          "hearts": 9,
+          "id": 170,
+          "spouseOnly": false,
+          "trigger": "Visit the Mountain on a dry day, 6am to 7pm, after Leo moves to the valley."
+        }
+      ],
+      "giftable": true,
+      "id": "Leo",
+      "marriageable": false,
+      "name": "Leo"
+    },
+    {
+      "birthday": {
+        "day": 7,
+        "season": "spring"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Mail: Lewis sends 500g.",
+          "hearts": 1,
+          "id": 129,
+          "spouseOnly": false,
+          "trigger": "At any friendship level greater than 0, you have a chance to receive a gift in the mail."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Lewis sends the Spaghetti recipe.",
+          "hearts": 3,
+          "id": 130,
+          "spouseOnly": false,
+          "trigger": "Reach 3 hearts with Lewis."
+        },
+        {
+          "choices": [
+            {
+              "option": "Keep it a secret.",
+              "reaction": 0
+            },
+            {
+              "option": "Won't keep it a secret.",
+              "reaction": 0
+            }
+          ],
+          "details": "You overhear Lewis and Marnie arguing about going public with their romance, and choose whether to keep it secret.",
+          "hearts": 6,
+          "id": 131,
+          "spouseOnly": false,
+          "trigger": "On a sunny day, enter the town between 7pm and 11pm.Note: Only happens if Marnie is also at 6 hearts."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Lewis sends the Eggplant Parmesan recipe.",
+          "hearts": 7,
+          "id": 132,
+          "spouseOnly": false,
+          "trigger": "Reach 7 hearts with Lewis."
+        }
+      ],
+      "giftable": true,
+      "id": "Lewis",
+      "marriageable": false,
+      "name": "Lewis"
+    },
+    {
+      "birthday": {
+        "day": 3,
+        "season": "winter"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Mail: Linus sends one of: Sashimi, Fried Calamari, Maki Roll, Catfish, Largemouth Bass.",
+          "hearts": 1,
+          "id": 143,
+          "spouseOnly": false,
+          "trigger": "At any friendship level greater than 0, you have a chance to receive a gift in the mail."
+        },
+        {
+          "choices": [
+            {
+              "option": "Yes, it's disgusting.",
+              "reaction": 0
+            },
+            {
+              "option": "No, it's a shame for food to go to waste.",
+              "reaction": 0
+            },
+            {
+              "option": "Yes, it's illegal. That's George's property.",
+              "reaction": 0
+            },
+            {
+              "option": "No, but you should get a job and stop leaching off others.",
+              "reaction": 0
+            }
+          ],
+          "details": "You find Linus searching George's trash, and he asks what you think of it.",
+          "hearts": 1,
+          "id": 144,
+          "spouseOnly": false,
+          "trigger": "Enter the town between 8pm - 12am on a sunny day. (This event cannot trigger before Spring 7, Year 1)"
+        },
+        {
+          "choices": [],
+          "details": "Mail: Linus sends the Sashimi recipe.",
+          "hearts": 3,
+          "id": 145,
+          "spouseOnly": false,
+          "trigger": "Reach 3 hearts with Linus."
+        },
+        {
+          "choices": [],
+          "details": "Linus apologizes for doubting you and teaches you to craft Wild Bait.",
+          "hearts": 4,
+          "id": 146,
+          "spouseOnly": false,
+          "trigger": "Enter the mountain area near his tent between 8pm - 12am on a sunny or snowy day."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Linus sends the Fish Taco recipe.",
+          "hearts": 7,
+          "id": 147,
+          "spouseOnly": false,
+          "trigger": "After reaching seven hearts with Linus, he will send you a recipe in the mail."
+        },
+        {
+          "choices": [
+            {
+              "option": "I'm just pleased that Linus is doing well...",
+              "reaction": 0
+            },
+            {
+              "option": "I'd like to invite Linus to live on the farm with me...",
+              "reaction": 0
+            }
+          ],
+          "details": "Linus turns down Robin's lunch offer, and Robin asks if you want to add anything.",
+          "hearts": 8,
+          "id": 148,
+          "spouseOnly": false,
+          "trigger": "Exit Robin's house on a sunny day between 9am and 5pm."
+        }
+      ],
+      "giftable": true,
+      "id": "Linus",
+      "marriageable": false,
+      "name": "Linus"
+    },
+    {
+      "birthday": {
+        "day": 18,
+        "season": "fall"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Mail: Marnie sends 30 Hay.",
+          "hearts": 1,
+          "id": 55,
+          "spouseOnly": false,
+          "trigger": "At any friendship level greater than 0, you have a chance to receive a gift in the mail."
+        },
+        {
+          "choices": [],
+          "details": "Marnie asks for a Cave Carrot to train her goats; bring one to her ranch to see the result.",
+          "hearts": 3,
+          "id": 56,
+          "spouseOnly": false,
+          "trigger": "Leave your farmhouse between 6am - 9:30am."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Marnie sends the Pale Broth recipe.",
+          "hearts": 3,
+          "id": 57,
+          "spouseOnly": false,
+          "trigger": "After reaching 3 hearts, Marnie sends you a recipe in the mail."
+        },
+        {
+          "choices": [
+            {
+              "option": "Keep it a secret.",
+              "reaction": 0
+            },
+            {
+              "option": "Won't keep it a secret.",
+              "reaction": 0
+            }
+          ],
+          "details": "You overhear Lewis and Marnie arguing about going public with their romance, and choose whether to keep it secret.",
+          "hearts": 6,
+          "id": 58,
+          "spouseOnly": false,
+          "trigger": "On a sunny day, enter the town between 7pm and 11pm.Note: Only happens if Lewis is also at 6 hearts."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Marnie sends the Rhubarb Pie recipe.",
+          "hearts": 7,
+          "id": 59,
+          "spouseOnly": false,
+          "trigger": "After reaching 7 hearts, Marnie sends you a recipe in the mail."
+        }
+      ],
+      "giftable": true,
+      "id": "Marnie",
+      "marriageable": false,
+      "name": "Marnie"
+    },
+    {
+      "birthday": {
+        "day": 10,
+        "season": "summer"
+      },
+      "events": [
+        {
+          "choices": [
+            {
+              "option": "Actually, your dad was being weird.",
+              "reaction": -100
+            }
+          ],
+          "details": "In the lab, Demetrius tells you how proud he is of Maru while she fetches samples.",
+          "hearts": 2,
+          "id": 67,
+          "spouseOnly": false,
+          "trigger": "Enter the Carpenter's Shop when Maru is there."
+        },
+        {
+          "choices": [
+            {
+              "option": "Just scoop it off the floor. He won't know the difference.",
+              "reaction": -50
+            },
+            {
+              "option": "Tell Harvey it was my fault.",
+              "reaction": -20
+            },
+            {
+              "option": "Tell Harvey it was an accident.",
+              "reaction": 50
+            }
+          ],
+          "details": "Maru breaks a beaker at the clinic and asks you how to handle it with Harvey.",
+          "hearts": 4,
+          "id": 68,
+          "spouseOnly": false,
+          "trigger": "Enter the Harvey's Clinic when Maru is there."
+        },
+        {
+          "choices": [
+            {
+              "option": "A beautiful planet.",
+              "reaction": 30
+            },
+            {
+              "option": "A cold, dark abyss.",
+              "reaction": -30
+            }
+          ],
+          "details": "Maru lets you look through her telescope at night and asks what you see.",
+          "hearts": 6,
+          "id": 69,
+          "spouseOnly": false,
+          "trigger": "Enter The Mountain on a sunny day, between 9pm and 11:40pm."
+        },
+        {
+          "choices": [
+            {
+              "option": "It's okay, it doesn't even hurt.",
+              "reaction": 30
+            },
+            {
+              "option": "You'd better be. This hurts like crazy!",
+              "reaction": -50
+            }
+          ],
+          "details": "Maru demonstrates part of her big project, and it gives you a shock.",
+          "hearts": 8,
+          "id": 70,
+          "spouseOnly": false,
+          "trigger": "Enter the Carpenter's Shop when Maru is there."
+        },
+        {
+          "choices": [
+            {
+              "option": "I'm so impressed with your inventions.",
+              "reaction": 50
+            },
+            {
+              "option": "I'm disappointed... you should have made that robot your slave.",
+              "reaction": -50
+            },
+            {
+              "option": "MarILDA's just a piece of machinery designed to act human.",
+              "reaction": 50
+            },
+            {
+              "option": "I was just kidding. MarILDA deserves her freedom.",
+              "reaction": 50
+            },
+            {
+              "option": "I would've put her to work on the farm.",
+              "reaction": -50
+            },
+            {
+              "option": "So is your Dad okay with 'us' now?",
+              "reaction": 0
+            }
+          ],
+          "details": "Maru switches on MarILDA, the robot she built for her parents, and Demetrius reacts badly.",
+          "hearts": 10,
+          "id": 71,
+          "spouseOnly": false,
+          "trigger": "Enter the Carpenter's Shop between 9am and 4pm."
+        },
+        {
+          "choices": [
+            {
+              "option": "MarILDA's just a piece of machinery designed to act human.",
+              "reaction": 50
+            },
+            {
+              "option": "I was just kidding. MarILDA deserves her freedom.",
+              "reaction": 50
+            },
+            {
+              "option": "I would've put her to work on the farm.",
+              "reaction": -50
+            }
+          ],
+          "details": "If you joked about putting MarILDA to work, Maru asks you to explain yourself.",
+          "hearts": 10,
+          "id": 72,
+          "spouseOnly": false,
+          "trigger": "During the previous 10-heart event, if you chose to make that robot a slave you trigger another chain of conversation."
+        },
+        {
+          "choices": [
+            {
+              "option": "A new baby",
+              "reaction": 0
+            },
+            {
+              "option": "For us to grow old together",
+              "reaction": 0
+            },
+            {
+              "option": "More money",
+              "reaction": 0
+            }
+          ],
+          "details": "Maru invites you to watch a comet from the mountain, then asks what you will wish for.",
+          "hearts": 14,
+          "id": 162,
+          "spouseOnly": true,
+          "trigger": "Part 1: Enter the Farmhouse between 6:10am and 5pm on a non-Sunday non-winter day. Part 2: Enter the Mountains between 10:00pm and 1:00am on a sunny day."
+        }
+      ],
+      "giftable": true,
+      "id": "Maru",
+      "marriageable": true,
+      "name": "Maru"
+    },
+    {
+      "birthday": {
+        "day": 18,
+        "season": "spring"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Mail: Pam sends a Battery Pack, a Beer or an Energy Tonic.",
+          "hearts": 1,
+          "id": 60,
+          "spouseOnly": false,
+          "trigger": "At any friendship level greater than 0, you have a chance to receive a gift in the mail."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Pam sends the Cheese Cauliflower recipe.",
+          "hearts": 3,
+          "id": 61,
+          "spouseOnly": false,
+          "trigger": "Reach 3 hearts with Pam."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Pam sends the Stuffing recipe.",
+          "hearts": 7,
+          "id": 62,
+          "spouseOnly": false,
+          "trigger": "Reach 7 hearts with Pam."
+        },
+        {
+          "choices": [
+            {
+              "option": "Remain annoynymous",
+              "reaction": 0
+            },
+            {
+              "option": "Tell Pam you paid for it",
+              "reaction": 0
+            }
+          ],
+          "details": "Buying the Community Upgrade, Robin asks whether Pam should know you paid for her new house.",
+          "hearts": 0,
+          "id": 63,
+          "spouseOnly": false,
+          "trigger": "Purchase Community Upgrade from Carpenter's Shop."
+        },
+        {
+          "choices": [
+            {
+              "option": "It's a gift...No repayment needed.",
+              "reaction": 0
+            },
+            {
+              "option": "You can start by treating Penny better.",
+              "reaction": 0
+            }
+          ],
+          "details": "You told Pam you paid for the house; she asks how to repay you and makes up with Penny.",
+          "hearts": 9,
+          "id": 64,
+          "spouseOnly": false,
+          "trigger": "Triggered during 9-heart event if you tell Pam you paid for the house."
+        },
+        {
+          "choices": [],
+          "details": "You stayed anonymous; Pam is grateful and promises to do better by Penny.",
+          "hearts": 9,
+          "id": 65,
+          "spouseOnly": false,
+          "trigger": "Triggered during 9-heart event if you decide to remain annoymous."
+        },
+        {
+          "choices": [
+            {
+              "option": "I'm glad you're feeling hopeful.",
+              "reaction": 0
+            },
+            {
+              "option": "Sorry Pam, but Yoba isn't real.",
+              "reaction": -1000
+            }
+          ],
+          "details": "Pam loves the new house but still drinks, and she says she has ordered a statue.",
+          "hearts": 9,
+          "id": 66,
+          "spouseOnly": false,
+          "trigger": "Reach 9 hearts with Pam, purchase Community Upgrade from Carpenter's Shop, and enter Pam's house 4 days after upgrade is completed."
+        }
+      ],
+      "giftable": true,
+      "id": "Pam",
+      "marriageable": false,
+      "name": "Pam"
+    },
+    {
+      "birthday": {
+        "day": 2,
+        "season": "fall"
+      },
+      "events": [
+        {
+          "choices": [
+            {
+              "option": "I was. You did a kind thing there, Penny.",
+              "reaction": 50
+            },
+            {
+              "option": "I was. You should've asked instead of assuming George wanted help.",
+              "reaction": -50
+            },
+            {
+              "option": "I'm just taking a walk, minding my own business.",
+              "reaction": 0
+            },
+            {
+              "option": "I'd rather not think about it.",
+              "reaction": 0
+            },
+            {
+              "option": "It's just a different part of life.",
+              "reaction": 0
+            },
+            {
+              "option": "That's why we should respect our elders.",
+              "reaction": 0
+            },
+            {
+              "option": "I'd rather die young...",
+              "reaction": 0
+            }
+          ],
+          "details": "Penny helps George reach a letter in his mailbox, and he snaps at her.",
+          "hearts": 2,
+          "id": 73,
+          "spouseOnly": false,
+          "trigger": "Enter Pelican Town on a sunny day between 9am and 2pm."
+        },
+        {
+          "choices": [
+            {
+              "option": "I'd rather not think about it.",
+              "reaction": 0
+            },
+            {
+              "option": "It's just a different part of life.",
+              "reaction": 0
+            },
+            {
+              "option": "That's why we should respect our elders.",
+              "reaction": 0
+            },
+            {
+              "option": "I'd rather die young...",
+              "reaction": 0
+            }
+          ],
+          "details": "George apologizes to Penny, and she reflects with you on growing old.",
+          "hearts": 2,
+          "id": 74,
+          "spouseOnly": false,
+          "trigger": "Triggered during the previous 2-heart event with Penny"
+        },
+        {
+          "choices": [],
+          "details": "You help Penny tidy her trailer until Pam comes home angry. Penny writes to apologize the next day.",
+          "hearts": 4,
+          "id": 75,
+          "spouseOnly": false,
+          "trigger": "Enter the trailer when she's home."
+        },
+        {
+          "choices": [
+            {
+              "option": "(Lie) Mmm! That was delicious!",
+              "reaction": 50
+            },
+            {
+              "option": "Uh... can I get the rest to go?",
+              "reaction": -50
+            },
+            {
+              "option": "Well it's definitely unique... how did you get it so rubbery?",
+              "reaction": 0
+            }
+          ],
+          "details": "Penny has you taste a recipe she invented and waits for your verdict.",
+          "hearts": 6,
+          "id": 76,
+          "spouseOnly": false,
+          "trigger": "Enter the trailer when she's home."
+        },
+        {
+          "choices": [
+            {
+              "option": "I'd love to!",
+              "reaction": 10
+            },
+            {
+              "option": "Sure.",
+              "reaction": 0
+            },
+            {
+              "option": "No... I can't stand kids.",
+              "reaction": -1500
+            },
+            {
+              "option": "I haven't really thought about it.",
+              "reaction": 0
+            },
+            {
+              "option": "Absolutely. I want a big family.",
+              "reaction": 20
+            },
+            {
+              "option": "I guess so. It's a natural urge.",
+              "reaction": 20
+            },
+            {
+              "option": "No, I don't think I'd be good at it.",
+              "reaction": 10
+            },
+            {
+              "option": "No, The world's crowded enough already.",
+              "reaction": -10
+            },
+            {
+              "option": "No, I don't want to be tied down with a family.",
+              "reaction": -10
+            }
+          ],
+          "details": "Penny takes Jas and Vincent on a field trip and invites you to tell them about country life.",
+          "hearts": 8,
+          "id": 77,
+          "spouseOnly": false,
+          "trigger": "Enter Cindersap Forest on a sunny day between 9am and 4pm."
+        },
+        {
+          "choices": [
+            {
+              "option": "I haven't really thought about it.",
+              "reaction": 0
+            },
+            {
+              "option": "Absolutely. I want a big family.",
+              "reaction": 20
+            },
+            {
+              "option": "I guess. It's a natural urge.",
+              "reaction": 20
+            },
+            {
+              "option": "No, I don't think I'd be good at it.",
+              "reaction": 10
+            },
+            {
+              "option": "No, the world's crowded enough already.",
+              "reaction": -10
+            },
+            {
+              "option": "No, I don't want to be tied down with a family.",
+              "reaction": -10
+            }
+          ],
+          "details": "After the field trip, Penny asks whether you would like to be a parent.",
+          "hearts": 8,
+          "id": 78,
+          "spouseOnly": false,
+          "trigger": "Triggered during 8-heart event if you agree to speak with kids."
+        },
+        {
+          "choices": [
+            {
+              "option": "You have something to tell me.",
+              "reaction": 0
+            },
+            {
+              "option": "I'm not exactly sure.",
+              "reaction": 0
+            },
+            {
+              "option": "You wanted to see me in my bathing suit.",
+              "reaction": 0
+            },
+            {
+              "option": "I feel the same way about you.",
+              "reaction": 0
+            },
+            {
+              "option": "Sorry, but I don't like you in that way...",
+              "reaction": -1500
+            }
+          ],
+          "details": "Penny meets you at the spa pool after dark and wonders whether you can guess why you are there.",
+          "hearts": 10,
+          "id": 79,
+          "spouseOnly": false,
+          "trigger": "You receive a letter from Penny. After receiving the letter, enter the pool area of the spa between 7pm and midnight."
+        },
+        {
+          "choices": [
+            {
+              "option": "I feel the same way about you.",
+              "reaction": 0
+            },
+            {
+              "option": "Sorry, but I don't like you in that way...",
+              "reaction": -1500
+            }
+          ],
+          "details": "At the spa pool Penny tells you how she feels about you.",
+          "hearts": 10,
+          "id": 80,
+          "spouseOnly": false,
+          "trigger": "Trigger during 10-heart event regardless of your choice."
+        },
+        {
+          "choices": [],
+          "details": "Penny welcomes you home and asks how your day went.",
+          "hearts": 14,
+          "id": 163,
+          "spouseOnly": true,
+          "trigger": "Enter the farmhouse between 3pm and 7pm when she's home."
+        }
+      ],
+      "giftable": true,
+      "id": "Penny",
+      "marriageable": true,
+      "name": "Penny"
+    },
+    {
+      "birthday": {
+        "day": 26,
+        "season": "spring"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Mail: Pierre sends 250g.",
+          "hearts": 1,
+          "id": 149,
+          "spouseOnly": false,
+          "trigger": "At any friendship level greater than 0, you have a chance to receive a gift in the mail."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Pierre sends the Blueberry Tart recipe.",
+          "hearts": 3,
+          "id": 150,
+          "spouseOnly": false,
+          "trigger": "Reach 3 hearts with Pierre."
+        },
+        {
+          "choices": [
+            {
+              "option": "Your secret is safe with me.",
+              "reaction": 70
+            },
+            {
+              "option": "Your wife deserves to know about this.",
+              "reaction": -500
+            }
+          ],
+          "details": "You discover Pierre's hidden stash in his bedroom, and he begs you to keep quiet.",
+          "hearts": 6,
+          "id": 151,
+          "spouseOnly": false,
+          "trigger": "Enter Pierre's General Store to trigger the cutscene."
+        }
+      ],
+      "giftable": true,
+      "id": "Pierre",
+      "marriageable": false,
+      "name": "Pierre"
+    },
+    {
+      "birthday": {
+        "day": 21,
+        "season": "fall"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Mail: Robin sends 50 Wood.",
+          "hearts": 1,
+          "id": 52,
+          "spouseOnly": false,
+          "trigger": "At any friendship level greater than 0, you have a chance to receive a gift in the mail."
+        },
+        {
+          "choices": [
+            {
+              "option": "Yes",
+              "reaction": 50
+            },
+            {
+              "option": "No",
+              "reaction": 50
+            }
+          ],
+          "details": "Robin, cleaning her saw, asks about your woodworking and then gives you two blueprints.",
+          "hearts": 6,
+          "id": 53,
+          "spouseOnly": false,
+          "trigger": "Enter Robin's house while she is home."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Robin sends the Pumpkin Soup recipe.",
+          "hearts": 7,
+          "id": 54,
+          "spouseOnly": false,
+          "trigger": "Reach 7 hearts with Robin."
+        }
+      ],
+      "giftable": true,
+      "id": "Robin",
+      "marriageable": false,
+      "name": "Robin"
+    },
+    {
+      "birthday": {
+        "day": 17,
+        "season": "summer"
+      },
+      "events": [
+        {
+          "choices": [
+            {
+              "option": "Cheerful pop music.",
+              "reaction": 0
+            },
+            {
+              "option": "Experimental noise rock.",
+              "reaction": 0
+            },
+            {
+              "option": "Hi-Energy dance music.",
+              "reaction": 0
+            },
+            {
+              "option": "Honky-tonky country music.",
+              "reaction": 0
+            }
+          ],
+          "details": "Sam and Sebastian jam in Sam's room; Sam asks which music his band should play.",
+          "hearts": 2,
+          "id": 98,
+          "spouseOnly": false,
+          "trigger": "Enter Sam's house when he's there."
+        },
+        {
+          "choices": [
+            {
+              "option": "It's best to be honest with kids.",
+              "reaction": 0
+            },
+            {
+              "option": "You did the right thing. Kids should have hope.",
+              "reaction": 0
+            }
+          ],
+          "details": "On the beach Vincent asks Sam about their father, and Sam asks what you think.",
+          "hearts": 3,
+          "id": 99,
+          "spouseOnly": false,
+          "trigger": "In any season except winter, enter the beach on a sunny day between 7am and 3pm. This event only happens in Year 1."
+        },
+        {
+          "choices": [
+            {
+              "option": "Sam dropped the snack as he was handing it to me.",
+              "reaction": -10
+            },
+            {
+              "option": "Sam handed me the snack and then I dropped it.",
+              "reaction": 50
+            },
+            {
+              "option": "Sam dropped it on purpose. He thought it would be funny.",
+              "reaction": -50
+            }
+          ],
+          "details": "Sam drops an egg while getting you a snack, and his mom wants to know what happened.",
+          "hearts": 4,
+          "id": 100,
+          "spouseOnly": false,
+          "trigger": "Enter Sam's house when he's there."
+        },
+        {
+          "choices": [
+            {
+              "option": "You're right, sir. Sam should respect private property.",
+              "reaction": 0
+            },
+            {
+              "option": "Don't blame Sam. There's nowhere else to ride!",
+              "reaction": 0
+            },
+            {
+              "option": "I'm staying out of this.",
+              "reaction": 0
+            }
+          ],
+          "details": "Lewis catches Sam skating on a flower box and asks your opinion.",
+          "hearts": 6,
+          "id": 101,
+          "spouseOnly": false,
+          "trigger": "On any day when it's not raining, enter the town between noon and 4pm."
+        },
+        {
+          "choices": [],
+          "details": "Meet Sam at the Bus Stop to watch his band play in Zuzu City. No time passes.",
+          "hearts": 8,
+          "id": 102,
+          "spouseOnly": false,
+          "trigger": "Sam shows up at your doorstep between 6am and 8am. Only triggers if you've seen his two-heart event."
+        },
+        {
+          "choices": [
+            {
+              "option": "Get out of the bed.",
+              "reaction": 0
+            },
+            {
+              "option": "Move closer.",
+              "reaction": 0
+            },
+            {
+              "option": "Head for window.",
+              "reaction": 0
+            },
+            {
+              "option": "Stay put.",
+              "reaction": 0
+            }
+          ],
+          "details": "Sam sneaks you into his room to talk, and you hide when his mom knocks.",
+          "hearts": 10,
+          "id": 103,
+          "spouseOnly": false,
+          "trigger": "After receiving a letter from Sam, enter the town on a sunny day between 8pm and midnight."
+        },
+        {
+          "choices": [],
+          "details": "Sam lands a job writing a kids' TV song, plays it for Jas and Vincent, and gives you Sam's Boombox.",
+          "hearts": 14,
+          "id": 164,
+          "spouseOnly": true,
+          "trigger": "Part 1: Enter an upgraded farmhouse (needs to be upgraded at least twice) between 6:10am and 5:00pm, when Sam is inside. Part 2: Three days later, enter the farmhouse between 6:10am and 5pm, when Sam is inside. Part 3: Three days later, enter the farmhouse between 6:10am and 5pm, when Sam is inside. Part 4: Four days later, enter the farmhouse between 6:10am and 5pm, when Sam is inside."
+        }
+      ],
+      "giftable": true,
+      "id": "Sam",
+      "marriageable": true,
+      "name": "Sam"
+    },
+    {
+      "birthday": {
+        "day": 15,
+        "season": "fall"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Mail: Sandy sends a Cactus Fruit, a Coconut or Tom Kha Soup.",
+          "hearts": 1,
+          "id": 4,
+          "spouseOnly": false,
+          "trigger": "At any friendship level greater than 0, you have a chance to receive a gift in the mail."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Sandy sends the Tom Kha Soup recipe.",
+          "hearts": 7,
+          "id": 5,
+          "spouseOnly": false,
+          "trigger": "Reaching 7 hearts with Sandy."
+        }
+      ],
+      "giftable": true,
+      "id": "Sandy",
+      "marriageable": false,
+      "name": "Sandy"
+    },
+    {
+      "birthday": {
+        "day": 10,
+        "season": "winter"
+      },
+      "events": [
+        {
+          "choices": [
+            {
+              "option": "Ask him what he was working on",
+              "reaction": 0
+            },
+            {
+              "option": "Compliment him on his room decor",
+              "reaction": 0
+            },
+            {
+              "option": "Ask him about his career goals",
+              "reaction": 0
+            },
+            {
+              "option": "Ask him why he doesn't want to see his friends",
+              "reaction": 0
+            }
+          ],
+          "details": "Sebastian keeps you waiting while he finishes some work, then apologizes.",
+          "hearts": 2,
+          "id": 112,
+          "spouseOnly": false,
+          "trigger": "Enter Sebastian's room when he's there."
+        },
+        {
+          "choices": [],
+          "details": "Sebastian shows you the motorcycle he is fixing and talks about riding alone.",
+          "hearts": 4,
+          "id": 113,
+          "spouseOnly": false,
+          "trigger": "Go to The Mountain between 11am and 5pm."
+        },
+        {
+          "choices": [
+            {
+              "option": "Warrior. I like a direct approach.",
+              "reaction": 0
+            },
+            {
+              "option": "Healer. I prefer to help others.",
+              "reaction": 0
+            },
+            {
+              "option": "Wizard. A sharp mind is the most powerful blade of all.",
+              "reaction": 0
+            }
+          ],
+          "details": "Sebastian and Sam invite you to a session of Solarion Chronicles, and you pick a class.",
+          "hearts": 6,
+          "id": 114,
+          "spouseOnly": false,
+          "trigger": "Enter Sebastian's room when he's there."
+        },
+        {
+          "choices": [],
+          "details": "On the rainy boardwalk Sebastian says he feels at ease with you and shares his umbrella.",
+          "hearts": 8,
+          "id": 115,
+          "spouseOnly": false,
+          "trigger": "Go to the beach on a rainy day between noon and 11pm."
+        },
+        {
+          "choices": [
+            {
+              "option": "It's beautiful.",
+              "reaction": 0
+            },
+            {
+              "option": "It gives me a strange, sad feeling.",
+              "reaction": 0
+            },
+            {
+              "option": "Kind of ugly.",
+              "reaction": 0
+            },
+            {
+              "option": "You should quit smoking.",
+              "reaction": 0
+            }
+          ],
+          "details": "Sebastian takes you on a motorcycle ride to his private lookout and confesses his feelings.",
+          "hearts": 10,
+          "id": 116,
+          "spouseOnly": false,
+          "trigger": "Go to The Mountain between 8pm and midnight."
+        },
+        {
+          "choices": [
+            {
+              "option": "What should we do with him?",
+              "reaction": 0
+            },
+            {
+              "option": "It's our new son...",
+              "reaction": 0
+            },
+            {
+              "option": "I don't think he's going to make it",
+              "reaction": 0
+            },
+            {
+              "option": "Let's nurse him back to health!",
+              "reaction": 0
+            },
+            {
+              "option": "Why not start a 'frog sanctuary'?",
+              "reaction": 0
+            },
+            {
+              "option": "He'll be fine.",
+              "reaction": 0
+            },
+            {
+              "option": "Why do you like frogs so much, anyway?",
+              "reaction": 0
+            },
+            {
+              "option": "I don't really want this in the house",
+              "reaction": 0
+            },
+            {
+              "option": "I'm glad you've found a new hobby",
+              "reaction": 0
+            }
+          ],
+          "details": "Sebastian needs help catching an injured frog by the lake, and you decide its fate.",
+          "hearts": 14,
+          "id": 165,
+          "spouseOnly": true,
+          "trigger": "Go to The Mountain on a rainy day between 6am and 7pm."
+        }
+      ],
+      "giftable": true,
+      "id": "Sebastian",
+      "marriageable": true,
+      "name": "Sebastian"
+    },
+    {
+      "birthday": {
+        "day": 20,
+        "season": "spring"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Shane shares a beer with you by the pond and opens up about his depression. The beer restores some energy and health.",
+          "hearts": 2,
+          "id": 81,
+          "spouseOnly": false,
+          "trigger": "Enter Cindersap Forest between 8pm and midnight."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Shane sends the Strange Bun and Pepper Poppers recipes.",
+          "hearts": 3,
+          "id": 82,
+          "spouseOnly": false,
+          "trigger": "Reach 3 hearts with Shane."
+        },
+        {
+          "choices": [],
+          "details": "Shane is passed out in his room; Marnie asks you to wake him, and the talk upsets Jas.",
+          "hearts": 4,
+          "id": 83,
+          "spouseOnly": false,
+          "trigger": "Enter Marnie's Ranch at any time."
+        },
+        {
+          "choices": [
+            {
+              "option": "Because there's so much to live for!",
+              "reaction": 0
+            },
+            {
+              "option": "Jas needs you. You're like a father to her.",
+              "reaction": 0
+            },
+            {
+              "option": "It would be a sin.",
+              "reaction": 0
+            },
+            {
+              "option": "The decision is your own. Just know that I'm here for you.",
+              "reaction": 0
+            },
+            {
+              "option": "I'm glad I was there to help.",
+              "reaction": 10
+            },
+            {
+              "option": "You needed a serious wake-up call.",
+              "reaction": -10
+            },
+            {
+              "option": "I'm just happy you're still here.",
+              "reaction": 10
+            }
+          ],
+          "details": "Shane sits drunk at the cliff edge in the rain and asks why he should go on.",
+          "hearts": 6,
+          "id": 84,
+          "spouseOnly": false,
+          "trigger": "Enter Cindersap Forest between 9am and 8pm while storming or raining."
+        },
+        {
+          "choices": [
+            {
+              "option": "I'm glad I was there to help.",
+              "reaction": 10
+            },
+            {
+              "option": "You needed a serious wake-up call.",
+              "reaction": -10
+            },
+            {
+              "option": "I'm just happy you're still here.",
+              "reaction": 10
+            }
+          ],
+          "details": "You take Shane to the clinic; the next day he thanks you and plans to get help.",
+          "hearts": 6,
+          "id": 85,
+          "spouseOnly": false,
+          "trigger": "Occurs the next morning after the previous 6-heart event."
+        },
+        {
+          "choices": [],
+          "details": "Shane tells Marnie he has swapped beer for sparkling water and gives Jas a gift.",
+          "hearts": 7,
+          "id": 86,
+          "spouseOnly": false,
+          "trigger": "Enter the town between 10am and 4pm on a sunny day. (Also requires 2 hearts with both Emily and Clint.)"
+        },
+        {
+          "choices": [],
+          "details": "Shane films an ad with Emily and Clint for a Joja contest, and you walk through the shot.",
+          "hearts": 7,
+          "id": 87,
+          "spouseOnly": false,
+          "trigger": "Enter the town between 10am and 4pm on a sunny day. (Also requires 2 hearts with both Emily and Clint.)"
+        },
+        {
+          "choices": [],
+          "details": "Jas shows you Shane's back room, where he raises blue chickens. Afterwards bought or hatched chickens can be blue.",
+          "hearts": 8,
+          "id": 88,
+          "spouseOnly": false,
+          "trigger": "Enter Marnie's Ranch while Shane is home. Note: Will not trigger until the player has seen the follow-up visit from Shane after his 6-heart event."
+        },
+        {
+          "choices": [
+            {
+              "option": "Noisy... It makes me appreciate how peaceful it is back home.",
+              "reaction": 0
+            },
+            {
+              "option": "Fun... Pelican Town seems really boring in comparison.",
+              "reaction": 0
+            }
+          ],
+          "details": "Shane takes you by bus to a Zuzu City gridball game and thanks you for standing by him.",
+          "hearts": 10,
+          "id": 89,
+          "spouseOnly": false,
+          "trigger": "Exist your house before 6:30 am to initiate the event, then walk to the Bus Stop between 4pm and 6pm."
+        },
+        {
+          "choices": [],
+          "details": "Over three days you and Marnie watch Shane at the saloon; he is playing arcade games, not drinking.",
+          "hearts": 14,
+          "id": 166,
+          "spouseOnly": true,
+          "trigger": "Enter town on a non-Friday between 8am and 5pm. For parts II and III enter town anytime each of the next two days."
+        }
+      ],
+      "giftable": true,
+      "id": "Shane",
+      "marriageable": true,
+      "name": "Shane"
+    },
+    {
+      "birthday": {
+        "day": 10,
+        "season": "spring"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Vincent shows how to clean Spring Onions; you learn Spring Onion Mastery (they sell for 5x).",
+          "hearts": 8,
+          "id": 43,
+          "spouseOnly": false,
+          "trigger": "After reaching 8 hearts with both Vincent and Jas, enter Cindersap Forest during Spring on a sunny day between 6am and 5pm."
+        },
+        {
+          "choices": [],
+          "details": "Vincent shows how to clean Spring Onions; you learn Spring Onion Mastery (they sell for 5x).",
+          "hearts": 8,
+          "id": 44,
+          "spouseOnly": false,
+          "trigger": "Reach 8 hearts with both Vincent and Jas, then enter Cindersap Forest during Spring on a sunny day between 6am and 5pm."
+        }
+      ],
+      "giftable": true,
+      "id": "Vincent",
+      "marriageable": false,
+      "name": "Vincent"
+    },
+    {
+      "birthday": {
+        "day": 24,
+        "season": "summer"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Mail: Willy sends the Chowder recipe.",
+          "hearts": 3,
+          "id": 117,
+          "spouseOnly": false,
+          "trigger": "Reach 3 hearts with Willy."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Willy sends the Escargot recipe.",
+          "hearts": 5,
+          "id": 118,
+          "spouseOnly": false,
+          "trigger": "Reach 5 hearts with Willy."
+        },
+        {
+          "choices": [],
+          "details": "Crabs overrun the Fish Shop. Gus buys them, and the saloon sells Crab Cakes for 3 days.",
+          "hearts": 6,
+          "id": 119,
+          "spouseOnly": false,
+          "trigger": "Enter The Beach between 6am and 5:10pm."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Willy sends the Fish Stew recipe.",
+          "hearts": 7,
+          "id": 120,
+          "spouseOnly": false,
+          "trigger": "Reach 7 hearts with Willy."
+        },
+        {
+          "choices": [],
+          "details": "Mail: Willy sends the Lobster Bisque recipe.",
+          "hearts": 9,
+          "id": 121,
+          "spouseOnly": false,
+          "trigger": "Reach 9 hearts with Willy."
+        }
+      ],
+      "giftable": true,
+      "id": "Willy",
+      "marriageable": false,
+      "name": "Willy"
+    },
+    {
+      "birthday": {
+        "day": 17,
+        "season": "winter"
+      },
+      "events": [
+        {
+          "choices": [],
+          "details": "Mail: the Wizard sends a Fire Quartz, a Frozen Tear, a Jade or a Purple Mushroom.",
+          "hearts": 1,
+          "id": 90,
+          "spouseOnly": false,
+          "trigger": "At any friendship level greater than 0, you have a chance to receive a gift in the mail."
+        },
+        {
+          "choices": [],
+          "details": "The Wizard opens his basement, where the Shrine of Illusions changes your look for 500g.",
+          "hearts": 4,
+          "id": 91,
+          "spouseOnly": false,
+          "trigger": "Reachi 4 hearts with the Wizard."
+        }
+      ],
+      "giftable": true,
+      "id": "Wizard",
+      "marriageable": false,
+      "name": "Wizard"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Villagers"
+}

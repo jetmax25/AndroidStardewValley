@@ -1,0 +1,5641 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "fishItemId": "(O)705",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)169",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)536",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)152",
+              "maxQuantity": 2,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)372",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)62",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)719",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "albacore",
+      "inGameOrder": 43,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Albacore",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)129",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)169",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)536",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)152",
+              "maxQuantity": 2,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)372",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)62",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)719",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "anchovy",
+      "inGameOrder": 42,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Anchovy",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)160",
+      "gates": [],
+      "id": "angler",
+      "inGameOrder": 64,
+      "initialCapacity": 1,
+      "legendary": true,
+      "maxCapacity": 1,
+      "name": "Angler",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 4,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": true,
+          "itemId": "(O)812",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)800",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)84",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 1
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)433",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            },
+            {
+              "itemId": "(O)306",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)206",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)223",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)614",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)348",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)394",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)232",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "blobfish",
+      "inGameOrder": 11,
+      "initialCapacity": 1,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Blobfish",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)797",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)688",
+          "maxQuantity": 5,
+          "minPopulation": 9,
+          "minQuantity": 5
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)838",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)830",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)830",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            }
+          ],
+          "population": 5
+        }
+      ],
+      "id": "blue-discus",
+      "inGameOrder": 2,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Blue Discus",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)91",
+          "maxQuantity": 1,
+          "minPopulation": 4,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)791",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)132",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)309",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)310",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)311",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)384",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)724",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)770",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)716",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)340",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)70",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)722",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "bream",
+      "inGameOrder": 53,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Bream",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)700",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)330",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)153",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)766",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)404",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)86",
+              "maxQuantity": 2,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)571",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)574",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)721",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)774",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "bullhead",
+      "inGameOrder": 61,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Bullhead",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)142",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)153",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)78",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        }
+      ],
+      "id": "carp",
+      "inGameOrder": 6,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Carp",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)143",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)66",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)334",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)420",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)68",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)767",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)86",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)770",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            },
+            {
+              "itemId": "(O)422",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)72",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)335",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)306",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)342",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "catfish",
+      "inGameOrder": 26,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Catfish",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)702",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)309",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)310",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)311",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)384",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)724",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)770",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)716",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)340",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)70",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)722",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "chub",
+      "inGameOrder": 54,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Chub",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)372",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)330",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)80",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)768",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            },
+            {
+              "itemId": "(O)774",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "clam",
+      "inGameOrder": 36,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Clam",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)152",
+          "maxQuantity": 3,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)168",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)169",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)170",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)171",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)172",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)393",
+          "maxQuantity": 1,
+          "minPopulation": 5,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)397",
+          "maxQuantity": 1,
+          "minPopulation": 5,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)690",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)392",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)718",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)330",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)80",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)768",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            },
+            {
+              "itemId": "(O)774",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "cockle",
+      "inGameOrder": 37,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Cockle",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)152",
+          "maxQuantity": 3,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)168",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)169",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)170",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)171",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)172",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)393",
+          "maxQuantity": 1,
+          "minPopulation": 5,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)397",
+          "maxQuantity": 1,
+          "minPopulation": 5,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)690",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)392",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)393",
+      "gates": [],
+      "id": "coral",
+      "inGameOrder": 30,
+      "initialCapacity": 10,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Coral",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)543",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)571",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)717",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)330",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)80",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)768",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            },
+            {
+              "itemId": "(O)774",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "crab",
+      "inGameOrder": 40,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Crab",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)152",
+          "maxQuantity": 3,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)168",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)169",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)170",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)171",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)172",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)393",
+          "maxQuantity": 1,
+          "minPopulation": 5,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)397",
+          "maxQuantity": 1,
+          "minPopulation": 5,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)690",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)392",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)716",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)330",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            },
+            {
+              "itemId": "(O)771",
+              "maxQuantity": 15,
+              "minQuantity": 15
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)78",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)709",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)403",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)768",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            },
+            {
+              "itemId": "(O)774",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "crayfish",
+      "inGameOrder": 32,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Crayfish",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)168",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)153",
+          "maxQuantity": 3,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)169",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)170",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)171",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)172",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)770",
+          "maxQuantity": 3,
+          "minPopulation": 5,
+          "minQuantity": 2
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)689",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)159",
+      "gates": [],
+      "id": "crimsonfish",
+      "inGameOrder": 68,
+      "initialCapacity": 1,
+      "legendary": true,
+      "maxCapacity": 1,
+      "name": "Crimsonfish",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": true,
+          "itemId": "(O)812",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)704",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)132",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)142",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)702",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)700",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)136",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)156",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)164",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)734",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "dorado",
+      "inGameOrder": 27,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Dorado",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)684",
+          "maxQuantity": 20,
+          "minPopulation": 9,
+          "minQuantity": 20
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)148",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)169",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)536",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)152",
+              "maxQuantity": 2,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)372",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)62",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)719",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "eel",
+      "inGameOrder": 50,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Eel",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)267",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(UNSOURCED)SeaJelly",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 5
+        }
+      ],
+      "id": "flounder",
+      "inGameOrder": 8,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Flounder",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(UNSOURCED)SeaJelly",
+          "maxQuantity": 1,
+          "minPopulation": 7,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)156",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)80",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 1
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)78",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)157",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)96",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)97",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)338",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "ghostfish",
+      "inGameOrder": 20,
+      "initialCapacity": 1,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Ghostfish",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)80",
+          "maxQuantity": 3,
+          "minPopulation": 3,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)157",
+          "maxQuantity": 5,
+          "minPopulation": 9,
+          "minQuantity": 5
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)338",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)457",
+          "maxQuantity": 3,
+          "minPopulation": 9,
+          "minQuantity": 3
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)775",
+      "gates": [],
+      "id": "glacierfish",
+      "inGameOrder": 70,
+      "initialCapacity": 1,
+      "legendary": true,
+      "maxCapacity": 1,
+      "name": "Glacierfish",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 4,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": true,
+          "itemId": "(O)812",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)902",
+      "gates": [],
+      "id": "glacierfish-jr",
+      "inGameOrder": 71,
+      "initialCapacity": 1,
+      "legendary": true,
+      "maxCapacity": 1,
+      "name": "Glacierfish Jr.",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 4,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": true,
+          "itemId": "(O)812",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(UNSOURCED)Goby",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)309",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)310",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)311",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)384",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)724",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)770",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)716",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)340",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)70",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)722",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "goby",
+      "inGameOrder": 60,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Goby",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)708",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)169",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)536",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)152",
+              "maxQuantity": 2,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)372",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)62",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)719",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "halibut",
+      "inGameOrder": 44,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Halibut",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)147",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)169",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 5
+        }
+      ],
+      "id": "herring",
+      "inGameOrder": 9,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Herring",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)161",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)380",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            }
+          ],
+          "population": 1
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)84",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)382",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)414",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)536",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)335",
+              "maxQuantity": 4,
+              "minQuantity": 4
+            },
+            {
+              "itemId": "(O)338",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "ice-pip",
+      "inGameOrder": 19,
+      "initialCapacity": 1,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Ice Pip",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)380",
+          "maxQuantity": 5,
+          "minPopulation": 3,
+          "minQuantity": 5
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)536",
+          "maxQuantity": 5,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)84",
+          "maxQuantity": 5,
+          "minPopulation": 9,
+          "minQuantity": 5
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)72",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)136",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)330",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)153",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)766",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)404",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)86",
+              "maxQuantity": 2,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)571",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)574",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)721",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)774",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "largemouth-bass",
+      "inGameOrder": 62,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Largemouth Bass",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)162",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)82",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 1
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)570",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)72",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)98",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)288",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)337",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "lava-eel",
+      "inGameOrder": 12,
+      "initialCapacity": 1,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Lava Eel",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 3,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)384",
+          "maxQuantity": 5,
+          "minPopulation": 3,
+          "minQuantity": 5
+        },
+        {
+          "fallback": false,
+          "itemId": "(UNSOURCED)CaveJelly",
+          "maxQuantity": 3,
+          "minPopulation": 8,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)226",
+          "maxQuantity": 5,
+          "minPopulation": 9,
+          "minQuantity": 5
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)537",
+          "maxQuantity": 10,
+          "minPopulation": 9,
+          "minQuantity": 5
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)163",
+      "gates": [],
+      "id": "legend",
+      "inGameOrder": 72,
+      "initialCapacity": 1,
+      "legendary": true,
+      "maxCapacity": 1,
+      "name": "Legend",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": true,
+          "itemId": "(O)812",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)900",
+      "gates": [],
+      "id": "legend-ii",
+      "inGameOrder": 73,
+      "initialCapacity": 1,
+      "legendary": true,
+      "maxCapacity": 1,
+      "name": "Legend II",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": true,
+          "itemId": "(O)812",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)707",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)132",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)142",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)702",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)700",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)136",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)156",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)164",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)734",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "lingcod",
+      "inGameOrder": 28,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Lingcod",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)684",
+          "maxQuantity": 20,
+          "minPopulation": 9,
+          "minQuantity": 20
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)837",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)829",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)832",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)834",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 5
+        }
+      ],
+      "id": "lionfish",
+      "inGameOrder": 1,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Lionfish",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)831",
+          "maxQuantity": 5,
+          "minPopulation": 4,
+          "minQuantity": 2
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)857",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)715",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)330",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)80",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)768",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            },
+            {
+              "itemId": "(O)774",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "lobster",
+      "inGameOrder": 41,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Lobster",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)152",
+          "maxQuantity": 3,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)168",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)169",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)170",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)171",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)172",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)393",
+          "maxQuantity": 1,
+          "minPopulation": 5,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)397",
+          "maxQuantity": 1,
+          "minPopulation": 5,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)690",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)392",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)269",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)382",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(UNSOURCED)RiverJelly",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 5
+        }
+      ],
+      "id": "midnight-carp",
+      "inGameOrder": 7,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Midnight Carp",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(UNSOURCED)RiverJelly",
+          "maxQuantity": 1,
+          "minPopulation": 7,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)798",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)131",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)560",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 8
+        }
+      ],
+      "id": "midnight-squid",
+      "inGameOrder": 5,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Midnight Squid",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)814",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)899",
+      "gates": [],
+      "id": "ms-angler",
+      "inGameOrder": 65,
+      "initialCapacity": 1,
+      "legendary": true,
+      "maxCapacity": 1,
+      "name": "Ms. Angler",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 4,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": true,
+          "itemId": "(O)812",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)719",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)330",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)80",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)768",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            },
+            {
+              "itemId": "(O)774",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "mussel",
+      "inGameOrder": 35,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Mussel",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)152",
+          "maxQuantity": 3,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)168",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)169",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)170",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)171",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)172",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)393",
+          "maxQuantity": 1,
+          "minPopulation": 5,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)397",
+          "maxQuantity": 1,
+          "minPopulation": 5,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)690",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)392",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)682",
+      "gates": [],
+      "id": "mutant-carp",
+      "inGameOrder": 66,
+      "initialCapacity": 1,
+      "legendary": true,
+      "maxCapacity": 1,
+      "name": "Mutant Carp",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 4,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": true,
+          "itemId": "(O)812",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)149",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)340",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)723",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)338",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)116",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)60",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)749",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)422",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)614",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "octopus",
+      "inGameOrder": 23,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Octopus",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)749",
+          "maxQuantity": 10,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)723",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)330",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)80",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)768",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            },
+            {
+              "itemId": "(O)774",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "oyster",
+      "inGameOrder": 38,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Oyster",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)152",
+          "maxQuantity": 3,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)168",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)169",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)170",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)171",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)172",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)393",
+          "maxQuantity": 1,
+          "minPopulation": 5,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)397",
+          "maxQuantity": 1,
+          "minPopulation": 5,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)690",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)392",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)141",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)309",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)310",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)311",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)384",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)724",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)770",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)716",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)340",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)70",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)722",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "perch",
+      "inGameOrder": 55,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Perch",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)722",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)330",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            },
+            {
+              "itemId": "(O)771",
+              "maxQuantity": 15,
+              "minQuantity": 15
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)78",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)709",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)403",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)768",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            },
+            {
+              "itemId": "(O)774",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "periwinkle",
+      "inGameOrder": 34,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Periwinkle",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)168",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)153",
+          "maxQuantity": 3,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)169",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)170",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)171",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)172",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)770",
+          "maxQuantity": 3,
+          "minPopulation": 5,
+          "minQuantity": 2
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)689",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)144",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)132",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)142",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)702",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)700",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)136",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)156",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)164",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)734",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "pike",
+      "inGameOrder": 29,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Pike",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)684",
+          "maxQuantity": 20,
+          "minPopulation": 9,
+          "minQuantity": 20
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)128",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)169",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)536",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)152",
+              "maxQuantity": 2,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)372",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)62",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)719",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "pufferfish",
+      "inGameOrder": 52,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Pufferfish",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)901",
+      "gates": [],
+      "id": "radioactive-carp",
+      "inGameOrder": 67,
+      "initialCapacity": 1,
+      "legendary": true,
+      "maxCapacity": 1,
+      "name": "Radioactive Carp",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 4,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": true,
+          "itemId": "(O)812",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)138",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)340",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)723",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)338",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)116",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)60",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)749",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)422",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)72",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)336",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)386",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)344",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)342",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "rainbow-trout",
+      "inGameOrder": 24,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Rainbow Trout",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)394",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)74",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)146",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)169",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)536",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)152",
+              "maxQuantity": 2,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)372",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)62",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)719",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "red-mullet",
+      "inGameOrder": 45,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Red Mullet",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)150",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)169",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)536",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)152",
+              "maxQuantity": 2,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)372",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)62",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)719",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "red-snapper",
+      "inGameOrder": 46,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Red Snapper",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)139",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)309",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)310",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)311",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)384",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)724",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)770",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)716",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)340",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)70",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)722",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "salmon",
+      "inGameOrder": 56,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Salmon",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)164",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)90",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)88",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)125",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 5
+        }
+      ],
+      "id": "sandfish",
+      "inGameOrder": 14,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Sandfish",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 3,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)802",
+          "maxQuantity": 5,
+          "minPopulation": 10,
+          "minQuantity": 2
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)131",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)169",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)536",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)152",
+              "maxQuantity": 2,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)372",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)62",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)719",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "sardine",
+      "inGameOrder": 47,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Sardine",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)165",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)90",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)88",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)125",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 5
+        }
+      ],
+      "id": "scorpion-carp",
+      "inGameOrder": 15,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Scorpion Carp",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 3,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)802",
+          "maxQuantity": 5,
+          "minPopulation": 10,
+          "minQuantity": 2
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)154",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)169",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)536",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)152",
+              "maxQuantity": 2,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)372",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)62",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)719",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "sea-cucumber",
+      "inGameOrder": 48,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Sea Cucumber",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)397",
+      "gates": [],
+      "id": "sea-urchin",
+      "inGameOrder": 31,
+      "initialCapacity": 10,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Sea Urchin",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 5,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)706",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)309",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)310",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)311",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)384",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)724",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)770",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)716",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)340",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)70",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)722",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "shad",
+      "inGameOrder": 57,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Shad",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)720",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)330",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)80",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)768",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            },
+            {
+              "itemId": "(O)774",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "shrimp",
+      "inGameOrder": 39,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Shrimp",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)152",
+          "maxQuantity": 3,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)168",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)169",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)170",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)171",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)172",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)393",
+          "maxQuantity": 1,
+          "minPopulation": 5,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)397",
+          "maxQuantity": 1,
+          "minPopulation": 5,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)690",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)392",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)796",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)766",
+              "maxQuantity": 20,
+              "minQuantity": 20
+            }
+          ],
+          "population": 1
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)456",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)774",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)557",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "slimejack",
+      "inGameOrder": 17,
+      "initialCapacity": 1,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Slimejack",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)153",
+          "maxQuantity": 1,
+          "minPopulation": 3,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)766",
+          "maxQuantity": 50,
+          "minPopulation": 9,
+          "minQuantity": 10
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)680",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)137",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)309",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)310",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)311",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)384",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)724",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)770",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)716",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)340",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)70",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)722",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "smallmouth-bass",
+      "inGameOrder": 58,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Smallmouth Bass",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)721",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)330",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            },
+            {
+              "itemId": "(O)771",
+              "maxQuantity": 15,
+              "minQuantity": 15
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)78",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)709",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)403",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)768",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            },
+            {
+              "itemId": "(O)774",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "snail",
+      "inGameOrder": 33,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Snail",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)168",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)153",
+          "maxQuantity": 3,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)169",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)170",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)171",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)172",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)770",
+          "maxQuantity": 3,
+          "minPopulation": 5,
+          "minQuantity": 2
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)689",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)898",
+      "gates": [],
+      "id": "son-of-crimsonfish",
+      "inGameOrder": 69,
+      "initialCapacity": 1,
+      "legendary": true,
+      "maxCapacity": 1,
+      "name": "Son of Crimsonfish",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": true,
+          "itemId": "(O)812",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)799",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)66",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)335",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)723",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)420",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)338",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)116",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)60",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)569",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)749",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)422",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)72",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)336",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)386",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)306",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)342",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "spook-fish",
+      "inGameOrder": 25,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Spook Fish",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)166",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)151",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)131",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        }
+      ],
+      "id": "squid",
+      "inGameOrder": 4,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Squid",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)814",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)836",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)848",
+              "maxQuantity": 7,
+              "minQuantity": 7
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)852",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 5
+        }
+      ],
+      "id": "stingray",
+      "inGameOrder": 3,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Stingray",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)851",
+          "maxQuantity": 1,
+          "minPopulation": 4,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)848",
+          "maxQuantity": 5,
+          "minPopulation": 7,
+          "minQuantity": 2
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)852",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)787",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)158",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)378",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            }
+          ],
+          "population": 1
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)86",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)382",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)535",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)334",
+              "maxQuantity": 4,
+              "minQuantity": 4
+            },
+            {
+              "itemId": "(O)338",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "stonefish",
+      "inGameOrder": 18,
+      "initialCapacity": 1,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Stonefish",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)378",
+          "maxQuantity": 5,
+          "minPopulation": 3,
+          "minQuantity": 5
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)535",
+          "maxQuantity": 5,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)390",
+          "maxQuantity": 30,
+          "minPopulation": 9,
+          "minQuantity": 30
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)72",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)698",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)72",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 1
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)344",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)724",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)342",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)749",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)392",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "sturgeon",
+      "inGameOrder": 21,
+      "initialCapacity": 1,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Sturgeon",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)145",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)309",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)535",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)66",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)770",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 5
+        }
+      ],
+      "id": "sunfish",
+      "inGameOrder": 10,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Sunfish",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)768",
+          "maxQuantity": 1,
+          "minPopulation": 10,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)155",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)340",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)723",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)169",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)338",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)116",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)60",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)749",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)422",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)72",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)336",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)386",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)344",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)342",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "super-cucumber",
+      "inGameOrder": 22,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Super Cucumber",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)386",
+          "maxQuantity": 3,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)66",
+          "maxQuantity": 3,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)699",
+      "gates": [],
+      "id": "tiger-trout",
+      "inGameOrder": 63,
+      "initialCapacity": 10,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Tiger Trout",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 2,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)701",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)169",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)536",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)152",
+              "maxQuantity": 2,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)372",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)62",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)719",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "tilapia",
+      "inGameOrder": 49,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Tilapia",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)130",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)169",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)536",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)152",
+              "maxQuantity": 2,
+              "minQuantity": 1
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)372",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)393",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)62",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)719",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)397",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "tuna",
+      "inGameOrder": 51,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Tuna",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)795",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)769",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 1
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)767",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)72",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)305",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)386",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "void-salmon",
+      "inGameOrder": 16,
+      "initialCapacity": 1,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Void Salmon",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 3,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)769",
+          "maxQuantity": 10,
+          "minPopulation": 8,
+          "minQuantity": 5
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)305",
+          "maxQuantity": 1,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)140",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)309",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)684",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            },
+            {
+              "itemId": "(O)310",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)311",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)384",
+              "maxQuantity": 3,
+              "minQuantity": 3
+            },
+            {
+              "itemId": "(O)724",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)770",
+              "maxQuantity": 5,
+              "minQuantity": 5
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)716",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)340",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)70",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)722",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "walleye",
+      "inGameOrder": 59,
+      "initialCapacity": 3,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Walleye",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        }
+      ]
+    },
+    {
+      "fishItemId": "(O)734",
+      "gates": [
+        {
+          "options": [
+            {
+              "itemId": "(O)709",
+              "maxQuantity": 10,
+              "minQuantity": 10
+            }
+          ],
+          "population": 1
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)404",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)420",
+              "maxQuantity": 3,
+              "minQuantity": 2
+            }
+          ],
+          "population": 3
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)725",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            },
+            {
+              "itemId": "(O)726",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 5
+        },
+        {
+          "options": [
+            {
+              "itemId": "(O)70",
+              "maxQuantity": 2,
+              "minQuantity": 2
+            },
+            {
+              "itemId": "(O)815",
+              "maxQuantity": 1,
+              "minQuantity": 1
+            }
+          ],
+          "population": 7
+        }
+      ],
+      "id": "woodskip",
+      "inGameOrder": 13,
+      "initialCapacity": 1,
+      "legendary": false,
+      "maxCapacity": 10,
+      "name": "Woodskip",
+      "produce": [
+        {
+          "fallback": false,
+          "itemId": "(O)812",
+          "maxQuantity": 1,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)388",
+          "maxQuantity": 10,
+          "minPopulation": 1,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)709",
+          "maxQuantity": 5,
+          "minPopulation": 6,
+          "minQuantity": 5
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)309",
+          "maxQuantity": 5,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)310",
+          "maxQuantity": 5,
+          "minPopulation": 9,
+          "minQuantity": 1
+        },
+        {
+          "fallback": false,
+          "itemId": "(O)311",
+          "maxQuantity": 5,
+          "minPopulation": 9,
+          "minQuantity": 1
+        }
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "FishPonds"
+}
