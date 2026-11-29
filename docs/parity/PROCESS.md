@@ -14,7 +14,7 @@ Implementers and reviewers are subagents, not sidebar sessions: the app does not
 
 ## Flow per ticket
 
-1. **Spec.** Ticket file `docs/sprints/sprint-N/ASV-xxx-slug.md` (template: `docs/sprints/TEMPLATE.md`). Tickets for a sprint are written when the previous sprint has merged, so they cite real code.
+1. **Spec.** Ticket file `docs/sprints/sprint-N/ASV-xxx-slug.md` (template: `docs/sprints/TEMPLATE.md`). Sprints may be planned while an earlier one is still running: a ticket cites code on `master` at planning time, and a ticket that builds on another sprint's unmerged work names that ticket in `Depends on` (written `S3-16x`) instead of citing its code.
 2. **Dispatch.** Orchestrator starts an implementer subagent with `docs/parity/dispatch/impl-template.md` filled in. Branch `parity/ASV-xxx-slug` from `origin/master`.
 3. **Implement + PR.** Implementer runs the validate command, pushes, opens a PR titled `ASV-xxx: <ticket title>` whose body has the ticket link, the acceptance-criteria checklist with evidence, and screenshots for `ui` tickets.
 4. **Review.** Orchestrator starts a fresh reviewer subagent with `docs/parity/dispatch/review-template.md`. The reviewer posts one PR comment starting `VERDICT: APPROVE` or `VERDICT: REQUEST CHANGES` with numbered blocking findings. (GitHub forbids self-approval on one account, so the verdict is a comment.)
@@ -25,7 +25,7 @@ Implementers and reviewers are subagents, not sidebar sessions: the app does not
 **Merges are automatic (Mike, 2026-11-29).** No agent ever stops to ask whether to merge. An APPROVE verdict is the merge decision.
 
 6. **Merge on approve.** Right after posting `VERDICT: APPROVE`, the reviewer waits for CI (`gh pr checks <n> --watch`), then runs `git fetch origin`; if `git merge-base --is-ancestor origin/master origin/<branch>` succeeds and `gh pr checks <n>` is all green, it runs `gh pr merge <n> --squash --delete-branch` immediately after that check and confirms `MERGED`. Otherwise it says why in its reply and the orchestrator continues with step 7 at once.
-7. **Update, then merge.** Updates and merges run for **one PR at a time** (a merge queue of one). The orchestrator asks the implementer subagent to bring the branch up to date with `origin/master` (merge `origin/master` into it), re-run the *current* validate command, and push. CI must be green (once ASV-001 lands). If that update needed a non-trivial conflict resolution or any code change, a fresh reviewer reviews only the delta since the approved head (doc-only changes need no re-review).
+7. **Update, then merge.** Updates and merges run for **one PR at a time** (a merge queue of one) **per orchestrator**; two orchestrators may merge at the same time only when their PRs claim no common file (see "Parallelism"), and each re-checks `merge-base --is-ancestor` immediately before merging. The orchestrator asks the implementer subagent to bring the branch up to date with `origin/master` (merge `origin/master` into it), re-run the *current* validate command, and push. CI must be green (once ASV-001 lands). If that update needed a non-trivial conflict resolution or any code change, a fresh reviewer reviews only the delta since the approved head (doc-only changes need no re-review).
    If the implementer subagent can no longer be reached, a new implementer subagent takes over the branch with the ticket, PR thread and findings as its brief.
    **Merge:** immediately before merging, check `git merge-base --is-ancestor origin/master origin/<branch>` (after `git fetch`); if false, `master` moved — update again. Then the orchestrator runs `gh pr merge <n> --squash --delete-branch`, confirms with `gh pr view <n> --json state` = `MERGED`, removes the worktree (`git worktree remove`) and deletes the local branch.
 
@@ -42,7 +42,9 @@ Implementers and reviewers are subagents, not sidebar sessions: the app does not
 
 ## Parallelism
 
-- At most **3** implementer sessions at once.
+- At most **5** implementers at once across all orchestrators (each orchestrator states its share; sprint 2: 3, sprint 3: 2).
+- Sprints overlap: a ticket starts as soon as its own `Depends on` tickets are merged, even if an earlier sprint has not closed. Cross-sprint dependencies are written `S3-16x` and coordinated between orchestrators.
+- **File claims (both orchestrators).** One claims list, `/Users/michaelisasi/Library/Application Support/Claude/side-session-notes/local_b2b00134-4954-4b03-939a-a5aa8f2c2758/file-claims.md`, one line per claim: `<ticket> | <sprint> | <file path> | <UTC time>`. At **dispatch** (before the implementer starts, not at PR open) the orchestrator reads the list; if any file in the ticket's Files line is claimed by another ticket of another sprint, the ticket waits; otherwise it appends a line per file. It deletes its lines when the ticket's PR merges (or is abandoned). The single-writer hotspots and every file in a sprint's "Files both sprints edit" table are always claimed this way. Within one sprint the lanes already order shared files.
 - A ticket starts only when every ticket in its `Depends on` is merged.
 - Two tickets that edit the same file never run at once even if unordered (each sprint README lists its lanes). `app/build.gradle`, `gradle/libs.versions.toml`, `AndroidManifest.xml` and the Room database class are single-writer hotspots.
 - One emulator at a time: take the lock `mkdir ~/.asv-emulator.lock && echo $$ > ~/.asv-emulator.lock/pid` (fail = wait); `rm -r` it when done. A lock whose pid is not running (`kill -0` fails) or older than 2 hours is stale and may be removed.
