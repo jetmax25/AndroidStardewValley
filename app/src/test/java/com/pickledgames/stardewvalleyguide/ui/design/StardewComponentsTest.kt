@@ -4,14 +4,21 @@ import android.app.Application
 import android.provider.Settings
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -30,6 +37,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,6 +53,86 @@ class StardewComponentsTest {
 
     @get:Rule
     val compose = createComposeRule()
+
+    @Before
+    fun waitForArt() {
+        // The art decodes off the main thread (StardewArtCache): pixel checks wait for it.
+        compose.registerIdlingResource(object : IdlingResource {
+            override val isIdleNow: Boolean get() = StardewArtCache.isIdle
+        })
+    }
+
+    private fun pixels(tag: String): IntArray {
+        val image = compose.onNodeWithTag(tag).captureToImage()
+        val buffer = IntArray(image.width * image.height)
+        image.readPixels(buffer)
+        return buffer
+    }
+
+    /**
+     * Changes the content in place with [change], then composes it afresh in the same place (a new
+     * `key`), and checks that the in-place result draws exactly as the fresh one, and differently
+     * from before the change. The regression this guards: art remembered without its name drew the
+     * old picture after a change (review round 2).
+     */
+    private fun assertRedrawsAsFresh(generation: androidx.compose.runtime.MutableIntState, change: () -> Unit) {
+        val before = pixels(TAG)
+        change()
+        compose.waitForIdle()
+        val inPlace = pixels(TAG)
+        generation.intValue++
+        compose.waitForIdle()
+        val fresh = pixels(TAG)
+        assertFalse("the change draws nothing new", before.contentEquals(fresh))
+        assertTrue("changed in place, it still draws the old art", inPlace.contentEquals(fresh))
+    }
+
+    /** Regression (review round 2): a toggled box draws `Check`. */
+    @Test
+    fun checkbox_redrawsItsArt_whenToggled() {
+        var checked by mutableStateOf(false)
+        val generation = mutableIntStateOf(0)
+        compose.setContent {
+            StardewTheme(language = "en") {
+                key(generation.intValue) {
+                    StardewCheckbox("Parsnip", isChecked = checked, modifier = Modifier.testTag(TAG))
+                }
+            }
+        }
+        assertRedrawsAsFresh(generation) { checked = true }
+        assertRedrawsAsFresh(generation) { checked = false }
+    }
+
+    /** Regression (review round 2): a row's sprite and arrow follow their arguments. */
+    @Test
+    fun row_redrawsSpriteAndArrow_whenTheyChange() {
+        var sprite by mutableStateOf("Bream")
+        var down by mutableStateOf(false)
+        val generation = mutableIntStateOf(0)
+        compose.setContent {
+            StardewTheme(language = "en") {
+                key(generation.intValue) {
+                    StardewRow("Item", sprite = sprite, arrowPointsDown = down, modifier = Modifier.testTag(TAG))
+                }
+            }
+        }
+        assertRedrawsAsFresh(generation) { sprite = "Parsnip" }
+        assertRedrawsAsFresh(generation) { down = true }
+    }
+
+    @Test
+    fun art_decodesDownsampled_toTheSizeItIsDrawnAt() {
+        // `clock` is 2000 × 2000: drawn at 144 px it decodes at an eighth (250 px), still above 144.
+        assertEquals(8, StardewArtCache.sampleSize(IntSize(2000, 2000), IntSize(144, 144)))
+        assertEquals(1, StardewArtCache.sampleSize(IntSize(16, 16), IntSize(144, 144)))
+        assertEquals(1, StardewArtCache.sampleSize(IntSize(1346, 1022), null))
+        // Aspect-fit: the wide `Map` (2.4:1) in a square keeps the width it is drawn at.
+        assertEquals(2, StardewArtCache.sampleSize(IntSize(1200, 500), IntSize(400, 400)))
+    }
+
+    private companion object {
+        const val TAG = "art"
+    }
 
     private fun setAnimatorScale(scale: Float) {
         val resolver = ApplicationProvider.getApplicationContext<Application>().contentResolver
@@ -179,10 +267,14 @@ class StardewComponentsTest {
     @Test
     fun templateArt_isTheElevenIOSTemplateImagesets() {
         assertEquals(11, StardewArt.TEMPLATE_IMAGES.size)
-        assertTrue(StardewArt.isTemplate("calandar_icon"))
-        assertTrue(StardewArt.isTemplate("Map_Icon"))
-        assertFalse(StardewArt.isTemplate("Friendship_Icon"))
-        assertFalse(StardewArt.isTemplate(null))
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        assertTrue(StardewArt.isTemplate(context, "calandar_icon"))
+        assertTrue(StardewArt.isTemplate(context, "Map_Icon"))
+        // Any spelling SpriteResolver resolves to a template drawable tints too.
+        assertTrue(StardewArt.isTemplate(context, "Clock"))
+        assertTrue(StardewArt.isTemplate(context, "map_icon"))
+        assertFalse(StardewArt.isTemplate(context, "Friendship_Icon"))
+        assertFalse(StardewArt.isTemplate(context, null))
     }
 
     @Test
