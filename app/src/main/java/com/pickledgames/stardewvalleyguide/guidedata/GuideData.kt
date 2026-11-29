@@ -47,18 +47,34 @@ class GuideData(
 
     suspend fun manifest(): GuideDataManifest = load(MANIFEST, GuideDataManifest::class.java)
 
-    suspend fun items(): GuideTable<ItemRow> = table("Items", ItemRow::class.java)
-    suspend fun villagers(): GuideTable<VillagerRow> = table("Villagers", VillagerRow::class.java)
-    suspend fun giftTastes(): GuideTable<GiftTasteRow> = table("GiftTastes", GiftTasteRow::class.java)
-    suspend fun bundles(): GuideTable<BundleRow> = table("Bundles", BundleRow::class.java)
-    suspend fun bundleSlots(): GuideTable<BundleSlotRow> = table("BundleSlots", BundleSlotRow::class.java)
-    suspend fun fish(): GuideTable<FishRow> = table("Fish", FishRow::class.java)
-    suspend fun crops(): GuideTable<CropRow> = table("Crops", CropRow::class.java)
-    suspend fun museum(): GuideTable<MuseumRow> = table("Museum", MuseumRow::class.java)
-    suspend fun recipes(): GuideTable<RecipeRow> = table("Recipes", RecipeRow::class.java)
-    suspend fun craftingRecipes(): GuideTable<CraftingRecipeRow> = table("CraftingRecipes", CraftingRecipeRow::class.java)
-    suspend fun festivals(): GuideTable<FestivalRow> = table("Festivals", FestivalRow::class.java)
-    suspend fun schedules(): GuideTable<ScheduleRow> = table("Schedules", ScheduleRow::class.java)
+    suspend fun items(): GuideTable<ItemRow> = typedTable("Items", ItemRow::class.java)
+    suspend fun villagers(): GuideTable<VillagerRow> = typedTable("Villagers", VillagerRow::class.java)
+    suspend fun giftTastes(): GuideTable<GiftTasteRow> = typedTable("GiftTastes", GiftTasteRow::class.java)
+    suspend fun bundles(): GuideTable<BundleRow> = typedTable("Bundles", BundleRow::class.java)
+    suspend fun bundleSlots(): GuideTable<BundleSlotRow> = typedTable("BundleSlots", BundleSlotRow::class.java)
+    suspend fun fish(): GuideTable<FishRow> = typedTable("Fish", FishRow::class.java)
+    suspend fun crops(): GuideTable<CropRow> = typedTable("Crops", CropRow::class.java)
+    suspend fun museum(): GuideTable<MuseumRow> = typedTable("Museum", MuseumRow::class.java)
+    suspend fun recipes(): GuideTable<RecipeRow> = typedTable("Recipes", RecipeRow::class.java)
+    suspend fun craftingRecipes(): GuideTable<CraftingRecipeRow> = typedTable("CraftingRecipes", CraftingRecipeRow::class.java)
+    suspend fun festivals(): GuideTable<FestivalRow> = typedTable("Festivals", FestivalRow::class.java)
+    suspend fun schedules(): GuideTable<ScheduleRow> = typedTable("Schedules", ScheduleRow::class.java)
+
+    /**
+     * The item graph (iOS `ItemGraphIndex`) over `Items`, `GiftTastes`, standard `Bundles`, `Recipes` and `Museum`.
+     * Built once on [ioDispatcher] and kept, like a table.
+     */
+    suspend fun itemGraph(): ItemGraph {
+        val items = items().rows
+        val giftTastes = giftTastes().rows
+        val bundles = bundles().rows
+        val recipes = recipes().rows
+        val museum = museum().rows
+        return cached(ITEM_GRAPH) {
+            // "Needed for" lists only standard bundles: remixed ones exist only in Remixed mode (iOS SVG-204).
+            ItemGraph(items, giftTastes, bundles.filter { it.variant == STANDARD_BUNDLE_VARIANT }, recipes, museum)
+        }
+    }
 
     /**
      * Any envelope file as untyped rows, by its path under `guidedata/` (`"Walnuts.json"`,
@@ -73,7 +89,11 @@ class GuideData(
     /** Any JSON file under `guidedata/` as a parsed object, e.g. a content pack's `manifest.json`. */
     suspend fun rawJson(path: String): Map<String, Any?> = load(path, UNTYPED_ROW)
 
-    private suspend fun <R> table(name: String, row: Class<R>): GuideTable<R> =
+    /**
+     * The top-level table `<name>.json` with rows of type [row], with the same envelope checks as the typed tables
+     * above. Lets a ticket type another table in its own file, e.g. `typedTable("Walnuts", WalnutRow::class.java)`.
+     */
+    suspend fun <R> typedTable(name: String, row: Class<R>): GuideTable<R> =
         checked(name, "$name.json", load("$name.json", Types.newParameterizedType(GuideTable::class.java, row)))
 
     /** As iOS `PipelineGuideDataLoader`: refuse a file that is not the expected table or schema. */
@@ -85,11 +105,14 @@ class GuideData(
         return table
     }
 
+    private suspend fun <T> load(path: String, type: Type): T =
+        // One parse per (path, type).
+        cached("$path|${type.typeName}") { parse<T>(path, type) }
+
+    /** Runs [build] once per [key] on [ioDispatcher] and keeps its result; a failure is not cached, so the next call retries and rethrows. */
     @Suppress("UNCHECKED_CAST")
-    private suspend fun <T> load(path: String, type: Type): T = withContext(ioDispatcher) {
-        // One parse per (path, type); a failed parse is not cached, so the next call retries and rethrows.
-        val key = "$path|${type.typeName}"
-        val entry = cache.getOrPut(key) { lazy { parse<T>(path, type) as Any } }
+    private suspend fun <T> cached(key: String, build: () -> T): T = withContext(ioDispatcher) {
+        val entry = cache.getOrPut(key) { lazy { build() as Any } }
         try {
             entry.value as T
         } catch (e: Exception) {
@@ -106,6 +129,10 @@ class GuideData(
 
     companion object {
         const val MANIFEST = "MANIFEST.json"
+
+        /** iOS `GDBundle.standardVariant`. */
+        const val STANDARD_BUNDLE_VARIANT = "standard"
+        private const val ITEM_GRAPH = "ItemGraph|graph"
 
         /** The envelope schema every table carries at the pinned iOS commit. */
         const val SCHEMA_VERSION = 1
