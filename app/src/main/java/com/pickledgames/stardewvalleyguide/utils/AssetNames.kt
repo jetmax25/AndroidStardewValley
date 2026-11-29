@@ -68,11 +68,17 @@ object AssetNames {
      * - `item_<x>`, `villager_<x>`, `season_<x>`, `misc_<x>` -> `sv_<x>`
      * - `community_center_bundle_<x>` -> `sv_<x>_bundle`
      * - `misc_map_<x>` -> `sv_map_<x>`, `misc_location_<x>` -> `sv_<x>_location`
+     * - the 93 names whose wiki-sourced files (`46573aa`) were deleted by ASV-105 go to their
+     *   chosen replacement first ([WIKI_SPRITE_REPLACEMENTS]); `default_image` there means null.
      *
      * Keep in sync with `ios_sprite_drawable` in scripts/check_item_images.py (the one Python
      * copy; tools/check_reference_data.py imports it). AssetNamesTest checks both agree.
      */
     fun iosSpriteDrawable(legacy: String, exists: (String) -> Boolean): String? {
+        val replacement = WIKI_SPRITE_REPLACEMENTS[legacy]
+        if (replacement != null) {
+            return if (replacement.startsWith("sv_") && exists(replacement)) replacement else null
+        }
         val phase = CROP_PHASE.matchEntire(legacy)
         if (phase != null) {
             val crop = phase.groupValues[1]
@@ -89,6 +95,63 @@ object AssetNames {
             return if (exists(candidate)) candidate else null
         }
         return null
+    }
+
+    /**
+     * Old-screen names whose wiki-sourced drawables (commit `46573aa`) were deleted (ASV-105,
+     * D6; Mike's ruling 2026-11-29). Each maps to the exported iOS sprite with the closest
+     * meaning, or `default_image`. Must match the replacement column of
+     * tools/wiki_sprites_46573aa.tsv (AssetNamesTest checks it).
+     */
+    internal val WIKI_SPRITE_REPLACEMENTS: Map<String, String> = buildMap {
+        // Remixed bundle cards: the iOS bundle card with the nearest theme.
+        put("community_center_bundle_brewers", "sv_artisan_bundle")
+        put("community_center_bundle_childrens", "sv_chefs_bundle")
+        put("community_center_bundle_engineers", "sv_blacksmiths_bundle")
+        put("community_center_bundle_fish_farmers", "sv_artisan_bundle")
+        put("community_center_bundle_foragers", "sv_summer_foraging_bundle")
+        put("community_center_bundle_forest", "sv_fall_foraging_bundle")
+        put("community_center_bundle_garden", "sv_spring_crops_bundle")
+        put("community_center_bundle_helpers", "default_image")
+        put("community_center_bundle_home_cooks", "sv_chefs_bundle")
+        put("community_center_bundle_master_fishers", "sv_specialty_fish_bundle")
+        put("community_center_bundle_quality_fish", "sv_lake_fish_bundle")
+        put("community_center_bundle_rare_crops", "sv_quality_crops_bundle")
+        put("community_center_bundle_spirits_eve", "sv_fall_crops_bundle")
+        put("community_center_bundle_sticky", "sv_construction_bundle")
+        put("community_center_bundle_treasure_hunters", "sv_geologists_bundle")
+        put("community_center_bundle_wild_medicine", "sv_spring_foraging_bundle")
+        put("community_center_bundle_winter_star", "sv_winter_foraging_bundle")
+        // Joja project cards: the Joja brand sprite.
+        for (card in listOf("bridge", "bus", "greenhouse", "minecarts", "panning")) {
+            put("community_center_bundle_$card", "sv_joja_cola")
+        }
+        // Farm maps: the generic iOS farm icon.
+        for (farm in listOf("beach", "four_corners", "meadowlands")) put("farm_type_$farm", "sv_single_farm_icon")
+        // Crops iOS has no art for.
+        for ((crop, last) in listOf("broccoli" to 5, "powdermelon" to 6, "summer_squash" to 6, "pineapple" to 6, "taro_root" to 5)) {
+            for (i in 1..last) put("item_${crop}_phase_$i", "default_image")
+        }
+        put("item_pineapple_regrowth", "default_image")
+        put("item_summer_squash_regrowth", "default_image")
+        for (crop in listOf("broccoli", "powdermelon", "summer_squash")) put("item_$crop", "default_image")
+        // iOS's crop icon is drawn as a carrot.
+        put("item_carrot", "sv_crop_icon")
+        for (i in 1..4) put("item_carrot_phase_$i", "sv_crop_icon")
+        // Growth frames of crops iOS has a harvest sprite for.
+        for (i in 1..5) put("item_fiber_phase_$i", "sv_fiber")
+        for (i in 1..3) put("item_tea_leaves_phase_$i", "sv_tea_leaves")
+        put("item_tea_leaves_regrowth", "sv_tea_leaves")
+        for (i in 1..5) put("item_unmilled_rice_phase_$i", "sv_rice")
+        // Seed packets and tree seeds: the generic iOS seed packet.
+        for (crop in listOf("broccoli", "carrot", "fiber", "pineapple", "powdermelon", "summer_squash")) {
+            put("item_${crop}_seeds", "sv_all_seeds")
+        }
+        for (seed in listOf("mixed_seeds", "mixed_flower_seeds", "rice_shoot", "tea_sapling", "acorn", "maple_seed")) {
+            put("item_$seed", "sv_all_seeds")
+        }
+        // Items iOS has nothing for.
+        for (item in listOf("bone_fragment", "moss", "mystery_box", "prize_ticket")) put("item_$item", "default_image")
     }
 
     private val CROP_PHASE = Regex("item_(.+)_phase_(\\d+)")

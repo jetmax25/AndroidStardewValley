@@ -51,8 +51,12 @@ def _load_image_checker():
     return module
 
 
-# One copy of the legacy -> iOS sprite rule (mirrors AssetNames.iosSpriteDrawable).
-ios_sprite_drawable = _load_image_checker().ios_sprite_drawable
+# One copy of the legacy -> iOS sprite rule (mirrors AssetNames.iosSpriteDrawable), and of the
+# 46573aa wiki-sprite list (tools/wiki_sprites_46573aa.tsv, ASV-105).
+_image_checker = _load_image_checker()
+ios_sprite_drawable = _image_checker.ios_sprite_drawable
+wiki_sprites_in_res = _image_checker.wiki_sprites_in_res
+WIKI_SPRITE_REPLACEMENTS = _image_checker.WIKI_SPRITE_REPLACEMENTS
 
 
 def slug(value):
@@ -79,6 +83,9 @@ def load_allowlist():
 
 def main():
     errors = []
+    wiki_files = wiki_sprites_in_res()
+    if wiki_files:
+        errors.append("Wiki-sourced sprites from 46573aa are in res/ (D6, ASV-105):\n  " + "\n  ".join(wiki_files))
     legacy = {path.stem for path in DRAWABLE.iterdir() if path.is_file()}
     ios = {path.stem for path in NODPI.iterdir() if path.is_file()}
 
@@ -226,7 +233,11 @@ def main():
     if errors:
         print("\n".join(errors))
         return 1
-    print(f"Reference data ok. {len(referenced)} image names checked, {len(missing)} use the placeholder.")
+    wiki_placeholders = [resource for resource in missing if WIKI_SPRITE_REPLACEMENTS.get(resource) == "default_image"]
+    print(
+        f"Reference data ok. {len(referenced)} image names checked, {len(missing)} use the placeholder "
+        f"({len(wiki_placeholders)} of them expected: 46573aa wiki sprite replaced by default_image)."
+    )
     return 0
 
 
