@@ -1,16 +1,16 @@
 # iOS parity matrix
 
-Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034ccf35`. A row is ticked only by the ticket that ships it on the new Compose shell, merged to `master`.
+Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034ccf35`. A row is ticked by the orchestrator in the sprint-close PR once the tickets that ship it on the new Compose shell are merged to `master` (PROCESS "Shared status files").
 
 | Area | iOS source | Android today | Sprint | Ticket(s) | Done |
 |---|---|---|---|---|---|
 | **Foundation** | | | | | |
 | CI + toolchain | — | none | S1 | ASV-001 | [ ] |
 | Dead code, release signing | — | — | S1 | ASV-002 | [ ] |
-| Compose + design system | `Packages/CoreUI`, `docs/design-system/` | AppCompat Views | S1 | ASV-003 | [ ] |
+| Compose + design system | `Packages/CoreUI`, `docs/design-system/` | AppCompat Views | S1 | ASV-003, ASV-009 | [ ] |
 | Guide data tables | `Packages/GuideData/Resources/*.json` | 8 raw JSON | S1 | ASV-004 | [ ] |
 | Sprites | `StardewValleyGuide/StardewValleyGuide/Assets/*.xcassets` | ~930 drawables | S1 | ASV-005 | [ ] |
-| Farm model, per-farm trackers, migration | `Packages/FarmStorage` | Room v4 `Farm` | S1 | ASV-006 | [ ] |
+| Farm model, per-farm trackers, migration | `Packages/FarmStorage` | Room v4 `Farm` | S1 | ASV-008, ASV-006 | [ ] |
 | 5-tab shell behind debug switch | `Packages/AppShell` | 4-tab fragnav | S1 | ASV-007 | [ ] |
 | **Shell content (S2)** | | | | | |
 | Today | `TodayFeature` | — | S2 | | [ ] |
