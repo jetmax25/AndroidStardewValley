@@ -48,4 +48,4 @@
 - `StardewAppAdsInitTest` (Robolectric, `@Config(application = RecordingStardewApp)`) asserts `StardewApp.onCreate` calls `initializeAds()` exactly once; with the call commented out it fails (`onCreate_initializesAdsOnce FAILED`). `initializeAds()` is the single line `MobileAds.initialize(this) {}`.
 - Validate command (with `clean`): `Lint found no new issues (and 24 errors and 1988 warnings filtered by baseline lint-baseline.xml)`, `BUILD SUCCESSFUL`, `Reference data ok. 830 image names checked, 0 use the placeholder.`, `missing 0`, `guidedata check ok: 79 files match MANIFEST.json`; 20 unit tests, 0 failures.
 - `grep -nE '\$HOME|/Users/|worktrees' app/lint-baseline.xml` → nothing.
-- CI: see the PR checks.
+- CI (PR #40, run 46292298234): `build` pass in 2m0s; log shows `Lint found no new issues` and the new step `guidedata check ok: 79 files match MANIFEST.json`.
