@@ -41,10 +41,4 @@ class SplashActivity : AppCompatActivity() {
         startActivity(intent)
         finish()
     }
-
-    private fun goToAgeVerificationActivity() {
-        val intent = Intent(this, AgeVerificationActivity::class.java)
-        startActivity(intent)
-        finish()
-    }
 }

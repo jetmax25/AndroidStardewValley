@@ -11,7 +11,7 @@ in the iOS tree, and writes `app/src/main/assets/guidedata/MANIFEST.json` (`iosC
 `contentVersion`, `gameVersion`, per-file sha256), plus the per-table row counts the JVM tests
 assert, in `app/src/test/resources/guidedata/row_counts.json`.
 
-Check (no iOS repo needed; CI does not run it yet, but the JVM tests repeat the sha256 and row-count checks):
+Check (no iOS repo needed; CI and the validate command run it, and the JVM tests repeat the sha256 and row-count checks):
 
     python3 tools/sync_ios_content.py --check
 
