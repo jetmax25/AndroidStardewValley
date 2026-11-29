@@ -5,11 +5,17 @@
   "paths": {
     "sprints": "docs/sprints",
     "progressLog": "docs/progress/LOG.md",
-    "backlog": null,
+    "backlog": "docs/sprints/BACKLOG.md",
     "roadmap": "docs/parity/MATRIX.md"
   },
-  "contextFiles": ["docs/parity/DECISIONS.md", "docs/parity/PROCESS.md", "docs/parity/MATRIX.md"],
-  "rulePack": ["docs/parity/DECISIONS.md"],
+  "contextFiles": [
+    "docs/parity/DECISIONS.md",
+    "docs/parity/PROCESS.md",
+    "docs/parity/MATRIX.md"
+  ],
+  "rulePack": [
+    "docs/parity/DECISIONS.md"
+  ],
   "validateCommand": "ANDROID_HOME=$HOME/Library/Android/sdk JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home timeout 1200 ./gradlew assembleDebug testDebugUnitTest verifyRoborazziDebug lintDebug && python3 tools/check_reference_data.py && python3 scripts/check_item_images.py && python3 tools/sync_ios_content.py --check && python3 tools/build_v4_id_map.py --check",
   "layers": {
     "data": "assets/guidedata or drawables; sync script + loader unit tests",

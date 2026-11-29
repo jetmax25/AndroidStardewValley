@@ -6,14 +6,14 @@ Source: sprint 1 close-out (PR reviews #36–#45 and the sprint 1 exit demo).
 
 ## 1. Data bugs (S2, priority)
 
-From the ASV-006 review. Each can lose or misfile a player's progress or farm settings.
+From the ASV-006 review (1.5 from the ASV-006 Close-out). Tickets: ASV-101 to ASV-104 in sprint 2. Each can lose or misfile a player's progress or farm settings.
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
 | 1.1 | Old-screen checklist ticks re-save the cached farm name and type. | S2 (before S6) | Would undo a farm-type edit made in the new UI; must be fixed before S6 farm settings ship. |
-| 1.2 | Deleting a farm saves the deleted farm's id as the selected farm. | S2 | `SELECTED_FARM_ID` then points at no farm; both UIs open on a missing farm. |
-| 1.3 | A farm added on the edit-farms screen is listed with id 0. | S2 | Its ticks are saved under farm 0 and are lost on restart (D10). |
-| 1.4 | A fresh install lists "Unnamed" twice. | S2 | Two default farms where there should be one; the farm list looks broken on first launch. |
+| 1.2 | (pre-existing) Deleting a farm saves the deleted farm's id as the selected farm. | S2 | `SELECTED_FARM_ID` then points at no farm; both UIs open on a missing farm. |
+| 1.3 | (pre-existing) A farm added on the edit-farms screen is listed with id 0. | S2 | Its ticks are saved under farm 0 and are lost on restart (D10). |
+| 1.4 | (pre-existing) A fresh install lists "Unnamed" twice. | S2 | Two default farms where there should be one; the farm list looks broken on first launch. |
 | 1.5 | Old screens see `FarmStore` writes only after a restart. | S2 | Ticks made in the new shell look missing in the old screens until the app restarts. |
 
 ## 2. Components and art
@@ -31,6 +31,8 @@ From the ASV-006 review. Each can lose or misfile a player's progress or farm se
 | 2.9 | ASV-009 gap: a backdrop component (`splash_bg` with blur). | S2 | Today and the hubs use the iOS backdrop. |
 | 2.10 | ASV-009 gaps: the remaining row variants, toggle row and plain button (tiles, the hearts and tags row variants, the filter sheet and list display persistence moved to S3 ASV-165, 166, 177). | S2–S4 (as screens need them) | Each lands with the first screen that uses it. |
 | 2.11 | Component strings into resources. | S9 | Needed for translation (D9). |
+| 2.12 | Old Checklists header (farm name and section tabs) drawn under the action bar on API 35. | S2/S9 | Likely live in 6.1.2 too; seen in the sprint-1 exit demo. |
+| 2.13 | Recover the Upheaval font's original licence text (DECISIONS A7). | S9 | Provenance is recorded but the licence text is missing. |
 
 ## 3. Design system notes (ASV-003)
 
@@ -76,7 +78,7 @@ From the ASV-006 review. Each can lose or misfile a player's progress or farm se
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 6.1 | "v1.3.4" should read 6.1.2. | S2 | Wrong version name in the ticket and code notes. |
+| 6.1 | "v1.3.4" should read 6.1.2. | S2 | Wrong version name in the ticket. |
 | 6.2 | Note `farmUUID`'s omission in a code comment. | S2 | Next reader would add it back without the reason. |
 | 6.3 | Document the improved comma-id behaviour. | S2 | The migration now handles fragmented comma ids; the docs still describe the old behaviour. |
 
