@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -238,5 +239,42 @@ fun StardewRow(
             )
             else -> Unit
         }
+    }
+}
+
+/**
+ * The centred row (iOS `StardewRow(form: .centered)`, the `.centered` variant): [text] in
+ * `rowTitleCompact`, centred and wrapping, on [StardewColors.surfaceRow], and nothing else: no box,
+ * sprite, figure or mark, and no tap. One TalkBack stop that reads the text; with [isHeading] it is a
+ * heading (item detail's "Needed for" group titles), so TalkBack can jump between groups.
+ *
+ * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/StardewRow.swift` (`Variant.centered`,
+ * `StardewRow.Form.centered`; its accessory defaults to none).
+ */
+@Composable
+fun StardewCenteredRow(
+    text: String,
+    modifier: Modifier = Modifier,
+    isHeading: Boolean = false,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .padding(vertical = StardewRowMetric.gap / 2)
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = StardewRowMetric.minimumSide)
+            .background(StardewTheme.colors.surfaceRow)
+            .clearAndSetSemantics {
+                contentDescription = text
+                if (isHeading) heading()
+            }
+            .padding(horizontal = StardewRowMetric.paddingHorizontal, vertical = StardewRowMetric.paddingVertical),
+    ) {
+        Text(
+            text,
+            style = StardewTheme.textStyle(StardewTextRole.RowTitleCompact),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
