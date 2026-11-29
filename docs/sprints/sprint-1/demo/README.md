@@ -15,7 +15,7 @@ Both are `com.pickledgames.stardewvalleyguide.debug`, so the new APK installs ov
 
 ## Seed
 
-`app/src/test/resources/migration/seed.v3.db` (written by `tools/build_v4_id_map.py`, ASV-006): `user_version` 3, farm 1 "Every id" (every id a real v3 install can hold, comma ids fragmented, 322 keys), farm 2 "Small farm" (pre-3->4 spellings, 9 keys). The v3 seed is used instead of the README's v4 seed because released installs (v1.3.4) are on DB v3; it exercises both the old app's 3 -> 4 and the new app's 4 -> 5 migration.
+`app/src/test/resources/migration/seed.v3.db` (written by `tools/build_v4_id_map.py`, ASV-006): `user_version` 3, farm 1 "Every id" (every id a real v3 install can hold, comma ids fragmented, 322 keys), farm 2 "Small farm" (pre-3->4 spellings, 9 keys). The v3 seed is used instead of the README's v4 seed because released installs (6.1.2) are on DB v3; it exercises both the old app's 3 -> 4 and the new app's 4 -> 5 migration.
 
 ## Commands
 
@@ -82,6 +82,6 @@ PASS
 ## Differences seen (not defects)
 
 - **Museum, Lost Books:** the old app shows `23/21` with "The Fisherman, Act I" and "Act II" unchecked; the new app shows `21/21`, both checked. The seed holds both books, but their ids contain a comma, so the old comma-joined column stores them fragmented and the old app cannot read them back (and counts duplicate old spellings). The migration re-joins them (ASV-008/ASV-006), so the new screen shows what the player had checked. Nothing becomes unchecked (D10).
-- **Fishing:** both show no unchecked fish; the new screen draws an empty translucent panel under the filters where the old one draws nothing.
+- **Fishing:** both show no unchecked fish; the new screen draws an empty translucent panel under the filters where the old one draws nothing. Cause (PR #46 review): the list dividers of the 71 completed fish rows, which the adapter collapses to zero size; the same bands appear under hidden Museum rows at sprint start, so it is not a sprint-1 regression.
 - Both builds draw the Checklists header (farm name, section tabs) under the action bar on API 35; it exists at `asv-sprint-1-start` too.
 - The shell's status-bar icons are dark on its dark background (already in `docs/sprints/BACKLOG.md`).
