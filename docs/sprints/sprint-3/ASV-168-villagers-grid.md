@@ -2,14 +2,14 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-164, ASV-165, ASV-166, ASV-167 |
+| todo | ui | ASV-164, ASV-166, ASV-167, ASV-177 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Villagers grid + detail
-**iOS reference (at `034ccf35`):** `Packages/VillagersFeature/Sources/VillagersFeature/VillagersListViewController.swift`; snapshots under `Packages/VillagersFeature/Tests/VillagersFeatureTests/__Snapshots__/`; tests `VillagersDisplayOptionsTests.swift`, `VillagersFeatureTests.swift`
+**iOS reference (at `034ccf35`):** `Packages/VillagersFeature/Sources/VillagersFeature/VillagersListViewController.swift`;  tests `VillagersDisplayOptionsTests.swift`, `VillagersFeatureTests.swift`
 
 ## Scope
 
-- `…/ui/villagers/VillagersGridScreen.kt`: the List pattern header ("Search villagers", Sort & filter), Sort and Romance as inline pills (list id `villagers`, extra `romance`; Romance "All" is the default), framed tiles of `Villager_<Name>` art (portrait with gifts, iOS `VillagerQuickInfo` set) with the name as caption, three per row; the no-matches row clears the search, then sets Romance back to All.
+- `…/ui/villagers/VillagersGridScreen.kt`: the List pattern header ("Search villagers", Sort & filter), Romance as the one inline pill row and Sort in the sheet (list id `villagers`, extra `romance`; Romance "All" is the default; iOS `VillagersListViewController.swift` `pillSections = [romanceSectionTitle]`), framed tiles of `Villager_<Name>` art (portrait with gifts, iOS `VillagerQuickInfo` set) with the name as caption, three per row; the no-matches row clears the search, then sets Romance back to All.
 - Tap a tile → `villager/{name}` (detail is ASV-169; until then the route's placeholder).
 - `VillagersNavGraph.kt`: the `villagers` route renders this screen.
 - Goldens light/dark, Compose UI tests.

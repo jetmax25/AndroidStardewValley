@@ -2,14 +2,14 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-162, ASV-165, ASV-169 |
+| todo | ui | ASV-162, ASV-166, ASV-169, ASV-177, S2 ASV-127 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Heart events
 **iOS reference (at `034ccf35`):** `Packages/EventsFeature/Sources/EventsFeature/EventsListViewController.swift`, `EventDetailViewController.swift`, `EventsFeature.swift`; tests `EventsDisplayOptionsTests.swift`, `EventsFeatureTests.swift`
 
 ## Scope
 
-- `…/ui/villagers/HeartEventsScreen.kt`: List pattern header ("Search by villager"; list id `events`; Missing | All and A–Z | Hearts pills; Relevant now in the sheet), no plank; rows of a box, the villager's face and name, heart-number-heart. The box ticks in place (disabled with the lock reason when locked); the row opens the event page. One-villager mode (route `villager/{name}/events`) adds the hearts line ("Hearts: 4 of 10" / "not set").
+- `…/ui/villagers/HeartEventsScreen.kt`: List pattern header ("Search by villager"; list id `events`; "Missing | All" and "Relevant now" as inline pill rows, Sort (A–Z | Hearts) in the sheet, as the iOS screen builds them), no plank; rows of a box, the villager's face and name, heart-number-heart. The box ticks in place (disabled with the lock reason when locked); the row opens the event page. One-villager mode (route `villager/{name}/events`) adds the hearts line ("Hearts: 4 of 10" / "not set").
 - `…/ui/villagers/HeartEventScreen.kt`: trigger, details, the choices with their friendship effect, and **Mark Seen** (or the lock reason in its place) at route `event/{id}`.
 - `VillagersNavGraph.kt`: `events`, `villager/{name}/events` and `event/{id}` render these screens.
 
@@ -20,6 +20,7 @@
 ## Acceptance criteria
 
 - [ ] `HeartEventsScreenTest`: ticking a row writes `villagerEventIds`; Missing hides it; Abigail's 14-heart event is absent until she is spouse; Leo's rows show "Needs Ginger Island" and cannot be ticked; the store choice for `events` survives recreating the screen.
+- [ ] The screen halves of iOS `HeartEventGatingTests` and `EventsDisplayOptionsTests` that ASV-162 lists as not ported there are ported here (names cited).
 - [ ] `HeartEventScreenTest`: an event with choices lists each option and its effect as in `Villagers.json` (one event checked by id).
 - [ ] Goldens: `heart_events_{light,dark}`, `heart_events_one_villager_light`, `heart_event_detail_{light,dark}`.
 - [ ] Validate command green.
