@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | S2 ASV-127, S2 ASV-128 |
+| todo | ui | S2 ASV-127, S2 ASV-128 |
 
 **Parity row:** component gap for every Sprint 3 list (BACKLOG 2.10 "filter sheet, list display persistence")
 **iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/Components/ListDisplayOptions.swift`, `ListDisplayOptionsMenu.swift`, `Patterns/List/Tracker/TrackerListState.swift` (`relevantNowExtra`, `relevantNowOff`, section title); `docs/design-system/GUIDELINES.md` (List pattern)
@@ -24,7 +24,7 @@
 ## Acceptance criteria
 
 - [ ] `ListDisplayOptionsStoreTest`: write `villagers` extra `romance=romanceable`, a new store instance reads it back; `friendship` is untouched.
-- [ ] `ListDisplayOptionsMenuTest`: pill rows beyond the maximum go to the sheet; `changedCount` counts choices that differ from defaults; session mode writes nothing to `SharedPreferences`.
+- [ ] `ListDisplayOptionsMenuTest`: pill rows beyond the maximum go to the sheet; `changedCount` counts sheet sections off their default (iOS `ListDisplayOptionsMenu.swift:161`), not pill rows; session mode writes nothing to `SharedPreferences`.
 - [ ] Golden committed: `list_header_pills_light`.
 - [ ] `ANDROID.md` lists the new components with their iOS names.
 - [ ] Validate command green.

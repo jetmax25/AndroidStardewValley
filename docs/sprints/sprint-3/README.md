@@ -13,7 +13,7 @@ Paths below shorten `app/src/main/java/com/pickledgames/stardewvalleyguide/` to 
 | ASV-162 | Store heart events seen and port the iOS event gating | logic | ASV-161 |
 | ASV-163 | Port the iOS schedule resolver and schedule screen model | logic | ASV-160, ASV-161, ASV-165 |
 | ASV-164 | Port the Villagers, Gifts and Birthdays list models | logic | ASV-160 |
-| ASV-165 | Save list choices and port the Sort & filter menu model | logic | S2 ASV-127, S2 ASV-128 |
+| ASV-165 | Save list choices and port the Sort & filter menu model | ui | S2 ASV-127, S2 ASV-128 |
 | ASV-166 | Add the tile grid with a long-press menu, the heart meter and the hearts stepper | ui | ASV-165, S2 ASV-127, S2 ASV-128 |
 | ASV-167 | Add the Villagers tab's navigation graph | ui | ASV-165, S2 ASV-131 |
 | ASV-168 | Build the Villagers grid | ui | ASV-164, ASV-166, ASV-167, ASV-177 |
@@ -21,20 +21,20 @@ Paths below shorten `app/src/main/java/com/pickledgames/stardewvalleyguide/` to 
 | ASV-170 | Add the friendship and marriage cards and the Children screen to the villager detail | ui | ASV-166, ASV-169, ASV-175, S2 ASV-127 |
 | ASV-171 | Build the Gifts list | ui | ASV-164, ASV-166, ASV-167, ASV-177, S2 ASV-131 |
 | ASV-172 | Build Birthdays: the season calendar and its list | ui | ASV-164, ASV-168, ASV-177 |
-| ASV-173 | Build Heart Events: the list and the event page | ui | ASV-162, ASV-166, ASV-169, ASV-177, S2 ASV-127 |
-| ASV-174 | Build the villager Schedule screen | ui | ASV-162, ASV-163, ASV-169, ASV-177, S2 ASV-127 |
+| ASV-173 | Build Heart Events: the list and the event page | ui | ASV-162, ASV-166, ASV-169, ASV-177, S2 ASV-127, S2 ASV-143 |
+| ASV-174 | Build the villager Schedule screen | ui | ASV-162, ASV-163, ASV-169, ASV-177 |
 | ASV-175 | Port the friendship models: tracker list, tracker editor and villager relationship | logic | ASV-161, ASV-164, ASV-165 |
 | ASV-176 | Build the Friendship tracker and its villager page | ui | ASV-166, ASV-167, ASV-169, ASV-175, ASV-177, S2 ASV-127 |
-| ASV-177 | Add the Sort & filter sheet | ui | ASV-165, ASV-166, S2 ASV-127 |
+| ASV-177 | Add the Sort & filter sheet | ui | ASV-165, ASV-166 |
 
-`S2 ASV-1xx` are Sprint 2 tickets (plan: `docs/sprints/sprint-2/`, PR #49): ASV-120 (item graph, public `typedTable`), ASV-121 (daily reset, `DailyDomainRegistrations`), ASV-127 (plain button, switch), ASV-128 (backdrop; orders the shared catalog files), ASV-131 (universal item detail, `item/{id}` and `villager/{name}` on every tab, shell `openItem`, `GuideData` binding). Sprint 2 in turn depends on ASV-161, 162, 163 and 166 here: their public APIs stay as specced, and they run first (LANES.md).
+`S2 ASV-1xx` are Sprint 2 tickets (plan: `docs/sprints/sprint-2/`, PR #49): ASV-120 (item graph, public `typedTable`), ASV-121 (daily reset, `DailyDomainRegistrations`), ASV-127 (plain button, switch), ASV-128 (backdrop; orders the shared catalog files), ASV-143 (search routing), ASV-131 (universal item detail, `item/{id}`, `villager/{name}` and `villager/{name}/schedule` on every tab, shell `openItem`, `GuideData` binding). Sprint 2 in turn depends on ASV-161, 162, 163 and 166 here: their public APIs stay as specced, and they run first (LANES.md).
 
 ## Deferred
 
 | Item | Where it goes | Why |
 |---|---|---|
 | "Show on map" on the villager detail (MATRIX Villagers row) | Sprint 7 Map ticket; `VillagersDependencies.showOnMap` is a nullable hook from ASV-167, null until then (as iOS hides the link when it resolves nil) | Needs the map; BACKLOG 5.11. At Sprint 3 close the orchestrator moves "show on map" out of the Villagers MATRIX row into the S7 "Map + pins" row, so the Villagers row is ticked only for what shipped. |
-| Heart events in global search | Sprint 2 ASV-141 (provider); ASV-173 gives it the `event/{id}` route | Search is Sprint 2. |
+| Heart events in global search | Sprint 2 ASV-141 (provider), ASV-143 (routes it to Coming soon); ASV-173 points `heartEvent` results at `event/{id}` in `ui/search/SearchRouting.kt` (one line, after S2-143) | iOS opens the event page (`AppShellCoordinator.swift` `openSearchResult`). |
 | Tablet two-pane villager detail (`openDetailBeside`) | Sprint 9 | D5 tablet layout. |
 
 ## Persisted names (identical to iOS; never change)
@@ -62,8 +62,8 @@ On the emulator (`Medium_Phone_API_35`, under the lock), a debug build of the sp
 
 1. Open "Try the new app" → **Villagers** tab: the hub's five rows open real screens, none says "Coming soon" (screenshot of each).
 2. Villagers grid → **Abigail**: detail shows birthday Fall 13, loves first; long-press a loved gift → **Gave as gift today** (screenshot).
-3. Abigail's friendship card: tap **Set as spouse**, then set hearts to 14; Hearts reads "14 of 14" (screenshot).
-4. **Schedule** from Abigail's detail: change the season pill to Summer and weather to Rain; the cards change (two screenshots).
+3. **Schedule** from Abigail's detail (before she is spouse, so "Married to Abigail" is off): pick a season pill other than the farm's own, Weather **Dry**: no "Rainy days" card; then Weather **Rain**: the cards read "Rainy days (option 1)", "or (game picks)", "Rainy days (option 2)" (`Schedules.json` priority-12 group; two screenshots).
+4. Back on Abigail's friendship card: tap **Set as spouse**, then set hearts to 14; Hearts reads "14 of 14" (screenshot).
 5. **Heart Events** (Relevant now on, the default): Abigail's 14-heart event is listed (she is spouse with 14 hearts); tick her 2-heart event (screenshot).
 6. **Friendship**: Abigail's row shows "Gifted today", gifts this week 1/2 is not shown for a spouse, tick talked-to (screenshot).
 7. **Birthdays**: calendar opens on the farm's season; tap a face → that villager's detail (screenshot).

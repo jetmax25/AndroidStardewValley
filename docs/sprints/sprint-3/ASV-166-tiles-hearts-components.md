@@ -12,7 +12,7 @@
 ## Scope
 
 - `…/ui/design/StardewTileGrid.kt`: framed tiles (existing `StardewTileFrame`) in iOS's column rule (`StardewTileColumns`: columns by width), a caption, tap action, and an optional long-press menu of `StardewTileMenuAction(title, enabled, onClick)` (a dimmed entry is disabled, as iOS).
-- `…/ui/design/StardewHeartMeter.kt`: the heart meter (cap 10 or 14 hearts, filled to a value; "not set" state) with a content description "4 of 10".
+- `…/ui/design/StardewHeartMeter.kt`: the heart meter (cap 10 or 14 hearts, filled to a value; "not set" state) with the iOS content description "6 of 10 hearts" / "Hearts not set" (`FriendshipRows.swift:60-62`).
 - `…/ui/design/StardewHeartsStepper.kt`: − / + stepper whose range is "not set" (−1) then 0…cap, label "Hearts: 4 of 10" / "Hearts: not set".
 - `ui/design/StardewRow.kt`: the hearts variant (heart-number-heart, Heart Events rows) and the tags variant (Friendship rows' badges: "Gifted today", "×8", decay warning), iOS `StardewRowContent` variants. Sprint 2 ASV-127 also edits `StardewRow.kt` (centred form), hence the dependency.
 - Goldens (light, dark) and Compose UI tests; catalog and `ANDROID.md` entries.

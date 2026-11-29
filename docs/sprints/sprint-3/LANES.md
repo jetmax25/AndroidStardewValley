@@ -6,9 +6,9 @@ At most **2** Sprint 3 implementers at once (PROCESS "Parallelism", from the Spr
 
 | Lane | Order | Files it owns | Why ordered |
 |---|---|---|---|
-| D (data and logic) | ASV-160 → ASV-161 → ASV-162; ASV-164 after 160; ASV-163 after 160, 161, 165; ASV-175 after 161, 164, 165 | `villagers/**` (each ticket its own files: `VillagerTables.kt` 160; `FriendshipRules.kt`, `FriendshipProgress.kt` 161; `HeartEventProgress.kt`, `HeartEventsModel.kt` 162; `schedule/**` 163; list models 164; `FriendshipListModel.kt`, `FriendshipEditorModel.kt`, `VillagerRelationshipModel.kt` 175); `farm/FarmDate.kt` and one line of `farm/DailyDomainRegistrations.kt` (161); `farm/ProgressScope.kt` (161, then 162) | 161 and 162 both edit `ProgressScope.kt`, and 162 builds on 161's store |
+| D (data and logic) | ASV-160 → ASV-161 → ASV-162; ASV-164 after 160; ASV-163 after 160, 161, 165; ASV-175 after 161, 164, 165 | `villagers/**` (each ticket its own files: `VillagerTables.kt` and `farm/FarmWeekday.kt` 160; `FriendshipRules.kt`, `FriendshipProgress.kt` 161; `HeartEventProgress.kt`, `HeartEventsModel.kt` 162; `schedule/**` 163; list models 164; `FriendshipListModel.kt`, `FriendshipEditorModel.kt`, `VillagerRelationshipModel.kt` 175); `farm/FarmDate.kt` and one line of `farm/DailyDomainRegistrations.kt` (161); `farm/ProgressScope.kt` (161, then 162) | 161 and 162 both edit `ProgressScope.kt`, and 162 builds on 161's store |
 | C (components) | ASV-165 → ASV-166 → ASV-177 | `ui/design/ListDisplayOptions.kt` (165); `ui/design/StardewTileGrid.kt`, `StardewHeartMeter.kt`, `StardewHeartsStepper.kt`, `StardewRow.kt` (166); `ui/design/StardewFilterSheet.kt` (177); `docs/design-system/ANDROID.md` (all three); `ComponentCatalog.kt`, `ComponentScreenshotTest.kt` (166, 177) | shared catalog and `ANDROID.md`, in the fixed cross-sprint order below |
-| N (navigation and screens) | ASV-167 → ASV-168 → ASV-169 → ASV-170 → ASV-172 → ASV-173 → ASV-174 → ASV-176; ASV-171 once Sprint 2 ASV-131 is merged, slotted next in line | `ui/shell/StardewShell.kt`, `ShellHubs.kt`, shell tests and `shell_villagers_*` goldens (167 only); `ui/villagers/VillagersNavGraph.kt` (every N ticket); `ui/villagers/<Screen>.kt` (each its own) | every screen ticket edits `VillagersNavGraph.kt` |
+| N (navigation and screens) | ASV-167 → ASV-168 → ASV-169 → ASV-170 → ASV-172 → ASV-173 → ASV-174 → ASV-176; ASV-171 once Sprint 2 ASV-131 is merged, slotted next in line | `ui/shell/StardewShell.kt`, `ShellHubs.kt`, `ShellEnvironment.kt` and shell tests (167 only; the `shell_*` goldens are Sprint 2 ASV-143's and stay unchanged); `ui/search/SearchRouting.kt` (173, one line, after S2-143); `ui/villagers/VillagersNavGraph.kt` (every N ticket); `ui/villagers/<Screen>.kt` (each its own) | every screen ticket edits `VillagersNavGraph.kt` |
 
 A screen ticket also waits for its lane D / C and Sprint 2 dependencies (README table).
 
@@ -41,5 +41,6 @@ Copied from the Sprint 2 plan (`docs/sprints/sprint-2/LANES.md`, "Files both spr
 | `farm/FarmStore.kt` | S2-121 → any S3 ticket that edits it (S3-161 plans none) |
 | `farm/ProgressScope.kt` | S3 only (161, 162) |
 | `farm/FarmContext.kt` | neither sprint |
+| `ui/search/SearchRouting.kt` | S2-143 → S3-173 (one line: `heartEvent` → `event/{id}`) |
 
 Also not edited by Sprint 3: `guidedata/GuideData.kt`, `Rows.kt`, `ItemGraph.kt` (S2-120; S3 types rows through `typedTable`), `farm/DailyReset.kt`, `DayAdvance.kt` (S2-121; S3-161 adds one line to `DailyDomainRegistrations.kt` only), `dagger/AppModule.kt` (S2-131's `GuideData` binding), the bug-lane files (`repositories/FarmRepository.kt`, `fragments/EditFarmsFragment.kt`, `farm/LegacyChecklistAdapter.kt`, `dagger/RepositoryModule.kt`), `app/build.gradle`, `AndroidManifest.xml`, the Room database class.
