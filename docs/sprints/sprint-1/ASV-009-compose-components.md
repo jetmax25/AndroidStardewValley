@@ -13,6 +13,8 @@
 - Add each to ASV-003's debug catalog and to `docs/design-system/ANDROID.md` (ported / later).
 - Roborazzi screenshot per component, light and dark.
 
+Files: only `ui/design/**`, the debug catalog, its screenshot tests and `docs/design-system/ANDROID.md` — never build files, the manifest or the database (so it can run beside ASV-006).
+
 ## Out of scope
 
 - Feature screens; the app shell (ASV-007).

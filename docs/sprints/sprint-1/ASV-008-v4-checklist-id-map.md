@@ -43,7 +43,7 @@ The implementer confirms each table and id field against the iOS JSON and record
   - Real stored strings are often **already fragmented**: the v4 converter splits on commas into a set on every load and re-joins on save, so a comma id's pieces get separated, reordered or de-duplicated (round-3 review: ~79 % of simulated saves with comma ids).
   - Rule: (1) greedy-match whole known ids; (2) for each comma id not matched whole, recover it if its **unique fragment** (a piece no other id shares — every one of the 15 has one) is among the leftover pieces; (3) any piece still left over is returned as unmapped, never dropped.
 - Copy of the id universe into `app/src/test/resources/v4_ids_all.json` (a JSON array per column — some old lost-book names contain a newline, so not one id per line). Tests never read `res/raw` via the tool at test time.
-- `--seed-db <out.db>` mode: writes a v4 SQLite database (today's `Farm` table, `user_version` 4, Room's `room_master_table` identity hash of v4) with 2 farms: farm 1 holds every v4 id, its comma-containing ones stored **fragmented** as the v4 converter would leave them after a reload; farm 2 holds a small distinct set. Used by ASV-006's tests and the sprint exit demo.
+- `--seed-db <out.db>` mode: writes a v4 SQLite database (today's `Farm` table, `user_version` 4, Room's `room_master_table` identity hash of v4) with 2 farms: farm 1 holds every v4 id, its comma-containing ones stored **fragmented** as the v4 converter would leave them after a reload; farm 2 holds a small distinct set. Write one seed per historic `Farm` table shape (installs that began on v1.0, v1.1 and v1.2+ have different column orders; read them from the git history of `models/Farm.kt` and `database/`), each with the real v4 table definition and Room identity hash. Used by ASV-006's tests and the sprint exit demo.
 
 ## Out of scope
 
@@ -51,7 +51,7 @@ The implementer confirms each table and id field against the iOS JSON and record
 
 ## Acceptance criteria
 
-- [ ] Test: **every** id in `v4_ids_all.txt` maps to an iOS key or is in `unmappable` with a reason; the test prints the counts per domain.
+- [ ] Test: **every** id in `v4_ids_all.json` maps to an iOS key or is in `unmappable` with a reason; the test prints the counts per domain.
 - [ ] Test: `V4IdParser` round-trips a string built by joining **all** v4 ids of each column with commas (and the 15 comma-containing ids individually).
 - [ ] Test: `V4IdParser` recovers all 15 comma ids from a fragmented string (pieces split, shuffled, shared pieces de-duplicated), and returns any unknown piece as unmapped.
 - [ ] `--seed-db` output opens with `sqlite3`, has `user_version` 4 and 2 farms; command and row counts quoted in Close-out.

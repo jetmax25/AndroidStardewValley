@@ -33,5 +33,5 @@ Both APKs are **debug** builds (`run-as` needs a debuggable app; same `applicati
 1. Install the debug APK built from tag `asv-sprint-1-start` (master before ASV-001).
 2. Push the seeded v4 database from `tools/build_v4_id_map.py --seed-db` (ASV-008: 2 farms; farm 1 holds every v4 id, comma ids fragmented) into the app's databases folder with `adb shell run-as`.
 3. Launch once on the old APK; dump each farm's checked ids.
-4. Install the sprint-end debug APK over it (no uninstall); launch; dump `tracker_progress` via `run-as … sqlite3`.
-5. Compare: every seeded id is present as a row (or in `legacy_unmapped` with a listed reason). Old Checklists screens show the same checks (screenshots). "Try the new app" opens the 5-tab shell showing the current farm (screenshot).
+4. Install the sprint-end debug APK over it (no uninstall); launch; copy the database out with `adb exec-out run-as <pkg> cat databases/<db>` and query it with `sqlite3` on the Mac (the emulator image has no `sqlite3`).
+5. Compare against the seeded set: every seeded id is present as a row (or in `legacy_unmapped` with a listed reason). Old Checklists screens show the same checks (screenshots). "Try the new app" opens the 5-tab shell showing the current farm (screenshot).
