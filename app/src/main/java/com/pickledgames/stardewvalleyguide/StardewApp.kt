@@ -5,6 +5,7 @@ import com.facebook.drawee.backends.pipeline.Fresco
 import com.google.android.gms.ads.MobileAds
 import com.jakewharton.threetenabp.AndroidThreeTen
 import com.pickledgames.stardewvalleyguide.dagger.*
+import com.pickledgames.stardewvalleyguide.farm.DailyDomainRegistrations
 import dagger.android.AndroidInjector
 import dagger.android.DispatchingAndroidInjector
 import dagger.android.HasAndroidInjector
@@ -25,6 +26,7 @@ open class StardewApp : Application(), HasAndroidInjector {
     override fun onCreate() {
         super.onCreate()
         component.inject(this)
+        registerDailyDomains()
         AndroidThreeTen.init(this)
         Fresco.initialize(this)
         initializeAds()
@@ -40,6 +42,14 @@ open class StardewApp : Application(), HasAndroidInjector {
      */
     protected open fun initializeAds() {
         MobileAds.initialize(this) {}
+    }
+
+    /**
+     * Registers the daily-reset domains once per process, before anything can advance a farm day (ASV-121; iOS
+     * registers in `AppShellCoordinator.init`). Open so a Robolectric test application can count the call.
+     */
+    protected open fun registerDailyDomains() {
+        DailyDomainRegistrations.registerAll()
     }
 
 

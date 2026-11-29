@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
@@ -57,6 +58,17 @@ class FarmStore(
                     c.gingerIslandUnlocked, c.playerCount, converters.stringListToJson(c.enabledPacks)
             )
         }
+    }
+
+    /**
+     * "Next day" on farm [farmId] (iOS `SDFarmContextService.advanceDay`): first clears every [DailyDomains] domain's
+     * completion flags for every player of the farm ([resetDailyDomains]), then stores [FarmContext.advancedOneDay].
+     * With nothing registered only the date moves. No-op when the farm does not exist.
+     */
+    suspend fun advanceDay(farmId: Long) {
+        val farm = farmDao.observeFarms().first().firstOrNull { it.id == farmId } ?: return
+        withContext(io) { resetDailyDomains(trackerDao, farmId, DailyDomains.all, clock()) }
+        updateContext(farmId, FarmContext.of(farm).advancedOneDay())
     }
 
     /** Every entity of [domain] on farm [farmId] that holds a slot, by entity id. */
