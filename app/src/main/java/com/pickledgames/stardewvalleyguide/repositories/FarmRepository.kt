@@ -12,8 +12,9 @@ import io.reactivex.subjects.PublishSubject
 
 /**
  * The old screens' farms (RxJava). Since DB v5 (ASV-006) each farm's checklist sets are read from and written to
- * `tracker_progress` through [checklists]; the farm row itself is only written for its name and type. The new UI uses
- * `farm.FarmStore`. [SELECTED_FARM_ID] stays the current-farm source for both.
+ * `tracker_progress` (and `legacy_unmapped`) through [checklists]. A checklist tick ([updateSelectedFarm]) writes only
+ * those tables; only the Edit Farms dialog ([updateFarm]) writes the farm row, and only its name and type (ASV-101).
+ * The new UI uses `farm.FarmStore`. [SELECTED_FARM_ID] stays the current-farm source for both.
  */
 class FarmRepository(
         private val farmDao: FarmDao,
@@ -23,8 +24,24 @@ class FarmRepository(
 
     private val farms: MutableList<Farm> = mutableListOf()
     private var selectedFarmSubject: PublishSubject<Farm> = PublishSubject.create()
+
+    /** The selection: [selectedFarmIndex] in [farms] and that farm's id, always changed together (ASV-102). */
     private var selectedFarmIndex: Int = 0
     private var selectedFarmId: Long = sharedPreferences.getLong(SELECTED_FARM_ID, -1)
+
+    /** Selects [farm] at [index] and writes its id to [SELECTED_FARM_ID]. */
+    private fun select(farm: Farm, index: Int) {
+        selectedFarmIndex = index
+        selectedFarmId = farm.id
+        sharedPreferences.edit().putLong(SELECTED_FARM_ID, farm.id).apply()
+    }
+
+    /**
+     * The farm the Edit Farms screen means by [farm] at [position]. Id 0 is never a saved farm (Room ids start at 1):
+     * it is an unsaved copy the screen listed, so the cached farm at [position] is the real one. A non-zero id is used
+     * as given.
+     */
+    private fun resolve(farm: Farm, position: Int): Farm = if (farm.id == 0L) farms[position] else farm
 
     fun toggleSelectedFarm(direction: Int): Single<Farm> {
         return getFarms()
@@ -36,19 +53,24 @@ class FarmRepository(
                     }
 
                     val farm = f[selectedFarmIndex]
+                    select(farm, selectedFarmIndex)
                     selectedFarmSubject.onNext(farm)
-                    sharedPreferences.edit().putLong(SELECTED_FARM_ID, farm.id).apply()
                     return@map farm
                 }
     }
 
+    /**
+     * Saves an old screen's checklist tick on the selected [farm]: its checklist sets go to `tracker_progress` /
+     * `legacy_unmapped` only. The farm row is not written, so a name or type saved elsewhere (the new UI's
+     * `FarmStore.updateContext`) is never overwritten with this screen's cached copy (ASV-101). Emits 0, the number of
+     * farm rows written; no caller reads it.
+     */
     fun updateSelectedFarm(farm: Farm): Single<Int> {
         checklists.stage(farm)
         return Single.create<Int> { emitter ->
-            val updated = farmDao.updateFarm(farm)
             checklists.persist(farm.id)
             farms[selectedFarmIndex] = farm
-            emitter.onSuccess(updated)
+            emitter.onSuccess(0)
         }
     }
 
@@ -77,25 +99,41 @@ class FarmRepository(
         return selectedFarmSubject
     }
 
+    /**
+     * Saves the Edit Farms dialog's edit of the farm at [position]: its name and type on the farm row, its checklists
+     * through [checklists]. A [farm] with id 0 (an unsaved copy the screen listed) is saved on the cached farm at
+     * [position], with that farm's id; a non-zero id is used as given (ASV-102).
+     */
     fun updateFarm(farm: Farm, position: Int): Single<Int> {
-        checklists.stage(farm)
+        val target = if (farm.id == 0L) farm.copy(id = resolve(farm, position).id) else farm
+        checklists.stage(target)
         return Single.create<Int> { emitter ->
-            val updated = farmDao.updateFarm(farm)
-            checklists.persist(farm.id)
-            farms[position] = farm
+            val updated = farmDao.updateFarm(target)
+            checklists.persist(target.id)
+            farms[position] = target
             emitter.onSuccess(updated)
         }
     }
 
+    /**
+     * Deletes the farm at [position]. A [farm] with id 0 (an unsaved copy the screen listed) deletes the cached farm
+     * at [position]; a non-zero id is used as given. If it was the selected farm, the first remaining farm is selected,
+     * written to [SELECTED_FARM_ID] and emitted on [getSelectedFarmChanges]; if it sat above the selection, the same
+     * farm stays selected (ASV-102).
+     */
     fun deleteFarm(farm: Farm, position: Int): Completable {
         return Completable.create { emitter ->
-            farmDao.deleteFarm(farm)
-            checklists.forget(farm.id)
+            val target = resolve(farm, position)
+            farmDao.deleteFarm(target)
+            checklists.forget(target.id)
             farms.removeAt(position)
-            if (selectedFarmId == farm.id || selectedFarmIndex == position) {
-                selectedFarmIndex = 0
-                selectedFarmId = farms[selectedFarmIndex].id
-                sharedPreferences.edit().putLong(SELECTED_FARM_ID, farm.id).apply()
+            if (target.id == selectedFarmId) {
+                if (farms.isNotEmpty()) {
+                    select(farms[0], 0)
+                    selectedFarmSubject.onNext(farms[0])
+                }
+            } else if (position < selectedFarmIndex) {
+                selectedFarmIndex--
             }
             emitter.onComplete()
         }
@@ -107,8 +145,7 @@ class FarmRepository(
             val farmWithId = Farm(farm.name, farm.farmType, farm.communityCenterItems, farm.fishes, farm.museumItems, id)
             checklists.track(farmWithId)
             farms.add(farmWithId)
-            selectedFarmIndex = farms.size - 1
-            selectedFarmId = id
+            select(farmWithId, farms.size - 1)
             emitter.onSuccess(farmWithId)
         }
     }
@@ -137,6 +174,8 @@ class FarmRepository(
                             break
                         }
                     }
+                    // A restored id that names no farm falls back to the farm at the index, so both stay in step.
+                    f.getOrNull(selectedFarmIndex)?.let { selectedFarmId = it.id }
                 }
     }
 

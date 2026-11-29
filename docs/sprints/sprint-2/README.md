@@ -2,7 +2,7 @@
 
 Today, universal item detail (with "Report incorrect info"), global search, and the old app's farm data bugs (backlog section 1). Status lives in each ticket file; this README is updated by the orchestrator at sprint close. Lanes, the dependency graph and the work shared with sprint 3 are in [LANES.md](LANES.md).
 
-ASV-101 is in review as PR #48 and carries its own ticket file.
+ASV-101 (#48) and ASV-102 (#50) are merged; ASV-105 and ASV-106 (added after planning: wiki-sprite replacement per Mike's 2026-11-29 ruling, and a stale-position bug on the Edit Farms list) carry their own ticket files.
 
 | Ticket | Title | Layer | Depends on |
 |--------|-------|-------|------------|

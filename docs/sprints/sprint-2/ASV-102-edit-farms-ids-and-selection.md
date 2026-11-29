@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| in-review | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Farm model, per-farm trackers, migration (decision D10)
 **iOS reference (at `034ccf35`):** — (bug in the old Android Edit Farms screen; no iOS counterpart)
@@ -51,13 +51,13 @@ Effect: `SELECTED_FARM_ID` names a farm that no longer exists. Both UIs fall bac
 
 Tests in `repositories/FarmRepositoryEditFarmsTest.kt` (Robolectric, in-memory `StardewDatabase`, set up like `farm/LegacyChecklistAdapterTest.kt:27-37`; "restart" = a new `FarmRepository` and `LegacyChecklistAdapter` on the same database and preferences). Seed farms with `farmDao.insertFarm` and clear the preferences before building the repository, so the tests do not depend on ASV-103's first-load fix. Each fails on `33b07fd`.
 
-- [ ] `deletingTheSelectedFarmSelectsTheFirstRemainingOne`: farms A, B, C; `toggleSelectedFarm(RIGHT)` selects B; `deleteFarm(B, 1)`. `SELECTED_FARM_ID` = A's id, `getSelectedFarm()` = A, `FarmStore.currentFarm().first()?.id` = A's id, and `getSelectedFarmChanges()` emitted A.
-- [ ] `deletingAFarmAboveTheSelectionKeepsTheSelection`: farms A, B, C, D; toggle RIGHT twice (C); `deleteFarm(A, 0)`. `getSelectedFarm()` = C and `SELECTED_FARM_ID` = C's id.
-- [ ] `aStaleRestoredChoiceIsNotUsedAfterTheSelectionMoved`: preference = A's id, restart; toggle RIGHT twice (C); `deleteFarm(A, 0)`. `getSelectedFarm()` = C and `SELECTED_FARM_ID` = C's id.
-- [ ] `anEditOfAFarmListedWithIdZeroIsSavedOnTheRealFarm`: `addFarm(Farm("Unnamed", Standard))` (position 1); `updateFarm(Farm("Renamed", Forest, fishes = mutableSetOf("Pufferfish")), 1)` (id 0, as the dialog builds it); then the old screen ticks `"Anchovy"` on `getSelectedFarm()` and calls `updateSelectedFarm`. After restart, farm 1 is `"Renamed"` / `Forest` with fishes `{Pufferfish, Anchovy}`; `trackerDao.allRows(0)` and `trackerDao.legacyRows(0)` are empty.
-- [ ] `deletingAFarmListedWithIdZeroDeletesTheRealFarm`: `addFarm(...)` (position 1); `deleteFarm(Farm("Unnamed", Standard), 1)`. After restart, one farm is listed.
-- [ ] Existing `LegacyChecklistAdapterTest` (4) and `FarmStoreTest` (6) pass unchanged.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `deletingTheSelectedFarmSelectsTheFirstRemainingOne`: farms A, B, C; `toggleSelectedFarm(RIGHT)` selects B; `deleteFarm(B, 1)`. `SELECTED_FARM_ID` = A's id, `getSelectedFarm()` = A, `FarmStore.currentFarm().first()?.id` = A's id, and `getSelectedFarmChanges()` emitted A.
+- [x] `deletingAFarmAboveTheSelectionKeepsTheSelection`: farms A, B, C, D; toggle RIGHT twice (C); `deleteFarm(A, 0)`. `getSelectedFarm()` = C and `SELECTED_FARM_ID` = C's id.
+- [x] `aStaleRestoredChoiceIsNotUsedAfterTheSelectionMoved`: preference = A's id, restart; toggle RIGHT twice (C); `deleteFarm(A, 0)`. `getSelectedFarm()` = C and `SELECTED_FARM_ID` = C's id.
+- [x] `anEditOfAFarmListedWithIdZeroIsSavedOnTheRealFarm`: `addFarm(Farm("Unnamed", Standard))` (position 1); `updateFarm(Farm("Renamed", Forest, fishes = mutableSetOf("Pufferfish")), 1)` (id 0, as the dialog builds it); then the old screen ticks `"Anchovy"` on `getSelectedFarm()` and calls `updateSelectedFarm`. After restart, farm 1 is `"Renamed"` / `Forest` with fishes `{Pufferfish, Anchovy}`; `trackerDao.allRows(0)` and `trackerDao.legacyRows(0)` are empty.
+- [x] `deletingAFarmListedWithIdZeroDeletesTheRealFarm`: `addFarm(...)` (position 1); `deleteFarm(Farm("Unnamed", Standard), 1)`. After restart, one farm is listed.
+- [x] Existing `LegacyChecklistAdapterTest` (4) and `FarmStoreTest` (6) pass unchanged.
+- [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
@@ -66,7 +66,41 @@ Tests in `repositories/FarmRepositoryEditFarmsTest.kt` (Robolectric, in-memory `
 | The `EditFarmsFragment.kt:52` fix has no fragment test; the repository's id-0 rule is the tested fix, and the fragment line is checked by the reviewer. | Launching the fragment needs `MainActivity`, Dagger and the ads stack (`InnerBaseFragment` casts the activity); a fragment harness is out of proportion to a one-word change. The repository rule also protects any other caller that passes an unsaved copy. |
 | Id 0 resolves by position; a non-zero id is trusted. | After this ticket the fragment's list and the repository's list add and remove at the same positions; position is used only when the caller's id cannot be a saved farm. |
 | Selecting the first remaining farm after deleting the selected one. | Matches the current fallback in both UIs (`FarmRepository.kt:132-140`, `FarmStore.kt:47-49`). |
+| No Robolectric fragment test added (implementer re-checked). | `EditFarmsFragment` extends `InnerBaseFragment`, whose `setup` path casts the activity to `MainActivity` and needs Dagger injection; still out of proportion for a one-word change. |
+| `addFarm` now writes `SELECTED_FARM_ID` (it already moved the old screens' selection to the new farm). | Scope: "every change of selection writes `SELECTED_FARM_ID`". Effect: a farm added on Edit Farms becomes the current farm on the new UI too, matching the old screens. |
+| First load with a restored id that names no farm sets `selectedFarmId` to the farm at the index (the first), without writing the preference. | Keeps the two fields in step; loading is not a change of selection, and both UIs already fall back to the first farm. |
+| "Deleted farm is the selected one" is decided by id only (the old "or the index equals the position" test is dropped). | With the fields in step the two tests agree; the id test cannot misfire on a position the caller got wrong. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+Branch `parity/ASV-102-edit-farms-ids` from `origin/master` at `72ff71f` (includes ASV-101).
+
+**Changes**
+- `FarmRepository.kt`: private `select(farm, index)` sets `selectedFarmIndex`, `selectedFarmId` and writes `SELECTED_FARM_ID`; used by `toggleSelectedFarm`, `addFarm` and `deleteFarm`. First load sets `selectedFarmId` from the resolved index. `deleteFarm` selects and emits the first remaining farm when the selected one is deleted, else decrements the index for a removal above it. Private `resolve(farm, position)`: id 0 resolves to the cached farm at `position` in `updateFarm` and `deleteFarm`, before staging, writing, caching or deleting. KDoc on both methods.
+- `EditFarmsFragment.kt:52-54`: lists and logs the farm `addFarm` returns (`it`).
+
+**Tests added** `repositories/FarmRepositoryEditFarmsTest.kt` (5).
+
+Fail before the fix (test file alone on `72ff71f`; `./gradlew testDebugUnitTest --tests '*FarmRepositoryEditFarmsTest'` → `5 tests completed, 5 failed`):
+
+| Test | Failure on `72ff71f` |
+|---|---|
+| deletingTheSelectedFarmSelectsTheFirstRemainingOne | `expected:<1> but was:<2>` (`SELECTED_FARM_ID` = deleted B) |
+| deletingAFarmAboveTheSelectionKeepsTheSelection | `expected:<3> but was:<4>` (selection slid to D) |
+| aStaleRestoredChoiceIsNotUsedAfterTheSelectionMoved | `expected:<3> but was:<2>` (stale A matched, reset to index 0) |
+| anEditOfAFarmListedWithIdZeroIsSavedOnTheRealFarm | `expected:<[Re]named> but was:<[Un]named>` |
+| deletingAFarmListedWithIdZeroDeletesTheRealFarm | `expected:<1> but was:<2>` |
+
+After the fix: `FarmRepositoryEditFarmsTest` 5/0 failures, `FarmRepositoryTickTest` 3/0, `LegacyChecklistAdapterTest` 4/0, `FarmStoreTest` 6/0 (unchanged files).
+
+**Validate command** (`.claude/sprint-config.json`), exit 0:
+```
+BUILD SUCCESSFUL in 55s
+63 actionable tasks: 28 executed, 35 up-to-date
+Reference data ok. 830 image names checked, 0 use the placeholder.
+checked 1466 image references
+guidedata check ok: 79 files match MANIFEST.json
+v4 id map and seed databases up to date
+```
+
+**Left:** the `EditFarmsFragment` line has no automated test (see Decisions); the reviewer checks it by reading the diff. Screenshots: none (layer `logic`).

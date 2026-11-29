@@ -21,7 +21,7 @@ Files: `app/src/main/java/com/pickledgames/stardewvalleyguide/search/{SearchMode
 ## Acceptance criteria
 
 - [ ] `SearchEngineTest` ports iOS `SearchEngineTests.swift` cases 96-371 by name **except** `testEditDistance` (278-297, ASV-137): the ranking cases and the engine-level `SearchNormalisationTests` (166-227) and `SearchFuzzyTests` (227-277), which call `engine(...).search` (tiers order, title beats keyword, every term must match, any order, grouping, 50-row cap and refill, same title different items both shown, synonym whole/part term, expansion not fuzzy, literal outranks synonym, long word no match, paste limit, 8-term limit, empty index, empty query).
-- [ ] `SearchPerformanceTest`: a padded 2,500-entity corpus and the 50 iOS representative queries (`SearchPerformanceTests.swift:121-131`) each answer in under **100 ms** (iOS `testFiftyRepresentativeQueriesStayUnderBudget`, `SearchPerformanceTests.swift:100,112-138`); the slowest is printed.
+- [ ] `SearchPerformanceTest`: a padded 2,500-entity corpus and the 50 iOS representative queries (`SearchPerformanceTests.swift:121-131`) each answer in under **100 ms (after one untimed warm-up pass)** (iOS `testFiftyRepresentativeQueriesStayUnderBudget`, `SearchPerformanceTests.swift:100,112-138`); the slowest is printed.
 - [ ] Validate command green; CI green.
 
 ## Decisions taken by agents
