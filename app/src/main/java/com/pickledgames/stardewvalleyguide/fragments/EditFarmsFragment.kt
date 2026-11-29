@@ -49,9 +49,9 @@ class EditFarmsFragment : InnerBaseFragment() {
                         .subscribeOn(Schedulers.io())
                         .observeOn(AndroidSchedulers.mainThread())
                         .subscribe({
-                            farms.add(farm)
+                            farms.add(it)
                             binding.editFarmsRecyclerView.adapter?.notifyItemInserted(farms.size - 1)
-                            analyticsManager.logEvent("Farm Added", mapOf("Name" to farm.name))
+                            analyticsManager.logEvent("Farm Added", mapOf("Name" to it.name))
                         }, { it.printStackTrace() })
 
                 compositeDisposable.add(disposable)
