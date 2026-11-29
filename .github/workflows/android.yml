@@ -30,8 +30,10 @@ jobs:
       - name: Set up Gradle (with cache)
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build, unit test and lint
-        run: ./gradlew assembleDebug testDebugUnitTest lintDebug --stacktrace
+      # verifyRoborazziDebug makes the same unit-test run compare every
+      # screenshot with its golden in app/src/test/screenshots (ASV-003).
+      - name: Build, unit test, screenshot check and lint
+        run: ./gradlew assembleDebug testDebugUnitTest verifyRoborazziDebug lintDebug --stacktrace
 
       - name: Check reference data
         run: python3 tools/check_reference_data.py
@@ -50,4 +52,5 @@ jobs:
           path: |
             app/build/reports/
             app/build/test-results/
+            app/build/outputs/roborazzi/
           if-no-files-found: ignore
