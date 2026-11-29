@@ -25,6 +25,11 @@ class FarmRepository(
     private val farms: MutableList<Farm> = mutableListOf()
     private var selectedFarmSubject: PublishSubject<Farm> = PublishSubject.create()
 
+    /** Guards the first load of [farms] ([getFarms]); [loaded] publishes its result to the lock-free fast path. */
+    private val loadLock = Any()
+    @Volatile
+    private var loaded = false
+
     /** The selection: [selectedFarmIndex] in [farms] and that farm's id, always changed together (ASV-102). */
     private var selectedFarmIndex: Int = 0
     private var selectedFarmId: Long = sharedPreferences.getLong(SELECTED_FARM_ID, -1)
@@ -150,33 +155,39 @@ class FarmRepository(
         }
     }
 
+    /**
+     * The cached farms. The first call loads them once per repository (ASV-103): concurrent first callers (the
+     * checklists view pager creates two tabs at once, each loading on `Schedulers.io()`) wait on [loadLock] and share
+     * that one load, and the default "Unnamed" farm is inserted only when that load reads no farm. A load that fails
+     * leaves the cache empty, so the next caller retries. Later calls return the cache without touching the database.
+     */
     fun getFarms(): Single<List<Farm>> {
-        if (farms.isNotEmpty()) return Single.just(farms)
-        return farmDao.getAllFarms()
-                .flatMap { f ->
-                    f.forEach(checklists::load)
-                    farms.addAll(f)
+        if (loaded && farms.isNotEmpty()) return Single.just(farms)
+        return Single.fromCallable<List<Farm>> {
+            synchronized(loadLock) {
+                if (farms.isEmpty()) load()
+                farms
+            }
+        }
+    }
 
-                    if (farms.isEmpty()) {
-                        return@flatMap addFarm(Farm("Unnamed", FarmType.Standard))
-                                .map { farmWithId ->
-                                    return@map farms + listOf(farmWithId)
-                                }
-                    }
+    /** Fills [farms] from the database (adding the default farm to an empty one) and syncs the selection. */
+    private fun load() {
+        val saved = farmDao.getAllFarms().blockingGet()
+        saved.forEach(checklists::load)
+        farms.addAll(saved)
+        // addFarm appends the new farm to the cache itself.
+        if (farms.isEmpty()) addFarm(Farm("Unnamed", FarmType.Standard)).blockingGet()
 
-                    return@flatMap Single.just(farms)
-                }
-                .doOnSuccess { f ->
-                    for (i in f.indices) {
-                        val farm: Farm? = f[i]
-                        if (farm?.id == selectedFarmId) {
-                            selectedFarmIndex = i
-                            break
-                        }
-                    }
-                    // A restored id that names no farm falls back to the farm at the index, so both stay in step.
-                    f.getOrNull(selectedFarmIndex)?.let { selectedFarmId = it.id }
-                }
+        for (i in farms.indices) {
+            if (farms[i].id == selectedFarmId) {
+                selectedFarmIndex = i
+                break
+            }
+        }
+        // A restored id that names no farm falls back to the farm at the index, so both stay in step.
+        farms.getOrNull(selectedFarmIndex)?.let { selectedFarmId = it.id }
+        loaded = true
     }
 
     companion object {
