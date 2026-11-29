@@ -222,8 +222,8 @@ object StardewArtCache {
  * [StardewArtCache]. [drawn] (pixels) lets a small drawing of large art decode downsampled; null
  * decodes at full size. A new name or size swaps the art at once: the state is keyed by both.
  *
- * [SpriteResolver.index] parses the manifest on first use; no ticket calls `SpriteResolver.warmUp`
- * at start-up yet (a follow-up of ASV-009 for the app shell).
+ * [SpriteResolver.index] parses the manifest on first use; the Compose shell's debug-only activity
+ * calls `SpriteResolver.warmUp` at start-up (ASV-007), so that first use is usually already done.
  */
 @Composable
 fun rememberStardewBitmap(iosName: String?, drawn: IntSize? = null): ImageBitmap? {

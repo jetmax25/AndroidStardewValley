@@ -3,4 +3,6 @@
     <string name="banner_ad_id">ca-app-pub-3940256099942544/6300978111</string>
     <!-- The debug-only design-system catalog (ASV-003). -->
     <string name="design_system_catalog_title" translatable="false">Design system</string>
+    <!-- The debug-only launcher entry of the new Compose shell (ASV-007). -->
+    <string name="shell_launcher_label" translatable="false">Try the new app</string>
 </resources>

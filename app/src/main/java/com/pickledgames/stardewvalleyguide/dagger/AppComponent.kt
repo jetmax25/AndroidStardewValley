@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.dagger
 
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import dagger.Component
 import dagger.android.support.AndroidSupportInjectionModule
 import javax.inject.Singleton
@@ -16,4 +17,7 @@ import javax.inject.Singleton
 @Singleton
 interface AppComponent {
     fun inject(stardewApp: StardewApp)
+
+    /** For screens Dagger does not inject, such as the debug-only Compose shell (ASV-007). */
+    fun farmStore(): FarmStore
 }
