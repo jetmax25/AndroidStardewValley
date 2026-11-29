@@ -10,7 +10,7 @@
   },
   "contextFiles": ["docs/parity/DECISIONS.md", "docs/parity/PROCESS.md", "docs/parity/MATRIX.md"],
   "rulePack": ["docs/parity/DECISIONS.md"],
-  "validateCommand": "ANDROID_HOME=$HOME/Library/Android/sdk JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home timeout 1200 ./gradlew assembleDebug testDebugUnitTest && python3 tools/check_reference_data.py && python3 scripts/check_item_images.py",
+  "validateCommand": "ANDROID_HOME=$HOME/Library/Android/sdk JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home timeout 1200 ./gradlew assembleDebug testDebugUnitTest lintDebug && python3 tools/check_reference_data.py && python3 scripts/check_item_images.py && python3 tools/sync_ios_content.py --check",
   "layers": {
     "data": "assets/guidedata or drawables; sync script + loader unit tests",
     "logic": "Kotlin non-UI; JVM unit tests",

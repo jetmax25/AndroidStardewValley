@@ -1,0 +1,5200 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "10000-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Pay 10,000g to complete the bundle.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": null,
+          "minQuality": null,
+          "name": "10,000g",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "10,000 Bundle",
+      "needed": 1,
+      "reward": {
+        "itemId": "(BC)9",
+        "name": "Lightning Rod",
+        "quantity": 1
+      },
+      "room": "Vault",
+      "roomReward": "Bus Stop",
+      "variant": "standard"
+    },
+    {
+      "id": "2500-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Pay 2,500g to complete the bundle.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": null,
+          "minQuality": null,
+          "name": "2,500g",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "2,500 Bundle",
+      "needed": 1,
+      "reward": {
+        "itemId": "(O)220",
+        "name": "Chocolate Cake",
+        "quantity": 3
+      },
+      "room": "Vault",
+      "roomReward": "Bus Stop",
+      "variant": "standard"
+    },
+    {
+      "id": "25000-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Pay 25,000g to complete the bundle.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": null,
+          "minQuality": null,
+          "name": "25,000g",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "25,000 Bundle",
+      "needed": 1,
+      "reward": {
+        "itemId": "(BC)21",
+        "name": "Crystalarium",
+        "quantity": 1
+      },
+      "room": "Vault",
+      "roomReward": "Bus Stop",
+      "variant": "standard"
+    },
+    {
+      "id": "5000-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Pay 5,000g to complete the bundle.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": null,
+          "minQuality": null,
+          "name": "5,000g",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "5,000 Bundle",
+      "needed": 1,
+      "reward": {
+        "itemId": "(O)369",
+        "name": "Quality Fertilizer",
+        "quantity": 30
+      },
+      "room": "Vault",
+      "roomReward": "Bus Stop",
+      "variant": "standard"
+    },
+    {
+      "id": "adventurers-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Dropped after killing a slime. Slimes can spawn on any level of the mines and killing one will give you one or two slimes to collect.",
+            "Can be obtained from Slime Balls or purchasing from Krobus for 10g on Mondays.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)766",
+          "minQuality": null,
+          "name": "Slime",
+          "quantity": 99,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Dropped after killing a bat in the mines, typically found in floors 31-120.",
+            "Can be purchased by Krobus on Sundays.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)767",
+          "minQuality": null,
+          "name": "Bat Wing",
+          "quantity": 10,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Dropped after killing a ghost (levels 51-90), metal head (levels 80-119), squid kid (levels 80-120), and mummy (Skull Cavern located in the Desert).",
+            "Krobus also sells this for 80g each.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)768",
+          "minQuality": null,
+          "name": "Solar Essence",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Dropped after killing a shadow brute (mines level 81-119), Shadow Shaman (levels 81-119), or serpent (Skull Cavern, located in the Desert).",
+            "Krobus also sells this for 100g each.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)769",
+          "minQuality": null,
+          "name": "Void Essence",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Adventurer's Bundle",
+      "needed": 2,
+      "reward": {
+        "itemId": "(O)518",
+        "name": "Small Magnet Ring",
+        "quantity": 1
+      },
+      "room": "Boiler Room",
+      "roomReward": "Minecarts",
+      "variant": "standard"
+    },
+    {
+      "id": "animal-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Obtained by milking a cow while equipped with a pail.",
+            "Cows and pails can be purchased from Marnie's Ranch once you have purchased a Barn.",
+            "Adult cows can be milked once a day.",
+            "",
+            ""
+          ],
+          "itemId": "(O)186",
+          "minQuality": null,
+          "name": "Large Milk",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Laid by adult chickens once friendship has increased a sufficient amount.",
+            "Chickens can be purchased from Marnie's Ranch only once you own a Deluxe Coop.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)182",
+          "minQuality": null,
+          "name": "Large Egg Brown",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Laid by adult chickens once friendship has increased a sufficient amount.",
+            "Chickens can be purchased from Marnie's Ranch only once you own a Deluxe Coop.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)174",
+          "minQuality": null,
+          "name": "Large Egg White",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Obtained from milking a goat when friendship and mood is sufficient.",
+            "Goats can be purchased from Marnie's Ranch once you own a Big Barn.",
+            "To milk, you need to interact with a goat while holdng a milk pail (purchasable from Marnie's Ranch).",
+            "Goats can be milked every other day.",
+            ""
+          ],
+          "itemId": "(O)438",
+          "minQuality": null,
+          "name": "Large Goat Milk",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Obtained from using shears on sheep or rabbits.",
+            "Sheeps can be purchased from Marnie's Ranch once you own a deluxe barn.",
+            "A sheep's coat will grow every 3rd day if it's well kept and has 70 happiness.",
+            "Rabbits can be purchased from Marnie's farm once you have Deluxe Coop.",
+            ""
+          ],
+          "itemId": "(O)440",
+          "minQuality": null,
+          "name": "Wool",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Laid by a duck.",
+            "Ducks can be purchased from Marnie's Ranch only once you own a Big Coop.",
+            "Ducks produce eggs every two days.",
+            "",
+            ""
+          ],
+          "itemId": "(O)442",
+          "minQuality": null,
+          "name": "Duck Egg",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Animal Bundle",
+      "needed": 5,
+      "reward": {
+        "itemId": "(BC)16",
+        "name": "Cheese Press",
+        "quantity": 1
+      },
+      "room": "Pantry",
+      "roomReward": "Greenhouse",
+      "variant": "standard"
+    },
+    {
+      "id": "artisan-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Created when you place a truffle in the Oil Maker.",
+            "Oil Makers can be crafted our of slime, hardwood, and gold bar once you reach Farming level 8.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)432",
+          "minQuality": null,
+          "name": "Truffle Oil",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Created when you place wool into a loom. Wool can be sheared from Sheep and Looms can be crafted.",
+            "Mummie's have a 5% chance of dropping it when slained. Mummies can be found at Skull Cavern in the Calico Desert.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)428",
+          "minQuality": null,
+          "name": "Cloth",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Created when you place milk in a Cheese Press.",
+            "Goat milk and be obtained by interacting with a goat while holding a milk pail.",
+            "A cheese press can be crafted once you reach Farming level 6.",
+            "",
+            ""
+          ],
+          "itemId": "(O)424",
+          "minQuality": null,
+          "name": "Cheese",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Created when you place goat milk in a Cheese Press.",
+            "Goat milk and be obtained by interacting with a goat while holding a milk pail.",
+            "A cheese press can be crafted once you reach Farming level 6.",
+            "",
+            ""
+          ],
+          "itemId": "(O)426",
+          "minQuality": null,
+          "name": "Goat Cheese",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Produced by placing a bee house on your farm",
+            "Ever four days (in every season but Winter) bees will produce a single honey. ",
+            "Honey can be purchased from The Oasis every Friday.",
+            "",
+            ""
+          ],
+          "itemId": "(O)340",
+          "minQuality": null,
+          "name": "Honey",
+          "quantity": 1,
+          "seasons": [
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Produced by inserting a fruit into a preserves jar and waiting 2-3 days.",
+            "A preserves jar can be crafted at Farming lvl 4 with wood, stone, and coal.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)344",
+          "minQuality": null,
+          "name": "Jelly",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Gathered by planting an apple sapling (purchased at Pierre's) and waiting 28 days for it to grow into an apple tree. You can then harvest apples during Fall.",
+            "If you have chosen to use your Farm Cave for fruit bat research instead of mushrooms, then this can occasionally be found in your cave.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)613",
+          "minQuality": null,
+          "name": "Apple",
+          "quantity": 1,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Gathered by planting an apricot sapling (purchased at Pierre's) and waiting 28 days for it to grow into an apricot tree. You can then harvest apricots during Spring.",
+            "If you have chosen to use your Farm Cave for fruit bat research instead of mushrooms, then this can occasionally be found in your cave.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)634",
+          "minQuality": null,
+          "name": "Apricot",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Gathered by planting an orange sapling (purchased at Pierre's) and waiting 28 days for it to grow into an orange tree.",
+            "If you have chosen to use your Farm Cave for fruit bat research instead of mushrooms, then this can occasionally be found in your cave.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)635",
+          "minQuality": null,
+          "name": "Orange",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Gathered by planting an peach sapling (purchased at Pierre's) and waiting 28 days for it to grow into an peach tree.",
+            "If you have chosen to use your Farm Cave for fruit bat research instead of mushrooms, then this can occasionally be found in your cave.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)636",
+          "minQuality": null,
+          "name": "Peach",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Gathered by planting an pomegranate sapling (purchased at Pierre's) and waiting 28 days for it to grow into an pomegranate tree.",
+            "If you have chosen to use your Farm Cave for fruit bat research instead of mushrooms, then this can occasionally be found in your cave.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)637",
+          "minQuality": null,
+          "name": "Pomegranate",
+          "quantity": 1,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Gathered by planting an cherry sapling (purchased at Pierre's) and waiting 28 days for it to grow into an cherry tree.You can then harvest cherries during Spring.",
+            "If you have chosen to use your Farm Cave for fruit bat research instead of mushrooms, then this can occasionally be found in your cave.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)638",
+          "minQuality": null,
+          "name": "Cherry",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Artisan Bundle",
+      "needed": 6,
+      "reward": {
+        "itemId": "(BC)12",
+        "name": "Keg",
+        "quantity": 1
+      },
+      "room": "Pantry",
+      "roomReward": "Greenhouse",
+      "variant": "standard"
+    },
+    {
+      "id": "blacksmiths-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Created by smelting 5 copper ores in the furnace with 1 piece of coal.",
+            "Copper ore can be obtained by mining copper nodes with pickaxe, most commonly found between levels 31-39 or purchasing them from the Blacksmith for 75g each.",
+            "Furnances can be crafted out of copper ore and stone.",
+            "",
+            ""
+          ],
+          "itemId": "(O)334",
+          "minQuality": null,
+          "name": "Copper Bar",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Crafted by smelting 5 pieces of iron ore with 1 piece of coal in a furnance.",
+            "Iron ore is obtained by mining iron nodes with a pickaxe, most commonly found in levels 40-50 in the mines. ",
+            "Can also be obtained by using the Transmute recipe (unlocked when your mining level reaches 7) which will allow you to transmute 3 copper bars into 1 iron bar",
+            "Iron bars can also be occasionally found in garbage cans.",
+            ""
+          ],
+          "itemId": "(O)335",
+          "minQuality": null,
+          "name": "Iron Bar",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Crafted by smelting 5 pieces of gold ore in the furnace with 1 piece of coal.",
+            "Gold ores can be obtained from gold nodes in the mines, commonly levels 80 and above.",
+            "Another method to obtain gold bars is to use the Transmute recipe (unlocked when your mining level reaches 7) in order to transmute 2 iron bars into 1 gold bar.",
+            "You also very rare can find a gold bar through rummaging through the garbage can next to the Blacksmith's shop.",
+            "If you complete the Enchanter's Bundle you are rewarded 5 gold bars."
+          ],
+          "itemId": "(O)336",
+          "minQuality": null,
+          "name": "Gold Bar",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Blacksmith's Bundle",
+      "needed": 3,
+      "reward": {
+        "itemId": "(BC)13",
+        "name": "Furnace",
+        "quantity": 1
+      },
+      "room": "Boiler Room",
+      "roomReward": "Minecarts",
+      "variant": "standard"
+    },
+    {
+      "id": "brewers-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)459",
+          "minQuality": null,
+          "name": "Mead",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)303",
+          "minQuality": null,
+          "name": "Pale Ale",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be made by placing fruit in a keg and waiting 7 days.",
+            "Kegs can be crafted once you're level 8 in farming. ",
+            "Kegs can als be rewarded for completing the Artisan Bundle in the Pantry room.",
+            "",
+            ""
+          ],
+          "itemId": "(O)348",
+          "minQuality": null,
+          "name": "Wine",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)350",
+          "minQuality": null,
+          "name": "Juice",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)614",
+          "minQuality": null,
+          "name": "Green Tea",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Brewer's Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(BC)12",
+        "name": "Keg",
+        "quantity": 1
+      },
+      "room": "Pantry",
+      "roomReward": "Greenhouse",
+      "variant": "remixed"
+    },
+    {
+      "id": "chefs-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be obtained by placing a tapper on a Maple Tree and waiting 7 to 8 days.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)724",
+          "minQuality": null,
+          "name": "Maple Syrup",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Foraged in the Secret Woods during Summer.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)259",
+          "minQuality": null,
+          "name": "Fiddlehead Fern",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can only be spawned by a pig when it is outside of the barn. Pigs can be purchased from Marnie's Ranch only once you own a deluxe barn.",
+            "Truffles will not spawn in the Winter.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)430",
+          "minQuality": null,
+          "name": "Truffle",
+          "quantity": 1,
+          "seasons": [
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown by purchasing poppy seeds from Pierre in the Summer, planting, and watering for 7 days.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)376",
+          "minQuality": null,
+          "name": "Poppy",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be cooked once you have upgraded your farm house to have a kitchen. Kitchens can be bought through the Carpentry shop.",
+            "maki roll is made by combing any fish (1), seaweed (1), and rice (1).",
+            "",
+            "Rice can be purchased at Pierre's General Store or JojaMart, and fish and seaweed can be gathered by fishing in the ocean or freshwater.",
+            ""
+          ],
+          "itemId": "(O)228",
+          "minQuality": null,
+          "name": "Maki Roll",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be cooked once you have upgraded your farm house to have a kitchen. Kitchens can be bought through the Carpentry shop.",
+            "A fried egg can be cooked in the kitchen as long as you have an egg in your fridge or inventory.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)194",
+          "minQuality": null,
+          "name": "Fried Egg",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Chef's Bundle",
+      "needed": 6,
+      "reward": {
+        "itemId": "(O)221",
+        "name": "Pink Cake",
+        "quantity": 3
+      },
+      "room": "Bulletin Board",
+      "roomReward": "Friendship",
+      "variant": "standard"
+    },
+    {
+      "id": "childrens-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)296",
+          "minQuality": null,
+          "name": "Salmonberry",
+          "quantity": 10,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)223",
+          "minQuality": null,
+          "name": "Cookie",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)103",
+          "minQuality": null,
+          "name": "Ancient Doll",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)233",
+          "minQuality": null,
+          "name": "Ice Cream",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Children's Bundle",
+      "needed": 3,
+      "reward": {
+        "itemId": "(O)787",
+        "name": "Battery Pack",
+        "quantity": 3
+      },
+      "room": "Bulletin Board",
+      "roomReward": "Friendship",
+      "variant": "remixed"
+    },
+    {
+      "id": "construction-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Obtained by cutting down trees with an axe.",
+            "Can be bought from Robin at the Carpenter's Shop for 10g.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)388",
+          "minQuality": null,
+          "name": "Wood",
+          "quantity": 99,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Obtained by cutting down trees with an axe.",
+            "Can be bought from Robin at the Carpenter's Shop for 10g.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)388",
+          "minQuality": null,
+          "name": "More Wood",
+          "quantity": 99,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Obtained by mining rocks with a pickaxe.",
+            "Can be bought from Robin at the Carpenter's Shop for 20g.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)390",
+          "minQuality": null,
+          "name": "Stone",
+          "quantity": 99,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Obtained by chopping down a Large Stump or Large Log with a copper axe or better. Large Stumps respawn daily in the Secret Woods, making it possible to obtain 12 hardwood a day.",
+            "Hardwood can also be received as loot for breaking barrels and boxes in the Mines.",
+            "If you have the Lumberjack Profession, normal trees have a chance of dropping hardwood.",
+            "",
+            ""
+          ],
+          "itemId": "(O)709",
+          "minQuality": null,
+          "name": "Hardwood",
+          "quantity": 10,
+          "seasons": [
+            "winter"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Construction Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(BC)114",
+        "name": "Charcoal Kiln",
+        "quantity": 1
+      },
+      "room": "Craft Room",
+      "roomReward": "Bridge Repair",
+      "variant": "standard"
+    },
+    {
+      "id": "crab-pot-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught in the ocean with a crab pot during any season.",
+            "Crab pots can be purchased at Willy's Fish Shop once you reach fishing level 3.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)715",
+          "minQuality": null,
+          "name": "Lobster",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught in freshwater with a crab pot during any season.",
+            "Crab pots can be purchased at Willy's Fish Shop once you reach fishing level 3.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)716",
+          "minQuality": null,
+          "name": "Crayfish",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught in the ocean with a crab pot during any season.",
+            "Crab pots can be purchased at Willy's Fish Shop once you reach fishing level 3.",
+            "Crabs can be dropped by a rock crab (15% chance, mine level 1-29) or lava crab when killed (25% chance, mine level 80-119).",
+            "",
+            ""
+          ],
+          "itemId": "(O)717",
+          "minQuality": null,
+          "name": "Crab",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught in the ocean with a crab pot during any season.",
+            "Crab pots can be purchased at Willy's Fish Shop once you reach fishing level 3.",
+            "Cockles can also be foraged on the beach.",
+            "",
+            ""
+          ],
+          "itemId": "(O)718",
+          "minQuality": null,
+          "name": "Cockle",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught in the ocean with a crab pot during any season.",
+            "Crab pots can be purchased at Willy's Fish Shop once you reach fishing level 3.",
+            "Mussels can also be foraged on the beach.",
+            "",
+            ""
+          ],
+          "itemId": "(O)719",
+          "minQuality": null,
+          "name": "Mussel",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught in the ocean with a crab pot during any season.",
+            "Crab pots can be purchased at Willy's Fish Shop once you reach fishing level 3.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)720",
+          "minQuality": null,
+          "name": "Shrimp",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught in freshwater with a crab pot during any season",
+            "Crab pots can be purchased at Willy's Fish Shop once you reach fishing level 3.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)721",
+          "minQuality": null,
+          "name": "Snail",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught in freshwater with a crab pot during any season",
+            "Crab pots can be purchased at Willy's Fish Shop once you reach fishing level 3.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)722",
+          "minQuality": null,
+          "name": "Periwinkle",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught in the ocean with a crab pot during any season.",
+            "Crab pots can be purchased at Willy's Fish Shop once you reach fishing level 3.",
+            "Oysters can be foraged from the beach.",
+            "",
+            ""
+          ],
+          "itemId": "(O)723",
+          "minQuality": null,
+          "name": "Oyster",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught in the ocean with a crab pot during any season.",
+            "Crab pots can be purchased at Willy's Fish Shop once you reach fishing level 3.",
+            "Clams can be foraged from the beach.",
+            "",
+            ""
+          ],
+          "itemId": "(O)372",
+          "minQuality": null,
+          "name": "Clam",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Crab Pot Bundle",
+      "needed": 5,
+      "reward": {
+        "itemId": "(O)710",
+        "name": "Crab Pot",
+        "quantity": 3
+      },
+      "room": "Fish Tank",
+      "roomReward": "Glittering Boulder",
+      "variant": "standard"
+    },
+    {
+      "id": "dye-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be found in the mines starting from level 27.",
+            "It can also be obtained by foraging in the Secret Woods in the Summer or, more rarely in the Fall.",
+            "If you have chosen to have mushrooms grow in your cave when Demetrius offers you the option (event triggered once you reach 25,000 g in total earnings), then common mushrooms can commonly be found growing inside cave.",
+            "Can be gathered if you attach a tap to a mushroom tree, rummage through garbage cans, or purchased at the Traveling Cart.",
+            ""
+          ],
+          "itemId": "(O)420",
+          "minQuality": null,
+          "name": "Red Mushroom",
+          "quantity": 1,
+          "seasons": [
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging at the beach in all easons.",
+            "Also spawns regularly across the broken bridge (requires 300 wood in order to repair the bridge and cross over).",
+            "Emily may occasionally send you a sea urchin in the mail as a gift if your friendship is good enough.",
+            "",
+            ""
+          ],
+          "itemId": "(O)397",
+          "minQuality": null,
+          "name": "Sea Urchin",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Grown by purchasing sunflower seeds from Pierre's General store in the Summer or Fall, planting, and watering for 8 days.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)421",
+          "minQuality": null,
+          "name": "Sunflower",
+          "quantity": 1,
+          "seasons": [
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Produced by a duck once your friendship is sufficient.",
+            "duck can be purchased from Marnie's Ranch only once you own a Big Coop. Big Coops can be purchased from the Carpentry Shop.",
+            "If the player is married to Emily, she will occasionally gift a duck feather to the player.",
+            "",
+            ""
+          ],
+          "itemId": "(O)444",
+          "minQuality": null,
+          "name": "Duck Feather",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Mined from aquamarine nodes and gem nodes in the mines on floors 40 and above.",
+            "Aquamarine can also be found in fishing treasure chests and occasionally in garbage cans once you've reached level 41 in the mines.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)62",
+          "minQuality": null,
+          "name": "Aquamarine",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown from red cabbage seeds in the Summer. Once planted, the player must water for 9 days before they are ready for harvest.",
+            "Seeds are only available starting Year 2, which is when Pierre announces he will be adding more seed varieties to his shop.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)266",
+          "minQuality": null,
+          "name": "Red Cabbage",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Dye Bundle",
+      "needed": 6,
+      "reward": {
+        "itemId": "(BC)25",
+        "name": "Seed Maker",
+        "quantity": 1
+      },
+      "room": "Bulletin Board",
+      "roomReward": "Friendship",
+      "variant": "standard"
+    },
+    {
+      "id": "enchanters-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be obtained by placing a tapper on a Oak Tree and waiting 6 to 7 days.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)725",
+          "minQuality": null,
+          "name": "Oak Resin",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be made by placing fruit in a keg and waiting 7 days.",
+            "Kegs can be crafted once you're level 8 in farming. ",
+            "Kegs can als be rewarded for completing the Artisan Bundle in the Pantry room.",
+            "",
+            ""
+          ],
+          "itemId": "(O)348",
+          "minQuality": null,
+          "name": "Wine",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "This animal product can be dropped by a rabbit once you have achieved sufficient friendship.",
+            "A rabbit can be purchased from Marnie's Ranch once you own a deluxe coop.",
+            "This item can also be dropped by serpents in the Skull Cavern in the Desert, although the drop rate is very low (0.8%).",
+            "",
+            ""
+          ],
+          "itemId": "(O)446",
+          "minQuality": null,
+          "name": "Rabbit's Foot",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Gathered by planting an pomegranate sapling (purchased at Pierre's) and waiting 28 days for it to grow into an pomegranate tree. You can then harvest pomegranates during Fall.",
+            "If you have chosen to use your Farm Cave for fruit bat research instead of mushrooms, then this can occasionally be found in your cave.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)637",
+          "minQuality": null,
+          "name": "Pomegranate",
+          "quantity": 1,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Enchanter's Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)336",
+        "name": "Gold Bar",
+        "quantity": 5
+      },
+      "room": "Bulletin Board",
+      "roomReward": "Friendship",
+      "variant": "standard"
+    },
+    {
+      "id": "engineers-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)386",
+          "minQuality": null,
+          "name": "Iridium Ore",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)787",
+          "minQuality": null,
+          "name": "Battery Pack",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)338",
+          "minQuality": null,
+          "name": "Refined Quartz",
+          "quantity": 5,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Engineer's Bundle",
+      "needed": 3,
+      "reward": {
+        "itemId": "(BC)13",
+        "name": "Furnace",
+        "quantity": 2
+      },
+      "room": "Boiler Room",
+      "roomReward": "Minecarts",
+      "variant": "remixed"
+    },
+    {
+      "id": "exotic-foraging-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Calico Desert.",
+            "Can be bought at the Oasis on Mondays for 200g.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)88",
+          "minQuality": null,
+          "name": "Coconut",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Calico Desert.",
+            "Can also be bought at the Oasis on Tuesdays for 150g.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)90",
+          "minQuality": null,
+          "name": "Cactus Fruit",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Large quantities can be easily be obtained by digging underground patches of dirt in the Mines on levels 10-20 with a hoe.",
+            "Occasionally found in barrels in The Mines.",
+            "Can be found in your fellow villager's garbage cans.",
+            "",
+            ""
+          ],
+          "itemId": "(O)78",
+          "minQuality": null,
+          "name": "Cave Carrot",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be found in the mines starting from level 27.",
+            "It can also be obtained by foraging in the Secret Woods in the Summer or, more rarely in the Fall.",
+            "If you have chosen to have mushrooms grow in your cave when Demetrius offers you the option (event triggered once you reach 25,000 g in total earnings), then common mushrooms can commonly be found growing inside cave.",
+            "Obtained by attaching a tap to a mushroom tree.",
+            "Can be found in your fellow villager's garbage cans."
+          ],
+          "itemId": "(O)420",
+          "minQuality": null,
+          "name": "Red Mushroom",
+          "quantity": 1,
+          "seasons": [
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be found by foraging at The Mines starting from floor 81 and over.",
+            "If you have chosen to have mushrooms grow in your cave when Demetrius offers you the option (event triggered once you reach 25,000 g in total earnings), then common mushrooms can commonly be found growing inside cave.",
+            "Additionally, it can be gathered (rarely) if you attach a tap a mushroom tree.",
+            "If you have chosen the Forest Farm, you have the chance to find these mushrooms on your farm during the Fall.",
+            ""
+          ],
+          "itemId": "(O)422",
+          "minQuality": null,
+          "name": "Purple Mushroom",
+          "quantity": 1,
+          "seasons": [
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be obtained by placing a tapper on a Maple Tree and waiting 7 to 8 days.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)724",
+          "minQuality": null,
+          "name": "Maple Syrup",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be obtained by placing a tapper on a Oak Tree and waiting 6 to 7 days.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)725",
+          "minQuality": null,
+          "name": "Oak Resin",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be obtained by placing a tapper on a Pine Tree and waiting 4 to 5 days.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)726",
+          "minQuality": null,
+          "name": "Pine Tar",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be foraged in the Spring in the Secret Woods or the Forest Farm.",
+            "If you have chosen to have mushrooms grow in your cave instead of bats when Demetrius offers you the option (event triggered once you reach 25,000g in total earnings), then they can be found growing inside your farm's cave.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)257",
+          "minQuality": null,
+          "name": "Morel",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Exotic Foraging Bundle",
+      "needed": 5,
+      "reward": {
+        "itemId": "(O)235",
+        "name": "Autumn's Bounty",
+        "quantity": 5
+      },
+      "room": "Craft Room",
+      "roomReward": "Bridge Repair",
+      "variant": "standard"
+    },
+    {
+      "id": "fall-crops-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Summer and Fall from Corn Seeds after 14 days.",
+            "Seeds can be purchased at Pierre's in the Summer or Fall.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)270",
+          "minQuality": null,
+          "name": "Corn",
+          "quantity": 1,
+          "seasons": [
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Fall from Eggplant Seeds after 5 days.",
+            "Seeds can be purchased at Pierre's in the Fall.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)272",
+          "minQuality": null,
+          "name": "Eggplant",
+          "quantity": 1,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Fall from Pumpkin Seeds after 13 days.",
+            "Seeds can be purchased at Pierre's in the Fall.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)276",
+          "minQuality": null,
+          "name": "Pumpkin",
+          "quantity": 1,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Fall from Yam Seeds after 10 days.",
+            "Seeds can be purchased at Pierre's in the Fall.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)280",
+          "minQuality": null,
+          "name": "Yam",
+          "quantity": 1,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Fall Crops Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(BC)10",
+        "name": "Bee House",
+        "quantity": 1
+      },
+      "room": "Pantry",
+      "roomReward": "Greenhouse",
+      "variant": "standard"
+    },
+    {
+      "id": "fall-foraging-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Fall.",
+            "You have a 1/4 chance to grow it from Fall Wild Seeds.",
+            "Can also be found in the Secret Woods during Spring and Fall",
+            "If you have chosen to have mushrooms grow in your cave when Demetrius offers you the option (event triggered once you reach 25,000 g in total earnings), then common mushrooms can commonly be found growing inside cave.",
+            ""
+          ],
+          "itemId": "(O)404",
+          "minQuality": null,
+          "name": "Common Mushroom",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Fall.",
+            "You have a 1/4 chance to grow it from Fall Wild Seeds.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)406",
+          "minQuality": null,
+          "name": "Wild Plum",
+          "quantity": 1,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Fall.",
+            "You have a 1/4 chance to grow it from Fall Wild Seeds.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)408",
+          "minQuality": null,
+          "name": "Hazelnut",
+          "quantity": 1,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Fall.",
+            "You have a 1/4 chance to grow it from Fall Wild Seeds.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)410",
+          "minQuality": null,
+          "name": "Blackberry",
+          "quantity": 1,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Fall Foraging Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)497",
+        "name": "Fall Seeds",
+        "quantity": 30
+      },
+      "room": "Craft Room",
+      "roomReward": "Bridge Repair",
+      "variant": "standard"
+    },
+    {
+      "id": "field-research-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be found by foraging at The Mines starting from floor 81 and over.",
+            "If you have chosen to have mushrooms grow in your cave when Demetrius offers you the option (event triggered once you reach 25,000 g in total earnings), then common mushrooms can commonly be found growing inside cave.",
+            "Additionally, it can be gathered (rarely) if you attach a tap a mushroom tree.",
+            "If you have chosen the Forest Farm, you have the chance to find these mushrooms on your farm during the Fall.",
+            ""
+          ],
+          "itemId": "(O)422",
+          "minQuality": null,
+          "name": "Purple Mushroom",
+          "quantity": 1,
+          "seasons": [
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can commonly be found by foraging at the beach in Winter.",
+            "You may also receive one randomly in the mail from Demetrius once your friendship is sufficient.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)392",
+          "minQuality": null,
+          "name": "Nautilus Shell",
+          "quantity": 1,
+          "seasons": [
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught any season when fishing at the mountain lake, which is a lake just south of the entrance into the Mines.",
+            "Can be be fished at the Cindersap Forest river, which is the river that appears just South of the player's farm.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)702",
+          "minQuality": null,
+          "name": "Chub",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be obtained with a pickaxe in the mines, levels 41-79.",
+            "It may also spawn on the farm during Wiinter, or be found in a fishing tresure chest.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)536",
+          "minQuality": null,
+          "name": "Frozen Geode",
+          "quantity": 1,
+          "seasons": [
+            "winter"
+          ],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Field Research Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(BC)20",
+        "name": "Recycling Machine",
+        "quantity": 1
+      },
+      "room": "Bulletin Board",
+      "roomReward": "Friendship",
+      "variant": "standard"
+    },
+    {
+      "id": "fish-farmers-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)812",
+          "minQuality": null,
+          "name": "Roe",
+          "quantity": 15,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)447",
+          "minQuality": null,
+          "name": "Aged Roe",
+          "quantity": 15,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)814",
+          "minQuality": null,
+          "name": "Squid Ink",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Fish Farmer's Bundle",
+      "needed": 2,
+      "reward": {
+        "itemId": "(BC)154",
+        "name": "Worm Bin",
+        "quantity": 1
+      },
+      "room": "Pantry",
+      "roomReward": "Greenhouse",
+      "variant": "remixed"
+    },
+    {
+      "id": "fodder-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown from Wheat Seeds in the Summer and Fall after 4 days.",
+            "Seeds can be purchased from Pierre's General store.",
+            "Use scythe to harvest.",
+            "",
+            ""
+          ],
+          "itemId": "(O)262",
+          "minQuality": null,
+          "name": "Wheat",
+          "quantity": 10,
+          "seasons": [
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Wild grass that is harvested with a sythe becomes hay.",
+            "Hay can also be purchased from Marnie's Ranch for 50g a piece.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)178",
+          "minQuality": null,
+          "name": "Hay",
+          "quantity": 10,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Gathered by planting an apple sapling (purchased at Pierre's) and waiting 28 days for it to grow into an apple tree. You can then harvest apples during Fall.",
+            "If you have chosen to use your Farm Cave for fruit bat research instead of mushrooms, then this can occasionally be found in your cave.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)613",
+          "minQuality": null,
+          "name": "Apple",
+          "quantity": 3,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Fodder Bundle",
+      "needed": 3,
+      "reward": {
+        "itemId": null,
+        "name": "Heater",
+        "quantity": 1
+      },
+      "room": "Bulletin Board",
+      "roomReward": "Friendship",
+      "variant": "standard"
+    },
+    {
+      "id": "foragers-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)296",
+          "minQuality": null,
+          "name": "Salmonberry",
+          "quantity": 50,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Fall.",
+            "You have a 1/4 chance to grow it from Fall Wild Seeds.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)410",
+          "minQuality": null,
+          "name": "Blackberry",
+          "quantity": 50,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Fall.",
+            "You have a 1/4 chance to grow it from Fall Wild Seeds.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)406",
+          "minQuality": null,
+          "name": "Wild Plum",
+          "quantity": 15,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Forager's Bundle",
+      "needed": 2,
+      "reward": {
+        "itemId": "(BC)105",
+        "name": "Tapper",
+        "quantity": 3
+      },
+      "room": "Bulletin Board",
+      "roomReward": "Friendship",
+      "variant": "remixed"
+    },
+    {
+      "id": "forest-bundle",
+      "itemPickCount": 3,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(UNSOURCED)Moss",
+          "minQuality": null,
+          "name": "Moss",
+          "quantity": 10,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)771",
+          "minQuality": null,
+          "name": "Fiber",
+          "quantity": 200,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)309",
+          "minQuality": null,
+          "name": "Acorn",
+          "quantity": 10,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)310",
+          "minQuality": null,
+          "name": "Maple Seed",
+          "quantity": 10,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Forest Bundle",
+      "needed": 3,
+      "reward": {
+        "itemId": "(BC)114",
+        "name": "Charcoal Kiln",
+        "quantity": 1
+      },
+      "room": "Craft Room",
+      "roomReward": "Bridge Repair",
+      "variant": "remixed"
+    },
+    {
+      "id": "garden-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)591",
+          "minQuality": null,
+          "name": "Tulip",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)597",
+          "minQuality": null,
+          "name": "Blue Jazz",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)593",
+          "minQuality": null,
+          "name": "Summer Spangle",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Grown by purchasing sunflower seeds from Pierre's General store in the Summer or Fall, planting, and watering for 8 days.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)421",
+          "minQuality": null,
+          "name": "Sunflower",
+          "quantity": 1,
+          "seasons": [
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)595",
+          "minQuality": null,
+          "name": "Fairy Rose",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Garden Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)621",
+        "name": "Quality Sprinkler",
+        "quantity": 1
+      },
+      "room": "Pantry",
+      "roomReward": "Greenhouse",
+      "variant": "remixed"
+    },
+    {
+      "id": "geologists-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "A mineral found by foraging in the mines. ",
+            "It can also be found in garbage cans (rarely)",
+            "When you slay a stone golem (levels 30-39), they have a 10% chance dropping a quartz.",
+            "",
+            ""
+          ],
+          "itemId": "(O)80",
+          "minQuality": null,
+          "name": "Quartz",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "A mineral found by foraging in the mines. It can also be obtained through geodes, typically in levels 1-39. ",
+            "When you take a geode to the Blacksmith and pay to have it processed, you have a chance of obtaining an earth crystal.",
+            "Earth crystals are also dropped by slaying duggies in the mines (floors 1-29) or through fishing treasure chests.",
+            "If you've had the glittering boulder removed, you may use the copper pan to gather ore from the rivers, lakes, and ponds.",
+            ""
+          ],
+          "itemId": "(O)86",
+          "minQuality": null,
+          "name": "Earth Crystal",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "A mineral foraged in the mines on floors 40-79.",
+            "It can also be found by slaying Dust sprites (2% chance, floors 40-79).",
+            "If you process a frozen geode (obtained floors 40-79) at the Blacksmith's, you have a chance of obtaining a frozen tear.",
+            "Can also occasionally be found in a garbage can after the player reach level 40 in the mines.",
+            "If you've had the glittering boulder removed, you may use the copper pan to gather ore from the rivers, lakes, and ponds."
+          ],
+          "itemId": "(O)84",
+          "minQuality": null,
+          "name": "Frozen Tear",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "A mineral found by foraging in the mines on floors 80 and above.",
+            "Can be found inside a magma geode (floors 81-119) and omni geode.",
+            "Can be found inside fishing tresure chests or occasionally a garbage can if the player has reached level 81 in the mines.",
+            "If you've had the glittering boulder removed, you may use the copper pan to gather ore from the rivers, lakes, and ponds.",
+            ""
+          ],
+          "itemId": "(O)82",
+          "minQuality": null,
+          "name": "Fire Quartz",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Geologist's Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)749",
+        "name": "Omni Geode",
+        "quantity": 5
+      },
+      "room": "Boiler Room",
+      "roomReward": "Minecarts",
+      "variant": "standard"
+    },
+    {
+      "id": "helpers-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(UNSOURCED)PrizeTicket",
+          "minQuality": null,
+          "name": "Prize Ticket",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(UNSOURCED)MysteryBox",
+          "minQuality": null,
+          "name": "Mystery Box",
+          "quantity": 5,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Helper's Bundle",
+      "needed": 2,
+      "reward": {
+        "itemId": "(UNSOURCED)StardropTea",
+        "name": "Stardrop Tea",
+        "quantity": 1
+      },
+      "room": "Bulletin Board",
+      "roomReward": "Friendship",
+      "variant": "remixed"
+    },
+    {
+      "id": "home-cooks-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)176",
+          "minQuality": null,
+          "name": "Egg",
+          "quantity": 10,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)184",
+          "minQuality": null,
+          "name": "Milk",
+          "quantity": 10,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)246",
+          "minQuality": null,
+          "name": "Wheat Flour",
+          "quantity": 100,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Home Cook's Bundle",
+      "needed": 3,
+      "reward": {
+        "itemId": "(O)201",
+        "name": "Complete Breakfast",
+        "quantity": 5
+      },
+      "room": "Bulletin Board",
+      "roomReward": "Friendship",
+      "variant": "remixed"
+    },
+    {
+      "id": "lake-fish-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be fished in the mountain lake (just south of the entrance to The Mines) during all seasons between 6:00 AM to 7:00 PM.",
+            "If you own a Wildrness Farm, this can also fished in your lakes.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)136",
+          "minQuality": null,
+          "name": "Largemouth Bass",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be fished during any season, most commonly from the West side of the mountain lake (just south of the entrance to the mines).",
+            "Can also be fished in the pond in the Cindersap Forest during the Spring, Summer, or Fall.",
+            "You may fish it any season in the Secret Woods or The Sewers.",
+            "",
+            ""
+          ],
+          "itemId": "(O)142",
+          "minQuality": null,
+          "name": "Carp",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be fished in the mountain lake (lake south of The Mines) during any season.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)700",
+          "minQuality": null,
+          "name": "Bullhead",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be fished in the mountain lake during Summer and Winter.",
+            "It tends to spawn more frequently in the corner of the mountain lake, right in front of the Adventurer's Guild.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)698",
+          "minQuality": null,
+          "name": "Sturgeon",
+          "quantity": 1,
+          "seasons": [
+            "summer",
+            "winter"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Lake Fish Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)687",
+        "name": "Dressed Spinner",
+        "quantity": 1
+      },
+      "room": "Fish Tank",
+      "roomReward": "Glittering Boulder",
+      "variant": "standard"
+    },
+    {
+      "id": "master-fishers-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)162",
+          "minQuality": null,
+          "name": "Lava Eel",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)165",
+          "minQuality": null,
+          "name": "Scorpion Carp",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)149",
+          "minQuality": null,
+          "name": "Octopus",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)800",
+          "minQuality": null,
+          "name": "Blobfish",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Master Fisher's Bundle",
+      "needed": 2,
+      "reward": {
+        "itemId": "(O)242",
+        "name": "Dish O' The Sea",
+        "quantity": 5
+      },
+      "room": "Fish Tank",
+      "roomReward": "Glittering Boulder",
+      "variant": "remixed"
+    },
+    {
+      "id": "night-fishing-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be fished in a river, lake, or forest pond during Fall between 12:00 PM to 2:00 AM only when it's raining.",
+            "During Winter, you can use a rain totem in order to create rainy conditions.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)140",
+          "minQuality": null,
+          "name": "Walleye",
+          "quantity": 1,
+          "seasons": [
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught in the river during all seasons between 6 PM to 2:00 PM.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)132",
+          "minQuality": null,
+          "name": "Bream",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught in the ocean during Spring and Fall, only when it's raining, and between 4:00 PM to 2:00 AM.",
+            "It is rarely found in garbage cans during Spring or Fall.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)148",
+          "minQuality": null,
+          "name": "Eel",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "fall"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Night Fishing Bundle",
+      "needed": 3,
+      "reward": {
+        "itemId": "(O)517",
+        "name": "Glow Ring",
+        "quantity": 1
+      },
+      "room": "Fish Tank",
+      "roomReward": "Glittering Boulder",
+      "variant": "standard"
+    },
+    {
+      "id": "ocean-fish-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be fished in the ocean during Spring, Fall, and Winter between 6:00 AM to 7:00 PM.",
+            "Tend to dart when hooked.",
+            "Sardine can sometimes be found by rummaging through garbage cans in any season.",
+            "",
+            ""
+          ],
+          "itemId": "(O)131",
+          "minQuality": null,
+          "name": "Sardine",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be fished in the ocean during Summer and Winter between 6:00 AM to 7:00 PM.",
+            "It can sometimes be found by rummaging through garbage cans in any season, although uncommon.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)130",
+          "minQuality": null,
+          "name": "Tuna",
+          "quantity": 1,
+          "seasons": [
+            "summer",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be fished in the ocean during Summer and Fall during rainy weather between 6:00 AM to 7:00 PM.",
+            "During Winter, you can use a rain totem in order to create rainy conditions.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)150",
+          "minQuality": null,
+          "name": "Red Snapper",
+          "quantity": 1,
+          "seasons": [
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be fished in the ocean during Summer and Fall between 6:00 AM to 2:00 PM.",
+            "It can also be purchased from the Traveling Cart and Krobus.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)701",
+          "minQuality": null,
+          "name": "Tilapia",
+          "quantity": 1,
+          "seasons": [
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Ocean Fish Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)690",
+        "name": "Warp Totem Beach",
+        "quantity": 5
+      },
+      "room": "Fish Tank",
+      "roomReward": "Glittering Boulder",
+      "variant": "standard"
+    },
+    {
+      "id": "quality-crops-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown from Parsnip Seeds in the Spring after 4 days.",
+            "Seeds can be purchased at Pierre's in the Spring.",
+            "To increase chances of growing a high-quality crop, use basic or quality fertilizer on the tilled ground before planting seeds and plant a large quantity of this crop.",
+            "",
+            ""
+          ],
+          "itemId": null,
+          "minQuality": "gold",
+          "name": "Parsnip High Quality",
+          "quantity": 5,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Summer from Melon Seeds after 11 days.",
+            "Seeds can be purchased at Pierre's in the Summer.",
+            "To increase chances of growing a high-quality crop, use basic or quality fertilizer on the tilled ground before planting seeds and plant a large quantity of this crop.",
+            "",
+            ""
+          ],
+          "itemId": null,
+          "minQuality": "gold",
+          "name": "Melon High Quality",
+          "quantity": 5,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Fall from Pumpkin Seeds after 13 days.",
+            "Seeds can be purchased at Pierre's in the Fall.",
+            "To increase chances of growing a high-quality crop, use basic or quality fertilizer on the tilled ground before planting seeds and plant a large quantity of this crop.",
+            "",
+            ""
+          ],
+          "itemId": null,
+          "minQuality": "gold",
+          "name": "Pumpkin High Quality",
+          "quantity": 5,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Fall from Corn Seeds after 14 days.",
+            "Seeds can be purchased at Pierre's in the Fall or Winter.",
+            "To increase chances of growing a high-quality crop, use basic or quality fertilizer on the tilled ground before planting seeds and plant a large quantity of this crop.",
+            "",
+            ""
+          ],
+          "itemId": null,
+          "minQuality": "gold",
+          "name": "Corn High Quality",
+          "quantity": 5,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Quality Crops Bundle",
+      "needed": 3,
+      "reward": {
+        "itemId": "(BC)15",
+        "name": "Preserves Jar",
+        "quantity": 1
+      },
+      "room": "Pantry",
+      "roomReward": "Greenhouse",
+      "variant": "standard"
+    },
+    {
+      "id": "quality-fish-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be fished in the mountain lake (just south of the entrance to The Mines) during all seasons between 6:00 AM to 7:00 PM.",
+            "If you own a Wildrness Farm, this can also fished in your lakes.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)136",
+          "minQuality": "gold",
+          "name": "Largemouth Bass",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be found in the river during Spring, Summer, and Fall only during rainy weather.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)706",
+          "minQuality": "gold",
+          "name": "Shad",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be fished in the ocean during Summer and Winter between 6:00 AM to 7:00 PM.",
+            "It can sometimes be found by rummaging through garbage cans in any season, although uncommon.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)130",
+          "minQuality": "gold",
+          "name": "Tuna",
+          "quantity": 1,
+          "seasons": [
+            "summer",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be fished in a river, lake, or forest pond during Fall between 12:00 PM to 2:00 AM only when it's raining.",
+            "During Winter, you can use a rain totem in order to create rainy conditions.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)140",
+          "minQuality": "gold",
+          "name": "Walleye",
+          "quantity": 1,
+          "seasons": [
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Quality Fish Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)242",
+        "name": "Dish O' The Sea",
+        "quantity": 5
+      },
+      "room": "Fish Tank",
+      "roomReward": "Glittering Boulder",
+      "variant": "remixed"
+    },
+    {
+      "id": "rare-crops-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)454",
+          "minQuality": null,
+          "name": "Ancient Fruit",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)417",
+          "minQuality": null,
+          "name": "Sweet Gem Berry",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Rare Crops Bundle",
+      "needed": 1,
+      "reward": {
+        "itemId": "(BC)15",
+        "name": "Preserves Jar",
+        "quantity": 1
+      },
+      "room": "Pantry",
+      "roomReward": "Greenhouse",
+      "variant": "remixed"
+    },
+    {
+      "id": "remixed-adventurers-bundle",
+      "itemPickCount": 4,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Dropped after killing a slime. Slimes can spawn on any level of the mines and killing one will give you one or two slimes to collect.",
+            "Can be obtained from Slime Balls or purchasing from Krobus for 10g on Mondays.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)766",
+          "minQuality": null,
+          "name": "Slime",
+          "quantity": 99,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Dropped after killing a bat in the mines, typically found in floors 31-120.",
+            "Can be purchased by Krobus on Sundays.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)767",
+          "minQuality": null,
+          "name": "Bat Wing",
+          "quantity": 10,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Dropped after killing a ghost (levels 51-90), metal head (levels 80-119), squid kid (levels 80-120), and mummy (Skull Cavern located in the Desert).",
+            "Krobus also sells this for 80g each.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)768",
+          "minQuality": null,
+          "name": "Solar Essence",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Dropped after killing a shadow brute (mines level 81-119), Shadow Shaman (levels 81-119), or serpent (Skull Cavern, located in the Desert).",
+            "Krobus also sells this for 100g each.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)769",
+          "minQuality": null,
+          "name": "Void Essence",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)881",
+          "minQuality": null,
+          "name": "Bone Fragment",
+          "quantity": 10,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Adventurer's Bundle",
+      "needed": 2,
+      "reward": {
+        "itemId": "(O)518",
+        "name": "Small Magnet Ring",
+        "quantity": 1
+      },
+      "room": "Boiler Room",
+      "roomReward": "Minecarts",
+      "variant": "remixed"
+    },
+    {
+      "id": "remixed-dye-bundle",
+      "itemPickCount": 6,
+      "items": [
+        {
+          "alternativeGroup": 1,
+          "guide": [
+            "Can be found in the mines starting from level 27.",
+            "It can also be obtained by foraging in the Secret Woods in the Summer or, more rarely in the Fall.",
+            "If you have chosen to have mushrooms grow in your cave when Demetrius offers you the option (event triggered once you reach 25,000 g in total earnings), then common mushrooms can commonly be found growing inside cave.",
+            "Obtained by attaching a tap to a mushroom tree.",
+            "Can be found in your fellow villager's garbage cans."
+          ],
+          "itemId": "(O)420",
+          "minQuality": null,
+          "name": "Red Mushroom",
+          "quantity": 1,
+          "seasons": [
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 1,
+          "guide": [],
+          "itemId": "(O)284",
+          "minQuality": null,
+          "name": "Beet",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": 2,
+          "guide": [
+            "Found by foraging at the beach in all easons.",
+            "Also spawns regularly across the broken bridge (requires 300 wood in order to repair the bridge and cross over).",
+            "Emily may occasionally send you a sea urchin in the mail as a gift if your friendship is good enough.",
+            "",
+            ""
+          ],
+          "itemId": "(O)397",
+          "minQuality": null,
+          "name": "Sea Urchin",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 2,
+          "guide": [],
+          "itemId": "(O)300",
+          "minQuality": null,
+          "name": "Amaranth",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": 3,
+          "guide": [
+            "Grown by purchasing sunflower seeds from Pierre's General store in the Summer or Fall, planting, and watering for 8 days.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)421",
+          "minQuality": null,
+          "name": "Sunflower",
+          "quantity": 1,
+          "seasons": [
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 3,
+          "guide": [],
+          "itemId": "(O)268",
+          "minQuality": null,
+          "name": "Starfruit",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": 4,
+          "guide": [
+            "Produced by a duck once your friendship is sufficient.",
+            "duck can be purchased from Marnie's Ranch only once you own a Big Coop. Big Coops can be purchased from the Carpentry Shop.",
+            "If the player is married to Emily, she will occasionally gift a duck feather to the player.",
+            "",
+            ""
+          ],
+          "itemId": "(O)444",
+          "minQuality": null,
+          "name": "Duck Feather",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 4,
+          "guide": [
+            "Found by foraging in the Calico Desert.",
+            "Can also be bought at the Oasis on Tuesdays for 150g.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)90",
+          "minQuality": null,
+          "name": "Cactus Fruit",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 5,
+          "guide": [
+            "Mined from aquamarine nodes and gem nodes in the mines on floors 40 and above.",
+            "Aquamarine can also be found in fishing treasure chests and occasionally in garbage cans once you've reached level 41 in the mines.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)62",
+          "minQuality": null,
+          "name": "Aquamarine",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 5,
+          "guide": [
+            "Can be grown in the Summer from Blueberry Seeds after 13 days.",
+            "Seeds can be purchased at Pierre's in the Summer.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)258",
+          "minQuality": null,
+          "name": "Blueberry",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 6,
+          "guide": [
+            "Can be grown from red cabbage seeds in the Summer. Once planted, the player must water for 9 days before they are ready for harvest.",
+            "Seeds are only available starting Year 2, which is when Pierre announces he will be adding more seed varieties to his shop.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)266",
+          "minQuality": null,
+          "name": "Red Cabbage",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 6,
+          "guide": [],
+          "itemId": "(O)337",
+          "minQuality": null,
+          "name": "Iridium Bar",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Dye Bundle",
+      "needed": 6,
+      "reward": {
+        "itemId": "(BC)25",
+        "name": "Seed Maker",
+        "quantity": 1
+      },
+      "room": "Bulletin Board",
+      "roomReward": "Friendship",
+      "variant": "remixed"
+    },
+    {
+      "id": "remixed-fall-crops-bundle",
+      "itemPickCount": 4,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Summer and Fall from Corn Seeds after 14 days.",
+            "Seeds can be purchased at Pierre's in the Summer or Fall.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)270",
+          "minQuality": null,
+          "name": "Corn",
+          "quantity": 1,
+          "seasons": [
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Fall from Eggplant Seeds after 5 days.",
+            "Seeds can be purchased at Pierre's in the Fall.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)272",
+          "minQuality": null,
+          "name": "Eggplant",
+          "quantity": 1,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Fall from Pumpkin Seeds after 13 days.",
+            "Seeds can be purchased at Pierre's in the Fall.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)276",
+          "minQuality": null,
+          "name": "Pumpkin",
+          "quantity": 1,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Fall from Yam Seeds after 10 days.",
+            "Seeds can be purchased at Pierre's in the Fall.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)280",
+          "minQuality": null,
+          "name": "Yam",
+          "quantity": 1,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(UNSOURCED)Broccoli",
+          "minQuality": null,
+          "name": "Broccoli",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Fall Crops Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(BC)10",
+        "name": "Bee House",
+        "quantity": 1
+      },
+      "room": "Pantry",
+      "roomReward": "Greenhouse",
+      "variant": "remixed"
+    },
+    {
+      "id": "remixed-quality-crops-bundle",
+      "itemPickCount": 4,
+      "items": [
+        {
+          "alternativeGroup": 1,
+          "guide": [
+            "Can be grown from Parsnip Seeds in the Spring after 4 days.",
+            "Seeds can be Purchased from Pierre during Spring.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)24",
+          "minQuality": "gold",
+          "name": "Parsnip",
+          "quantity": 5,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 1,
+          "guide": [
+            "Can be grown from Bean Starter in the Spring after 10 days.",
+            "Seeds can be Purchased from Pierre during Spring.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)188",
+          "minQuality": "gold",
+          "name": "Green Bean",
+          "quantity": 5,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 1,
+          "guide": [
+            "Can be grown from Potato Seeds in the Spring after 6 days.",
+            "Seeds can be Purchased from Pierre during Spring.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)192",
+          "minQuality": "gold",
+          "name": "Potato",
+          "quantity": 5,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 1,
+          "guide": [
+            "Can be grown from Cauliflower Seeds in the Spring after 12 days.",
+            "Seeds can be Purchased from Pierre during Spring.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)190",
+          "minQuality": "gold",
+          "name": "Cauliflower",
+          "quantity": 5,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 2,
+          "guide": [
+            "Can be grown in the Summer from Melon Seeds after 12 days.",
+            "Seeds can be purchased at Pierre's in the Summer.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)254",
+          "minQuality": "gold",
+          "name": "Melon",
+          "quantity": 5,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 2,
+          "guide": [
+            "Can be grown in the Summer from Blueberry Seeds after 13 days.",
+            "Seeds can be purchased at Pierre's in the Summer.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)258",
+          "minQuality": "gold",
+          "name": "Blueberry",
+          "quantity": 5,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 2,
+          "guide": [
+            "Can be grown in the Summer from Pepper Seeds after 5 days.",
+            "Seeds can be purchased at Pierre's in the Summer.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)260",
+          "minQuality": "gold",
+          "name": "Hot Pepper",
+          "quantity": 5,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 3,
+          "guide": [
+            "Can be grown in the Fall from Pumpkin Seeds after 13 days.",
+            "Seeds can be purchased at Pierre's in the Fall.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)276",
+          "minQuality": "gold",
+          "name": "Pumpkin",
+          "quantity": 5,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 3,
+          "guide": [
+            "Can be grown in the Fall from Yam Seeds after 10 days.",
+            "Seeds can be purchased at Pierre's in the Fall.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)280",
+          "minQuality": "gold",
+          "name": "Yam",
+          "quantity": 5,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 3,
+          "guide": [
+            "Can be grown in the Fall from Eggplant Seeds after 5 days.",
+            "Seeds can be purchased at Pierre's in the Fall.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)272",
+          "minQuality": "gold",
+          "name": "Eggplant",
+          "quantity": 5,
+          "seasons": [
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": 4,
+          "guide": [
+            "Can be grown in the Summer and Fall from Corn Seeds after 14 days.",
+            "Seeds can be purchased at Pierre's in the Summer or Fall.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)270",
+          "minQuality": "gold",
+          "name": "Corn",
+          "quantity": 5,
+          "seasons": [
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Quality Crops Bundle",
+      "needed": 3,
+      "reward": {
+        "itemId": "(BC)15",
+        "name": "Preserves Jar",
+        "quantity": 1
+      },
+      "room": "Pantry",
+      "roomReward": "Greenhouse",
+      "variant": "remixed"
+    },
+    {
+      "id": "remixed-spring-crops-bundle",
+      "itemPickCount": 4,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown from Parsnip Seeds in the Spring after 4 days.",
+            "Seeds can be Purchased from Pierre during Spring.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)24",
+          "minQuality": null,
+          "name": "Parsnip",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown from Bean Starter in the Spring after 10 days.",
+            "Seeds can be Purchased from Pierre during Spring.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)188",
+          "minQuality": null,
+          "name": "Green Bean",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown from Cauliflower Seeds in the Spring after 12 days.",
+            "Seeds can be Purchased from Pierre during Spring.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)190",
+          "minQuality": null,
+          "name": "Cauliflower",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown from Potato Seeds in the Spring after 6 days.",
+            "Seeds can be Purchased from Pierre during Spring.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)192",
+          "minQuality": null,
+          "name": "Potato",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)250",
+          "minQuality": null,
+          "name": "Kale",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(UNSOURCED)Carrot",
+          "minQuality": null,
+          "name": "Carrot",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Spring Crops Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)465",
+        "name": "Speed-Gro",
+        "quantity": 20
+      },
+      "room": "Pantry",
+      "roomReward": "Greenhouse",
+      "variant": "remixed"
+    },
+    {
+      "id": "remixed-spring-foraging-bundle",
+      "itemPickCount": 4,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Spring.",
+            "You have a 1/4 chance to grow it from Spring Wild Seeds.",
+            "Spring seeds are created when placing a Wild Horseradish in a Seed Maker.",
+            "",
+            ""
+          ],
+          "itemId": "(O)16",
+          "minQuality": null,
+          "name": "Wild Horseradish",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Spring.",
+            "You also have a 1/4 chance to grow it from Spring Wild Seeds.",
+            "Spring seeds are created when placing a Wild Horseradish in a Seed Maker.",
+            "",
+            ""
+          ],
+          "itemId": "(O)18",
+          "minQuality": null,
+          "name": "Daffodil",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Spring.",
+            "You also have a 1/4 chance to grow it from Spring Wild Seeds.",
+            "Spring seeds are created when placing a Wild Horseradish in a Seed Maker.",
+            "",
+            ""
+          ],
+          "itemId": "(O)20",
+          "minQuality": null,
+          "name": "Leek",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Spring.",
+            "You also have a 1/4 chance to grow it from Spring Wild Seeds.",
+            "Spring seeds are created when placing a Wild Horseradish in a Seed Maker.",
+            "",
+            ""
+          ],
+          "itemId": "(O)22",
+          "minQuality": null,
+          "name": "Dandelion",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)399",
+          "minQuality": null,
+          "name": "Spring Onion",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Spring Foraging Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)495",
+        "name": "Spring Seeds",
+        "quantity": 30
+      },
+      "room": "Craft Room",
+      "roomReward": "Bridge Repair",
+      "variant": "remixed"
+    },
+    {
+      "id": "remixed-summer-crops-bundle",
+      "itemPickCount": 4,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Summer from Tomato Seeds after 11 days.",
+            "Seeds can be purchased at Pierre's in the Summer.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)256",
+          "minQuality": null,
+          "name": "Tomato",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Summer from Pepper Seeds after 5 days.",
+            "Seeds can be purchased at Pierre's in the Summer.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)260",
+          "minQuality": null,
+          "name": "Hot Pepper",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Summer from Blueberry Seeds after 13 days.",
+            "Seeds can be purchased at Pierre's in the Summer.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)258",
+          "minQuality": null,
+          "name": "Blueberry",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Summer from Melon Seeds after 12 days.",
+            "Seeds can be purchased at Pierre's in the Summer.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)254",
+          "minQuality": null,
+          "name": "Melon",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(UNSOURCED)SummerSquash",
+          "minQuality": null,
+          "name": "Summer Squash",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Summer Crops Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)621",
+        "name": "Quality Sprinkler",
+        "quantity": 1
+      },
+      "room": "Pantry",
+      "roomReward": "Greenhouse",
+      "variant": "remixed"
+    },
+    {
+      "id": "remixed-winter-foraging-bundle",
+      "itemPickCount": 4,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging during Winter, but unlike most foraging items, it must be found by digging with a hoe at an artifact spot (tile with three wriggling worms).",
+            "You have a 1/3 chance of growing through Winter Wild Seeds.",
+            "Can be found in garbage cans during Winter",
+            "Dropped by Blue Slimes (8% chance, floors 40 to 80).",
+            ""
+          ],
+          "itemId": "(O)412",
+          "minQuality": null,
+          "name": "Winter Root",
+          "quantity": 1,
+          "seasons": [
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging during Winter, but unlike most foraging items, it must be found by digging with a hoe at an artifact spot (tile with three wriggling worms).",
+            "You have a 1/3 chance of growing through Winter Wild Seeds.",
+            "Dropped by Dust Sprites in the mine (floors 40 to 80).",
+            "",
+            ""
+          ],
+          "itemId": "(O)414",
+          "minQuality": null,
+          "name": "Crystal Fruit",
+          "quantity": 1,
+          "seasons": [
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging during Winter, but unlike most foraging items, it must be found by digging with a hoe at an artifact spot (tile with three wriggling worms).",
+            "You have a 1/3 chance of growing through Winter Wild Seeds.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)416",
+          "minQuality": null,
+          "name": "Snow Yam",
+          "quantity": 1,
+          "seasons": [
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging on the ground during Winter.",
+            "You have a 1/3 chance of growing through Winter Wild Seeds.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)418",
+          "minQuality": null,
+          "name": "Crocus",
+          "quantity": 1,
+          "seasons": [
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)283",
+          "minQuality": null,
+          "name": "Holly",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Winter Foraging Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)498",
+        "name": "Winter Seeds",
+        "quantity": 30
+      },
+      "room": "Craft Room",
+      "roomReward": "Bridge Repair",
+      "variant": "remixed"
+    },
+    {
+      "id": "river-fish-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be found in the river during Spring and Summer between 6:00 AM to 7:00 PM. ",
+            "If you own a Riverlands Farm or Wilderness Farm, they can be fished in the pond during rainy weather.",
+            "This fish can also be found in garbage cans during Spring and Summer.",
+            "",
+            ""
+          ],
+          "itemId": "(O)145",
+          "minQuality": null,
+          "name": "Sunfish",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be found in the river, forest pond, or Riverlands Farm during Spring and Fall only during rainy weather",
+            "In the Summer, you can fish it in the Secret Woods or Witch's Swamp.",
+            "There's also a chance of finding this fish when rummaging through garbage cans in Spring, Fall, or Winter.",
+            "",
+            ""
+          ],
+          "itemId": "(O)143",
+          "minQuality": null,
+          "name": "Catfish",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be found in the river during Spring, Summer, and Fall only during rainy weather.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)706",
+          "minQuality": null,
+          "name": "Shad",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be found in the river during Fall and Winter during 6:00 AM to 7:00 PM",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)699",
+          "minQuality": null,
+          "name": "Tiger Trout",
+          "quantity": 1,
+          "seasons": [
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "River Fish Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(UNSOURCED)DeluxeBait",
+        "name": "Deluxe Bait",
+        "quantity": 30
+      },
+      "room": "Fish Tank",
+      "roomReward": "Glittering Boulder",
+      "variant": "standard"
+    },
+    {
+      "id": "specialty-fish-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught at the beach on a sunny Summer day between 12:00 PM and 4:00 PM.",
+            "Behavior when hooked is to 'float' during the fishing mini game.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)128",
+          "minQuality": null,
+          "name": "Pufferfish",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught in the mines on levels 20, 60, and 100 during all seasons.",
+            "A ghost may also drop a ghostfish when slain (8% chance, floors 51-90).",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)156",
+          "minQuality": null,
+          "name": "Ghostfish",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught in the desert during all seasons.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)164",
+          "minQuality": null,
+          "name": "Sandfish",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be caught in the Secret Woods during any season",
+            "If you own a Forest Farm, you an also fish these on your farm's ponds.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)734",
+          "minQuality": null,
+          "name": "Woodskip",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Specialty Fish Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)242",
+        "name": "Dish O' The Sea",
+        "quantity": 5
+      },
+      "room": "Fish Tank",
+      "roomReward": "Glittering Boulder",
+      "variant": "standard"
+    },
+    {
+      "id": "spirits-eve-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)746",
+          "minQuality": null,
+          "name": "Jack-O-Lantern",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Summer and Fall from Corn Seeds after 14 days.",
+            "Seeds can be purchased at Pierre's in the Summer or Fall.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)270",
+          "minQuality": null,
+          "name": "Corn",
+          "quantity": 10,
+          "seasons": [
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Dropped after killing a bat in the mines, typically found in floors 31-120.",
+            "Can be purchased by Krobus on Sundays.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)767",
+          "minQuality": null,
+          "name": "Bat Wing",
+          "quantity": 10,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Spirit's Eve Bundle",
+      "needed": 3,
+      "reward": {
+        "itemId": "(O)201",
+        "name": "Complete Breakfast",
+        "quantity": 5
+      },
+      "room": "Bulletin Board",
+      "roomReward": "Friendship",
+      "variant": "remixed"
+    },
+    {
+      "id": "spring-crops-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown from Parsnip Seeds in the Spring after 4 days.",
+            "Seeds can be Purchased from Pierre during Spring.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)24",
+          "minQuality": null,
+          "name": "Parsnip",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown from Bean Starter in the Spring after 10 days.",
+            "Seeds can be Purchased from Pierre during Spring.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)188",
+          "minQuality": null,
+          "name": "Green Bean",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown from Cauliflower Seeds in the Spring after 12 days.",
+            "Seeds can be Purchased from Pierre during Spring.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)190",
+          "minQuality": null,
+          "name": "Cauliflower",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown from Potato Seeds in the Spring after 6 days.",
+            "Seeds can be Purchased from Pierre during Spring.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)192",
+          "minQuality": null,
+          "name": "Potato",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Spring Crops Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)465",
+        "name": "Speed-Gro",
+        "quantity": 20
+      },
+      "room": "Pantry",
+      "roomReward": "Greenhouse",
+      "variant": "standard"
+    },
+    {
+      "id": "spring-foraging-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Spring.",
+            "You have a 1/4 chance to grow it from Spring Wild Seeds.",
+            "Spring seeds are created when placing a Wild Horseradish in a Seed Maker.",
+            "",
+            ""
+          ],
+          "itemId": "(O)16",
+          "minQuality": null,
+          "name": "Wild Horseradish",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Spring.",
+            "You also have a 1/4 chance to grow it from Spring Wild Seeds.",
+            "Spring seeds are created when placing a Wild Horseradish in a Seed Maker.",
+            "",
+            ""
+          ],
+          "itemId": "(O)18",
+          "minQuality": null,
+          "name": "Daffodil",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Spring.",
+            "You also have a 1/4 chance to grow it from Spring Wild Seeds.",
+            "Spring seeds are created when placing a Wild Horseradish in a Seed Maker.",
+            "",
+            ""
+          ],
+          "itemId": "(O)20",
+          "minQuality": null,
+          "name": "Leek",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Spring.",
+            "You also have a 1/4 chance to grow it from Spring Wild Seeds.",
+            "Spring seeds are created when placing a Wild Horseradish in a Seed Maker.",
+            "",
+            ""
+          ],
+          "itemId": "(O)22",
+          "minQuality": null,
+          "name": "Dandelion",
+          "quantity": 1,
+          "seasons": [
+            "spring"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Spring Foraging Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)495",
+        "name": "Spring Seeds",
+        "quantity": 30
+      },
+      "room": "Craft Room",
+      "roomReward": "Bridge Repair",
+      "variant": "standard"
+    },
+    {
+      "id": "sticky-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)92",
+          "minQuality": null,
+          "name": "Sap",
+          "quantity": 500,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Sticky Bundle",
+      "needed": 1,
+      "reward": {
+        "itemId": "(BC)114",
+        "name": "Charcoal Kiln",
+        "quantity": 1
+      },
+      "room": "Craft Room",
+      "roomReward": "Bridge Repair",
+      "variant": "remixed"
+    },
+    {
+      "id": "summer-crops-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Summer from Tomato Seeds after 11 days.",
+            "Seeds can be purchased at Pierre's in the Summer.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)256",
+          "minQuality": null,
+          "name": "Tomato",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Summer from Pepper Seeds after 5 days.",
+            "Seeds can be purchased at Pierre's in the Summer.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)260",
+          "minQuality": null,
+          "name": "Hot Pepper",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Summer from Blueberry Seeds after 13 days.",
+            "Seeds can be purchased at Pierre's in the Summer.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)258",
+          "minQuality": null,
+          "name": "Blueberry",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be grown in the Summer from Melon Seeds after 12 days.",
+            "Seeds can be purchased at Pierre's in the Summer.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)254",
+          "minQuality": null,
+          "name": "Melon",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Summer Crops Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)621",
+        "name": "Quality Sprinkler",
+        "quantity": 1
+      },
+      "room": "Pantry",
+      "roomReward": "Greenhouse",
+      "variant": "standard"
+    },
+    {
+      "id": "summer-foraging-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Summer.",
+            "You have a 1/3 chance to grow it from Summer wild Seeds.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)398",
+          "minQuality": null,
+          "name": "Grape",
+          "quantity": 1,
+          "seasons": [
+            "summer",
+            "fall"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Summer.",
+            "You have a 1/3 chance to grow it from Summer wild Seeds.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)396",
+          "minQuality": null,
+          "name": "Spice Berry",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging in the Summer.",
+            "You have a 1/3 chance to grow it from Summer wild Seeds.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)402",
+          "minQuality": null,
+          "name": "Sweet Pea",
+          "quantity": 1,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Summer Foraging Bundle",
+      "needed": 3,
+      "reward": {
+        "itemId": "(O)496",
+        "name": "Summer Seeds",
+        "quantity": 30
+      },
+      "room": "Craft Room",
+      "roomReward": "Bridge Repair",
+      "variant": "standard"
+    },
+    {
+      "id": "the-missing-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be made by placing a high quality fruit in a keg and waiting 7 days.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": null,
+          "minQuality": "silver",
+          "name": "Wine Silver Quality",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be made by placing a dinosaur egg in the Mayonnaise Machine and waiting 3 hours",
+            "Dinosaur eggs can be found by digging in an artifact spot in The Mountains, in fishing treasure chests, dropped from a Pepper Rex, or foraged in prehistoric flooors in Skull Cavern",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)807",
+          "minQuality": null,
+          "name": "Dinosaur Mayonnaise",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "This rare mineral can be found in Omni Geodes (0.4%), Iridium Nodes (4%), Mystic Stones (25%), Gem Nodes, and Fishing Treasure Chests. ",
+            "It is a rare drop from the Serpent (0.1%), Mummy (0.1%), Shadow Shaman (0.05%), or Shadow Brute (0.05%)",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)74",
+          "minQuality": null,
+          "name": "Prismatic Shard",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Harvested from a fruit crop grown from Ancient Seeds after 28 days. ",
+            "Ancient Seeds can be bought from the Traveling Cart (1.26% chance to appear) ",
+            "Ancient Seeds can be received from Gunther if you donate the Ancient Seed artifact to the Musuem.",
+            "",
+            ""
+          ],
+          "itemId": null,
+          "minQuality": "gold",
+          "name": "Ancient Fruit (Gold Quality)",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can only fished year-round from the Witch's Swamp found through the cave besides the train platform. You must complete the quest 'Dark Talisman' before the passage to the Witch's Swamp will open.",
+            "Dark Talisman quest becomes available only after you complete all the Community Center (or Jojo Warehouse) tasks. This will trigger a cut scene and then the Wizard will give you the quest.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": null,
+          "minQuality": "gold",
+          "name": "Void Salmon (Gold or iridium Quality)",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Made by placing Sturgeon Roe in a Preserves Jar.",
+            "To produce Sturgeon Roe aquire a Fish Pond from the Carpenter's Shop and then place a Sturgeon in your pond. Eventually they will produce roe on their own.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)445",
+          "minQuality": null,
+          "name": "Caviar",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "The Missing Bundle",
+      "needed": 5,
+      "reward": {
+        "itemId": null,
+        "name": "Movie Theatre",
+        "quantity": 1
+      },
+      "room": "Abandoned JojaMart",
+      "roomReward": "Movie Theatre",
+      "variant": "standard"
+    },
+    {
+      "id": "treasure-hunters-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)66",
+          "minQuality": null,
+          "name": "Amethyst",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Mined from aquamarine nodes and gem nodes in the mines on floors 40 and above.",
+            "Aquamarine can also be found in fishing treasure chests and occasionally in garbage cans once you've reached level 41 in the mines.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)62",
+          "minQuality": null,
+          "name": "Aquamarine",
+          "quantity": 1,
+          "seasons": [
+            "spring",
+            "summer",
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)72",
+          "minQuality": null,
+          "name": "Diamond",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)60",
+          "minQuality": null,
+          "name": "Emerald",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)64",
+          "minQuality": null,
+          "name": "Ruby",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)68",
+          "minQuality": null,
+          "name": "Topaz",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Treasure Hunter's Bundle",
+      "needed": 5,
+      "reward": {
+        "itemId": "(O)204",
+        "name": "Lucky Lunch",
+        "quantity": 1
+      },
+      "room": "Boiler Room",
+      "roomReward": "Minecarts",
+      "variant": "remixed"
+    },
+    {
+      "id": "wild-medicine-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Can be found by foraging at The Mines starting from floor 81 and over.",
+            "If you have chosen to have mushrooms grow in your cave when Demetrius offers you the option (event triggered once you reach 25,000 g in total earnings), then common mushrooms can commonly be found growing inside cave.",
+            "Additionally, it can be gathered (rarely) if you attach a tap a mushroom tree.",
+            "If you have chosen the Forest Farm, you have the chance to find these mushrooms on your farm during the Fall.",
+            ""
+          ],
+          "itemId": "(O)422",
+          "minQuality": null,
+          "name": "Purple Mushroom",
+          "quantity": 5,
+          "seasons": [
+            "fall",
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Foraged in the Secret Woods during Summer.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)259",
+          "minQuality": null,
+          "name": "Fiddlehead Fern",
+          "quantity": 5,
+          "seasons": [
+            "summer"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)157",
+          "minQuality": null,
+          "name": "White Algae",
+          "quantity": 5,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)304",
+          "minQuality": null,
+          "name": "Hops",
+          "quantity": 5,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Wild Medicine Bundle",
+      "needed": 3,
+      "reward": {
+        "itemId": "(O)926",
+        "name": "Cookout Kit",
+        "quantity": 2
+      },
+      "room": "Craft Room",
+      "roomReward": "Bridge Repair",
+      "variant": "remixed"
+    },
+    {
+      "id": "winter-foraging-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging during Winter, but unlike most foraging items, it must be found by digging with a hoe at an artifact spot (tile with three wriggling worms).",
+            "You have a 1/3 chance of growing through Winter Wild Seeds.",
+            "Can be found in garbage cans during Winter",
+            "Dropped by Blue Slimes (8% chance, floors 40 to 80).",
+            ""
+          ],
+          "itemId": "(O)412",
+          "minQuality": null,
+          "name": "Winter Root",
+          "quantity": 1,
+          "seasons": [
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging during Winter, but unlike most foraging items, it must be found by digging with a hoe at an artifact spot (tile with three wriggling worms).",
+            "You have a 1/3 chance of growing through Winter Wild Seeds.",
+            "Dropped by Dust Sprites in the mine (floors 40 to 80).",
+            "",
+            ""
+          ],
+          "itemId": "(O)414",
+          "minQuality": null,
+          "name": "Crystal Fruit",
+          "quantity": 1,
+          "seasons": [
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging during Winter, but unlike most foraging items, it must be found by digging with a hoe at an artifact spot (tile with three wriggling worms).",
+            "You have a 1/3 chance of growing through Winter Wild Seeds.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)416",
+          "minQuality": null,
+          "name": "Snow Yam",
+          "quantity": 1,
+          "seasons": [
+            "winter"
+          ],
+          "travelingMerchant": true
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [
+            "Found by foraging on the ground during Winter.",
+            "You have a 1/3 chance of growing through Winter Wild Seeds.",
+            "",
+            "",
+            ""
+          ],
+          "itemId": "(O)418",
+          "minQuality": null,
+          "name": "Crocus",
+          "quantity": 1,
+          "seasons": [
+            "winter"
+          ],
+          "travelingMerchant": true
+        }
+      ],
+      "name": "Winter Foraging Bundle",
+      "needed": 4,
+      "reward": {
+        "itemId": "(O)498",
+        "name": "Winter Seeds",
+        "quantity": 30
+      },
+      "room": "Craft Room",
+      "roomReward": "Bridge Repair",
+      "variant": "standard"
+    },
+    {
+      "id": "winter-star-bundle",
+      "itemPickCount": null,
+      "items": [
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)283",
+          "minQuality": null,
+          "name": "Holly",
+          "quantity": 5,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)604",
+          "minQuality": null,
+          "name": "Plum Pudding",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(O)239",
+          "minQuality": null,
+          "name": "Stuffing",
+          "quantity": 1,
+          "seasons": [],
+          "travelingMerchant": false
+        },
+        {
+          "alternativeGroup": null,
+          "guide": [],
+          "itemId": "(UNSOURCED)Powdermelon",
+          "minQuality": null,
+          "name": "Powdermelon",
+          "quantity": 5,
+          "seasons": [],
+          "travelingMerchant": false
+        }
+      ],
+      "name": "Winter Star Bundle",
+      "needed": 2,
+      "reward": {
+        "itemId": "(UNSOURCED)MysteryBox",
+        "name": "Mystery Box",
+        "quantity": 3
+      },
+      "room": "Bulletin Board",
+      "roomReward": "Friendship",
+      "variant": "remixed"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Bundles"
+}

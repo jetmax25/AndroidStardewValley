@@ -1,0 +1,179 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "hearts": 8,
+      "id": "Abigail",
+      "villagerId": "Abigail"
+    },
+    {
+      "hearts": 8,
+      "id": "Alex",
+      "villagerId": "Alex"
+    },
+    {
+      "hearts": 10,
+      "id": "Caroline",
+      "villagerId": "Caroline"
+    },
+    {
+      "hearts": 10,
+      "id": "Clint",
+      "villagerId": "Clint"
+    },
+    {
+      "hearts": 10,
+      "id": "Demetrius",
+      "villagerId": "Demetrius"
+    },
+    {
+      "hearts": 10,
+      "id": "Dwarf",
+      "villagerId": "Dwarf"
+    },
+    {
+      "hearts": 8,
+      "id": "Elliott",
+      "villagerId": "Elliott"
+    },
+    {
+      "hearts": 8,
+      "id": "Emily",
+      "villagerId": "Emily"
+    },
+    {
+      "hearts": 10,
+      "id": "Evelyn",
+      "villagerId": "Evelyn"
+    },
+    {
+      "hearts": 10,
+      "id": "George",
+      "villagerId": "George"
+    },
+    {
+      "hearts": 10,
+      "id": "Gus",
+      "villagerId": "Gus"
+    },
+    {
+      "hearts": 8,
+      "id": "Haley",
+      "villagerId": "Haley"
+    },
+    {
+      "hearts": 8,
+      "id": "Harvey",
+      "villagerId": "Harvey"
+    },
+    {
+      "hearts": 10,
+      "id": "Jas",
+      "villagerId": "Jas"
+    },
+    {
+      "hearts": 10,
+      "id": "Jodi",
+      "villagerId": "Jodi"
+    },
+    {
+      "hearts": 10,
+      "id": "Kent",
+      "villagerId": "Kent"
+    },
+    {
+      "hearts": 10,
+      "id": "Krobus",
+      "villagerId": "Krobus"
+    },
+    {
+      "hearts": 8,
+      "id": "Leah",
+      "villagerId": "Leah"
+    },
+    {
+      "hearts": 10,
+      "id": "Leo",
+      "villagerId": "Leo"
+    },
+    {
+      "hearts": 10,
+      "id": "Lewis",
+      "villagerId": "Lewis"
+    },
+    {
+      "hearts": 10,
+      "id": "Linus",
+      "villagerId": "Linus"
+    },
+    {
+      "hearts": 10,
+      "id": "Marnie",
+      "villagerId": "Marnie"
+    },
+    {
+      "hearts": 8,
+      "id": "Maru",
+      "villagerId": "Maru"
+    },
+    {
+      "hearts": 10,
+      "id": "Pam",
+      "villagerId": "Pam"
+    },
+    {
+      "hearts": 8,
+      "id": "Penny",
+      "villagerId": "Penny"
+    },
+    {
+      "hearts": 10,
+      "id": "Pierre",
+      "villagerId": "Pierre"
+    },
+    {
+      "hearts": 10,
+      "id": "Robin",
+      "villagerId": "Robin"
+    },
+    {
+      "hearts": 8,
+      "id": "Sam",
+      "villagerId": "Sam"
+    },
+    {
+      "hearts": 10,
+      "id": "Sandy",
+      "villagerId": "Sandy"
+    },
+    {
+      "hearts": 8,
+      "id": "Sebastian",
+      "villagerId": "Sebastian"
+    },
+    {
+      "hearts": 8,
+      "id": "Shane",
+      "villagerId": "Shane"
+    },
+    {
+      "hearts": 10,
+      "id": "Vincent",
+      "villagerId": "Vincent"
+    },
+    {
+      "hearts": 10,
+      "id": "Willy",
+      "villagerId": "Willy"
+    },
+    {
+      "hearts": 10,
+      "id": "Wizard",
+      "villagerId": "Wizard"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "PerfectionFriendship"
+}

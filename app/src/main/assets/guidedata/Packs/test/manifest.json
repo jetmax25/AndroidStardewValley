@@ -1,0 +1,15 @@
+{
+  "attribution": "Fixture data written for the app's own tests; not game or mod content.",
+  "fixture": true,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "id": "test",
+  "name": "Test Fixture Pack",
+  "schemaVersion": 1,
+  "tables": [
+    "GiftTastes.json",
+    "Overrides.json",
+    "Villagers.json"
+  ],
+  "version": "1.0.0"
+}

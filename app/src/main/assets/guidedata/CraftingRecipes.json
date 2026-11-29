@@ -1,0 +1,4859 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "category": "Artisan Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)10",
+      "inGameOrder": 15,
+      "ingredients": [
+        {
+          "count": 40,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 8,
+          "itemId": "(O)382"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)724"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Bee House",
+      "outputItemId": "(BC)10",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 3,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 3",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)105",
+      "inGameOrder": 40,
+      "ingredients": [
+        {
+          "count": 40,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 2,
+          "itemId": "(O)334"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Tapper",
+      "outputItemId": "(BC)105",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 4,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 4",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)114",
+      "inGameOrder": 39,
+      "ingredients": [
+        {
+          "count": 20,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 2,
+          "itemId": "(O)334"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Charcoal Kiln",
+      "outputItemId": "(BC)114",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 2,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 2",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Artisan Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)12",
+      "inGameOrder": 16,
+      "ingredients": [
+        {
+          "count": 30,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)334"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)725"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Keg",
+      "outputItemId": "(BC)12",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 8,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 8",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)13",
+      "inGameOrder": 19,
+      "ingredients": [
+        {
+          "count": 20,
+          "itemId": "(O)378"
+        },
+        {
+          "count": 25,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Furnace",
+      "outputItemId": "(BC)13",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "other",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "From Clint, the morning after you first collect Copper Ore",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Storage Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)130",
+      "inGameOrder": 8,
+      "ingredients": [
+        {
+          "count": 50,
+          "itemId": "(O)388"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Chest",
+      "outputItemId": "(BC)130",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "default",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Known from the start",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Lighting",
+      "countsForPerfection": true,
+      "id": "(BC)143",
+      "inGameOrder": 124,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)382"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)771"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Wooden Brazier",
+      "outputItemId": "(BC)143",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 250,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 250g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Lighting",
+      "countsForPerfection": true,
+      "id": "(BC)144",
+      "inGameOrder": 126,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)390"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)382"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)771"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Stone Brazier",
+      "outputItemId": "(BC)144",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 400,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 400g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Lighting",
+      "countsForPerfection": true,
+      "id": "(BC)145",
+      "inGameOrder": 127,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)336"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)382"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)771"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Gold Brazier",
+      "outputItemId": "(BC)145",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 1000,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 1,000g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Lighting",
+      "countsForPerfection": true,
+      "id": "(BC)146",
+      "inGameOrder": 128,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)390"
+        },
+        {
+          "count": 10,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 10,
+          "itemId": "(O)771"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Campfire",
+      "outputItemId": "(BC)146",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "default",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Known from the start",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Lighting",
+      "countsForPerfection": true,
+      "id": "(BC)147",
+      "inGameOrder": 129,
+      "ingredients": [
+        {
+          "count": 5,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)382"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Stump Brazier",
+      "outputItemId": "(BC)147",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 800,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 800g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Lighting",
+      "countsForPerfection": true,
+      "id": "(BC)148",
+      "inGameOrder": 130,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)382"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Carved Brazier",
+      "outputItemId": "(BC)148",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 2000,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 2,000g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Lighting",
+      "countsForPerfection": true,
+      "id": "(BC)149",
+      "inGameOrder": 131,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)881"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Skull Brazier",
+      "outputItemId": "(BC)149",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 3000,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 3,000g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Artisan Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)15",
+      "inGameOrder": 38,
+      "ingredients": [
+        {
+          "count": 50,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 40,
+          "itemId": "(O)390"
+        },
+        {
+          "count": 8,
+          "itemId": "(O)382"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Preserves Jar",
+      "outputItemId": "(BC)15",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 4,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 4",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Lighting",
+      "countsForPerfection": true,
+      "id": "(BC)150",
+      "inGameOrder": 132,
+      "ingredients": [
+        {
+          "count": 50,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)768"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)382"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Barrel Brazier",
+      "outputItemId": "(BC)150",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 800,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 800g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Lighting",
+      "countsForPerfection": true,
+      "id": "(BC)151",
+      "inGameOrder": 133,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)567"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)62"
+        },
+        {
+          "count": 100,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Marble Brazier",
+      "outputItemId": "(BC)151",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 5000,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 5,000g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Lighting",
+      "countsForPerfection": true,
+      "id": "(BC)152",
+      "inGameOrder": 134,
+      "ingredients": [
+        {
+          "count": 50,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)787"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Wood Lamp-post",
+      "outputItemId": "(BC)152",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 500,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 500g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Lighting",
+      "countsForPerfection": true,
+      "id": "(BC)153",
+      "inGameOrder": 135,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)787"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Iron Lamp-post",
+      "outputItemId": "(BC)153",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 1000,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 1,000g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)154",
+      "inGameOrder": 34,
+      "ingredients": [
+        {
+          "count": 15,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)336"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 50,
+          "itemId": "(O)771"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Worm Bin",
+      "outputItemId": "(BC)154",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 4,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Reach Fishing level 4",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)156",
+      "inGameOrder": 43,
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)337"
+        },
+        {
+          "count": 100,
+          "itemId": "(O)766"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Slime Incubator",
+      "outputItemId": "(BC)156",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 8,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "combat",
+        "text": "Reach Combat level 8",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)158",
+      "inGameOrder": 44,
+      "ingredients": [
+        {
+          "count": 25,
+          "itemId": "(O)382"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)82"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)787"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Slime Egg-Press",
+      "outputItemId": "(BC)158",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 6,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "combat",
+        "text": "Reach Combat level 6",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Artisan Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)16",
+      "inGameOrder": 28,
+      "ingredients": [
+        {
+          "count": 45,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 45,
+          "itemId": "(O)390"
+        },
+        {
+          "count": 10,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)334"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Cheese Press",
+      "outputItemId": "(BC)16",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 6,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 6",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Artisan Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)163",
+      "inGameOrder": 17,
+      "ingredients": [
+        {
+          "count": 20,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)709"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Cask",
+      "outputItemId": "(BC)163",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "other",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Build the farmhouse cellar",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(BC)167",
+      "inGameOrder": 14,
+      "ingredients": [
+        {
+          "count": 50,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)386"
+        },
+        {
+          "count": 40,
+          "itemId": "(O)771"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Deluxe Scarecrow",
+      "outputItemId": "(BC)167",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "other",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Letter the day after you collect all the rarecrows",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Artisan Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)17",
+      "inGameOrder": 31,
+      "ingredients": [
+        {
+          "count": 60,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 30,
+          "itemId": "(O)771"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)726"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Loom",
+      "outputItemId": "(BC)17",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 7,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 7",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)182",
+      "inGameOrder": 143,
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)336"
+        },
+        {
+          "count": 50,
+          "itemId": "(O)390"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)72"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Geode Crusher",
+      "outputItemId": "(BC)182",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "specialOrder",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Clint's special order \"Cave Patrol\"",
+        "villagerId": "Clint"
+      }
+    },
+    {
+      "category": "Artisan Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)19",
+      "inGameOrder": 32,
+      "ingredients": [
+        {
+          "count": 50,
+          "itemId": "(O)766"
+        },
+        {
+          "count": 20,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)336"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Oil Maker",
+      "outputItemId": "(BC)19",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 8,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 8",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)20",
+      "inGameOrder": 33,
+      "ingredients": [
+        {
+          "count": 25,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 25,
+          "itemId": "(O)390"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)335"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Recycling Machine",
+      "outputItemId": "(BC)20",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 4,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Reach Fishing level 4",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(BC)209",
+      "inGameOrder": 46,
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)787"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Mini-Jukebox",
+      "outputItemId": "(BC)209",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": 5,
+        "kind": "friendship",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Gus's 5-heart event",
+        "villagerId": "Gus"
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)21",
+      "inGameOrder": 45,
+      "ingredients": [
+        {
+          "count": 99,
+          "itemId": "(O)390"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)336"
+        },
+        {
+          "count": 2,
+          "itemId": "(O)337"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)787"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Crystalarium",
+      "outputItemId": "(BC)21",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 9,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "mining",
+        "text": "Reach Mining level 9",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)231",
+      "inGameOrder": 144,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)338"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)336"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Solar Panel",
+      "outputItemId": "(BC)231",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "specialOrder",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Caroline's special order \"Island Ingredients\"",
+        "villagerId": "Caroline"
+      }
+    },
+    {
+      "category": "Storage Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)232",
+      "inGameOrder": 10,
+      "ingredients": [
+        {
+          "count": 50,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Stone Chest",
+      "outputItemId": "(BC)232",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "specialOrder",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Robin's special order \"Robin's Resource Rush\"",
+        "villagerId": "Robin"
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(BC)238",
+      "inGameOrder": 140,
+      "ingredients": [
+        {
+          "count": 30,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 20,
+          "itemId": "(O)768"
+        },
+        {
+          "count": 3,
+          "itemId": "(O)336"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Mini-Obelisk",
+      "outputItemId": "(BC)238",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "specialOrder",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "The Wizard's special order \"A Curious Substance\"",
+        "villagerId": "Wizard"
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(BC)239",
+      "inGameOrder": 141,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)122"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)787"
+        },
+        {
+          "count": 10,
+          "itemId": "(O)338"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Farm Computer",
+      "outputItemId": "(BC)239",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "specialOrder",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Demetrius's special order \"Aquatic Overpopulation\"",
+        "villagerId": "Demetrius"
+      }
+    },
+    {
+      "category": "Artisan Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)24",
+      "inGameOrder": 29,
+      "ingredients": [
+        {
+          "count": 15,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 15,
+          "itemId": "(O)390"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)86"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)334"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Mayonnaise Machine",
+      "outputItemId": "(BC)24",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 2,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 2",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)25",
+      "inGameOrder": 30,
+      "ingredients": [
+        {
+          "count": 25,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 10,
+          "itemId": "(O)382"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)336"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Seed Maker",
+      "outputItemId": "(BC)25",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 9,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 9",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)254",
+      "inGameOrder": 142,
+      "ingredients": [
+        {
+          "count": 50,
+          "itemId": "(O)881"
+        },
+        {
+          "count": 50,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 20,
+          "itemId": "(O)848"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Ostrich Incubator",
+      "outputItemId": "(BC)254",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "other",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Complete the Island Field Office collection",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)264",
+      "inGameOrder": 148,
+      "ingredients": [
+        {
+          "count": 30,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)910"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Heavy Tapper",
+      "outputItemId": "(BC)264",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 20,
+        "priceItemId": "(O)858",
+        "shop": "Qi's Walnut Room",
+        "skill": null,
+        "text": "Buy from Qi's Walnut Room for 20 Qi Gems",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(BC)275",
+      "inGameOrder": 149,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)337"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)910"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Hopper",
+      "outputItemId": "(BC)275",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 50,
+        "priceItemId": "(O)858",
+        "shop": "Qi's Walnut Room",
+        "skill": null,
+        "text": "Buy from Qi's Walnut Room for 50 Qi Gems",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Signs",
+      "countsForPerfection": true,
+      "id": "(BC)37",
+      "inGameOrder": 24,
+      "ingredients": [
+        {
+          "count": 25,
+          "itemId": "(O)388"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Wood Sign",
+      "outputItemId": "(BC)37",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "default",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Known from the start",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Signs",
+      "countsForPerfection": true,
+      "id": "(BC)38",
+      "inGameOrder": 25,
+      "ingredients": [
+        {
+          "count": 25,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Stone Sign",
+      "outputItemId": "(BC)38",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "default",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Known from the start",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Signs",
+      "countsForPerfection": true,
+      "id": "(BC)39",
+      "inGameOrder": 26,
+      "ingredients": [
+        {
+          "count": 5,
+          "itemId": "(O)767"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)881"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Dark Sign",
+      "outputItemId": "(BC)39",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": 3,
+        "kind": "friendship",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Letter from Krobus at 3 hearts of friendship",
+        "villagerId": "Krobus"
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(BC)62",
+      "inGameOrder": 23,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)330"
+        },
+        {
+          "count": 10,
+          "itemId": "(O)390"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)338"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Garden Pot",
+      "outputItemId": "(BC)62",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "other",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "From Evelyn once the Greenhouse is repaired",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(BC)71",
+      "inGameOrder": 50,
+      "ingredients": [
+        {
+          "count": 99,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Staircase",
+      "outputItemId": "(BC)71",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 2,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "mining",
+        "text": "Reach Mining level 2",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(BC)8",
+      "inGameOrder": 13,
+      "ingredients": [
+        {
+          "count": 50,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)382"
+        },
+        {
+          "count": 20,
+          "itemId": "(O)771"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Scarecrow",
+      "outputItemId": "(BC)8",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 1,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 1",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Furniture",
+      "countsForPerfection": true,
+      "id": "(BC)83",
+      "inGameOrder": 125,
+      "ingredients": [
+        {
+          "count": 5,
+          "itemId": "(O)382"
+        },
+        {
+          "count": 25,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Wicked Statue",
+      "outputItemId": "(BC)83",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 1000,
+        "priceItemId": null,
+        "shop": "Krobus",
+        "skill": null,
+        "text": "Buy from Krobus for 1,000g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)9",
+      "inGameOrder": 42,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)338"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)767"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Lightning Rod",
+      "outputItemId": "(BC)9",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 6,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 6",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)90",
+      "inGameOrder": 145,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)881"
+        },
+        {
+          "count": 3,
+          "itemId": "(O)330"
+        },
+        {
+          "count": 20,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Bone Mill",
+      "outputItemId": "(BC)90",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "specialOrder",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Gunther's special order \"Fragments of the Past\"",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(BC)Anvil",
+      "inGameOrder": 21,
+      "ingredients": [
+        {
+          "count": 50,
+          "itemId": "(O)335"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Anvil",
+      "outputItemId": "(BC)Anvil",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "mastery",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "combat",
+        "text": "Claim the Combat Mastery",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)BaitMaker",
+      "inGameOrder": 36,
+      "ingredients": [
+        {
+          "count": 3,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 3,
+          "itemId": "(O)393"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)397"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Bait Maker",
+      "outputItemId": "(BC)BaitMaker",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 6,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Reach Fishing level 6",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Storage Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)BigChest",
+      "inGameOrder": 9,
+      "ingredients": [
+        {
+          "count": 120,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 2,
+          "itemId": "(O)334"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Big Chest",
+      "outputItemId": "(BC)BigChest",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 5000,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 5,000g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Storage Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)BigStoneChest",
+      "inGameOrder": 11,
+      "ingredients": [
+        {
+          "count": 250,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Big Stone Chest",
+      "outputItemId": "(BC)BigStoneChest",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 5000,
+        "priceItemId": null,
+        "shop": "Dwarf",
+        "skill": null,
+        "text": "Buy from Dwarf for 5,000g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Artisan Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)Dehydrator",
+      "inGameOrder": 18,
+      "ingredients": [
+        {
+          "count": 30,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 2,
+          "itemId": "(O)330"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)82"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Dehydrator",
+      "outputItemId": "(BC)Dehydrator",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 10000,
+        "priceItemId": null,
+        "shop": "Pierre's General Store",
+        "skill": null,
+        "text": "Buy from Pierre's General Store for 10,000g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)DeluxeWormBin",
+      "inGameOrder": 35,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(BC)154"
+        },
+        {
+          "count": 30,
+          "itemId": "(UNSOURCED)Moss"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Deluxe Worm Bin",
+      "outputItemId": "(BC)DeluxeWormBin",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 8,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Reach Fishing level 8",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Artisan Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)FishSmoker",
+      "inGameOrder": 37,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 1,
+          "itemId": "(UNSOURCED)SeaJelly"
+        },
+        {
+          "count": 1,
+          "itemId": "(UNSOURCED)RiverJelly"
+        },
+        {
+          "count": 1,
+          "itemId": "(UNSOURCED)CaveJelly"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Fish Smoker",
+      "outputItemId": "(BC)FishSmoker",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 10000,
+        "priceItemId": null,
+        "shop": "Willy's Fish Shop",
+        "skill": null,
+        "text": "Buy from Willy's Fish Shop for 10,000g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)HeavyFurnace",
+      "inGameOrder": 20,
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(BC)13"
+        },
+        {
+          "count": 3,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 50,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Heavy Furnace",
+      "outputItemId": "(BC)HeavyFurnace",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "mastery",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "mining",
+        "text": "Claim the Mining Mastery",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(BC)MiniForge",
+      "inGameOrder": 22,
+      "ingredients": [
+        {
+          "count": 5,
+          "itemId": "(O)852"
+        },
+        {
+          "count": 10,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 10,
+          "itemId": "(O)336"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)337"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Mini-Forge",
+      "outputItemId": "(BC)MiniForge",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "mastery",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "combat",
+        "text": "Claim the Combat Mastery",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Refining Equipment",
+      "countsForPerfection": true,
+      "id": "(BC)MushroomLog",
+      "inGameOrder": 41,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 10,
+          "itemId": "(UNSOURCED)Moss"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Mushroom Log",
+      "outputItemId": "(BC)MushroomLog",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 4,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 4",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(BC)StatueOfBlessings",
+      "inGameOrder": 87,
+      "ingredients": [
+        {
+          "count": 999,
+          "itemId": "(O)390"
+        },
+        {
+          "count": 999,
+          "itemId": "(O)771"
+        },
+        {
+          "count": 999,
+          "itemId": "(O)92"
+        },
+        {
+          "count": 333,
+          "itemId": "(UNSOURCED)Moss"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Statue Of Blessings",
+      "outputItemId": "(BC)StatueOfBlessings",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "mastery",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Claim the Farming Mastery",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(BC)StatueOfTheDwarfKing",
+      "inGameOrder": 88,
+      "ingredients": [
+        {
+          "count": 20,
+          "itemId": "(O)337"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Statue Of The Dwarf King",
+      "outputItemId": "(BC)StatueOfTheDwarfKing",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "mastery",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "mining",
+        "text": "Claim the Mining Mastery",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Signs",
+      "countsForPerfection": true,
+      "id": "(BC)TextSign",
+      "inGameOrder": 27,
+      "ingredients": [
+        {
+          "count": 25,
+          "itemId": "(O)388"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Text Sign",
+      "outputItemId": "(BC)TextSign",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "default",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Known from the start",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Seeds",
+      "countsForPerfection": true,
+      "id": "(O)251",
+      "inGameOrder": 76,
+      "ingredients": [
+        {
+          "category": "Wild Seeds",
+          "count": 2
+        },
+        {
+          "count": 5,
+          "itemId": "(O)771"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)388"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Tea Sapling",
+      "outputItemId": "(O)251",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": 2,
+        "kind": "friendship",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Letter the day after Caroline's 2-heart event",
+        "villagerId": "Caroline"
+      }
+    },
+    {
+      "category": "Consumables",
+      "countsForPerfection": true,
+      "id": "(O)261",
+      "inGameOrder": 80,
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)88"
+        },
+        {
+          "count": 4,
+          "itemId": "(O)386"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Warp Totem: Desert",
+      "outputItemId": "(O)261",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 10,
+        "priceItemId": "(O)337",
+        "shop": "Desert Trader",
+        "skill": null,
+        "text": "Buy from Desert Trader for 10 Iridium Bars",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Bombs",
+      "countsForPerfection": true,
+      "id": "(O)286",
+      "inGameOrder": 64,
+      "ingredients": [
+        {
+          "count": 4,
+          "itemId": "(O)378"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)382"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Cherry Bomb",
+      "outputItemId": "(O)286",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 1,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "mining",
+        "text": "Reach Mining level 1",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Bombs",
+      "countsForPerfection": true,
+      "id": "(O)287",
+      "inGameOrder": 65,
+      "ingredients": [
+        {
+          "count": 4,
+          "itemId": "(O)380"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)382"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Bomb",
+      "outputItemId": "(O)287",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 6,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "mining",
+        "text": "Reach Mining level 6",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Bombs",
+      "countsForPerfection": true,
+      "id": "(O)288",
+      "inGameOrder": 66,
+      "ingredients": [
+        {
+          "count": 4,
+          "itemId": "(O)384"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)768"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)769"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Mega Bomb",
+      "outputItemId": "(O)288",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 8,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "mining",
+        "text": "Reach Mining level 8",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Decor",
+      "countsForPerfection": true,
+      "id": "(O)293",
+      "inGameOrder": 97,
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)330"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Brick Floor",
+      "outputItemId": "(O)293",
+      "outputQuantity": 5,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 500,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 500g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Seeds",
+      "countsForPerfection": true,
+      "id": "(O)297",
+      "inGameOrder": 5,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)771"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Grass Starter",
+      "outputItemId": "(O)297",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 1000,
+        "priceItemId": null,
+        "shop": "Pierre's General Store",
+        "skill": null,
+        "text": "Buy from Pierre's General Store for 1,000g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fences",
+      "countsForPerfection": true,
+      "id": "(O)298",
+      "inGameOrder": 4,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)709"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Hardwood Fence",
+      "outputItemId": "(O)298",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 6,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 6",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fences",
+      "countsForPerfection": true,
+      "id": "(O)322",
+      "inGameOrder": 1,
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)388"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Wood Fence",
+      "outputItemId": "(O)322",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "default",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Known from the start",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fences",
+      "countsForPerfection": true,
+      "id": "(O)323",
+      "inGameOrder": 2,
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Stone Fence",
+      "outputItemId": "(O)323",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 2,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 2",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fences",
+      "countsForPerfection": true,
+      "id": "(O)324",
+      "inGameOrder": 3,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)335"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Iron Fence",
+      "outputItemId": "(O)324",
+      "outputQuantity": 10,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 4,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 4",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fences",
+      "countsForPerfection": true,
+      "id": "(O)325",
+      "inGameOrder": 7,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)388"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Gate",
+      "outputItemId": "(O)325",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "default",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Known from the start",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Decor",
+      "countsForPerfection": true,
+      "id": "(O)328",
+      "inGameOrder": 90,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)388"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Wood Floor",
+      "outputItemId": "(O)328",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 100,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 100g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Decor",
+      "countsForPerfection": true,
+      "id": "(O)329",
+      "inGameOrder": 95,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Stone Floor",
+      "outputItemId": "(O)329",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 100,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 100g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Decor",
+      "countsForPerfection": true,
+      "id": "(O)331",
+      "inGameOrder": 92,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)388"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Weathered Floor",
+      "outputItemId": "(O)331",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 500,
+        "priceItemId": null,
+        "shop": "Dwarf",
+        "skill": null,
+        "text": "Buy from Dwarf for 500g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Decor",
+      "countsForPerfection": true,
+      "id": "(O)333",
+      "inGameOrder": 94,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)338"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Crystal Floor",
+      "outputItemId": "(O)333",
+      "outputQuantity": 5,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 500,
+        "priceItemId": null,
+        "shop": "Krobus",
+        "skill": null,
+        "text": "Buy from Krobus for 500g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(O)335",
+      "inGameOrder": 68,
+      "ingredients": [
+        {
+          "count": 3,
+          "itemId": "(O)334"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Transmute (Fe)",
+      "outputItemId": "(O)335",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 4,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "mining",
+        "text": "Reach Mining level 4",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(O)336",
+      "inGameOrder": 69,
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)335"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Transmute (Au)",
+      "outputItemId": "(O)336",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 7,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "mining",
+        "text": "Reach Mining level 7",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fertilizer",
+      "countsForPerfection": true,
+      "id": "(O)368",
+      "inGameOrder": 53,
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)92"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Basic Fertilizer",
+      "outputItemId": "(O)368",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 1,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 1",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fertilizer",
+      "countsForPerfection": true,
+      "id": "(O)369",
+      "inGameOrder": 56,
+      "ingredients": [
+        {
+          "count": 4,
+          "itemId": "(O)92"
+        },
+        {
+          "category": "Fish",
+          "count": 1
+        }
+      ],
+      "kind": "crafting",
+      "name": "Quality Fertilizer",
+      "outputItemId": "(O)369",
+      "outputQuantity": 2,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 9,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 9",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fertilizer",
+      "countsForPerfection": true,
+      "id": "(O)370",
+      "inGameOrder": 57,
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Basic Retaining Soil",
+      "outputItemId": "(O)370",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 4,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 4",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fertilizer",
+      "countsForPerfection": true,
+      "id": "(O)371",
+      "inGameOrder": 58,
+      "ingredients": [
+        {
+          "count": 3,
+          "itemId": "(O)390"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)330"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Quality Retaining Soil",
+      "outputItemId": "(O)371",
+      "outputQuantity": 2,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 7,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 7",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Decor",
+      "countsForPerfection": true,
+      "id": "(O)401",
+      "inGameOrder": 91,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)771"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Straw Floor",
+      "outputItemId": "(O)401",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 200,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 200g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Edible Items",
+      "countsForPerfection": true,
+      "id": "(O)403",
+      "inGameOrder": 86,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)309"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)310"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)311"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Field Snack",
+      "outputItemId": "(O)403",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 1,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 1",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Decor",
+      "countsForPerfection": true,
+      "id": "(O)405",
+      "inGameOrder": 98,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)388"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Wood Path",
+      "outputItemId": "(O)405",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "default",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Known from the start",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Decor",
+      "countsForPerfection": true,
+      "id": "(O)407",
+      "inGameOrder": 99,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Gravel Path",
+      "outputItemId": "(O)407",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "default",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Known from the start",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Decor",
+      "countsForPerfection": true,
+      "id": "(O)409",
+      "inGameOrder": 102,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)338"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Crystal Path",
+      "outputItemId": "(O)409",
+      "outputQuantity": 5,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 200,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 200g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Decor",
+      "countsForPerfection": true,
+      "id": "(O)411",
+      "inGameOrder": 100,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Cobblestone Path",
+      "outputItemId": "(O)411",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "default",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Known from the start",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Decor",
+      "countsForPerfection": true,
+      "id": "(O)415",
+      "inGameOrder": 101,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Stepping Stone Path",
+      "outputItemId": "(O)415",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 100,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 100g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(O)441",
+      "inGameOrder": 67,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 2,
+          "itemId": "(O)382"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Explosive Ammo",
+      "outputItemId": "(O)441",
+      "outputQuantity": 5,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 8,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "combat",
+        "text": "Reach Combat level 8",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Furniture",
+      "countsForPerfection": true,
+      "id": "(O)463",
+      "inGameOrder": 52,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)390"
+        },
+        {
+          "count": 2,
+          "itemId": "(O)378"
+        },
+        {
+          "count": 20,
+          "itemId": "(O)771"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Drum Block",
+      "outputItemId": "(O)463",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": 6,
+        "kind": "friendship",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Robin's 6-heart event",
+        "villagerId": "Robin"
+      }
+    },
+    {
+      "category": "Furniture",
+      "countsForPerfection": true,
+      "id": "(O)464",
+      "inGameOrder": 51,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 2,
+          "itemId": "(O)378"
+        },
+        {
+          "count": 20,
+          "itemId": "(O)771"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Flute Block",
+      "outputItemId": "(O)464",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": 6,
+        "kind": "friendship",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Robin's 6-heart event",
+        "villagerId": "Robin"
+      }
+    },
+    {
+      "category": "Fertilizer",
+      "countsForPerfection": true,
+      "id": "(O)465",
+      "inGameOrder": 59,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)726"
+        },
+        {
+          "count": 5,
+          "itemId": "(UNSOURCED)Moss"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Speed-Gro",
+      "outputItemId": "(O)465",
+      "outputQuantity": 5,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 3,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 3",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fertilizer",
+      "countsForPerfection": true,
+      "id": "(O)466",
+      "inGameOrder": 60,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)725"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)881"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Deluxe Speed-Gro",
+      "outputItemId": "(O)466",
+      "outputQuantity": 5,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 8,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 8",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Seeds",
+      "countsForPerfection": true,
+      "id": "(O)495",
+      "inGameOrder": 71,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)16"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)18"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)20"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)22"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Spring Seeds",
+      "outputItemId": "(O)495",
+      "outputQuantity": 10,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 1,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 1",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Seeds",
+      "countsForPerfection": true,
+      "id": "(O)496",
+      "inGameOrder": 72,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)396"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)398"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)402"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Summer Seeds",
+      "outputItemId": "(O)496",
+      "outputQuantity": 10,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 4,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 4",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Seeds",
+      "countsForPerfection": true,
+      "id": "(O)497",
+      "inGameOrder": 73,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)404"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)406"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)408"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)410"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Fall Seeds",
+      "outputItemId": "(O)497",
+      "outputQuantity": 10,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 6,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 6",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Seeds",
+      "countsForPerfection": true,
+      "id": "(O)498",
+      "inGameOrder": 74,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)412"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)414"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)416"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)418"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Winter Seeds",
+      "outputItemId": "(O)498",
+      "outputQuantity": 10,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 7,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 7",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Seeds",
+      "countsForPerfection": true,
+      "id": "(O)499",
+      "inGameOrder": 70,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)114"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Ancient Seeds",
+      "outputItemId": "(O)499",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "other",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Donate an Ancient Seed to the museum",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Rings",
+      "countsForPerfection": true,
+      "id": "(O)521",
+      "inGameOrder": 122,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 25,
+          "itemId": "(O)382"
+        },
+        {
+          "count": 10,
+          "itemId": "(O)84"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Warrior Ring",
+      "outputItemId": "(O)521",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 4,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "combat",
+        "text": "Reach Combat level 4",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Rings",
+      "countsForPerfection": true,
+      "id": "(O)524",
+      "inGameOrder": 120,
+      "ingredients": [
+        {
+          "count": 5,
+          "itemId": "(O)336"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)72"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Ring of Yoba",
+      "outputItemId": "(O)524",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 7,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "combat",
+        "text": "Reach Combat level 7",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Rings",
+      "countsForPerfection": true,
+      "id": "(O)525",
+      "inGameOrder": 121,
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)334"
+        },
+        {
+          "count": 25,
+          "itemId": "(O)684"
+        },
+        {
+          "count": 25,
+          "itemId": "(O)766"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Sturdy Ring",
+      "outputItemId": "(O)525",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 1,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "combat",
+        "text": "Reach Combat level 1",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Rings",
+      "countsForPerfection": true,
+      "id": "(O)527",
+      "inGameOrder": 118,
+      "ingredients": [
+        {
+          "count": 5,
+          "itemId": "(O)337"
+        },
+        {
+          "count": 50,
+          "itemId": "(O)768"
+        },
+        {
+          "count": 50,
+          "itemId": "(O)769"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Iridium Band",
+      "outputItemId": "(O)527",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 9,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "combat",
+        "text": "Reach Combat level 9",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Sprinklers",
+      "countsForPerfection": true,
+      "id": "(O)599",
+      "inGameOrder": 47,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)334"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)335"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Sprinkler",
+      "outputItemId": "(O)599",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 2,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 2",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Sprinklers",
+      "countsForPerfection": true,
+      "id": "(O)621",
+      "inGameOrder": 48,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)336"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)338"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Quality Sprinkler",
+      "outputItemId": "(O)621",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 6,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 6",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Sprinklers",
+      "countsForPerfection": true,
+      "id": "(O)645",
+      "inGameOrder": 49,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)336"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)337"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)787"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Iridium Sprinkler",
+      "outputItemId": "(O)645",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 9,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "farming",
+        "text": "Reach Farming level 9",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Consumables",
+      "countsForPerfection": true,
+      "id": "(O)681",
+      "inGameOrder": 82,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)432"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)726"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Rain Totem",
+      "outputItemId": "(O)681",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 9,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 9",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fishing",
+      "countsForPerfection": true,
+      "id": "(O)685",
+      "inGameOrder": 103,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)684"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Bait",
+      "outputItemId": "(O)685",
+      "outputQuantity": 5,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 2,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Reach Fishing level 2",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fishing",
+      "countsForPerfection": true,
+      "id": "(O)686",
+      "inGameOrder": 108,
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)335"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Spinner",
+      "outputItemId": "(O)686",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 6,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Reach Fishing level 6",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fishing",
+      "countsForPerfection": true,
+      "id": "(O)687",
+      "inGameOrder": 109,
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)428"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Dressed Spinner",
+      "outputItemId": "(O)687",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 8,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Reach Fishing level 8",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Consumables",
+      "countsForPerfection": true,
+      "id": "(O)688",
+      "inGameOrder": 77,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)340"
+        },
+        {
+          "count": 20,
+          "itemId": "(O)771"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Warp Totem: Farm",
+      "outputItemId": "(O)688",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 8,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 8",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Consumables",
+      "countsForPerfection": true,
+      "id": "(O)689",
+      "inGameOrder": 78,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 25,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Warp Totem: Mountains",
+      "outputItemId": "(O)689",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 7,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 7",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Consumables",
+      "countsForPerfection": true,
+      "id": "(O)690",
+      "inGameOrder": 79,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 2,
+          "itemId": "(O)393"
+        },
+        {
+          "count": 10,
+          "itemId": "(O)771"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Warp Totem: Beach",
+      "outputItemId": "(O)690",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 6,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 6",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fishing",
+      "countsForPerfection": true,
+      "id": "(O)691",
+      "inGameOrder": 114,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)334"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)336"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Barbed Hook",
+      "outputItemId": "(O)691",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 8,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Reach Fishing level 8",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fishing",
+      "countsForPerfection": true,
+      "id": "(O)693",
+      "inGameOrder": 113,
+      "ingredients": [
+        {
+          "count": 2,
+          "itemId": "(O)336"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Treasure Hunter",
+      "outputItemId": "(O)693",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 7,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Reach Fishing level 7",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fishing",
+      "countsForPerfection": true,
+      "id": "(O)694",
+      "inGameOrder": 110,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)334"
+        },
+        {
+          "count": 10,
+          "itemId": "(O)92"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Trap Bobber",
+      "outputItemId": "(O)694",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 6,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Reach Fishing level 6",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fishing",
+      "countsForPerfection": true,
+      "id": "(O)695",
+      "inGameOrder": 112,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 10,
+          "itemId": "(O)766"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Cork Bobber",
+      "outputItemId": "(O)695",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 7,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Reach Fishing level 7",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fishing",
+      "countsForPerfection": true,
+      "id": "(O)703",
+      "inGameOrder": 107,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)335"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Magnet",
+      "outputItemId": "(O)703",
+      "outputQuantity": 3,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 9,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Reach Fishing level 9",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fishing",
+      "countsForPerfection": true,
+      "id": "(O)710",
+      "inGameOrder": 117,
+      "ingredients": [
+        {
+          "count": 40,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 3,
+          "itemId": "(O)335"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Crab Pot",
+      "outputItemId": "(O)710",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 3,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Reach Fishing level 3",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Lighting",
+      "countsForPerfection": true,
+      "id": "(O)746",
+      "inGameOrder": 89,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)276"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)93"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Jack-O-Lantern",
+      "outputItemId": "(O)746",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 2000,
+        "priceItemId": null,
+        "shop": "Pierre's booth at Spirit's Eve",
+        "skill": null,
+        "text": "Buy from Pierre's booth at Spirit's Eve for 2,000g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Edible Items",
+      "countsForPerfection": true,
+      "id": "(O)772",
+      "inGameOrder": 115,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)248"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)247"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Oil of Garlic",
+      "outputItemId": "(O)772",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 6,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "combat",
+        "text": "Reach Combat level 6",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Edible Items",
+      "countsForPerfection": true,
+      "id": "(O)773",
+      "inGameOrder": 116,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)420"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)422"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)257"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)281"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Life Elixir",
+      "outputItemId": "(O)773",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 2,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "combat",
+        "text": "Reach Combat level 2",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fishing",
+      "countsForPerfection": true,
+      "id": "(O)774",
+      "inGameOrder": 105,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)771"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)684"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)766"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Wild Bait",
+      "outputItemId": "(O)774",
+      "outputQuantity": 5,
+      "unlock": {
+        "hearts": 4,
+        "kind": "friendship",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Linus's 4-heart event",
+        "villagerId": "Linus"
+      }
+    },
+    {
+      "category": "Rings",
+      "countsForPerfection": false,
+      "id": "(O)801",
+      "inGameOrder": 119,
+      "ingredients": [
+        {
+          "count": 5,
+          "itemId": "(O)337"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)74"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Wedding Ring",
+      "outputItemId": "(O)801",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 500,
+        "priceItemId": null,
+        "shop": "Traveling Cart",
+        "skill": null,
+        "text": "Buy from Traveling Cart for 500g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fertilizer",
+      "countsForPerfection": true,
+      "id": "(O)805",
+      "inGameOrder": 54,
+      "ingredients": [
+        {
+          "count": 5,
+          "itemId": "(O)771"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Tree Fertilizer",
+      "outputItemId": "(O)805",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 7,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 7",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Rings",
+      "countsForPerfection": true,
+      "id": "(O)839",
+      "inGameOrder": 146,
+      "ingredients": [
+        {
+          "count": 50,
+          "itemId": "(O)881"
+        },
+        {
+          "count": 50,
+          "itemId": "(O)390"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)336"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Thorns Ring",
+      "outputItemId": "(O)839",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 7,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "combat",
+        "text": "Reach Combat level 7",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Decor",
+      "countsForPerfection": true,
+      "id": "(O)840",
+      "inGameOrder": 93,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)388"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Rustic Plank Floor",
+      "outputItemId": "(O)840",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 200,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 200g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Decor",
+      "countsForPerfection": true,
+      "id": "(O)841",
+      "inGameOrder": 96,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)390"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Stone Walkway Floor",
+      "outputItemId": "(O)841",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 200,
+        "priceItemId": null,
+        "shop": "Carpenter's Shop",
+        "skill": null,
+        "text": "Buy from Carpenter's Shop for 200g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Consumables",
+      "countsForPerfection": true,
+      "id": "(O)872",
+      "inGameOrder": 136,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)72"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)595"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Fairy Dust",
+      "outputItemId": "(O)872",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "quest",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Finish the quest \"The Pirate's Wife\"",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Edible Items",
+      "countsForPerfection": true,
+      "id": "(O)874",
+      "inGameOrder": 137,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)684"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Bug Steak",
+      "outputItemId": "(O)874",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 1,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "combat",
+        "text": "Reach Combat level 1",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fishing",
+      "countsForPerfection": true,
+      "id": "(O)877",
+      "inGameOrder": 138,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)334"
+        },
+        {
+          "count": 20,
+          "itemId": "(O)92"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)768"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Quality Bobber",
+      "outputItemId": "(O)877",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "specialOrder",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Willy's special order \"Juicy Bugs Wanted!\"",
+        "villagerId": "Willy"
+      }
+    },
+    {
+      "category": "Consumables",
+      "countsForPerfection": true,
+      "id": "(O)879",
+      "inGameOrder": 139,
+      "ingredients": [
+        {
+          "count": 30,
+          "itemId": "(O)767"
+        },
+        {
+          "count": 30,
+          "itemId": "(O)766"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Monster Musk",
+      "outputItemId": "(O)879",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "specialOrder",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "The Wizard's special order \"Prismatic Jelly\"",
+        "villagerId": "Wizard"
+      }
+    },
+    {
+      "category": "Seeds",
+      "countsForPerfection": true,
+      "id": "(O)885",
+      "inGameOrder": 75,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)770"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)92"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)330"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Fiber Seeds",
+      "outputItemId": "(O)885",
+      "outputQuantity": 4,
+      "unlock": {
+        "hearts": null,
+        "kind": "specialOrder",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Linus's special order \"Community Cleanup\"",
+        "villagerId": "Linus"
+      }
+    },
+    {
+      "category": "Consumables",
+      "countsForPerfection": true,
+      "id": "(O)886",
+      "inGameOrder": 81,
+      "ingredients": [
+        {
+          "count": 5,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)852"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)829"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Warp Totem: Island",
+      "outputItemId": "(O)886",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 10000,
+        "priceItemId": null,
+        "shop": "Volcano Dwarf",
+        "skill": null,
+        "text": "Buy from Volcano Dwarf for 10,000g",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Rings",
+      "countsForPerfection": true,
+      "id": "(O)888",
+      "inGameOrder": 147,
+      "ingredients": [
+        {
+          "count": 5,
+          "itemId": "(O)768"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)335"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Glowstone Ring",
+      "outputItemId": "(O)888",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 4,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "mining",
+        "text": "Reach Mining level 4",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fishing",
+      "countsForPerfection": true,
+      "id": "(O)908",
+      "inGameOrder": 150,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)909"
+        },
+        {
+          "count": 3,
+          "itemId": "(O)684"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Magic Bait",
+      "outputItemId": "(O)908",
+      "outputQuantity": 5,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 20,
+        "priceItemId": "(O)858",
+        "shop": "Qi's Walnut Room",
+        "skill": null,
+        "text": "Buy from Qi's Walnut Room for 20 Qi Gems",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fertilizer",
+      "countsForPerfection": true,
+      "id": "(O)918",
+      "inGameOrder": 61,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)909"
+        },
+        {
+          "count": 3,
+          "itemId": "(O)881"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)768"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Hyper Speed-Gro",
+      "outputItemId": "(O)918",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 30,
+        "priceItemId": "(O)858",
+        "shop": "Qi's Walnut Room",
+        "skill": null,
+        "text": "Buy from Qi's Walnut Room for 30 Qi Gems",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fertilizer",
+      "countsForPerfection": true,
+      "id": "(O)919",
+      "inGameOrder": 62,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)337"
+        },
+        {
+          "count": 40,
+          "itemId": "(O)92"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Deluxe Fertilizer",
+      "outputItemId": "(O)919",
+      "outputQuantity": 5,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 20,
+        "priceItemId": "(O)858",
+        "shop": "Qi's Walnut Room",
+        "skill": null,
+        "text": "Buy from Qi's Walnut Room for 20 Qi Gems",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fertilizer",
+      "countsForPerfection": true,
+      "id": "(O)920",
+      "inGameOrder": 63,
+      "ingredients": [
+        {
+          "count": 5,
+          "itemId": "(O)390"
+        },
+        {
+          "count": 3,
+          "itemId": "(O)771"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)330"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Deluxe Retaining Soil",
+      "outputItemId": "(O)920",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 50,
+        "priceItemId": "(O)848",
+        "shop": "Island Trader",
+        "skill": null,
+        "text": "Buy from Island Trader for 50 Cinder Shards",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(O)926",
+      "inGameOrder": 84,
+      "ingredients": [
+        {
+          "count": 15,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 10,
+          "itemId": "(O)771"
+        },
+        {
+          "count": 3,
+          "itemId": "(O)382"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Cookout Kit",
+      "outputItemId": "(O)926",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 3,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 3",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Lighting",
+      "countsForPerfection": true,
+      "id": "(O)93",
+      "inGameOrder": 12,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 2,
+          "itemId": "(O)92"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Torch",
+      "outputItemId": "(O)93",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "default",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": null,
+        "text": "Known from the start",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Seeds",
+      "countsForPerfection": true,
+      "id": "(O)BlueGrassStarter",
+      "inGameOrder": 6,
+      "ingredients": [
+        {
+          "count": 25,
+          "itemId": "(O)771"
+        },
+        {
+          "count": 10,
+          "itemId": "(UNSOURCED)Moss"
+        },
+        {
+          "count": 1,
+          "itemId": "(UNSOURCED)MysticSyrup"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Blue Grass Starter",
+      "outputItemId": "(O)BlueGrassStarter",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 40,
+        "priceItemId": "(O)858",
+        "shop": "Qi's Walnut Room",
+        "skill": null,
+        "text": "Buy from Qi's Walnut Room for 40 Qi Gems",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fishing",
+      "countsForPerfection": true,
+      "id": "(O)ChallengeBait",
+      "inGameOrder": 106,
+      "ingredients": [
+        {
+          "count": 5,
+          "itemId": "(O)881"
+        },
+        {
+          "count": 2,
+          "itemId": "(UNSOURCED)Moss"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Challenge Bait",
+      "outputItemId": "(O)ChallengeBait",
+      "outputQuantity": 5,
+      "unlock": {
+        "hearts": null,
+        "kind": "mastery",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Claim the Fishing Mastery",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Seeds",
+      "countsForPerfection": true,
+      "id": "(O)MysticTreeSeed",
+      "inGameOrder": 55,
+      "ingredients": [
+        {
+          "count": 5,
+          "itemId": "(O)309"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)310"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)311"
+        },
+        {
+          "count": 5,
+          "itemId": "(O)292"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Mystic Tree Seed",
+      "outputItemId": "(O)MysticTreeSeed",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "mastery",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Claim the Foraging Mastery",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fishing",
+      "countsForPerfection": true,
+      "id": "(O)SonarBobber",
+      "inGameOrder": 111,
+      "ingredients": [
+        {
+          "count": 1,
+          "itemId": "(O)335"
+        },
+        {
+          "count": 2,
+          "itemId": "(O)338"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Sonar Bobber",
+      "outputItemId": "(O)SonarBobber",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 6,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Reach Fishing level 6",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Consumables",
+      "countsForPerfection": true,
+      "id": "(O)TreasureTotem",
+      "inGameOrder": 83,
+      "ingredients": [
+        {
+          "count": 5,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 1,
+          "itemId": "(UNSOURCED)MysticSyrup"
+        },
+        {
+          "count": 10,
+          "itemId": "(UNSOURCED)Moss"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Treasure Totem",
+      "outputItemId": "(O)TreasureTotem",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "mastery",
+        "level": null,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Claim the Foraging Mastery",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Fishing",
+      "countsForPerfection": true,
+      "id": "(UNSOURCED)DeluxeBait",
+      "inGameOrder": 104,
+      "ingredients": [
+        {
+          "count": 5,
+          "itemId": "(O)685"
+        },
+        {
+          "count": 2,
+          "itemId": "(UNSOURCED)Moss"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Deluxe Bait",
+      "outputItemId": "(UNSOURCED)DeluxeBait",
+      "outputQuantity": 5,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 4,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "fishing",
+        "text": "Reach Fishing level 4",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Misc",
+      "countsForPerfection": true,
+      "id": "(UNSOURCED)TentKit",
+      "inGameOrder": 85,
+      "ingredients": [
+        {
+          "count": 10,
+          "itemId": "(O)709"
+        },
+        {
+          "count": 25,
+          "itemId": "(O)771"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)428"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Tent Kit",
+      "outputItemId": "(UNSOURCED)TentKit",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "skillLevel",
+        "level": 8,
+        "price": null,
+        "priceItemId": null,
+        "shop": null,
+        "skill": "foraging",
+        "text": "Reach Foraging level 8",
+        "villagerId": null
+      }
+    },
+    {
+      "category": "Furniture",
+      "countsForPerfection": true,
+      "id": "(UNSOURCED)TubOFlowers",
+      "inGameOrder": 123,
+      "ingredients": [
+        {
+          "count": 15,
+          "itemId": "(O)388"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)427"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)429"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)453"
+        },
+        {
+          "count": 1,
+          "itemId": "(O)455"
+        }
+      ],
+      "kind": "crafting",
+      "name": "Tub o' Flowers",
+      "outputItemId": "(UNSOURCED)TubOFlowers",
+      "outputQuantity": 1,
+      "unlock": {
+        "hearts": null,
+        "kind": "purchase",
+        "level": null,
+        "price": 1000,
+        "priceItemId": null,
+        "shop": "Pierre's booth at the Flower Dance",
+        "skill": null,
+        "text": "Buy from Pierre's booth at the Flower Dance for 1,000g",
+        "villagerId": null
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "CraftingRecipes"
+}

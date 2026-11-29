@@ -1,0 +1,254 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "category": "ring",
+      "id": "amethyst-ring",
+      "itemId": "(O)529",
+      "price": 1000,
+      "unlockFloor": 0
+    },
+    {
+      "category": "ring",
+      "id": "aquamarine-ring",
+      "itemId": "(O)531",
+      "price": 2500,
+      "unlockFloor": 40
+    },
+    {
+      "category": "weapon",
+      "id": "bone-sword",
+      "itemId": "(W)5",
+      "price": 6000,
+      "unlockFloor": 75
+    },
+    {
+      "category": "weapon",
+      "id": "claymore",
+      "itemId": "(W)10",
+      "price": 2000,
+      "unlockFloor": 45
+    },
+    {
+      "category": "boots",
+      "id": "combat-boots",
+      "itemId": "(O)508",
+      "price": 1250,
+      "unlockFloor": 40
+    },
+    {
+      "category": "weapon",
+      "id": "crystal-dagger",
+      "itemId": "(W)21",
+      "price": 4500,
+      "unlockFloor": 60
+    },
+    {
+      "category": "weapon",
+      "id": "cutlass",
+      "itemId": "(W)44",
+      "price": 1500,
+      "unlockFloor": 25
+    },
+    {
+      "category": "boots",
+      "id": "dark-boots",
+      "itemId": "(O)511",
+      "price": 2500,
+      "unlockFloor": 80
+    },
+    {
+      "category": "other",
+      "id": "decorative-sword",
+      "itemId": "(UNSOURCED)DecorativeSword",
+      "price": 10000,
+      "unlockFloor": 0
+    },
+    {
+      "category": "weapon",
+      "id": "elf-blade",
+      "itemId": "(W)20",
+      "price": 750,
+      "unlockFloor": 20
+    },
+    {
+      "category": "ring",
+      "id": "emerald-ring",
+      "itemId": "(O)533",
+      "price": 5000,
+      "unlockFloor": 80
+    },
+    {
+      "category": "weapon",
+      "id": "femur",
+      "itemId": "(W)31",
+      "price": 350,
+      "unlockFloor": 10
+    },
+    {
+      "category": "boots",
+      "id": "firewalker-boots",
+      "itemId": "(O)512",
+      "price": 2000,
+      "unlockFloor": 80
+    },
+    {
+      "category": "weapon",
+      "id": "iron-dirk",
+      "itemId": "(W)17",
+      "price": 500,
+      "unlockFloor": 15
+    },
+    {
+      "category": "ring",
+      "id": "jade-ring",
+      "itemId": "(O)532",
+      "price": 2500,
+      "unlockFloor": 40
+    },
+    {
+      "category": "weapon",
+      "id": "lava-katana",
+      "itemId": "(W)9",
+      "price": 25000,
+      "unlockFloor": 120
+    },
+    {
+      "category": "boots",
+      "id": "leather-boots",
+      "itemId": "(O)506",
+      "price": 500,
+      "unlockFloor": 10
+    },
+    {
+      "category": "slingshot",
+      "id": "master-slingshot",
+      "itemId": "(W)33",
+      "price": 1000,
+      "unlockFloor": 70
+    },
+    {
+      "category": "weapon",
+      "id": "obsidian-edge",
+      "itemId": "(W)8",
+      "price": 9000,
+      "unlockFloor": 90
+    },
+    {
+      "category": "weapon",
+      "id": "pirates-sword",
+      "itemId": "(W)43",
+      "price": 850,
+      "unlockFloor": 25
+    },
+    {
+      "category": "ring",
+      "id": "ruby-ring",
+      "itemId": "(O)534",
+      "price": 5000,
+      "unlockFloor": 80
+    },
+    {
+      "category": "weapon",
+      "id": "rusty-sword",
+      "itemId": "(W)0",
+      "price": 250,
+      "unlockFloor": 0
+    },
+    {
+      "category": "weapon",
+      "id": "silver-saber",
+      "itemId": "(W)1",
+      "price": 750,
+      "unlockFloor": 20
+    },
+    {
+      "category": "slingshot",
+      "id": "slingshot",
+      "itemId": "(W)32",
+      "price": 500,
+      "unlockFloor": 40
+    },
+    {
+      "category": "boots",
+      "id": "sneakers",
+      "itemId": "(O)504",
+      "price": 500,
+      "unlockFloor": 0
+    },
+    {
+      "category": "boots",
+      "id": "space-boots",
+      "itemId": "(O)514",
+      "price": 5000,
+      "unlockFloor": 110
+    },
+    {
+      "category": "weapon",
+      "id": "steel-falchion",
+      "itemId": "(W)50",
+      "price": 9000,
+      "unlockFloor": 90
+    },
+    {
+      "category": "weapon",
+      "id": "steel-smallsword",
+      "itemId": "(W)11",
+      "price": 750,
+      "unlockFloor": 20
+    },
+    {
+      "category": "weapon",
+      "id": "templars-blade",
+      "itemId": "(W)7",
+      "price": 4000,
+      "unlockFloor": 55
+    },
+    {
+      "category": "ring",
+      "id": "topaz-ring",
+      "itemId": "(O)530",
+      "price": 1000,
+      "unlockFloor": 0
+    },
+    {
+      "category": "boots",
+      "id": "tundra-boots",
+      "itemId": "(O)509",
+      "price": 750,
+      "unlockFloor": 50
+    },
+    {
+      "category": "other",
+      "id": "wall-sword",
+      "itemId": "(UNSOURCED)WallSword",
+      "price": 2000,
+      "unlockFloor": 0
+    },
+    {
+      "category": "weapon",
+      "id": "wood-mallet",
+      "itemId": "(W)27",
+      "price": 2000,
+      "unlockFloor": 40
+    },
+    {
+      "category": "weapon",
+      "id": "wooden-blade",
+      "itemId": "(W)12",
+      "price": 250,
+      "unlockFloor": 0
+    },
+    {
+      "category": "boots",
+      "id": "work-boots",
+      "itemId": "(O)507",
+      "price": 700,
+      "unlockFloor": 10
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "GuildShopUnlocks"
+}

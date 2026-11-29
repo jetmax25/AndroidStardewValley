@@ -1,0 +1,53 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "facts": [
+        "There is no elevator here: each trip starts over at floor 1.",
+        "Roughly one ladder in five found under rocks is a shaft instead, which skips several floors at once and costs some health on landing.",
+        "Hours pass about a quarter more slowly inside than elsewhere when playing alone.",
+        "Floor 100 always holds a treasure chest.",
+        "A lucky day turns up ladders and shafts more often.",
+        "A Desert warp totem or the Desert Obelisk gets you there hours before the bus leaves."
+      ],
+      "id": "skull-cavern",
+      "luckTiers": [
+        {
+          "id": "veryGood",
+          "inGameOrder": 1,
+          "label": "Very lucky day"
+        },
+        {
+          "id": "good",
+          "inGameOrder": 2,
+          "label": "Lucky day"
+        },
+        {
+          "id": "neutral",
+          "inGameOrder": 3,
+          "label": "Ordinary luck"
+        },
+        {
+          "id": "bad",
+          "inGameOrder": 4,
+          "label": "Unlucky day"
+        },
+        {
+          "id": "veryBad",
+          "inGameOrder": 5,
+          "label": "Very unlucky day"
+        }
+      ],
+      "openHours": {
+        "closes": "17:00",
+        "opens": "10:00",
+        "via": "bus"
+      },
+      "unlockItemId": "(UNSOURCED)SkullKey"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "SkullCavernRules"
+}

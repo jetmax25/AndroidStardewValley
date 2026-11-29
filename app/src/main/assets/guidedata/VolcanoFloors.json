@@ -1,0 +1,287 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "features": [],
+      "floor": 1,
+      "id": "volcano-1",
+      "monsters": [
+        "dwarvish-sentry",
+        "false-magma-cap",
+        "hot-head",
+        "lava-lurk",
+        "magma-sprite",
+        "magma-sparker",
+        "magma-duggy",
+        "tiger-slime"
+      ],
+      "resources": [
+        "(O)378",
+        "(O)72",
+        "(O)66",
+        "(O)62",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68",
+        "(O)384",
+        "(O)386",
+        "(O)74",
+        "(O)380",
+        "(O)848",
+        "(O)749",
+        "(O)382"
+      ]
+    },
+    {
+      "features": [
+        "forge",
+        "caldera"
+      ],
+      "floor": 10,
+      "id": "volcano-10",
+      "monsters": [],
+      "resources": []
+    },
+    {
+      "features": [],
+      "floor": 2,
+      "id": "volcano-2",
+      "monsters": [
+        "dwarvish-sentry",
+        "false-magma-cap",
+        "hot-head",
+        "lava-lurk",
+        "magma-sprite",
+        "magma-sparker",
+        "magma-duggy",
+        "tiger-slime"
+      ],
+      "resources": [
+        "(O)378",
+        "(O)72",
+        "(O)66",
+        "(O)62",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68",
+        "(O)384",
+        "(O)386",
+        "(O)74",
+        "(O)380",
+        "(O)848",
+        "(O)749",
+        "(O)382"
+      ]
+    },
+    {
+      "features": [],
+      "floor": 3,
+      "id": "volcano-3",
+      "monsters": [
+        "dwarvish-sentry",
+        "false-magma-cap",
+        "hot-head",
+        "lava-lurk",
+        "magma-sprite",
+        "magma-sparker",
+        "magma-duggy",
+        "tiger-slime"
+      ],
+      "resources": [
+        "(O)378",
+        "(O)72",
+        "(O)66",
+        "(O)62",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68",
+        "(O)384",
+        "(O)386",
+        "(O)74",
+        "(O)380",
+        "(O)848",
+        "(O)749",
+        "(O)382"
+      ]
+    },
+    {
+      "features": [],
+      "floor": 4,
+      "id": "volcano-4",
+      "monsters": [
+        "dwarvish-sentry",
+        "false-magma-cap",
+        "hot-head",
+        "lava-lurk",
+        "magma-sprite",
+        "magma-sparker",
+        "magma-duggy",
+        "tiger-slime"
+      ],
+      "resources": [
+        "(O)378",
+        "(O)72",
+        "(O)66",
+        "(O)62",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68",
+        "(O)384",
+        "(O)386",
+        "(O)74",
+        "(O)380",
+        "(O)848",
+        "(O)749",
+        "(O)382"
+      ]
+    },
+    {
+      "features": [
+        "dwarfShop",
+        "parrotExit"
+      ],
+      "floor": 5,
+      "id": "volcano-5",
+      "monsters": [],
+      "resources": []
+    },
+    {
+      "features": [],
+      "floor": 6,
+      "id": "volcano-6",
+      "monsters": [
+        "dwarvish-sentry",
+        "false-magma-cap",
+        "hot-head",
+        "lava-lurk",
+        "magma-sprite",
+        "magma-sparker",
+        "magma-duggy",
+        "tiger-slime"
+      ],
+      "resources": [
+        "(O)378",
+        "(O)72",
+        "(O)66",
+        "(O)62",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68",
+        "(O)384",
+        "(O)386",
+        "(O)74",
+        "(O)380",
+        "(O)848",
+        "(O)749",
+        "(O)382"
+      ]
+    },
+    {
+      "features": [],
+      "floor": 7,
+      "id": "volcano-7",
+      "monsters": [
+        "dwarvish-sentry",
+        "false-magma-cap",
+        "hot-head",
+        "lava-lurk",
+        "magma-sprite",
+        "magma-sparker",
+        "magma-duggy",
+        "tiger-slime"
+      ],
+      "resources": [
+        "(O)378",
+        "(O)72",
+        "(O)66",
+        "(O)62",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68",
+        "(O)384",
+        "(O)386",
+        "(O)74",
+        "(O)380",
+        "(O)848",
+        "(O)749",
+        "(O)382"
+      ]
+    },
+    {
+      "features": [],
+      "floor": 8,
+      "id": "volcano-8",
+      "monsters": [
+        "dwarvish-sentry",
+        "false-magma-cap",
+        "hot-head",
+        "lava-lurk",
+        "magma-sprite",
+        "magma-sparker",
+        "magma-duggy",
+        "tiger-slime"
+      ],
+      "resources": [
+        "(O)378",
+        "(O)72",
+        "(O)66",
+        "(O)62",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68",
+        "(O)384",
+        "(O)386",
+        "(O)74",
+        "(O)380",
+        "(O)848",
+        "(O)749",
+        "(O)382"
+      ]
+    },
+    {
+      "features": [
+        "chest"
+      ],
+      "floor": 9,
+      "id": "volcano-9",
+      "monsters": [
+        "dwarvish-sentry",
+        "false-magma-cap",
+        "hot-head",
+        "lava-lurk",
+        "magma-sprite",
+        "magma-sparker",
+        "magma-duggy",
+        "tiger-slime"
+      ],
+      "resources": [
+        "(O)378",
+        "(O)72",
+        "(O)66",
+        "(O)62",
+        "(O)60",
+        "(O)70",
+        "(O)64",
+        "(O)68",
+        "(O)384",
+        "(O)386",
+        "(O)74",
+        "(O)380",
+        "(O)848",
+        "(O)749",
+        "(O)382"
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "VolcanoFloors"
+}

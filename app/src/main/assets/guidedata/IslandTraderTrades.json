@@ -1,0 +1,276 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "availability": "always",
+      "availabilityNote": null,
+      "giveItemId": "(O)881",
+      "giveQuantity": 30,
+      "id": "banana-pudding-recipe",
+      "receiveItemId": "(O)904",
+      "receiveKind": "recipe",
+      "receiveQuantity": 1,
+      "weekdays": null
+    },
+    {
+      "availability": "always",
+      "availabilityNote": null,
+      "giveItemId": "(O)852",
+      "giveQuantity": 5,
+      "id": "banana-sapling",
+      "receiveItemId": "(O)69",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": null
+    },
+    {
+      "availability": "weekdays",
+      "availabilityNote": null,
+      "giveItemId": "(O)830",
+      "giveQuantity": 30,
+      "id": "bluebird-mask",
+      "receiveItemId": "(H)80",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": [
+        "wednesday"
+      ]
+    },
+    {
+      "availability": "weekdays",
+      "availabilityNote": null,
+      "giveItemId": "(O)830",
+      "giveQuantity": 30,
+      "id": "deluxe-cowboy-hat",
+      "receiveItemId": "(H)81",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": [
+        "friday"
+      ]
+    },
+    {
+      "availability": "always",
+      "availabilityNote": null,
+      "giveItemId": "(O)848",
+      "giveQuantity": 50,
+      "id": "deluxe-retaining-soil-recipe",
+      "receiveItemId": "(O)920",
+      "receiveKind": "recipe",
+      "receiveQuantity": 1,
+      "weekdays": null
+    },
+    {
+      "availability": "conditional",
+      "availabilityNote": "Only on the last day of a season, after 50 dangerous monsters have been slain.",
+      "giveItemId": "(O)910",
+      "giveQuantity": 10,
+      "id": "galaxy-soul",
+      "receiveItemId": "(O)896",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": null
+    },
+    {
+      "availability": "conditional",
+      "availabilityNote": "Stocked once Clint has cracked a Golden Coconut for you.",
+      "giveItemId": "(O)88",
+      "giveQuantity": 10,
+      "id": "golden-coconut",
+      "receiveItemId": "(O)791",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": null
+    },
+    {
+      "availability": "always",
+      "availabilityNote": null,
+      "giveItemId": "(O)848",
+      "giveQuantity": 5,
+      "id": "jungle-torch",
+      "receiveItemId": "(F)2331",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": null
+    },
+    {
+      "availability": "always",
+      "availabilityNote": null,
+      "giveItemId": "(O)830",
+      "giveQuantity": 50,
+      "id": "luau-skirt",
+      "receiveItemId": "(UNSOURCED)LuauSkirt",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": null
+    },
+    {
+      "availability": "always",
+      "availabilityNote": null,
+      "giveItemId": "(O)836",
+      "giveQuantity": 1,
+      "id": "mahogany-seed",
+      "receiveItemId": "(O)292",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": null
+    },
+    {
+      "availability": "always",
+      "availabilityNote": null,
+      "giveItemId": "(O)719",
+      "giveQuantity": 75,
+      "id": "mango-sapling",
+      "receiveItemId": "(O)835",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": null
+    },
+    {
+      "availability": "weekdays",
+      "availabilityNote": null,
+      "giveItemId": "(O)838",
+      "giveQuantity": 3,
+      "id": "oceanic-rug",
+      "receiveItemId": "(F)1228",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": [
+        "saturday"
+      ]
+    },
+    {
+      "availability": "weekdays",
+      "availabilityNote": null,
+      "giveItemId": "(O)832",
+      "giveQuantity": 1,
+      "id": "palm-wall-ornament",
+      "receiveItemId": "(F)2393",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": [
+        "tuesday"
+      ]
+    },
+    {
+      "availability": "always",
+      "availabilityNote": null,
+      "giveItemId": "(O)851",
+      "giveQuantity": 1,
+      "id": "pineapple-seeds",
+      "receiveItemId": "(O)833",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": null
+    },
+    {
+      "availability": "weekdays",
+      "availabilityNote": null,
+      "giveItemId": "(O)830",
+      "giveQuantity": 30,
+      "id": "small-cap",
+      "receiveItemId": "(H)79",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": [
+        "monday"
+      ]
+    },
+    {
+      "availability": "always",
+      "availabilityNote": null,
+      "giveItemId": "(O)881",
+      "giveQuantity": 2,
+      "id": "taro-tuber",
+      "receiveItemId": "(O)831",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": null
+    },
+    {
+      "availability": "always",
+      "availabilityNote": null,
+      "giveItemId": "(O)829",
+      "giveQuantity": 20,
+      "id": "tropical-bed",
+      "receiveItemId": "(F)2176",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": null
+    },
+    {
+      "availability": "evenDays",
+      "availabilityNote": null,
+      "giveItemId": "(O)837",
+      "giveQuantity": 1,
+      "id": "tropical-chair",
+      "receiveItemId": "(F)134",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": null
+    },
+    {
+      "availability": "weekdays",
+      "availabilityNote": null,
+      "giveItemId": "(O)91",
+      "giveQuantity": 5,
+      "id": "tropical-double-bed",
+      "receiveItemId": "(F)2180",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": [
+        "sunday"
+      ]
+    },
+    {
+      "availability": "always",
+      "availabilityNote": null,
+      "giveItemId": "(O)830",
+      "giveQuantity": 30,
+      "id": "tropical-tv",
+      "receiveItemId": "(F)2326",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": null
+    },
+    {
+      "availability": "weekdays",
+      "availabilityNote": null,
+      "giveItemId": "(O)834",
+      "giveQuantity": 5,
+      "id": "volcano-photo",
+      "receiveItemId": "(F)2329",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": [
+        "thursday"
+      ]
+    },
+    {
+      "availability": "always",
+      "availabilityNote": null,
+      "giveItemId": "(O)830",
+      "giveQuantity": 5,
+      "id": "warp-totem-farm",
+      "receiveItemId": "(O)688",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": null
+    },
+    {
+      "availability": "always",
+      "availabilityNote": null,
+      "giveItemId": "(O)848",
+      "giveQuantity": 100,
+      "id": "wild-double-bed",
+      "receiveItemId": "(F)2496",
+      "receiveKind": "item",
+      "receiveQuantity": 1,
+      "weekdays": null
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "IslandTraderTrades"
+}

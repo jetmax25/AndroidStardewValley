@@ -1,0 +1,3705 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "behavior": "floater",
+      "description": "Inflates when threatened.",
+      "difficulty": 80,
+      "fishingLevel": 0,
+      "id": "(O)128",
+      "itemId": "(O)128",
+      "legendary": false,
+      "locations": [
+        "Ocean",
+        "Ginger Island Ocean"
+      ],
+      "name": "Pufferfish",
+      "seasons": [
+        "summer"
+      ],
+      "stats": {
+        "base": {
+          "energy": -100,
+          "health": 0,
+          "price": 200
+        },
+        "gold": {
+          "energy": -180,
+          "health": 0,
+          "price": 300
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 400
+        },
+        "silver": {
+          "energy": -140,
+          "health": 0,
+          "price": 250
+        }
+      },
+      "times": [
+        {
+          "end": 16,
+          "start": 12
+        }
+      ],
+      "weather": "sunny",
+      "xp": 29
+    },
+    {
+      "behavior": "dart",
+      "description": "A small silver fish found in the ocean.",
+      "difficulty": 30,
+      "fishingLevel": 0,
+      "id": "(O)129",
+      "itemId": "(O)129",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Anchovy",
+      "seasons": [
+        "spring",
+        "fall"
+      ],
+      "stats": {
+        "base": {
+          "energy": 13,
+          "health": 5,
+          "price": 30
+        },
+        "gold": {
+          "energy": 23,
+          "health": 10,
+          "price": 45
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 60
+        },
+        "silver": {
+          "energy": 18,
+          "health": 8,
+          "price": 37
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 13
+    },
+    {
+      "behavior": "smooth",
+      "description": "A large fish that lives in the ocean.",
+      "difficulty": 70,
+      "fishingLevel": 0,
+      "id": "(O)130",
+      "itemId": "(O)130",
+      "legendary": false,
+      "locations": [
+        "Ocean",
+        "Ginger Island Ocean"
+      ],
+      "name": "Tuna",
+      "seasons": [
+        "summer",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 100
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 150
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 200
+        },
+        "silver": {
+          "energy": 53,
+          "health": 23,
+          "price": 125
+        }
+      },
+      "times": [
+        {
+          "end": 19,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 26
+    },
+    {
+      "behavior": "dart",
+      "description": "A common ocean fish.",
+      "difficulty": 30,
+      "fishingLevel": 0,
+      "id": "(O)131",
+      "itemId": "(O)131",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Sardine",
+      "seasons": [
+        "spring",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 13,
+          "health": 5,
+          "price": 40
+        },
+        "gold": {
+          "energy": 23,
+          "health": 10,
+          "price": 60
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 80
+        },
+        "silver": {
+          "energy": 18,
+          "health": 8,
+          "price": 50
+        }
+      },
+      "times": [
+        {
+          "end": 19,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 13
+    },
+    {
+      "behavior": "smooth",
+      "description": "A fairly common river fish that becomes active at night.",
+      "difficulty": 35,
+      "fishingLevel": 0,
+      "id": "(O)132",
+      "itemId": "(O)132",
+      "legendary": false,
+      "locations": [
+        "Town River",
+        "Forest River"
+      ],
+      "name": "Bream",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 13,
+          "health": 5,
+          "price": 45
+        },
+        "gold": {
+          "energy": 23,
+          "health": 10,
+          "price": 67
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 90
+        },
+        "silver": {
+          "energy": 18,
+          "health": 8,
+          "price": 56
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 18
+        }
+      ],
+      "weather": "any",
+      "xp": 14
+    },
+    {
+      "behavior": "mixed",
+      "description": "A popular fish that lives in lakes.",
+      "difficulty": 50,
+      "fishingLevel": 0,
+      "id": "(O)136",
+      "itemId": "(O)136",
+      "legendary": false,
+      "locations": [
+        "Mountain Lake",
+        "Wilderness Farm"
+      ],
+      "name": "Largemouth Bass",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 100
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 150
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 200
+        },
+        "silver": {
+          "energy": 53,
+          "health": 23,
+          "price": 125
+        }
+      },
+      "times": [
+        {
+          "end": 19,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 19
+    },
+    {
+      "behavior": "mixed",
+      "description": "A freshwater fish that is very sensitive to pollution.",
+      "difficulty": 28,
+      "fishingLevel": 0,
+      "id": "(O)137",
+      "itemId": "(O)137",
+      "legendary": false,
+      "locations": [
+        "Town River",
+        "Mountain Lake",
+        "Forest Pond",
+        "Riverland Farm Pond",
+        "Cindersap Forest Pond"
+      ],
+      "name": "Smallmouth Bass",
+      "seasons": [
+        "spring",
+        "fall"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 50
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 75
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 100
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 62
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 12
+    },
+    {
+      "behavior": "mixed",
+      "description": "A freshwater trout with colorful markings.",
+      "difficulty": 45,
+      "fishingLevel": 0,
+      "id": "(O)138",
+      "itemId": "(O)138",
+      "legendary": false,
+      "locations": [
+        "Town River",
+        "Forest River",
+        "Mountain Lake"
+      ],
+      "name": "Rainbow Trout",
+      "seasons": [
+        "summer"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 65
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 97
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 130
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 81
+        }
+      },
+      "times": [
+        {
+          "end": 19,
+          "start": 6
+        }
+      ],
+      "weather": "sunny",
+      "xp": 18
+    },
+    {
+      "behavior": "mixed",
+      "description": "Swims upstream to lay its eggs.",
+      "difficulty": 50,
+      "fishingLevel": 0,
+      "id": "(O)139",
+      "itemId": "(O)139",
+      "legendary": false,
+      "locations": [
+        "Town River",
+        "Forest River",
+        "Cindersap Forest Waterfalls"
+      ],
+      "name": "Salmon",
+      "seasons": [
+        "fall"
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 75
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 112
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 150
+        },
+        "silver": {
+          "energy": 53,
+          "health": 23,
+          "price": 93
+        }
+      },
+      "times": [
+        {
+          "end": 19,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 19
+    },
+    {
+      "behavior": "smooth",
+      "description": "A freshwater fish caught at night.",
+      "difficulty": 45,
+      "fishingLevel": 0,
+      "id": "(O)140",
+      "itemId": "(O)140",
+      "legendary": false,
+      "locations": [
+        "Town River",
+        "Forest River",
+        "Forest Pond",
+        "Mountain Lake",
+        "Cindersap Forest Pond"
+      ],
+      "name": "Walleye",
+      "seasons": [
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 30,
+          "health": 13,
+          "price": 105
+        },
+        "gold": {
+          "energy": 54,
+          "health": 24,
+          "price": 157
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 210
+        },
+        "silver": {
+          "energy": 42,
+          "health": 18,
+          "price": 131
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 12
+        }
+      ],
+      "weather": "rainy",
+      "xp": 18
+    },
+    {
+      "behavior": "dart",
+      "description": "A freshwater fish of the winter.",
+      "difficulty": 35,
+      "fishingLevel": 0,
+      "id": "(O)141",
+      "itemId": "(O)141",
+      "legendary": false,
+      "locations": [
+        "Forest River",
+        "Town River",
+        "Forest Pond",
+        "Mountain Lake",
+        "Cindersap Forest Pond"
+      ],
+      "name": "Perch",
+      "seasons": [
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 55
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 82
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 110
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 68
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 14
+    },
+    {
+      "behavior": "mixed",
+      "description": "A common pond fish.",
+      "difficulty": 15,
+      "fishingLevel": 0,
+      "id": "(O)142",
+      "itemId": "(O)142",
+      "legendary": false,
+      "locations": [
+        "Mountain Lake (west side)",
+        "Sewers",
+        "Secret Woods Pond",
+        "Mutant Bug Lair",
+        "Mountain Lake"
+      ],
+      "name": "Carp",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 13,
+          "health": 5,
+          "price": 30
+        },
+        "gold": {
+          "energy": 23,
+          "health": 10,
+          "price": 45
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 60
+        },
+        "silver": {
+          "energy": 18,
+          "health": 8,
+          "price": 37
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 8
+    },
+    {
+      "behavior": "mixed",
+      "description": "An uncommon fish found in streams.",
+      "difficulty": 75,
+      "fishingLevel": 0,
+      "id": "(O)143",
+      "itemId": "(O)143",
+      "legendary": false,
+      "locations": [
+        "Town River",
+        "Forest River",
+        "Secret Woods Pond (Summer only)",
+        "Witch's Swamp (Summer Only)",
+        "Hilltop Farm Pond",
+        "Riverlands Farm Pond"
+      ],
+      "name": "Catfish",
+      "seasons": [
+        "spring",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 50,
+          "health": 22,
+          "price": 200
+        },
+        "gold": {
+          "energy": 90,
+          "health": 40,
+          "price": 300
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 400
+        },
+        "silver": {
+          "energy": 70,
+          "health": 31,
+          "price": 250
+        }
+      },
+      "times": [
+        {
+          "end": 24,
+          "start": 6
+        }
+      ],
+      "weather": "rainy",
+      "xp": 28
+    },
+    {
+      "behavior": "dart",
+      "description": "A freshwater fish that's difficult to catch.",
+      "difficulty": 60,
+      "fishingLevel": 0,
+      "id": "(O)144",
+      "itemId": "(O)144",
+      "legendary": false,
+      "locations": [
+        "Town River",
+        "Forest River",
+        "Forest Pond",
+        "Riverland Farm Pond",
+        "Farm Pond",
+        "Cindersap Forest Pond"
+      ],
+      "name": "Pike",
+      "seasons": [
+        "summer",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 100
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 150
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 200
+        },
+        "silver": {
+          "energy": 53,
+          "health": 23,
+          "price": 125
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 23
+    },
+    {
+      "behavior": "mixed",
+      "description": "A common river fish.",
+      "difficulty": 30,
+      "fishingLevel": 0,
+      "id": "(O)145",
+      "itemId": "(O)145",
+      "legendary": false,
+      "locations": [
+        "Town River",
+        "Forest River",
+        "Riverland Farm Pond",
+        "Wilderness Farm Pond"
+      ],
+      "name": "Sunfish",
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "stats": {
+        "base": {
+          "energy": 13,
+          "health": 5,
+          "price": 30
+        },
+        "gold": {
+          "energy": 23,
+          "health": 10,
+          "price": 45
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 60
+        },
+        "silver": {
+          "energy": 18,
+          "health": 8,
+          "price": 37
+        }
+      },
+      "times": [
+        {
+          "end": 19,
+          "start": 6
+        }
+      ],
+      "weather": "sunny",
+      "xp": 13
+    },
+    {
+      "behavior": "smooth",
+      "description": "Long ago these were kept as pets.",
+      "difficulty": 55,
+      "fishingLevel": 0,
+      "id": "(O)146",
+      "itemId": "(O)146",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Red Mullet",
+      "seasons": [
+        "summer",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 75
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 112
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 150
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 93
+        }
+      },
+      "times": [
+        {
+          "end": 19,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 21
+    },
+    {
+      "behavior": "dart",
+      "description": "A common ocean fish.",
+      "difficulty": 25,
+      "fishingLevel": 0,
+      "id": "(O)147",
+      "itemId": "(O)147",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Herring",
+      "seasons": [
+        "spring",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 13,
+          "health": 5,
+          "price": 30
+        },
+        "gold": {
+          "energy": 23,
+          "health": 10,
+          "price": 45
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 60
+        },
+        "silver": {
+          "energy": 18,
+          "health": 8,
+          "price": 37
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 11
+    },
+    {
+      "behavior": "smooth",
+      "description": "A long, slippery little fish.",
+      "difficulty": 70,
+      "fishingLevel": 0,
+      "id": "(O)148",
+      "itemId": "(O)148",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Eel",
+      "seasons": [
+        "spring",
+        "fall"
+      ],
+      "stats": {
+        "base": {
+          "energy": 30,
+          "health": 13,
+          "price": 85
+        },
+        "gold": {
+          "energy": 54,
+          "health": 24,
+          "price": 127
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 170
+        },
+        "silver": {
+          "energy": 42,
+          "health": 18,
+          "price": 106
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 16
+        }
+      ],
+      "weather": "rainy",
+      "xp": 26
+    },
+    {
+      "behavior": "sinker",
+      "description": "A mysterious and intelligent creature.",
+      "difficulty": 95,
+      "fishingLevel": 0,
+      "id": "(O)149",
+      "itemId": "(O)149",
+      "legendary": false,
+      "locations": [
+        "Ocean",
+        "Ginger Island Ocean"
+      ],
+      "name": "Octopus",
+      "seasons": [
+        "summer"
+      ],
+      "stats": {
+        "base": {
+          "energy": 0,
+          "health": 0,
+          "price": 150
+        },
+        "gold": {
+          "energy": 0,
+          "health": 0,
+          "price": 225
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 300
+        },
+        "silver": {
+          "energy": 0,
+          "health": 0,
+          "price": 187
+        }
+      },
+      "times": [
+        {
+          "end": 13,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 34
+    },
+    {
+      "behavior": "mixed",
+      "description": "A popular fish with a nice red color.",
+      "difficulty": 40,
+      "fishingLevel": 0,
+      "id": "(O)150",
+      "itemId": "(O)150",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Red Snapper",
+      "seasons": [
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 0,
+          "price": 50
+        },
+        "gold": {
+          "energy": 45,
+          "health": 0,
+          "price": 75
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 100
+        },
+        "silver": {
+          "energy": 35,
+          "health": 0,
+          "price": 62
+        }
+      },
+      "times": [
+        {
+          "end": 19,
+          "start": 6
+        }
+      ],
+      "weather": "rainy",
+      "xp": 16
+    },
+    {
+      "behavior": "sinker",
+      "description": "A deep sea creature that can grow to enormous size.",
+      "difficulty": 75,
+      "fishingLevel": 0,
+      "id": "(O)151",
+      "itemId": "(O)151",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Squid",
+      "seasons": [
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 0,
+          "price": 80
+        },
+        "gold": {
+          "energy": 45,
+          "health": 0,
+          "price": 120
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 160
+        },
+        "silver": {
+          "energy": 35,
+          "health": 0,
+          "price": 100
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 18
+        }
+      ],
+      "weather": "any",
+      "xp": 28
+    },
+    {
+      "behavior": "mixed",
+      "description": "It can be used in cooking.",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(O)152",
+      "itemId": "(O)152",
+      "legendary": false,
+      "locations": [
+        "Ocean via Fishing Beach via Foraging"
+      ],
+      "name": "Seaweed",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 8,
+          "health": 4,
+          "price": 20
+        },
+        "gold": {
+          "energy": 11,
+          "health": 5,
+          "price": 30
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 40
+        },
+        "silver": {
+          "energy": 10,
+          "health": 4,
+          "price": 25
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 3
+    },
+    {
+      "behavior": "mixed",
+      "description": "It's really slimy.",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(O)153",
+      "itemId": "(O)153",
+      "legendary": false,
+      "locations": [
+        "Everywhere but the Farm Pond of the Standard Farm"
+      ],
+      "name": "Green Algae",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 6,
+          "health": 3,
+          "price": 15
+        },
+        "gold": {
+          "energy": 6,
+          "health": 3,
+          "price": 15
+        },
+        "iridium": null,
+        "silver": {
+          "energy": 6,
+          "health": 3,
+          "price": 15
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 3
+    },
+    {
+      "behavior": "sinker",
+      "description": "A slippery, slimy creature found on the ocean floor.",
+      "difficulty": 40,
+      "fishingLevel": 0,
+      "id": "(O)154",
+      "itemId": "(O)154",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Sea Cucumber",
+      "seasons": [
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": -25,
+          "health": 0,
+          "price": 75
+        },
+        "gold": {
+          "energy": -45,
+          "health": 0,
+          "price": 112
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 150
+        },
+        "silver": {
+          "energy": -35,
+          "health": 0,
+          "price": 93
+        }
+      },
+      "times": [
+        {
+          "end": 19,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 16
+    },
+    {
+      "behavior": "sinker",
+      "description": "A rare, purple variety of sea cucumber.",
+      "difficulty": 80,
+      "fishingLevel": 0,
+      "id": "(O)155",
+      "itemId": "(O)155",
+      "legendary": false,
+      "locations": [
+        "Ocean (Eastern Pier)",
+        "Ocean",
+        "Ginger Island Ocean"
+      ],
+      "name": "Super Cucumber",
+      "seasons": [
+        "summer",
+        "fall"
+      ],
+      "stats": {
+        "base": {
+          "energy": 125,
+          "health": 56,
+          "price": 250
+        },
+        "gold": {
+          "energy": 225,
+          "health": 101,
+          "price": 375
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 500
+        },
+        "silver": {
+          "energy": 175,
+          "health": 78,
+          "price": 312
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 18
+        }
+      ],
+      "weather": "any",
+      "xp": 29
+    },
+    {
+      "behavior": "mixed",
+      "description": "A pale, blind fish found in underground lakes.",
+      "difficulty": 50,
+      "fishingLevel": 0,
+      "id": "(O)156",
+      "itemId": "(O)156",
+      "legendary": false,
+      "locations": [
+        "Mines (Lvl 20)",
+        "Mines (Lvl 60)",
+        "Ghost drops"
+      ],
+      "name": "Ghostfish",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 45
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 67
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 90
+        },
+        "silver": {
+          "energy": 53,
+          "health": 23,
+          "price": 56
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 19
+    },
+    {
+      "behavior": "mixed",
+      "description": "It's super slimy.",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(O)157",
+      "itemId": "(O)157",
+      "legendary": false,
+      "locations": [
+        "Mines • Sewers • Mutant Bug Lair • Witch's Swamp"
+      ],
+      "name": "White Algae",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 10,
+          "health": 4,
+          "price": 25
+        },
+        "gold": {
+          "energy": 10,
+          "health": 4,
+          "price": 25
+        },
+        "iridium": null,
+        "silver": {
+          "energy": 10,
+          "health": 4,
+          "price": 25
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 3
+    },
+    {
+      "behavior": "sinker",
+      "description": "A bizarre fish that's shaped like a brick.",
+      "difficulty": 65,
+      "fishingLevel": 0,
+      "id": "(O)158",
+      "itemId": "(O)158",
+      "legendary": false,
+      "locations": [
+        "Mines (Lvl 20)",
+        "Mines (Lvl 60)"
+      ],
+      "name": "Stonefish",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 0,
+          "health": 0,
+          "price": 300
+        },
+        "gold": {
+          "energy": 0,
+          "health": 0,
+          "price": 450
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 600
+        },
+        "silver": {
+          "energy": 0,
+          "health": 0,
+          "price": 375
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 24
+    },
+    {
+      "behavior": "mixed",
+      "description": "Lives deep in the ocean but likes to lay its eggs in the warm summer water.",
+      "difficulty": 95,
+      "fishingLevel": 5,
+      "id": "(O)159",
+      "itemId": "(O)159",
+      "legendary": true,
+      "locations": [
+        "The Beach (East Pier, past bridge, deep water)",
+        "East Pier on The Beach"
+      ],
+      "name": "Crimsonfish",
+      "seasons": [
+        "summer"
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 1500
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 2250
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 3000
+        },
+        "silver": {
+          "energy": 53,
+          "health": 23,
+          "price": 1875
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 170
+    },
+    {
+      "behavior": "smooth",
+      "description": "Uses a bioluminescent dangler to attract prey.",
+      "difficulty": 85,
+      "fishingLevel": 3,
+      "id": "(O)160",
+      "itemId": "(O)160",
+      "legendary": true,
+      "locations": [
+        "North of JojaMart, stand on wooden blank bridge. Cast in the center.",
+        "North of JojaMart on the wooden plank bridge"
+      ],
+      "name": "Angler",
+      "seasons": [
+        "fall"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 900
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 1350
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 1800
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 1125
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 155
+    },
+    {
+      "behavior": "dart",
+      "description": "A rare fish that thrives in extremely cold conditions.",
+      "difficulty": 85,
+      "fishingLevel": 0,
+      "id": "(O)161",
+      "itemId": "(O)161",
+      "legendary": false,
+      "locations": [
+        "Mines (Lvl 60)"
+      ],
+      "name": "Ice Pip",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 500
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 750
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 1000
+        },
+        "silver": {
+          "energy": 53,
+          "health": 23,
+          "price": 625
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 31
+    },
+    {
+      "behavior": "mixed",
+      "description": "It can somehow survive in pools of red-hot lava.",
+      "difficulty": 90,
+      "fishingLevel": 0,
+      "id": "(O)162",
+      "itemId": "(O)162",
+      "legendary": false,
+      "locations": [
+        "Mines (Lvl 100)",
+        "Mines",
+        "Volcano Caldera"
+      ],
+      "name": "Lava Eel",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 50,
+          "health": 22,
+          "price": 700
+        },
+        "gold": {
+          "energy": 90,
+          "health": 40,
+          "price": 1050
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 1400
+        },
+        "silver": {
+          "energy": 70,
+          "health": 31,
+          "price": 875
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 33
+    },
+    {
+      "behavior": "mixed",
+      "description": "The king of all fish! They said he'd never be caught.",
+      "difficulty": 110,
+      "fishingLevel": 10,
+      "id": "(O)163",
+      "itemId": "(O)163",
+      "legendary": true,
+      "locations": [
+        "Mountain Lake (deep water, near the log)"
+      ],
+      "name": "Legend",
+      "seasons": [
+        "spring"
+      ],
+      "stats": {
+        "base": {
+          "energy": 500,
+          "health": 225,
+          "price": 5000
+        },
+        "gold": {
+          "energy": 900,
+          "health": 405,
+          "price": 7500
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 10000
+        },
+        "silver": {
+          "energy": 700,
+          "health": 315,
+          "price": 6250
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "rainy",
+      "xp": 195
+    },
+    {
+      "behavior": "mixed",
+      "description": "It tries to hide using camouflage.",
+      "difficulty": 65,
+      "fishingLevel": 0,
+      "id": "(O)164",
+      "itemId": "(O)164",
+      "legendary": false,
+      "locations": [
+        "The Desert"
+      ],
+      "name": "Sandfish",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 6,
+          "health": 2,
+          "price": 75
+        },
+        "gold": {
+          "energy": 11,
+          "health": 5,
+          "price": 112
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 150
+        },
+        "silver": {
+          "energy": 9,
+          "health": 4,
+          "price": 93
+        }
+      },
+      "times": [
+        {
+          "end": 20,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 24
+    },
+    {
+      "behavior": "dart",
+      "description": "It's like a regular carp but with a sharp stinger.",
+      "difficulty": 90,
+      "fishingLevel": 4,
+      "id": "(O)165",
+      "itemId": "(O)165",
+      "legendary": false,
+      "locations": [
+        "The Desert"
+      ],
+      "name": "Scorpion Carp",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": -125,
+          "health": 0,
+          "price": 150
+        },
+        "gold": {
+          "energy": -225,
+          "health": 0,
+          "price": 225
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 300
+        },
+        "silver": {
+          "energy": -175,
+          "health": 0,
+          "price": 187
+        }
+      },
+      "times": [
+        {
+          "end": 20,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 33
+    },
+    {
+      "behavior": "sinker",
+      "description": "It lives on the bottom, so both eyes are on top of its head.",
+      "difficulty": 50,
+      "fishingLevel": 0,
+      "id": "(O)267",
+      "itemId": "(O)267",
+      "legendary": false,
+      "locations": [
+        "Ocean",
+        "Ginger Island Ocean"
+      ],
+      "name": "Flounder",
+      "seasons": [
+        "spring",
+        "summer"
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 100
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 150
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 200
+        },
+        "silver": {
+          "energy": 53,
+          "health": 23,
+          "price": 125
+        }
+      },
+      "times": [
+        {
+          "end": 20,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 19
+    },
+    {
+      "behavior": "mixed",
+      "description": "This shy fish only feels comfortable at night.",
+      "difficulty": 55,
+      "fishingLevel": 0,
+      "id": "(O)269",
+      "itemId": "(O)269",
+      "legendary": false,
+      "locations": [
+        "Mountain Lake",
+        "Cindersap Forest Pond",
+        "Ginger Island Rivers"
+      ],
+      "name": "Midnight Carp",
+      "seasons": [
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 50,
+          "health": 22,
+          "price": 150
+        },
+        "gold": {
+          "energy": 90,
+          "health": 40,
+          "price": 225
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 300
+        },
+        "silver": {
+          "energy": 70,
+          "health": 31,
+          "price": 187
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 22
+        }
+      ],
+      "weather": "any",
+      "xp": 21
+    },
+    {
+      "behavior": "mixed",
+      "description": "There's a chewy little guy in there...",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(O)372",
+      "itemId": "(O)372",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Clam",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 19,
+          "health": 9,
+          "price": 50
+        },
+        "gold": {
+          "energy": 28,
+          "health": 13,
+          "price": 75
+        },
+        "iridium": null,
+        "silver": {
+          "energy": 24,
+          "health": 11,
+          "price": 62
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 5
+    },
+    {
+      "behavior": "dart",
+      "description": "The strange waters of the sewer turned this carp into a monstrosity.",
+      "difficulty": 80,
+      "fishingLevel": 0,
+      "id": "(O)682",
+      "itemId": "(O)682",
+      "legendary": true,
+      "locations": [
+        "The Sewers"
+      ],
+      "name": "Mutant Carp",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 1000
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 1500
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 2000
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 1250
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 145
+    },
+    {
+      "behavior": "mixed",
+      "description": "An ancient bottom-feeder with a dwindling population. Females can live up to 150 years.",
+      "difficulty": 78,
+      "fishingLevel": 0,
+      "id": "(O)698",
+      "itemId": "(O)698",
+      "legendary": false,
+      "locations": [
+        "Mountain Lake (usually in the corner in front of Adventurer's Guild)"
+      ],
+      "name": "Sturgeon",
+      "seasons": [
+        "summer",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 200
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 300
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 400
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 250
+        }
+      },
+      "times": [
+        {
+          "end": 19,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 29
+    },
+    {
+      "behavior": "dart",
+      "description": "A rare hybrid trout that cannot bear offspring of its own.",
+      "difficulty": 60,
+      "fishingLevel": 0,
+      "id": "(O)699",
+      "itemId": "(O)699",
+      "legendary": false,
+      "locations": [
+        "Town River",
+        "Forest River"
+      ],
+      "name": "Tiger Trout",
+      "seasons": [
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 150
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 225
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 300
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 187
+        }
+      },
+      "times": [
+        {
+          "end": 19,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 23
+    },
+    {
+      "behavior": "smooth",
+      "description": "A relative of the catfish that eats a variety of foods off the lake bottom.",
+      "difficulty": 46,
+      "fishingLevel": 0,
+      "id": "(O)700",
+      "itemId": "(O)700",
+      "legendary": false,
+      "locations": [
+        "Mountain Lake"
+      ],
+      "name": "Bullhead",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 75
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 112
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 150
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 93
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 18
+    },
+    {
+      "behavior": "mixed",
+      "description": "A primarily vegetarian fish that prefers warm water.",
+      "difficulty": 50,
+      "fishingLevel": 0,
+      "id": "(O)701",
+      "itemId": "(O)701",
+      "legendary": false,
+      "locations": [
+        "Ocean",
+        "Ginger Island Rivers"
+      ],
+      "name": "Tilapia",
+      "seasons": [
+        "summer",
+        "fall"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 75
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 112
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 150
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 93
+        }
+      },
+      "times": [
+        {
+          "end": 14,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 19
+    },
+    {
+      "behavior": "dart",
+      "description": "A common freshwater fish known for its voracious appetite.",
+      "difficulty": 35,
+      "fishingLevel": 0,
+      "id": "(O)702",
+      "itemId": "(O)702",
+      "legendary": false,
+      "locations": [
+        "Forest River",
+        "Mountain Lake"
+      ],
+      "name": "Chub",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 50
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 75
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 100
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 62
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 14
+    },
+    {
+      "behavior": "mixed",
+      "description": "A fierce carnivore with brilliant orange scales.",
+      "difficulty": 78,
+      "fishingLevel": 0,
+      "id": "(O)704",
+      "itemId": "(O)704",
+      "legendary": false,
+      "locations": [
+        "Forest River"
+      ],
+      "name": "Dorado",
+      "seasons": [
+        "summer"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 100
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 150
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 200
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 125
+        }
+      },
+      "times": [
+        {
+          "end": 19,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 29
+    },
+    {
+      "behavior": "mixed",
+      "description": "Prefers temperature \"edges\" where cool and warm water meet.",
+      "difficulty": 60,
+      "fishingLevel": 0,
+      "id": "(O)705",
+      "itemId": "(O)705",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Albacore",
+      "seasons": [
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 75
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 112
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 150
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 93
+        }
+      },
+      "times": [
+        {
+          "end": 11,
+          "start": 6
+        },
+        {
+          "end": 26,
+          "start": 18
+        }
+      ],
+      "weather": "any",
+      "xp": 23
+    },
+    {
+      "behavior": "smooth",
+      "description": "Lives in a school at sea, but returns to the rivers to spawn.",
+      "difficulty": 45,
+      "fishingLevel": 0,
+      "id": "(O)706",
+      "itemId": "(O)706",
+      "legendary": false,
+      "locations": [
+        "Town River",
+        "Forest River"
+      ],
+      "name": "Shad",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 60
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 90
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 120
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 75
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 9
+        }
+      ],
+      "weather": "rainy",
+      "xp": 18
+    },
+    {
+      "behavior": "mixed",
+      "description": "A fearsome predator that will eat almost anything it can cram into its mouth.",
+      "difficulty": 85,
+      "fishingLevel": 0,
+      "id": "(O)707",
+      "itemId": "(O)707",
+      "legendary": false,
+      "locations": [
+        "Town River",
+        "Forest River",
+        "Mountain Lake"
+      ],
+      "name": "Lingcod",
+      "seasons": [
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 120
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 180
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 240
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 150
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 31
+    },
+    {
+      "behavior": "sinker",
+      "description": "A flat fish that lives on the ocean floor.",
+      "difficulty": 50,
+      "fishingLevel": 0,
+      "id": "(O)708",
+      "itemId": "(O)708",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Halibut",
+      "seasons": [
+        "spring",
+        "summer",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 80
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 120
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 160
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 100
+        }
+      },
+      "times": [
+        {
+          "end": 11,
+          "start": 6
+        },
+        {
+          "end": 26,
+          "start": 19
+        }
+      ],
+      "weather": "any",
+      "xp": 19
+    },
+    {
+      "behavior": "mixed",
+      "description": "A large ocean-dwelling crustacean with a strong tail.",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(O)715",
+      "itemId": "(O)715",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Lobster",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 46,
+          "health": 21,
+          "price": 120
+        },
+        "gold": {
+          "energy": 68,
+          "health": 31,
+          "price": 180
+        },
+        "iridium": null,
+        "silver": {
+          "energy": 57,
+          "health": 26,
+          "price": 150
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 5
+    },
+    {
+      "behavior": "mixed",
+      "description": "A small freshwater relative of the lobster.",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(O)716",
+      "itemId": "(O)716",
+      "legendary": false,
+      "locations": [
+        "Freshwater"
+      ],
+      "name": "Crayfish",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 28,
+          "health": 13,
+          "price": 75
+        },
+        "gold": {
+          "energy": 43,
+          "health": 19,
+          "price": 112
+        },
+        "iridium": null,
+        "silver": {
+          "energy": 35,
+          "health": 16,
+          "price": 93
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 5
+    },
+    {
+      "behavior": "mixed",
+      "description": "A marine crustacean with two powerful pincers.",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(O)717",
+      "itemId": "(O)717",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Crab",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 100
+        },
+        "gold": {
+          "energy": 57,
+          "health": 26,
+          "price": 150
+        },
+        "iridium": null,
+        "silver": {
+          "energy": 48,
+          "health": 22,
+          "price": 125
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 5
+    },
+    {
+      "behavior": "mixed",
+      "description": "A common saltwater clam.",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(O)718",
+      "itemId": "(O)718",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Cockle",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 19,
+          "health": 9,
+          "price": 50
+        },
+        "gold": {
+          "energy": 28,
+          "health": 13,
+          "price": 75
+        },
+        "iridium": null,
+        "silver": {
+          "energy": 24,
+          "health": 11,
+          "price": 62
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 5
+    },
+    {
+      "behavior": "mixed",
+      "description": "A common bivalve that often lives in clusters.",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(O)719",
+      "itemId": "(O)719",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Mussel",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 11,
+          "health": 5,
+          "price": 30
+        },
+        "gold": {
+          "energy": 17,
+          "health": 8,
+          "price": 45
+        },
+        "iridium": null,
+        "silver": {
+          "energy": 14,
+          "health": 6,
+          "price": 37
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 5
+    },
+    {
+      "behavior": "mixed",
+      "description": "A scavenger that feeds off the ocean floor. Widely prized for its meat.",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(O)720",
+      "itemId": "(O)720",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Shrimp",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 23,
+          "health": 10,
+          "price": 60
+        },
+        "gold": {
+          "energy": 34,
+          "health": 15,
+          "price": 90
+        },
+        "iridium": null,
+        "silver": {
+          "energy": 28,
+          "health": 13,
+          "price": 75
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 5
+    },
+    {
+      "behavior": "mixed",
+      "description": "A wide-ranging mollusc that lives in a spiral shell.",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(O)721",
+      "itemId": "(O)721",
+      "legendary": false,
+      "locations": [
+        "Freshwater"
+      ],
+      "name": "Snail",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 65
+        },
+        "gold": {
+          "energy": 37,
+          "health": 17,
+          "price": 97
+        },
+        "iridium": null,
+        "silver": {
+          "energy": 31,
+          "health": 14,
+          "price": 81
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 5
+    },
+    {
+      "behavior": "mixed",
+      "description": "A tiny freshwater snail that lives in a blue shell.",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(O)722",
+      "itemId": "(O)722",
+      "legendary": false,
+      "locations": [
+        "Freshwater"
+      ],
+      "name": "Periwinkle",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 8,
+          "health": 4,
+          "price": 20
+        },
+        "gold": {
+          "energy": 11,
+          "health": 5,
+          "price": 30
+        },
+        "iridium": null,
+        "silver": {
+          "energy": 10,
+          "health": 4,
+          "price": 25
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 5
+    },
+    {
+      "behavior": "mixed",
+      "description": "Constantly filters water to find food. In the process, it removes dangerous toxins from the environment.",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(O)723",
+      "itemId": "(O)723",
+      "legendary": false,
+      "locations": [
+        "Ocean"
+      ],
+      "name": "Oyster",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 15,
+          "health": 7,
+          "price": 40
+        },
+        "gold": {
+          "energy": 23,
+          "health": 10,
+          "price": 60
+        },
+        "iridium": null,
+        "silver": {
+          "energy": 19,
+          "health": 9,
+          "price": 50
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 5
+    },
+    {
+      "behavior": "mixed",
+      "description": "A very sensitive fish that can only live in pools deep in the forest.",
+      "difficulty": 50,
+      "fishingLevel": 0,
+      "id": "(O)734",
+      "itemId": "(O)734",
+      "legendary": false,
+      "locations": [
+        "Secret Woods Pond",
+        "Forest Farm"
+      ],
+      "name": "Woodskip",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 75
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 112
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 150
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 93
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 19
+    },
+    {
+      "behavior": "mixed",
+      "description": "Builds a nest on the underside of glaciers.",
+      "difficulty": 100,
+      "fishingLevel": 6,
+      "id": "(O)775",
+      "itemId": "(O)775",
+      "legendary": true,
+      "locations": [
+        "South in Cindersap Forest there is a a small island on the river. It is connected to land by wooden planks. Stand on the soutmost tip of the island, cast into deep water.",
+        "South end of Arrowhead Island in Cindersap Forest"
+      ],
+      "name": "Glacierfish",
+      "seasons": [
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 25,
+          "health": 11,
+          "price": 1000
+        },
+        "gold": {
+          "energy": 45,
+          "health": 20,
+          "price": 1500
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 2000
+        },
+        "silver": {
+          "energy": 35,
+          "health": 15,
+          "price": 1250
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 180
+    },
+    {
+      "behavior": "mixed",
+      "description": "A salmon, twisted by void energy. The fresh meat is jet black, but rapidly turns pink when exposed to air.",
+      "difficulty": 80,
+      "fishingLevel": 0,
+      "id": "(O)795",
+      "itemId": "(O)795",
+      "legendary": false,
+      "locations": [
+        "Witch's Swamp"
+      ],
+      "name": "Void Salmon",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 63,
+          "health": 28,
+          "price": 150
+        },
+        "gold": {
+          "energy": 113,
+          "health": 50,
+          "price": 225
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 300
+        },
+        "silver": {
+          "energy": 88,
+          "health": 39,
+          "price": 187
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 29
+    },
+    {
+      "behavior": "dart",
+      "description": "He's coated in a very thick layer of slime. He keeps slipping out of your hands!",
+      "difficulty": 55,
+      "fishingLevel": 0,
+      "id": "(O)796",
+      "itemId": "(O)796",
+      "legendary": false,
+      "locations": [
+        "Mutant Bug Lair"
+      ],
+      "name": "Slimejack",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 100
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 150
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 200
+        },
+        "silver": {
+          "energy": 53,
+          "health": 23,
+          "price": 125
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 21
+    },
+    {
+      "behavior": "sinker",
+      "description": "A strange and mysterious denizen of the ocean's twilight depths.",
+      "difficulty": 55,
+      "fishingLevel": 0,
+      "id": "(O)798",
+      "itemId": "(O)798",
+      "legendary": false,
+      "locations": [
+        "Submarine at Night Market"
+      ],
+      "name": "Midnight Squid",
+      "seasons": [
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 100
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 150
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 200
+        },
+        "silver": {
+          "energy": 53,
+          "health": 23,
+          "price": 125
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 17
+        }
+      ],
+      "weather": "any",
+      "xp": 21
+    },
+    {
+      "behavior": "dart",
+      "description": "The huge eyes can detect the faint silhouettes of prey.",
+      "difficulty": 60,
+      "fishingLevel": 0,
+      "id": "(O)799",
+      "itemId": "(O)799",
+      "legendary": false,
+      "locations": [
+        "Submarine at Night Market"
+      ],
+      "name": "Spook Fish",
+      "seasons": [
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 220
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 330
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 440
+        },
+        "silver": {
+          "energy": 53,
+          "health": 23,
+          "price": 275
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 17
+        }
+      ],
+      "weather": "any",
+      "xp": 23
+    },
+    {
+      "behavior": "floater",
+      "description": "This odd creature floats above the ocean floor, consuming any edible material in its path.",
+      "difficulty": 75,
+      "fishingLevel": 0,
+      "id": "(O)800",
+      "itemId": "(O)800",
+      "legendary": false,
+      "locations": [
+        "Submarine at Night Market"
+      ],
+      "name": "Blobfish",
+      "seasons": [
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 500
+        },
+        "gold": {
+          "energy": 68,
+          "health": 30,
+          "price": 750
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 1000
+        },
+        "silver": {
+          "energy": 53,
+          "health": 23,
+          "price": 625
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 17
+        }
+      ],
+      "weather": "any",
+      "xp": 28
+    },
+    {
+      "behavior": "sinker",
+      "description": "Despite having a toxic stinger, these fish are shy and prefer to avoid humans.",
+      "difficulty": 80,
+      "fishingLevel": 0,
+      "id": "(O)836",
+      "itemId": "(O)836",
+      "legendary": false,
+      "locations": [
+        "Pirate Cove"
+      ],
+      "name": "Stingray",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 68,
+          "health": 31,
+          "price": 180
+        },
+        "gold": {
+          "energy": 103,
+          "health": 46,
+          "price": 270
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 360
+        },
+        "silver": {
+          "energy": 86,
+          "health": 39,
+          "price": 225
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 29
+    },
+    {
+      "behavior": "smooth",
+      "description": "An aggressive, predatory fish with venomous spines.",
+      "difficulty": 50,
+      "fishingLevel": 0,
+      "id": "(O)837",
+      "itemId": "(O)837",
+      "legendary": false,
+      "locations": [
+        "Ocean",
+        "Ginger Island Ocean"
+      ],
+      "name": "Lionfish",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 38,
+          "health": 17,
+          "price": 100
+        },
+        "gold": {
+          "energy": 57,
+          "health": 26,
+          "price": 150
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 200
+        },
+        "silver": {
+          "energy": 48,
+          "health": 22,
+          "price": 125
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 19
+    },
+    {
+      "behavior": "dart",
+      "description": "A brightly colored tropical fish that is popular in aquariums.",
+      "difficulty": 60,
+      "fishingLevel": 0,
+      "id": "(O)838",
+      "itemId": "(O)838",
+      "legendary": false,
+      "locations": [
+        "Ginger Island Rivers"
+      ],
+      "name": "Blue Discus",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 46,
+          "health": 21,
+          "price": 120
+        },
+        "gold": {
+          "energy": 68,
+          "health": 31,
+          "price": 180
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 240
+        },
+        "silver": {
+          "energy": 57,
+          "health": 26,
+          "price": 150
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 23
+    },
+    {
+      "behavior": "mixed",
+      "description": "He hatched in the warm summer water, and followed in the footsteps of his father.",
+      "difficulty": 95,
+      "fishingLevel": 5,
+      "id": "(O)898",
+      "itemId": "(O)898",
+      "legendary": false,
+      "locations": [
+        "East Pier on The Beach"
+      ],
+      "name": "Son of Crimsonfish",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 570,
+          "health": 256,
+          "price": 1500
+        },
+        "gold": {
+          "energy": 855,
+          "health": 385,
+          "price": 2250
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 3000
+        },
+        "silver": {
+          "energy": 712,
+          "health": 320,
+          "price": 1875
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 34
+    },
+    {
+      "behavior": "smooth",
+      "description": "Uses a bioluminescent dangler to attract prey.",
+      "difficulty": 85,
+      "fishingLevel": 3,
+      "id": "(O)899",
+      "itemId": "(O)899",
+      "legendary": false,
+      "locations": [
+        "North of JojaMart on the wooden plank bridge"
+      ],
+      "name": "Ms. Angler",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 342,
+          "health": 154,
+          "price": 900
+        },
+        "gold": {
+          "energy": 513,
+          "health": 231,
+          "price": 1350
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 1800
+        },
+        "silver": {
+          "energy": 428,
+          "health": 193,
+          "price": 1125
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 31
+    },
+    {
+      "behavior": "mixed",
+      "description": "The successor to the original Legend.",
+      "difficulty": 110,
+      "fishingLevel": 10,
+      "id": "(O)900",
+      "itemId": "(O)900",
+      "legendary": false,
+      "locations": [
+        "Mountain Lake (deep water, near the log)"
+      ],
+      "name": "Legend II",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 1900,
+          "health": 855,
+          "price": 5000
+        },
+        "gold": {
+          "energy": 2850,
+          "health": 1282,
+          "price": 7500
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 10000
+        },
+        "silver": {
+          "energy": 2375,
+          "health": 1069,
+          "price": 6250
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 39
+    },
+    {
+      "behavior": "dart",
+      "description": "A carp that spent one too many years in toxic sludge.",
+      "difficulty": 80,
+      "fishingLevel": 0,
+      "id": "(O)901",
+      "itemId": "(O)901",
+      "legendary": false,
+      "locations": [
+        "Sewers"
+      ],
+      "name": "Radioactive Carp",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 380,
+          "health": 171,
+          "price": 1000
+        },
+        "gold": {
+          "energy": 570,
+          "health": 256,
+          "price": 1500
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 2000
+        },
+        "silver": {
+          "energy": 475,
+          "health": 214,
+          "price": 1250
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 29
+    },
+    {
+      "behavior": "mixed",
+      "description": "The original Glacierfish had a son...",
+      "difficulty": 100,
+      "fishingLevel": 6,
+      "id": "(O)902",
+      "itemId": "(O)902",
+      "legendary": false,
+      "locations": [
+        "South end of Arrowhead Island in Cindersap Forest"
+      ],
+      "name": "Glacierfish Jr.",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 380,
+          "health": 171,
+          "price": 1000
+        },
+        "gold": {
+          "energy": 570,
+          "health": 256,
+          "price": 1500
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 2000
+        },
+        "silver": {
+          "energy": 475,
+          "health": 214,
+          "price": 1250
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 36
+    },
+    {
+      "behavior": "mixed",
+      "description": "A rare jelly found in underground lakes.",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(UNSOURCED)CaveJelly",
+      "itemId": "(UNSOURCED)CaveJelly",
+      "legendary": false,
+      "locations": [
+        "Levels 20, 60, and 100 of the Mines"
+      ],
+      "name": "Cave Jelly",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 68,
+          "health": 31,
+          "price": 180
+        },
+        "gold": {
+          "energy": 68,
+          "health": 31,
+          "price": 180
+        },
+        "iridium": null,
+        "silver": {
+          "energy": 68,
+          "health": 31,
+          "price": 180
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 3
+    },
+    {
+      "behavior": "dart",
+      "description": "Some types of Gobies can climb up waterfalls.",
+      "difficulty": 55,
+      "fishingLevel": 0,
+      "id": "(UNSOURCED)Goby",
+      "itemId": "(UNSOURCED)Goby",
+      "legendary": false,
+      "locations": [
+        "Cindersap Forest Waterfalls"
+      ],
+      "name": "Goby",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 57,
+          "health": 26,
+          "price": 150
+        },
+        "gold": {
+          "energy": 86,
+          "health": 39,
+          "price": 225
+        },
+        "iridium": {
+          "energy": null,
+          "health": null,
+          "price": 300
+        },
+        "silver": {
+          "energy": 71,
+          "health": 32,
+          "price": 187
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 21
+    },
+    {
+      "behavior": "mixed",
+      "description": "A rare jelly found in freshwater.",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(UNSOURCED)RiverJelly",
+      "itemId": "(UNSOURCED)RiverJelly",
+      "legendary": false,
+      "locations": [
+        "Freshwater locations"
+      ],
+      "name": "River Jelly",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 48,
+          "health": 22,
+          "price": 125
+        },
+        "gold": {
+          "energy": 48,
+          "health": 22,
+          "price": 125
+        },
+        "iridium": null,
+        "silver": {
+          "energy": 48,
+          "health": 22,
+          "price": 125
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 3
+    },
+    {
+      "behavior": "mixed",
+      "description": "A rare jelly found in the ocean.",
+      "difficulty": 0,
+      "fishingLevel": 0,
+      "id": "(UNSOURCED)SeaJelly",
+      "itemId": "(UNSOURCED)SeaJelly",
+      "legendary": false,
+      "locations": [
+        "Saltwater locations"
+      ],
+      "name": "Sea Jelly",
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ],
+      "stats": {
+        "base": {
+          "energy": 76,
+          "health": 34,
+          "price": 200
+        },
+        "gold": {
+          "energy": 76,
+          "health": 34,
+          "price": 200
+        },
+        "iridium": null,
+        "silver": {
+          "energy": 76,
+          "health": 34,
+          "price": 200
+        }
+      },
+      "times": [
+        {
+          "end": 26,
+          "start": 6
+        }
+      ],
+      "weather": "any",
+      "xp": 3
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Fish"
+}

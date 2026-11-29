@@ -1,0 +1,77 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "bombs",
+      "inGameOrder": 3,
+      "itemIds": [
+        "(O)286",
+        "(O)287",
+        "(O)288"
+      ],
+      "name": "Bombs",
+      "purpose": "Clears the rocks and ore nodes in a radius at once, and they drop what they hold."
+    },
+    {
+      "id": "food",
+      "inGameOrder": 1,
+      "itemIds": [
+        "(O)235",
+        "(O)732",
+        "(O)238",
+        "(O)231",
+        "(O)205",
+        "(O)204",
+        "(O)226",
+        "(O)253"
+      ],
+      "name": "Food",
+      "purpose": "Restores energy and health, and each of these adds a timed buff such as Mining, Attack, Defense, Speed or Luck."
+    },
+    {
+      "id": "healing",
+      "inGameOrder": 2,
+      "itemIds": [
+        "(O)773"
+      ],
+      "name": "Healing",
+      "purpose": "Brings health back to full in one use."
+    },
+    {
+      "id": "other",
+      "inGameOrder": 6,
+      "itemIds": [
+        "(O)516",
+        "(O)517",
+        "(O)772"
+      ],
+      "name": "Light and other",
+      "purpose": "Glow rings widen the light around you; Oil of Garlic stops monsters spawning on ordinary floors for ten minutes, but not on dungeon floors or in the dangerous Mines."
+    },
+    {
+      "id": "staircases",
+      "inGameOrder": 4,
+      "itemIds": [
+        "(BC)71"
+      ],
+      "name": "Staircases",
+      "purpose": "Opens a way down to the next floor on the spot; it cannot be used on floor 120."
+    },
+    {
+      "id": "weapon",
+      "inGameOrder": 5,
+      "itemIds": [
+        "(W)0",
+        "(W)12",
+        "(W)11",
+        "(W)32"
+      ],
+      "name": "Weapons",
+      "purpose": "Something to fight with; Marlon hands over a Rusty Sword on the first visit and the Guild sells more."
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "MinePrepItems"
+}

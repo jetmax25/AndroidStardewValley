@@ -1,0 +1,109 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "availability": "always",
+      "chancePercent": null,
+      "currencyItemId": null,
+      "id": "bomb",
+      "itemId": "(O)287",
+      "kind": "item",
+      "limit": null,
+      "price": 1000
+    },
+    {
+      "availability": "always",
+      "chancePercent": null,
+      "currencyItemId": null,
+      "id": "cherry-bomb",
+      "itemId": "(O)286",
+      "kind": "item",
+      "limit": null,
+      "price": 450
+    },
+    {
+      "availability": "always",
+      "chancePercent": null,
+      "currencyItemId": "(O)848",
+      "id": "cinderclown-shoes",
+      "itemId": "(O)853",
+      "kind": "item",
+      "limit": null,
+      "price": 100
+    },
+    {
+      "availability": "untilPurchased",
+      "chancePercent": null,
+      "currencyItemId": null,
+      "id": "ginger-ale-recipe",
+      "itemId": "(O)903",
+      "kind": "recipe",
+      "limit": 1,
+      "price": 1000
+    },
+    {
+      "availability": "always",
+      "chancePercent": null,
+      "currencyItemId": null,
+      "id": "mega-bomb",
+      "itemId": "(O)288",
+      "kind": "item",
+      "limit": null,
+      "price": 1600
+    },
+    {
+      "availability": "always",
+      "chancePercent": null,
+      "currencyItemId": null,
+      "id": "pink-bow",
+      "itemId": "(H)77",
+      "kind": "item",
+      "limit": null,
+      "price": 10000
+    },
+    {
+      "availability": "dailyChance",
+      "chancePercent": 50,
+      "currencyItemId": null,
+      "id": "roots-platter",
+      "itemId": "(O)244",
+      "kind": "item",
+      "limit": null,
+      "price": 1200
+    },
+    {
+      "availability": "dailyChance",
+      "chancePercent": 50,
+      "currencyItemId": null,
+      "id": "super-meal",
+      "itemId": "(O)237",
+      "kind": "item",
+      "limit": null,
+      "price": 1200
+    },
+    {
+      "availability": "always",
+      "chancePercent": null,
+      "currencyItemId": "(O)72",
+      "id": "the-diamond-hunter",
+      "itemId": "(UNSOURCED)TheDiamondHunter",
+      "kind": "item",
+      "limit": null,
+      "price": 10
+    },
+    {
+      "availability": "untilPurchased",
+      "chancePercent": null,
+      "currencyItemId": null,
+      "id": "warp-totem-island-recipe",
+      "itemId": "(O)886",
+      "kind": "recipe",
+      "limit": 1,
+      "price": 10000
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "VolcanoDwarfShop"
+}

@@ -40,18 +40,6 @@ class AdsManager(
             CROP_FRAGMENT to StardewInterstitialAd(stardewApp, random,
                     "ca-app-pub-5594325776314197/7443050293",
                     6
-            ),
-            EVENT_FRAGMENT to StardewInterstitialAd(stardewApp, random,
-                    "ca-app-pub-5594325776314197/3041056264",
-                    6
-            ),
-            RECIPE_FRAGMENT to StardewInterstitialAd(stardewApp, random,
-                    "ca-app-pub-5594325776314197/9548137754",
-                    6
-            ),
-            SHOP_FRAGMENT to StardewInterstitialAd(stardewApp, random,
-                    "ca-app-pub-5594325776314197/2561709969",
-                    6
             )
     )
     private var isPro: Boolean = false
@@ -120,8 +108,5 @@ class AdsManager(
         const val FISH_FRAGMENT = "FISH_FRAGMENT"
         const val MUSEUM_ITEM_FRAGMENT = "MUSEUM_ITEM_FRAGMENT"
         const val CROP_FRAGMENT = "CROP_FRAGMENT"
-        const val EVENT_FRAGMENT = "EVENT_FRAGMENT"
-        const val RECIPE_FRAGMENT = "RECIPE_FRAGMENT"
-        const val SHOP_FRAGMENT = "SHOP_FRAGMENT"
     }
 }

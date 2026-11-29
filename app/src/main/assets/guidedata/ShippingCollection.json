@@ -1,0 +1,1671 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "anyFlavor": true,
+      "id": "aged-roe",
+      "inGameOrder": 107,
+      "islandOnly": false,
+      "itemId": "(O)447",
+      "name": "Aged Roe",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "amaranth",
+      "inGameOrder": 46,
+      "islandOnly": false,
+      "itemId": "(O)300",
+      "name": "Amaranth",
+      "page": 1,
+      "seasons": [
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "ancient-fruit",
+      "inGameOrder": 108,
+      "islandOnly": false,
+      "itemId": "(O)454",
+      "name": "Ancient Fruit",
+      "page": 2,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "apple",
+      "inGameOrder": 114,
+      "islandOnly": false,
+      "itemId": "(O)613",
+      "name": "Apple",
+      "page": 2,
+      "seasons": [
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "apricot",
+      "inGameOrder": 116,
+      "islandOnly": false,
+      "itemId": "(O)634",
+      "name": "Apricot",
+      "page": 2,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "artichoke",
+      "inGameOrder": 36,
+      "islandOnly": false,
+      "itemId": "(O)274",
+      "name": "Artichoke",
+      "page": 1,
+      "seasons": [
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "banana",
+      "inGameOrder": 9,
+      "islandOnly": true,
+      "itemId": "(O)91",
+      "name": "Banana",
+      "page": 1,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "bat-wing",
+      "inGameOrder": 127,
+      "islandOnly": false,
+      "itemId": "(O)767",
+      "name": "Bat Wing",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "battery-pack",
+      "inGameOrder": 131,
+      "islandOnly": false,
+      "itemId": "(O)787",
+      "name": "Battery Pack",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "beer",
+      "inGameOrder": 62,
+      "islandOnly": false,
+      "itemId": "(O)346",
+      "name": "Beer",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "beet",
+      "inGameOrder": 43,
+      "islandOnly": false,
+      "itemId": "(O)284",
+      "name": "Beet",
+      "page": 1,
+      "seasons": [
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "blackberry",
+      "inGameOrder": 85,
+      "islandOnly": false,
+      "itemId": "(O)410",
+      "name": "Blackberry",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "blue-jazz",
+      "inGameOrder": 113,
+      "islandOnly": false,
+      "itemId": "(O)597",
+      "name": "Blue Jazz",
+      "page": 2,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "blueberry",
+      "inGameOrder": 26,
+      "islandOnly": false,
+      "itemId": "(O)258",
+      "name": "Blueberry",
+      "page": 1,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "bok-choy",
+      "inGameOrder": 38,
+      "islandOnly": false,
+      "itemId": "(O)278",
+      "name": "Bok Choy",
+      "page": 1,
+      "seasons": [
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "bone-fragment",
+      "inGameOrder": 142,
+      "islandOnly": false,
+      "itemId": "(O)881",
+      "name": "Bone Fragment",
+      "page": 3,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "broccoli",
+      "inGameOrder": 153,
+      "islandOnly": false,
+      "itemId": "(UNSOURCED)Broccoli",
+      "name": "Broccoli",
+      "page": 3,
+      "seasons": [
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "brown-egg",
+      "inGameOrder": 13,
+      "islandOnly": false,
+      "itemId": "(O)180",
+      "name": "Brown Egg",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "bug-meat",
+      "inGameOrder": 121,
+      "islandOnly": false,
+      "itemId": "(O)684",
+      "name": "Bug Meat",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "cactus-fruit",
+      "inGameOrder": 8,
+      "islandOnly": false,
+      "itemId": "(O)90",
+      "name": "Cactus Fruit",
+      "page": 1,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "carrot",
+      "inGameOrder": 151,
+      "islandOnly": false,
+      "itemId": "(UNSOURCED)Carrot",
+      "name": "Carrot",
+      "page": 3,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "cauliflower",
+      "inGameOrder": 18,
+      "islandOnly": false,
+      "itemId": "(O)190",
+      "name": "Cauliflower",
+      "page": 1,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "cave-carrot",
+      "inGameOrder": 6,
+      "islandOnly": false,
+      "itemId": "(O)78",
+      "name": "Cave Carrot",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "caviar",
+      "inGameOrder": 105,
+      "islandOnly": false,
+      "itemId": "(O)445",
+      "name": "Caviar",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "chanterelle",
+      "inGameOrder": 40,
+      "islandOnly": false,
+      "itemId": "(O)281",
+      "name": "Chanterelle",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "cheese",
+      "inGameOrder": 94,
+      "islandOnly": false,
+      "itemId": "(O)424",
+      "name": "Cheese",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "cherry",
+      "inGameOrder": 120,
+      "islandOnly": false,
+      "itemId": "(O)638",
+      "name": "Cherry",
+      "page": 2,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "cinder-shard",
+      "inGameOrder": 140,
+      "islandOnly": true,
+      "itemId": "(O)848",
+      "name": "Cinder Shard",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "clay",
+      "inGameOrder": 53,
+      "islandOnly": false,
+      "itemId": "(O)330",
+      "name": "Clay",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "cloth",
+      "inGameOrder": 96,
+      "islandOnly": false,
+      "itemId": "(O)428",
+      "name": "Cloth",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "coal",
+      "inGameOrder": 68,
+      "islandOnly": false,
+      "itemId": "(O)382",
+      "name": "Coal",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "coconut",
+      "inGameOrder": 7,
+      "islandOnly": false,
+      "itemId": "(O)88",
+      "name": "Coconut",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "coffee-bean",
+      "inGameOrder": 99,
+      "islandOnly": false,
+      "itemId": "(O)433",
+      "name": "Coffee Bean",
+      "page": 2,
+      "seasons": [
+        "spring",
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "common-mushroom",
+      "inGameOrder": 82,
+      "islandOnly": false,
+      "itemId": "(O)404",
+      "name": "Common Mushroom",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "copper-bar",
+      "inGameOrder": 54,
+      "islandOnly": false,
+      "itemId": "(O)334",
+      "name": "Copper Bar",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "copper-ore",
+      "inGameOrder": 66,
+      "islandOnly": false,
+      "itemId": "(O)378",
+      "name": "Copper Ore",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "coral",
+      "inGameOrder": 74,
+      "islandOnly": false,
+      "itemId": "(O)393",
+      "name": "Coral",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "corn",
+      "inGameOrder": 33,
+      "islandOnly": false,
+      "itemId": "(O)270",
+      "name": "Corn",
+      "page": 1,
+      "seasons": [
+        "summer",
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "cranberries",
+      "inGameOrder": 41,
+      "islandOnly": false,
+      "itemId": "(O)282",
+      "name": "Cranberries",
+      "page": 1,
+      "seasons": [
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "crocus",
+      "inGameOrder": 90,
+      "islandOnly": false,
+      "itemId": "(O)418",
+      "name": "Crocus",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "crystal-fruit",
+      "inGameOrder": 87,
+      "islandOnly": false,
+      "itemId": "(O)414",
+      "name": "Crystal Fruit",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "daffodil",
+      "inGameOrder": 2,
+      "islandOnly": false,
+      "itemId": "(O)18",
+      "name": "Daffodil",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "dandelion",
+      "inGameOrder": 4,
+      "islandOnly": false,
+      "itemId": "(O)22",
+      "name": "Dandelion",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "dinosaur-mayonnaise",
+      "inGameOrder": 132,
+      "islandOnly": false,
+      "itemId": "(O)807",
+      "name": "Dinosaur Mayonnaise",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": true,
+      "id": "dried-fruit",
+      "inGameOrder": 149,
+      "islandOnly": false,
+      "itemId": "(UNSOURCED)DriedFruit",
+      "name": "Dried Fruit",
+      "page": 3,
+      "seasons": []
+    },
+    {
+      "anyFlavor": true,
+      "id": "dried-mushrooms",
+      "inGameOrder": 150,
+      "islandOnly": false,
+      "itemId": "(UNSOURCED)DriedMushrooms",
+      "name": "Dried Mushrooms",
+      "page": 3,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "duck-egg",
+      "inGameOrder": 103,
+      "islandOnly": false,
+      "itemId": "(O)442",
+      "name": "Duck Egg",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "duck-feather",
+      "inGameOrder": 104,
+      "islandOnly": false,
+      "itemId": "(O)444",
+      "name": "Duck Feather",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "duck-mayonnaise",
+      "inGameOrder": 51,
+      "islandOnly": false,
+      "itemId": "(O)307",
+      "name": "Duck Mayonnaise",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "egg",
+      "inGameOrder": 12,
+      "islandOnly": false,
+      "itemId": "(O)176",
+      "name": "Egg",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "eggplant",
+      "inGameOrder": 35,
+      "islandOnly": false,
+      "itemId": "(O)272",
+      "name": "Eggplant",
+      "page": 1,
+      "seasons": [
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "fairy-rose",
+      "inGameOrder": 112,
+      "islandOnly": false,
+      "itemId": "(O)595",
+      "name": "Fairy Rose",
+      "page": 2,
+      "seasons": [
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "fiber",
+      "inGameOrder": 130,
+      "islandOnly": false,
+      "itemId": "(O)771",
+      "name": "Fiber",
+      "page": 2,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall",
+        "winter"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "fiddlehead-fern",
+      "inGameOrder": 27,
+      "islandOnly": false,
+      "itemId": "(O)259",
+      "name": "Fiddlehead Fern",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "garlic",
+      "inGameOrder": 20,
+      "islandOnly": false,
+      "itemId": "(O)248",
+      "name": "Garlic",
+      "page": 1,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "ginger",
+      "inGameOrder": 136,
+      "islandOnly": true,
+      "itemId": "(O)829",
+      "name": "Ginger",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "goat-cheese",
+      "inGameOrder": 95,
+      "islandOnly": false,
+      "itemId": "(O)426",
+      "name": "Goat Cheese",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "goat-milk",
+      "inGameOrder": 100,
+      "islandOnly": false,
+      "itemId": "(O)436",
+      "name": "Goat Milk",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "gold-bar",
+      "inGameOrder": 56,
+      "islandOnly": false,
+      "itemId": "(O)336",
+      "name": "Gold Bar",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "gold-ore",
+      "inGameOrder": 69,
+      "islandOnly": false,
+      "itemId": "(O)384",
+      "name": "Gold Ore",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "grape",
+      "inGameOrder": 78,
+      "islandOnly": false,
+      "itemId": "(O)398",
+      "name": "Grape",
+      "page": 2,
+      "seasons": [
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "green-bean",
+      "inGameOrder": 17,
+      "islandOnly": false,
+      "itemId": "(O)188",
+      "name": "Green Bean",
+      "page": 1,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "green-tea",
+      "inGameOrder": 115,
+      "islandOnly": false,
+      "itemId": "(O)614",
+      "name": "Green Tea",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "hardwood",
+      "inGameOrder": 122,
+      "islandOnly": false,
+      "itemId": "(O)709",
+      "name": "Hardwood",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "hazelnut",
+      "inGameOrder": 84,
+      "islandOnly": false,
+      "itemId": "(O)408",
+      "name": "Hazelnut",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "holly",
+      "inGameOrder": 42,
+      "islandOnly": false,
+      "itemId": "(O)283",
+      "name": "Holly",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": true,
+      "id": "honey",
+      "inGameOrder": 59,
+      "islandOnly": false,
+      "itemId": "(O)340",
+      "name": "Honey",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "hops",
+      "inGameOrder": 48,
+      "islandOnly": false,
+      "itemId": "(O)304",
+      "name": "Hops",
+      "page": 1,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "hot-pepper",
+      "inGameOrder": 28,
+      "islandOnly": false,
+      "itemId": "(O)260",
+      "name": "Hot Pepper",
+      "page": 1,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "iridium-bar",
+      "inGameOrder": 57,
+      "islandOnly": false,
+      "itemId": "(O)337",
+      "name": "Iridium Bar",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "iridium-ore",
+      "inGameOrder": 70,
+      "islandOnly": false,
+      "itemId": "(O)386",
+      "name": "Iridium Ore",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "iron-bar",
+      "inGameOrder": 55,
+      "islandOnly": false,
+      "itemId": "(O)335",
+      "name": "Iron Bar",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "iron-ore",
+      "inGameOrder": 67,
+      "islandOnly": false,
+      "itemId": "(O)380",
+      "name": "Iron Ore",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": true,
+      "id": "jelly",
+      "inGameOrder": 61,
+      "islandOnly": false,
+      "itemId": "(O)344",
+      "name": "Jelly",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": true,
+      "id": "juice",
+      "inGameOrder": 64,
+      "islandOnly": false,
+      "itemId": "(O)350",
+      "name": "Juice",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "kale",
+      "inGameOrder": 21,
+      "islandOnly": false,
+      "itemId": "(O)250",
+      "name": "Kale",
+      "page": 1,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "large-brown-egg",
+      "inGameOrder": 14,
+      "islandOnly": false,
+      "itemId": "(O)182",
+      "name": "Large Brown Egg",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "large-egg",
+      "inGameOrder": 11,
+      "islandOnly": false,
+      "itemId": "(O)174",
+      "name": "Large Egg",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "large-goat-milk",
+      "inGameOrder": 101,
+      "islandOnly": false,
+      "itemId": "(O)438",
+      "name": "Large Goat Milk",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "large-milk",
+      "inGameOrder": 16,
+      "islandOnly": false,
+      "itemId": "(O)186",
+      "name": "Large Milk",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "leek",
+      "inGameOrder": 3,
+      "islandOnly": false,
+      "itemId": "(O)20",
+      "name": "Leek",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "magma-cap",
+      "inGameOrder": 141,
+      "islandOnly": true,
+      "itemId": "(O)851",
+      "name": "Magma Cap",
+      "page": 3,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "mango",
+      "inGameOrder": 139,
+      "islandOnly": true,
+      "itemId": "(O)834",
+      "name": "Mango",
+      "page": 2,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "maple-syrup",
+      "inGameOrder": 123,
+      "islandOnly": false,
+      "itemId": "(O)724",
+      "name": "Maple Syrup",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "mayonnaise",
+      "inGameOrder": 50,
+      "islandOnly": false,
+      "itemId": "(O)306",
+      "name": "Mayonnaise",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "mead",
+      "inGameOrder": 109,
+      "islandOnly": false,
+      "itemId": "(O)459",
+      "name": "Mead",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "melon",
+      "inGameOrder": 23,
+      "islandOnly": false,
+      "itemId": "(O)254",
+      "name": "Melon",
+      "page": 1,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "milk",
+      "inGameOrder": 15,
+      "islandOnly": false,
+      "itemId": "(O)184",
+      "name": "Milk",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "morel",
+      "inGameOrder": 25,
+      "islandOnly": false,
+      "itemId": "(O)257",
+      "name": "Morel",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "moss",
+      "inGameOrder": 146,
+      "islandOnly": false,
+      "itemId": "(UNSOURCED)Moss",
+      "name": "Moss",
+      "page": 3,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "mystic-syrup",
+      "inGameOrder": 147,
+      "islandOnly": false,
+      "itemId": "(UNSOURCED)MysticSyrup",
+      "name": "Mystic Syrup",
+      "page": 3,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "nautilus-shell",
+      "inGameOrder": 73,
+      "islandOnly": false,
+      "itemId": "(O)392",
+      "name": "Nautilus Shell",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "oak-resin",
+      "inGameOrder": 124,
+      "islandOnly": false,
+      "itemId": "(O)725",
+      "name": "Oak Resin",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "orange",
+      "inGameOrder": 117,
+      "islandOnly": false,
+      "itemId": "(O)635",
+      "name": "Orange",
+      "page": 2,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "ostrich-egg",
+      "inGameOrder": 44,
+      "islandOnly": true,
+      "itemId": "(O)289",
+      "name": "Ostrich Egg",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "pale-ale",
+      "inGameOrder": 47,
+      "islandOnly": false,
+      "itemId": "(O)303",
+      "name": "Pale Ale",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "parsnip",
+      "inGameOrder": 5,
+      "islandOnly": false,
+      "itemId": "(O)24",
+      "name": "Parsnip",
+      "page": 1,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "peach",
+      "inGameOrder": 118,
+      "islandOnly": false,
+      "itemId": "(O)636",
+      "name": "Peach",
+      "page": 2,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": true,
+      "id": "pickles",
+      "inGameOrder": 60,
+      "islandOnly": false,
+      "itemId": "(O)342",
+      "name": "Pickles",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "pine-tar",
+      "inGameOrder": 125,
+      "islandOnly": false,
+      "itemId": "(O)726",
+      "name": "Pine Tar",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "pineapple",
+      "inGameOrder": 138,
+      "islandOnly": true,
+      "itemId": "(O)832",
+      "name": "Pineapple",
+      "page": 2,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "pomegranate",
+      "inGameOrder": 119,
+      "islandOnly": false,
+      "itemId": "(O)637",
+      "name": "Pomegranate",
+      "page": 2,
+      "seasons": [
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "poppy",
+      "inGameOrder": 65,
+      "islandOnly": false,
+      "itemId": "(O)376",
+      "name": "Poppy",
+      "page": 1,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "potato",
+      "inGameOrder": 19,
+      "islandOnly": false,
+      "itemId": "(O)192",
+      "name": "Potato",
+      "page": 1,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "powdermelon",
+      "inGameOrder": 154,
+      "islandOnly": false,
+      "itemId": "(UNSOURCED)Powdermelon",
+      "name": "Powdermelon",
+      "page": 3,
+      "seasons": [
+        "winter"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "pumpkin",
+      "inGameOrder": 37,
+      "islandOnly": false,
+      "itemId": "(O)276",
+      "name": "Pumpkin",
+      "page": 1,
+      "seasons": [
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "purple-mushroom",
+      "inGameOrder": 93,
+      "islandOnly": false,
+      "itemId": "(O)422",
+      "name": "Purple Mushroom",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "rabbits-foot",
+      "inGameOrder": 106,
+      "islandOnly": false,
+      "itemId": "(O)446",
+      "name": "Rabbit's Foot",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "radioactive-bar",
+      "inGameOrder": 144,
+      "islandOnly": true,
+      "itemId": "(O)910",
+      "name": "Radioactive Bar",
+      "page": 3,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "radioactive-ore",
+      "inGameOrder": 143,
+      "islandOnly": true,
+      "itemId": "(O)909",
+      "name": "Radioactive Ore",
+      "page": 3,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "radish",
+      "inGameOrder": 30,
+      "islandOnly": false,
+      "itemId": "(O)264",
+      "name": "Radish",
+      "page": 1,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "rainbow-shell",
+      "inGameOrder": 75,
+      "islandOnly": false,
+      "itemId": "(O)394",
+      "name": "Rainbow Shell",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "raisins",
+      "inGameOrder": 148,
+      "islandOnly": false,
+      "itemId": "(O)Raisins",
+      "name": "Raisins",
+      "page": 3,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "red-cabbage",
+      "inGameOrder": 31,
+      "islandOnly": false,
+      "itemId": "(O)266",
+      "name": "Red Cabbage",
+      "page": 1,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "red-mushroom",
+      "inGameOrder": 91,
+      "islandOnly": false,
+      "itemId": "(O)420",
+      "name": "Red Mushroom",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "refined-quartz",
+      "inGameOrder": 58,
+      "islandOnly": false,
+      "itemId": "(O)338",
+      "name": "Refined Quartz",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "rhubarb",
+      "inGameOrder": 22,
+      "islandOnly": false,
+      "itemId": "(O)252",
+      "name": "Rhubarb",
+      "page": 1,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "anyFlavor": true,
+      "id": "roe",
+      "inGameOrder": 133,
+      "islandOnly": false,
+      "itemId": "(O)812",
+      "name": "Roe",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "salmonberry",
+      "inGameOrder": 45,
+      "islandOnly": false,
+      "itemId": "(O)296",
+      "name": "Salmonberry",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "sap",
+      "inGameOrder": 10,
+      "islandOnly": false,
+      "itemId": "(O)92",
+      "name": "Sap",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "sea-urchin",
+      "inGameOrder": 77,
+      "islandOnly": false,
+      "itemId": "(O)397",
+      "name": "Sea Urchin",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "slime",
+      "inGameOrder": 126,
+      "islandOnly": false,
+      "itemId": "(O)766",
+      "name": "Slime",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": true,
+      "id": "smoked-fish",
+      "inGameOrder": 145,
+      "islandOnly": false,
+      "itemId": "(UNSOURCED)SmokedFish",
+      "name": "Smoked Fish",
+      "page": 3,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "snow-yam",
+      "inGameOrder": 88,
+      "islandOnly": false,
+      "itemId": "(O)416",
+      "name": "Snow Yam",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "solar-essence",
+      "inGameOrder": 128,
+      "islandOnly": false,
+      "itemId": "(O)768",
+      "name": "Solar Essence",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "spice-berry",
+      "inGameOrder": 76,
+      "islandOnly": false,
+      "itemId": "(O)396",
+      "name": "Spice Berry",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "spring-onion",
+      "inGameOrder": 79,
+      "islandOnly": false,
+      "itemId": "(O)399",
+      "name": "Spring Onion",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "squid-ink",
+      "inGameOrder": 134,
+      "islandOnly": false,
+      "itemId": "(O)814",
+      "name": "Squid Ink",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "starfruit",
+      "inGameOrder": 32,
+      "islandOnly": false,
+      "itemId": "(O)268",
+      "name": "Starfruit",
+      "page": 1,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "stone",
+      "inGameOrder": 72,
+      "islandOnly": false,
+      "itemId": "(O)390",
+      "name": "Stone",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "strawberry",
+      "inGameOrder": 80,
+      "islandOnly": false,
+      "itemId": "(O)400",
+      "name": "Strawberry",
+      "page": 2,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "summer-spangle",
+      "inGameOrder": 111,
+      "islandOnly": false,
+      "itemId": "(O)593",
+      "name": "Summer Spangle",
+      "page": 2,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "summer-squash",
+      "inGameOrder": 152,
+      "islandOnly": false,
+      "itemId": "(UNSOURCED)SummerSquash",
+      "name": "Summer Squash",
+      "page": 3,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "sunflower",
+      "inGameOrder": 92,
+      "islandOnly": false,
+      "itemId": "(O)421",
+      "name": "Sunflower",
+      "page": 2,
+      "seasons": [
+        "summer",
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "sweet-gem-berry",
+      "inGameOrder": 89,
+      "islandOnly": false,
+      "itemId": "(O)417",
+      "name": "Sweet Gem Berry",
+      "page": 2,
+      "seasons": [
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "sweet-pea",
+      "inGameOrder": 81,
+      "islandOnly": false,
+      "itemId": "(O)402",
+      "name": "Sweet Pea",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "taro-root",
+      "inGameOrder": 137,
+      "islandOnly": true,
+      "itemId": "(O)830",
+      "name": "Taro Root",
+      "page": 2,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "tea-leaves",
+      "inGameOrder": 135,
+      "islandOnly": false,
+      "itemId": "(O)815",
+      "name": "Tea Leaves",
+      "page": 2,
+      "seasons": [
+        "spring",
+        "summer",
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "tomato",
+      "inGameOrder": 24,
+      "islandOnly": false,
+      "itemId": "(O)256",
+      "name": "Tomato",
+      "page": 1,
+      "seasons": [
+        "summer"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "truffle",
+      "inGameOrder": 97,
+      "islandOnly": false,
+      "itemId": "(O)430",
+      "name": "Truffle",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "truffle-oil",
+      "inGameOrder": 98,
+      "islandOnly": false,
+      "itemId": "(O)432",
+      "name": "Truffle Oil",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "tulip",
+      "inGameOrder": 110,
+      "islandOnly": false,
+      "itemId": "(O)591",
+      "name": "Tulip",
+      "page": 2,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "unmilled-rice",
+      "inGameOrder": 34,
+      "islandOnly": false,
+      "itemId": "(O)271",
+      "name": "Unmilled Rice",
+      "page": 1,
+      "seasons": [
+        "spring"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "void-egg",
+      "inGameOrder": 49,
+      "islandOnly": false,
+      "itemId": "(O)305",
+      "name": "Void Egg",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "void-essence",
+      "inGameOrder": 129,
+      "islandOnly": false,
+      "itemId": "(O)769",
+      "name": "Void Essence",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "void-mayonnaise",
+      "inGameOrder": 52,
+      "islandOnly": false,
+      "itemId": "(O)308",
+      "name": "Void Mayonnaise",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "wheat",
+      "inGameOrder": 29,
+      "islandOnly": false,
+      "itemId": "(O)262",
+      "name": "Wheat",
+      "page": 1,
+      "seasons": [
+        "summer",
+        "fall"
+      ]
+    },
+    {
+      "anyFlavor": false,
+      "id": "wild-horseradish",
+      "inGameOrder": 1,
+      "islandOnly": false,
+      "itemId": "(O)16",
+      "name": "Wild Horseradish",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "wild-plum",
+      "inGameOrder": 83,
+      "islandOnly": false,
+      "itemId": "(O)406",
+      "name": "Wild Plum",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": true,
+      "id": "wine",
+      "inGameOrder": 63,
+      "islandOnly": false,
+      "itemId": "(O)348",
+      "name": "Wine",
+      "page": 1,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "winter-root",
+      "inGameOrder": 86,
+      "islandOnly": false,
+      "itemId": "(O)412",
+      "name": "Winter Root",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "wood",
+      "inGameOrder": 71,
+      "islandOnly": false,
+      "itemId": "(O)388",
+      "name": "Wood",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "wool",
+      "inGameOrder": 102,
+      "islandOnly": false,
+      "itemId": "(O)440",
+      "name": "Wool",
+      "page": 2,
+      "seasons": []
+    },
+    {
+      "anyFlavor": false,
+      "id": "yam",
+      "inGameOrder": 39,
+      "islandOnly": false,
+      "itemId": "(O)280",
+      "name": "Yam",
+      "page": 1,
+      "seasons": [
+        "fall"
+      ]
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "ShippingCollection"
+}

@@ -1,0 +1,309 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "(BC)10",
+      "inGameOrder": 2,
+      "itemId": "(BC)10",
+      "name": "Bee House",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Farming level 3"
+      }
+    },
+    {
+      "id": "(BC)105",
+      "inGameOrder": 22,
+      "itemId": "(BC)105",
+      "name": "Tapper",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Foraging level 4"
+      }
+    },
+    {
+      "id": "(BC)114",
+      "inGameOrder": 11,
+      "itemId": "(BC)114",
+      "name": "Charcoal Kiln",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Foraging level 2"
+      }
+    },
+    {
+      "id": "(BC)12",
+      "inGameOrder": 6,
+      "itemId": "(BC)12",
+      "name": "Keg",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Farming level 8"
+      }
+    },
+    {
+      "id": "(BC)13",
+      "inGameOrder": 13,
+      "itemId": "(BC)13",
+      "name": "Furnace",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe from Clint, the morning after you first collect Copper Ore"
+      }
+    },
+    {
+      "id": "(BC)15",
+      "inGameOrder": 3,
+      "itemId": "(BC)15",
+      "name": "Preserves Jar",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Farming level 4"
+      }
+    },
+    {
+      "id": "(BC)154",
+      "inGameOrder": 24,
+      "itemId": "(BC)154",
+      "name": "Worm Bin",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Fishing level 4"
+      }
+    },
+    {
+      "id": "(BC)156",
+      "inGameOrder": 19,
+      "itemId": "(BC)156",
+      "name": "Slime Incubator",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Combat level 8"
+      }
+    },
+    {
+      "id": "(BC)158",
+      "inGameOrder": 21,
+      "itemId": "(BC)158",
+      "name": "Slime Egg-Press",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Combat level 6"
+      }
+    },
+    {
+      "id": "(BC)16",
+      "inGameOrder": 4,
+      "itemId": "(BC)16",
+      "name": "Cheese Press",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Farming level 6"
+      }
+    },
+    {
+      "id": "(BC)163",
+      "inGameOrder": 8,
+      "itemId": "(BC)163",
+      "name": "Cask",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned when the farmhouse cellar is built"
+      }
+    },
+    {
+      "id": "(BC)17",
+      "inGameOrder": 5,
+      "itemId": "(BC)17",
+      "name": "Loom",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Farming level 7"
+      }
+    },
+    {
+      "id": "(BC)182",
+      "inGameOrder": 27,
+      "itemId": "(BC)182",
+      "name": "Geode Crusher",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe from Clint's special order"
+      }
+    },
+    {
+      "id": "(BC)19",
+      "inGameOrder": 7,
+      "itemId": "(BC)19",
+      "name": "Oil Maker",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Farming level 8"
+      }
+    },
+    {
+      "id": "(BC)20",
+      "inGameOrder": 17,
+      "itemId": "(BC)20",
+      "name": "Recycling Machine",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Fishing level 4"
+      }
+    },
+    {
+      "id": "(BC)21",
+      "inGameOrder": 12,
+      "itemId": "(BC)21",
+      "name": "Crystalarium",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Mining level 9"
+      }
+    },
+    {
+      "id": "(BC)231",
+      "inGameOrder": 16,
+      "itemId": "(BC)231",
+      "name": "Solar Panel",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe from Caroline's special order"
+      }
+    },
+    {
+      "id": "(BC)24",
+      "inGameOrder": 1,
+      "itemId": "(BC)24",
+      "name": "Mayonnaise Machine",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Farming level 2"
+      }
+    },
+    {
+      "id": "(BC)25",
+      "inGameOrder": 18,
+      "itemId": "(BC)25",
+      "name": "Seed Maker",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Farming level 9"
+      }
+    },
+    {
+      "id": "(BC)254",
+      "inGameOrder": 20,
+      "itemId": "(BC)254",
+      "name": "Ostrich Incubator",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe for completing the Island Field Office collection"
+      }
+    },
+    {
+      "id": "(BC)264",
+      "inGameOrder": 23,
+      "itemId": "(BC)264",
+      "name": "Heavy Tapper",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe bought from Mr. Qi for 20 Qi Gems"
+      }
+    },
+    {
+      "id": "(BC)9",
+      "inGameOrder": 15,
+      "itemId": "(BC)9",
+      "name": "Lightning Rod",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Foraging level 6"
+      }
+    },
+    {
+      "id": "(BC)90",
+      "inGameOrder": 26,
+      "itemId": "(BC)90",
+      "name": "Bone Mill",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe from Gunther's special order"
+      }
+    },
+    {
+      "id": "(BC)Anvil",
+      "inGameOrder": 30,
+      "itemId": "(BC)Anvil",
+      "name": "Anvil",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned by claiming the Combat Mastery"
+      }
+    },
+    {
+      "id": "(BC)BaitMaker",
+      "inGameOrder": 29,
+      "itemId": "(BC)BaitMaker",
+      "name": "Bait Maker",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Fishing level 6"
+      }
+    },
+    {
+      "id": "(BC)Dehydrator",
+      "inGameOrder": 10,
+      "itemId": "(BC)Dehydrator",
+      "name": "Dehydrator",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe bought at Pierre's General Store for 10,000g"
+      }
+    },
+    {
+      "id": "(BC)DeluxeWormBin",
+      "inGameOrder": 25,
+      "itemId": "(BC)DeluxeWormBin",
+      "name": "Deluxe Worm Bin",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Fishing level 8"
+      }
+    },
+    {
+      "id": "(BC)FishSmoker",
+      "inGameOrder": 9,
+      "itemId": "(BC)FishSmoker",
+      "name": "Fish Smoker",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe bought at Willy's Fish Shop for 10,000g"
+      }
+    },
+    {
+      "id": "(BC)HeavyFurnace",
+      "inGameOrder": 14,
+      "itemId": "(BC)HeavyFurnace",
+      "name": "Heavy Furnace",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned by claiming the Mining Mastery"
+      }
+    },
+    {
+      "id": "(BC)MushroomLog",
+      "inGameOrder": 28,
+      "itemId": "(BC)MushroomLog",
+      "name": "Mushroom Log",
+      "source": {
+        "kind": "crafting",
+        "text": "Crafting recipe learned at Foraging level 4"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "Machines"
+}

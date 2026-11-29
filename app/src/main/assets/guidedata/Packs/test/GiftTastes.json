@@ -1,0 +1,23 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "id": "test:Pack Fixture|(O)66",
+      "itemId": "(O)66",
+      "itemName": "Amethyst",
+      "taste": "love",
+      "villagerId": "test:Pack Fixture"
+    },
+    {
+      "id": "test:Pack Fixture|(O)72",
+      "itemId": "(O)72",
+      "itemName": "Diamond",
+      "taste": "like",
+      "villagerId": "test:Pack Fixture"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "GiftTastes"
+}

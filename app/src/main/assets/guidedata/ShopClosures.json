@@ -1,0 +1,206 @@
+{
+  "contentVersion": 8,
+  "gameVersion": "1.6.15",
+  "generatedBy": "tools/content/build_content.py",
+  "rows": [
+    {
+      "closedOnFestivals": true,
+      "closedWeekdays": [],
+      "extraClosures": [],
+      "id": "adventurers-guild",
+      "note": null,
+      "shopName": "Adventurer's Guild"
+    },
+    {
+      "closedOnFestivals": true,
+      "closedWeekdays": [
+        "friday"
+      ],
+      "extraClosures": [
+        {
+          "day": 16,
+          "note": "Clint's check-up",
+          "season": "winter"
+        }
+      ],
+      "id": "blacksmith",
+      "note": "The Friday closure starts only after the Community Center is restored.",
+      "shopName": "Blacksmith"
+    },
+    {
+      "closedOnFestivals": true,
+      "closedWeekdays": [
+        "tuesday"
+      ],
+      "extraClosures": [
+        {
+          "day": 18,
+          "note": "Robin's check-up",
+          "season": "summer"
+        }
+      ],
+      "id": "carpenters-shop",
+      "note": null,
+      "shopName": "Carpenter's Shop"
+    },
+    {
+      "closedOnFestivals": false,
+      "closedWeekdays": [],
+      "extraClosures": [
+        {
+          "day": 15,
+          "note": "Night Market",
+          "season": "winter"
+        },
+        {
+          "day": 16,
+          "note": "Night Market",
+          "season": "winter"
+        },
+        {
+          "day": 17,
+          "note": "Night Market",
+          "season": "winter"
+        }
+      ],
+      "id": "desert-trader",
+      "note": null,
+      "shopName": "Desert Trader"
+    },
+    {
+      "closedOnFestivals": true,
+      "closedWeekdays": [
+        "saturday"
+      ],
+      "extraClosures": [
+        {
+          "day": 9,
+          "note": "Willy's check-up",
+          "season": "spring"
+        }
+      ],
+      "id": "fish-shop",
+      "note": "The Saturday closure applies only on dry days.",
+      "shopName": "Fish Shop"
+    },
+    {
+      "closedOnFestivals": true,
+      "closedWeekdays": [
+        "saturday"
+      ],
+      "extraClosures": [],
+      "id": "harveys-clinic",
+      "note": "Nothing can be bought here on Saturdays, a rule from the wiki's shop notes rather than its days-off column.",
+      "shopName": "Harvey's Clinic"
+    },
+    {
+      "closedOnFestivals": false,
+      "closedWeekdays": [
+        "wednesday"
+      ],
+      "extraClosures": [
+        {
+          "day": 16,
+          "note": "Alex's check-up",
+          "season": "summer"
+        }
+      ],
+      "id": "ice-cream-stand",
+      "note": "Opens in summer only, and also stays shut when it rains.",
+      "shopName": "Ice Cream Stand"
+    },
+    {
+      "closedOnFestivals": true,
+      "closedWeekdays": [],
+      "extraClosures": [],
+      "id": "jojamart",
+      "note": "Shuts for good once the Community Center bundles are finished.",
+      "shopName": "JojaMart"
+    },
+    {
+      "closedOnFestivals": true,
+      "closedWeekdays": [
+        "monday",
+        "tuesday"
+      ],
+      "extraClosures": [
+        {
+          "day": 18,
+          "note": "Marnie's check-up",
+          "season": "fall"
+        },
+        {
+          "day": 18,
+          "note": "Jas's check-up",
+          "season": "winter"
+        }
+      ],
+      "id": "marnies-ranch",
+      "note": null,
+      "shopName": "Marnie's Ranch"
+    },
+    {
+      "closedOnFestivals": false,
+      "closedWeekdays": [],
+      "extraClosures": [
+        {
+          "day": 15,
+          "note": "Desert Festival",
+          "season": "spring"
+        },
+        {
+          "day": 16,
+          "note": "Desert Festival",
+          "season": "spring"
+        },
+        {
+          "day": 17,
+          "note": "Desert Festival",
+          "season": "spring"
+        },
+        {
+          "day": 15,
+          "note": "Closed after 1pm",
+          "season": "fall"
+        }
+      ],
+      "id": "oasis",
+      "note": null,
+      "shopName": "Oasis"
+    },
+    {
+      "closedOnFestivals": true,
+      "closedWeekdays": [
+        "wednesday"
+      ],
+      "extraClosures": [],
+      "id": "pierres-general-store",
+      "note": "Opens on Wednesdays too once the Community Center bundles are finished.",
+      "shopName": "Pierre's General Store"
+    },
+    {
+      "closedOnFestivals": true,
+      "closedWeekdays": [],
+      "extraClosures": [
+        {
+          "day": 4,
+          "note": "Gus's check-up",
+          "season": "fall"
+        }
+      ],
+      "id": "the-stardrop-saloon",
+      "note": null,
+      "shopName": "The Stardrop Saloon"
+    },
+    {
+      "closedOnFestivals": true,
+      "closedWeekdays": [],
+      "extraClosures": [],
+      "id": "wizards-tower",
+      "note": null,
+      "shopName": "Wizard's Tower"
+    }
+  ],
+  "schemaVersion": 1,
+  "table": "ShopClosures"
+}
