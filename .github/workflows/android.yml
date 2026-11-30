@@ -27,6 +27,8 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # The cache covers ~/.gradle/caches, which now also holds Robolectric's
+      # android-all jars (the robolectricRuntime configuration, ASV-109).
       - name: Set up Gradle (with cache)
         uses: gradle/actions/setup-gradle@v6
 
@@ -34,6 +36,18 @@ jobs:
       # screenshot with its golden in app/src/test/screenshots (ASV-003).
       - name: Build, unit test, screenshot check and lint
         run: ./gradlew assembleDebug testDebugUnitTest verifyRoborazziDebug lintDebug --stacktrace
+
+      # Robolectric runs offline from Gradle-resolved jars (ASV-109): it must
+      # never fetch android-all itself. Its own downloads land in ~/.m2.
+      - name: Check Robolectric downloaded nothing
+        run: |
+          if [ -d ~/.m2/repository/org/robolectric ]; then
+            echo "Robolectric downloaded jars at test time:"; ls -R ~/.m2/repository/org/robolectric; exit 1
+          fi
+          if grep -rl "MavenArtifactFetcher" app/build/test-results/; then
+            echo "A test log mentions MavenArtifactFetcher"; exit 1
+          fi
+          echo "No Robolectric downloads."
 
       - name: Check reference data
         run: python3 tools/check_reference_data.py
