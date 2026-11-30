@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-120 |
+| in-review | logic | ASV-120 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Today (bundle items, Traveling Cart count, forage boxes) and Universal item detail (Community Center status rows)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:1880-1957` (`ChecklistSlot`, `communityCenterChecklistSlots`, `openBundleSlots`); `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/CommunityCenterViewModel.swift:46-88` (`isRemixed`, `rooms`, `currentPlacement`); `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/CommunityCenterRemix.swift:40-80` (`CommunityCenterSlotResolver.placement`); `AppShellCoordinator.swift:696-708` (`forageCheckOff`: the standard records, a Foraging bundle's first; "A Joja farm keeps its Community Center records"); Android keys: `tools/build_v4_id_map.py:181-190` (`<bundleId>.<itemId ?? name>`, `#n` for a repeat) and `farm/ProgressScope.kt` (`ccStandard`, `ccRemixed`, `ccRemix`).
@@ -25,7 +25,7 @@ Files: `app/src/main/java/com/pickledgames/stardewvalleyguide/farm/CommunityCent
 
 ## Acceptance criteria
 
-- [ ] `CommunityCenterSlotsTest` (Robolectric + in-memory Room, real tables):
+- [x] `CommunityCenterSlotsTest` (Robolectric + in-memory Room, real tables):
   - a new standard farm has 0 completed slots, and `openBundleSlots` lists Parsnip (`(O)24`) under "Spring Crops Bundle";
   - checking `spring-crops-bundle.(O)24` (the ASV-008 key) removes Parsnip from `openBundleSlots`; completing a bundle removes all its items;
   - the Joja route gives no slots;
@@ -33,14 +33,24 @@ Files: `app/src/main/java/com/pickledgames/stardewvalleyguide/farm/CommunityCent
   - `forageRecord` for Wild Horseradish (`(O)16`) is `ccStandard` / `spring-foraging-bundle.(O)16` ("Spring Foraging Bundle"); the **same** key on a remixed farm and on a Joja farm (a Joja farm keeps forage boxes);
   - `standardRecords` on a remixed farm and on a Joja farm still list Parsnip in "Spring Crops Bundle" with key `ccStandard` / `spring-crops-bundle.(O)24`, never a `ccRemixed` key;
   - the count of open slots with `travelingMerchant` on a new standard farm equals the count computed from `Bundles.json` (test computes it from the table, not a literal).
-- [ ] Ports the placement cases of iOS `CommunityCenterRemixTests.swift` that test `CommunityCenterSlotResolver`.
-- [ ] Validate command green; CI green.
+- [x] Ports the placement cases of iOS `CommunityCenterRemixTests.swift` that test `CommunityCenterSlotResolver`.
+- [x] Validate command green; CI green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
+| Standard records, and a standard farm's checklist, are in iOS record order: room name, then bundle name, then item name (`SDCommunityCenterService.swift:28-36` at `034ccf35`), each key (with its `#n`) computed from table position before sorting. A remixed farm's rooms follow that room order, then any room only `BundleSlots.json` has; each room's slots in `inGameOrder`; a placed standard bundle's rows in record order, a remixed-only bundle's in table order. | Matches iOS, which lists its records sorted by name and builds the remixed rooms from the records' order (`CommunityCenterViewModel.rooms`); it decides which bundle Today shows an item under (Apple → Fodder, Pomegranate → Enchanter's, Purple Mushroom → Field Research). Corrected on review: the first cut used `Bundles.json` order. |
+| A remixed-only bundle is complete at `min(needed, itemPickCount ?: needed)` checked slots, an `alternativeGroup` counting once; a standard bundle at `needed`. | iOS `CommunityCenterBundle.init(remixed:)` and `numItemsCompleted` (SVG-497). |
+| `ccRemixed` keys use the same ASV-008 key function as `ccStandard` (`#n` for a repeat). | The ticket's "never a new key form"; the v4 id map writes `ccRemixed` rows with `cc_key`. No remixed bundle repeats a key today, so it equals iOS `CommunityCenterRemixKeys.item`. |
+| A standard record's item id is the graph's item for the row's name, else the row's id; `forageRecord` matches on it. | iOS `forageCheckOff` matches `item(named: record.name)`; on the shipped table both give the same id for every standard row. |
+| `ccRemix` is a constant on `CommunityCenterSlots` (`CC_REMIX`), not on `TrackerDomains`; a test pins it and `slot.<id>` as literals. | Only the ticket's files may change; the raw value is the one `ProgressScope` already classifies. |
+| `toggle` flips the flag through a new `FarmStore.toggleCompleted`, which reads and writes in the DAO's one `writeSlots` transaction. Adds `farm/FarmStore.kt` to the ticket's files. | Review note 4: a separate read and write could lose a concurrent toggle; `FarmStore`'s write path is private, so the atomic flip has to live there. |
+| The read functions take the farm's settings from the `StoredFarm` at call time; callers re-subscribe with `flatMapLatest` over `FarmStore.currentFarm()` (KDoc). | Review note 5; matches `FarmStore`'s snapshot `StoredFarm`. |
+| API is Flow-based (`checklistSlots`, `openBundleSlots`, `standardRecords`, `forageRecord` take a `StoredFarm`); the placement resolver is a public pure `CommunityCenterSlotResolver` in the same file. | Matches `FarmStore`'s Flow API so Today and item detail update on a check-off; the resolver is reused by the S4 Community Center screen. |
 
 ## Close-out
 
-(Implementer fills.)
+- `farm/CommunityCenterSlots.kt`: `checklistSlots`, `openBundleSlots`, `standardRecords`, `forageRecord`, `toggle` (the only write, through `FarmStore.toggleCompleted`, one transaction), `CommunityCenterSlotResolver.placement`, and `recordKeys` (the ASV-008 key form).
+- `CommunityCenterSlotsTest`: 18 tests (12 first cut, 6 added on review: iOS record order, Today's first bundle per item, frozen literals, remixed alternative groups, pick-count cap, atomic toggle) (Robolectric, in-memory Room, real `guidedata/` tables), all green; 4 are ports of iOS `CommunityCenterRemixTests` placement cases (unset default, saved choice moving a sibling, stale/duplicate choice, the real table never sharing a bundle in a room).
+- Validate command green locally.
