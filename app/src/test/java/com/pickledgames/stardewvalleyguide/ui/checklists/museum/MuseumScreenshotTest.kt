@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumModel
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
@@ -110,7 +111,7 @@ class MuseumScreenshotTest {
             compose.onAllNodes(hasContentDescription(MuseumStrings.LOCATIONS)).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = SPRITES)
     }
 
     private fun capture(name: String, dark: Boolean, before: () -> Unit = {}) {
@@ -131,6 +132,13 @@ class MuseumScreenshotTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        /**
+         * The detail's framed sprite draws nearest-neighbour at a non-integer scale; Linux CI samples a source column of
+         * the Ruby differently from macOS (about 105 of 820 by 2000 pixels, PR #122's first run), as
+         * `ItemDetailScreenshotTest.SPRITES`. 0.05% is about 820 pixels; a changed line of text differs by thousands.
+         */
+        val SPRITES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0005f))
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle
