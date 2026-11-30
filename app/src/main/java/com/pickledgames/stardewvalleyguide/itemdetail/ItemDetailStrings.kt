@@ -52,6 +52,11 @@ object ItemDetailStrings {
     const val SHOW_ALL_SEASONS = "Show all seasons"
     const val REPORT_INCORRECT_INFO = "Report incorrect info"
 
+    // "Loved by" and "Needed for" (ASV-132): `ItemDetailView.swift:99-131`, `ItemDetailViewModel.swift:204`.
+    const val LOVED_BY = "Loved by"
+    const val NEEDED_FOR = "Needed for"
+    const val NOTHING_NEEDED = "Nothing listed in the guide yet."
+
     // "Your status" and the domain row (ASV-133): `ItemDetailView.swift:133-172`, `ItemDetailViewModel.swift:45`,
     // `:244-248`; the row titles and domain names are `AppShellCoordinator.swift`'s (`itemStatus`, `domainDetail(for:)`).
     const val YOUR_STATUS = "Your status"

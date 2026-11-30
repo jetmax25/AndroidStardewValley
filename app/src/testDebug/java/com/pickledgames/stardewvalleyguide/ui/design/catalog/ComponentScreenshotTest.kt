@@ -126,6 +126,13 @@ class ComponentScreenshotTest {
     @Test fun rowHearts_light() = capture("row_hearts_light", dark = false) { HeartsRowSection() }
     @Test fun rowTags_light() = capture("row_tags_light", dark = false) { TagsRowSection() }
 
+    // ASV-177: the button over the sheet's sections, on the sheet's container colour.
+    @Test fun filterSheet_light() = capture("filter_sheet_light", dark = false) { FilterSheetSection() }
+    @Test fun filterSheet_dark() = capture("filter_sheet_dark", dark = true) { FilterSheetSection() }
+    @Test fun filterSheetSession_light() = capture("filter_sheet_session_light", dark = false) {
+        FilterSheetSection(sessionOnly = true)
+    }
+
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,

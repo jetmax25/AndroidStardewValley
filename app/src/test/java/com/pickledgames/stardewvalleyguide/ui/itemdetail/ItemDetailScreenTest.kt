@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -38,6 +39,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -209,6 +211,78 @@ class ItemDetailScreenTest {
         waitFor(description = "Grow: Parsnip Seeds, Spring")
         compose.runOnIdle {
             assertEquals("(O)24", nav.currentBackStackEntry?.arguments?.getString("id"))
+        }
+    }
+
+    // ASV-132: "Loved by" and "Needed for"
+
+    /** The screen for [id] alone, recording what the links open. */
+    private fun showLinks(id: String, title: String, opened: MutableList<String>, villagers: MutableList<String>) {
+        val viewModel = viewModel(id)
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                ItemDetailScreen(viewModel, composer, onOpenItem = { opened += it }, onOpenVillager = { villagers += it })
+            }
+        }
+        waitFor(text = title)
+    }
+
+    @Test
+    fun neededFor_groupTitlesAreHeadings_andALinkedRowOpensItsItem() {
+        val opened = mutableListOf<String>()
+        showLinks("(O)24", "Parsnip", opened, mutableListOf())
+        compose.onNodeWithContentDescription("Needed for").assertExists()
+        compose.onNodeWithContentDescription("Recipes")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        compose.onNodeWithContentDescription("Bundles")
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        // A bundle is not an item: no tap.
+        compose.onNodeWithContentDescription("Spring Crops Bundle")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+        compose.onNodeWithContentDescription("Parsnip Soup").performScrollTo().performClick()
+        assertEquals(listOf("(O)199"), opened)
+    }
+
+    @Test
+    fun lovedBy_aTileOpensItsVillager() {
+        val villagers = mutableListOf<String>()
+        showLinks("(O)74", "Prismatic Shard", mutableListOf(), villagers)
+        compose.onNodeWithContentDescription("Loved by").assertExists()
+        compose.onNodeWithContentDescription("Abigail")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performScrollTo()
+            .performClick()
+        assertEquals(listOf("Abigail"), villagers)
+    }
+
+    @Test
+    fun nothingNeededAndNoLovers_showsTheMessageAndNoLovedByPlank() {
+        showLinks("(O)433", "Coffee Bean", mutableListOf(), mutableListOf())
+        compose.onNodeWithContentDescription("Nothing listed in the guide yet.").assertExists()
+        compose.onAllNodesWithContentDescription("Loved by").assertCountEquals(0)
+    }
+
+    @Test
+    fun aLovedByTile_opensTheVillagerOnTheSameTab() {
+        val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), context.getSharedPreferences("item-loved-by-test", Context.MODE_PRIVATE))
+        val environment = ShellEnvironment(guideData, store, composer)
+        lateinit var nav: NavHostController
+        compose.setContent {
+            nav = rememberNavController()
+            StardewTheme(darkTheme = false, language = "en") {
+                CompositionLocalProvider(LocalShellEnvironment provides environment) {
+                    StardewShell(farmName = null, startTab = ShellTab.Explore, navController = nav)
+                }
+            }
+        }
+        compose.runOnUiThread { ShellNavigator(nav).openItem(ShellTab.Explore, "(O)74") }
+        waitFor(description = "Abigail")
+        compose.onNodeWithContentDescription("Abigail").performScrollTo().performClick()
+        compose.runOnIdle {
+            val entry = nav.currentBackStackEntry!!
+            assertEquals(ShellRoutes.villagerPattern(ShellTab.Explore), entry.destination.route)
+            assertEquals("Abigail", entry.arguments?.getString(ShellRoutes.NAME))
+            assertEquals(ShellTab.Explore.route, entry.destination.parent?.route)
         }
     }
 
