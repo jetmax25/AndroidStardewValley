@@ -86,6 +86,11 @@ data class TodayUiState(
         val isAdvancing: Boolean = false,
         /** The tables behind the counts and the forage list could not be read: they show empty. */
         val inSeasonFailed: Boolean = false,
+        /**
+         * [cropCount], [fishCount] and [forage] are a finished read of the tables: false until the first one lands and
+         * after a failed one, so the screen never shows a count it has not read (ASV-135).
+         */
+        val inSeasonLoaded: Boolean = false,
         /** The day could not be loaded: no load runs, and [snapshot] is the last one of this day, if any. */
         val dayFailed: Boolean = false,
 )
@@ -132,7 +137,7 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
             dependencies.farm
                     .catch { e ->
                         if (e is CancellationException) throw e
-                        mutableState.update { it.copy(isLoading = false, inSeasonFailed = true, dayFailed = true) }
+                        mutableState.update { it.copy(isLoading = false, inSeasonFailed = true, inSeasonLoaded = false, dayFailed = true) }
                     }
                     .collect {
                         farm = it
@@ -242,7 +247,10 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
             }
             if (generation != inSeasonGeneration) return@launch
             mutableState.update {
-                it.copy(cropCount = result.crops, fishCount = result.fish, forage = result.forage, inSeasonFailed = result.failed)
+                it.copy(
+                        cropCount = result.crops, fishCount = result.fish, forage = result.forage,
+                        inSeasonFailed = result.failed, inSeasonLoaded = !result.failed,
+                )
             }
         }
     }
