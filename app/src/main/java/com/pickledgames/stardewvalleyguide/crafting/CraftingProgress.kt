@@ -85,6 +85,24 @@ class CraftingProgress(
     suspend fun setMaterials(ids: Set<String>) =
         store.setText(farmId, CRAFTING, MATERIALS_ID, encodeMaterials(ids), playerId)
 
+    /**
+     * Chooses [chipId], or drops it when chosen, as the store holds the chips now (an edit, never a completion); returns
+     * whether it is chosen afterwards. Locked like the flag toggles, so two quick taps on two chips never lose one.
+     * iOS `MaterialsPickerViewModel.toggle`.
+     */
+    suspend fun toggleMaterial(chipId: String): Boolean = lock.withLock {
+        val chosen = materials().toMutableSet()
+        val isChosen = if (chipId in chosen) {
+            chosen.remove(chipId)
+            false
+        } else {
+            chosen.add(chipId)
+            true
+        }
+        setMaterials(chosen)
+        isChosen
+    }
+
     companion object {
         /** The recipes a farm has crafted. Persisted: never change it. iOS `TrackerDomain.crafting`. */
         const val CRAFTING: String = "crafting"
