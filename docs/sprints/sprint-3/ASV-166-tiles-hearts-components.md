@@ -49,6 +49,6 @@
 - Code: `ui/design/StardewTileGrid.kt` (tile forms, item, menu action, section, `StardewTileColumns` + `rememberStardewTileColumns`, `StardewTile`, `StardewTileMenu`, `StardewTileRow`, `stardewTileItems`, `StardewTileGrid`, `StardewTileStack`), `StardewHeartMeter.kt`, `StardewHeartsStepper.kt`; `StardewRow.kt` gains `hearts`, `heartIcon`, `tags` and `StardewRowStat` (defaults leave every existing call unchanged).
 - Tests: `StardewTileGridTest` (9) and `StardewHeartsStepperTest` (7) in `app/src/test/…/ui/design/`; columns at 360 dp: "Parsnip", "Bream", "Leek", "Sap" → 3; with "Cauliflower" → 2; the rule is cited from `StardewTiles.swift` lines 102-194.
 - Goldens (10, all exact, `app/src/test/screenshots/`): `tile_grid_{light,dark}`, `tile_menu_light`, `heart_meter_{10,14}_light`, `heart_meter_dark`, `hearts_stepper_{light,dark}`, `row_hearts_light`, `row_tags_light`. No existing golden changed.
-- Catalog: sections "Tile grid", "Heart meter", "Heart meter, partner", "Hearts stepper", "Row, hearts", "Row, tags". `ANDROID.md`: new "Tiles, hearts (ASV-166)" section, the INVENTORY rows updated (87 rows; 30 later).
+- Catalog: sections "Tile grid", "Heart meter", "Heart meter, partner", "Hearts stepper", "Row, hearts", "Row, tags". `ANDROID.md`: new "Tiles, hearts (ASV-166)" section, the INVENTORY rows updated (87 rows; 29 later).
 - Validate: Gradle `BUILD SUCCESSFUL` (561 unit tests after merging origin/master at `bba3764`, 0 failures; `verifyRoborazziDebug` and `lintDebug` pass), then all four Python checks pass.
 

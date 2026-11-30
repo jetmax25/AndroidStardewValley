@@ -339,13 +339,20 @@ internal fun BackdropSection() {
 // ASV-166: the tile grid with its long-press menu, the heart meter, the hearts stepper, and the
 // row's hearts and tags variants.
 
-/** Sample tiles: villagers with gifts, name tiles, an ingredient; Parsnip has a menu (Gifts' "Gave as gift today"). */
+/**
+ * Sample tiles: a villager with gifts and one without, name tiles, an ingredient; Parsnip has a
+ * menu (Gifts' "Gave as gift today").
+ *
+ * The goldens compare exactly on macOS and Linux CI, so every sprite here is one CI draws
+ * identically at the size it is drawn here. `Sebastian` (61 × 64) at the one-gift portrait size
+ * did not (PR #78 round 1: 0.067% of `tile_grid`), as `Map` does not in the hub row
+ * (`ComponentScreenshotTest.MAP_SPRITE`): pick a replacement only with a green CI run.
+ */
 internal fun sampleTileSections(): List<StardewTileSection> = listOf(
     StardewTileSection(
         header = StardewPlankForm.Reaction("Loves", "Friendship_Icon", 3),
         items = listOf(
             StardewTileItem(StardewTileForm.Villager("Abigail", "Abigail", listOf("Amethyst", "Pumpkin")), onClick = {}),
-            StardewTileItem(StardewTileForm.Villager("Sebastian", "Sebastian", listOf("Frozen_Tear")), onClick = {}),
             StardewTileItem(StardewTileForm.Villager("Leah", "Leah"), onClick = {}),
         ),
     ),
@@ -400,10 +407,12 @@ internal fun HeartsStepperSection() {
 
 @Composable
 internal fun HeartsRowSection() {
+    // Abigail and Kent: the faces `row_tags` draws at the same row-sprite size, identical on Linux
+    // CI. Sebastian at this size was not (PR #78 round 1: 0.27% of `row_hearts`).
     CatalogSection("Row, hearts") {
         Column {
             StardewRow("Abigail", sprite = "Abigail", isChecked = true, onToggle = {}, onOpen = {}, hearts = 4)
-            StardewRow("Sebastian", sprite = "Sebastian", isChecked = false, onToggle = {}, onOpen = {}, hearts = 14)
+            StardewRow("Kent", sprite = "Kent", isChecked = false, onToggle = {}, onOpen = {}, hearts = 14)
         }
     }
 }

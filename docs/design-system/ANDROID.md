@@ -149,7 +149,7 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | `StardewHostedScreen` | Foundation | — | — | Not ported: UIKit-in-SwiftUI hosting marker; Compose screens need none. |
 | `StardewRowContent` | Component | `StardewRowCell` | `StardewRow` | `StardewRow` (`StardewRow.kt`): the sprite-lead (`.checklist`) and `.subtitled` forms, the box, the trailing figure. `.centered` is `StardewCenteredRow(text, isHeading)` (`StardewRow.kt`, ASV-127): centred `rowTitleCompact` on the row glass, no accessory or tap, a heading when asked. `hearts` is `StardewRow(hearts = n, heartIcon)` and `tags` is `StardewRow(tags = listOf(StardewRowStat(…)))` (ASV-166). The `stats`, `leading`, `centeredLines` and `value` variants: later, with the lists that use them |
 | `StardewRowContent.Accessory` | Component | `StardewRowCell` | `StardewRow` | `StardewRowAccessory` (`StardewRow.kt`) |
-| `StardewRowStat` | Component | — | — | Later |
+| `StardewRowStat` | Component | — | — | `StardewRowStat(icon, text, spokenLabel)` (`StardewRow.kt`, ASV-166): a `tags` row's tag |
 | Checkbox | Component | `StardewCheckbox` | `StardewCheckboxView` | `StardewCheckbox` (`StardewRow.kt`); the check-off row is `StardewRow(isChecked = …, onToggle = …)` |
 | `StardewHubRowContent` | Component | `StardewHubRowCell` | `StardewHubRow` | `StardewHubRow`, `StardewHubRowAction` (`StardewHub.kt`) |
 | Toggle row | Component | `StardewToggleRowCell` | `StardewToggleRow` | Later |
@@ -220,7 +220,7 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | Heart meter | Component | — | Friendship row's heart tag | `StardewHeartMeter(hearts, cap)` (`StardewHeartMeter.kt`, ASV-166). Not an INVENTORY row: `FriendshipRows.swift` / `FriendshipViews.swift`'s |
 | Hearts stepper | Component | — | `heartsCard` (`Stepper` + `stardewStepperTint()`) | `StardewHeartsStepper(hearts, cap, spokenName, onChange)` (`StardewHeartsStepper.kt`, ASV-166). Not an INVENTORY row: `VillagerRelationshipViews.swift` / `FriendshipViews.swift`'s |
 
-82 rows: 15 Foundation (14 mapped to a Kotlin file or not ported with a reason, 1 — `StardewBackground` — ported by ASV-128), 67 components and patterns (21 ported by ASV-009, 1 ported by ASV-127 (Button), 3 ported by ASV-165 (display options menu, `ListDisplayOptions`, `ListDisplayOptionsStore`), 9 ported by ASV-166 (the tile item, form, section, columns, row, menu action, row cell, stack and grid), 3 not ported, 30 later). ASV-127 adds 3 rows that are not INVENTORY rows (switch, slider, screen message) and ASV-166 2 (heart meter, hearts stepper), all ported, so the table has 87.
+82 rows: 15 Foundation (14 mapped to a Kotlin file or not ported with a reason, 1 — `StardewBackground` — ported by ASV-128), 67 components and patterns (21 ported by ASV-009, 1 ported by ASV-127 (Button), 3 ported by ASV-165 (display options menu, `ListDisplayOptions`, `ListDisplayOptionsStore`), 10 ported by ASV-166 (`StardewRowStat`, the tile item, form, section, columns, row, menu action, row cell, stack and grid), 3 not ported, 29 later). ASV-127 adds 3 rows that are not INVENTORY rows (switch, slider, screen message) and ASV-166 2 (heart meter, hearts stepper), all ported, so the table has 87.
 
 ## Debug catalog
 

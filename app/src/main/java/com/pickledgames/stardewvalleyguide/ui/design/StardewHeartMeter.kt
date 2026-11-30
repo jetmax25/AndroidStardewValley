@@ -48,7 +48,7 @@ object StardewHeartMeter {
  * The heart meter (iOS: the Friendship row's heart tag): the heart, then [hearts] of [cap] as
  * "6/10", or "Not set" when nothing is stored. [cap] is [StardewHeartMeter.CAP] (10) or
  * [StardewHeartMeter.PARTNER_CAP] (14). One TalkBack stop that reads "6 of 10 hearts" or
- * "Hearts not set". The heart is a template image, drawn in `tint`; it grows with `body` to 40 dp,
+ * "Hearts not set". The heart (`Friendship_Icon`) is not one of the template images, so it draws in its own colours; it grows with `body` to 40 dp,
  * as a row tag's icon does.
  */
 @Composable
