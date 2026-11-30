@@ -43,6 +43,7 @@
 | The words ("Hearts: …", "6 of 10 hearts", "Not set") are constants in `StardewHeartMeter` / `StardewHeartsStepper`, not `StardewComponentStrings`. | `StardewComponentStrings.kt` is not in this ticket's claimed files; the S9 languages ticket moves all of them to resources. Listed as a follow-up. |
 | The `hearts` figure goes under the title and tags go one to a line from body 28 sp drawn (iOS AX1, `isAccessibilityCategory`). | Android has one font scale; 28/17 is iOS's first accessibility size. |
 | `tile_menu_light` is captured with `captureScreenRoboImage` (whole 420 × 504 dp window) instead of the node capture the other goldens use. | The menu is a popup window, which a node capture does not include. |
+| Review round 1: the sample sprites in the exact goldens are picked so no nearest-neighbour sample lands on a pixel edge. Drawn size d over native size s must reduce to an odd denominator on both axes. Tiles: Abigail (with gifts) and George (giftless, 144 px). Hearts rows: Abigail and Clint (96 px). Sebastian, Kent and Leah are dropped from the samples. No tolerance was added. | Skia on Linux CI and on macOS round a tie (a sample point exactly on a pixel edge) differently. Every failing sprite had a tie (96/64 = 3/2, 144/64 = 9/4), and every passing one had none. The rule is written beside the samples in `ComponentCatalog.kt`. |
 
 ## Close-out
 

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -125,6 +126,7 @@ class ComponentScreenshotTest {
     @Test fun rowHearts_light() = capture("row_hearts_light", dark = false) { HeartsRowSection() }
     @Test fun rowTags_light() = capture("row_tags_light", dark = false) { TagsRowSection() }
 
+    @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,
         dark: Boolean,

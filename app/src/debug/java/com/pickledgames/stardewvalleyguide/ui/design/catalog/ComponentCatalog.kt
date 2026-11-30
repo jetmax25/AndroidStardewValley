@@ -343,17 +343,21 @@ internal fun BackdropSection() {
  * Sample tiles: a villager with gifts and one without, name tiles, an ingredient; Parsnip has a
  * menu (Gifts' "Gave as gift today").
  *
- * The goldens compare exactly on macOS and Linux CI, so every sprite here is one CI draws
- * identically at the size it is drawn here. `Sebastian` (61 × 64) at the one-gift portrait size
- * did not (PR #78 round 1: 0.067% of `tile_grid`), as `Map` does not in the hub row
- * (`ComponentScreenshotTest.MAP_SPRITE`): pick a replacement only with a green CI run.
+ * The goldens compare exactly on macOS and Linux CI, so every sprite here has **no
+ * nearest-neighbour ties** at the size it is drawn. A sprite drawn `d` px from `s` px samples
+ * source x = (i + ½) × s / d; that lands exactly on a pixel edge, where Skia on Linux and on macOS
+ * round differently, only when d / s in lowest terms has an even denominator. So both axes of
+ * each drawn size over the native size must reduce to an odd denominator.
+ * - Row sprite, 96 px: `Abigail` (58 × 65 → 86 × 96) and `Clint`. `Sebastian`, `Kent` (96 / 64 = 3/2) failed (PR #78).
+ * - Giftless villager tile, 144 px: `George`. `Leah` (144 / 64 = 9/4) failed (PR #78).
+ * - Items 48 × 48 at 48 or 80 px, and the 30 × 30 icons at 48 px, have no ties.
  */
 internal fun sampleTileSections(): List<StardewTileSection> = listOf(
     StardewTileSection(
         header = StardewPlankForm.Reaction("Loves", "Friendship_Icon", 3),
         items = listOf(
             StardewTileItem(StardewTileForm.Villager("Abigail", "Abigail", listOf("Amethyst", "Pumpkin")), onClick = {}),
-            StardewTileItem(StardewTileForm.Villager("Leah", "Leah"), onClick = {}),
+            StardewTileItem(StardewTileForm.Villager("George", "George"), onClick = {}),
         ),
     ),
     StardewTileSection(
@@ -407,12 +411,11 @@ internal fun HeartsStepperSection() {
 
 @Composable
 internal fun HeartsRowSection() {
-    // Abigail and Kent: the faces `row_tags` draws at the same row-sprite size, identical on Linux
-    // CI. Sebastian at this size was not (PR #78 round 1: 0.27% of `row_hearts`).
+    // Faces with no nearest-neighbour ties at the 96 px row sprite (see `sampleTileSections`).
     CatalogSection("Row, hearts") {
         Column {
             StardewRow("Abigail", sprite = "Abigail", isChecked = true, onToggle = {}, onOpen = {}, hearts = 4)
-            StardewRow("Kent", sprite = "Kent", isChecked = false, onToggle = {}, onOpen = {}, hearts = 14)
+            StardewRow("Clint", sprite = "Clint", isChecked = false, onToggle = {}, onOpen = {}, hearts = 14)
         }
     }
 }
