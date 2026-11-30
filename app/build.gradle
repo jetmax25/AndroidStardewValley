@@ -113,6 +113,27 @@ tasks.withType(Test).configureEach {
     systemProperty "robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath
 }
 
+// JIT workaround (ASV-262). On Oracle JDK 21.0.2 for aarch64 (Apple silicon),
+// the C2 compiler crashes the unit-test JVM once the suite is large enough
+// ("Internal Error (assembler_aarch64.hpp:264) guarantee(chk == -1 || chk == 0)
+// failed: Field too big for insn", exit value 134), or miscompiles
+// Recomposer$runRecomposeAndApplyChanges$2 so Compose UI tests fail at random
+// (VillagerDetailScreenTest, VillagerRelationshipCardTest,
+// VillagersGridScreenshotTest). It is the same assert as OpenJDK bug
+// JDK-8319700 (fixed in later 21.0.x updates); the exact upstream bug for this
+// G1 run is not confirmed. Keeping that one Compose method out of JIT avoids it;
+// it runs in the interpreter instead. Applies to every Test task
+// (testDebugUnitTest, performanceTest). CI (Temurin 21, x86) never hit it.
+// To remove: on a newer JDK 21.0.x, delete these lines and run
+// `./gradlew testDebugUnitTest --rerun-tasks` several times in a row; if all
+// pass, the workaround is no longer needed.
+tasks.withType(Test).configureEach {
+    jvmArgs(
+        '-XX:CompileCommand=quiet',
+        '-XX:CompileCommand=exclude,androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2::*'
+    )
+}
+
 // Timing tests (ASV-109). Classes named *PerformanceTest assert wall-clock
 // limits, which fail when they share the machine with the rest of the suite
 // (one run saw 134 ms against a 100 ms limit). They are left out of the normal
