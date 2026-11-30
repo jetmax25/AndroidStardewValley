@@ -38,6 +38,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStrip
 import com.pickledgames.stardewvalleyguide.ui.itemdetail.ItemDetailScreen
+import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersDependenciesProvider
+import com.pickledgames.stardewvalleyguide.ui.villagers.rememberVillagersDependencies
+import com.pickledgames.stardewvalleyguide.ui.villagers.villagerDestinations
+import com.pickledgames.stardewvalleyguide.ui.villagers.villagersTabDestinations
 
 /** The words the shell says itself. English only until the languages ticket (S9, decision D9). */
 object ShellStrings {
@@ -58,13 +62,14 @@ object ShellStrings {
  * returns it to its first screen (`UITabBarController`'s behaviour).
  *
  * The four hubs draw every iOS row ([ShellHubs]); each row opens a "Coming soon" screen naming its
- * feature until that feature is built. Today is a placeholder. [farmName] is the current farm's
+ * feature until that feature is built, except the Villagers hub's, which open the Villagers tab's own
+ * routes ([villagersTabDestinations], ASV-167). Today is a placeholder. [farmName] is the current farm's
  * display name (`FarmStore.currentFarm`), shown under Farm Settings, as iOS shows it, and under
  * Today's title; null when there is no farm.
  *
- * Every tab's graph also holds the shared destinations ([sharedTabDestinations]: the item detail,
- * the villager routes and the named Coming soon), which need a [LocalShellEnvironment] around the
- * shell once they are opened.
+ * Every tab's graph also holds the shared destinations ([sharedTabDestinations]: the item detail and
+ * the named Coming soon) and the villager pages ([villagerDestinations], ASV-167), which need a
+ * [LocalShellEnvironment] around the shell once they are opened.
  *
  * Hubs have no search slot yet: the global search is S2 (decision D12).
  */
@@ -76,6 +81,10 @@ fun StardewShell(
     navController: NavHostController = rememberNavController(),
 ) {
     val navigator = remember(navController) { ShellNavigator(navController) }
+    // Read only inside a villager destination once it is opened, so a shell drawn without a
+    // ShellEnvironment (the hub screenshots) never builds one.
+    val villagersDependencies: VillagersDependenciesProvider =
+        remember(navigator) { { tab -> rememberVillagersDependencies(tab, navigator) } }
     val entry by navController.currentBackStackEntryAsState()
     val selected = entry?.destination?.hierarchy
         ?.firstNotNullOfOrNull { destination -> ShellTab.entries.firstOrNull { it.route == destination.route } }
@@ -97,7 +106,7 @@ fun StardewShell(
             ShellTab.entries.forEach { tab ->
                 navigation(route = tab.route, startDestination = tab.rootRoute) {
                     composable(tab.rootRoute) {
-                        ShellTabRoot(tab, farmName) { row -> navController.navigate(tab.comingSoonRoute(row)) }
+                        ShellTabRoot(tab, farmName) { row -> navController.navigate(tab.hubRowRoute(row)) }
                     }
                     composable(
                         tab.comingSoonPattern,
@@ -106,6 +115,8 @@ fun StardewShell(
                         val row = backStackEntry.arguments?.getInt(ShellTab.ROW_ARGUMENT) ?: 0
                         ComingSoonScreen(feature = tab.hubRows.getOrNull(row)?.title ?: tab.title)
                     }
+                    if (tab == ShellTab.Villagers) villagersTabDestinations(navigator, villagersDependencies)
+                    villagerDestinations(tab, navigator, villagersDependencies)
                     sharedTabDestinations(tab, navigator)
                 }
             }
@@ -186,15 +197,12 @@ const val COMING_SOON_TAG: String = "shell_coming_soon"
  * `pushVillagerDetail(name:on:)`):
  *
  * - `tab/<key>/item/{id}`: the universal item detail; its links open further items on the same tab.
- * - `tab/<key>/villager/{name}` and `tab/<key>/villager/{name}/schedule` ({name} = the
- *   `Villagers.json` row `name`): Coming soon "Villagers" / "Schedule" naming the villager, until S3
- *   (ASV-167/169) renders the villager detail and the schedule there. Every link to a villager uses
- *   these routes, so S3 replaces only the destinations, never the links.
  * - `tab/<key>/soon/named/{feature}`: Coming soon naming the feature, for a destination no sprint
  *   has built yet (never for villagers).
  *
- * A tab graph that moves out of [StardewShell] (S3 ASV-167, the Villagers graph) calls this in its
- * own graph builder, so the routes stay on every tab.
+ * The villager routes (`tab/<key>/villager/{name}`, its schedule and events, `event/{id}`,
+ * `children`) moved to [villagerDestinations] (ASV-167), which every tab's graph also calls: a
+ * route is registered once per graph, and Navigation keeps only the first destination of a route.
  */
 fun NavGraphBuilder.sharedTabDestinations(tab: ShellTab, navigator: ShellNavigator) {
     composable(
@@ -210,18 +218,6 @@ fun NavGraphBuilder.sharedTabDestinations(tab: ShellTab, navigator: ShellNavigat
         )
     }
     composable(
-        ShellRoutes.villagerPattern(tab),
-        arguments = listOf(navArgument(ShellRoutes.NAME) { type = NavType.StringType }),
-    ) { entry ->
-        ComingSoonScreen(feature = ShellStrings.VILLAGERS, farmName = entry.arguments?.getString(ShellRoutes.NAME))
-    }
-    composable(
-        ShellRoutes.villagerSchedulePattern(tab),
-        arguments = listOf(navArgument(ShellRoutes.NAME) { type = NavType.StringType }),
-    ) { entry ->
-        ComingSoonScreen(feature = ShellStrings.SCHEDULE, farmName = entry.arguments?.getString(ShellRoutes.NAME))
-    }
-    composable(
         ShellRoutes.comingSoonPattern(tab),
         arguments = listOf(navArgument(ShellRoutes.FEATURE) { type = NavType.StringType }),
     ) { entry ->
@@ -230,8 +226,10 @@ fun NavGraphBuilder.sharedTabDestinations(tab: ShellTab, navigator: ShellNavigat
 }
 
 /**
- * The routes of [sharedTabDestinations]. Each argument is URL-encoded with [Uri.encode] (a villager
- * name can hold spaces and dots, an item id parentheses); Navigation decodes it back.
+ * The routes of the shell's destinations: [sharedTabDestinations], [villagerDestinations] (every
+ * tab) and [villagersTabDestinations] (the Villagers tab only: its five hub rows and the friendship
+ * editor). Each argument is URL-encoded with [Uri.encode] (a villager name can hold spaces, dots and
+ * apostrophes, an item id parentheses); Navigation decodes it back.
  */
 object ShellRoutes {
     const val ID: String = "id"
@@ -243,9 +241,25 @@ object ShellRoutes {
     fun villagerSchedule(tab: ShellTab, name: String): String = "${villager(tab, name)}/schedule"
     fun comingSoon(tab: ShellTab, feature: String): String = "${tab.route}/soon/named/${Uri.encode(feature)}"
 
+    // ASV-167: the villager pages, on every tab.
+    fun villagerEvents(tab: ShellTab, name: String): String = "${villager(tab, name)}/events"
+    fun event(tab: ShellTab, id: String): String = "${tab.route}/event/${Uri.encode(id)}"
+    fun children(tab: ShellTab): String = "${tab.route}/children"
+
+    // ASV-167: the Villagers tab's hub rows (iOS order) and the friendship editor, on that tab only.
+    fun villagerList(tab: ShellTab): String = "${tab.route}/villagers"
+    fun gifts(tab: ShellTab): String = "${tab.route}/gifts"
+    fun birthdays(tab: ShellTab): String = "${tab.route}/birthdays"
+    fun events(tab: ShellTab): String = "${tab.route}/events"
+    fun friendshipList(tab: ShellTab): String = "${tab.route}/friendship"
+    fun friendship(tab: ShellTab, name: String): String = "${friendshipList(tab)}/${Uri.encode(name)}"
+
     internal fun itemPattern(tab: ShellTab): String = "${tab.route}/item/{$ID}"
     internal fun villagerPattern(tab: ShellTab): String = "${tab.route}/villager/{$NAME}"
     internal fun villagerSchedulePattern(tab: ShellTab): String = "${villagerPattern(tab)}/schedule"
+    internal fun villagerEventsPattern(tab: ShellTab): String = "${villagerPattern(tab)}/events"
+    internal fun eventPattern(tab: ShellTab): String = "${tab.route}/event/{$ID}"
+    internal fun friendshipPattern(tab: ShellTab): String = "${friendshipList(tab)}/{$NAME}"
     internal fun comingSoonPattern(tab: ShellTab): String = "${tab.route}/soon/named/{$FEATURE}"
 }
 
@@ -264,6 +278,22 @@ class ShellNavigator(private val navController: NavHostController) {
     /** [name]'s schedule, pushed on [tab]. */
     fun openVillagerSchedule(tab: ShellTab, name: String) =
         navController.navigate(ShellRoutes.villagerSchedule(tab, name))
+
+    /** [name]'s heart events, pushed on [tab] (ASV-167). */
+    fun openVillagerEvents(tab: ShellTab, name: String) =
+        navController.navigate(ShellRoutes.villagerEvents(tab, name))
+
+    /** The heart event [id] (`Events.json`), pushed on [tab] (ASV-167). */
+    fun openEvent(tab: ShellTab, id: String) = navController.navigate(ShellRoutes.event(tab, id))
+
+    /** The children page (`Children.json`), pushed on [tab] (ASV-167). */
+    fun openChildren(tab: ShellTab) = navController.navigate(ShellRoutes.children(tab))
+
+    /**
+     * [name]'s friendship editor, pushed on the Villagers tab, the only graph that holds it: it is
+     * opened from the Friendship list, a Villagers hub row (ASV-167).
+     */
+    fun openFriendship(name: String) = navController.navigate(ShellRoutes.friendship(ShellTab.Villagers, name))
 
     /** Coming soon naming [feature], pushed on [tab]. */
     fun openComingSoon(tab: ShellTab, feature: String) = navController.navigate(ShellRoutes.comingSoon(tab, feature))
