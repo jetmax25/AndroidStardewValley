@@ -41,7 +41,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The Museum list's goldens (ASV-215, decision A4): [MuseumScreen] on farm "Test" with the Ruby donated
  * (so a box shows checked and the Minerals plank reads 1 / 53), light and dark with nothing saved, and light with
- * Kind "Lost Books" chosen. Goldens live in `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites
+ * Kind "Lost Books" chosen; and the museum detail (ASV-216, [MuseumDetailScreen]) of the donated Ruby (price, seven
+ * places, "Mark Not Donated") light and dark, and of the first lost book (no price, "—") light. Goldens live in `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites
  * them.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -90,6 +91,26 @@ class MuseumScreenshotTest {
                 !hasAnyAncestor(hasTestTag(StardewFilterSheetMetric.TEST_TAG)) and
                 hasAnyAncestor(hasContentDescription(MuseumModel.KIND_TITLE)),
         ).performClick()
+    }
+
+    @Test fun detail_light() = captureDetail("museum_detail_light", "mineral:ruby", dark = false)
+
+    @Test fun detail_dark() = captureDetail("museum_detail_dark", "mineral:ruby", dark = true)
+
+    @Test fun detailLostBook_light() = captureDetail("museum_detail_lost_book_light", "lostbook:1", dark = false)
+
+    private fun captureDetail(name: String, id: String, dark: Boolean) {
+        compose.registerIdlingResource(artIdle)
+        compose.setContent {
+            StardewTheme(darkTheme = dark, language = "en") {
+                MuseumDetailScreen(deps, ShellTab.Checklists, id)
+            }
+        }
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(hasContentDescription(MuseumStrings.LOCATIONS)).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
     private fun capture(name: String, dark: Boolean, before: () -> Unit = {}) {

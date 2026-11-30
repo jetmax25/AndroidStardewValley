@@ -9,4 +9,16 @@ object MuseumStrings {
 
     /** The list's search field (iOS `StardewListHeaderView.Placeholder.museum`). */
     const val SEARCH_PLACEHOLDER: String = MuseumModel.SEARCH_PLACEHOLDER
+
+    /** The detail's places plank (iOS `MuseumDetailViewController.Section.locations`). */
+    const val LOCATIONS: String = "Locations"
+
+    /** The detail's text plank (iOS `Section.description`). */
+    const val DESCRIPTION: String = "Description"
+
+    /** The detail's button while the row is not donated (iOS `retitleToggle`). */
+    const val MARK_DONATED: String = "Mark Donated"
+
+    /** The detail's button once the row is donated (iOS `retitleToggle`). */
+    const val MARK_NOT_DONATED: String = "Mark Not Donated"
 }

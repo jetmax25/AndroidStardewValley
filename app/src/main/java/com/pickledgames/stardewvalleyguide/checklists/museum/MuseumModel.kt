@@ -196,8 +196,9 @@ data class MuseumSnapshot(
  * Donations live in [TrackerDomains.MUSEUM], keyed by `Museum.json` row id (ASV-008; a shared domain, so the stored
  * player id is `""`). iOS keys its museum service by name; Android keeps the ids every migrated donation uses.
  *
- * The Kind choice is never saved (iOS SVG-175): the screen holds it in a [MutableStateFlow] that starts at "All" (null)
- * each time the list is made, and passes it to [sections].
+ * The Kind choice is never saved (iOS SVG-175): the screen holds it in a [MutableStateFlow], passed to [sections], whose
+ * raw value it keeps in its saved state, so it lasts while that Museum screen stays open (Back from a detail, a tab
+ * switch, recreation) and a list opened fresh from the hub starts at "All" (null).
  */
 class MuseumModel(private val store: FarmStore, private val guideData: GuideData) {
 

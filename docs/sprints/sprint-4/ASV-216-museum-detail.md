@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-215 (shared `MuseumRoutes.kt`; also needs ASV-205) |
+| in-review | ui | ASV-215 (shared `MuseumRoutes.kt`; also needs ASV-205) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Museum
 **iOS reference (at `034ccf35`):** `Packages/MuseumFeature/Sources/MuseumFeature/MuseumDetailViewController.swift:1-168` (framed header with sprite, name and "Mineral · 200g"; a Locations plank over a centred row per place, "—" with none; a Description plank; "Mark Donated" / "Mark Not Donated" at the foot, state read afresh); `MuseumFeature.swift:45-58` (`makeDetail`); `AppShellCoordinator.swift:2246-2254` (search: a museum result with no item is a lost book, opens this), `:2396-2398` (item detail "Museum details").
@@ -20,15 +20,23 @@ Files: `…/ui/checklists/museum/MuseumDetailScreen.kt`, `…/ui/checklists/muse
 
 ## Acceptance criteria
 
-- [ ] `MuseumDetailScreenTest`: `museum/lostbook:1` shows the book with no price and its locations from `Museum.json`; "Mark Donated" stores `museum` / `lostbook:1` and the button reads "Mark Not Donated"; from item detail of an artifact's item, "Museum details" opens this screen for that row; a `museum:lostbook:1` search result on the Farm tab opens it on Farm.
-- [ ] Goldens `museum_detail_{light,dark}`, `museum_detail_lost_book_light`.
-- [ ] Validate command green.
+- [x] `MuseumDetailScreenTest`: `museum/lostbook:1` shows the book with no price and its locations from `Museum.json`; "Mark Donated" stores `museum` / `lostbook:1` and the button reads "Mark Not Donated"; from item detail of an artifact's item, "Museum details" opens this screen for that row; a `museum:lostbook:1` search result on the Farm tab opens it on Farm.
+- [x] Goldens `museum_detail_{light,dark}`, `museum_detail_lost_book_light`.
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
+| "Mark Donated" writes and the detail stays up, its title following the store's Flow; iOS pops back after the tap. | The ticket's criterion reads the retitled button after the tap; the store's Flow keeps it right if another screen writes. |
+| An id with no `Museum.json` row (and no item mapping to one) renders the Museum list in place, on the same tab. | iOS `makeMuseumRecordScreen` returns `makeMuseumScreen(on: nav)`; ticket: "unknown → the Museum list". |
+| With no farm yet the detail draws only the backdrop. | `MuseumModel.snapshot` needs a farm, and the list (ASV-215) draws no rows without one; there is nowhere to store a donation. |
+| The detail's sprite reuses `MuseumListMetric.sprite` (lost book → "Lost Book", item → its `spriteKey` or the blank frame). | Same rule as the list and iOS `deps.sprite(id, name)`; one source. |
+| Out-of-ticket edit: `checklists/museum/MuseumModel.kt` class doc (Kind choice) corrected to say Kind lasts while the Museum screen stays open (saved state) and starts at "All" when opened fresh. | Stale since the PR #113 review; the orchestrator's ASV-216 brief allowed and asked for it. Doc only. |
 
 ## Close-out
 
-(Implementer fills.)
+- `ui/checklists/museum/MuseumDetailScreen.kt` (new): `MuseumDetailScreen` (farm keyed on id, snapshot from `MuseumModel.snapshot`, `MuseumSnapshot.detail(id)`, writes via `launchEdit`) and `MuseumDetailContent` (`StardewDetailHeader`, `Plain` planks "Locations" / "Description" over `StardewCenteredRow`s, `StardewButton` "Mark Donated" / "Mark Not Donated").
+- `MuseumRoutes.kt`: `tab/<key>/museum/{id}` renders the detail on every tab (registered once, in `museumDestinations`); the Coming soon placeholder is gone. `MuseumStrings.kt`: the four detail strings.
+- Tests: `MuseumDetailScreenTest` (7: the 4 criteria, a mineral's price and 7 places, a write elsewhere retitles the button, unknown id shows the list). `MuseumScreenshotTest`: `museum_detail_light`, `museum_detail_dark` (donated Ruby), `museum_detail_lost_book_light` (`lostbook:1`). Only these three goldens recorded.
+- Out-of-ticket: `MuseumModel.kt` doc fix (see Decisions).
