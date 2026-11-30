@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-137 |
+| done | logic | ASV-137 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Global search
 **iOS reference (at `034ccf35`):** `Packages/SearchFeature/Sources/SearchFeature/SearchEngine.swift:1-308` (`SearchResults` groups; limits 50 rows, 128 chars, 8 terms, 16 variants; tiers exact → prefix → token-prefix title → token-prefix keyword → fuzzy title → fuzzy keyword; per-term match bytes; tie-break shorter title, then title, then specific kind before `item`; synonyms as whole-query and per-term rewrites, expansions never fuzzy; one row per item id; groups ordered by their best row); `Packages/GuideData/Sources/GuideData/GDSearch.swift:17-59` (`GDSearchKind` 17 cases, `GDSearchEntity`, `GDSynonym`, `SearchEntityProviding`); tests `SearchEngineTests.swift:96-371` (fixture cases), `SearchPerformanceTests.swift`.

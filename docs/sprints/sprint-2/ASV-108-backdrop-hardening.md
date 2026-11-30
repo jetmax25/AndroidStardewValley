@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-128 |
+| done | ui | ASV-128 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Compose + design system (follow-up from the PR #64 review, comment 7266915415)
 

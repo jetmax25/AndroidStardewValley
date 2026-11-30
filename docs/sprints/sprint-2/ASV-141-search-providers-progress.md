@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | data | ASV-139 |
+| done | data | ASV-139 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Global search
 **iOS reference (at `034ccf35`):** `Packages/QuestsFeature/Sources/QuestsFeature/QuestsSearchProvider.swift` (48 lines; quests and special orders, one id space); `Packages/SecretNotesFeature/Sources/SecretNotesFeature/SecretNotesSearchProvider.swift` (32; title and hint, never the solution); `Packages/SkillsFeature/Sources/SkillsFeature/SkillsSearchProvider.swift` (57; `skill:<id>` and `skill:profession.<id>`); `Packages/ShopsFeature/Sources/ShopsFeature/ShopsSearchProvider.swift` (32); `Packages/AchievementsFeature/Sources/AchievementsFeature/AchievementsSearchProvider.swift` (31); `Packages/EventsFeature/Sources/EventsFeature/HeartEventsSearchProvider.swift` (43; title "<Villager>: <n> hearts"); registration `AppShellCoordinator.swift:2103-2116`.

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | data | — |
+| done | data | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Universal item detail + Report incorrect info (also feeds Today and Global search)
 **iOS reference (at `034ccf35`):** `Packages/GuideData/Sources/GuideData/ItemGraph.swift:3-164` (`GDItemID`, `gameOrder`, `GDItemSource.isAvailable`, `GDItemTaste`, `GDItemUse`, `ItemGraphProviding`); `Packages/GuideData/Sources/GuideData/PipelineGuideDataLoader.swift:513-545` (accessors, `sources(_:in:)`) `:781-782` (the graph gets standard bundle rows only) and `:788-837` (`ItemGraphIndex`: by id, by lower-cased name and alias, `lovedBy`, `neededFor`); `Packages/GuideKnowledge/Sources/GuideKnowledge/StructuredFactService.swift:37-53` (`lovedGiftItems(forVillager:)`).

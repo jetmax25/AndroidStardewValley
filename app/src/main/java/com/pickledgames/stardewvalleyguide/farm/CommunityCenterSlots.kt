@@ -282,6 +282,18 @@ class CommunityCenterSlotResolver(val slots: List<BundleSlotRow>) {
         return placed
     }
 
+    /**
+     * The "Change" menu of [slotId]: its options in table order, less those a sibling slot of its room holds in
+     * [placement]. The slot's own bundle stays. Empty for an unknown slot or one with fewer than two options. iOS
+     * `CommunityCenterSlotResolver.changeOptions` (`CommunityCenterRemix.swift:83-89` at `034ccf35`).
+     */
+    fun changeOptions(slotId: String, placement: Map<String, String>): List<String> {
+        val slot = slots.firstOrNull { it.id == slotId } ?: return emptyList()
+        if (slot.remixOptionIds.size <= 1) return emptyList()
+        val siblings = slotsIn(slot.room).filter { it.id != slotId }.mapNotNull { placement[it.id] }.toSet()
+        return slot.remixOptionIds.filter { it !in siblings }
+    }
+
     /** Rooms in the order their first slot appears. */
     val roomsInOrder: List<String> get() = slots.map { it.room }.distinct()
 
