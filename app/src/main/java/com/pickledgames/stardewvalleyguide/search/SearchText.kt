@@ -148,6 +148,30 @@ class FuzzyTerm private constructor(
         return distance
     }
 
+    /**
+     * The distance to the [length] bytes of [words] from [offset], so the engine can score a
+     * slice of a packed word list without copying it (iOS passes an `UnsafeBufferPointer`
+     * slice, `SearchEngine.swift:221-224`). Same method as [distance] on a whole array.
+     */
+    fun distance(words: ByteArray, offset: Int, length: Int): Int {
+        var distance = this.length
+        var plus = -1L
+        var minus = 0L
+        for (position in offset until offset + length) {
+            val equal = positions[words[position].toInt() and 0xFF]
+            val vertical = equal or minus
+            val horizontal = (((equal and plus) + plus) xor plus) or equal
+            var up = minus or (horizontal or plus).inv()
+            var down = plus and horizontal
+            if (up and last != 0L) distance += 1 else if (down and last != 0L) distance -= 1
+            up = (up shl 1) or 1L
+            down = down shl 1
+            plus = down or (vertical or up).inv()
+            minus = up and vertical
+        }
+        return distance
+    }
+
     companion object {
         fun of(term: ByteArray): FuzzyTerm? {
             if (term.size !in 1..64) return null
