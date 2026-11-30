@@ -51,12 +51,16 @@ import org.robolectric.annotation.GraphicsMode
  * - All kinds, light and dark: [TodaySectionsFixtures.allKinds], a fixed state with every section kind
  *   (seven goal items: five rows and "2 more in the Goal Planner").
  *
- * Tall enough for the whole screen (xhdpi, as every Today golden: at mdpi the faces are resampled and differ on Linux CI). `./gradlew recordRoborazziDebug` rewrites the goldens.
+ * Tall enough for the whole screen, at mdpi to keep these tall goldens small. The real days draw the
+ * villagers' faces as blank frames ([NO_FACES]): a face (61×64) is scaled by a fraction into its 48 dp
+ * frame, and nearest-neighbour sampling at a fraction differs on Linux CI by enough, over some 35
+ * faces, to fail an exact comparison. The fixed state keeps its three faces (within the threshold).
+ * `./gradlew recordRoborazziDebug` rewrites the goldens.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h6400dp-xhdpi")
+@Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h6400dp-mdpi")
 class TodaySectionsScreenshotTest {
 
     @get:Rule
@@ -77,7 +81,7 @@ class TodaySectionsScreenshotTest {
         val snapshot = state.snapshot!!
         assertEquals(listOf("Egg Festival"), snapshot.festivals.map { it.name })
         assertEquals(10, snapshot.shopClosures.size)
-        capture("today_sections_spring13_light", state, dark = false)
+        capture("today_sections_spring13_light", state, dark = false, sprite = NO_FACES)
     }
 
     @Test
@@ -87,7 +91,7 @@ class TodaySectionsScreenshotTest {
         assertTrue(snapshot.travelingCart != null)
         assertEquals(listOf("Stir Fry"), snapshot.queenOfSauce.map { it.recipe?.name })
         assertTrue(snapshot.locations!!.villagers.isNotEmpty())
-        capture("today_sections_spring7_light", state, dark = false)
+        capture("today_sections_spring7_light", state, dark = false, sprite = NO_FACES)
     }
 
     @Test
@@ -136,7 +140,7 @@ class TodaySectionsScreenshotTest {
         }
     }
 
-    private fun capture(name: String, state: TodayUiState, dark: Boolean) {
+    private fun capture(name: String, state: TodayUiState, dark: Boolean, sprite: TodaySprite = TodaySpriteByName) {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
         compose.setContent {
@@ -150,7 +154,8 @@ class TodaySectionsScreenshotTest {
                     onOpenFishing = {},
                     onToggleForageExpanded = {},
                     onToggleForage = {},
-                    sections = { TodaySections(state, TodaySectionActions(), TodaySpriteByName) },
+                    sprite = sprite,
+                    sections = { TodaySections(state, TodaySectionActions(), sprite) },
                 )
             }
         }
@@ -159,8 +164,11 @@ class TodaySectionsScreenshotTest {
     }
 
     private companion object {
+        /** Items keep their sprites; villagers' faces (no item id) draw a blank frame. */
+        val NO_FACES: TodaySprite = { id, name -> if (id == null) null else name }
+
         /** The fixed state's screen is shorter than a real spring day's (which lists every open bundle item). */
-        const val ALL_KINDS_SIZE = "w411dp-h2900dp-xhdpi"
+        const val ALL_KINDS_SIZE = "w411dp-h2900dp-mdpi"
 
         /** As `TodayScreenshotTest.SPRITES`: nearest-neighbour sprites may sample differently on Linux CI. */
         val SPRITES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0005f))
