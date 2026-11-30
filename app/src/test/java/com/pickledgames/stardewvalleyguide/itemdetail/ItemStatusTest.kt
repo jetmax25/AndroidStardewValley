@@ -144,6 +144,46 @@ class ItemStatusTest {
         assertEquals(listOf("Donated", "The Missing Bundle"), entries.map { it.title })
     }
 
+    // ASV-207: "Cooked", keyed `eventIds` / the Recipes row's `legacyKey`, per-player.
+
+    private suspend fun cooked(farm: StoredFarm, playerId: String = "") =
+        rows(farm, "(O)194", playerId).single { it.title == "Cooked" }
+
+    @Test
+    fun friedEggListsCookedBeforeItsBundleRowAndTogglingItFlipsEventIds28() = runBlocking {
+        val farm = farm()
+        assertEquals(listOf("Cooked", "Chef's Bundle"), rows(farm, "(O)194").map { it.title })
+        val before = cooked(farm)
+        assertEquals(ItemStatusKey(farm.id, "eventIds", "28", ""), before.key)
+        assertFalse(before.isDone)
+
+        status.toggle(before)
+        assertEquals(listOf("eventIds/28/ true"), stored(farm))
+        assertTrue(cooked(farm).isDone)
+
+        status.toggle(cooked(farm))
+        assertEquals(emptyList<String>(), stored(farm)) // a row with no slot left is removed
+        assertFalse(cooked(farm).isDone)
+    }
+
+    @Test
+    fun cookedIsPerPlayer() = runBlocking {
+        val farm = farm(FarmContext(playerCount = 2))
+        status.toggle(cooked(farm, "farmhand-1"))
+        assertEquals(listOf("eventIds/28/farmhand-1 true"), stored(farm))
+        assertTrue(cooked(farm, "farmhand-1").isDone)
+        assertFalse(cooked(farm).isDone)
+    }
+
+    @Test
+    fun onlyADishHasCooked() = runBlocking {
+        val farm = farm()
+        // Sashimi is a dish; a fish and an ingredient (Egg) have no "Cooked".
+        assertEquals("Cooked", rows(farm, "(O)227").first().title)
+        assertTrue(rows(farm, pufferfish).none { it.title == "Cooked" })
+        assertTrue(rows(farm, "(O)176").none { it.title == "Cooked" })
+    }
+
     @Test
     fun anIdTheGuideDoesNotHaveHasNoRows() = runBlocking {
         assertEquals(emptyList<ItemStatusEntry>(), rows(farm(), "(O)does-not-exist"))

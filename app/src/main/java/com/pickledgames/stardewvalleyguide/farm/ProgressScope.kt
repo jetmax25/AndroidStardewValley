@@ -38,6 +38,15 @@ object TrackerDomains {
      * here too (`playerId = ""`).
      */
     const val VILLAGER_EVENT_IDS = "villagerEventIds"
+
+    /**
+     * Dishes cooked (ASV-207), per-player: entity id = the `Recipes.json` row's `legacyKey` as a decimal string (Fried
+     * Egg `(O)194` → `"28"`), a completion flag. iOS's column name, kept byte for byte though it names dishes: the host's
+     * dishes live in `SDFarm.eventIds` and every other player's in tracker rows of this exact domain
+     * (`FarmProgressColumn.eventIds`, `ProgressScope.swift:20-24, 101-115`; `SDFarmProgressService.swift:97-111` at
+     * `034ccf35`). Android stores the host's here too (`playerId = ""`).
+     */
+    const val COOKED_DISHES = "eventIds"
 }
 
 /**
@@ -90,6 +99,9 @@ enum class ProgressScope {
                 // iOS keeps heart events seen in SDFarm.villagerEventIds, a per-player column
                 // (FarmProgressColumn.villagerEventIds), and a farmhand's copy in tracker rows of this domain.
                 TrackerDomains.VILLAGER_EVENT_IDS to PER_PLAYER,
+                // iOS keeps dishes cooked in SDFarm.eventIds, a per-player column (FarmProgressColumn.eventIds), and a
+                // farmhand's copy in tracker rows of this domain.
+                TrackerDomains.COOKED_DISHES to PER_PLAYER,
                 // Shared: stored on the world, a location or the team (iOS table).
                 "activeSpecialOrder" to SHARED,
                 "animalChores" to SHARED,
