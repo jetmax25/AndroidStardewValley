@@ -1,19 +1,27 @@
 package com.pickledgames.stardewvalleyguide.ui.search
 
+import android.app.Application
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchKind
 import com.pickledgames.stardewvalleyguide.search.providers.SearchProviders
+import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.CommunityCenterRoutes
+import com.pickledgames.stardewvalleyguide.ui.checklists.museum.MuseumRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * Where each search result opens (ASV-143), as iOS `AppShellCoordinator.openSearchResult(_:on:)` at `034ccf35`:
  * an item id opens the item, a villager its page, every other kind Coming soon naming its list's hub row until that
- * list is built.
+ * list is built. ASV-200: a bundle or a lost book opens its Checklists route, built with `Uri.encode` (hence Robolectric).
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
 class SearchRoutingTest {
 
     private fun entity(kind: SearchKind, title: String = "Title", itemId: String? = null) =
@@ -23,9 +31,9 @@ class SearchRoutingTest {
     private val expected: Map<SearchKind, SearchDestination> = mapOf(
         SearchKind.ITEM to SearchDestination.Item("Title"),
         SearchKind.VILLAGER to SearchDestination.Villager("Title"),
-        SearchKind.BUNDLE to SearchDestination.ComingSoon("Community Center"),
+        SearchKind.BUNDLE to SearchDestination.Route("tab/Checklists/bundle/Title"),
         SearchKind.RECIPE to SearchDestination.Item("Title"),
-        SearchKind.MUSEUM to SearchDestination.ComingSoon("Museum"),
+        SearchKind.MUSEUM to SearchDestination.Route("tab/Checklists/museum/1"),
         SearchKind.MONSTER to SearchDestination.ComingSoon("Monsters"),
         SearchKind.FESTIVAL to SearchDestination.ComingSoon("Calendar"),
         SearchKind.MACHINE to SearchDestination.ComingSoon("Machines"),
@@ -58,6 +66,23 @@ class SearchRoutingTest {
     @Test
     fun aVillagerOpensItsPageByName() {
         assertEquals(SearchDestination.Villager("Mr. Qi"), SearchRouting.destination(entity(SearchKind.VILLAGER, "Mr. Qi")))
+    }
+
+    /** ASV-200: a bundle opens its page by name, a lost book its museum page by row id, on the searched tab. */
+    @Test
+    fun aBundleAndALostBook_openTheirChecklistsRoutes_onTheSearchedTab_andAMonsterStillOpensComingSoon() {
+        val bundle = SearchEntity("bundle:spring-crops-bundle", SearchKind.BUNDLE, "Spring Crops Bundle", "Pantry", emptyList(), null)
+        val lostBook = SearchEntity("museum:lostbook:1", SearchKind.MUSEUM, "The Secret of the Stardrop", null, emptyList(), null)
+        for (tab in ShellTab.entries) {
+            assertEquals(
+                SearchDestination.Route(CommunityCenterRoutes.bundle(tab, "Spring Crops Bundle")),
+                SearchRouting.destination(bundle, tab),
+            )
+            assertEquals(SearchDestination.Route(MuseumRoutes.museum(tab, "lostbook:1")), SearchRouting.destination(lostBook, tab))
+            assertEquals(SearchDestination.ComingSoon("Monsters"), SearchRouting.destination(entity(SearchKind.MONSTER), tab))
+        }
+        assertEquals("tab/Explore/bundle/Spring%20Crops%20Bundle", CommunityCenterRoutes.bundle(ShellTab.Explore, "Spring Crops Bundle"))
+        assertEquals("tab/Today/museum/lostbook%3A1", MuseumRoutes.museum(ShellTab.Today, "lostbook:1"))
     }
 
     @Test
