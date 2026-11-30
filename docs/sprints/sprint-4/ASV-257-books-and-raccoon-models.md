@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-241, ASV-248 (`quest` domain constant), ASV-256 |
+| in-review | logic | ASV-241, ASV-248 (`quest` domain constant), ASV-256 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Raccoon requests, books, fish ponds
 **iOS reference (at `034ccf35`):** `Packages/ExtrasFeature/Sources/ExtrasFeature/ExtrasRows.swift:35-100` (`BookRow`, `BooksCatalog`, `booksellerLine` 88-99), 105-195 (`RaccoonRow`, `RaccoonCatalog`: next 157-159, gate 151-154, toggleable 178-182, rows 185-194); `ExtrasViewModels.swift:19-97` (books list: id `extras.books`, Kind section 23-26, 90-96), 102-152 (book page), 167-224 (raccoon list: id `extras.raccoon`, stump note 170), 227-240 (`ExtrasItemLine`/`Group`), 245-329 (request page); `AppShellCoordinator.swift:972-975` (stump gate reads the Quests flag); tests `ExtrasViewModelTests.swift`.
@@ -20,17 +20,27 @@ Under `app/src/main/java/com/pickledgames/stardewvalleyguide/extras/`:
 
 ## Acceptance criteria
 
-- [ ] `BooksModelsTest` (against `Books.json`, `BooksellerVisits.json`): plank "Books, 0 of 26"; Kind = Skill leaves 7 rows and "Books, 0 of 7"; a read book drops out under Relevant now; Spring line equals the sentence above; a book with no `bookseller` source has no line.
-- [ ] `RaccoonModelsTest`: before `the-giant-stump` is ticked no request has a box and each carries the badge; after, only request 1 has a box; ticking 1 then 2, then unticking 2, makes 2 the next again; the repeat line starts "After request 5"; every iOS `ExtrasViewModelTests` books/raccoon case ported (cite names).
-- [ ] Validate command green.
+- [x] `BooksModelsTest` (against `Books.json`, `BooksellerVisits.json`): plank "Books, 0 of 26"; Kind = Skill leaves 7 rows and "Books, 0 of 7"; a read book drops out under Relevant now; Spring line equals the sentence above; a book with no `bookseller` source has no line.
+- [x] `RaccoonModelsTest`: before `the-giant-stump` is ticked no request has a box and each carries the badge; after, only request 1 has a box; ticking 1 then 2, then unticking 2, makes 2 the next again; the repeat line starts "After request 5"; every iOS `ExtrasViewModelTests` books/raccoon case ported (cite names).
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
+| Tracker rows are `BookTrackerRow` / `RaccoonTrackerRow` (iOS `BookRow` / `RaccoonRow`). | `BookRow` and `RaccoonRequestRow` are already ASV-256's table rows. |
+| Each feature has its own source (`BooksSource`, `RaccoonSource`) shaped like ASV-250's `QuestsSource`: one `Mutex`, a fresh read of the same progress instance guards every write, the model re-reads after it. | Dispatch note; a double tap never acts on a stale read (tested). |
+| The stump gate reads the viewing player's `quest` flag through `QuestsProgress.doneQuestIds()`; `RaccoonSource` reads a `RaccoonFarm` (extras + quests progress of one farm). No farm = gate shut, nothing written. | Ticket Out of scope (co-op "any player" is S6). |
+| The page line types are `ExtrasItemLine` / `ExtrasItemGroup` (iOS names). | No clash with ASV-258's `FishPondLine` / `FishPondLineGroup`; unifying them is a follow-up. |
+| Ported the iOS `ExtrasFixtureTests` books/raccoon cases into `ExtrasRowsTest` (unknown kind `magic` dropped, unknown season `monsoon` dropped, every bundled book/raccoon reference is an item) plus a failed-table-throws case. File outside the Files line. | Cases ASV-256 skipped; allowed by the dispatch. New tests are appended after `wordsMatchExtrasText` and the added imports equal ASV-258's (PR #120), to keep that merge clean. |
+| A failed table load throws from `BooksSource.load` / `RaccoonSource.load` (iOS logs a load error and shows none). | Dispatch note; same as ASV-258's `FishPondSource.load`. |
 
 ## Close-out
 
-(Implementer fills.)
+- `extras/BooksModels.kt`: `BookTrackerRow`, `BooksCatalog` (rows, name, sections, `booksellerLine`), `BooksSource`, `BooksListModel` (`extras.books`, "Search books", session Kind filter, pill key `Kind`, plank over the kind shown, `openItem(itemId)`), `BookDetailModel` (Read box, kind line, effect, sources, Bookseller line for the farm season).
+- `extras/RaccoonModels.kt`: `RaccoonTrackerRow`, `RaccoonCatalog` (gate, next, toggleable, rows, repeat line), `RaccoonFarm`, `RaccoonSource`, `RaccoonListModel` (`extras.raccoon`, "Search requests", stump note, repeat card), `ExtrasItemLine` / `ExtrasItemGroup`, `RaccoonRequestDetailModel` (slots, "Reward: one of", Done box or wait note).
+- `BooksModelsTest` (19) and `RaccoonModelsTest` (15): the ticket's criteria; iOS `ExtrasViewModelTests` `testListIDsPlaceholdersAndDomainsAreTheGatesNames` (books/raccoon half), `testEveryBookIsARowInItsKindsSection`, `testRelevantNowIsUnread`, `testTheKindFilterIsSessionStateOnly`, `testABookRowOpensItsItem`, `testABooksellerBooksPageListsTheFarmSeasonsDays`, `testABooksPageBoxIsTheReadFlag`, `testAFreshFarmShowsNoRaccoonBox`, `testOnlyTheNextRequestIsRelevantAfterTheStump`, `testARequestsPageListsItsSlotsAndOpensTheirItems`, `testStateOnFarmAIsAbsentOnFarmB` (books and raccoon halves); plus double tap, no farm, unknown id, current farm, load failure.
+- `ExtrasRowsTest` +4 (out of ticket, recorded above).
+- Validate command green (`BUILD SUCCESSFUL`, reference data ok, guidedata check ok, v4 id map up to date).
 
 Files: `…/extras/{BooksModels,RaccoonModels}.kt` (new); tests `app/src/test/…/extras/{BooksModelsTest,RaccoonModelsTest}.kt`. About 550 lines.

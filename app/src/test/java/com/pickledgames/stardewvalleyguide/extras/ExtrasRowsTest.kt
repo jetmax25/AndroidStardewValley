@@ -1,12 +1,15 @@
 package com.pickledgames.stardewvalleyguide.extras
 
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** ASV-256: the Books, RaccoonRequests, FishPonds and BooksellerVisits tables over the committed assets (iOS `034ccf35`). */
 class ExtrasRowsTest {
@@ -79,5 +82,151 @@ class ExtrasRowsTest {
         assertEquals("Coral ×3", ExtrasStrings.quantity("Coral", 3, 3))
         assertEquals("Sea Urchin ×1–2", ExtrasStrings.quantity("Sea Urchin", 1, 2))
         assertEquals("Coral", ExtrasStrings.quantity("Coral", 1))
+    }
+
+    /** A [GuideData] over the committed assets with [table] replaced by [rows] (iOS `ExtrasFixtureTests` set-up). */
+    private fun fixture(table: String, rows: String): GuideData {
+        val json = """{"table": "$table", "schemaVersion": 1, "contentVersion": 8, "gameVersion": "1.6.15",
+            "generatedBy": "fixture", "rows": $rows}"""
+        return GuideData(GuideDataSource { path ->
+            if (path == "$table.json") json.byteInputStream() else File(GuideDataTestFiles.assetsDir, path).inputStream()
+        })
+    }
+
+    /**
+     * ASV-257 (out-of-ticket, ported from iOS `ExtrasFixtureTests.testBooksDecodeInPageOrderWithTheirSources`): page
+     * order, not file order, and the row with the unknown kind `magic` is dropped.
+     */
+    @Test
+    fun fixtureBooksDecodeInPageOrderWithTheirSources() = runBlocking {
+        val books = ExtrasTables(fixture("Books", FIXTURE_BOOKS)).books()
+        assertEquals(listOf("price-catalogue", "dwarvish-safety-manual", "bait-and-bobber"), books.map { it.id })
+        assertEquals(listOf(BookKind.POWER, BookKind.POWER, BookKind.SKILL), books.map { it.kind })
+        assertEquals(
+            BookRow(
+                id = "price-catalogue", itemId = "(UNSOURCED)PriceCatalogue", name = "Price Catalogue",
+                kind = BookKind.POWER, effect = "Shows the sell price of the items in your inventory.", inGameOrder = 1,
+                sources = listOf(
+                    BookSource(
+                        BookSourceKind.BOOKSELLER, "Sold by the Bookseller.", null, null,
+                        BookPrice(3000, null, BookCurrency.GOLD), null,
+                    ),
+                ),
+            ),
+            books[0],
+        )
+        assertEquals(listOf(BookSourceKind.SHOP, BookSourceKind.BOOKSELLER), books[1].sources.map { it.kind })
+        assertEquals("dwarf", books[1].sources[0].shopId)
+        assertEquals(3, books[1].sources[1].fromYear)
+        assertEquals(BookPrice(5000, 10000, BookCurrency.GOLD), books[2].sources[0].price)
+        assertNull(books[2].sources[1].price)
+    }
+
+    /**
+     * ASV-257 (out-of-ticket, ported from iOS `ExtrasFixtureTests.testRaccoonRequestsDecodeSlotsOptionsAndRewards`):
+     * page order, and the row with the unknown season `monsoon` is dropped.
+     */
+    @Test
+    fun fixtureRaccoonRequestsDecodeSlotsOptionsAndRewards() = runBlocking {
+        val requests = ExtrasTables(fixture("RaccoonRequests", FIXTURE_RACCOON)).raccoonRequests()
+        assertEquals(listOf("1", "5", "repeat"), requests.map { it.id })
+        val first = requests[0]
+        assertEquals(1, first.number)
+        assertEquals("the-giant-stump", first.questId)
+        assertEquals(listOf("Crab pot catch", "Smoked fish"), first.slots.map { it.label })
+        assertEquals(
+            RaccoonSlot("Crab pot catch", 1, 5, listOf(RaccoonOption(listOf("(O)372", "(O)718"), null, null, emptyList()))),
+            first.slots[0],
+        )
+        assertEquals(listOf(listOf(Season.SPRING), listOf(Season.FALL)), first.slots[1].options.map { it.seasons })
+        assertEquals(
+            listOf(RaccoonReward(listOf("(UNSOURCED)CarrotSeeds", "(UNSOURCED)BroccoliSeeds"), "Seeds for the season", 25)),
+            first.rewards,
+        )
+        val fifth = requests.single { it.id == "5" }.slots.first()
+        assertEquals(2, fifth.choose)
+        assertNull(fifth.quantity)
+        assertEquals(listOf(20, 99), fifth.options.map { it.quantity })
+        val repeat = requests[2]
+        assertEquals(RaccoonRequestKind.REPEAT, repeat.kind)
+        assertNull(repeat.number)
+        assertTrue(repeat.slots.isEmpty())
+        assertEquals(emptyList<String>(), repeat.rewards.first().itemIds)
+    }
+
+    /**
+     * ASV-257 (out-of-ticket, the books and raccoon half of iOS `ExtrasFixtureTests.testEveryBundledReferenceIsAnItem`):
+     * every book item and every raccoon option and reward item in the bundled tables is an item.
+     */
+    @Test
+    fun everyBundledBookAndRaccoonReferenceIsAnItem() = runBlocking {
+        val guideData = GuideDataTestFiles.guideData()
+        val graph = guideData.itemGraph()
+        val extras = ExtrasTables(guideData)
+        val referenced = extras.books().map { it.itemId } + extras.raccoonRequests().flatMap { request ->
+            request.slots.flatMap { slot -> slot.options.flatMap { it.baseItemIds } } +
+                request.rewards.flatMap { it.itemIds }
+        }
+        assertTrue("${referenced.size} references", referenced.size > 40)
+        assertEquals(emptyList<String>(), referenced.filter { graph.item(it) == null })
+    }
+
+    /** ASV-257: a table that fails to load throws (iOS records a load error and returns none; Android surfaces it). */
+    @Test
+    fun aFailedBooksOrRaccoonTableThrows() {
+        val broken = GuideData(GuideDataSource { path ->
+            if (path == "Books.json" || path == "RaccoonRequests.json") throw java.io.IOException("missing $path")
+            File(GuideDataTestFiles.assetsDir, path).inputStream()
+        })
+        val tables = ExtrasTables(broken)
+        assertTrue(runCatching { runBlocking { tables.books() } }.isFailure)
+        assertTrue(runCatching { runBlocking { tables.raccoonRequests() } }.isFailure)
+    }
+
+    private companion object {
+        /** iOS `ExtrasFixtureTests.books`: two power books, one skill book, one row of the unknown kind `magic`. */
+        const val FIXTURE_BOOKS = """
+        [{"effect": "Shows the sell price of the items in your inventory.", "id": "price-catalogue", "inGameOrder": 1,
+          "itemId": "(UNSOURCED)PriceCatalogue", "kind": "power", "name": "Price Catalogue",
+          "sources": [{"fromYear": null, "kind": "bookseller", "price": {"amount": 3000, "currency": "gold", "maxAmount": null},
+                       "requestId": null, "shopId": null, "text": "Sold by the Bookseller."}]},
+         {"effect": "Gives 250 Fishing XP.", "id": "bait-and-bobber", "inGameOrder": 20,
+          "itemId": "(UNSOURCED)BaitAndBobber", "kind": "skill", "name": "Bait And Bobber",
+          "sources": [{"fromYear": null, "kind": "bookseller", "price": {"amount": 5000, "currency": "gold", "maxAmount": 10000},
+                       "requestId": null, "shopId": null, "text": "Sold by the Bookseller."},
+                      {"fromYear": null, "kind": "other", "price": null, "requestId": null, "shopId": null,
+                       "text": "Sometimes sold at the Traveling Cart."}]},
+         {"effect": "Your own bombs hurt you 25% less.", "id": "dwarvish-safety-manual", "inGameOrder": 11,
+          "itemId": "(UNSOURCED)DwarvishSafetyManual", "kind": "power", "name": "Dwarvish Safety Manual",
+          "sources": [{"fromYear": null, "kind": "shop", "price": {"amount": 4000, "currency": "gold", "maxAmount": null},
+                       "requestId": null, "shopId": "dwarf", "text": "Sold by the Dwarf in the Mines."},
+                      {"fromYear": 3, "kind": "bookseller", "price": {"amount": 20000, "currency": "gold", "maxAmount": null},
+                       "requestId": null, "shopId": null, "text": "Sold by the Bookseller."}]},
+         {"effect": "Fixture only.", "id": "banana", "inGameOrder": 2, "itemId": "(O)91", "kind": "magic",
+          "name": "Banana", "sources": []}]
+        """
+
+        /** iOS `ExtrasFixtureTests.raccoon`: requests 5 and 1 (file order), the repeat row, one row with season `monsoon`. */
+        const val FIXTURE_RACCOON = """
+        [{"id": "5", "inGameOrder": 5, "kind": "request", "note": null, "number": 5, "questId": null,
+          "rewards": [{"itemIds": ["(UNSOURCED)JungleTank"], "label": null, "quantity": 1}],
+          "slots": [{"choose": 2, "label": "Two of these, picked at random", "quantity": null,
+                     "options": [{"baseItemIds": ["(O)767"], "label": null, "quantity": 20, "seasons": []},
+                                 {"baseItemIds": ["(O)766"], "label": null, "quantity": 99, "seasons": []}]}]},
+         {"id": "1", "inGameOrder": 1, "kind": "request", "note": null, "number": 1, "questId": "the-giant-stump",
+          "rewards": [{"itemIds": ["(UNSOURCED)CarrotSeeds", "(UNSOURCED)BroccoliSeeds"], "label": "Seeds for the season",
+                       "quantity": 25}],
+          "slots": [{"choose": 1, "label": "Crab pot catch", "quantity": 5,
+                     "options": [{"baseItemIds": ["(O)372", "(O)718"], "label": null, "quantity": null, "seasons": []}]},
+                    {"choose": 1, "label": "Smoked fish", "quantity": 1,
+                     "options": [{"baseItemIds": ["(O)132"], "label": null, "quantity": null, "seasons": ["spring"]},
+                                 {"baseItemIds": ["(O)139"], "label": null, "quantity": null, "seasons": ["fall"]}]}]},
+         {"id": "repeat", "inGameOrder": 6, "kind": "repeat", "note": "Each request after the fifth repeats one.",
+          "number": null, "questId": null, "slots": [],
+          "rewards": [{"itemIds": [], "label": "The next item you have not shipped", "quantity": null}]},
+         {"id": "9", "inGameOrder": 9, "kind": "request", "note": null, "number": 9, "questId": null, "rewards": [],
+          "slots": [{"choose": 1, "label": "x", "quantity": 1,
+                     "options": [{"baseItemIds": [], "label": "x", "quantity": null, "seasons": ["monsoon"]}]}]}]
+        """
     }
 }

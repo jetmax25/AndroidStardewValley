@@ -1,0 +1,306 @@
+package com.pickledgames.stardewvalleyguide.extras
+
+import android.app.Application
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+import java.io.IOException
+
+/**
+ * [RaccoonListModel] and [RaccoonRequestDetailModel] (ASV-257) over the committed `RaccoonRequests.json`, the `quest`
+ * flag (ASV-248) and a Room in-memory [FarmStore], with the iOS `ExtrasViewModelTests.swift` raccoon cases ported
+ * (named per test).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+class RaccoonModelsTest {
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+    private val store = FarmStore(
+        db.getFarmDao(), db.getTrackerProgressDao(),
+        context.getSharedPreferences("raccoon-models-test", Context.MODE_PRIVATE), Dispatchers.Unconfined,
+    )
+    private val optionsPreferences = context.getSharedPreferences("raccoon-models-options", Context.MODE_PRIVATE)
+    private val displayOptions = ListDisplayOptionsStore(optionsPreferences)
+    private val farmA = db.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+    private val farmB = db.getFarmDao().insertFarm(Farm("B", FarmType.Standard))
+    private val farmOfA = RaccoonFarm(ExtrasProgress(store, farmA), QuestsProgress(store, farmA))
+    private val currentFarm = MutableStateFlow<RaccoonFarm?>(farmOfA)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+
+    private val guideData = GuideDataTestFiles.guideData()
+    private val requests = runBlocking { ExtrasTables(guideData).raccoonRequests() }
+    private val items = runBlocking { guideData.itemGraph() }
+
+    @After
+    fun close() {
+        scope.cancel()
+        db.close()
+        optionsPreferences.edit().clear().commit()
+    }
+
+    private fun source() = RaccoonSource(requests, currentFarm, scope, items)
+
+    private fun list(source: RaccoonSource = source()) = RaccoonListModel(source, displayOptions, scope)
+
+    private fun page(id: String, source: RaccoonSource = source()) = RaccoonRequestDetailModel.of(id, source, scope)!!
+
+    private fun <S> StateFlow<S>.await(predicate: (S) -> Boolean): S =
+        runBlocking { withTimeout(10_000) { first(predicate) } }
+
+    private fun RaccoonListModel.awaitState(predicate: (RaccoonListState) -> Boolean = { true }) =
+        state.await { it.isLoaded && predicate(it) }
+
+    private fun RaccoonRequestDetailModel.awaitState(predicate: (RaccoonRequestDetailState) -> Boolean = { true }) =
+        state.await { it.isLoaded && predicate(it) }
+
+    private fun doneIds(farmId: Long = farmA) =
+        runBlocking { ExtrasProgress(store, farmId).doneRequestIds().first() }
+
+    private fun finishStump(farmId: Long = farmA) = runBlocking {
+        QuestsProgress(store, farmId).toggleQuest("the-giant-stump")
+    }
+
+    // Ticket criteria
+
+    @Test
+    fun beforeTheStumpNoRequestHasABoxAndEachCarriesTheBadge() = runBlocking {
+        val model = list()
+        val state = model.awaitState()
+        assertEquals(listOf("1", "2", "3", "4", "5"), state.rows.map { it.id })
+        assertTrue(state.rows.none { it.isToggleable })
+        assertTrue(state.rows.all { it.badge == "After The Giant Stump" })
+        assertTrue(state.showsStumpNote)
+        model.toggle("1")
+        assertEquals("a request without a box was ticked", emptySet<String>(), doneIds())
+    }
+
+    @Test
+    fun afterTheStumpOnlyRequestOneHasABox() {
+        finishStump()
+        val state = list().awaitState { !it.showsStumpNote }
+        assertEquals(listOf("1"), state.rows.filter { it.isToggleable }.map { it.id })
+        assertTrue(state.rows.all { it.badge == null })
+        assertEquals(listOf("1"), state.relevantIds)
+    }
+
+    @Test
+    fun tickingOneThenTwoThenUntickingTwoMakesTwoTheNextAgain() = runBlocking {
+        finishStump()
+        val model = list()
+        model.awaitState { !it.showsStumpNote }
+        model.toggle("1")
+        model.toggle("2")
+        assertEquals(listOf("3"), model.awaitState { it.relevantIds == listOf("3") }.relevantIds)
+        model.toggle("2")
+        val state = model.awaitState { it.relevantIds == listOf("2") }
+        assertEquals(listOf("1", "2"), state.rows.filter { it.isToggleable }.map { it.id })
+        assertEquals(setOf("1"), doneIds())
+    }
+
+    @Test
+    fun theRepeatLineStartsAfterRequestFive() {
+        val state = list().awaitState()
+        assertTrue(state.repeatLine, state.repeatLine!!.startsWith("After request 5"))
+        assertFalse(state.rows.any { it.id == "repeat" })
+        assertEquals("Raccoon Requests", state.progress?.title)
+        assertEquals(0 to 5, state.progress!!.numerator to state.progress!!.denominator)
+    }
+
+    // iOS ExtrasViewModelTests (raccoon half)
+
+    /** iOS `testAFreshFarmShowsNoRaccoonBox`. */
+    @Test
+    fun aFreshFarmShowsNoRaccoonBox() = runBlocking {
+        val model = list()
+        val state = model.awaitState()
+        assertEquals(listOf("1", "2", "3", "4", "5"), state.rows.map { it.id })
+        assertTrue(state.repeatLine!!.startsWith("After request 5: "))
+        assertEquals(emptyList<RaccoonTrackerRow>(), state.rows.filter { it.isToggleable })
+        assertEquals(emptyList<String>(), state.relevantIds)
+        assertTrue(state.showsStumpNote)
+        assertEquals("After The Giant Stump", state.row("1")?.badge)
+        model.toggle("1")
+        assertEquals(emptySet<String>(), doneIds())
+    }
+
+    /** iOS `testOnlyTheNextRequestIsRelevantAfterTheStump`. */
+    @Test
+    fun onlyTheNextRequestIsRelevantAfterTheStump() = runBlocking {
+        finishStump()
+        val model = list()
+        assertFalse(model.awaitState { !it.showsStumpNote }.showsStumpNote)
+        assertEquals(listOf("1"), model.awaitState().relevantIds)
+        model.toggle("1")
+        model.toggle("2")
+        val after12 = model.awaitState { it.relevantIds == listOf("3") }
+        assertEquals(listOf("1", "2", "3"), after12.rows.filter { it.isToggleable }.map { it.id })
+        model.toggle("2")
+        model.awaitState { it.relevantIds == listOf("2") }
+        model.toggle("4")
+        assertFalse("a later request was ticked out of order", "4" in doneIds())
+        // The next is the lowest undone, not the one after the highest done: with 1 and 3 done, 2 is next.
+        model.toggle("2")
+        model.toggle("3")
+        model.toggle("2")
+        assertEquals(listOf("2"), model.awaitState { it.relevantIds == listOf("2") }.relevantIds)
+        assertEquals(setOf("1", "3"), doneIds())
+    }
+
+    /** iOS `testARequestsPageListsItsSlotsAndOpensTheirItems`. */
+    @Test
+    fun aRequestsPageListsItsSlotsAndOpensTheirItems() {
+        val page = page("1")
+        assertEquals(listOf("Crab pot catch: one of", "Smoked fish: one of"), page.slots.map { it.title })
+        val clam = page.slots[0].lines.first()
+        assertEquals("Clam ×5", clam.title)
+        val sardine = page.slots[1].lines.first()
+        assertEquals("Spring", sardine.subtitle)
+        val opened = mutableListOf<String>()
+        page.openItem = { opened += it }
+        page.open(sardine)
+        assertEquals(listOfNotNull(sardine.itemId), opened)
+        assertEquals("Reward: one of", page.rewards?.title)
+        val state = page.awaitState()
+        assertNotNull("no reason for the missing box", state.waitNote)
+        assertEquals(RaccoonListModel.STUMP_NOTE, state.waitNote)
+        assertFalse(state.isToggleable)
+        assertEquals("Two of these, picked at random", page("5").slots.first().title)
+        val repeat = page("repeat")
+        assertNotNull(repeat.note)
+        assertFalse(repeat.awaitState().isToggleable)
+        assertNull(repeat.awaitState().waitNote)
+        assertEquals("After request 5", repeat.title)
+        assertEquals("Request 1", page.title)
+    }
+
+    /** iOS `testStateOnFarmAIsAbsentOnFarmB` (raccoon half). */
+    @Test
+    fun stateOnFarmAIsAbsentOnFarmB() = runBlocking {
+        finishStump()
+        val model = list()
+        model.awaitState { !it.showsStumpNote }
+        model.toggle("1")
+        model.awaitState { it.row("1")?.isCompleted == true }
+        currentFarm.value = RaccoonFarm(ExtrasProgress(store, farmB), QuestsProgress(store, farmB))
+        val onB = model.awaitState { it.row("1")?.isCompleted == false }
+        assertTrue("the stump is per farm", onB.showsStumpNote)
+        currentFarm.value = farmOfA
+        model.awaitState { it.row("1")?.isCompleted == true }
+        assertEquals(emptySet<String>(), doneIds(farmB))
+    }
+
+    // The request page's box and wait notes
+
+    @Test
+    fun thePageBoxFollowsTheNextRequest() = runBlocking {
+        val source = source()
+        val one = page("1", source)
+        val two = page("2", source)
+        finishStump()
+        assertTrue(one.awaitState { it.isToggleable }.isToggleable)
+        assertEquals(RaccoonRequestDetailModel.EARLIER_FIRST, two.awaitState { it.waitNote != RaccoonListModel.STUMP_NOTE }.waitNote)
+        two.toggle()
+        assertEquals("a page without a box was ticked", emptySet<String>(), doneIds())
+        one.toggle()
+        assertTrue(one.awaitState { it.isDone }.isToggleable)
+        val nowTwo = two.awaitState { it.isToggleable }
+        assertNull(nowTwo.waitNote)
+        assertEquals(setOf("1"), doneIds())
+    }
+
+    @Test
+    fun aRewardLineWithNoItemIsTextOnly() {
+        val repeat = page("repeat")
+        assertTrue(repeat.slots.isEmpty())
+        val lines = repeat.rewards?.lines.orEmpty()
+        val text = lines.single { it.itemId == null }
+        assertEquals("The next item you have not shipped (or 5 Mystery Boxes)", text.title)
+        assertEquals("reward.2", text.id)
+        assertTrue(lines.any { it.title == "Seeds for the season: Carrot Seeds ×25" })
+    }
+
+    // Writes, guards, failures
+
+    @Test
+    fun aDoubleTapNeverTicksPastTheNext() = runBlocking {
+        finishStump()
+        val model = list()
+        model.awaitState { !it.showsStumpNote }
+        listOf(async { model.toggle("1") }, async { model.toggle("1") }).awaitAll()
+        model.awaitState { it.row("1")?.isCompleted == false }
+        assertEquals(emptySet<String>(), doneIds())
+    }
+
+    @Test
+    fun withNoFarmTheGateIsShutAndNothingIsWritten() = runBlocking {
+        currentFarm.value = null
+        val model = list()
+        assertTrue(model.awaitState().showsStumpNote)
+        model.toggle("1")
+        assertEquals(emptySet<String>(), doneIds())
+    }
+
+    @Test
+    fun openReportsOnlyKnownRequests() {
+        val model = list()
+        val opened = mutableListOf<String>()
+        model.openDetail = { opened += it }
+        model.open("3")
+        model.open("9")
+        assertEquals(listOf("3"), opened)
+        assertNull(RaccoonRequestDetailModel.of("9", source(), scope))
+    }
+
+    @Test
+    fun forCurrentFarmReadsTheSelectedFarmsQuestFlag() = runBlocking {
+        finishStump(farmA)
+        val model = RaccoonListModel(RaccoonSource.load(guideData, store, scope), displayOptions, scope)
+        assertEquals(listOf("1"), model.awaitState { !it.showsStumpNote }.relevantIds)
+    }
+
+    @Test
+    fun aFailedTableLoadThrows() {
+        val broken = GuideData(GuideDataSource { path ->
+            if (path == "RaccoonRequests.json") {
+                throw IOException("no requests")
+            } else {
+                File(GuideDataTestFiles.assetsDir, path).inputStream()
+            }
+        })
+        val failed = runCatching { runBlocking { RaccoonSource.load(broken, store, scope) } }
+        assertTrue(failed.exceptionOrNull().toString(), failed.isFailure)
+    }
+}
