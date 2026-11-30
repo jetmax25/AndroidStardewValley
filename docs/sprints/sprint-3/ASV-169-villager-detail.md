@@ -37,7 +37,7 @@
 | Gift planks do not stick (`stickyHeaders = false`). | iOS's detail stacks the planks in a scroll view, not a table, so they scroll away. |
 | Schedule button drawn in `VillagerDetailScreen.kt` (calendar 48 dp over "Schedule", the Stardew button's fill, radius and press dimming). | `StardewButton` takes no image and `ui/design/**` is not this ticket's; noted as a follow-up. |
 | Goldens: Abigail at `w410dp-h900dp-xhdpi`, with `changeThreshold` 0.005% (64 px of 820 × 1800). | Portrait (148 × 166 from 58 × 65), gift sprites (48 px), plank heart (60 from 30) and calendar (96 from 200) are tie-free there (`everySmallSprite_isDrawnAtATieFreeSize`). The season icon (48 × 32 in a square 32 dp box) draws 64 × 43 with one tied source row, and no density avoids it without tying the 24 dp gift sprites (a pixel-level search of 160–1000 dpi over Abigail's, George's, Jodi's, Clint's, Demetrius's and Robin's loves found none). The threshold covers exactly that one drawn row. |
-| `VillagersNavGraphTest` and `ShellActivityTest` (`villagerRoutes_roundTrip…`) now assert the villager page where they asserted its Coming soon. | They tested the placeholder this ticket replaces. |
+| `VillagersNavGraphTest` and `ShellActivityTest` (`villagerRoutes_roundTrip…`, and ASV-136's `today_villagerScheduleSection…`, which now waits for Alex's page: "Summer 13" and "Alex") assert the villager page where they asserted its Coming soon. | They tested the placeholder this ticket replaces. |
 
 ## Close-out
 
