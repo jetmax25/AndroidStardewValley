@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -298,7 +298,8 @@ fun StardewPill(choice: StardewPillChoice, onSelect: () -> Unit, modifier: Modif
             .padding(horizontal = StardewSpace.m, vertical = StardewSpace.xs),
     ) {
         if (choice.icon != null) {
-            StardewArtImage(choice.icon, Modifier.height(scaledSize(StardewTextStyle.Body.defaultSize.dp, StardewTextStyle.Body)))
+            // A square the height of the words, the art fitted in it: a height alone left the box 0 wide, so no icon drew.
+            StardewArtImage(choice.icon, Modifier.size(scaledSize(StardewTextStyle.Body.defaultSize.dp, StardewTextStyle.Body)))
         }
         Text(choice.title, style = style, textAlign = TextAlign.Center)
     }
