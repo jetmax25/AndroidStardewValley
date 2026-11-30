@@ -33,6 +33,7 @@ Files: `ui/itemdetail/{ItemLovedBy,ItemNeededFor,ItemDetailScreen}.kt`, tests an
 | Portrait: `StardewTileForm.Villager(name, portrait = name)`, the sprite resolved by the villager's name. | iOS `villagerPortrait` is `imageNamed(name)`; every `Villagers.json` name has an imageset in `SPRITES.json` (Abigail, Pam, ...). |
 | `ItemDetailStrings.kt` gets the three strings ("Loved by", "Needed for", "Nothing listed in the guide yet."), and `StardewShell.kt`'s item destination passes `onOpenVillager = navigator.openVillager(tab, name)`. | Both are needed to fill the slots: strings live with the other item strings, and the shell is the only place a tab is known. Two-line edit in the shell. |
 | `ItemDetailScreen(itemId, ...)` gains a required `onOpenVillager`; the view-model overload gets it with a no-op default. | Mirrors `onOpenItem` / `onOpenDomain`; the shell must wire it, tests may omit it. |
+| `item_prismatic_shard_light` compares at a 0.25% change threshold (the others keep 0.05%). | Linux CI resampled ~8,300 portrait pixels (0.15% of the 822x6800 shot, all inside the 33 tiles); a missing tile or changed row differs by more than 0.25% (~14,000 px). |
 | The new goldens use taller method-level qualifiers (Prismatic Shard 3400dp, Parsnip 1600dp, Coffee Bean 1400dp). | So each shot shows both sections whole; the class default (1100dp) cuts Prismatic Shard's 11 tile rows. |
 
 ## Close-out
