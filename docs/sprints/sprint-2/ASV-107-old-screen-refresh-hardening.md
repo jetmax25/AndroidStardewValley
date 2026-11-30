@@ -22,7 +22,7 @@ From the ASV-104 review (PR #60, comment 7264239761):
 
 - [x] P1, P2, P3 committed; P3 fails before the fix; with the version check or the unstaged-sets check removed, P1 or P2 fails (noted in Close-out).
 - [x] All existing farm tests unchanged and passing.
-- [ ] Validate command green; CI green. (Validate green locally; CI box ticked once the PR's `build` check is green.)
+- [x] Validate command green; CI green (PR #68 `build` pass, run 46340585351).
 
 ## Decisions taken by agents
 
