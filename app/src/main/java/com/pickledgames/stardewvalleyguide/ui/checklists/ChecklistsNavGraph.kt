@@ -25,7 +25,24 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.fishingTabDesti
 import com.pickledgames.stardewvalleyguide.ui.checklists.museum.MuseumRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.museum.museumDestinations
 import com.pickledgames.stardewvalleyguide.ui.checklists.museum.museumTabDestinations
+import com.pickledgames.stardewvalleyguide.search.providers.CraftingSearchProvider
+import com.pickledgames.stardewvalleyguide.search.providers.QuestsSearchProvider
+import com.pickledgames.stardewvalleyguide.search.providers.SecretNotesSearchProvider
+import com.pickledgames.stardewvalleyguide.ui.crafting.CraftingRoutes
+import com.pickledgames.stardewvalleyguide.ui.crafting.craftingDestinations
+import com.pickledgames.stardewvalleyguide.ui.crafting.craftingTabDestinations
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.extras.ExtrasRoutes
+import com.pickledgames.stardewvalleyguide.ui.extras.FishPondsRoutes
+import com.pickledgames.stardewvalleyguide.ui.extras.extrasDestinations
+import com.pickledgames.stardewvalleyguide.ui.extras.extrasTabDestinations
+import com.pickledgames.stardewvalleyguide.ui.extras.fishPondsDestinations
+import com.pickledgames.stardewvalleyguide.ui.quests.QuestsRoutes
+import com.pickledgames.stardewvalleyguide.ui.quests.questsDestinations
+import com.pickledgames.stardewvalleyguide.ui.quests.questsTabDestinations
+import com.pickledgames.stardewvalleyguide.ui.secretnotes.SecretNotesRoutes
+import com.pickledgames.stardewvalleyguide.ui.secretnotes.secretNotesDestinations
+import com.pickledgames.stardewvalleyguide.ui.secretnotes.secretNotesTabDestinations
 import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellHubs
@@ -39,9 +56,10 @@ import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
  * shell (`ui/shell/`) calls [checklistsTabDestinations] for the Checklists tab and
  * [checklistDestinations] for every tab, and asks [ChecklistsRoutes] where an item's domain button
  * and a search result go; after this ticket no Checklists ticket edits the shell. Each feature's
- * routes live in its own file (`communitycenter/`, `museum/`, `fishing/`, `cooking/`), so the four
- * features build in parallel; part B's rows bind here. Until its ticket lands, each route shows
- * the shell's [ComingSoonScreen] naming its feature. Every argument is URL-encoded ([Uri.encode]).
+ * routes live in its own file (`communitycenter/`, `museum/`, `fishing/`, `cooking/`; part B's,
+ * ASV-240: `ui/crafting/`, `ui/quests/`, `ui/secretnotes/`, `ui/extras/` for Books, Raccoon Requests
+ * and Fish Ponds), so the features build in parallel. Until its ticket lands, each route shows the
+ * shell's [ComingSoonScreen] naming its feature. Every argument is URL-encoded ([Uri.encode]).
  */
 
 /**
@@ -88,12 +106,6 @@ private fun spriteLookup(context: Context): (String?) -> Int = { name -> SpriteR
 /** How a Checklists screen gets its [ChecklistsDependencies]: called inside the screen's destination. */
 typealias ChecklistsDependenciesProvider = @Composable (ShellTab) -> ChecklistsDependencies
 
-/** The words this graph's placeholders say. English only until the languages ticket (S9, decision D9). */
-object ChecklistsStrings {
-    /** The Farm hub's Fish Ponds row's placeholder title (`tab/<key>/fishPonds`). */
-    const val FISH_PONDS: String = "Fish Ponds"
-}
-
 /**
  * The Checklists hub's 14 rows, in iOS order (`ShellHubs.checklists`, iOS lines 217–242), each with
  * its route `tab/Checklists/<slug>` on the Checklists tab.
@@ -126,9 +138,11 @@ fun checklistsHubRowRoute(row: Int): String? = ChecklistsHubRoute.entries.getOrN
 
 /**
  * The Checklists tab's own destinations, on that tab's graph only: the 14 hub rows
- * ([ChecklistsHubRoute]). Community Center, Museum, Fishing and Cooking are registered by their
- * feature's route file (with the Community Center's shopping list); the other ten are Coming soon
- * naming the row until part B binds them.
+ * ([ChecklistsHubRoute]). Community Center, Museum, Fishing and Cooking (ASV-200), and Quests, Secret
+ * Notes, Raccoon Requests, Crafting and Books (ASV-240) are registered by their feature's route file,
+ * with that feature's Checklists-only pages (the shopping list, a special orders board, a raccoon
+ * request, the crafting materials); Books and Raccoon Requests share `ui/extras/ExtrasRoutes.kt`, which
+ * registers both rows once. The other five are Coming soon naming the row.
  */
 fun NavGraphBuilder.checklistsTabDestinations(deps: ChecklistsDependenciesProvider) {
     ChecklistsHubRoute.entries.forEach { row ->
@@ -137,6 +151,11 @@ fun NavGraphBuilder.checklistsTabDestinations(deps: ChecklistsDependenciesProvid
             ChecklistsHubRoute.Museum -> museumTabDestinations(deps)
             ChecklistsHubRoute.Fishing -> fishingTabDestinations(deps)
             ChecklistsHubRoute.Cooking -> cookingTabDestinations(deps)
+            ChecklistsHubRoute.Quests -> questsTabDestinations(deps)
+            ChecklistsHubRoute.SecretNotes -> secretNotesTabDestinations(deps)
+            ChecklistsHubRoute.Crafting -> craftingTabDestinations(deps)
+            ChecklistsHubRoute.Books -> extrasTabDestinations(deps)
+            ChecklistsHubRoute.Raccoon -> Unit // registered with Books by extrasTabDestinations
             else -> composable(row.route) { ComingSoonScreen(feature = row.title) }
         }
     }
@@ -150,22 +169,28 @@ fun NavGraphBuilder.checklistsTabDestinations(deps: ChecklistsDependenciesProvid
  *
  * - `bundle/{name}` ([communityCenterDestinations]), `museum/{id}` ([museumDestinations]),
  *   `fish/{id}` ([fishingDestinations]), `dish/{id}` ([cookingDestinations]).
- * - `fishPonds`: Coming soon "Fish Ponds", the Farm hub row's destination, until ASV-240 moves it
- *   to `ui/extras/FishPondsRoutes.kt`.
+ * - ASV-240: `crafting/{id}` ([craftingDestinations]), `quest/{id}` ([questsDestinations]),
+ *   `secretNote/{id}` ([secretNotesDestinations]), `book/{id}` ([extrasDestinations]), and
+ *   `fishPonds`, `fishPonds/list/{kind}`, `fishPonds/pond/{id}` ([fishPondsDestinations]; `fishPonds`
+ *   is the Farm hub row's destination). None equals a Checklists hub row's route.
  */
 fun NavGraphBuilder.checklistDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
     communityCenterDestinations(tab, deps)
     museumDestinations(tab, deps)
     fishingDestinations(tab, deps)
     cookingDestinations(tab, deps)
-    composable(ChecklistsRoutes.fishPonds(tab)) { ComingSoonScreen(feature = ChecklistsStrings.FISH_PONDS) }
+    craftingDestinations(tab, deps)
+    questsDestinations(tab, deps)
+    secretNotesDestinations(tab, deps)
+    extrasDestinations(tab, deps)
+    fishPondsDestinations(tab, deps)
 }
 
 /** Where the shell's links into the Checklists features go. */
 object ChecklistsRoutes {
 
-    /** The Fish Ponds placeholder, on [tab]. */
-    fun fishPonds(tab: ShellTab): String = "${tab.route}/fishPonds"
+    /** The Fish Ponds screen, on [tab] ([FishPondsRoutes.hub]). */
+    fun fishPonds(tab: ShellTab): String = FishPondsRoutes.hub(tab)
 
     /**
      * The item screen's "<Domain> details" button (iOS `domainDetail(for:on:)`,
@@ -173,21 +198,25 @@ object ChecklistsRoutes {
      * ("Fishing") or the button's title ("Fishing details"). Fishing opens `fish/{itemId}` (a
      * `Fish.json` id equals its item id), Cooking `dish/{itemId}` (a `Recipes.json` id equals its item
      * id), Museum `museum/{itemId}` (the museum detail resolves an item id to its first `Museum.json`
-     * row, iOS `2397`). Null for any other domain, which opens Coming soon until its sprint.
+     * row, iOS `2397`), Books `book/{Books.json id}` for the book whose `itemId` is the item
+     * ([ExtrasRoutes.bookId], iOS `2406-2411`). Null for any other domain, or an item that is no
+     * book's, which opens Coming soon until its sprint.
      */
     fun domainRoute(tab: ShellTab, title: String, itemId: String): String? =
         when (title.removeSuffix(ItemDetailStrings.domainDetails(""))) {
             ItemDetailStrings.DOMAIN_FISHING -> FishingRoutes.fish(tab, itemId)
             ItemDetailStrings.DOMAIN_COOKING -> CookingRoutes.dish(tab, itemId)
             ItemDetailStrings.DOMAIN_MUSEUM -> MuseumRoutes.museum(tab, itemId)
+            ItemDetailStrings.DOMAIN_BOOKS -> ExtrasRoutes.bookId(itemId)?.let { ExtrasRoutes.book(tab, it) }
             else -> null
         }
 
     /**
      * Where a search result with no item id opens on [tab] (iOS `openSearchResult(_:on:)`,
      * `AppShellCoordinator.swift:2150-2154`): a bundle its page by name, a museum entry (a lost book)
-     * its page by its `Museum.json` row id (the entity id `museum:<rowId>`). Null for every other
-     * kind; part B adds its own kinds here.
+     * its page by its `Museum.json` row id (the entity id `museum:<rowId>`). ASV-240 (iOS
+     * `2180-2203`): a crafting recipe its detail, a quest or special order its page, a secret note its
+     * page, each by the id its search provider put in the entity id. Null for every other kind.
      */
     fun searchRoute(entity: SearchEntity, tab: ShellTab): String? = when (entity.kind) {
         SearchKind.BUNDLE -> CommunityCenterRoutes.bundle(tab, entity.title)
@@ -196,6 +225,9 @@ object ChecklistsRoutes {
         } else {
             null
         }
+        SearchKind.CRAFTING -> CraftingSearchProvider.recipeId(entity.id)?.let { CraftingRoutes.recipe(tab, it) }
+        SearchKind.QUEST -> QuestsSearchProvider.questId(entity.id)?.let { QuestsRoutes.quest(tab, it) }
+        SearchKind.SECRET_NOTE -> SecretNotesSearchProvider.noteId(entity.id)?.let { SecretNotesRoutes.note(tab, it) }
         else -> null
     }
 }
