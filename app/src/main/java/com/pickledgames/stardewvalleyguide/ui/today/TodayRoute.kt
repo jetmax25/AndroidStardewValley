@@ -1,0 +1,176 @@
+package com.pickledgames.stardewvalleyguide.ui.today
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pickledgames.stardewvalleyguide.farm.CommunityCenterSlots
+import com.pickledgames.stardewvalleyguide.farm.FarmDate
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.StandardRecord
+import com.pickledgames.stardewvalleyguide.farm.StoredFarm
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.today.FarmTodayDataSource
+import com.pickledgames.stardewvalleyguide.today.TodayCheckOff
+import com.pickledgames.stardewvalleyguide.today.TodayDay
+import com.pickledgames.stardewvalleyguide.today.TodayDependencies
+import com.pickledgames.stardewvalleyguide.today.TodayViewModel
+import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+
+/** The Coming soon titles Today's rows open until their sprints bind the real screens (ASV-136). */
+object TodayRouteStrings {
+    /** "In season now" → Crops, until S6 Crops. */
+    const val CROPS: String = "Crops"
+
+    /** "In season now" → Fishing, until S7 Fishing. */
+    const val FISHING: String = "Fishing"
+
+    /** A festival row → the festival's detail on the Calendar, until S6 Calendar. */
+    const val CALENDAR: String = "Calendar"
+
+    /** A to-do row's body → its editor, until S6 Notes & To-dos. */
+    const val NOTES_AND_TODOS: String = "Notes & To-dos"
+}
+
+/**
+ * The Today tab's root (ASV-136): [TodayScreen] over a [TodayViewModel] built from the
+ * [LocalShellEnvironment] ([todayDependencies]), its rows pushing on the Today tab through
+ * [navigator]. iOS: `AppShellCoordinator.makeTodayScreen(on:)` (`AppShellCoordinator.swift:627-680`
+ * at `034ccf35`).
+ *
+ * The view model lives in the Today root's back stack entry, so it outlives an activity re-creation
+ * while the shell's navigator does not: its `open` callbacks read the current navigator from a
+ * holder in the same entry ([TodayNavigatorHolder]), never the one it was built with.
+ */
+@Composable
+fun TodayRoute(navigator: ShellNavigator, modifier: Modifier = Modifier) {
+    val environment = LocalShellEnvironment.current
+    val context = LocalContext.current.applicationContext
+    val holder = viewModel(key = "today/navigator") { TodayNavigatorHolder() }
+    SideEffect { holder.navigator = navigator }
+    val viewModel = viewModel(key = "today") {
+        TodayViewModel(
+            todayDependencies(
+                store = environment.farmStore,
+                guideData = environment.guideData,
+                sliderPreferences = todayPreferences(context),
+                navigator = { holder.navigator },
+            ),
+        )
+    }
+    TodayScreen(viewModel, modifier, sprite = rememberTodaySprite(environment.guideData))
+}
+
+/** Where the Today route's navigator is kept, beside the view model, so its callbacks follow a re-created shell. */
+internal class TodayNavigatorHolder : ViewModel() {
+    @Volatile
+    var navigator: ShellNavigator? = null
+}
+
+/** Today's own preferences file: the slider's time ([TodayViewModel.SLIDER_TIME_KEY]), device-wide as on iOS. */
+fun todayPreferences(context: Context): SharedPreferences =
+    context.applicationContext.getSharedPreferences(TODAY_PREFERENCES, Context.MODE_PRIVATE)
+
+/** The [todayPreferences] file's name. New in ASV-136; persisted: never change it. */
+const val TODAY_PREFERENCES: String = "today"
+
+/**
+ * The real [TodayDependencies] (iOS `makeTodayScreen`'s `TodayFeatureDependencies`):
+ *
+ * - [TodayDependencies.farm] is [FarmStore.currentFarm]; Next day is [FarmStore.advanceDay], run
+ *   [NonCancellable] so leaving Today mid-way never clears the dailies without writing the date.
+ * - [TodayDependencies.loadDay] is [loadTodayDay]: the stored farm read inside the load, so it never
+ *   races the view model's own farm collector.
+ * - A forage box is the item's Community Center record ([CommunityCenterSlots.forageRecord], iOS
+ *   `forageCheckOff`); a reload reads the records once for every row.
+ * - To-dos and goal items have no store yet (S6, S8): their boxes write nothing.
+ * - Rows push on the Today tab: villagers and their schedules on the villager routes, items on the
+ *   item detail; Crops, Fishing, a festival and a to-do on Coming soon naming the screen
+ *   ([TodayRouteStrings]) until their sprints bind it. [navigator] is read at each tap; null opens nothing.
+ */
+fun todayDependencies(
+    store: FarmStore,
+    guideData: GuideData,
+    sliderPreferences: SharedPreferences,
+    navigator: () -> ShellNavigator?,
+): TodayDependencies {
+    val slots = CommunityCenterSlots(store, guideData)
+    val tab = ShellTab.Today
+    fun open(action: ShellNavigator.() -> Unit) {
+        navigator()?.action()
+    }
+    fun checkOff(farm: StoredFarm, record: StandardRecord) =
+        TodayCheckOff(isDone = record.completed) { slots.toggle(farm, record.key) }
+    return TodayDependencies(
+        farm = store.currentFarm(),
+        guideData = guideData,
+        advanceDay = { farmId -> withContext(NonCancellable) { store.advanceDay(farmId) } },
+        loadDay = { date -> loadTodayDay(store, guideData, date) },
+        sliderPreferences = sliderPreferences,
+        forageCheckOff = { farm, id -> slots.forageRecord(farm, id).first()?.let { checkOff(farm, it) } },
+        forageCheckOffs = { farm, ids ->
+            val records = slots.standardRecords(farm).first()
+            ids.associateWith { id -> CommunityCenterSlots.forageRecordIn(records, id)?.let { checkOff(farm, it) } }
+        },
+        // joins in S6 Notes & to-dos: the to-do store does not exist yet.
+        toggleTodo = {},
+        // joins in S8 Goal planner (Pro): the goals store lives there.
+        toggleGoalItem = { _, _ -> },
+        openVillager = { name -> open { openVillager(tab, name) } },
+        openCrops = { open { openComingSoon(tab, TodayRouteStrings.CROPS) } },
+        openFishing = { open { openComingSoon(tab, TodayRouteStrings.FISHING) } },
+        openItem = { id -> open { openItem(tab, id) } },
+        openTodo = { open { openComingSoon(tab, TodayRouteStrings.NOTES_AND_TODOS) } },
+        openFestival = { open { openComingSoon(tab, TodayRouteStrings.CALENDAR) } },
+        openSchedule = { _, name -> open { openVillagerSchedule(tab, name) } },
+    )
+}
+
+/**
+ * [date]'s day on the stored current farm (iOS `loadTodayDay(on:)`): a [FarmTodayDataSource] over the
+ * farm read here, its stores read once and the day built off the main thread. With no farm, a day
+ * with nothing in it.
+ */
+suspend fun loadTodayDay(store: FarmStore, guideData: GuideData, date: FarmDate): TodayDay {
+    val farm = store.currentFarm().first() ?: return TodayDay(date, FarmTodayDataSource.EMPTY_INPUTS)
+    return FarmTodayDataSource(store, guideData, farm).day(date)
+}
+
+/**
+ * The host's [TodaySprite] (iOS `ItemSpriteLookup.sprite(id:name:)`): an item's `Items.json`
+ * `spriteKey` ([graph]; null, the blank frame, when the item has none or the graph is not read), and
+ * for a row with no item id (a villager's face) the name itself. `SpriteResolver` turns either into
+ * the exported drawable.
+ */
+fun todayItemSprite(graph: ItemGraph?): TodaySprite = { id, name ->
+    if (id == null) name else graph?.item(id)?.spriteKey
+}
+
+/** [todayItemSprite] over [guideData]'s item graph, read once off the main thread. */
+@Composable
+fun rememberTodaySprite(guideData: GuideData): TodaySprite {
+    val graph by produceState<ItemGraph?>(null, guideData) {
+        value = try {
+            guideData.itemGraph()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+    return remember(graph) { todayItemSprite(graph) }
+}
