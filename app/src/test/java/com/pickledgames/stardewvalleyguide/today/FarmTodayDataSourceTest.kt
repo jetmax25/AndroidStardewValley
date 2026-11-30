@@ -16,6 +16,8 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.quests.QuestsDomains
+import com.pickledgames.stardewvalleyguide.quests.specialOrderRows
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -187,6 +189,32 @@ class FarmTodayDataSourceTest {
         assertFalse(snapshot(day(Season.SPRING, 1), farm = farm).bundleItems.any { it.item.id == "(O)24" })
     }
 
+    // Special orders (ASV-251)
+
+    @Test
+    fun aStoredDueDayListsTheOrderWithItsDaysLeft() = runBlocking {
+        val farm = farm()
+        val fall2 = day(Season.FALL, 2)
+        assertEquals("no value, no order", emptyList<TodaySpecialOrder>(), source(farm).activeSpecialOrders(fall2))
+
+        store.setValue(farm.id, QuestsDomains.ACTIVE_SPECIAL_ORDER, "a-curious-substance", 63)
+        val order = source(farm).activeSpecialOrders(fall2).single()
+        assertEquals("a-curious-substance", order.id)
+        assertEquals(63, order.dueDay)
+        assertEquals(6, order.daysLeft)
+        assertEquals(order.name, guideData.specialOrderRows().single { it.id == "a-curious-substance" }.name)
+        assertEquals(listOf(order), snapshot(fall2, farm = farm).specialOrders)
+    }
+
+    @Test
+    fun anExpiredOrderIsReadButLeftOutOfTheSnapshot() = runBlocking {
+        val farm = farm()
+        val date = FarmDate(absoluteDay = 63)
+        store.setValue(farm.id, QuestsDomains.ACTIVE_SPECIAL_ORDER, "a-curious-substance", 63)
+        assertEquals(0, source(farm).activeSpecialOrders(date).single().daysLeft)
+        assertEquals(emptyList<TodaySpecialOrder>(), snapshot(date, farm = farm).specialOrders)
+    }
+
     // Stores that ship later
 
     @Test
@@ -194,7 +222,6 @@ class FarmTodayDataSourceTest {
         val source = source()
         val date = day(Season.SPRING, 1)
         assertEquals(emptyList<TodayHarvest>(), source.harvests(date))
-        assertEquals(emptyList<TodaySpecialOrder>(), source.activeSpecialOrders(date))
         assertEquals(emptyList<TodayTodo>(), source.todos(date))
         assertEquals(emptyList<TodayGoalItem>(), source.goalItems(date))
     }
