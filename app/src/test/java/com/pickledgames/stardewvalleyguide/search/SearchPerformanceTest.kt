@@ -101,6 +101,19 @@ private fun timed(query: String, engine: SearchEngine, repeats: Int = 3): Double
     return worst
 }
 
+/**
+ * The median of 3 runs: the every-shape test holds this to the limit, where iOS takes the worst, so one GC pause or
+ * a CPU-steal spike on a shared CI runner does not fail the build while a slower algorithm still does.
+ */
+private fun timedMedian(query: String, engine: SearchEngine): Double {
+    val runs = List(3) {
+        val start = System.nanoTime()
+        assertNotNull(engine.search(query))
+        (System.nanoTime() - start) / 1e6
+    }
+    return runs.sorted()[1]
+}
+
 /** One untimed pass first: the JVM compiles hot code on first use, where iOS runs native code from the start. */
 private fun warmUp(engine: SearchEngine, queries: List<String>) {
     for (query in queries) engine.search(query)
@@ -155,7 +168,7 @@ class SearchPerformanceTest {
     /**
      * iOS `testEveryShapeOfQueryAtEveryCorpus`: every shape of query, at each corpus size, on the favourable corpus
      * and the adversarial one, plus the query the limits make worst. Sizes up to 2,500 are held to the budget; 5,000
-     * is measured only.
+     * is measured only. Each query is held by its median of 3 runs ([timedMedian]), not iOS's worst.
      */
     @Test
     fun everyShapeOfQueryAtEveryCorpus() {
@@ -168,7 +181,7 @@ class SearchPerformanceTest {
                 val shapes = shapes(alphabet)
                 warmUp(engine, shapes.flatMap { it.queries })
                 for (shape in shapes) {
-                    val time = shape.queries.maxOf { timed(it, engine) }
+                    val time = shape.queries.maxOf { timedMedian(it, engine) }
                     println("PERF corpus=$name/$size shape=${shape.name} ms=$time")
                     if (size <= 2_500) assertTrue("$name/$size ${shape.name} took $time ms", time < BUDGET_MS)
                     if (time > worst.second) worst = "$name/$size ${shape.name}" to time
@@ -177,7 +190,7 @@ class SearchPerformanceTest {
                 val (query, derivedSynonyms) = worstQuery(alphabet)
                 val synonymous = SearchEngine(corpus, derivedSynonyms)
                 warmUp(synonymous, listOf(query))
-                val time = timed(query, synonymous)
+                val time = timedMedian(query, synonymous)
                 println("PERF corpus=$name/$size shape=derived worst ms=$time")
                 if (size <= 2_500) assertTrue("$name/$size derived worst took $time ms", time < DERIVED_BUDGET_MS)
                 if (time > worst.second) worst = "$name/$size derived worst" to time

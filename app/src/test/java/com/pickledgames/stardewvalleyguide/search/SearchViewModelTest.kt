@@ -2,6 +2,11 @@ package com.pickledgames.stardewvalleyguide.search
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -14,6 +19,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.Executors
 
 /** Port of the iOS `SearchViewModel` behaviour (`SearchViewModel.swift:1-64` at `034ccf35`). */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -120,14 +127,52 @@ class SearchViewModelTest {
     @Test
     fun aFailingProviderOrSynonymTableCountsAsEmpty() = runTest(dispatcher) {
         val failing = SearchEntityProvider { error("table failed") }
-        val model = SearchViewModel(listOf(failing, provider), { error("synonyms failed") }, { version }, dispatcher)
+        val logged = mutableListOf<Pair<Int, String?>>()
+        val model = SearchViewModel(
+            listOf(failing, provider), { error("synonyms failed") }, { version }, dispatcher,
+            logFailures = { count, first -> logged += count to first.message },
+        )
         model.prepare()
         advanceUntilIdle()
+        for (query in listOf("p", "pa", "parsnip")) {
+            model.update(query)
+            advanceUntilIdle()
+        }
+        assertEquals(listOf("Parsnip"), (model.state.value as SearchState.Results).results.entities.map { it.title })
+        // Kept for its version as iOS keeps its build: one build and one log line, not one per keystroke.
+        assertEquals(1, model.buildCount)
+        assertEquals(listOf(2 to "table failed"), logged)
+
+        // A new version reads the tables again.
+        version = 1
         model.update("parsnip")
         advanceUntilIdle()
-        assertEquals(listOf("Parsnip"), (model.state.value as SearchState.Results).results.entities.map { it.title })
-        // A build with a failure is not kept, so the next use reads the tables again.
         assertEquals(2, model.buildCount)
+        assertEquals(2, logged.size)
+    }
+
+    /** iOS's `indexVersion` is `@MainActor`: it is read on Main through both entry points, never on the build dispatcher. */
+    @Test
+    fun indexVersionIsReadOnTheMainThread() {
+        val mainExecutor = Executors.newSingleThreadExecutor { Thread(it, "test-main") }
+        val buildExecutor = Executors.newSingleThreadExecutor { Thread(it, "test-build") }
+        Dispatchers.setMain(mainExecutor.asCoroutineDispatcher())
+        val readers = ConcurrentLinkedQueue<String>()
+        val model = SearchViewModel(
+            listOf(provider), { emptyList() },
+            // Coroutine debug mode appends " @coroutine#n" to the thread name.
+            { readers += Thread.currentThread().name.substringBefore(" @"); 0 }, buildExecutor.asCoroutineDispatcher(),
+        )
+        try {
+            mainExecutor.submit { model.prepare() }.get()
+            runBlocking { withTimeout(5_000) { while (model.buildCount == 0) delay(10) } }
+            mainExecutor.submit { model.update("parsnip") }.get()
+            runBlocking { withTimeout(5_000) { model.state.first { it is SearchState.Results } } }
+            assertEquals(listOf("test-main", "test-main"), readers.toList())
+        } finally {
+            mainExecutor.shutdownNow()
+            buildExecutor.shutdownNow()
+        }
     }
 
     /** A query cancelled while it builds the index leaves the lock free; the next query builds once and wins. */

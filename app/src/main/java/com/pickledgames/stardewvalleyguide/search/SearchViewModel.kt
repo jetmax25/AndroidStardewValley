@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.search
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -41,6 +42,10 @@ class SearchViewModel(
     private val synonyms: suspend () -> List<Synonym>,
     private val indexVersion: () -> Int = { 0 },
     private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /** Told once per build that had a failing provider or table: how many failed, and the first error. */
+    private val logFailures: (count: Int, first: Exception) -> Unit = { count, first ->
+        Log.w(TAG, "search index built with $count failed provider(s) or table(s) read as empty", first)
+    },
 ) : ViewModel() {
 
     /** The app's wiring for the tables' own entities; ASV-140 and ASV-141 add the feature providers. */
@@ -76,7 +81,9 @@ class SearchViewModel(
             return
         }
         queryJob = viewModelScope.launch {
-            val results = withContext(dispatcher) { preparedEngine().search(trimmed) }
+            // Prepared here, on the main thread, so indexVersion is read there; only the build and search run on dispatcher.
+            val engine = preparedEngine()
+            val results = withContext(dispatcher) { engine.search(trimmed) }
             _state.value = if (results.isEmpty) SearchState.NoMatch(echo(trimmed)) else SearchState.Results(results)
         }
     }
@@ -90,21 +97,22 @@ class SearchViewModel(
         return withContext(dispatcher) {
             buildLock.withLock {
                 engine?.takeIf { engineVersion == version }?.let { return@withLock it }
-                var failed = false
+                val failures = mutableListOf<Exception>()
                 // A provider or table that fails counts as empty, as iOS's `?? []`: search never crashes the app.
                 suspend fun <T> orEmpty(read: suspend () -> List<T>): List<T> = try {
                     read()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
-                    failed = true
+                    failures += error
                     emptyList()
                 }
                 val built = SearchEngine(providers.flatMap { orEmpty(it::searchEntities) }, orEmpty(synonyms))
+                if (failures.isNotEmpty()) logFailures(failures.size, failures.first())
+                // Kept for this version even with a failure, as iOS keeps its `?? []` build: a broken table is read
+                // again on the next version change, not on every keystroke.
                 engine = built
-                // A build with a failure is not kept for this version, so the next call reads again
-                // (GuideData does not cache a failed table).
-                engineVersion = if (failed) null else version
+                engineVersion = version
                 buildCount += 1
                 built
             }
@@ -112,6 +120,8 @@ class SearchViewModel(
     }
 
     companion object {
+        private const val TAG = "SearchViewModel"
+
         /**
          * How much of an unmatched query the screen repeats. A paste of tens of thousands of characters would
          * otherwise be laid out whole (iOS: 20,000 emoji took 28 s).
