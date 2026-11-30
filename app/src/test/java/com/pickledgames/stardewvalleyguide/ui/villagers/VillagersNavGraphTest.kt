@@ -12,7 +12,9 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -50,7 +52,8 @@ import org.robolectric.annotation.Config
 
 /**
  * ASV-167: the Villagers tab's routes ([villagersTabDestinations]) and the villager pages on every
- * tab ([villagerDestinations]), each a Coming soon placeholder until its Sprint 3 screen lands.
+ * tab ([villagerDestinations]), each a Coming soon placeholder until its Sprint 3 screen lands; ASV-168
+ * put the grid on the Villagers row.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h1500dp")
@@ -115,18 +118,44 @@ class VillagersNavGraphTest {
         ).assertIsDisplayed()
     }
 
+    /** ASV-168: the Villagers row opens the grid; a tile pushes that villager's page on the Villagers tab. */
     @Test
-    fun eachVillagersHubRow_opensItsRoute_namingTheRowsFeature_andBackReturnsToTheHub() {
+    fun theVillagersRow_opensTheGrid_andATileOpensThatVillager_andBackReturnsToTheGrid() {
         showShell()
         tab(ShellTab.Villagers).performClick()
+        compose.onNode(
+            hasContentDescription("Villagers") and hasClickAction() and
+                hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Villagers))),
+        ).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(VillagersGridMetric.TILE_TAG).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(ShellRoutes.villagerList(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+        compose.onNodeWithContentDescription(VillagersGridStrings.SEARCH_PLACEHOLDER).assertIsDisplayed()
+
+        compose.onNode(hasTestTag(VillagersGridMetric.TILE_TAG) and hasContentDescription("Kent")).performClick()
+
+        assertComingSoon(ShellStrings.VILLAGERS, "Kent")
+        assertEquals(ShellRoutes.villagerPattern(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+        assertEquals("Kent", argument(ShellRoutes.NAME))
+        tab(ShellTab.Villagers).assertIsSelected()
+        back()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(VillagersGridMetric.TILE_TAG).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(ShellRoutes.villagerList(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+    }
+
+    @Test
+    fun eachOtherVillagersHubRow_opensItsRoute_namingTheRowsFeature_andBackReturnsToTheHub() {
+        showShell()
+        tab(ShellTab.Villagers).performClick()
+        assertEquals(
+            listOf("Villagers", "Gifts", "Birthdays", "Heart Events", "Friendship"),
+            VillagersHubRoute.entries.map { it.title },
+        )
         val expected = listOf(
-            "Villagers" to ShellRoutes.villagerList(ShellTab.Villagers),
             "Gifts" to ShellRoutes.gifts(ShellTab.Villagers),
             "Birthdays" to ShellRoutes.birthdays(ShellTab.Villagers),
             "Heart Events" to ShellRoutes.events(ShellTab.Villagers),
             "Friendship" to ShellRoutes.friendshipList(ShellTab.Villagers),
         )
-        assertEquals(expected.map { it.first }, VillagersHubRoute.entries.map { it.title })
         for ((title, route) in expected) {
             compose.onNodeWithTag(hubTestTag(ShellTab.Villagers)).assertIsDisplayed()
             compose.onNode(
