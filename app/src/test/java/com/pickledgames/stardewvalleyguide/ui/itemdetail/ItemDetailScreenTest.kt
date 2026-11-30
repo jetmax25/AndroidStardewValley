@@ -41,6 +41,10 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.models.Farm
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -205,6 +209,40 @@ class ItemDetailScreenTest {
         waitFor(description = "Grow: Parsnip Seeds, Spring")
         compose.runOnIdle {
             assertEquals("(O)24", nav.currentBackStackEntry?.arguments?.getString("id"))
+        }
+    }
+
+    // ASV-133: "Your status" and the domain button
+
+    @Test
+    fun aStatusRow_togglesItsCheckOff_andTheDomainButton_opensComingSoonNamingIt() {
+        val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), context.getSharedPreferences("item-status-ui-test", Context.MODE_PRIVATE))
+        val farmId = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
+        val environment = ShellEnvironment(guideData, store, composer)
+        lateinit var nav: NavHostController
+        compose.setContent {
+            nav = rememberNavController()
+            StardewTheme(darkTheme = false, language = "en") {
+                CompositionLocalProvider(LocalShellEnvironment provides environment) {
+                    StardewShell(farmName = null, startTab = ShellTab.Explore, navController = nav)
+                }
+            }
+        }
+        compose.runOnUiThread { ShellNavigator(nav).openItem(ShellTab.Explore, "(O)128") }
+        waitFor(text = "Fishing details")
+        compose.onNodeWithContentDescription("Your status").assertExists()
+        compose.onNodeWithContentDescription("Shipped, Not tracked yet").assertExists()
+
+        // The whole row is the toggle (iOS `onOpen: toggle`).
+        compose.onNodeWithContentDescription("Caught").performScrollTo().performClick()
+        compose.waitUntil(5_000) { runBlocking { store.completedIds(farmId, "fish").first() } == setOf("(O)128") }
+
+        compose.onNodeWithText("Fishing details").performScrollTo().performClick()
+        waitFor(text = "Coming soon: Fishing details is not in the new app yet.", description = "Coming soon: Fishing details is not in the new app yet.")
+        compose.runOnIdle {
+            val entry = nav.currentBackStackEntry!!
+            assertEquals("tab/Explore/soon/named/{feature}", entry.destination.route)
+            assertEquals("Fishing details", entry.arguments?.getString("feature"))
         }
     }
 }
