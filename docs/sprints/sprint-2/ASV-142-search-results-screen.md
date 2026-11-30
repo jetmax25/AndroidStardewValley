@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-127, ASV-139 |
+| done | ui | ASV-127, ASV-139 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Global search
 **iOS reference (at `034ccf35`):** `Packages/SearchFeature/Sources/SearchFeature/SearchResultsViewController.swift:5-216` (prompt "Search the guide" / "Find items, villagers, bundles, recipes and museum entries."; no match "No results for “<query>”" / "Check the spelling, or try fewer letters."; a plank per kind with the plural title; rows with sprite (item id) or the asset named after the title, blank frame otherwise, subtitle, arrow; TalkBack label "title, subtitle, singular kind"; the field's "Clear" button (label "Clear search") shown once there is text; list back to top on new results); `SearchFeature.swift:40-88` (placeholder "Search items, villagers, bundles"; no autocorrect or capitalisation).

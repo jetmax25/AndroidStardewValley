@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-127, ASV-128, ASV-129, ASV-130 |
+| done | ui | ASV-127, ASV-128, ASV-129, ASV-130 |
 
 **This is the "S2 universal item detail" ticket S3 waits on** (ASV-171 Gifts list; ASV-169/170 item taps). It lands the route and the screen; ASV-132 and ASV-133 fill sections into the same screen without shell edits.
 

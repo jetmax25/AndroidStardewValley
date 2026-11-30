@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | infra | — |
+| done | infra | — |
 
 **Parity row:** none (CI reliability; BACKLOG 4.x)
 

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Today ("Next day"). **Shared with S3:** S3 ASV-161 depends on this ticket and adds `friendshipTalked` to the registration file below.
 **iOS reference (at `034ccf35`):** `Packages/FarmStorage/Sources/FarmStorage/TrackerProgress.swift:120-140` (`TrackerDailyDomains`: `register`, `all`, `resetAll`); `StardewValleyGuide/StardewValleyGuide/SwiftData/SDTrackerProgressService.swift:137-150` (`resetDaily`: clears completion flags for every player of the farm, deletes rows left empty, stamps `updatedAt`); `StardewValleyGuide/StardewValleyGuide/SwiftData/SDFarmContextService.swift:42-48` (`advanceDay`: reset first, then store the next day); `Packages/FarmStorage/Sources/FarmStorage/FarmContext.swift:81-98` (`advancedOneDay`); registrations in `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:141-151`.

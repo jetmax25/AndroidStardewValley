@@ -52,6 +52,11 @@ import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.search.SearchState
 import com.pickledgames.stardewvalleyguide.search.SearchViewModel
 import com.pickledgames.stardewvalleyguide.search.providers.SearchProviders
+import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
+import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsRoutes
+import com.pickledgames.stardewvalleyguide.ui.checklists.checklistDestinations
+import com.pickledgames.stardewvalleyguide.ui.checklists.checklistsTabDestinations
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.HubRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHubRowAction
@@ -97,14 +102,16 @@ object ShellStrings {
  *
  * The four hubs draw every iOS row ([ShellHubs]); each row opens a "Coming soon" screen naming its
  * feature until that feature is built, except the Villagers hub's, which open the Villagers tab's own
- * routes ([villagersTabDestinations], ASV-167). Today's root is [todayRoot]: the Today screen
+ * routes ([villagersTabDestinations], ASV-167), and the Checklists hub's, which open the Checklists
+ * tab's own routes ([checklistsTabDestinations], ASV-200). Today's root is [todayRoot]: the Today screen
  * ([TodayRoute], ASV-136), its rows pushing on the Today tab. [farmName] is the current farm's
  * display name (`FarmStore.currentFarm`), shown under Farm Settings, as iOS shows it; null when
  * there is no farm.
  *
  * Every tab's graph also holds the shared destinations ([sharedTabDestinations]: the item detail and
- * the named Coming soon) and the villager pages ([villagerDestinations], ASV-167), which need a
- * [LocalShellEnvironment] around the shell once they are opened.
+ * the named Coming soon), the villager pages ([villagerDestinations], ASV-167) and the Checklists
+ * detail pages ([checklistDestinations], ASV-200), which need a [LocalShellEnvironment] around the
+ * shell once they are opened.
  *
  * Each hub draws the backdrop and its own global search (ASV-143, [ShellTabRoot]); its results push on its tab.
  * The search reads the [LocalShellEnvironment] only once its field first takes focus.
@@ -122,6 +129,8 @@ fun StardewShell(
     // ShellEnvironment (the hub screenshots) never builds one.
     val villagersDependencies: VillagersDependenciesProvider =
         remember(navigator) { { tab -> rememberVillagersDependencies(tab, navigator) } }
+    val checklistsDependencies: ChecklistsDependenciesProvider =
+        remember(navigator) { { tab -> rememberChecklistsDependencies(tab, navigator) } }
     val entry by navController.currentBackStackEntryAsState()
     val selected = entry?.destination?.hierarchy
         ?.firstNotNullOfOrNull { destination -> ShellTab.entries.firstOrNull { it.route == destination.route } }
@@ -158,6 +167,8 @@ fun StardewShell(
                     }
                     if (tab == ShellTab.Villagers) villagersTabDestinations(navigator, villagersDependencies)
                     villagerDestinations(tab, navigator, villagersDependencies)
+                    if (tab == ShellTab.Checklists) checklistsTabDestinations(checklistsDependencies)
+                    checklistDestinations(tab, checklistsDependencies)
                     sharedTabDestinations(tab, navigator)
                 }
             }
@@ -362,12 +373,16 @@ fun NavGraphBuilder.sharedTabDestinations(tab: ShellTab, navigator: ShellNavigat
         ShellRoutes.itemPattern(tab),
         arguments = listOf(navArgument(ShellRoutes.ID) { type = NavType.StringType }),
     ) { entry ->
+        val itemId = entry.arguments?.getString(ShellRoutes.ID).orEmpty()
         ItemDetailScreen(
-            itemId = entry.arguments?.getString(ShellRoutes.ID).orEmpty(),
+            itemId = itemId,
             onOpenItem = { id -> navigator.openItem(tab, id) },
-            // No domain screen is in the new app yet: "Fishing details" opens Coming soon naming it,
-            // until that domain's sprint binds its screen here.
-            onOpenDomain = { title -> navigator.openComingSoon(tab, title) },
+            // Fishing, Cooking and Museum open their Checklists route (ASV-200); any other domain
+            // ("Crops details") opens Coming soon naming it, until that domain's sprint binds it.
+            onOpenDomain = { title ->
+                ChecklistsRoutes.domainRoute(tab, title, itemId)?.let(navigator::push)
+                    ?: navigator.openComingSoon(tab, title)
+            },
             onOpenVillager = { name -> navigator.openVillager(tab, name) },
         )
     }
@@ -448,6 +463,12 @@ class ShellNavigator(private val navController: NavHostController) {
      * opened from the Friendship list, a Villagers hub row (ASV-167).
      */
     fun openFriendship(name: String) = navController.navigate(ShellRoutes.friendship(ShellTab.Villagers, name))
+
+    /**
+     * Any [route] built by a feature's route file (ASV-200: `ChecklistsRoutes`, the Checklists route
+     * files), so a feature adds destinations without another method here. The route names its tab.
+     */
+    fun push(route: String) = navController.navigate(route)
 
     /** Coming soon naming [feature], pushed on [tab]. */
     fun openComingSoon(tab: ShellTab, feature: String) = navController.navigate(ShellRoutes.comingSoon(tab, feature))

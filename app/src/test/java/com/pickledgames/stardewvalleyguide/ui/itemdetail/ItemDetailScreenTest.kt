@@ -289,7 +289,7 @@ class ItemDetailScreenTest {
     // ASV-133: "Your status" and the domain button
 
     @Test
-    fun aStatusRow_togglesItsCheckOff_andTheDomainButton_opensComingSoonNamingIt() {
+    fun aStatusRow_togglesItsCheckOff_andTheDomainButton_opensItsDomainRoute() {
         val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), context.getSharedPreferences("item-status-ui-test", Context.MODE_PRIVATE))
         val farmId = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
         val environment = ShellEnvironment(guideData, store, composer)
@@ -312,11 +312,8 @@ class ItemDetailScreenTest {
         compose.waitUntil(5_000) { runBlocking { store.completedIds(farmId, "fish").first() } == setOf("(O)128") }
 
         compose.onNodeWithText("Fishing details").performScrollTo().performClick()
-        waitFor(text = "Coming soon: Fishing details is not in the new app yet.", description = "Coming soon: Fishing details is not in the new app yet.")
-        compose.runOnIdle {
-            val entry = nav.currentBackStackEntry!!
-            assertEquals("tab/Explore/soon/named/{feature}", entry.destination.route)
-            assertEquals("Fishing details", entry.arguments?.getString("feature"))
-        }
+        // ASV-200: the fish's own route on the opener's tab (the route only, so the Fishing screen ticket never edits this).
+        compose.waitUntil(5_000) { ShellNavigator(nav).currentRoute() == "tab/Explore/fish/(O)128" }
+        compose.runOnIdle { assertEquals("tab/Explore/fish/(O)128", ShellNavigator(nav).currentRoute()) }
     }
 }

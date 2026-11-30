@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-120 |
+| done | logic | ASV-120 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Universal item detail + Report incorrect info
 **iOS reference (at `034ccf35`):** `Packages/ItemDetailFeature/Sources/ItemDetailFeature/ItemDetailViewModel.swift:6-285`; `AppShellCoordinator.swift:2468-2478` (`tablePrice`: a dish's `stats.price` > 0, else a museum price > 0); tests `Packages/ItemDetailFeature/Tests/ItemDetailFeatureTests/ItemDetailViewModelTests.swift`.

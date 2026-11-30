@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Universal item detail + Report incorrect info (the general feedback row reuses it in S7 More)
 **iOS reference (at `034ccf35`):** `Packages/MoreFeature/Sources/MoreFeature/FeedbackComposer.swift:18-260` (`FeedbackKind` subjects and prompts, `FeedbackDiagnostics`, `FeedbackMessage`: recipient, "Stardew Guide: Incorrect info — <context>" subject, "Screen and item: " line, body, `mailtoURL` with `+` encoded; fallback order composer → mailto → alert with "Copy Address", "Copy Address & Device Info", "OK"); `MoreFeature.swift:112-120` (`presentReportIssue`); `AppShellCoordinator.swift:1217-1226`.

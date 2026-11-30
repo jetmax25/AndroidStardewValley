@@ -440,16 +440,17 @@ class ShellActivityTest {
     }
 
     @Test
-    fun aResultWithoutItsScreenOpensComingSoonNamingItsHubRow_onTheSearchedTab() {
+    fun aBundleResult_opensItsBundleRoute_onTheSearchedTab() {
         tab(ShellTab.Checklists).performClick()
         // "cc" finds only the Community Center bundles (the synonym).
         searchField().performTextInput("cc")
         compose.waitUntil(10_000) {
             compose.onAllNodes(hasClickAction() and descriptionContains(", Bundle")).fetchSemanticsNodes().isNotEmpty()
         }
+        // The shortest title first (SearchEngine), so "Dye Bundle"; ASV-200 opens its bundle route (the route only).
         compose.onAllNodes(hasClickAction() and descriptionContains(", Bundle")).onFirst().performClick()
-        compose.onNodeWithText(ShellStrings.comingSoon("Community Center")).assertIsDisplayed()
-        assertEquals("tab/Checklists/soon/named/Community Center", navigator().currentRoute())
+        compose.waitUntil(10_000) { navigator().currentRoute() == "tab/Checklists/bundle/Dye Bundle" }
+        assertEquals("tab/Checklists/bundle/Dye Bundle", navigator().currentRoute())
     }
 
     private fun descriptionContains(text: String) = SemanticsMatcher("description contains $text") { node ->

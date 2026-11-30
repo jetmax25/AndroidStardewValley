@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.ui.search
 
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchKind
+import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 
@@ -12,6 +13,9 @@ sealed interface SearchDestination {
 
     /** The villager detail for the `Villagers.json` row [name]. */
     data class Villager(val name: String) : SearchDestination
+
+    /** A feature's own [route] (it names the tab), built by its route file: a bundle, a lost book (ASV-200). */
+    data class Route(val route: String) : SearchDestination
 
     /** Coming soon naming [feature]: the hub row of the kind's screen, until that screen's sprint binds it. */
     data class ComingSoon(val feature: String) : SearchDestination
@@ -24,18 +28,25 @@ sealed interface SearchDestination {
  * - an entity with an item id (an item, a recipe, a museum entry with its item) opens that item's detail;
  * - an item or recipe without one opens the item detail for its title, as iOS opens `GDItemID(entity.title)`;
  * - a villager opens the villager detail;
+ * - a bundle, or a museum entry with no item (a lost book), opens its Checklists route on [destination]'s tab
+ *   ([ChecklistsRoutes.searchRoute], ASV-200);
  * - every other kind would open its own detail, falling back to the list that holds it. None of those screens is
  *   in the new app yet, so each opens Coming soon naming that list's hub row ([comingSoonFeature]); each sprint
  *   that builds the screen replaces its line here.
  */
 object SearchRouting {
 
-    fun destination(entity: SearchEntity): SearchDestination {
+    /**
+     * Where [entity] opens when searched from [tab] (only a [SearchDestination.Route] names the tab; the default is
+     * the Checklists tab, where those routes' hub rows live).
+     */
+    fun destination(entity: SearchEntity, tab: ShellTab = ShellTab.Checklists): SearchDestination {
         entity.itemId?.let { return SearchDestination.Item(it) }
         return when (entity.kind) {
             SearchKind.ITEM, SearchKind.RECIPE -> SearchDestination.Item(entity.title)
             SearchKind.VILLAGER -> SearchDestination.Villager(entity.title)
-            else -> SearchDestination.ComingSoon(checkNotNull(comingSoonFeature(entity.kind)))
+            else -> ChecklistsRoutes.searchRoute(entity, tab)?.let { SearchDestination.Route(it) }
+                ?: SearchDestination.ComingSoon(checkNotNull(comingSoonFeature(entity.kind)))
         }
     }
 
@@ -64,9 +75,10 @@ object SearchRouting {
 
     /** Pushes [entity]'s destination on [tab], the tab it was searched from (iOS pushes on the search's own stack). */
     fun open(entity: SearchEntity, tab: ShellTab, navigator: ShellNavigator) {
-        when (val destination = destination(entity)) {
+        when (val destination = destination(entity, tab)) {
             is SearchDestination.Item -> navigator.openItem(tab, destination.id)
             is SearchDestination.Villager -> navigator.openVillager(tab, destination.name)
+            is SearchDestination.Route -> navigator.push(destination.route)
             is SearchDestination.ComingSoon -> navigator.openComingSoon(tab, destination.feature)
         }
     }
