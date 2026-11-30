@@ -90,6 +90,10 @@ class ComponentScreenshotTest {
     @Test fun message_light() = capture("component_message_light", dark = false) { MessageSection() }
     @Test fun message_dark() = capture("component_message_dark", dark = true) { MessageSection() }
 
+    // ASV-128
+    @Test fun backdrop_light() = capture("component_backdrop_light", dark = false) { BackdropSection() }
+    @Test fun backdrop_dark() = capture("component_backdrop_dark", dark = true) { BackdropSection() }
+
     private fun capture(
         name: String,
         dark: Boolean,
