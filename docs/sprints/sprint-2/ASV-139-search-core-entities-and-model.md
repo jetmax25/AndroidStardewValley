@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | data | ASV-120, ASV-138 |
+| in-review | data | ASV-120, ASV-138 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Global search
 **iOS reference (at `034ccf35`):** `Packages/GuideData/Sources/GuideData/GDSearch.swift:61-105` (items: subtitle category, keywords aliases; villagers: id `villager:<name>`, subtitle "Birthday <Season> <day>"; standard bundles only: subtitle room, keywords room + "Community Center"; museum: subtitle and keyword Mineral/Artifact/Lost Book + "Museum", item id); `PipelineGuideDataLoader.swift:503-510` (`recipeEntities`: every recipe, subtitle "Recipe", item id = recipe id); `Synonyms.json`; `Packages/SearchFeature/Sources/SearchFeature/SearchViewModel.swift:1-64` (`SearchState` prompt / noMatch(echo 40 chars + "…") / results; `prepare` builds once per index version; trimmed query); tests `SearchEngineTests.swift:13-95` (`RealContentSearchTests`).
@@ -21,15 +21,32 @@ Files: `app/src/main/java/com/pickledgames/stardewvalleyguide/search/{CoreSearch
 
 ## Acceptance criteria
 
-- [ ] `RealContentSearchTest` ports iOS `RealContentSearchTests` (lines 13-95) by name: "pufferfsh" → Pufferfish first; "farmers lunch" → Farmer's Lunch; "cc" → only the Bundles group, 31 entities; "abig" → Abigail, a villager; "puffer fish", "star fruit", "cat fish", "sea weed", "blue berry", "straw berry" find the joined names; "zzzzqqqq" empty; "ancient" → Ancient Fruit first; a recipe and a museum item are one row each; a lost book is found; a bundle is found by its room; every synonym finds something.
-- [ ] `SearchViewModelTest`: blank → prompt; a 60-char unmatched query echoes 40 chars + "…"; `prepare` twice builds once; a new `indexVersion` rebuilds.
-- [ ] Validate command green; CI green.
+- [x] `RealContentSearchTest` ports iOS `RealContentSearchTests` (lines 13-95) by name: "pufferfsh" → Pufferfish first; "farmers lunch" → Farmer's Lunch; "cc" → only the Bundles group, 31 entities; "abig" → Abigail, a villager; "puffer fish", "star fruit", "cat fish", "sea weed", "blue berry", "straw berry" find the joined names; "zzzzqqqq" empty; "ancient" → Ancient Fruit first; a recipe and a museum item are one row each; a lost book is found; a bundle is found by its room; every synonym finds something.
+- [x] `SearchViewModelTest`: blank → prompt; a 60-char unmatched query echoes 40 chars + "…"; `prepare` twice builds once; a new `indexVersion` rebuilds.
+- [x] Validate command green; CI green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
+| Ported all 14 iOS `RealContentSearchTests` by name, including "puffer" and "jojamart" which the ticket list leaves out, plus one Android check of entity ids, subtitles and keywords. | Ticket: port by name; the extra check pins the GDSearch.swift shapes directly. |
+| `SynonymRows.kt` adds `GuideData.synonyms()` as an extension (no edit to `GuideData.kt`); the row type has `term` and `expansions` only, as iOS's. | Keeps the ticket's file list; Moshi ignores the unread `id`. |
+| `CoreSearchEntities` takes items from `itemGraph().allItems`, standard bundles only (`variant == "standard"`), every recipe, and museum rows whose kind is `mineral` / `artifact` / `lostBook`, shown as "Mineral" / "Artifact" / "Lost Book" (subtitle and keyword); an unknown kind is dropped. | iOS `GDSearch.swift:61-105`, `MuseumRow.dto`; ASV-138 review note 3 (iOS museum kinds). |
+| Villager and museum subtitles are English literals ("Birthday Fall 13", "Mineral", "Recipe"). | iOS localizes the subtitle; languages are S9 (D9). Recorded as a follow-up. |
+| `SearchViewModel` is an androidx `ViewModel`: `prepare()` and `update()` launch on `viewModelScope`, build and search on an injected dispatcher (`Dispatchers.Default`), a `Mutex` makes concurrent `prepare()` calls build once per `indexVersion`, and each `update()` cancels the previous so the last query wins. | Ticket: off the main thread; the iOS view model is main-actor synchronous. |
+| The 40-character echo counts grapheme clusters (`BreakIterator`). | Swift counts `Character`s. |
+| `SearchEngine.kt`'s only change: it copies the caller's list (`entities.toList()`). | ASV-138 review note 2 (iOS arrays are values). |
+| `SearchPerformanceTest` now uses `CoreSearchEntities` and ports the iOS every-shape (with the derived worst query inside it, as iOS), efficiency-core and cold-build tests; keystroke-to-rows is left for the search screen. | ASV-138 review note 1. |
+| Performance limits: 100 ms for every shape and the 50 queries at sizes up to 2,500; the derived worst query at 250 ms (iOS `debugDerivedBudget`, the Debug-build budget iOS tests run under). 5,000 is measured, not asserted, as on iOS. One untimed warm-up pass over each engine's queries first. | iOS limits as the orchestrator asked; these are debug unit tests. |
+| Efficiency cores: a `Thread.MIN_PRIORITY` thread, 10 repeats, measured only; cold build measured only. | The JVM has no QoS classes; iOS asserts neither. |
+
 
 ## Close-out
 
-(Implementer fills.)
+- `search/CoreSearchEntities.kt`: items, villagers (`villager:<name>`, "Birthday <Season> <day>"), standard bundles (room + "Community Center"), recipes ("Recipe", item id = recipe id), museum entries (Lost Book / Mineral / Artifact + "Museum", item id); 1,316 entities from the committed tables.
+- `guidedata/SynonymRows.kt`: `SynonymRow` + `GuideData.synonyms()` via `typedTable`.
+- `search/SearchViewModel.kt`: `SearchState` (Prompt / NoMatch / Results), `prepare()`, `update(query)`, `state: StateFlow`, `indexVersion` hook.
+- `search/SearchEngine.kt`: copies its entity list.
+- Tests: `RealContentSearchTest` 15, `SearchViewModelTest` 7, `SearchPerformanceTest` 4; all pass. Local (JDK 21): worst shape at <=2,500 entities 13.1 ms (paste, 1,316), derived worst <=3.6 ms, cold build 5 / 25 / 52 ms at 1,316 / 2,500 / 5,000.
+- Validate command green locally.
+- Follow-ups: localize the villager/museum/recipe subtitles with the S9 languages (D9).
