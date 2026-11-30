@@ -212,6 +212,77 @@ class ListDisplayOptionsMenuTest {
         assertEquals(1, changes)
     }
 
+    private fun ListDisplayOptionsMenu.marked(): List<String> =
+        layout().sheet.flatMap { section -> section.choices.filter { it.isOn }.map { it.title } }
+
+    private fun ListDisplayOptionsMenu.choose(title: String) =
+        layout().sheet.flatMap { it.choices }.first { it.title == title }.select()
+
+    private val price = listOf(ListDisplayOptionsMenu.CustomSort(key = "price", title = "Price"))
+
+    /** ASV-208, iOS `ListDisplayOptionsTests.swift:141` `testACustomSortOutranksAndIsClearedByTheStandardOnes`. */
+    @Test
+    fun customSort_outranksAndIsClearedByTheStandardOnes() {
+        val menu = ListDisplayOptionsMenu.saved("a", store, customSorts = price)
+        assertEquals(
+            listOf("In-game order", "A–Z", "Price"),
+            menu.sections.first { it.key == SORT_SECTION_KEY }.choices.map { it.title },
+        )
+
+        menu.choose("Price")
+        assertEquals("price", menu.options.value.customSort)
+        assertEquals(listOf("Price", "Show completed"), menu.marked())
+        assertEquals(
+            """{"sort":"inGame","showCompleted":true,"extras":{"listDisplayOptions.customSort":"price"}}""",
+            preferences.getString("a", null),
+        )
+        assertEquals(1, menu.layout().changedCount)
+
+        menu.choose("A–Z")
+        assertEquals(null, menu.options.value.customSort)
+        assertEquals(listOf("A–Z", "Show completed"), menu.marked())
+        assertEquals(
+            """{"sort":"alphabetical","showCompleted":true,"extras":{}}""",
+            preferences.getString("a", null),
+        )
+    }
+
+    /** ASV-208, iOS `ListDisplayOptionsTests.swift:156` `testAnUnknownStoredCustomSortMarksTheSortTheListFallsBackTo`. */
+    @Test
+    fun unknownStoredCustomSort_marksTheSortTheListFallsBackTo() {
+        store.save(ListDisplayOptions(sort = ListSort.ALPHABETICAL).withCustomSort("retired"), "a")
+
+        val menu = ListDisplayOptionsMenu.saved("a", store, customSorts = price)
+
+        assertEquals(listOf("A–Z", "Show completed"), menu.marked())
+        assertEquals("retired", menu.options.value.customSort)
+    }
+
+    /** ASV-208, iOS `ListDisplayOptionsTests.swift:338` `testTheOrderSectionDefaultsToLowToHighSoHighToLowCounts`. */
+    @Test
+    fun orderSection_defaultsToLowToHigh_soHighToLowCounts() {
+        var highFirst = false
+        val menu = ListDisplayOptionsMenu.saved(
+            "a",
+            store,
+            extraSections = { listOf(Section.highLow(isHighFirst = highFirst) { highFirst = it }) },
+        )
+        val order = menu.layout().sheet.first { it.title == "Order" }
+        assertEquals(Section.ORDER_SECTION_KEY, order.key)
+        assertEquals("High / Low", order.toggleTitle)
+        assertEquals(listOf("Low to high", "High to low"), order.choices.map { it.title })
+        assertEquals(listOf("Low to high"), order.choices.filter { it.isDefault }.map { it.title })
+        assertEquals(0, menu.layout().changedCount)
+
+        menu.choose("High to low")
+        assertTrue(highFirst)
+        assertEquals(1, menu.layout().changedCount)
+
+        menu.choose("Low to high")
+        assertFalse(highFirst)
+        assertEquals(0, menu.layout().changedCount)
+    }
+
     @Test
     fun hiddenSections_leaveSheetEmpty() {
         val layout = ListDisplayOptionsMenu.sessionOnly(showsSortSection = false, showsCompletedSection = false).layout()
