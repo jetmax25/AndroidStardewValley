@@ -34,7 +34,7 @@ Today, universal item detail (with "Report incorrect info"), global search, and 
 | ASV-136 | Put Today in the shell's Today tab | ui | ASV-121, ASV-125, ASV-131, ASV-135 | done | #91 |
 | ASV-137 | Port search's text folding and edit distance | logic | — | done | #58 |
 | ASV-138 | Port the search index and ranking | logic | ASV-137 | done | #63 |
-| ASV-139 | Index items, villagers, bundles, recipes and museum entries, and add the search state | data | ASV-120, ASV-138 | done | #67 |
+| ASV-139 | Index items, villagers, bundles, recipes and museum entries, and add the search state | data, logic | ASV-120, ASV-138 | done | #67 |
 | ASV-140 | Add monsters, festivals, machines, animals, crafting and buildings to search | data | ASV-139 | done | #84 |
 | ASV-141 | Add quests, secret notes, skills, shops, achievements and heart events to search | data | ASV-139 | done | #86 |
 | ASV-142 | Build the search results screen | ui | ASV-127, ASV-139 | done | #85 |

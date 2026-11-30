@@ -8,11 +8,11 @@ Do:
 1. Work in your own worktree only (never switch the main checkout): `git -C /Users/michaelisasi/Documents/GitHub/AndroidStardewValley fetch origin && git -C /Users/michaelisasi/Documents/GitHub/AndroidStardewValley worktree add --detach <scratch dir>/pr<n> origin/<branch>`; remove it with `git worktree remove` when done.
 2. Read the full diff (`gh pr diff <n>`) and the code around it.
 3. Verify every ticked acceptance box against real evidence: re-run the validate command from `.claude/sprint-config.json` (JDK 21, `timeout 1200`) and any test the box names. A box without evidence is a finding.
-4. Blocking bar: a finding blocks only if it is a correctness bug, data loss or a wrong persisted format, a player-visible regression on old screens (D11), a ticked box without evidence, a breach of DECISIONS.md, or documentation wrong enough to cause a bug. Everything else is non-blocking.
-5. Hunt for defects: correctness, data loss (D10), scope creep, decisions that contradict DECISIONS.md, missing tests on load-bearing logic, regressions to the old screens (D11: master must stay releasable).
+4. Blocking bar: a finding blocks only if it is a correctness bug, data loss or a wrong persisted format, a player-visible regression on old screens (D11), a ticked box without evidence, a breach of DECISIONS.md, an edit outside the ticket's Files line that is not recorded in Decisions and the PR body, or documentation wrong enough to cause a bug. Everything else is non-blocking.
+5. Hunt for defects: correctness, data loss (D10), scope creep, edits outside the ticket's Files line not recorded in Decisions and the PR body (blocking, PROCESS "Edits outside the ticket"), decisions that contradict DECISIONS.md, missing tests on load-bearing logic, regressions to the old screens (D11: master must stay releasable).
 6. Post exactly one PR comment with `gh pr comment <n> --body-file …`, starting with a line `VERDICT: APPROVE` or `VERDICT: REQUEST CHANGES`, then numbered **Blocking** findings (file:line, what is wrong, what would fix it) and separate **Non-blocking** notes. Approve only with zero blocking findings.
 7. **Do not merge** (PROCESS step 6): this agent type cannot write to branches; the orchestrator merges on your APPROVE. Never ask anyone whether to merge.
-8. Reply with the verdict line, the blocking count, and the CI state you saw (`gh pr checks <n>`). Never push, merge or edit the repo; the PR comment is the only write you make.
+8. Reply with the verdict line, the blocking count, and the CI state you saw (`gh pr checks <n>`). Never push, merge or edit the repo; the PR comment is the only write to GitHub or any branch.
 
 ## Delta review mode
 

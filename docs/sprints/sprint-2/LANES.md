@@ -67,7 +67,7 @@ Start set: 120, 121, 127 (then 129, 130, 137 as slots free). Lanes G, U, Q have 
 ## Hotspots
 
 - `app/build.gradle`, `gradle/libs.versions.toml`, `AndroidManifest.xml`, `StardewDatabase.kt`: **no S2 feature ticket edits them.** (130 avoids a manifest `<queries>` entry; 121 adds a DAO method, no schema change.)
-- `ui/shell/StardewShell.kt`: edited by exactly three S2 tickets: **131 first**, then 136 and 143 one at a time (normally 136 → 143; 143 may go first while 136 waits on S3). Across sprints see "Files both sprints edit". `ui/shell/ShellHubs.kt`: not edited by S2.
+- `ui/shell/StardewShell.kt`: planned for three S2 tickets (**131 first**, then 136 and 143 one at a time); as merged, five S2 tickets edited it, one at a time: 131, 133 (`8187a82`), 132 (`6bf6fd5`), 136, 143 (S3-167 between 131 and 133). Across sprints see "Files both sprints edit". `ui/shell/ShellHubs.kt`: not edited by S2.
 - `dagger/AppComponent.kt` / `AppModule.kt`: 131 only (singleton `GuideData`).
 - `farm/ProgressScope.kt`: **S2 adds no domain constants.** S2 reads existing `TrackerDomains` (`ccStandard`, `ccRemixed`, `museum`, `fish`) and the S3 friendship constants; `ccRemix` is a private constant in `CommunityCenterSlots.kt`.
 - Goldens: `shell_today_*` re-recorded only by 136, `shell_{explore,farm,checklists,villagers}_*` only by 143; feature goldens use the prefixes `today_`, `item_`, `search_`, `component_`.
