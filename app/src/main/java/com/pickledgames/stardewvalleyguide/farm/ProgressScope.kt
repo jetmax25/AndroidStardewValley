@@ -30,6 +30,14 @@ object TrackerDomains {
     const val FRIENDSHIP_TALKED = "friendshipTalked"
     const val FRIENDSHIP_GIFTS = "friendshipGifts"
     const val FRIENDSHIP_DATING = "friendshipDating"
+
+    /**
+     * Heart events seen (ASV-162), per-player: entity id = the event id as a decimal string (`"133"`), a completion
+     * flag. iOS keeps the host's in `SDFarm.villagerEventIds` and every other player's in tracker rows of this exact
+     * domain (`FarmProgressColumn.villagerEventIds`, `ProgressScope.swift` at `034ccf35`); Android stores the host's
+     * here too (`playerId = ""`).
+     */
+    const val VILLAGER_EVENT_IDS = "villagerEventIds"
 }
 
 /**
@@ -79,6 +87,9 @@ enum class ProgressScope {
                 "toolUpgrade" to PER_PLAYER,
                 // iOS keeps fish caught in SDFarm.fishNames, a per-player column (FarmProgressColumn.fishNames).
                 TrackerDomains.FISH to PER_PLAYER,
+                // iOS keeps heart events seen in SDFarm.villagerEventIds, a per-player column
+                // (FarmProgressColumn.villagerEventIds), and a farmhand's copy in tracker rows of this domain.
+                TrackerDomains.VILLAGER_EVENT_IDS to PER_PLAYER,
                 // Shared: stored on the world, a location or the team (iOS table).
                 "activeSpecialOrder" to SHARED,
                 "animalChores" to SHARED,
