@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** none (old-app data bug; D10 no lost progress)
 

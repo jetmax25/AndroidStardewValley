@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-101, ASV-102, ASV-103 |
+| done | logic | ASV-101, ASV-102, ASV-103 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Farm model, per-farm trackers, migration (decision D10)
 **iOS reference (at `034ccf35`):** — (bridge between the old Android screens and `FarmStore`; iOS has one store, observed live)

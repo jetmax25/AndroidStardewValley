@@ -1,0 +1,201 @@
+package com.pickledgames.stardewvalleyguide.ui.checklists
+
+import android.content.Context
+import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailStrings
+import com.pickledgames.stardewvalleyguide.search.SearchEntity
+import com.pickledgames.stardewvalleyguide.search.SearchKind
+import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.CommunityCenterRoutes
+import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.communityCenterDestinations
+import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.communityCenterTabDestinations
+import com.pickledgames.stardewvalleyguide.ui.checklists.cooking.CookingRoutes
+import com.pickledgames.stardewvalleyguide.ui.checklists.cooking.cookingDestinations
+import com.pickledgames.stardewvalleyguide.ui.checklists.cooking.cookingTabDestinations
+import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.FishingRoutes
+import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.fishingDestinations
+import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.fishingTabDestinations
+import com.pickledgames.stardewvalleyguide.ui.checklists.museum.MuseumRoutes
+import com.pickledgames.stardewvalleyguide.ui.checklists.museum.museumDestinations
+import com.pickledgames.stardewvalleyguide.ui.checklists.museum.museumTabDestinations
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
+import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellHubs
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+
+/*
+ * The Checklists feature's routes in one place (ASV-200), as iOS's `AppShellCoordinator` builds the
+ * Checklists hub (`makeRootTabBarController`, lines 217–242) and its features' dependencies. The
+ * shell (`ui/shell/`) calls [checklistsTabDestinations] for the Checklists tab and
+ * [checklistDestinations] for every tab, and asks [ChecklistsRoutes] where an item's domain button
+ * and a search result go; after this ticket no Checklists ticket edits the shell. Each feature's
+ * routes live in its own file (`communitycenter/`, `museum/`, `fishing/`, `cooking/`), so the four
+ * features build in parallel; part B's rows bind here. Until its ticket lands, each route shows
+ * the shell's [ComingSoonScreen] naming its feature. Every argument is URL-encoded ([Uri.encode]).
+ */
+
+/**
+ * What the Checklists screens get from the shell, as iOS's `communityCenterDeps` / `museumDeps` /
+ * `fishingDeps` / `cookingDeps`: the farms and their progress ([farmStore]), the game tables
+ * ([guideData]), each list's saved Sort & filter choices ([listDisplayOptions]), the drawable for an
+ * iOS imageset name ([sprite]), the item detail pushed on the opener's tab ([openItem]), and any
+ * other route pushed on the shell ([push]: a route built by a feature's route file).
+ */
+@Immutable
+class ChecklistsDependencies(
+    val farmStore: FarmStore,
+    val guideData: GuideData,
+    val listDisplayOptions: ListDisplayOptionsStore,
+    val sprite: (iosName: String?) -> Int,
+    val openItem: (id: String) -> Unit,
+    val push: (route: String) -> Unit,
+)
+
+/**
+ * The [ChecklistsDependencies] of a Checklists screen on [tab]: the [LocalShellEnvironment]'s farms
+ * and tables, the app's list options store, [SpriteResolver], [navigator]'s item detail bound to
+ * [tab] and its generic push. Read inside a destination, so only an opened screen needs a shell
+ * environment.
+ */
+@Composable
+fun rememberChecklistsDependencies(tab: ShellTab, navigator: ShellNavigator): ChecklistsDependencies {
+    val environment = LocalShellEnvironment.current
+    val context = LocalContext.current.applicationContext
+    return remember(environment, context, tab, navigator) {
+        ChecklistsDependencies(
+            farmStore = environment.farmStore,
+            guideData = environment.guideData,
+            listDisplayOptions = ListDisplayOptionsStore.create(context),
+            sprite = spriteLookup(context),
+            openItem = { id -> navigator.openItem(tab, id) },
+            push = navigator::push,
+        )
+    }
+}
+
+private fun spriteLookup(context: Context): (String?) -> Int = { name -> SpriteResolver.resolve(context, name) }
+
+/** How a Checklists screen gets its [ChecklistsDependencies]: called inside the screen's destination. */
+typealias ChecklistsDependenciesProvider = @Composable (ShellTab) -> ChecklistsDependencies
+
+/** The words this graph's placeholders say. English only until the languages ticket (S9, decision D9). */
+object ChecklistsStrings {
+    /** The Farm hub's Fish Ponds row's placeholder title (`tab/<key>/fishPonds`). */
+    const val FISH_PONDS: String = "Fish Ponds"
+}
+
+/**
+ * The Checklists hub's 14 rows, in iOS order (`ShellHubs.checklists`, iOS lines 217–242), each with
+ * its route `tab/Checklists/<slug>` on the Checklists tab.
+ */
+enum class ChecklistsHubRoute(val slug: String) {
+    CommunityCenter("communityCenter"),
+    Museum("museum"),
+    Quests("quests"),
+    SecretNotes("secretNotes"),
+    Raccoon("raccoon"),
+    Fishing("fishing"),
+    Cooking("cooking"),
+    Monsters("monsters"),
+    Crafting("crafting"),
+    Books("books"),
+    Perfection("perfection"),
+    Skills("skills"),
+    Achievements("achievements"),
+    Equipment("equipment");
+
+    /** The row's route, on the Checklists tab. */
+    val route: String get() = "${ShellTab.Checklists.route}/$slug"
+
+    /** The hub row's title, which the placeholder names: the row's own words in [ShellHubs]. */
+    val title: String get() = ShellHubs.checklists[ordinal].title
+}
+
+/** The route row [row] of the Checklists hub opens, or null for a row the hub does not have. */
+fun checklistsHubRowRoute(row: Int): String? = ChecklistsHubRoute.entries.getOrNull(row)?.route
+
+/**
+ * The Checklists tab's own destinations, on that tab's graph only: the 14 hub rows
+ * ([ChecklistsHubRoute]). Community Center, Museum, Fishing and Cooking are registered by their
+ * feature's route file (with the Community Center's shopping list); the other ten are Coming soon
+ * naming the row until part B binds them.
+ */
+fun NavGraphBuilder.checklistsTabDestinations(deps: ChecklistsDependenciesProvider) {
+    ChecklistsHubRoute.entries.forEach { row ->
+        when (row) {
+            ChecklistsHubRoute.CommunityCenter -> communityCenterTabDestinations(deps)
+            ChecklistsHubRoute.Museum -> museumTabDestinations(deps)
+            ChecklistsHubRoute.Fishing -> fishingTabDestinations(deps)
+            ChecklistsHubRoute.Cooking -> cookingTabDestinations(deps)
+            else -> composable(row.route) { ComingSoonScreen(feature = row.title) }
+        }
+    }
+}
+
+/**
+ * The Checklists detail pages, on **every** tab's graph, because an item's domain button, a search
+ * result or Today opens them from any tab and pushes them there, as iOS pushes on the opener's
+ * navigation stack. Each route is registered once per graph and must stay so: Navigation 2.10.2
+ * keeps the **last** registration of a duplicate route.
+ *
+ * - `bundle/{name}` ([communityCenterDestinations]), `museum/{id}` ([museumDestinations]),
+ *   `fish/{id}` ([fishingDestinations]), `dish/{id}` ([cookingDestinations]).
+ * - `fishPonds`: Coming soon "Fish Ponds", the Farm hub row's destination, until ASV-240 moves it
+ *   to `ui/extras/FishPondsRoutes.kt`.
+ */
+fun NavGraphBuilder.checklistDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
+    communityCenterDestinations(tab, deps)
+    museumDestinations(tab, deps)
+    fishingDestinations(tab, deps)
+    cookingDestinations(tab, deps)
+    composable(ChecklistsRoutes.fishPonds(tab)) { ComingSoonScreen(feature = ChecklistsStrings.FISH_PONDS) }
+}
+
+/** Where the shell's links into the Checklists features go. */
+object ChecklistsRoutes {
+
+    /** The Fish Ponds placeholder, on [tab]. */
+    fun fishPonds(tab: ShellTab): String = "${tab.route}/fishPonds"
+
+    /**
+     * The item screen's "<Domain> details" button (iOS `domainDetail(for:on:)`,
+     * `AppShellCoordinator.swift:2380-2400`) for [itemId] on [tab]: [title] is the domain name
+     * ("Fishing") or the button's title ("Fishing details"). Fishing opens `fish/{itemId}` (a
+     * `Fish.json` id equals its item id), Cooking `dish/{itemId}` (a `Recipes.json` id equals its item
+     * id), Museum `museum/{itemId}` (the museum detail resolves an item id to its first `Museum.json`
+     * row, iOS `2397`). Null for any other domain, which opens Coming soon until its sprint.
+     */
+    fun domainRoute(tab: ShellTab, title: String, itemId: String): String? =
+        when (title.removeSuffix(ItemDetailStrings.domainDetails(""))) {
+            ItemDetailStrings.DOMAIN_FISHING -> FishingRoutes.fish(tab, itemId)
+            ItemDetailStrings.DOMAIN_COOKING -> CookingRoutes.dish(tab, itemId)
+            ItemDetailStrings.DOMAIN_MUSEUM -> MuseumRoutes.museum(tab, itemId)
+            else -> null
+        }
+
+    /**
+     * Where a search result with no item id opens on [tab] (iOS `openSearchResult(_:on:)`,
+     * `AppShellCoordinator.swift:2150-2154`): a bundle its page by name, a museum entry (a lost book)
+     * its page by its `Museum.json` row id (the entity id `museum:<rowId>`). Null for every other
+     * kind; part B adds its own kinds here.
+     */
+    fun searchRoute(entity: SearchEntity, tab: ShellTab): String? = when (entity.kind) {
+        SearchKind.BUNDLE -> CommunityCenterRoutes.bundle(tab, entity.title)
+        SearchKind.MUSEUM -> if (entity.itemId == null) {
+            MuseumRoutes.museum(tab, entity.id.removePrefix("${SearchKind.MUSEUM.rawValue}:"))
+        } else {
+            null
+        }
+        else -> null
+    }
+}

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | — (S2 ASV-131, ASV-143 and S3 ASV-167 are merged) |
+| in-review | ui | — (S2 ASV-131, ASV-143 and S3 ASV-167 are merged) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Checklists (S4–S5) rows (routing seam for all of them)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift`: Checklists hub rows `217-242`; `makeCommunityCenterScreen` `~1228-1233`, `communityCenterDeps` `1241-1262`, `cookingDeps` `1094-1106`, Fishing `1108`, Museum `1112-1125`; `openSearchResult` `.bundle` / `.museum` `2137-2160`; `makeBundleScreen` `2236-2244`; `makeMuseumRecordScreen` `2246-2254`; `domainDetail(for:on:)` `2380-2400`; `fishingDeps` `2524-2540`.
@@ -32,15 +32,15 @@ Files: new `…/ui/checklists/ChecklistsNavGraph.kt`, `…/ui/checklists/communi
 
 ## Acceptance criteria
 
-- [ ] `ChecklistsNavGraphTest` (Robolectric): each of the 14 Checklists hub rows opens its route `tab/Checklists/<slug>` (asserted with `ShellNavigator.currentRoute()`, the back-stack route with its arguments filled in, **never** the screen's text, so a screen ticket that replaces a stub never edits this test); back returns to the hub.
-- [ ] Same test: `bundle/Spring Crops Bundle`, `museum/lostbook:1`, `fish/(O)128`, `dish/(O)194` opened from Today and Explore are the top route of that tab (`tab/Today/bundle/Spring Crops Bundle`, …); names with spaces, apostrophes and parentheses round-trip (`Chef's Bundle`, `(O)128`).
-- [ ] Same test: the Farm hub's "Fish Ponds" row opens `tab/Farm/fishPonds`; back returns to the Farm hub.
-- [ ] Item detail of Pufferfish `(O)128` → "Fishing details" opens `tab/<key>/fish/(O)128`; Fried Egg `(O)194` → `dish/(O)194`; an item whose domain is Crops still opens Coming soon (ids checked against `Fish.json`, `Recipes.json`, `Crops.json`).
-- [ ] `SearchRoutingTest`: a `bundle:spring-crops-bundle` result routes to `bundle/Spring Crops Bundle`; `museum:lostbook:1` (no item id) to `museum/lostbook:1`; a monster result still to Coming soon "Monsters".
-- [ ] `ShellHubsTest`, `ShellScreenshotTest` and every `shell_*` golden unchanged and green. `SearchRoutingTest` (BUNDLE, MUSEUM rows of the kind table) updated only where the routing changes; every other case unchanged. The two existing cases that pinned Coming soon for these routes assert the **route only** (no Coming soon or screen text, so ASV-212 and ASV-218 never touch them) and are renamed to say so:
+- [x] `ChecklistsNavGraphTest` (Robolectric): each of the 14 Checklists hub rows opens its route `tab/Checklists/<slug>` (asserted with `ShellNavigator.currentRoute()`, the back-stack route with its arguments filled in, **never** the screen's text, so a screen ticket that replaces a stub never edits this test); back returns to the hub.
+- [x] Same test: `bundle/Spring Crops Bundle`, `museum/lostbook:1`, `fish/(O)128`, `dish/(O)194` opened from Today and Explore are the top route of that tab (`tab/Today/bundle/Spring Crops Bundle`, …); names with spaces, apostrophes and parentheses round-trip (`Chef's Bundle`, `(O)128`).
+- [x] Same test: the Farm hub's "Fish Ponds" row opens `tab/Farm/fishPonds`; back returns to the Farm hub.
+- [x] Item detail of Pufferfish `(O)128` → "Fishing details" opens `tab/<key>/fish/(O)128`; Fried Egg `(O)194` → `dish/(O)194`; an item whose domain is Crops still opens Coming soon (ids checked against `Fish.json`, `Recipes.json`, `Crops.json`).
+- [x] `SearchRoutingTest`: a `bundle:spring-crops-bundle` result routes to `bundle/Spring Crops Bundle`; `museum:lostbook:1` (no item id) to `museum/lostbook:1`; a monster result still to Coming soon "Monsters".
+- [x] `ShellHubsTest`, `ShellScreenshotTest` and every `shell_*` golden unchanged and green. `SearchRoutingTest` (BUNDLE, MUSEUM rows of the kind table) updated only where the routing changes; every other case unchanged. The two existing cases that pinned Coming soon for these routes assert the **route only** (no Coming soon or screen text, so ASV-212 and ASV-218 never touch them) and are renamed to say so:
   - `ShellActivityTest.kt:441-452` `aResultWithoutItsScreenOpensComingSoonNamingItsHubRow_onTheSearchedTab` → `aBundleResult_opensItsBundleRoute_onTheSearchedTab`: search `cc`, tap the first bundle (the shortest title first, `SearchEngine.kt:57-81`, so "Dye Bundle"), assert `tab/Checklists/bundle/Dye Bundle`; the `comingSoon("Community Center")` line goes.
   - `ItemDetailScreenTest.kt:300-321` `aStatusRow_togglesItsCheckOff_andTheDomainButton_opensComingSoonNamingIt` → `aStatusRow_togglesItsCheckOff_andTheDomainButton_opensItsDomainRoute`: after "Fishing details", wait for the back-stack route (not the Coming soon text) and assert `tab/Explore/fish/{id}` with `id` = `(O)128`.
-- [ ] Validate command green (`docs/parity/PROCESS.md`).
+- [x] Validate command green (`docs/parity/PROCESS.md`).
 
 ## Decisions taken by agents
 
@@ -49,7 +49,16 @@ Files: new `…/ui/checklists/ChecklistsNavGraph.kt`, `…/ui/checklists/communi
 | One Checklists graph for all 14 rows, with a route file per feature. | Keeps the shell to one Sprint 4 edit (as ASV-167 did for Villagers) and lets the four features build in parallel without sharing a file. |
 | `ShellNavigator.push(route)` rather than one method per destination. | Any further method would be another shell edit; route builders live in the feature files. |
 | The museum detail route accepts a `Museum.json` row id or an item id. | The item screen's button knows only the item id; the two id forms never collide (`artifact:`/`mineral:`/`lostbook:` vs `(O)`). |
+| Implementer: `SearchRouting.destination(entity, tab = ShellTab.Checklists)` gained a tab parameter with a default. | A `Route` names its tab; the default keeps every existing `SearchRoutingTest` call unchanged, and `open` always passes the searched tab. |
+| Implementer: `ChecklistsRoutes.domainRoute` accepts the domain name (`Fishing`) or the button title (`Fishing details`). | `ItemDetailScreen.onOpenDomain` hands over the button title; matching both keeps the screen untouched. |
+| Implementer: each feature file has a Checklists-tab function (`communityCenterTabDestinations(deps)`, …) beside its every-tab function. | The hub row route (and the shopping list) live in the feature's own file, so a screen ticket edits only that file. |
+| Implementer: `SearchRoutingTest` now runs under Robolectric. | Routes are built with `Uri.encode` (ticket Scope), which a plain JVM test cannot call. |
+| Implementer: the Fish Ponds row index is `ShellHubs.FARM_FISH_PONDS_ROW = 7`, pinned by a title assertion in `ChecklistsNavGraphTest`. | Avoids matching on the row's English title in routing code. |
 
 ## Close-out
 
-(Implementer fills.)
+- New `ui/checklists/ChecklistsNavGraph.kt` (dependencies, 14 hub routes, every-tab detail routes, `fishPonds` placeholder, `ChecklistsRoutes.domainRoute` / `searchRoute`) and four feature route stubs (`communitycenter/`, `museum/`, `fishing/`, `cooking/`), each rendering Coming soon.
+- Shell: `ShellNavigator.push(route)`; Checklists graph calls `checklistsTabDestinations`, every graph `checklistDestinations`; the item screen's domain button tries `ChecklistsRoutes.domainRoute` first. `ShellTab.hubRowRoute` routes Checklists rows and Farm's Fish Ponds row.
+- Search: `SearchDestination.Route`; BUNDLE and MUSEUM (no item id) route through `ChecklistsRoutes.searchRoute`.
+- Tests: new `ChecklistsNavGraphTest` (8 cases); `SearchRoutingTest` BUNDLE/MUSEUM rows + one new case; the two renamed cases in `ItemDetailScreenTest` and `ShellActivityTest` assert the route only. Validate command green (see PR).
+- Follow-up for ASV-217: adding `tab/<key>/fishing` inside `fishingDestinations` collides with the Checklists hub row `tab/Checklists/fishing` on the Checklists graph (Navigation keeps the last registration); that ticket needs a distinct route or to skip the Checklists tab.

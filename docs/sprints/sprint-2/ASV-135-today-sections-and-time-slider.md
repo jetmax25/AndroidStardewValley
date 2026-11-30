@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-134 |
+| done | ui | ASV-134 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Today
 **iOS reference (at `034ccf35`):** `Packages/TodayFeature/Sources/TodayFeature/TodayView.swift:177-248` (`TodayText`: plank titles, "Closed today", "In town today", "<n> bundle items may be in stock" / singular, "New recipe on TV", "Rerun" / "A recipe from an earlier episode", "The Bookseller may visit", "Sunny-day schedule at <time>", "Ready to harvest · <n> planted", "<n> days left" / "1 day left", "Overdue" / "Due today", goal rows capped at 5 plus "<n> more in the Goal Planner"); `:250-344` (`TodaySectionsView`: each section under its plank in snapshot order; static rows with no accessory for closures, cart, rerun, bookseller, special orders); `:346-380` (`TodayTimeSlider`: card with the time line and a 121-step slider, label "Time", value "9:00 AM").

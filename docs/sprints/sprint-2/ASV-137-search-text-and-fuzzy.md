@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Global search
 **iOS reference (at `034ccf35`):** `Packages/SearchFeature/Sources/SearchFeature/SearchText.swift:1-80` (`SearchText.tokens`: diacritic, case and width folding, apostrophes `' ’ ‘ ʼ \`` dropped, other non-letter/digit a break, UTF-8 bytes; `FuzzyRule`: <4 → 0 edits, 4–7 → 1, ≥8 → 2; `FuzzyTerm`: Myers bit-vector Levenshtein, ≤64 bytes); tests `SearchEngineTests.swift:172-300` (folding and distance cases).
