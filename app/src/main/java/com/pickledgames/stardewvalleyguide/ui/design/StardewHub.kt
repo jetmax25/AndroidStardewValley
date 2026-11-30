@@ -1,10 +1,13 @@
 package com.pickledgames.stardewvalleyguide.ui.design
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -108,6 +111,10 @@ fun hubSections(rows: List<HubRow>): List<Pair<String, List<HubRow>>> =
  * scrolling list, a group plank per group only when there are two or more groups (sticking to the
  * top while its rows scroll, as a plain table's section header), and the hub rows.
  *
+ * While the host's search is up, [barTrailing] sits at the bar's trailing edge (iOS `showCancelSearch`: the
+ * titled "Cancel" as the right bar button) and [replacement] takes the list's place (the results, which iOS
+ * presents over the hub's list in the search controller).
+ *
  * iOS source: `Packages/CoreUI/Sources/CoreUI/Patterns/Hub/StardewHubViewController.swift`.
  */
 @Composable
@@ -117,31 +124,52 @@ fun StardewHubScreen(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     search: (@Composable () -> Unit)? = null,
+    barTrailing: (@Composable () -> Unit)? = null,
+    replacement: (@Composable () -> Unit)? = null,
 ) {
     val sections = hubSections(rows)
+    // Outside the list, so the hub keeps its place while the search's results stand in for it.
+    val listState = rememberLazyListState()
     Column(modifier) {
         // Pinned, as iOS's navigation bar and its search (`hidesSearchBarWhenScrolling = false`).
-        StardewBarTitle(title, Modifier.padding(vertical = StardewSpace.s))
+        Box(contentAlignment = Alignment.CenterEnd) {
+            StardewBarTitle(title, Modifier.padding(vertical = StardewSpace.s))
+            if (barTrailing != null) Box(Modifier.padding(end = StardewSpace.s)) { barTrailing() }
+        }
         if (search != null) {
             Column(Modifier.padding(start = StardewSpace.m, end = StardewSpace.m, bottom = StardewSpace.s)) { search() }
         }
-        LazyColumn(modifier = Modifier.weight(1f), contentPadding = contentPadding) {
-            sections.forEachIndexed { groupIndex, (group, groupRows) ->
-                if (sections.size > 1) {
-                    // A plain table's section header: it sticks to the top while its rows scroll.
-                    stickyHeader(key = "stardew.hub.plank.$groupIndex") { StardewPlank(StardewPlankForm.Plain(group)) }
-                }
-                groupRows.forEachIndexed { rowIndex, row ->
-                    item(key = "stardew.hub.row.$groupIndex.$rowIndex") {
-                        StardewHubRow(
-                            title = row.title,
-                            icon = row.icon,
-                            action = row.action,
-                            onClick = row.onClick,
-                            subtitle = row.subtitle,
-                            modifier = Modifier.stardewRowInset(),
-                        )
-                    }
+        if (replacement != null) {
+            Box(Modifier.weight(1f)) { replacement() }
+        } else {
+            HubList(sections, listState, contentPadding, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun HubList(
+    sections: List<Pair<String, List<HubRow>>>,
+    listState: LazyListState,
+    contentPadding: PaddingValues,
+    modifier: Modifier,
+) {
+    LazyColumn(modifier = modifier, state = listState, contentPadding = contentPadding) {
+        sections.forEachIndexed { groupIndex, (group, groupRows) ->
+            if (sections.size > 1) {
+                // A plain table's section header: it sticks to the top while its rows scroll.
+                stickyHeader(key = "stardew.hub.plank.$groupIndex") { StardewPlank(StardewPlankForm.Plain(group)) }
+            }
+            groupRows.forEachIndexed { rowIndex, row ->
+                item(key = "stardew.hub.row.$groupIndex.$rowIndex") {
+                    StardewHubRow(
+                        title = row.title,
+                        icon = row.icon,
+                        action = row.action,
+                        onClick = row.onClick,
+                        subtitle = row.subtitle,
+                        modifier = Modifier.stardewRowInset(),
+                    )
                 }
             }
         }

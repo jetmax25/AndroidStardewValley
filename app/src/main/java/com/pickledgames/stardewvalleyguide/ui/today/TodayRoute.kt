@@ -3,7 +3,7 @@ package com.pickledgames.stardewvalleyguide.ui.today
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -61,7 +61,12 @@ fun TodayRoute(navigator: ShellNavigator, modifier: Modifier = Modifier) {
     val environment = LocalShellEnvironment.current
     val context = LocalContext.current.applicationContext
     val holder = viewModel(key = "today/navigator") { TodayNavigatorHolder() }
-    SideEffect { holder.navigator = navigator }
+    // Cleared when the route leaves, so the holder, which outlives an activity re-creation, never keeps the old
+    // activity's navigator (and through it the old activity) alive after a rotation.
+    DisposableEffect(holder, navigator) {
+        holder.navigator = navigator
+        onDispose { if (holder.navigator === navigator) holder.navigator = null }
+    }
     val viewModel = viewModel(key = "today") {
         TodayViewModel(
             todayDependencies(

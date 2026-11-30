@@ -1,9 +1,15 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,12 +17,27 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
@@ -28,11 +49,20 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.pickledgames.stardewvalleyguide.search.SearchState
+import com.pickledgames.stardewvalleyguide.search.SearchViewModel
+import com.pickledgames.stardewvalleyguide.search.providers.SearchProviders
 import com.pickledgames.stardewvalleyguide.ui.design.HubRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHubRowAction
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHubScreen
+import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
+import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.search.GlobalSearchField
+import com.pickledgames.stardewvalleyguide.ui.search.SearchResults
+import com.pickledgames.stardewvalleyguide.ui.search.SearchRouting
+import com.pickledgames.stardewvalleyguide.ui.today.rememberTodaySprite
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTab
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -54,6 +84,9 @@ object ShellStrings {
 
     /** The villager schedule route's placeholder title, until S3 renders the schedule there. */
     const val SCHEDULE: String = "Schedule"
+
+    /** The hub bar's way out of the search, while it is up. iOS: `StardewHubViewController.showCancelSearch` "Cancel". */
+    const val CANCEL_SEARCH: String = "Cancel"
 }
 
 /**
@@ -73,7 +106,8 @@ object ShellStrings {
  * the named Coming soon) and the villager pages ([villagerDestinations], ASV-167), which need a
  * [LocalShellEnvironment] around the shell once they are opened.
  *
- * Hubs have no search slot yet: the global search is S2 (decision D12).
+ * Each hub draws the backdrop and its own global search (ASV-143, [ShellTabRoot]); its results push on its tab.
+ * The search reads the [LocalShellEnvironment] only once its field first takes focus.
  */
 @Composable
 fun StardewShell(
@@ -112,7 +146,7 @@ fun StardewShell(
                         if (tab == ShellTab.Today) {
                             todayRoot(navigator)
                         } else {
-                            ShellTabRoot(tab, farmName) { row -> navController.navigate(tab.hubRowRoute(row)) }
+                            ShellTabRoot(tab, farmName, navigator) { row -> navController.navigate(tab.hubRowRoute(row)) }
                         }
                     }
                     composable(
@@ -147,9 +181,19 @@ fun StardewShell(
     }
 }
 
-/** A hub tab's first screen: its hub. Today's is the shell's `todayRoot`. */
+/**
+ * A hub tab's first screen: its hub over the Stardew backdrop (ASV-128), with the global search in its search
+ * slot (ASV-143, iOS `AppShellCoordinator.makeHubTab`: every hub has its own search on its own stack). Today's
+ * root is the shell's `todayRoot`, which has no search, as on iOS.
+ *
+ * The search is up from the field's first focus until "Cancel" (or back): meanwhile the results stand in for
+ * the hub's list and "Cancel" sits at the bar's trailing edge (iOS `onActiveChanged` → `showCancelSearch`). A
+ * result pushes on this tab ([SearchRouting]); back returns to the results, as iOS's search stays up under a
+ * pushed result. The query and whether the search is up are saved with this hub's back stack entry, and its
+ * [SearchViewModel] lives in that entry, so each hub keeps its own search while another tab is shown.
+ */
 @Composable
-private fun ShellTabRoot(tab: ShellTab, farmName: String?, onOpenRow: (Int) -> Unit) {
+private fun ShellTabRoot(tab: ShellTab, farmName: String?, navigator: ShellNavigator, onOpenRow: (Int) -> Unit) {
     val rows = tab.hubRows.mapIndexed { index, row ->
         HubRow(
             title = row.title,
@@ -160,15 +204,120 @@ private fun ShellTabRoot(tab: ShellTab, farmName: String?, onOpenRow: (Int) -> U
             onClick = { onOpenRow(index) },
         )
     }
+    var active by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    // Made at the first focus, so a hub never searched (and a shell drawn without a ShellEnvironment, as the
+    // hub goldens are) reads nothing. Once made, it stays in this entry for the next search.
+    val search = if (active) rememberHubSearch(tab) else null
+    val focusManager = LocalFocusManager.current
+    val inputModes = LocalInputModeManager.current
+    val cancel: () -> Unit = {
+        focusManager.clearFocus()
+        active = false
+        query = ""
+        search?.model?.update("")
+    }
+    BackHandler(enabled = active, onBack = cancel)
+    if (search != null) {
+        // The first focus made the model after the field's onFocused ran: prepare it now. A model made again
+        // (the activity re-created) gets the saved query back.
+        LaunchedEffect(search.model) {
+            search.model.prepare()
+            if (query.isNotBlank() && search.model.state.value == SearchState.Prompt) search.model.update(query)
+        }
+    }
     StardewHubScreen(
         title = tab.title,
         rows = rows,
-        modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars).testTag(hubTestTag(tab)),
+        modifier = Modifier
+            .stardewBackground()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .testTag(hubTestTag(tab)),
+        search = {
+            GlobalSearchField(
+                query = query,
+                onQueryChange = { text ->
+                    query = text
+                    if (text.isNotEmpty()) active = true
+                    search?.model?.update(text)
+                },
+                onFocused = {
+                    // Focus in touch mode (a tap, TalkBack's double tap) puts the search up. Focus the system
+                    // gives the first field by itself without touch (a hardware keyboard) does not: a tap on the
+                    // field or the first key then does.
+                    if (inputModes.inputMode == InputMode.Touch) active = true
+                    search?.model?.prepare()
+                },
+                // A tap on a field that already has focus sends no focus change: the press itself puts the search up.
+                modifier = Modifier.pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        active = true
+                    }
+                },
+            )
+        },
+        barTrailing = if (active) {
+            { CancelSearchButton(onClick = cancel) }
+        } else {
+            null
+        },
+        replacement = search?.let { hubSearch ->
+            {
+                val state by hubSearch.model.state.collectAsState()
+                SearchResults(
+                    state = state,
+                    onOpen = { entity -> SearchRouting.open(entity, tab, navigator) },
+                    sprite = hubSearch.sprite,
+                    modifier = Modifier.testTag(searchResultsTestTag(tab)),
+                )
+            }
+        },
     )
+}
+
+/** A hub's search: its view model, in the hub's back stack entry, and the rows' sprite lookup. */
+private class HubSearch(val model: SearchViewModel, val sprite: (itemId: String?, title: String) -> String?)
+
+@Composable
+private fun rememberHubSearch(tab: ShellTab): HubSearch {
+    val environment = LocalShellEnvironment.current
+    val model = viewModel(key = "search/${tab.key}") { SearchProviders.viewModel(environment.guideData) }
+    // iOS `villagerAwareSprite`: an item's spriteKey by its id, otherwise the title (a villager's portrait).
+    val sprite = rememberTodaySprite(environment.guideData)
+    return remember(model, sprite) { HubSearch(model, sprite) }
+}
+
+/**
+ * iOS `showCancelSearch`'s "Cancel" bar button: a word in the bar's [StardewTheme.colors] tint, 44 to hit, no
+ * Material ripple (D3), as the field's own Clear.
+ */
+@Composable
+private fun CancelSearchButton(onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .defaultMinSize(minWidth = StardewNamedSize.Button.minimumHeight, minHeight = StardewNamedSize.Button.minimumHeight)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(horizontal = StardewSpace.s),
+    ) {
+        Text(
+            ShellStrings.CANCEL_SEARCH,
+            style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = StardewTheme.colors.tint),
+        )
+    }
 }
 
 /** The tag of [tab]'s hub screen. */
 fun hubTestTag(tab: ShellTab): String = "shell_hub_${tab.key}"
+
+/** The tag of [tab]'s search results, while its search is up. */
+fun searchResultsTestTag(tab: ShellTab): String = "shell_search_results_${tab.key}"
 
 /**
  * The shared placeholder for a feature not built yet: the bar title naming [feature] (with
@@ -302,4 +451,17 @@ class ShellNavigator(private val navController: NavHostController) {
 
     /** Coming soon naming [feature], pushed on [tab]. */
     fun openComingSoon(tab: ShellTab, feature: String) = navController.navigate(ShellRoutes.comingSoon(tab, feature))
+
+    /**
+     * For tests: the screen on top, as its route pattern with each string argument filled in, decoded
+     * (`tab/Explore/item/(O)128`, `tab/Villagers/villager/Abigail`); null before the graph is set.
+     */
+    @VisibleForTesting
+    internal fun currentRoute(): String? {
+        val entry = navController.currentBackStackEntry ?: return null
+        val arguments = entry.arguments
+        return entry.destination.arguments.keys.fold(entry.destination.route ?: return null) { route, name ->
+            arguments?.getString(name)?.let { route.replace("{$name}", it) } ?: route
+        }
+    }
 }
