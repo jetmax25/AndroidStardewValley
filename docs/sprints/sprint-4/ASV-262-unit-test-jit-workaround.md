@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | build | — |
+| in-review | infra | — |
 
 **Parity row:** none (build infrastructure; found while building ASV-206)
 **iOS reference (at `034ccf35`):** none
@@ -11,7 +11,7 @@
 
 ## Problem
 
-On the local Oracle JDK 21.0.2 for aarch64, once the unit-test suite is large enough, the C2 JIT compiler either crashes the test JVM (`Internal Error (assembler_aarch64.hpp:264) guarantee(chk == -1 || chk == 0) failed: Field too big for insn`, exit value 134) or miscompiles `androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2`, which shows up as "flaky" `VillagerDetailScreenTest`, `VillagerRelationshipCardTest` and `VillagersGridScreenshotTest` failures. Excluding that one method from JIT made the suite green. CI runs Temurin 21 on x86 and has not hit it.
+On the local Oracle JDK 21.0.2 for aarch64, once the unit-test suite is large enough, a C1 compile (tier 3, OSR) of `androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2` crashes the test JVM (`Internal Error (assembler_aarch64.hpp:264) guarantee(chk == -1 || chk == 0) failed: Field too big for insn`, exit value 134). The assert text matches OpenJDK JDK-8319700, but that fix (a ZGC one) is already in 21.0.2 (backport afc506e) and this crash runs under G1; no upstream bug or fixed version is known. Excluding that one method from JIT stops the crash. CI runs Temurin 21 on x86 and has not hit it.
 
 ## Scope
 
@@ -20,7 +20,7 @@ On the local Oracle JDK 21.0.2 for aarch64, once the unit-test suite is large en
 ## Out of scope
 
 - Changing the JDK used locally or in CI, the Gradle daemon's JVM args, or any test.
-- Fixing the tests named above: they are correct; the JVM was wrong.
+- The `VillagerDetailScreenTest` flake (`gaveAsGiftToday_isDisabledForKent_inYearOne`): a test timing race, not this JVM crash; it is covered by S3 ticket ASV-178 (PR #115).
 
 ## Acceptance criteria
 
@@ -35,9 +35,9 @@ On the local Oracle JDK 21.0.2 for aarch64, once the unit-test suite is large en
 | Decision | Why |
 |---|---|
 | Put the flags in `tasks.withType(Test).configureEach`, not only on `testDebugUnitTest` and `performanceTest` by name | One block covers both named tasks (and `testReleaseUnitTest`, which runs the same Compose code); the existing Robolectric settings use the same pattern. |
-| Name the bug as "same assert as JDK-8319700, exact upstream bug not confirmed" | JDK-8319700 is the C2 aarch64 "Field too big for insn" fix in later 21.0.x updates, but its report uses ZGC and this run uses G1; claiming it outright would be unverified. |
+| Describe the crash as "assert text matches JDK-8319700; no upstream bug or fixed version known" | The crash is a C1 compile (tier 3, OSR). JDK-8319700 is a ZGC fix already in 21.0.2 (backport afc506e), and this run uses G1, so it is not that bug. The removal rule is therefore empirical: 6 or more large-suite runs on a different JDK. |
 | Reproduce with ASV-206's two test classes added (not committed) | origin/master alone passed one run; the suite size matters, and ASV-206's branch is where the failure was first seen. |
-| Do not touch `VillagerDetailScreenTest`; record its remaining failure as a follow-up | With the exclude, the JVM crash was gone (0 of 6 runs, against 2 of 6 without), but `gaveAsGiftToday_isDisabledForKent_inYearOne` still failed once in 6 runs at line 272. That looks like a timing race in the test (farm context vs first composition), not JIT; fixing a test is outside this ticket's Files line. |
+| Do not touch `VillagerDetailScreenTest` | With the exclude, the JVM crash was gone (0 of 6 runs, against 2 of 6 without), but `gaveAsGiftToday_isDisabledForKent_inYearOne` still failed once in 6 runs at line 272 while the method was excluded, so that failure is not this JIT bug. It is a test timing race covered by S3 ticket ASV-178 (PR #115). |
 | Edit the sprint README (one row) | The orchestrator's dispatch put the README row in this ticket's Files line. |
 
 ## Close-out
@@ -68,4 +68,4 @@ guidedata check ok: 79 files match MANIFEST.json
 v4 id map and seed databases up to date
 ```
 
-**Left:** the remaining `gaveAsGiftToday_isDisabledForKent_inYearOne` flake (follow-up).
+**Left:** nothing in this ticket; the `gaveAsGiftToday_isDisabledForKent_inYearOne` flake belongs to ASV-178 (PR #115).
