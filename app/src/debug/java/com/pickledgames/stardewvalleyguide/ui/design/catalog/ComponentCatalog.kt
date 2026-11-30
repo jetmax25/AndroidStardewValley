@@ -60,6 +60,18 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTileGrid
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileItem
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileMenuAction
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileSection
+// ASV-177
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalContext
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.ListSort
+import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetContent
+import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
+import com.pickledgames.stardewvalleyguide.ui.design.StardewSortAndFilterButton
+import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
 
 /**
  * One catalog section per ASV-009 component, each with sample content. The screenshot tests
@@ -92,6 +104,9 @@ internal val componentSections: List<Pair<String, @Composable () -> Unit>> = lis
     "Hearts stepper" to { HeartsStepperSection() },
     "Row, hearts" to { HeartsRowSection() },
     "Row, tags" to { TagsRowSection() },
+    // ASV-177
+    "Filter sheet" to { FilterSheetSection() },
+    "Filter sheet, session only" to { FilterSheetSection(sessionOnly = true) },
 )
 
 /** The iOS tab keys, in the shell's order. */
@@ -439,6 +454,76 @@ internal fun TagsRowSection() {
                 ),
             )
             StardewRow("Kent", sprite = "Kent", onOpen = {}, tags = listOf(StardewRowStat(null, "Away until Year 2")))
+        }
+    }
+}
+
+// ASV-177: the Sort & filter sheet. Its pills draw no sprite, so the tie-free rule above has nothing to check.
+
+/** The catalog's own preferences file, so a catalog choice never lands in a real list's entry. */
+private const val CATALOG_OPTIONS_FILE = "catalog_list_display_options"
+
+/** The catalog's saved list id. */
+private const val CATALOG_LIST_ID = "catalog.filterSheet"
+
+private const val ROMANCE_EXTRA = "romance"
+
+/**
+ * A Villagers-like menu (Sort, Completed, Romance, Relevant now) saved in the catalog's own file, starting each time
+ * with "Hide completed" and "Show all" chosen: two sheet sections off their default, "Sort & filter · 2".
+ */
+internal fun sampleSavedFilterMenu(context: Context): ListDisplayOptionsMenu {
+    val preferences = context.getSharedPreferences(CATALOG_OPTIONS_FILE, Context.MODE_PRIVATE)
+    preferences.edit().clear().apply()
+    val menu = ListDisplayOptionsMenu.saved(
+        listId = CATALOG_LIST_ID,
+        store = ListDisplayOptionsStore(preferences),
+        extraSections = { listOf(sampleRomanceSection(it), TrackerListState.relevantNowSection(it)) },
+    )
+    menu.update {
+        it.copy(showCompleted = false).withExtra(TrackerListState.RELEVANT_NOW_EXTRA, TrackerListState.RELEVANT_NOW_OFF)
+    }
+    return menu
+}
+
+/** Heart Events' session-only menu ("A–Z | Hearts", fallback A–Z, then Completed), with nothing chosen. */
+internal fun sampleSessionFilterMenu(): ListDisplayOptionsMenu = ListDisplayOptionsMenu.sessionOnly(
+    inGameSort = ListDisplayOptionsMenu.InGameSort.HEARTS,
+    fallback = ListDisplayOptions(sort = ListSort.ALPHABETICAL),
+)
+
+private fun sampleRomanceSection(menu: ListDisplayOptionsMenu): ListDisplayOptionsMenu.Section {
+    val romanceable = menu.options.value.extras[ROMANCE_EXTRA] == "romanceable"
+    return ListDisplayOptionsMenu.Section(
+        title = "Romance",
+        choices = listOf(
+            ListDisplayOptionsMenu.Choice("All", isOn = !romanceable, isDefault = true) {
+                menu.update { it.withExtra(ROMANCE_EXTRA, null) }
+            },
+            ListDisplayOptionsMenu.Choice("Romanceable", isOn = romanceable) {
+                menu.update { it.withExtra(ROMANCE_EXTRA, "romanceable") }
+            },
+        ),
+    )
+}
+
+/**
+ * The "Sort & filter" button, which opens the real sheet, then the sheet's sections as the sheet draws them (on its
+ * container colour, with its top corners), so the catalog and its goldens show the sheet without opening a window.
+ */
+@Composable
+internal fun FilterSheetSection(sessionOnly: Boolean = false) {
+    val context = LocalContext.current
+    val menu = remember(sessionOnly) { if (sessionOnly) sampleSessionFilterMenu() else sampleSavedFilterMenu(context) }
+    CatalogSection(if (sessionOnly) "Filter sheet, session only" else "Filter sheet") {
+        Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.s)) {
+            StardewSortAndFilterButton(menu)
+            StardewFilterSheetContent(
+                menu,
+                Modifier
+                    .fillMaxWidth()
+                    .background(StardewFilterSheetMetric.containerColor(), StardewFilterSheetMetric.shape),
+            )
         }
     }
 }
