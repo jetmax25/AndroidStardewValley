@@ -45,4 +45,10 @@ object ItemDetailStrings {
     fun quantity(owner: String, count: Int): String = "$owner × $count"
 
     fun reportContext(title: String): String = "Item: $title"
+
+    // The screen's own words (ASV-131): `ItemDetailView.swift` at `034ccf35`.
+    const val NOT_IN_GUIDE = "This item isn't in the guide."
+    const val HOW_TO_GET_IT_NOW = "How to get it now"
+    const val SHOW_ALL_SEASONS = "Show all seasons"
+    const val REPORT_INCORRECT_INFO = "Report incorrect info"
 }
