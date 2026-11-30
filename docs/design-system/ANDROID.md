@@ -138,6 +138,14 @@ Code: `ui/design/StardewTileGrid.kt`, `StardewHeartMeter.kt`, `StardewHeartsStep
 
 The words these say ("Hearts: 4 of 10", "6 of 10 hearts", "Not set") are English constants in `StardewHeartMeter` and `StardewHeartsStepper` until the languages ticket (S9, D9).
 
+## Menu button (ASV-209)
+
+Code: `ui/design/StardewMenuButton.kt`.
+
+| Compose | iOS name (at `034ccf35`) | Notes |
+|---|---|---|
+| `StardewMenuButton(title, options, value, onChoose)`, `StardewMenuOption(id, title, isChosen)` | `UIButton.stardew(title:)` with `showsMenuAsPrimaryAction` and a `UIMenu` of `UIAction`s (`CommunityCenterSlotHeader.swift:1-65`, `Components/StardewButton.swift`) | `StardewButton`'s look (`StardewButtonMetric`), as wide as its title. A tap opens a drop-down under it (above when no room): the options in order on an opaque `surfaceOnArt` plate (`radius.card`), `body`, 44 dp each, the chosen one with a check mark (drawn, in the body colour) in a 16 dp leading slot. Picking one closes it and calls `onChoose(id)`; a tap outside or Back closes it. TalkBack: a button named `title`, `value` as its state description; each option a stop, the chosen one `selected`. No ripple (D3). First use: the Community Center slot's "Change" (ASV-211) |
+
 ## Components and patterns
 
 Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in its order. Foundation rows map to the files above (except `StardewBackground`, a component in all but name); each component and pattern shows its Compose name where ASV-009 ported it, "Not ported" with a reason, or **Later** where a later ticket ports it with the screen that first needs it.
