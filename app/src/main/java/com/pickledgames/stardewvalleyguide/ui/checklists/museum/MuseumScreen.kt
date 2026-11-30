@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -42,7 +43,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.launch
+import com.pickledgames.stardewvalleyguide.ui.villagers.launchEdit
 
 /**
  * The Museum list (ASV-215), iOS `MuseumListViewController` (`Packages/MuseumFeature/Sources/MuseumFeature/
@@ -64,8 +65,9 @@ fun MuseumScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifier
         deps.farmStore.currentFarm().collect { value = FarmState(it) }
     }
     val current = farm?.farm
-    // The rows and the graph their sprites come from arrive together, so a row never redraws its art.
-    val loaded by produceState<Loaded?>(null, model, current) {
+    // The rows and the graph their sprites come from arrive together, so a row never redraws its art. Keyed on the
+    // farm's id: a day or season change on the same farm keeps the list (the rows read only the id).
+    val loaded by produceState<Loaded?>(null, model, current?.id) {
         value = null
         if (current != null) {
             val graph = deps.guideData.itemGraph()
@@ -78,7 +80,8 @@ fun MuseumScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifier
         store = deps.listDisplayOptions,
         farmName = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) },
         sprite = { entry -> MuseumListMetric.sprite(entry, loaded?.graph) },
-        onToggle = { entry -> current?.let { scope.launch { model.toggle(it, entry.id) } } },
+        // An edit leaving the page cannot cancel ([launchEdit]).
+        onToggle = { entry -> current?.let { farm -> scope.launchEdit { model.toggle(farm, entry.id) } } },
         onOpen = { entry ->
             val itemId = entry.itemId
             if (itemId != null) deps.openItem(itemId) else deps.push(MuseumRoutes.museum(tab, entry.id))
@@ -98,7 +101,9 @@ private class Loaded(val snapshot: MuseumSnapshot, val graph: ItemGraph)
  * "Museum" with [farmName] under it (null draws no farm line). Split from [MuseumScreen] so the list's rules can be
  * driven without a shell.
  *
- * The Kind choice is held here ([MuseumModel.menu]'s `kind`, "All" each time the list is made, never saved) and
+ * The Kind choice is held here ([MuseumModel.menu]'s `kind`) and never written to the options store: its raw value is
+ * kept in the screen's saved state, so it lasts while this Museum screen stays on the back stack (Back from a detail, a
+ * tab switch, recreation), and a list opened fresh from the hub starts at "All", as iOS's view model holds it. It is
  * collected with the menu's saved options, so a Kind pill redraws the pills and the sections.
  */
 @Composable
@@ -111,11 +116,13 @@ internal fun MuseumList(
     onOpen: (MuseumEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val kind = remember { MutableStateFlow<MuseumCategory?>(null) }
+    var kindRaw by rememberSaveable { mutableStateOf<String?>(null) }
+    val kind = remember { MutableStateFlow(kindRaw?.let(MuseumCategory::fromRaw)) }
     // A new screen (back from a detail, another tab) reads the store again, so it shows what another copy saved.
     val menu = remember(store, kind) { MuseumModel.menu(store, kind) }
     val options by menu.options.collectAsState()
     val shownKind by kind.collectAsState()
+    SideEffect { kindRaw = shownKind?.raw }
     val layout = remember(options, shownKind) { menu.layout(MuseumModel.PILL_SECTIONS) }
     var search by rememberSaveable { mutableStateOf("") }
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -181,10 +188,15 @@ object MuseumListMetric {
 
     /**
      * A row's sprite (iOS `sprite(for:)` through the host's `deps.sprite(id, name)`): a lost book draws
-     * [LOST_BOOK_SPRITE]; any other row its item's `Items.json` `spriteKey` through [graph], else its name.
+     * [LOST_BOOK_SPRITE]; a row with an item its `Items.json` `spriteKey` through [graph], null (the blank frame, as
+     * iOS) when the item has none; a row with no item its name.
      */
-    fun sprite(entry: MuseumEntry, graph: ItemGraph?): String? = when {
-        entry.category == MuseumCategory.LOST_BOOK -> LOST_BOOK_SPRITE
-        else -> entry.itemId?.let { graph?.item(it)?.spriteKey } ?: entry.name
+    fun sprite(entry: MuseumEntry, graph: ItemGraph?): String? {
+        val itemId = entry.itemId
+        return when {
+            entry.category == MuseumCategory.LOST_BOOK -> LOST_BOOK_SPRITE
+            itemId != null -> graph?.item(itemId)?.spriteKey
+            else -> entry.name
+        }
     }
 }

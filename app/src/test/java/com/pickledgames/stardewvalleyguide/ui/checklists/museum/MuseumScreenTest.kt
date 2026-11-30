@@ -272,6 +272,44 @@ class MuseumScreenTest {
         assertEquals("tab/Checklists/museum/$rowId", route())
     }
 
+    /** Review of PR #113: Kind lasts while the Museum screen stays open, as iOS's view model holds it. */
+    @Test
+    fun kindSurvivesBackFromALostBook_andIsNeverSaved() {
+        openFromTheHub()
+        pill(MuseumModel.KIND_TITLE, "Lost Books").performClick()
+        compose.waitForIdle()
+        row(rows().first()).performClick()
+        assertTrue(route()!!.startsWith("tab/Checklists/museum/lostbook:"))
+
+        compose.runOnUiThread { nav.popBackStack() }
+        waitForRows()
+
+        assertEquals("tab/Checklists/museum", route())
+        pill(MuseumModel.KIND_TITLE, "Lost Books").assertIsSelected()
+        assertEquals(listOf("Lost Books, 0 of 21"), planks())
+        assertEquals(21, rows().size)
+        assertEquals(ListDisplayOptions(), listOptions.options(MuseumModel.LIST_ID))
+    }
+
+    @Test
+    fun aListOpenedFreshFromTheHub_startsAtAll() {
+        openFromTheHub()
+        pill(MuseumModel.KIND_TITLE, "Lost Books").performClick()
+        compose.waitForIdle()
+
+        compose.runOnUiThread { nav.popBackStack() }
+        compose.waitForIdle()
+        assertEquals(ShellTab.Checklists.rootRoute, route())
+        compose.onNode(
+            hasContentDescription(MuseumStrings.TITLE) and hasClickAction() and
+                hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Checklists))),
+        ).performScrollTo().performClick()
+        waitForRows()
+
+        pill(MuseumModel.KIND_TITLE, ListDisplayOptionsMenu.ALL_PILL_TITLE).assertIsSelected()
+        assertEquals(listOf("Minerals, 0 of 53", "Lost Books, 0 of 21", "Artifacts, 0 of 42"), planks())
+    }
+
     // iOS MuseumDisplayOptionsTests ports
 
     /** iOS `testTheControlIsLabelledAndAChoicePersists`. */
@@ -343,7 +381,9 @@ class MuseumScreenTest {
         val book = snapshot.allRows(MuseumCategory.LOST_BOOK).first()
         val fossil = snapshot.current("artifact:amphibian-fossil")!!
         assertEquals("Lost Book", MuseumListMetric.sprite(book, graph))
-        assertEquals(graph.item(fossil.itemId!!)!!.spriteKey ?: fossil.name, MuseumListMetric.sprite(fossil, graph))
+        assertEquals(graph.item(fossil.itemId!!)!!.spriteKey, MuseumListMetric.sprite(fossil, graph))
+        // A row with an item but no spriteKey found draws the blank frame, never its name (iOS `deps.sprite(id, name)`).
+        assertEquals(null, MuseumListMetric.sprite(fossil, null))
     }
 
     private companion object {
