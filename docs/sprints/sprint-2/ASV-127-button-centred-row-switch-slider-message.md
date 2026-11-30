@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — |
+| done | ui | — |
 
 **Parity row:** component gaps for Today, item detail and search (`docs/sprints/BACKLOG.md` 2.10: "plain button"; ANDROID.md "Button", centred row)
 **iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/Components/StardewButtonStyles.swift:7-52` (`StardewButtonStyle`: `rowTitle` text, `onFilledText`, padding 20/12, `StardewButtonMetric` min height and radius, `buttonBackground`, pressed 0.85, disabled text alpha) and `StardewButton.swift` (metrics); `StardewRow.swift:204-205` (`.centered`: centred text on glass, no accessory); `Foundation/StardewTheme+SwiftUI.swift:284-305` (`toggleTint` = `controlOn`) and the slider tint iOS `StardewPalette.progressTint` = Android `StardewColors.progressFill` (`TodayView.swift:368-375`); `Foundation/StardewFontBindings.swift:238-251` (`stardewMessage`: title3 text, body detail, `textColor`).

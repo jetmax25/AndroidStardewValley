@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-120, ASV-121, ASV-123, ASV-124, ASV-161 (S3) |
+| done | logic | ASV-120, ASV-121, ASV-123, ASV-124, ASV-161 (S3) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Today
 **iOS reference (at `034ccf35`):** `Packages/TodayFeature/Sources/TodayFeature/TodayViewModel.swift:8-220`; `TodayFeature.swift:9-131` (dependencies; reload on appear); `TodayView.swift:177-248` (`TodayText`); tests `Packages/TodayFeature/Tests/TodayFeatureTests/TodayViewModelTests.swift`.

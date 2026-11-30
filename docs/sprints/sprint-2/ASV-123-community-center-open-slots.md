@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-120 |
+| done | logic | ASV-120 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Today (bundle items, Traveling Cart count, forage boxes) and Universal item detail (Community Center status rows)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:1880-1957` (`ChecklistSlot`, `communityCenterChecklistSlots`, `openBundleSlots`); `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/CommunityCenterViewModel.swift:46-88` (`isRemixed`, `rooms`, `currentPlacement`); `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/CommunityCenterRemix.swift:40-80` (`CommunityCenterSlotResolver.placement`); `AppShellCoordinator.swift:696-708` (`forageCheckOff`: the standard records, a Foraging bundle's first; "A Joja farm keeps its Community Center records"); Android keys: `tools/build_v4_id_map.py:181-190` (`<bundleId>.<itemId ?? name>`, `#n` for a repeat) and `farm/ProgressScope.kt` (`ccStandard`, `ccRemixed`, `ccRemix`).

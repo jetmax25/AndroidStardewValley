@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-120, ASV-121, ASV-161 (S3) |
+| done | logic | ASV-120, ASV-121, ASV-161 (S3) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Today (the engine is reused by S7 Calendar + festivals)
 **iOS reference (at `034ccf35`):** `Packages/CalendarFeature/Sources/CalendarFeature/CalendarEngine.swift:5-174`; `Packages/CalendarFeature/Sources/CalendarFeature/CalendarEntry.swift` (entry cases and order); row decoders for `QueenOfSauce`, `QueenOfSauceRules`, `BooksellerVisits`, `RecurringEvents`, `ShopClosures` in `Packages/GuideData/Sources/GuideData/` (the loader's accessors are `PipelineGuideDataLoader.swift:476-501`; the row decoders are the GuideData `Pipeline*Rows` types they return); tests `Packages/CalendarFeature/Tests/CalendarFeatureTests/CalendarEngineTests.swift`, `CalendarRealDataTests.swift`.

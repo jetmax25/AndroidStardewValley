@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-131, ASV-166 (S3) |
+| done | ui | ASV-131, ASV-166 (S3) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Universal item detail + Report incorrect info
 **iOS reference (at `034ccf35`):** `Packages/ItemDetailFeature/Sources/ItemDetailFeature/ItemDetailView.swift:99-131` (`lovedBy` section hidden when empty; `neededFor` with the "Nothing listed in the guide yet." row, group titles as centred heading rows, linked rows); `:275-310` (`VillagerTiles`: villager tiles in the tile-column rule, tap opens the villager); `AppShellContentPacks.swift:59-71` (portrait: the villager's asset, else the initials avatar).
