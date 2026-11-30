@@ -158,6 +158,14 @@ class ComponentScreenshotTest {
         act = { compose.onNodeWithContentDescription("Change").performClick() },
     ) { MenuButtonSection() }
 
+    // ASV-210: the stats block: a fish's three quality rows, a dish's one row, and the fish at an accessibility text
+    // size (its values stacked under each star).
+    @Test fun statsFish_light() = capture("component_stats_fish_light", dark = false) { StatsFishSection() }
+    @Test fun statsFish_dark() = capture("component_stats_fish_dark", dark = true) { StatsFishSection() }
+    @Test fun statsDish_light() = capture("component_stats_dish_light", dark = false) { StatsDishSection() }
+    @Test fun statsDish_dark() = capture("component_stats_dish_dark", dark = true) { StatsDishSection() }
+    @Test fun statsLargeText_light() = capture("component_stats_large_text_light", dark = false) { StatsFishSection(largeText = true) }
+
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,
