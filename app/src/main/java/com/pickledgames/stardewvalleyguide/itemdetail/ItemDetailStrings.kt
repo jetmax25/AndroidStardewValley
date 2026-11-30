@@ -45,4 +45,31 @@ object ItemDetailStrings {
     fun quantity(owner: String, count: Int): String = "$owner × $count"
 
     fun reportContext(title: String): String = "Item: $title"
+
+    // The screen's own words (ASV-131): `ItemDetailView.swift` at `034ccf35`.
+    const val NOT_IN_GUIDE = "This item isn't in the guide."
+    const val HOW_TO_GET_IT_NOW = "How to get it now"
+    const val SHOW_ALL_SEASONS = "Show all seasons"
+    const val REPORT_INCORRECT_INFO = "Report incorrect info"
+
+    // "Your status" and the domain row (ASV-133): `ItemDetailView.swift:133-172`, `ItemDetailViewModel.swift:45`,
+    // `:244-248`; the row titles and domain names are `AppShellCoordinator.swift`'s (`itemStatus`, `domainDetail(for:)`).
+    const val YOUR_STATUS = "Your status"
+    const val CAUGHT = "Caught"
+    const val DONATED = "Donated"
+    const val SHIPPED = "Shipped"
+    const val NOT_TRACKED_YET = "Not tracked yet"
+
+    /** A Community Center record whose name differs from the item's ("Construction Bundle: More Wood"). */
+    fun bundleRecord(bundle: String, record: String): String = "$bundle: $record"
+
+    const val DOMAIN_FISHING = "Fishing"
+    const val DOMAIN_CROPS = "Crops"
+    const val DOMAIN_COOKING = "Cooking"
+    const val DOMAIN_MUSEUM = "Museum"
+    const val DOMAIN_EQUIPMENT = "Equipment"
+    const val DOMAIN_BOOKS = "Books"
+
+    /** The domain button: "Fishing details". */
+    fun domainDetails(domain: String): String = "$domain details"
 }
