@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
 import androidx.compose.runtime.Immutable
+import com.pickledgames.stardewvalleyguide.ui.villagers.villagersHubRowRoute
 
 /**
  * The shell's five tabs, in the strip's order. [key] is the stable English name the strip picks
@@ -28,6 +29,13 @@ enum class ShellTab(val key: String, val title: String) {
 
     internal val comingSoonPattern: String get() = "tab/$key/soon/{$ROW_ARGUMENT}"
 
+    /**
+     * Where row [row] of this tab's hub goes: the Villagers tab's rows open that tab's own routes
+     * ([villagersHubRowRoute], ASV-167); every other row opens its [comingSoonRoute].
+     */
+    fun hubRowRoute(row: Int): String =
+        (if (this == Villagers) villagersHubRowRoute(row) else null) ?: comingSoonRoute(row)
+
     /** The hub's rows, in iOS order; Today has no hub. */
     val hubRows: List<ShellHubRow> get() = ShellHubs.rows(this)
 
@@ -52,8 +60,9 @@ data class ShellHubRow(
 /**
  * Every hub row iOS has, per tab, in iOS order, transcribed from
  * `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift` at `034ccf35`
- * (`makeRootTabBarController`, lines 178–279). No feature is built yet: every row opens the
- * shell's "Coming soon" screen. S2+ replace that, row by row.
+ * (`makeRootTabBarController`, lines 178–279). Every row opens the shell's "Coming soon" screen
+ * until its feature is built; the Villagers rows open the Villagers tab's own routes (ASV-167),
+ * which show Coming soon until their S3 screens land.
  */
 object ShellHubs {
 
