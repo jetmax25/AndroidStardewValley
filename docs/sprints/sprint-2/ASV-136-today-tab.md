@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-121, ASV-125, ASV-131, ASV-135 |
+| done | ui | ASV-121, ASV-125, ASV-131, ASV-135 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Today
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:627-680` (`makeTodayScreen`: rows push on the Today tab; open villager, crops, fishing, item, festival, schedule, to-do; `loadDay` built off the main thread; slider defaults); `:661-700` (`forageCheckOff`).

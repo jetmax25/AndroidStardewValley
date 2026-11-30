@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-131, ASV-123 |
+| done | ui | ASV-131, ASV-123 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Universal item detail + Report incorrect info
 **iOS reference (at `034ccf35`):** `ItemDetailView.swift:133-172` (status rows: box, `InPlace` accessory, whole-row tap toggles; "Shipped · Not tracked yet"; domain button before the report); `ItemDetailViewModel.swift:235-253` (`toggle` re-reads; `domainDetailTitle` "<name> details" / "More details"); `AppShellCoordinator.swift:2480-2520` (`itemStatus`: Caught, Cooked, Donated, Community Center records titled by bundle or "bundle: record"), `:2378-2420` (`domainDetail(for:)`: Fishing, Crops, Cooking, Museum, Equipment, Books in that order); `EquipmentFeature.swift:127-134`, `ExtrasFeature.swift:90-92` (equipment and book id lookups).
