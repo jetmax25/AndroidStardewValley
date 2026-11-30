@@ -37,7 +37,10 @@ data class SearchResults(val groups: List<Group>) {
  * - A recipe or museum entry is its item's row, not a second row beside it: both open one
  *   screen. The more specific kind is the one shown.
  */
-class SearchEngine(private val entities: List<SearchEntity>, synonyms: List<Synonym>) {
+class SearchEngine(entities: List<SearchEntity>, synonyms: List<Synonym>) {
+
+    /** A copy, as iOS's value-type array is: a caller changing its list later cannot change the index. */
+    private val entities: List<SearchEntity> = entities.toList()
 
     /** Best first. Everything else in the sort key only breaks ties inside a tier. */
     private enum class Tier { EXACT, PREFIX, TOKEN_PREFIX_TITLE, TOKEN_PREFIX_KEYWORD, FUZZY_TITLE, FUZZY_KEYWORD }
