@@ -316,7 +316,7 @@ class HeartEventsModelTest {
     @Test
     fun heartsOrderRunsAcrossVillagers() {
         val model = model(sortRows)
-        model.sortInGame.value = true
+        model.sort.value = ListSort.IN_GAME
         val events = state(model).events
         assertEquals(listOf(20, 30, 40, 10), events.map { it.id })
         assertEquals(listOf("Sam", "Sam", "Abigail", "Sam"), events.map { it.villagerName })
@@ -326,8 +326,10 @@ class HeartEventsModelTest {
     @Test
     fun aToZIsByVillagerThenHearts() {
         val model = model(sortRows)
+        assertEquals("A–Z by default, as iOS events", ListSort.ALPHABETICAL, state(model).sort)
         assertEquals(listOf(40, 20, 30, 10), state(model).events.map { it.id })
-        model.sortInGame.value = false
+        model.sort.value = ListSort.IN_GAME
+        model.sort.value = ListSort.ALPHABETICAL
         assertEquals(listOf(40, 20, 30, 10), state(model).events.map { it.id })
     }
 

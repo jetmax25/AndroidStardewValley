@@ -65,8 +65,8 @@ data class HeartEventsState(
         /** Stored hearts per villager id (clamped like [FriendshipProgress.storedHearts]); absent = nothing stored. */
         val storedHearts: Map<String, Int>,
         val islandUnlocked: Boolean,
-        /** True = the "Hearts" (in-game) order; false = A–Z. */
-        val sortInGame: Boolean,
+        /** [ListSort.IN_GAME] = the "Hearts" order; [ListSort.ALPHABETICAL] = A–Z. */
+        val sort: ListSort,
         val showOnlyIncomplete: Boolean,
         val relevantNow: Boolean,
         /** The one villager the list is kept to, or null for everyone. */
@@ -154,10 +154,10 @@ class HeartEventsModel(
         val villagerName: String? = null
 ) {
     /**
-     * The sort as a plain flag until the shared list-sort type lands (ASV-164): true = "Hearts" (iOS `.inGame`: hearts,
-     * villager, id), false = A–Z (iOS `.alphabetical`: villager, hearts, id). A–Z until the saved choice says otherwise.
+     * The sort: [ListSort.IN_GAME] = "Hearts" (hearts, villager, id), [ListSort.ALPHABETICAL] = A–Z (villager, hearts,
+     * id). A–Z until the saved choice says otherwise, as iOS `EventsViewModel.sort`.
      */
-    val sortInGame = MutableStateFlow(false)
+    val sort = MutableStateFlow(ListSort.ALPHABETICAL)
 
     /** "Missing | All": true hides seen events (applied by [HeartEventsState.visible]). */
     val showOnlyIncomplete = MutableStateFlow(false)
@@ -170,15 +170,15 @@ class HeartEventsModel(
     }
 
     val state: Flow<HeartEventsState> =
-            combine(facts, sortInGame, showOnlyIncomplete, relevantNow) { facts, inGame, onlyIncomplete, relevant ->
+            combine(facts, sort, showOnlyIncomplete, relevantNow) { facts, sort, onlyIncomplete, relevant ->
                 val base = HeartEventsState(
                         villagers = facts.villagers, events = emptyList(), spouseId = facts.spouseId,
-                        storedHearts = facts.storedHearts, islandUnlocked = facts.islandUnlocked, sortInGame = inGame,
+                        storedHearts = facts.storedHearts, islandUnlocked = facts.islandUnlocked, sort = sort,
                         showOnlyIncomplete = onlyIncomplete, relevantNow = relevant, villagerName = villagerName
                 )
                 val shown = facts.villagers.flatMap { it.events }
                         .filter { base.isShown(it) && (!relevant || base.isRelevantNow(it)) }
-                base.copy(events = sorted(shown, inGame))
+                base.copy(events = sorted(shown, sort))
             }.distinctUntilChanged()
 
     /**
@@ -224,9 +224,11 @@ class HeartEventsModel(
                         }
 
         /** In-game ("Hearts"): hearts, villager, id. A–Z: villager, hearts, id. */
-        fun sorted(events: List<HeartEventRow>, inGame: Boolean): List<HeartEventRow> = events.sortedWith(
-                if (inGame) compareBy<HeartEventRow>({ it.hearts }, { it.villagerName }, { it.id })
-                else compareBy<HeartEventRow>({ it.villagerName }, { it.hearts }, { it.id })
+        fun sorted(events: List<HeartEventRow>, sort: ListSort): List<HeartEventRow> = events.sortedWith(
+                when (sort) {
+                    ListSort.IN_GAME -> compareBy<HeartEventRow>({ it.hearts }, { it.villagerName }, { it.id })
+                    ListSort.ALPHABETICAL -> compareBy<HeartEventRow>({ it.villagerName }, { it.hearts }, { it.id })
+                }
         )
 
         /**
