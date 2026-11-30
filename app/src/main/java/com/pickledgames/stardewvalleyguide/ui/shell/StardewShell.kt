@@ -38,6 +38,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStrip
 import com.pickledgames.stardewvalleyguide.ui.itemdetail.ItemDetailScreen
+import com.pickledgames.stardewvalleyguide.ui.today.TodayRoute
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.villagers.rememberVillagersDependencies
 import com.pickledgames.stardewvalleyguide.ui.villagers.villagerDestinations
@@ -63,9 +64,10 @@ object ShellStrings {
  *
  * The four hubs draw every iOS row ([ShellHubs]); each row opens a "Coming soon" screen naming its
  * feature until that feature is built, except the Villagers hub's, which open the Villagers tab's own
- * routes ([villagersTabDestinations], ASV-167). Today is a placeholder. [farmName] is the current farm's
- * display name (`FarmStore.currentFarm`), shown under Farm Settings, as iOS shows it, and under
- * Today's title; null when there is no farm.
+ * routes ([villagersTabDestinations], ASV-167). Today's root is [todayRoot]: the Today screen
+ * ([TodayRoute], ASV-136), its rows pushing on the Today tab. [farmName] is the current farm's
+ * display name (`FarmStore.currentFarm`), shown under Farm Settings, as iOS shows it; null when
+ * there is no farm.
  *
  * Every tab's graph also holds the shared destinations ([sharedTabDestinations]: the item detail and
  * the named Coming soon) and the villager pages ([villagerDestinations], ASV-167), which need a
@@ -79,6 +81,7 @@ fun StardewShell(
     modifier: Modifier = Modifier,
     startTab: ShellTab = ShellTab.Today,
     navController: NavHostController = rememberNavController(),
+    todayRoot: @Composable (ShellNavigator) -> Unit = { navigator -> TodayRoute(navigator) },
 ) {
     val navigator = remember(navController) { ShellNavigator(navController) }
     // Read only inside a villager destination once it is opened, so a shell drawn without a
@@ -106,7 +109,11 @@ fun StardewShell(
             ShellTab.entries.forEach { tab ->
                 navigation(route = tab.route, startDestination = tab.rootRoute) {
                     composable(tab.rootRoute) {
-                        ShellTabRoot(tab, farmName) { row -> navController.navigate(tab.hubRowRoute(row)) }
+                        if (tab == ShellTab.Today) {
+                            todayRoot(navigator)
+                        } else {
+                            ShellTabRoot(tab, farmName) { row -> navController.navigate(tab.hubRowRoute(row)) }
+                        }
                     }
                     composable(
                         tab.comingSoonPattern,
@@ -140,13 +147,9 @@ fun StardewShell(
     }
 }
 
-/** A tab's first screen: its hub, or for Today the placeholder with the current farm. */
+/** A hub tab's first screen: its hub. Today's is the shell's `todayRoot`. */
 @Composable
 private fun ShellTabRoot(tab: ShellTab, farmName: String?, onOpenRow: (Int) -> Unit) {
-    if (tab == ShellTab.Today) {
-        ComingSoonScreen(feature = tab.title, farmName = farmName)
-        return
-    }
     val rows = tab.hubRows.mapIndexed { index, row ->
         HubRow(
             title = row.title,
@@ -201,8 +204,9 @@ const val COMING_SOON_TAG: String = "shell_coming_soon"
  *   has built yet (never for villagers).
  *
  * The villager routes (`tab/<key>/villager/{name}`, its schedule and events, `event/{id}`,
- * `children`) moved to [villagerDestinations] (ASV-167), which every tab's graph also calls: a
- * route is registered once per graph, and Navigation keeps only the first destination of a route.
+ * `children`) moved to [villagerDestinations] (ASV-167), which every tab's graph also calls. Never
+ * register them here as well: a route is registered once per graph, because when two destinations
+ * share a route, Navigation (2.10.2) keeps the **last** one registered, silently replacing the other.
  */
 fun NavGraphBuilder.sharedTabDestinations(tab: ShellTab, navigator: ShellNavigator) {
     composable(
