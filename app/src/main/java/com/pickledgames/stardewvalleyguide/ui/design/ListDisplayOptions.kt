@@ -47,6 +47,21 @@ data class ListDisplayOptions(
     /** These options with extra [key] set to [value], or removed when [value] is null. */
     fun withExtra(key: String, value: String?): ListDisplayOptions =
         copy(extras = if (value == null) extras - key else extras + (key to value))
+
+    /**
+     * A sort of the feature's own, from [ListDisplayOptionsMenu.CustomSort], which outranks [sort] while set: iOS
+     * `customSort`, stored as extra [CUSTOM_SORT_EXTRA] (the JSON keeps iOS's three fields). Choosing In-game order or
+     * A–Z clears it.
+     */
+    val customSort: String? get() = extras[CUSTOM_SORT_EXTRA]
+
+    /** These options with [customSort] set to [key], or cleared when [key] is null. */
+    fun withCustomSort(key: String?): ListDisplayOptions = withExtra(CUSTOM_SORT_EXTRA, key)
+
+    companion object {
+        /** The `extras` key [customSort] is stored under. Persisted: never change it. iOS `customSortKey`. */
+        const val CUSTOM_SORT_EXTRA: String = "listDisplayOptions.customSort"
+    }
 }
 
 /**

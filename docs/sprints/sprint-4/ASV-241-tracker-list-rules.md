@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| in-review | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Quests + special orders; Secret notes + lost books; Raccoon requests, books, fish ponds (shared list pattern)
 **iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/Patterns/List/Tracker/TrackerRow.swift:14-45`; `TrackerListState.swift:13-194` (`visibleRows` 74-89, `sections` 99-111, `emptyState` 116-127, `progress` 131-133, `offersRelevantNow` 136-138, `makeMenu` 150-180); `TrackerListView.swift:93-105` (`resolve`); tests `Packages/CoreUI/Tests/CoreUITests/TrackerListStateTests.swift`.
@@ -23,18 +23,26 @@
 
 ## Acceptance criteria
 
-- [ ] `TrackerListRulesTest` ports every case of iOS `TrackerListStateTests.swift` (cite each iOS test name in the Kotlin test name or a comment): search order, hide-completed, Relevant now ignoring `null`, A–Z tie-break, section order stable under A–Z, `emptyState` all-done vs nothing-matches (with and without a search), progress counts all rows, menu offers "Relevant now" only when some row has a non-null `relevantNow`, `showsCompletedSection = false` leaves "Completed" out.
-- [ ] Saved JSON after choosing "Show all" is `{"sort":"inGame","showCompleted":…,"extras":{"relevantNow":"off"}}` under the list id (iOS persisted form).
-- [ ] Validate command green.
+- [x] `TrackerListRulesTest` ports every case of iOS `TrackerListStateTests.swift` (cite each iOS test name in the Kotlin test name or a comment): search order, hide-completed, Relevant now ignoring `null`, A–Z tie-break, section order stable under A–Z, `emptyState` all-done vs nothing-matches (with and without a search), progress counts all rows, menu offers "Relevant now" only when some row has a non-null `relevantNow`, `showsCompletedSection = false` leaves "Completed" out.
+- [x] Saved JSON after choosing "Show all" is `{"sort":"inGame","showCompleted":…,"extras":{"relevantNow":"off"}}` under the list id (iOS persisted form).
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
 | Rules in a new `TrackerList.kt`, not in `ListDisplayOptions.kt`. | Keeps ASV-165's file untouched; the S3 friendship list keeps its own model. |
+| `TrackerRow.id` is a `String` (iOS: any `Identifiable.id`). | Every part-B domain keys rows by a string entity id (`tracker_progress.entity_id`); a generic id would only add a type parameter to ASV-242. |
+| Search goes through the shared `StardewListSearch` (trimmed, case- and accent-insensitive). | Same matcher as every other Android list; iOS `localizedCaseInsensitiveContains` is case-insensitive only, so an accented title also matches its unaccented query here (a strict superset). |
+| A–Z uses `java.text.Collator` (device locale, `SECONDARY` strength), then `inGameOrder`. | Nearest JVM match to iOS `localizedCaseInsensitiveCompare` (case ignored, language order). |
+| `trackerResolve(empty, search)` returns a `TrackerWayOut` (`SHOW_COMPLETED`, `CLEAR_SEARCH`, `SHOW_ALL`) whose `apply(menu, clearSearch)` makes the change. | Keeps the decision pure and testable; the search field is screen state (ASV-242), so clearing it is a callback; no path writes completion. |
+| `trackerMenu` and `trackerResolve` are top-level functions; `progress` and `offersRelevantNow` are `TrackerListRules` companion functions. | Mirrors iOS (`makeMenu` instance, `progress`/`offersRelevantNow` static); the Kotlin menu passes itself to `extraSections`, so iOS's `TrackerMenuHolder` is not needed. |
+| iOS persistence tests (`testTheThreeToggles…`, `testReloadTakesWhatTheMenuSaved`) are ported through the menu and `ListDisplayOptionsStore`. | Android's `TrackerListState` keeps only the persisted constants (ticket Out of scope), so the menu is the writer. |
 
 ## Close-out
 
-(Implementer fills.)
+- `ui/design/TrackerList.kt` (new): `TrackerRow`, `TrackerSection`, `TrackerListRules` (`visibleRows`, `sections`, `emptyState`, `progress`, `offersRelevantNow`), `trackerMenu`, `TrackerWayOut` + `trackerResolve`.
+- `TrackerListRulesTest` (19 cases, Robolectric for `SharedPreferences`): every iOS `TrackerListStateTests` case, named in each KDoc, plus A–Z tie-break, section order by hidden rows, Relevant now first among extras, saved JSON `{"sort":"inGame","showCompleted":true,"extras":{"relevantNow":"off"}}`, and the three ways out (none writes completion).
+- No custom sort or High / Low used (ASV-208); nothing outside the Files list touched.
 
 Files: `…/ui/design/TrackerList.kt` (new); test `app/src/test/…/ui/design/TrackerListRulesTest.kt`. About 350 lines.

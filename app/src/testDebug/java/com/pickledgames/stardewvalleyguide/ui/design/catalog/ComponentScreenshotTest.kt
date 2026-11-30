@@ -19,6 +19,8 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performTouchInput
+// ASV-209
+import androidx.compose.ui.test.performClick
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartMeter
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
@@ -132,6 +134,29 @@ class ComponentScreenshotTest {
     @Test fun filterSheetSession_light() = capture("filter_sheet_session_light", dark = false) {
         FilterSheetSection(sessionOnly = true)
     }
+
+    // ASV-209: closed, then open (a tap on "Change") with the second option chosen; the drop-down is a popup,
+    // so the open shot is of the screen.
+    @Test fun menuButtonClosed_light() = capture("component_menu_button_closed_light", dark = false) { MenuButtonSection() }
+    @Test fun menuButtonClosed_dark() = capture("component_menu_button_closed_dark", dark = true) { MenuButtonSection() }
+
+    @Test
+    @Config(qualifiers = "w420dp-h400dp-xhdpi")
+    fun menuButtonOpen_light() = capture(
+        "component_menu_button_open_light",
+        dark = false,
+        screen = true,
+        act = { compose.onNodeWithContentDescription("Change").performClick() },
+    ) { MenuButtonSection() }
+
+    @Test
+    @Config(qualifiers = "w420dp-h400dp-xhdpi")
+    fun menuButtonOpen_dark() = capture(
+        "component_menu_button_open_dark",
+        dark = true,
+        screen = true,
+        act = { compose.onNodeWithContentDescription("Change").performClick() },
+    ) { MenuButtonSection() }
 
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(

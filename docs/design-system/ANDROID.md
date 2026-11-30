@@ -100,7 +100,7 @@ Code: `ui/design/ListDisplayOptions.kt` and `ui/design/ListDisplayOptionsMenu.kt
 |---|---|---|
 | `ListDisplayOptions(sort, showCompleted, extras)`, `ListSort` | `ListDisplayOptions`, `ListDisplayOptions.Sort` (`Components/ListDisplayOptions.swift`) | A device view preference, never progress. `ListSort.raw` is the persisted `inGame` / `alphabetical`; `villagers.ListSort` is a typealias of it. `withExtra(key, null)` removes an extra |
 | `ListDisplayOptionsStore` | `ListDisplayOptionsStore` | `SharedPreferences` file `list_display_options`, one JSON value per list id in iOS's `JSONEncoder` form (`{"sort":"inGame","showCompleted":true,"extras":{…}}`). A missing or undecodable entry reads as the list's `fallback`; a save keeps the old entry's unknown keys. `observe(listId)` is a `Flow` that emits on saves to that list only |
-| `ListDisplayOptionsMenu` (`saved(listId, store, …)`, `sessionOnly(…)`) | `ListDisplayOptionsMenu` (`Components/ListDisplayOptionsMenu.swift`) | Sections Sort, Completed, then the feature's `extraSections`; each `Choice` marks its section's fallback with `isDefault`. `options` is a `StateFlow`. `sessionOnly` (no list id) starts at `fallback` and writes nothing (Schedule). `CustomSort`: not ported |
+| `ListDisplayOptionsMenu` (`saved(listId, store, …)`, `sessionOnly(…)`) | `ListDisplayOptionsMenu` (`Components/ListDisplayOptionsMenu.swift`) | Sections Sort, Completed, then the feature's `extraSections`; each `Choice` marks its section's fallback with `isDefault`. `options` is a `StateFlow`. `sessionOnly` (no list id) starts at `fallback` and writes nothing (Schedule). `customSorts: List<CustomSort>` (ASV-208) adds entries to the sort section after in-game and A–Z: picking one stores `ListDisplayOptions.customSort` (extra `listDisplayOptions.customSort`, iOS JSON unchanged), picking a standard sort clears it, and a saved key the list no longer offers marks the fallback sort. `Section.highLow(isHighFirst, select)` is the shared "Order" section ("Low to high", the default, then "High to low"; `toggleTitle` "High / Low") |
 | `ListDisplayOptionsMenu.InGameSort` (`STANDARD`, `HEARTS`) | `InGameSort` (`.standard`; Heart Events' "Hearts", after A–Z) | The stored value stays `inGame` whatever it is called |
 | `ListDisplayOptionsMenu.Layout` (`layout(pillKeys)`) | `ListDisplayOptionsMenu.Layout` | At most `MAXIMUM_PILL_ROWS` (2) pill rows by section key, "Completed" as "Missing \| All"; the rest in `sheet`. `changedCount` counts sheet sections off their default, never pill rows (iOS `ListDisplayOptionsMenu.swift:161`). `pillSections()` feeds `StardewListHeader(pills = …)`; `select(section, choice)` is its `onSelectPill` |
 | `TrackerListState` (`RELEVANT_NOW_EXTRA` = `relevantNow`, `RELEVANT_NOW_OFF` = `off`, `relevantNowSection(menu)`) | `TrackerListState.relevantNowExtra`, `relevantNowOff` (`Patterns/List/Tracker/TrackerListState.swift`) | The extra is `off` when off and absent when on (the default) |
@@ -137,6 +137,14 @@ Code: `ui/design/StardewTileGrid.kt`, `StardewHeartMeter.kt`, `StardewHeartsStep
 | `StardewRow(tags = …)`, `StardewRowStat(icon, text, spokenLabel)` | `Variant.tags`, `StardewRowStat`, `StardewTagsFlowLayout` | Under the title: icon (24 dp, growing with `body` to 40) and figure in `body`, wrapping by whole tag; one a line from AX1. TalkBack adds each tag's spoken label |
 
 The words these say ("Hearts: 4 of 10", "6 of 10 hearts", "Not set") are English constants in `StardewHeartMeter` and `StardewHeartsStepper` until the languages ticket (S9, D9).
+
+## Menu button (ASV-209)
+
+Code: `ui/design/StardewMenuButton.kt`.
+
+| Compose | iOS name (at `034ccf35`) | Notes |
+|---|---|---|
+| `StardewMenuButton(title, options, value, onChoose)`, `StardewMenuOption(id, title, isChosen)` | `UIButton.stardew(title:)` with `showsMenuAsPrimaryAction` and a `UIMenu` of `UIAction`s (`CommunityCenterSlotHeader.swift:1-65`, `Components/StardewButton.swift`) | `StardewButton`'s look (`StardewButtonMetric`), as wide as its title. A tap opens a drop-down under it (above when no room): the options in order on an opaque `surfaceOnArt` plate (`radius.card`), `body`, 44 dp each, the chosen one with a check mark (drawn, in the body colour) in a 16 dp leading slot. Picking one closes it and calls `onChoose(id)`; a tap outside or Back closes it. TalkBack: a button named `title`, `value` as its state description; each option a stop, the chosen one `selected`. No ripple (D3). First use: the Community Center slot's "Change" (ASV-211) |
 
 ## Components and patterns
 

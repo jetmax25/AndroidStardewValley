@@ -61,6 +61,7 @@ object ItemDetailStrings {
     // `:244-248`; the row titles and domain names are `AppShellCoordinator.swift`'s (`itemStatus`, `domainDetail(for:)`).
     const val YOUR_STATUS = "Your status"
     const val CAUGHT = "Caught"
+    const val COOKED = "Cooked"
     const val DONATED = "Donated"
     const val SHIPPED = "Shipped"
     const val NOT_TRACKED_YET = "Not tracked yet"
