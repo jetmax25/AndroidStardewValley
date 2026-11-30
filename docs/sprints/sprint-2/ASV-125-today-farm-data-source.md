@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-120, ASV-122, ASV-123, ASV-124, ASV-161 (S3), ASV-162 (S3), ASV-163 (S3) |
+| done | logic | ASV-120, ASV-122, ASV-123, ASV-124, ASV-161 (S3), ASV-162 (S3), ASV-163 (S3) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Today
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellTodayDataSource.swift:13-280` (every answer, `gather`, `build`, `emptyInputs`); `AppShellCoordinator.swift:1792-1826` (`todayFacts`, `todayCalendarEngine`, `availableVillagers`), `:1947-1968` (`openBundleSlots`, `farmContext(on:)`), `:2652-2702` (`scheduleProgress`, `scheduleVariant(on:)`).

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-104 |
+| done | logic | ASV-104 |
 
 **Parity row:** none (old-app data safety, D10/D11; follow-up from the PR #60 review)
 

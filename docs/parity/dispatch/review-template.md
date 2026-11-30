@@ -11,8 +11,8 @@ Do:
 4. Blocking bar: a finding blocks only if it is a correctness bug, data loss or a wrong persisted format, a player-visible regression on old screens (D11), a ticked box without evidence, a breach of DECISIONS.md, or documentation wrong enough to cause a bug. Everything else is non-blocking.
 5. Hunt for defects: correctness, data loss (D10), scope creep, decisions that contradict DECISIONS.md, missing tests on load-bearing logic, regressions to the old screens (D11: master must stay releasable).
 6. Post exactly one PR comment with `gh pr comment <n> --body-file …`, starting with a line `VERDICT: APPROVE` or `VERDICT: REQUEST CHANGES`, then numbered **Blocking** findings (file:line, what is wrong, what would fix it) and separate **Non-blocking** notes. Approve only with zero blocking findings.
-7. **On APPROVE, merge (PROCESS step 6; never ask anyone):** wait for CI with `gh pr checks <n> --watch` (under `timeout 1500`), then `git -C /Users/michaelisasi/Documents/GitHub/AndroidStardewValley fetch origin`; if `merge-base --is-ancestor origin/master origin/<branch>` succeeds and `gh pr checks <n>` is all green, run `gh pr merge <n> --squash --delete-branch` and confirm `gh pr view <n> --json state` = `MERGED`. Otherwise do not merge and say why.
-8. Reply with the verdict line, the blocking count and whether you merged. Never push and never edit the repo; merging an approved PR is the only write you make.
+7. **Do not merge** (PROCESS step 6): this agent type cannot write to branches; the orchestrator merges on your APPROVE. Never ask anyone whether to merge.
+8. Reply with the verdict line, the blocking count, and the CI state you saw (`gh pr checks <n>`). Never push, merge or edit the repo; the PR comment is the only write you make.
 
 ## Delta review mode
 

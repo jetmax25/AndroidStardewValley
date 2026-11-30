@@ -9,13 +9,13 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Dead code, release signing | — | — | S1 | ASV-002 | [x] |
 | Compose + design system | `Packages/CoreUI`, `docs/design-system/` | AppCompat Views | S1 | ASV-003, ASV-009 | [x] |
 | Guide data tables | `Packages/GuideData/Resources/*.json` | 8 raw JSON | S1 | ASV-004 | [x] |
-| Sprites | `StardewValleyGuide/StardewValleyGuide/Assets/*.xcassets` | ~930 drawables | S1 | ASV-005 (93 wiki sprites remain for old screens, DECISIONS A6) | [x] |
+| Sprites | `StardewValleyGuide/StardewValleyGuide/Assets/*.xcassets` | ~930 drawables | S1 | ASV-005, ASV-105 (the 93 wiki sprites replaced, DECISIONS A6) | [x] |
 | Farm model, per-farm trackers, migration | `Packages/FarmStorage` | Room v4 `Farm` | S1 | ASV-008, ASV-006 | [x] |
 | 5-tab shell behind debug switch | `Packages/AppShell` | 4-tab fragnav | S1 | ASV-007 | [x] |
 | **Shell content (S2)** | | | | | |
-| Today | `TodayFeature` | — | S2 | | [ ] |
-| Universal item detail + Report incorrect info | `ItemDetailFeature` | — | S2 | | [ ] |
-| Global search | `SearchFeature` | per-screen search | S2 | | [ ] |
+| Today | `TodayFeature` | — | S2 | ASV-121, ASV-122, ASV-123, ASV-124, ASV-125, ASV-126, ASV-127, ASV-128, ASV-134, ASV-135, ASV-136 | [x] |
+| Universal item detail + Report incorrect info | `ItemDetailFeature` | — | S2 | ASV-120, ASV-129, ASV-130, ASV-131, ASV-132, ASV-133 | [x] |
+| Global search | `SearchFeature` | per-screen search | S2 | ASV-137, ASV-138, ASV-139, ASV-140, ASV-141, ASV-142, ASV-143 | [x] |
 | **Villagers (S3)** | | | | | |
 | Villagers grid + detail (marriage, children, show on map) | `VillagersFeature` | basic | S3 | | [ ] |
 | Gifts (+ gave today) | `GiftsFeature` | basic | S3 | | [ ] |

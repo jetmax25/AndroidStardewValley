@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | data | ASV-139 |
+| done | data | ASV-139 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Global search
 **iOS reference (at `034ccf35`):** `Packages/MonstersFeature/Sources/MonstersFeature/MonsterSearchProvider.swift` (30 lines) and the `MonsterText.areas` it calls; `Packages/CalendarFeature/Sources/CalendarFeature/FestivalSearchProvider.swift` (30); `Packages/ArtisanFeature/Sources/ArtisanFeature/MachineSearchProvider.swift` (30); `Packages/AnimalsFeature/Sources/AnimalsFeature/AnimalSearchProvider.swift` (35); `Packages/CraftingFeature/Sources/CraftingFeature/CraftingSearchProvider.swift` (30); `Packages/BuildingsFeature/Sources/BuildingsFeature/BuildingsSearchProvider.swift` (40); registration `AppShellCoordinator.swift:2089-2102`.

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-161 (S3) |
+| done | logic | ASV-161 (S3) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Today
 **iOS reference (at `034ccf35`):** `Packages/TodayFeature/Sources/TodayFeature/TodaySnapshot.swift:8-326` (every value type, `TodaySectionKind` order, `TodaySection`, `TodaySnapshot` accessors, labels "may be in stock", "Not out yet", "Sunny-day schedule", "may visit"); `TodayAggregator.swift:6-168` (rules, `sliderTimes`, `gameTime`, `dueTodos`, `isBirthdayAndAround`, `TodayDay`); `TodayDataSource.swift:5-135` (`TodayVillager`, `TodayCalendarDay`, `TodayBundleItemSource`, `TodayDataSource`, `TodayDayInputs`); tests `Packages/TodayFeature/Tests/TodayFeatureTests/TodayAggregatorTests.swift`.
