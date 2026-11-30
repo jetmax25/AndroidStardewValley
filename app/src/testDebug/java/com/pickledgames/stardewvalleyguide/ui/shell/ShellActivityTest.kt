@@ -2,10 +2,12 @@ package com.pickledgames.stardewvalleyguide.ui.shell
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -16,6 +18,7 @@ import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
@@ -32,7 +35,8 @@ import org.robolectric.annotation.Config
 
 /**
  * The debug-only [ShellActivity] (ASV-007): it warms the sprite manifest on start, binds the
- * current farm from [FarmStore], and routes the five tabs and the hub rows.
+ * current farm from [FarmStore], and routes the five tabs and the hub rows; and (ASV-131) the
+ * shared destinations every tab holds: the item detail, the villager routes and the named Coming soon.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h1500dp")
@@ -53,11 +57,13 @@ class ShellActivityTest {
             preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, sunny.id).commit()
             ShellActivity.spriteWarmUp = { warmUps += it }
             ShellActivity.farmStoreProvider = { FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences) }
+            ShellActivity.guideDataProvider = { GuideDataTestFiles.guideData() }
         }
 
         override fun after() {
             ShellActivity.spriteWarmUp = SpriteResolver::warmUp
             ShellActivity.farmStoreProvider = { (it.applicationContext as StardewApp).component.farmStore() }
+            ShellActivity.guideDataProvider = { (it.applicationContext as StardewApp).component.guideData() }
             db.close()
         }
     }
@@ -123,5 +129,69 @@ class ShellActivityTest {
         // Tapping the chosen tab again returns it to its hub.
         tab(ShellTab.Explore).performClick()
         compose.onNodeWithTag(hubTestTag(ShellTab.Explore)).assertIsDisplayed()
+    }
+
+    // ASV-131: the shared destinations on every tab.
+
+    private fun navigator() = compose.activity.navigator!!
+
+    private fun waitForTextNode(text: String) =
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test
+    fun openItem_pushesOnTheTabItWasOpenedFrom_andReselectingTheTabPopsToItsHub() {
+        for (shellTab in listOf(ShellTab.Explore, ShellTab.Villagers)) {
+            tab(shellTab).performClick()
+            compose.onNodeWithTag(hubTestTag(shellTab)).assertIsDisplayed()
+            compose.runOnUiThread { navigator().openItem(shellTab, "(O)24") }
+            waitForTextNode("Parsnip")
+            compose.onNodeWithText("Parsnip").assertIsDisplayed()
+            tab(shellTab).assertIsSelected()
+            tab(shellTab).performClick()
+            compose.onNodeWithTag(hubTestTag(shellTab)).assertIsDisplayed()
+            compose.onAllNodesWithText("Parsnip").assertCountEquals(0)
+        }
+    }
+
+    @Test
+    fun anItemOnOneTab_staysThere_whileAnotherTabIsShown() {
+        tab(ShellTab.Explore).performClick()
+        compose.runOnUiThread { navigator().openItem(ShellTab.Explore, "(O)24") }
+        waitForTextNode("Parsnip")
+        tab(ShellTab.Villagers).performClick()
+        compose.onNodeWithTag(hubTestTag(ShellTab.Villagers)).assertIsDisplayed()
+        tab(ShellTab.Explore).performClick()
+        waitForTextNode("Parsnip")
+        compose.onNodeWithText("Parsnip").assertIsDisplayed()
+    }
+
+    @Test
+    fun theNamedComingSoonRoute_showsItsFeature_andBackReturns() {
+        tab(ShellTab.Farm).performClick()
+        compose.runOnUiThread { navigator().openComingSoon(ShellTab.Farm, "Show on map") }
+        compose.onNodeWithText(ShellStrings.comingSoon("Show on map")).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Show on map").assertIsDisplayed()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithTag(hubTestTag(ShellTab.Farm)).assertIsDisplayed()
+    }
+
+    @Test
+    fun villagerRoutes_roundTripANameWithASpaceAndADot_onEveryTab() {
+        val name = "Mr. Qi"
+        for (shellTab in ShellTab.entries) {
+            tab(shellTab).performClick()
+            compose.runOnUiThread { navigator().openVillager(shellTab, name) }
+            compose.onNodeWithContentDescription("Villagers, Mr. Qi").assertIsDisplayed()
+            compose.onNodeWithText(ShellStrings.comingSoon("Villagers")).assertIsDisplayed()
+            tab(shellTab).assertIsSelected()
+            compose.runOnUiThread { navigator().openVillagerSchedule(shellTab, name) }
+            compose.onNodeWithContentDescription("Schedule, Mr. Qi").assertIsDisplayed()
+            compose.onNodeWithText(ShellStrings.comingSoon("Schedule")).assertIsDisplayed()
+            // Back from the schedule lands on the villager, on the same tab.
+            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            compose.onNodeWithContentDescription("Villagers, Mr. Qi").assertIsDisplayed()
+            tab(shellTab).performClick()
+        }
+        assertEquals("tab/Explore/villager/Mr.%20Qi", ShellRoutes.villager(ShellTab.Explore, name))
     }
 }
