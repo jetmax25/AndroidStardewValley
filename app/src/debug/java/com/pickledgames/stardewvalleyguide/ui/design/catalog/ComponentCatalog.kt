@@ -49,6 +49,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewMessage
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSlider
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSwitch
+// ASV-128
+import com.pickledgames.stardewvalleyguide.ui.design.StardewBackground
 
 /**
  * One catalog section per ASV-009 component, each with sample content. The screenshot tests
@@ -72,6 +74,8 @@ internal val componentSections: List<Pair<String, @Composable () -> Unit>> = lis
     "Switch" to { SwitchSection() },
     "Slider" to { SliderSection() },
     "Screen message" to { MessageSection() },
+    // ASV-128
+    "Backdrop" to { BackdropSection() },
 )
 
 /** The iOS tab keys, in the shell's order. */
@@ -301,6 +305,17 @@ internal fun MessageSection() {
         Column {
             StardewMessage("Search everything", detail = "Items, villagers, bundles and more.")
             StardewMessage("No results")
+        }
+    }
+}
+
+// ASV-128: the Stardew backdrop.
+
+@Composable
+internal fun BackdropSection() {
+    CatalogSection("Backdrop") {
+        StardewBackground(Modifier.fillMaxWidth().height(360.dp)) {
+            StardewMessage("Search everything", detail = "Text on the backdrop, as a screen draws it.")
         }
     }
 }
