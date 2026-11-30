@@ -41,6 +41,7 @@ object ItemDetailTags {
  * The universal item detail for [itemId] (ASV-131), wired from the shell: the tables and the farm
  * from [LocalShellEnvironment], one [ItemDetailViewModel] per back-stack entry, "Report incorrect
  * info" through the environment's feedback composer. [onOpenItem] pushes another item on the same tab;
+ * [onOpenVillager] gets a "Loved by" tile's villager name and pushes that villager on the same tab;
  * [onOpenDomain] gets the domain button's title ("Fishing details") and opens that domain's screen.
  *
  * iOS source (`034ccf35`): `AppShellCoordinator.swift:2426-2465` (`makeItemScreen`).
@@ -50,13 +51,14 @@ fun ItemDetailScreen(
     itemId: String,
     onOpenItem: (String) -> Unit,
     onOpenDomain: (String) -> Unit,
+    onOpenVillager: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val environment = LocalShellEnvironment.current
     val viewModel = viewModel(key = "item/$itemId") {
         ItemDetailViewModel(itemId, environment.guideData, environment.farmStore)
     }
-    ItemDetailScreen(viewModel, environment.feedback, onOpenItem, modifier, onOpenDomain)
+    ItemDetailScreen(viewModel, environment.feedback, onOpenItem, modifier, onOpenDomain, onOpenVillager)
 }
 
 /**
@@ -64,6 +66,8 @@ fun ItemDetailScreen(
  * shown (iOS re-reads on every appearance: `ItemDetailFeature.swift:84-122`); a status row's tap
  * toggles it through the view model. The report reads the screen's context when tapped and sends it
  * as a data-issue email through [feedback], whose "Email Not Available" alert this screen hosts.
+ * "Loved by" tiles open their villager through [onOpenVillager]; linked "Needed for" rows open their
+ * item through [onOpenItem] (ASV-132).
  */
 @Composable
 fun ItemDetailScreen(
@@ -72,6 +76,7 @@ fun ItemDetailScreen(
     onOpenItem: (String) -> Unit,
     modifier: Modifier = Modifier,
     onOpenDomain: (String) -> Unit = {},
+    onOpenVillager: (String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsState()
     ItemDetailContent(
@@ -81,6 +86,8 @@ fun ItemDetailScreen(
         onReport = { feedback.present(FeedbackKind.DATA_ISSUE, viewModel.state.value.reportContext) },
         modifier = modifier,
         onOpenDomain = onOpenDomain,
+        lovedBy = { ItemLovedBy(state.lovedBy, onOpenVillager) },
+        neededFor = { ItemNeededFor(state.neededFor, onOpenItem) },
         status = { ItemStatusSection(state.status, viewModel::toggle) },
     )
     FeedbackAlertHost(feedback)

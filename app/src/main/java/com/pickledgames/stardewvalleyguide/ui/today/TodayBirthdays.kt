@@ -51,7 +51,7 @@ internal fun TodayBirthdays(
                 TodayBirthdaysPlaceholder.Loading ->
                     StardewCenteredRow(TodayStrings.LOADING, Modifier.testTag(TodayTags.LOADING))
                 TodayBirthdaysPlaceholder.Failed ->
-                    StardewCenteredRow(TodayStrings.LOAD_FAILED, Modifier.testTag(TodayTags.LOAD_FAILED))
+                    StardewCenteredRow(TodayStrings.LOAD_FAILED, Modifier.testTag(TodayTags.BIRTHDAYS_LOAD_FAILED))
                 TodayBirthdaysPlaceholder.Empty ->
                     StardewCenteredRow(TodayStrings.NO_BIRTHDAYS, Modifier.testTag(TodayTags.NO_BIRTHDAYS))
                 TodayBirthdaysPlaceholder.None -> Unit

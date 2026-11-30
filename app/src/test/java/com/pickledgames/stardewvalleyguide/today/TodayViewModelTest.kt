@@ -22,6 +22,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
@@ -743,6 +744,25 @@ class TodayViewModelTest {
         assertEquals(emptyList<TodayForageRow>(), model.now.forage)
         assertEquals("the header still reads", "Spring 1, Year 1 · Monday", model.now.dateText)
         assertNotNull("the day still loads", model.now.snapshot)
+    }
+
+    /** ASV-135: the counts are not drawn before the tables are read, nor after a failed read. */
+    @Test
+    fun inSeasonLoadedOnlyAfterTheTablesAreRead() {
+        val before = TodayViewModel(dependencies(MutableSharedFlow()))
+        settle(before)
+        assertFalse("before the farm emits", before.now.inSeasonLoaded)
+
+        val (model, _) = make(date(Season.SPRING, 1))
+        settle(model)
+        assertTrue(model.now.inSeasonLoaded)
+        assertEquals(17, model.now.cropCount)
+
+        val broken = GuideData(GuideDataSource { throw IOException("missing table") }, Dispatchers.Unconfined)
+        val farm = FakeFarm(date(Season.SPRING, 1))
+        val failed = TodayViewModel(dependencies(farm.flow, farm::advanceDay, loadDay(StubTodayDataSource()), guideData = broken))
+        settle(failed)
+        assertFalse("after a failed read", failed.now.inSeasonLoaded)
     }
 
     @Test
