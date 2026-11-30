@@ -160,11 +160,12 @@ class ComponentScreenshotTest {
 
     // ASV-210: the stats block: a fish's three quality rows, a dish's one row, and the fish at an accessibility text
     // size (its values stacked under each star).
-    @Test fun statsFish_light() = capture("component_stats_fish_light", dark = false) { StatsFishSection() }
-    @Test fun statsFish_dark() = capture("component_stats_fish_dark", dark = true) { StatsFishSection() }
-    @Test fun statsDish_light() = capture("component_stats_dish_light", dark = false) { StatsDishSection() }
-    @Test fun statsDish_dark() = capture("component_stats_dish_dark", dark = true) { StatsDishSection() }
-    @Test fun statsLargeText_light() = capture("component_stats_large_text_light", dark = false) { StatsFishSection(largeText = true) }
+    @Test fun statsFish_light() = capture("component_stats_fish_light", dark = false, options = STATS_FISH) { StatsFishSection() }
+    @Test fun statsFish_dark() = capture("component_stats_fish_dark", dark = true, options = STATS_FISH) { StatsFishSection() }
+    @Test fun statsDish_light() = capture("component_stats_dish_light", dark = false, options = STATS_DISH) { StatsDishSection() }
+    @Test fun statsDish_dark() = capture("component_stats_dish_dark", dark = true, options = STATS_DISH) { StatsDishSection() }
+    @Test fun statsLargeText_light() =
+        capture("component_stats_large_text_light", dark = false, options = STATS_LARGE_TEXT) { StatsFishSection(largeText = true) }
 
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
@@ -212,6 +213,23 @@ class ComponentScreenshotTest {
          * row figure already differs by about 128 pixels (0.026%), so a real change still fails.
          */
         val MAP_SPRITE = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0002f))
+
+        // ASV-210: the stats shots draw the 48 px `Gold` / `Health` / `Energy` art at 36 px (and the stars),
+        // nearest-neighbour at a non-integer ratio, which Linux CI samples differently from macOS (as `Map`). CI
+        // noise as Roborazzi measured it (PR #116 review), against a one-digit change in the same shot:
+
+        /** Dish pair: 31 px of noise (0.019%); 0.04% allows 66 px, a changed digit is about 125 px. */
+        val STATS_DISH = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0004f))
+
+        /** Large text: 156 px of noise (0.023%); 0.03% allows 207 px, a changed digit is 364 px (0.053%). */
+        val STATS_LARGE_TEXT = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0003f))
+
+        /**
+         * Fish pair: 158 px of noise (0.066%) is more than a 2 → 3 digit change (125 px), so no threshold catches
+         * every digit here: 0.08% (191 px) pins the layout and art only. The same Catfish figures stay pinned by the
+         * large-text shot (0.03%) and by `StardewStatsBlockTest`.
+         */
+        val STATS_FISH = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0008f))
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle

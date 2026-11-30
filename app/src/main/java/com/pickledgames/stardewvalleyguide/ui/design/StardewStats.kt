@@ -17,7 +17,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 
-/** A stats row's quality: legacy's four rows. `Normal` is `GDRarity.common`. iOS: `StardewStatsView.Quality`. */
+/**
+ * A stats row's quality: legacy's four rows. `Normal` is `GDRarity.common`. iOS: `StardewStatsView.Quality`.
+ * The titles are English until the languages ticket (S9, D9).
+ */
 enum class StardewStatsQuality(val title: String) {
     Normal("Normal"),
     Silver("Silver"),
@@ -56,7 +59,8 @@ data class StardewStatsRow(
 ) {
     /**
      * What TalkBack reads for the row, iOS's `Row.accessibilityText`: "Gold quality: 1125 gold, 15 energy, 35 health"
-     * (spoken gold, energy, health; drawn gold, health, energy). A missing value is left out.
+     * (spoken gold, energy, health; drawn gold, health, energy). A missing value is left out. The words are English
+     * until the languages ticket (S9, D9).
      */
     val accessibilityText: String
         get() {
@@ -76,11 +80,12 @@ data class StardewStatsRow(
 
 /** The stats block's sizes. iOS: `StatsMetric` (`Components/StardewStats.swift`). */
 internal object StardewStatsMetric {
-    /** A value's icon at the default text size; it grows with `body`. iOS: `StatsMetric.valueIcon`. */
+    /**
+     * A value's icon at the default text size; it grows with `body`. The quality star is drawn at the same scaled
+     * side, as iOS does (`StatsMetric.valueIcon`).
+     */
     val valueIcon: Dp = StardewNamedSize.Stats.valueIcon
 
-    /** The quality star at the default text size. iOS: `StatsMetric.qualityIcon` (drawn at the value icon's scaled side, as iOS does). */
-    val qualityIcon: Dp = StardewNamedSize.Stats.qualityIcon
 
     /** The art beside each value. iOS: `StardewArt.gold`, `health`, `energy` (the host's `Gold`, `Health`, `Energy`). */
     const val GOLD_ART: String = "Gold"
