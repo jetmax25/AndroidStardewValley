@@ -15,9 +15,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.pickledgames.stardewvalleyguide.today.TodaySectionKind
 import com.pickledgames.stardewvalleyguide.today.TodayStrings
 import com.pickledgames.stardewvalleyguide.today.TodayUiState
 import com.pickledgames.stardewvalleyguide.today.TodayViewModel
@@ -40,8 +42,8 @@ val TodaySpriteByName: TodaySprite = { _, name -> name }
 /**
  * The Today screen over [viewModel] (ASV-134), reloading on every resume as iOS reloads on
  * `viewWillAppear` (a rename posts nothing). Opening anything goes through the view model's
- * dependencies; the host pushes on the Today tab. [sections] is the slot for the sections after
- * "In season now" (ASV-135).
+ * dependencies; the host pushes on the Today tab. After "In season now" come the day's other
+ * sections and the time slider ([TodaySections], ASV-135).
  *
  * iOS source (`034ccf35`): `TodayFeature.swift:99-131` (`TodayHostingController`).
  */
@@ -50,9 +52,9 @@ fun TodayScreen(
     viewModel: TodayViewModel,
     modifier: Modifier = Modifier,
     sprite: TodaySprite = TodaySpriteByName,
-    sections: @Composable ColumnScope.(TodayUiState) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsState()
+    val actions = remember(viewModel) { TodaySectionActions.of(viewModel) }
     LifecycleResumeEffect(viewModel) {
         viewModel.reload()
         onPauseOrDispose {}
@@ -68,7 +70,7 @@ fun TodayScreen(
         onToggleForage = viewModel::toggleForage,
         modifier = modifier,
         sprite = sprite,
-        sections = { sections(state) },
+        sections = { TodaySections(state, actions, sprite) },
     )
 }
 
@@ -157,9 +159,26 @@ object TodayTags {
     const val DATE = "today.date"
     const val LOADING = "today.loading"
     const val NO_BIRTHDAYS = "today.noBirthdays"
-    const val LOAD_FAILED = "today.loadFailed"
+    /** Birthdays' "Today could not be loaded." (the day failed). */
+    const val BIRTHDAYS_LOAD_FAILED = "today.birthdays.loadFailed"
+    /** In season now's "Today could not be loaded." (the tables failed). */
+    const val IN_SEASON_LOAD_FAILED = "today.inSeason.loadFailed"
     const val FORAGE = "today.forage"
+    const val CART = "today.cart"
+    const val BOOKSELLER = "today.bookseller"
+    const val TIME_SLIDER = "today.timeSlider"
+    const val GOAL_MORE = "today.goal.more"
     fun birthday(villagerId: String) = "today.birthday.$villagerId"
     fun gift(itemId: String) = "today.gift.$itemId"
     fun forageItem(itemId: String) = "today.forage.$itemId"
+    fun section(kind: TodaySectionKind) = "today.section.${kind.name}"
+    fun festival(id: String) = "today.festival.$id"
+    fun closure(shop: String) = "today.closure.$shop"
+    fun queenOfSauce(index: Int) = "today.queenOfSauce.$index"
+    fun where(villagerId: String) = "today.where.$villagerId"
+    fun bundleItem(itemId: String) = "today.bundle.$itemId"
+    fun harvest(plantingId: String) = "today.harvest.$plantingId"
+    fun specialOrder(id: String) = "today.specialOrder.$id"
+    fun todo(id: String) = "today.todo.$id"
+    fun goal(goalKind: String, id: String) = "today.goal.$goalKind.$id"
 }

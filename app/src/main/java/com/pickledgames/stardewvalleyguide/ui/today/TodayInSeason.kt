@@ -23,7 +23,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
  * "In season now" (iOS `TodayView.inSeason`): the plank, then Crops and Fish with their counts
  * (each opens its list) and the Forage section. When the tables could not be read, "Today could not
  * be loaded." stands above the rows, whose zero counts would otherwise read as an empty season
- * (Android only, ASV-126); the rows still open their lists.
+ * (Android only, ASV-126); the rows still open their lists. The counts (Crops, Fish, Forage) are
+ * drawn only once the tables have been read ([TodayUiState.inSeasonLoaded], ASV-135), so a "0"
+ * never stands for a count not yet read.
  *
  * iOS source (`034ccf35`): `TodayView.swift:112-122`.
  */
@@ -41,10 +43,11 @@ internal fun TodayInSeason(
         StardewPlank(StardewPlankForm.Plain(TodayStrings.IN_SEASON_NOW))
         Column(Modifier.padding(horizontal = TodayMetric.rowInset)) {
             if (state.inSeasonFailed) {
-                StardewCenteredRow(TodayStrings.LOAD_FAILED, Modifier.testTag(TodayTags.LOAD_FAILED))
+                StardewCenteredRow(TodayStrings.LOAD_FAILED, Modifier.testTag(TodayTags.IN_SEASON_LOAD_FAILED))
             }
-            StardewRow(TodayStrings.CROPS, detail = state.cropCount.toString(), onOpen = onOpenCrops)
-            StardewRow(TodayStrings.FISH, detail = state.fishCount.toString(), onOpen = onOpenFishing)
+            val loaded = state.inSeasonLoaded
+            StardewRow(TodayStrings.CROPS, detail = state.cropCount.toString().takeIf { loaded }, onOpen = onOpenCrops)
+            StardewRow(TodayStrings.FISH, detail = state.fishCount.toString().takeIf { loaded }, onOpen = onOpenFishing)
             ForageSection(state, onToggleForageExpanded, onToggleForage, onOpenItem, sprite)
         }
     }
@@ -72,7 +75,7 @@ private fun ForageSection(
     val value = if (expanded) TodayStrings.EXPANDED else TodayStrings.COLLAPSED
     StardewRow(
         title = TodayStrings.FORAGE,
-        detail = state.forage.size.toString(),
+        detail = state.forage.size.toString().takeIf { state.inSeasonLoaded },
         arrowPointsDown = expanded,
         onOpen = onToggleExpanded,
         modifier = Modifier

@@ -169,6 +169,38 @@ class TodayScreenTest {
         compose.onNodeWithTag(TodayTags.NO_BIRTHDAYS).assertDoesNotExist()
     }
 
+    /** PR #82 review: each failure row has its own tag. */
+    @Test
+    fun birthdaysAndInSeasonFailuresHaveTheirOwnTags() {
+        show(loaded().copy(snapshot = null, birthdayRows = emptyList(), dayFailed = true, inSeasonFailed = true, inSeasonLoaded = false))
+        compose.onNodeWithTag(TodayTags.BIRTHDAYS_LOAD_FAILED).assertExists()
+        compose.onNodeWithTag(TodayTags.IN_SEASON_LOAD_FAILED).assertExists()
+    }
+
+    @Test
+    fun onlyTheDayFailingTagsBirthdaysOnly() {
+        show(loaded().copy(snapshot = null, birthdayRows = emptyList(), dayFailed = true))
+        compose.onNodeWithTag(TodayTags.BIRTHDAYS_LOAD_FAILED).assertExists()
+        compose.onNodeWithTag(TodayTags.IN_SEASON_LOAD_FAILED).assertDoesNotExist()
+    }
+
+    /** PR #82 review: no count is drawn before the in-season tables are read. */
+    @Test
+    fun countsAreHiddenUntilInSeasonLoads() {
+        show(loaded().copy(inSeasonLoaded = false))
+        compose.onNodeWithContentDescription(TodayStrings.CROPS).assertExists()
+        compose.onNodeWithContentDescription(TodayStrings.FISH).assertExists()
+        compose.onNodeWithTag(TodayTags.FORAGE).assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(TodayStrings.FORAGE)))
+        compose.onNodeWithContentDescription("${TodayStrings.CROPS}, 8").assertDoesNotExist()
+    }
+
+    @Test
+    fun countsShowOnceInSeasonLoads() {
+        show(loaded())
+        compose.onNodeWithContentDescription("${TodayStrings.CROPS}, 8").assertExists()
+        compose.onNodeWithTag(TodayTags.FORAGE).assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("${TodayStrings.FORAGE}, 2")))
+    }
+
     private fun loaded(): TodayUiState {
         val date = FarmDate.of(FarmContext(day = 13, season = Season.SUMMER))
         val alex = TodayBirthday(
@@ -187,6 +219,7 @@ class TodayScreenTest {
             birthdayRows = listOf(alex),
             cropCount = 8,
             fishCount = 20,
+            inSeasonLoaded = true,
             forage = listOf(TodayForageRow(DAFFODIL, "Daffodil", isDone = false), TodayForageRow("(O)16", "Wild Horseradish")),
             snapshot = TodaySnapshot(date, 900, emptyList()),
         )
