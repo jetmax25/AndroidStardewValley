@@ -23,7 +23,7 @@ CI runs fail several times a day with `MavenArtifactFetcher` → `IOException` w
 ## Acceptance criteria
 
 - [x] With network disabled for the test JVM (e.g. `-Drobolectric.offline=true` and no download dir), `./gradlew testDebugUnitTest verifyRoborazziDebug` passes locally from a clean `~/.m2` Robolectric cache (show the command and result).
-- [ ] CI green on two consecutive runs; the CI log shows no `MavenArtifactFetcher` download.
+- [x] CI green on two consecutive runs; the CI log shows no `MavenArtifactFetcher` download.
 - [x] Validate command green.
 
 ## Decisions taken by agents
@@ -50,4 +50,5 @@ CI runs fail several times a day with `MavenArtifactFetcher` → `IOException` w
 - Note: Robolectric 4.16 already treats `robolectric.dependency.dir` alone as local mode (`LegacyDependencyResolver`); `robolectric.offline=true` is set too, as the ticket asks.
 - Timing tests: `./gradlew performanceTest` → `BUILD SUCCESSFUL`, `SearchPerformanceTest` 1 test, 0 failures; `testDebugUnitTest` now reports 512 tests (513 minus the timing test) and no `*PerformanceTest` result file.
 - Validate command (now with `performanceTest`): `BUILD SUCCESSFUL in 1m 56s`, `missing 0`, `guidedata check ok: 79 files match MANIFEST.json`, `v4 id map and seed databases up to date`.
+- CI (PR #77): Robolectric change green on runs 46345176251 and 46345785660 (empty commit); with the timing-test split, green on run 46346478000 attempts 1 and 2 (re-run). Every run: `> Task :app:syncRobolectricJars`, step "Check Robolectric downloaded nothing" printed `No Robolectric downloads.`, and `MavenArtifactFetcher` appears in the log only as that step's own script text; the later runs show `> Task :app:performanceTest` passing in its own step.
 - Lint baseline not regenerated.
