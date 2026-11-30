@@ -12,6 +12,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 /**
  * ASV-125: the farm data source over an in-memory Room farm and the real bundled tables (iOS `AppShellTodayDataSource`
@@ -220,5 +223,30 @@ class FarmTodayDataSourceTest {
         assertEquals(emptyList<TodayBundleItem>(), snapshot.bundleItems)
         assertFalse("a failed gift read is not giftable", snapshot.birthdays.single().canGiftToday)
         assertEquals("the tables still answer", "Alex", snapshot.birthdays.single().villagerId)
+    }
+
+    @Test
+    fun failedHeartsAndEventsSeenReadsStillResolveTheSchedules() = runBlocking {
+        val farm = farm()
+        val source = FarmTodayDataSource(store, guideData, farm)
+        // Every farm read now fails: hearts and heart events seen fall back to none, not to no resolver.
+        db.close()
+        val at900 = source.day(day(Season.SPRING, 1)).snapshot(900).locations!!
+        assertEquals("Pierre's General Store", at900.villagers.single { it.villagerId == "Pierre" }.location)
+    }
+
+    @Test
+    fun aFailedItemGraphBlanksOnlyTheQueenOfSauceRecipe() = runBlocking {
+        // Museum.json feeds only the item graph: without it the graph fails and the calendar's other tables answer.
+        val tables = GuideDataTestFiles.assetsDir
+        val noGraph = GuideData(GuideDataSource { path ->
+            if (path == "Museum.json") throw java.io.IOException("no museum") else File(tables, path).inputStream()
+        })
+        val source = FarmTodayDataSource(store, noGraph, farm())
+        val spring7 = source.day(day(Season.SPRING, 7)).snapshot(900)
+        assertEquals(listOf(TodayQueenOfSauce(null, isRerun = false)), spring7.queenOfSauce)
+        val spring13 = source.day(day(Season.SPRING, 13)).snapshot(900)
+        assertEquals(listOf(TodayFestival("egg-festival", "Egg Festival")), spring13.festivals)
+        assertEquals(10, spring13.shopClosures.size)
     }
 }

@@ -44,6 +44,12 @@ class TodayDependencies(
         val sliderPreferences: SharedPreferences,
         /** A forage row's box on [StoredFarm]: the item's Community Center record. Null draws no box. */
         val forageCheckOff: suspend (StoredFarm, String) -> TodayCheckOff? = { _, _ -> null },
+        /**
+         * Every forage row's box on [StoredFarm] at once (item id -> box), so a reload reads the records once. The
+         * default asks [forageCheckOff] per item; a host with one batched read passes it here (ASV-136).
+         */
+        val forageCheckOffs: suspend (StoredFarm, List<String>) -> Map<String, TodayCheckOff?> =
+                { farm, ids -> ids.associateWith { forageCheckOff(farm, it) } },
         /** A to-do's box: the Notes & To-dos screen's write. */
         val toggleTodo: suspend (String) -> Unit,
         /** A "Goal: today" item's box (goal kind raw value, requirement id): the write to the item's own tracker. */
@@ -236,9 +242,9 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
         inSeasonJob = viewModelScope.launch {
             val result = try {
                 val guide = seasonGuide()
-                val forage = guide.forage.getValue(season).map { (id, name) ->
-                    TodayForageRow(id, name, farm?.let { dependencies.forageCheckOff(it, id) }?.isDone)
-                }
+                val items = guide.forage.getValue(season)
+                val boxes = farm?.let { dependencies.forageCheckOffs(it, items.map { (id, _) -> id }) }.orEmpty()
+                val forage = items.map { (id, name) -> TodayForageRow(id, name, boxes[id]?.isDone) }
                 InSeason(guide.crops.getValue(season), guide.fish.getValue(season), forage, failed = false)
             } catch (e: CancellationException) {
                 throw e

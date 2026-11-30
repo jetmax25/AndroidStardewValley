@@ -1,13 +1,41 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
 import android.app.Application
+import android.content.Context
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.today.TodayUiState
+import com.pickledgames.stardewvalleyguide.today.TodayViewModel
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.today.TodayContent
+import com.pickledgames.stardewvalleyguide.ui.today.TodaySectionActions
+import com.pickledgames.stardewvalleyguide.ui.today.TodaySections
+import com.pickledgames.stardewvalleyguide.ui.today.TodaySprite
+import com.pickledgames.stardewvalleyguide.ui.today.todayDependencies
+import com.pickledgames.stardewvalleyguide.ui.today.todayItemSprite
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,7 +47,13 @@ import org.robolectric.annotation.GraphicsMode
  * The shell's goldens (ASV-007, decision A4): each of the five tabs' first screens, light and
  * dark, with a current farm named "Sunny". Tall enough that every hub row is on screen. Goldens
  * live in `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them.
+ *
+ * Today's root (ASV-136) is the Today screen over the settled state of the real [TodayViewModel]
+ * with the real dependencies ([todayDependencies]) on an in-memory Sunny farm on Summer 13, Year 1
+ * (Alex's birthday): a live view model can stall a Robolectric screenshot class, so the shot draws
+ * the state it settled on, as `TodayScreenshotTest` does.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h1500dp-xhdpi")
@@ -40,17 +74,68 @@ class ShellScreenshotTest {
     @Test fun explore_dark() = capture(ShellTab.Explore, dark = true)
 
     private fun capture(tab: ShellTab, dark: Boolean) {
+        val today = if (tab == ShellTab.Today) settledToday() else null
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
-                StardewShell(farmName = "Sunny Farm", startTab = tab)
+                StardewShell(
+                    farmName = "Sunny Farm",
+                    startTab = tab,
+                    todayRoot = { today?.let { (state, sprite) -> SettledToday(state, sprite) } },
+                )
             }
         }
+        compose.waitForIdle()
         val appearance = if (dark) "dark" else "light"
         compose.onRoot().captureRoboImage(
             "src/test/screenshots/shell_${tab.key.lowercase()}_$appearance.png",
             roborazziOptions = SPRITES,
+        )
+    }
+
+    /** Today's settled state on Sunny, Summer 13 Year 1, and the host's sprite over the shipped item graph. */
+    private fun settledToday(): Pair<TodayUiState, TodaySprite> {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+        val preferences = context.getSharedPreferences("shell-screenshot-today", Context.MODE_PRIVATE)
+        preferences.edit().clear().commit()
+        val guide = GuideDataTestFiles.guideData()
+        val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, Dispatchers.Unconfined)
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        try {
+            return runBlocking {
+                val id = db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
+                store.updateContext(id, FarmContext(day = 13, season = Season.SUMMER, year = 1))
+                val model = TodayViewModel(todayDependencies(store, guide, preferences) { null })
+                withTimeout(30_000) {
+                    model.state.first { it.dateText.isNotEmpty() }
+                    model.waitForLoad()
+                    model.state.first { it.snapshot != null && it.inSeasonLoaded && !it.isLoading }
+                }
+                val state = model.state.value
+                assertEquals(listOf("Alex"), state.birthdays)
+                state to todayItemSprite(guide.itemGraph())
+            }
+        } finally {
+            Dispatchers.resetMain()
+            db.close()
+        }
+    }
+
+    @Composable
+    private fun SettledToday(state: TodayUiState, sprite: TodaySprite) {
+        TodayContent(
+            state = state,
+            onNextDay = {},
+            onOpenVillager = {},
+            onOpenItem = {},
+            onOpenCrops = {},
+            onOpenFishing = {},
+            onToggleForageExpanded = {},
+            onToggleForage = {},
+            sprite = sprite,
+            sections = { TodaySections(state, TodaySectionActions(), sprite) },
         )
     }
 

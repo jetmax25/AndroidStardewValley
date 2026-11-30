@@ -157,7 +157,8 @@ class FarmTodayDataSource(
     override suspend fun calendar(day: FarmDate): TodayCalendarDay = safely("calendar", TodayCalendarDay.EMPTY) {
         val calendarDay = engine().day(day.season, day.day, day.year)
         val festivalNames = guideData.festivals().rows.associate { it.id to it.name }
-        val graph = guideData.itemGraph()
+        // A failed item graph blanks only the Queen of Sauce recipe's name; the rest of the day stays.
+        val graph = safely("item graph", null) { guideData.itemGraph() }
         val festivals = mutableListOf<TodayFestival>()
         val shops = mutableListOf<String>()
         var cart = false
@@ -172,7 +173,7 @@ class FarmTodayDataSource(
                 is CalendarEntry.ShopClosure -> shops += entry.shopName
                 CalendarEntry.TravelingCart, CalendarEntry.NightMarket -> cart = true
                 is CalendarEntry.QueenOfSauce -> {
-                    val recipe = entry.recipeItemId?.let { id -> graph.item(id)?.let { TodayItemRef(id, it.name) } }
+                    val recipe = entry.recipeItemId?.let { id -> graph?.item(id)?.let { TodayItemRef(id, it.name) } }
                     queen += TodayQueenOfSauce(recipe, entry.isRerun)
                 }
                 CalendarEntry.Bookseller -> bookseller = true
@@ -226,16 +227,18 @@ class FarmTodayDataSource(
     /**
      * The resolver over every schedule, with the farm's hearts and seen heart events read once (iOS
      * `scheduleProgress` + `scheduleResolver`). Only the villagers some condition names have their hearts read.
+     * A failed hearts read answers no hearts (`{ null }`) and a failed events-seen read no event seen (`{ false }`),
+     * so the schedules still resolve; only a failed schedules table drops the resolver.
      */
     private suspend fun scheduleResolver(): ScheduleResolver {
         val schedules: List<ScheduleRow> = VillagerTables(guideData).schedules()
         val named = schedules.flatMap { row -> row.variants.flatMap { v -> v.condition.hearts.map { it.villagerId } } }.toSet()
-        val hearts = named.associateWith { friendship.storedHearts(it).first() }
-        val seen = heartEvents.seenIds().first()
+        val hearts = safely("hearts", null) { named.associateWith { friendship.storedHearts(it).first() } }
+        val seen = safely("heart events seen", null) { heartEvents.seenIds().first() }
         return ScheduleResolver(
                 schedules,
-                hearts = { hearts[it] },
-                eventSeen = { id -> id.toIntOrNull()?.let { it in seen } ?: false },
+                hearts = { hearts?.get(it) },
+                eventSeen = { id -> seen != null && id.toIntOrNull()?.let { it in seen } ?: false },
         )
     }
 

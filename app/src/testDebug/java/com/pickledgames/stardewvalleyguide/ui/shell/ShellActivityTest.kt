@@ -12,7 +12,29 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.IntSize
 import androidx.room.Room
+import com.pickledgames.stardewvalleyguide.farm.DailyDomains
+import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.today.TodayStrings
+import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
+import com.pickledgames.stardewvalleyguide.ui.today.TodayRouteStrings
+import com.pickledgames.stardewvalleyguide.ui.today.TodayTags
+import com.pickledgames.stardewvalleyguide.ui.today.todayPreferences
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
@@ -46,6 +68,8 @@ class ShellActivityTest {
     private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
     private val preferences = context.getSharedPreferences("shell-activity-test", Context.MODE_PRIVATE)
     private val warmUps = mutableListOf<Context>()
+    private val prewarms = mutableListOf<Triple<Context, IntSize, Boolean>>()
+    private lateinit var store: FarmStore
     private lateinit var sunny: Farm
     private lateinit var hilltop: Farm
 
@@ -55,13 +79,27 @@ class ShellActivityTest {
             sunny = Farm("Sunny", FarmType.Standard).let { it.copy(id = db.getFarmDao().insertFarm(it)) }
             hilltop = Farm("Hilltop Farm", FarmType.Standard).let { it.copy(id = db.getFarmDao().insertFarm(it)) }
             preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, sunny.id).commit()
+            store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences)
+            // ASV-136: Sunny is on Alex's birthday, with a daily check-off that Next day clears.
+            runBlocking {
+                store.updateContext(sunny.id, FarmContext(day = 13, season = Season.SUMMER, year = 1))
+                store.setCompleted(sunny.id, DAILY_DOMAIN, "watered", true)
+            }
+            DailyDomains.register(DAILY_DOMAIN)
+            todayPreferences(context).edit().clear().commit()
             ShellActivity.spriteWarmUp = { warmUps += it }
-            ShellActivity.farmStoreProvider = { FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences) }
+            // Records the call, then throws as the real prewarm may: the activity must start anyway.
+            ShellActivity.backdropPrewarm = { c, size, dark ->
+                prewarms += Triple(c, size, dark)
+                throw IllegalStateException("prewarm failed")
+            }
+            ShellActivity.farmStoreProvider = { store }
             ShellActivity.guideDataProvider = { GuideDataTestFiles.guideData() }
         }
 
         override fun after() {
             ShellActivity.spriteWarmUp = SpriteResolver::warmUp
+            ShellActivity.backdropPrewarm = { c, size, dark -> StardewBackdropBlur.prewarm(c, size, dark) }
             ShellActivity.farmStoreProvider = { (it.applicationContext as StardewApp).component.farmStore() }
             ShellActivity.guideDataProvider = { (it.applicationContext as StardewApp).component.guideData() }
             db.close()
@@ -193,5 +231,106 @@ class ShellActivityTest {
             tab(shellTab).performClick()
         }
         assertEquals("tab/Explore/villager/Mr.%20Qi", ShellRoutes.villager(ShellTab.Explore, name))
+    }
+
+    // ASV-136: Today is the Today tab's root, over the real view model and stores.
+
+    @Test
+    fun start_prewarmsTheBackdropForTheWindowOnce_andAFailedPrewarmIsHarmless() {
+        compose.waitForIdle()
+        val (prewarmContext, size, _) = prewarms.single()
+        assertSame(context.applicationContext, prewarmContext)
+        assertTrue("the window has a size: $size", size.width > 0 && size.height > 0)
+        compose.onNodeWithTag(TodayTags.SCREEN).assertExists()
+    }
+
+    private fun waitForTag(tag: String) =
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+
+    /** Waits until Today's date row reads [date] (as text or as its TalkBack description). */
+    private fun waitForDate(date: String) = compose.waitUntil(10_000) {
+        compose.onAllNodes(hasTestTag(TodayTags.DATE) and (hasText(date) or descriptionContains(date)))
+            .fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun backToToday() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        waitForTag(TodayTags.SCREEN)
+        tab(ShellTab.Today).assertIsSelected()
+    }
+
+    @Test
+    fun today_listsAlexUnderBirthdays_andNextDayStoresTheNextDayAndClearsTheDailies() {
+        tab(ShellTab.Today).assertIsSelected()
+        waitForTag(TodayTags.birthday("Alex"))
+        compose.onNodeWithText(TodayStrings.BIRTHDAYS_TODAY, useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag(TodayTags.birthday("Alex")).assert(descriptionContains("Alex"))
+        waitForDate("Summer 13, Year 1 · Saturday")
+
+        compose.onNodeWithText(TodayStrings.NEXT_DAY).performClick()
+        waitForDate("Summer 14, Year 1 · Sunday")
+        val stored = runBlocking { store.farms().first().single { it.id == sunny.id }.context }
+        assertEquals(Triple(Season.SUMMER, 14, 1), Triple(stored.season, stored.day, stored.year))
+        assertEquals(emptySet<String>(), runBlocking { store.completedIds(sunny.id, DAILY_DOMAIN).first() })
+    }
+
+    @Test
+    fun today_aLovedGiftOpensItsItemOnTheTodayTab_andBackReturnsToToday() {
+        val gift = "(O)201" // Complete Breakfast, one of Alex's loved gifts.
+        waitForTag(TodayTags.gift(gift))
+        compose.onNodeWithTag(TodayTags.gift(gift)).performScrollTo().performClick()
+        waitForTextNode("Complete Breakfast")
+        compose.onNodeWithTag(TodayTags.SCREEN).assertDoesNotExist()
+        tab(ShellTab.Today).assertIsSelected()
+        backToToday()
+    }
+
+    @Test
+    fun today_villagerScheduleSectionAndInSeasonRowsOpenTheirRoutesOnTheTodayTab() {
+        // A birthday row: the villager, on the Today tab.
+        waitForTag(TodayTags.birthday("Alex"))
+        compose.onNodeWithTag(TodayTags.birthday("Alex")).performScrollTo().performClick()
+        waitForText("Villagers, Alex")
+        tab(ShellTab.Today).assertIsSelected()
+        backToToday()
+
+        // A "Where is everyone" row: the villager's schedule.
+        waitForTag(TodayTags.where("Pierre"))
+        compose.onNodeWithTag(TodayTags.where("Pierre")).performScrollTo().performClick()
+        waitForText("Schedule, Pierre")
+        tab(ShellTab.Today).assertIsSelected()
+        backToToday()
+
+        // A section row (a bundle item still needed): its item detail.
+        val bundleTag = compose.onAllNodes(tagStartsWith("today.bundle.")).fetchSemanticsNodes()
+            .first().config[SemanticsProperties.TestTag]
+        compose.onNodeWithTag(bundleTag).performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag(TodayTags.SCREEN).fetchSemanticsNodes().isEmpty() }
+        tab(ShellTab.Today).assertIsSelected()
+        backToToday()
+
+        // "In season now" → Crops: Coming soon naming it, until S6 binds the Crops screen.
+        compose.onAllNodes(hasClickAction() and descriptionStartsWith(TodayStrings.CROPS)).onFirst()
+            .performScrollTo().performClick()
+        compose.onNodeWithText(ShellStrings.comingSoon(TodayRouteStrings.CROPS)).assertIsDisplayed()
+        tab(ShellTab.Today).assertIsSelected()
+        backToToday()
+    }
+
+    private fun descriptionContains(text: String) = SemanticsMatcher("description contains $text") { node ->
+        node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { text in it }
+    }
+
+    private fun descriptionStartsWith(text: String) = SemanticsMatcher("description starts with $text") { node ->
+        node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { it.startsWith(text) }
+    }
+
+    private fun tagStartsWith(prefix: String) = SemanticsMatcher("tag starts with $prefix") { node ->
+        node.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
+    }
+
+    private companion object {
+        /** A daily domain registered by this test: Next day clears it. */
+        const val DAILY_DOMAIN = "asv136.daily"
     }
 }

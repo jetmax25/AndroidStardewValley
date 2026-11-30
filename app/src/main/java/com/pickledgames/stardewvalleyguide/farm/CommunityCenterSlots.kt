@@ -128,10 +128,8 @@ class CommunityCenterSlots(private val store: FarmStore, private val guideData: 
      * The record Today's forage box for [itemId] checks off: one in a bundle whose name contains "Foraging" first,
      * else the item's first standard record; null when no standard record has the item. iOS `forageCheckOff`.
      */
-    fun forageRecord(farm: StoredFarm, itemId: String): Flow<StandardRecord?> = standardRecords(farm).map { records ->
-        val matches = records.filter { it.itemId == itemId }
-        matches.firstOrNull { it.bundleName.contains(FORAGING) } ?: matches.firstOrNull()
-    }
+    fun forageRecord(farm: StoredFarm, itemId: String): Flow<StandardRecord?> =
+            standardRecords(farm).map { records -> forageRecordIn(records, itemId) }
 
     /** Flips the check-off at [key] on [farm], the read and the write in one transaction. */
     suspend fun toggle(farm: StoredFarm, key: CcKey) {
@@ -209,6 +207,15 @@ class CommunityCenterSlots(private val store: FarmStore, private val guideData: 
         /** A remixed farm's slot choices: entity `slot.<slotId>`, text the chosen bundle id (iOS `ccRemix`). */
         const val CC_REMIX = "ccRemix"
         private const val FORAGING = "Foraging"
+
+        /**
+         * [forageRecord]'s pick among [records] (a [standardRecords] emission), for a caller that reads the records once
+         * for many items (Today's forage boxes, ASV-136).
+         */
+        fun forageRecordIn(records: List<StandardRecord>, itemId: String): StandardRecord? {
+            val matches = records.filter { it.itemId == itemId }
+            return matches.firstOrNull { it.bundleName.contains(FORAGING) } ?: matches.firstOrNull()
+        }
 
         /** iOS `CommunityCenterRemixKeys.slot`. Persisted: never change it. */
         fun slotKey(slotId: String): String = "slot.$slotId"
