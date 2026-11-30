@@ -21,8 +21,12 @@ import com.pickledgames.stardewvalleyguide.models.Farm
  *   one copy therefore clears both (accepted behaviour, recorded in the ticket); the migration itself never unchecks
  *   anything.
  * - Only keys the old screens changed are written, so a tracker row the new UI wrote is never cleared by an old
- *   screen that has not touched it. The old screens see the new UI's writes the next time `FarmRepository` loads its
- *   farms from the database.
+ *   screen that has not touched it.
+ * - **Refresh** ([version], [read], [apply]; ASV-104): `FarmRepository` re-reads a farm when Room reports a write and
+ *   hands the result to [apply], which updates the farm's own sets in place. [apply] refuses while the old screens
+ *   have a change staged and not yet persisted, or when anything was staged, persisted or applied since the caller
+ *   took [version]; that persist invalidates the tables again, so the next refresh picks the farm up. An old screen's
+ *   own write reads back equal to [persisted] and changes nothing.
  */
 class LegacyChecklistAdapter(
         private val dao: TrackerProgressDao,
@@ -39,6 +43,19 @@ class LegacyChecklistAdapter(
 
     /** Per farm, column -> ids: the state last written to (or read from) the database. */
     private val persisted = HashMap<Long, Map<String, Set<String>>>()
+
+    /** Per farm, a counter bumped on every change of [staged] or [persisted] (ASV-104). */
+    private val versions = HashMap<Long, Long>()
+
+    /** What [apply] did. */
+    enum class Refresh {
+        /** Nothing touched: a change is staged and not persisted, or one happened since [version] was taken. */
+        SKIPPED,
+        /** The read state equals the persisted one (for example the old screens' own write): nothing touched. */
+        UNCHANGED,
+        /** The farm's sets now show the read state. */
+        APPLIED
+    }
 
     /** The farm's checklists as the old screens show them, read from the database. Blocking. */
     fun read(farmId: Long): Map<String, Set<String>> {
@@ -62,6 +79,7 @@ class LegacyChecklistAdapter(
         synchronized(lock) {
             staged[farm.id] = state
             persisted[farm.id] = state
+            bump(farm.id)
         }
     }
 
@@ -71,6 +89,7 @@ class LegacyChecklistAdapter(
         synchronized(lock) {
             staged[farm.id] = empty
             persisted[farm.id] = empty
+            bump(farm.id)
         }
     }
 
@@ -78,7 +97,46 @@ class LegacyChecklistAdapter(
         synchronized(lock) {
             staged.remove(farmId)
             persisted.remove(farmId)
+            versions.remove(farmId)
         }
+    }
+
+    /**
+     * The farm's current version, or -1 when the farm is not tracked. Take it before [read]ing the farm for [apply];
+     * it changes on every stage that changes the staged state, every persist that writes, and every load or apply.
+     */
+    fun version(farmId: Long): Long = synchronized(lock) { versions[farmId] ?: -1 }
+
+    /** Whether the old screens have a change of farm [farmId] staged and not yet persisted. */
+    fun isPending(farmId: Long): Boolean = synchronized(lock) { staged[farmId] != persisted[farmId] }
+
+    /**
+     * Shows [state] (a [read] of [farm] begun at [version]) in [farm]'s own sets, in place, and records it as both
+     * staged and persisted. Skipped when the farm is not tracked, its version moved past [version], a change is
+     * staged and not persisted, or its sets hold a change not yet staged. Call on the thread the old screens change
+     * the sets on.
+     */
+    fun apply(farm: Farm, state: Map<String, Set<String>>, version: Long): Refresh = synchronized(lock) {
+        val current = staged[farm.id] ?: return Refresh.SKIPPED
+        if (versions[farm.id] != version || current != persisted[farm.id]) return Refresh.SKIPPED
+        val sets = mapOf(
+                V4IdMap.COMMUNITY_CENTER to farm.communityCenterItems,
+                V4IdMap.MUSEUM to farm.museumItems,
+                V4IdMap.FISHES to farm.fishes
+        )
+        if (sets.any { (column, set) -> set.filterTo(HashSet()) { it.isNotBlank() } != current.getValue(column) }) {
+            return Refresh.SKIPPED
+        }
+        if (state == current) return Refresh.UNCHANGED
+        for ((column, set) in sets) set.replaceWith(state.getValue(column))
+        staged[farm.id] = state
+        persisted[farm.id] = state
+        bump(farm.id)
+        Refresh.APPLIED
+    }
+
+    private fun bump(farmId: Long) {
+        versions[farmId] = (versions[farmId] ?: 0) + 1
     }
 
     /**
@@ -102,7 +160,11 @@ class LegacyChecklistAdapter(
                     for (id in added) map.key(column, id)?.let { set.addAll(map.displayIds(column, it)) }
                 }
             }
-            staged[farm.id] = sets.mapValues { (_, set) -> set.filterTo(LinkedHashSet()) { it.isNotBlank() } }
+            val next = sets.mapValues { (_, set) -> set.filterTo(LinkedHashSet()) { it.isNotBlank() } }
+            if (next != before) {
+                staged[farm.id] = next
+                bump(farm.id)
+            }
         }
     }
 
@@ -126,6 +188,7 @@ class LegacyChecklistAdapter(
                 }
             }
             persisted[farmId] = target
+            bump(farmId)
         }
     }
 

@@ -7,6 +7,7 @@ package com.pickledgames.stardewvalleyguide.farm
  */
 object DailyDomainRegistrations {
     val DOMAINS: List<String> = listOf(
+            TrackerDomains.FRIENDSHIP_TALKED,
     )
 
     fun registerAll() {

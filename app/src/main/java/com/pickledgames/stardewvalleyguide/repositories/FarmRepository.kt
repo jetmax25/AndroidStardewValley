@@ -5,9 +5,15 @@ import com.pickledgames.stardewvalleyguide.database.FarmDao
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.LegacyChecklistAdapter
 import com.pickledgames.stardewvalleyguide.models.Farm
+import io.reactivex.BackpressureStrategy
 import io.reactivex.Completable
+import io.reactivex.Maybe
 import io.reactivex.Observable
+import io.reactivex.Scheduler
 import io.reactivex.Single
+import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.disposables.Disposable
+import io.reactivex.schedulers.Schedulers
 import io.reactivex.subjects.PublishSubject
 
 /**
@@ -15,11 +21,21 @@ import io.reactivex.subjects.PublishSubject
  * `tracker_progress` (and `legacy_unmapped`) through [checklists]. A checklist tick ([updateSelectedFarm]) writes only
  * those tables; only the Edit Farms dialog ([updateFarm]) writes the farm row, and only its name and type (ASV-101).
  * The new UI uses `farm.FarmStore`. [SELECTED_FARM_ID] stays the current-farm source for both.
+ *
+ * Live refresh (ASV-104): after the first load, each emission of [changes] (Room reporting a write to the farm
+ * tables, `database.tableChanges`) re-reads every cached farm's name, type and checklists off the main thread, then on
+ * [mainScheduler] shows them in the cached farms: the checklist sets are updated in place (screens hold those set
+ * instances) and a farm whose name or type changed is replaced by a copy sharing its sets. A farm with an old-screen
+ * change staged and not yet persisted, or staged during the read, is skipped; its persist triggers the next refresh.
+ * When the selected farm changed it is emitted once on [getSelectedFarmChanges]. The old screens' own writes read back
+ * unchanged and emit nothing.
  */
 class FarmRepository(
         private val farmDao: FarmDao,
         private val sharedPreferences: SharedPreferences,
-        private val checklists: LegacyChecklistAdapter
+        private val checklists: LegacyChecklistAdapter,
+        private val changes: Observable<Unit> = Observable.never(),
+        private val mainScheduler: Scheduler = AndroidSchedulers.mainThread()
 ) {
 
     private val farms: MutableList<Farm> = mutableListOf()
@@ -33,6 +49,12 @@ class FarmRepository(
     /** The selection: [selectedFarmIndex] in [farms] and that farm's id, always changed together (ASV-102). */
     private var selectedFarmIndex: Int = 0
     private var selectedFarmId: Long = sharedPreferences.getLong(SELECTED_FARM_ID, -1)
+
+    /** The live refresh ([refreshes]), started once by the first successful load; lives as long as the repository. */
+    private var refreshing: Disposable? = null
+
+    /** Asks for one more refresh: a farm was skipped because the old screens staged during the read (ASV-104). */
+    private val retries: PublishSubject<Unit> = PublishSubject.create()
 
     /** Selects [farm] at [index] and writes its id to [SELECTED_FARM_ID]. */
     private fun select(farm: Farm, index: Int) {
@@ -197,6 +219,71 @@ class FarmRepository(
         // A restored id that names no farm falls back to the farm at the index, so both stay in step.
         farms.getOrNull(selectedFarmIndex)?.let { selectedFarmId = it.id }
         loaded = true
+        if (refreshing == null) refreshing = refreshes()
+    }
+
+    /** One farm as a refresh read it, with the [LegacyChecklistAdapter.version] taken before the read. */
+    private class ReadFarm(val id: Long, val version: Long, val name: String, val farmType: FarmType,
+                           val checklists: Map<String, Set<String>>)
+
+    /**
+     * Runs the refreshes one after another, never overlapping. Changes that arrive while one runs collapse into one
+     * more refresh (`LATEST`): each refresh reads the whole state when it starts, so the latest change covers the
+     * earlier ones. A failed refresh is dropped (the next change refreshes again); nothing reaches `RxJavaPlugins`.
+     */
+    private fun refreshes(): Disposable = changes.mergeWith(retries)
+            .toFlowable(BackpressureStrategy.LATEST)
+            .concatMapMaybe({ refresh() }, 1)
+            .subscribe({}, {})
+
+    /** Reads every cached farm on `Schedulers.io()`, then applies the result on [mainScheduler]. */
+    private fun refresh(): Maybe<Unit> = Single.create<List<ReadFarm>> { emitter ->
+        val read = try {
+            // Every tracked farm (the cached ones); [farms] itself is not read here, off the main thread.
+            farmDao.getAllFarms().blockingGet().mapNotNull { row ->
+                val version = checklists.version(row.id)
+                if (version < 0) return@mapNotNull null
+                ReadFarm(row.id, version, row.name, row.farmType, checklists.read(row.id))
+            }
+        } catch (e: Exception) {
+            // A disposed refresh (or a closed database) must not reach RxJavaPlugins: there is no global handler.
+            emitter.tryOnError(e)
+            return@create
+        }
+        emitter.onSuccess(read)
+    }
+            .subscribeOn(Schedulers.io())
+            .observeOn(mainScheduler)
+            .map { apply(it) }
+            .toMaybe()
+            .onErrorComplete()
+
+    /** Shows [read] in the cached farms; emits the selected farm once if it changed. Runs on [mainScheduler]. */
+    private fun apply(read: List<ReadFarm>) {
+        var selectedChanged: Farm? = null
+        var retry = false
+        for (r in read) {
+            val index = farms.indexOfFirst { it.id == r.id }
+            if (index < 0) continue
+            var farm = farms[index]
+            val result = checklists.apply(farm, r.checklists, r.version)
+            if (result == LegacyChecklistAdapter.Refresh.SKIPPED) {
+                // Staged or persisted during the read and nothing pending now: ask again rather than wait for a write
+                // that may not come. A pending stage needs no retry: its persist invalidates the tables.
+                if (checklists.version(r.id) != r.version && !checklists.isPending(r.id)) retry = true
+                continue
+            }
+            var changed = result == LegacyChecklistAdapter.Refresh.APPLIED
+            if (farm.name != r.name || farm.farmType != r.farmType) {
+                // copy() keeps the same set instances, which screens and adapters hold.
+                farm = farm.copy(name = r.name, farmType = r.farmType)
+                farms[index] = farm
+                changed = true
+            }
+            if (changed && farm.id == selectedFarmId) selectedChanged = farm
+        }
+        selectedChanged?.let { selectedFarmSubject.onNext(it) }
+        if (retry) retries.onNext(Unit)
     }
 
     companion object {
