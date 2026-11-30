@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextAlign
+import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -69,12 +70,18 @@ import com.pickledgames.stardewvalleyguide.villagers.VillagerRomanceFilter
 @Composable
 fun VillagersGridScreen(deps: VillagersDependencies, onOpenVillager: (name: String) -> Unit, modifier: Modifier = Modifier) {
     val rows by produceState<List<VillagerRow>?>(null, deps.guideData) { value = deps.guideData.villagers().rows }
-    VillagersGrid(rows, deps.listDisplayOptions, onOpenVillager, modifier)
+    // The bar's farm line: blank until the store's first emission, then the farm's display name ("Unnamed Farm"
+    // with none), as Today's bar (`TodayViewModel`).
+    val farmName by produceState<String?>(null, deps.farmStore) {
+        deps.farmStore.currentFarm().collect { farm -> value = farmDisplayName(farm?.name.orEmpty()) }
+    }
+    VillagersGrid(rows, deps.listDisplayOptions, onOpenVillager, modifier, farmName = farmName)
 }
 
 /**
  * The grid over [rows] (`Villagers.json` order; null while they load: the header without tiles or the
- * empty row). Split from [VillagersGridScreen] so tests and goldens hand over the rows.
+ * empty row), under the bar title "Villagers" with [farmName] under it (iOS `installBarTitle`; null draws no
+ * farm line). Split from [VillagersGridScreen] so tests and goldens hand over the rows and the farm.
  */
 @Composable
 internal fun VillagersGrid(
@@ -82,6 +89,7 @@ internal fun VillagersGrid(
     store: ListDisplayOptionsStore,
     onOpenVillager: (name: String) -> Unit,
     modifier: Modifier = Modifier,
+    farmName: String? = null,
 ) {
     // A new screen (back from a villager, another tab) reads the store again, so it shows what another copy saved.
     val menu = remember(store) { villagersMenu(store) }
@@ -96,12 +104,13 @@ internal fun VillagersGrid(
     }
     val shown = villagers?.filter { listSearch.matches(it.name) }
     val emptyState = if (shown != null && shown.isEmpty()) ListEmptyState.NoMatches else null
-    // The columns are counted over every villager the list can show, so a search or a filter never changes them.
-    val forms = remember(rows) { rows.orEmpty().map { StardewTileForm.Villager(it.name, portrait = null) } }
+    // The columns are counted over the tiles shown, as iOS counts them over `tileSections`
+    // (`StardewTileTableViewController.swift:131-135`).
+    val forms = remember(shown) { shown.orEmpty().map { StardewTileForm.Villager(it.name, portrait = null) } }
 
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(VillagersGridStrings.TITLE, Modifier.padding(vertical = StardewSpace.s))
+            StardewBarTitle(VillagersGridStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val columns = rememberStardewTileColumns(forms, maxWidth)
                 StardewListScreen(
@@ -195,7 +204,6 @@ private fun VillagerTileRow(villagers: List<Villager>, columns: Int, onOpenVilla
 private fun VillagerQuickInfoTile(name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(StardewSpace.hairline),
         modifier = modifier
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -216,6 +224,8 @@ private fun VillagerQuickInfoTile(name: String, onClick: () -> Unit, modifier: M
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
+        // One hairline under the name (iOS `StardewTiles.swift:531`); a taller row's slack goes above the art.
+        Spacer(Modifier.height(StardewSpace.hairline))
         Spacer(Modifier.weight(1f))
         StardewArtImage(
             VillagersGridMetric.quickInfoArt(name),

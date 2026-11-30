@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -130,6 +131,8 @@ class VillagersNavGraphTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTag(VillagersGridMetric.TILE_TAG).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(ShellRoutes.villagerList(ShellTab.Villagers) to ShellTab.Villagers.route, current())
         compose.onNodeWithContentDescription(VillagersGridStrings.SEARCH_PLACEHOLDER).assertIsDisplayed()
+        // The list's bar: the screen name with the farm's display name under it (iOS `installBarTitle`).
+        compose.onNode(hasContentDescription("Villagers, Unnamed Farm") and isHeading()).assertIsDisplayed()
 
         compose.onNode(hasTestTag(VillagersGridMetric.TILE_TAG) and hasContentDescription("Kent")).performClick()
 

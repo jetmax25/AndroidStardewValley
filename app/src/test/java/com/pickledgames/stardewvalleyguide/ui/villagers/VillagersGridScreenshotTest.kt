@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.IntSize
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
@@ -34,7 +35,7 @@ import kotlin.math.roundToInt
 
 /**
  * The Villagers grid's goldens (ASV-168, decision A4): [VillagersGrid] over the shipped villagers, light and dark
- * with nothing saved, and light with Romanceable saved. Goldens live in `app/src/test/screenshots/`;
+ * with nothing saved, and light with Romanceable saved; the bar's farm line is "Unnamed Farm" (no farm yet). Goldens live in `app/src/test/screenshots/`;
  * `./gradlew recordRoborazziDebug` rewrites them.
  *
  * They compare exactly on macOS and Linux CI, so every quick-info composite is drawn with no nearest-neighbour ties
@@ -112,7 +113,7 @@ class VillagersGridScreenshotTest {
         compose.registerIdlingResource(artIdle)
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
-                VillagersGrid(rows, store, onOpenVillager = {})
+                VillagersGrid(rows, store, onOpenVillager = {}, farmName = farmDisplayName(""))
             }
         }
         compose.waitForIdle()
