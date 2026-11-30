@@ -258,13 +258,35 @@ class QuestsCatalogTest {
     @Test
     fun equalDaysOnOneBoardFallBackToInGameOrder() {
         val today = FarmDate.of(farm.value).absoluteDay
+        // The orders are fed reversed (a-curious-substance first) so only the third sort key can put cave-patrol first.
         val c = QuestsCatalog(
-            bundledQuests, bundledOrders, farm.value,
+            bundledQuests, bundledOrders.reversed(), farm.value,
             dueDays = mapOf("a-curious-substance" to today, "cave-patrol" to today + 0),
+        )
+        assertTrue(
+            c.specialOrders.indexOfFirst { it.id == "a-curious-substance" } <
+                c.specialOrders.indexOfFirst { it.id == "cave-patrol" },
         )
         // cave-patrol is town #2, a-curious-substance town #17; both Expired.
         assertEquals(listOf("cave-patrol", "a-curious-substance"), c.activeCards().map { it.id })
         assertEquals("Town board · Expired", c.activeCards()[0].status)
+    }
+
+    @Test
+    fun everyFarmTypeMapsToItsIosRawValue() {
+        assertEquals(
+            mapOf(
+                FarmType.Standard to "standard",
+                FarmType.Riverland to "riverland",
+                FarmType.Forest to "forrest",
+                FarmType.Hilltop to "hilltop",
+                FarmType.Wilderness to "wilderness",
+                FarmType.FourCorners to "four corners",
+                FarmType.Beach to "beach",
+                FarmType.Meadowlands to "meadowlands",
+            ),
+            FarmType.entries.associateWith { QuestsCatalog.iosFarmType(it) },
+        )
     }
 
     @Test
