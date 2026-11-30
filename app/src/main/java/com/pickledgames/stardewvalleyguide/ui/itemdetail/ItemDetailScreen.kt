@@ -40,24 +40,30 @@ object ItemDetailTags {
 /**
  * The universal item detail for [itemId] (ASV-131), wired from the shell: the tables and the farm
  * from [LocalShellEnvironment], one [ItemDetailViewModel] per back-stack entry, "Report incorrect
- * info" through the environment's feedback composer. [onOpenItem] pushes another item on the same tab.
+ * info" through the environment's feedback composer. [onOpenItem] pushes another item on the same tab;
+ * [onOpenDomain] gets the domain button's title ("Fishing details") and opens that domain's screen.
  *
  * iOS source (`034ccf35`): `AppShellCoordinator.swift:2426-2465` (`makeItemScreen`).
  */
 @Composable
-fun ItemDetailScreen(itemId: String, onOpenItem: (String) -> Unit, modifier: Modifier = Modifier) {
+fun ItemDetailScreen(
+    itemId: String,
+    onOpenItem: (String) -> Unit,
+    onOpenDomain: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val environment = LocalShellEnvironment.current
     val viewModel = viewModel(key = "item/$itemId") {
         ItemDetailViewModel(itemId, environment.guideData, environment.farmStore)
     }
-    ItemDetailScreen(viewModel, environment.feedback, onOpenItem, modifier)
+    ItemDetailScreen(viewModel, environment.feedback, onOpenItem, modifier, onOpenDomain)
 }
 
 /**
- * The item screen over [viewModel]. The season follows the farm while the screen is shown (iOS
- * re-reads on every appearance: `ItemDetailFeature.swift:84-122`); the report reads the screen's
- * context when tapped and sends it as a data-issue email through [feedback], whose "Email Not
- * Available" alert this screen hosts.
+ * The item screen over [viewModel]. The season and "Your status" follow the farm while the screen is
+ * shown (iOS re-reads on every appearance: `ItemDetailFeature.swift:84-122`); a status row's tap
+ * toggles it through the view model. The report reads the screen's context when tapped and sends it
+ * as a data-issue email through [feedback], whose "Email Not Available" alert this screen hosts.
  */
 @Composable
 fun ItemDetailScreen(
@@ -65,6 +71,7 @@ fun ItemDetailScreen(
     feedback: FeedbackComposer,
     onOpenItem: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenDomain: (String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsState()
     ItemDetailContent(
@@ -73,6 +80,8 @@ fun ItemDetailScreen(
         onOpenItem = onOpenItem,
         onReport = { feedback.present(FeedbackKind.DATA_ISSUE, viewModel.state.value.reportContext) },
         modifier = modifier,
+        onOpenDomain = onOpenDomain,
+        status = { ItemStatusSection(state.status, viewModel::toggle) },
     )
     FeedbackAlertHost(feedback)
 }
@@ -80,14 +89,15 @@ fun ItemDetailScreen(
 /**
  * The item screen's drawing (iOS `ItemDetailView`), on the Stardew backdrop, scrolling: the framed
  * sprite with the name and the category, the sell prices, "How to get it now", then the [lovedBy],
- * [neededFor] and [status] sections (ASV-132, ASV-133) and the button column ending with "Report
- * incorrect info". An id with no item shows the header with a blank frame and the centred row
+ * [neededFor] and [status] sections (ASV-132, ASV-133) and the button column: the domain button
+ * ([ItemDetailState.domainDetailTitle], whose title [onOpenDomain] gets) when the item has a domain,
+ * then "Report incorrect info". An id with no item shows the header with a blank frame and the centred row
  * "This item isn't in the guide.". Nothing but the backdrop until the tables are read.
  *
  * The backdrop fills the whole destination, under the status bar, as iOS's ignores the safe area; the
  * content is inset from the status bar and scrolls over a backdrop that stays put.
  *
- * iOS source (`034ccf35`): `ItemDetailView.swift:25-97`, `:174-178`.
+ * iOS source (`034ccf35`): `ItemDetailView.swift:25-97`, `:149-178`.
  */
 @Composable
 fun ItemDetailContent(
@@ -96,6 +106,7 @@ fun ItemDetailContent(
     onOpenItem: (String) -> Unit,
     onReport: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenDomain: (String) -> Unit = {},
     lovedBy: @Composable ColumnScope.() -> Unit = {},
     neededFor: @Composable ColumnScope.() -> Unit = {},
     status: @Composable ColumnScope.() -> Unit = {},
@@ -124,6 +135,7 @@ fun ItemDetailContent(
                 verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
                 modifier = Modifier.padding(horizontal = ItemDetailMetric.rowInset, vertical = StardewSpace.m),
             ) {
+                state.domainDetailTitle?.let { title -> StardewButton(title, onClick = { onOpenDomain(title) }) }
                 StardewButton(ItemDetailStrings.REPORT_INCORRECT_INFO, onClick = onReport)
             }
         }
