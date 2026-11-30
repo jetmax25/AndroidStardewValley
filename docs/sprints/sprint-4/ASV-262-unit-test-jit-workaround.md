@@ -27,7 +27,7 @@ On the local Oracle JDK 21.0.2 for aarch64, once the unit-test suite is large en
 - [x] The failure is reproduced without the workaround (origin/master, or origin/master plus an extra test class) so the fix is shown to matter.
 - [x] The exclude is applied to the unit-test JVMs (`testDebugUnitTest` and `performanceTest`) via `jvmArgs` in `app/build.gradle`, with a comment naming the JDK bug and how to remove it.
 - [x] The full validate command passes locally without any `JAVA_TOOL_OPTIONS`, twice in a row.
-- [ ] CI green (checked on the pull request).
+- [x] CI green (PR #117, `build` pass 5m16s).
 - [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -68,4 +68,4 @@ guidedata check ok: 79 files match MANIFEST.json
 v4 id map and seed databases up to date
 ```
 
-**Left:** CI result (on the pull request); the remaining `gaveAsGiftToday_isDisabledForKent_inYearOne` flake (follow-up).
+**Left:** the remaining `gaveAsGiftToday_isDisabledForKent_inYearOne` flake (follow-up).
