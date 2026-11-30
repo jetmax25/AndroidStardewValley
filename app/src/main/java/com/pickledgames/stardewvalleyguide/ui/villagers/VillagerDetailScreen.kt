@@ -1,0 +1,421 @@
+package com.pickledgames.stardewvalleyguide.ui.villagers
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.pickledgames.stardewvalleyguide.farm.FarmDate
+import com.pickledgames.stardewvalleyguide.farm.StoredFarm
+import com.pickledgames.stardewvalleyguide.farm.displayName
+import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
+import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
+import com.pickledgames.stardewvalleyguide.ui.design.StardewArtImage
+import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
+import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
+import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailArt
+import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailHeader
+import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
+import com.pickledgames.stardewvalleyguide.ui.design.StardewListEmptyState
+import com.pickledgames.stardewvalleyguide.ui.design.StardewListHeader
+import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
+import com.pickledgames.stardewvalleyguide.ui.design.StardewMessage
+import com.pickledgames.stardewvalleyguide.ui.design.StardewMotion
+import com.pickledgames.stardewvalleyguide.ui.design.StardewPillChoice
+import com.pickledgames.stardewvalleyguide.ui.design.StardewPillSection
+import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRadius
+import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTileForm
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTileItem
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTileMenuAction
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTileSection
+import com.pickledgames.stardewvalleyguide.ui.design.rememberStardewTileColumns
+import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
+import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewTileItems
+import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
+import com.pickledgames.stardewvalleyguide.villagers.FriendshipRules
+import com.pickledgames.stardewvalleyguide.villagers.Gift
+import com.pickledgames.stardewvalleyguide.villagers.GiftsModel
+import com.pickledgames.stardewvalleyguide.villagers.Reaction
+import com.pickledgames.stardewvalleyguide.villagers.Villager
+import com.pickledgames.stardewvalleyguide.villagers.displayName
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+
+/**
+ * A villager's page (ASV-169), iOS `VillagerDetailViewController` (`Packages/VillagersFeature/Sources/VillagersFeature/
+ * VillagerDetailViewController.swift` at `034ccf35`): under the bar ([name] over the farm line), the Detail header
+ * (portrait, name, birthday with its season), **Schedule** (legacy's calendar over its word) beside **Events (n)**, then
+ * the gifts: the list header ("Search gifts", list `gifts.villager`'s Sort & filter, the reaction pills All … Hates) over
+ * the villager's gifts as name tiles under reaction planks ("Loves +80"), in list `gifts.villager`'s order (iOS
+ * `GiftGridViewController`, `GiftTiles`).
+ *
+ * The whole page is one `LazyColumn`: header, buttons and gift header are items, then the planks and tile rows
+ * ([stardewTileItems]); a lazy grid inside a scrolling column throws. No paging (ASV-164): the list composes only the
+ * rows on screen, which is what iOS's pages bought.
+ *
+ * A tile opens the item ([VillagersDependencies.openItem]) when the guide has it; its long press has **Gave as gift
+ * today**, enabled while the villager is available today ([FriendshipRules.isAvailable]) and
+ * [FriendshipProgress.canGiftToday] on the current farm's day; it logs one stamp through [FriendshipProgress.logGift]
+ * (iOS `AppShellCoordinator.logGiftTapped`). With no farm there is nowhere to write, so the entry is disabled.
+ *
+ * [name] is the `Villagers.json` row `name`. A name the table does not have shows the bar and a message (iOS pushes
+ * nothing for it).
+ */
+@Composable
+fun VillagerDetailScreen(
+    name: String,
+    deps: VillagersDependencies,
+    onOpenSchedule: () -> Unit,
+    onOpenEvents: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val content by produceState<VillagerDetailContent?>(null, deps.guideData, name) {
+        value = VillagerDetailContent.load(deps, name)
+    }
+    // The bar's farm line, as every list's (iOS `installBarTitle`): blank until the store's first emission.
+    val farm by produceState<FarmState?>(null, deps.farmStore) {
+        deps.farmStore.currentFarm().collect { value = FarmState(it) }
+    }
+    Box(modifier.fillMaxSize().stardewBackground()) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+            StardewBarTitle(name, Modifier.padding(vertical = StardewSpace.s), farm = farm?.displayName)
+            val loaded = content
+            when {
+                loaded == null -> Unit
+                loaded.row == null -> StardewMessage(VillagerDetailStrings.notFound(name))
+                else -> VillagerDetailBody(
+                    row = loaded.row,
+                    gifts = loaded.gifts,
+                    itemIdForName = loaded.itemIdForName,
+                    farm = farm?.farm,
+                    deps = deps,
+                    onOpenSchedule = onOpenSchedule,
+                    onOpenEvents = onOpenEvents,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+/** What the page reads once from the tables: the row (null for a name the table lacks) and the gifts model. */
+private class VillagerDetailContent(
+    val row: VillagerRow?,
+    val gifts: GiftsModel,
+    val itemIdForName: (String) -> String?,
+) {
+    companion object {
+        suspend fun load(deps: VillagersDependencies, name: String): VillagerDetailContent {
+            val row = deps.guideData.villagers().rows.firstOrNull { it.name == name }
+            val graph = deps.guideData.itemGraph()
+            return VillagerDetailContent(row, GiftsModel.load(deps.guideData)) { item -> graph.itemNamed(item)?.id }
+        }
+    }
+}
+
+/** The store's current farm once it has emitted: [farm] null is "no farm yet", which still has a bar line. */
+private class FarmState(val farm: StoredFarm?) {
+    val displayName: String get() = farm?.displayName ?: farmDisplayName("")
+}
+
+@Composable
+private fun VillagerDetailBody(
+    row: VillagerRow,
+    gifts: GiftsModel,
+    itemIdForName: (String) -> String?,
+    farm: StoredFarm?,
+    deps: VillagersDependencies,
+    onOpenSchedule: () -> Unit,
+    onOpenEvents: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val villager = remember(row) { Villager.of(row) }
+    val scope = rememberCoroutineScope()
+
+    // The farm's friendship facts: the spouse (for the events count) and whether a gift can be logged today.
+    val progress = remember(deps.farmStore, farm?.id) { farm?.let { FriendshipProgress(deps.farmStore, it.id) } }
+    val today = farm?.let { FarmDate.of(it.context).absoluteDay }
+    val available = farm != null && today != null &&
+        FriendshipRules.isAvailable(row.id, today, farm.context.gingerIslandUnlocked)
+    val spouseFlow: Flow<String?> = remember(progress) { progress?.spouseId() ?: flowOf(null) }
+    val spouse by spouseFlow.collectAsState(null)
+    val canGiftFlow: Flow<Boolean> = remember(progress, row, today) {
+        if (progress != null && today != null) progress.canGiftToday(row, today) else flowOf(false)
+    }
+    val canGift by canGiftFlow.collectAsState(false)
+    val giftEnabled = available && canGift
+    val logGift: () -> Unit = {
+        if (progress != null && today != null && available) scope.launch { progress.logGift(row, today) }
+    }
+
+    // List `gifts.villager`'s Sort (the sheet's one section); the reaction pills and the search are not saved.
+    val menu = remember(deps.listDisplayOptions) { giftsMenu(deps.listDisplayOptions) }
+    val options by menu.options.collectAsState()
+    val layout = remember(options) { menu.layout() }
+    var sheetOpen by rememberSaveable { mutableStateOf(false) }
+    var search by rememberSaveable { mutableStateOf("") }
+    var reaction by rememberSaveable { mutableStateOf<Reaction?>(null) }
+    val listSearch = StardewListSearch(search)
+
+    val grouped = remember(gifts, row.name, options.sort) { gifts.gifts(row.name, options.sort) }
+    // The columns are measured over every gift's name, so neither a pill nor the search changes them (iOS
+    // `GiftTiles.measure`).
+    val measure = remember(grouped) { grouped.values.flatten().map { StardewTileForm.Name(it.itemName, sprite = null) } }
+    val runs = remember(grouped, reaction, listSearch) { VillagerDetailGifts.runs(grouped, listSearch, reaction) }
+    val sections = runs.map { (shown, rowGifts) ->
+        StardewTileSection(
+            header = StardewPlankForm.Reaction(shown.plankTitle, shown.heartAsset, shown.heartCount),
+            items = rowGifts.map { gift -> giftTile(gift, itemIdForName, deps.openItem, giftEnabled, logGift) },
+        )
+    }
+    val emptyState = if (runs.isEmpty()) {
+        ListEmptyState.resolve(hidingCompleted = false, matchesWithCompleted = false, filtersActive = listSearch.isActive)
+    } else {
+        null
+    }
+
+    val isPartner = spouse == row.id
+    val events = villager.heartEventCount - if (isPartner) 0 else villager.spouseOnlyEventCount
+
+    BoxWithConstraints(modifier) {
+        val columns = rememberStardewTileColumns(measure, maxWidth)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = StardewSpace.xl)) {
+            item(key = "villager.header") {
+                StardewDetailHeader(
+                    name = villager.name,
+                    art = StardewDetailArt.Portrait(villager.name),
+                    line = villager.birthdayDisplay,
+                    lineIcon = villager.birthday?.season?.displayName,
+                )
+            }
+            item(key = "villager.links") {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(StardewSpace.s),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
+                        .padding(horizontal = StardewSpace.m, vertical = StardewSpace.s / 2),
+                ) {
+                    VillagerScheduleButton(onOpenSchedule, Modifier.fillMaxHeight())
+                    StardewButton(VillagerDetailStrings.events(events), onOpenEvents, Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+            // A villager the gifts table does not know has no gifts section (iOS `deps.gifts` returns nil).
+            if (grouped.isNotEmpty()) {
+                item(key = "villager.gifts.header") {
+                    StardewListHeader(
+                        placeholder = VillagerDetailStrings.SEARCH_PLACEHOLDER,
+                        search = search,
+                        onSearchChange = { search = it },
+                        changedCount = layout.changedCount,
+                        onOpenSheet = { sheetOpen = true },
+                        pills = listOf(reactionPills(reaction)),
+                        onSelectPill = { _, choice -> reaction = VillagerDetailGifts.pillReaction(choice.title) },
+                        modifier = Modifier.padding(top = StardewSpace.s),
+                    )
+                }
+                if (emptyState != null) {
+                    item(key = "villager.gifts.empty") {
+                        // A search that leaves no gift: the row's way out clears the field (iOS SVG-496).
+                        StardewListEmptyState(emptyState, onClick = { search = "" })
+                    }
+                } else {
+                    stardewTileItems(sections, columns, stickyHeaders = false, keyPrefix = "villager.gifts")
+                }
+            }
+        }
+    }
+    if (sheetOpen) {
+        StardewFilterSheet(menu, onDismiss = { sheetOpen = false })
+    }
+}
+
+/** List `gifts.villager`'s menu: Sort alone, in the sheet (iOS `GiftGridViewController.sortMenu`). */
+private fun giftsMenu(store: ListDisplayOptionsStore): ListDisplayOptionsMenu =
+    ListDisplayOptionsMenu.saved(
+        listId = VillagerDetailMetric.GIFTS_LIST_ID,
+        store = store,
+        showsCompletedSection = false,
+    )
+
+/** The one pill row: All, then the reactions in plank order (iOS `pillSections`). */
+private fun reactionPills(on: Reaction?): StardewPillSection =
+    StardewPillSection(
+        VillagerDetailStrings.GIFTS,
+        listOf(StardewPillChoice(VillagerDetailStrings.ALL, on == null)) +
+            Reaction.entries.map { StardewPillChoice(VillagerDetailGifts.pillTitle(it), on == it) },
+    )
+
+/**
+ * A gift's name tile (iOS `GiftTiles.tile`): it opens the item when the guide has one by that name, else it is inert;
+ * its long press always carries "Gave as gift today", [enabled] as the farm allows.
+ */
+private fun giftTile(
+    gift: Gift,
+    itemIdForName: (String) -> String?,
+    openItem: (String) -> Unit,
+    enabled: Boolean,
+    logGift: () -> Unit,
+): StardewTileItem {
+    val id = itemIdForName(gift.itemName)
+    return StardewTileItem(
+        form = StardewTileForm.Name(gift.itemName, sprite = gift.itemName),
+        onClick = id?.let { { openItem(it) } },
+        menuActions = listOf(StardewTileMenuAction(VillagerDetailStrings.GAVE_GIFT_TODAY, enabled, logGift)),
+    )
+}
+
+/**
+ * Legacy's calendar (`calendar1`, 48 dp, growing with the button's words as iOS scales it by `rowTitle`'s style) over "Schedule", on the Stardew button's fill
+ * (iOS `makeScheduleButton`). As wide as its content: the Events button takes the rest of the row. One TalkBack button.
+ * CoreUI's button has no image, so this draws [StardewButton]'s look with one: a press dims it to 85%.
+ */
+@Composable
+private fun VillagerScheduleButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = StardewTheme.colors
+    val reduceMotion = StardewMotion.rememberReduceMotion()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val opacity by animateFloatAsState(
+        targetValue = if (pressed) VillagerDetailMetric.PRESSED_OPACITY else 1f,
+        animationSpec = StardewMotion.press.spec(reduceMotion),
+        label = "scheduleButtonPressed",
+    )
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(VillagerDetailMetric.calendarGap, Alignment.CenterVertically),
+        modifier = modifier
+            .alpha(opacity)
+            .background(colors.fillButton, RoundedCornerShape(StardewRadius.card))
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = VillagerDetailStrings.SCHEDULE
+                role = Role.Button
+                onClick { onClick(); true }
+            }
+            .padding(StardewSpace.s),
+    ) {
+        StardewArtImage(
+            VillagerDetailMetric.CALENDAR_ART,
+            Modifier.size(scaledSize(VillagerDetailMetric.calendarSide, StardewTextRole.RowTitle.textStyle)),
+        )
+        Text(
+            VillagerDetailStrings.SCHEDULE,
+            style = StardewTheme.textStyle(StardewTextRole.RowTitle).copy(color = colors.textOnFill),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** The gift runs the page draws, pure so tests can read them (iOS `GiftTiles.reactionRuns`). */
+internal object VillagerDetailGifts {
+    /**
+     * One run per reaction with a gift matching [search], in plank order (love first); [only] keeps one reaction, null
+     * keeps all.
+     */
+    fun runs(grouped: Map<Reaction, List<Gift>>, search: StardewListSearch, only: Reaction?): List<Pair<Reaction, List<Gift>>> =
+        Reaction.entries.mapNotNull { reaction ->
+            if (only != null && only != reaction) return@mapNotNull null
+            val gifts = grouped[reaction].orEmpty().filter { search.matches(it.itemName) }
+            if (gifts.isEmpty()) null else reaction to gifts
+        }
+
+    /** A reaction's pill words (iOS `VillagerGiftReaction.pillTitle`). */
+    fun pillTitle(reaction: Reaction): String = when (reaction) {
+        Reaction.LOVE -> "Loves"
+        Reaction.LIKE -> "Likes"
+        Reaction.NEUTRAL -> "Neutral"
+        Reaction.DISLIKE -> "Dislikes"
+        Reaction.HATE -> "Hates"
+    }
+
+    /** The reaction a pill's words stand for; null for "All". */
+    fun pillReaction(title: String): Reaction? = Reaction.entries.firstOrNull { pillTitle(it) == title }
+}
+
+/** The page's fixed values. */
+object VillagerDetailMetric {
+    /** The gifts' saved Sort (iOS `GiftDetailViewController.listID`). */
+    const val GIFTS_LIST_ID: String = "gifts.villager"
+
+    /** Legacy's calendar on the Schedule button. */
+    const val CALENDAR_ART: String = "calendar1"
+
+    /** The calendar's side at the default text size (iOS `calendarSize`). */
+    val calendarSide = 48.dp
+
+    /** Between the calendar and its word (iOS `imagePadding`). */
+    val calendarGap = 4.dp
+
+    /** A pressed button's opacity, as [StardewButton]'s. */
+    const val PRESSED_OPACITY: Float = 0.85f
+}
+
+/** The words the page says. English only until the languages ticket (S9, decision D9). */
+object VillagerDetailStrings {
+    const val SCHEDULE: String = "Schedule"
+
+    /** GUIDELINES' placeholder (iOS SVG-496). */
+    const val SEARCH_PLACEHOLDER: String = "Search gifts"
+
+    /** The pill row's name (iOS `pillSections`' section title). */
+    const val GIFTS: String = "Gifts"
+
+    const val ALL: String = "All"
+
+    /** The tile menu's entry (iOS `GiftTiles.gaveGiftTitle`). */
+    const val GAVE_GIFT_TODAY: String = "Gave as gift today"
+
+    /** "Events (5)". */
+    fun events(count: Int): String = "Events ($count)"
+
+    /** The page of a name `Villagers.json` does not have. */
+    fun notFound(name: String): String = "No villager named $name"
+}
