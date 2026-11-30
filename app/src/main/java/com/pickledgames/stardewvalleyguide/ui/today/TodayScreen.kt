@@ -1,0 +1,165 @@
+package com.pickledgames.stardewvalleyguide.ui.today
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.pickledgames.stardewvalleyguide.today.TodayStrings
+import com.pickledgames.stardewvalleyguide.today.TodayUiState
+import com.pickledgames.stardewvalleyguide.today.TodayViewModel
+import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
+import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
+import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
+import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
+import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+
+/**
+ * A row's sprite: an iOS asset name or `spriteKey` for an item [id] (null for a villager's face) named
+ * [name]; null is a blank frame (iOS `TodayFeatureDependencies.sprite`). The default looks the name up,
+ * which finds villagers' faces and most items; ASV-136 binds the items' `spriteKey`s.
+ */
+typealias TodaySprite = (id: String?, name: String) -> String?
+
+/** The default [TodaySprite]: the name itself, as the sprite index normalises it. */
+val TodaySpriteByName: TodaySprite = { _, name -> name }
+
+/**
+ * The Today screen over [viewModel] (ASV-134), reloading on every resume as iOS reloads on
+ * `viewWillAppear` (a rename posts nothing). Opening anything goes through the view model's
+ * dependencies; the host pushes on the Today tab. [sections] is the slot for the sections after
+ * "In season now" (ASV-135).
+ *
+ * iOS source (`034ccf35`): `TodayFeature.swift:99-131` (`TodayHostingController`).
+ */
+@Composable
+fun TodayScreen(
+    viewModel: TodayViewModel,
+    modifier: Modifier = Modifier,
+    sprite: TodaySprite = TodaySpriteByName,
+    sections: @Composable ColumnScope.(TodayUiState) -> Unit = {},
+) {
+    val state by viewModel.state.collectAsState()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.reload()
+        onPauseOrDispose {}
+    }
+    TodayContent(
+        state = state,
+        onNextDay = viewModel::nextDay,
+        onOpenVillager = viewModel::openVillager,
+        onOpenItem = viewModel::openItem,
+        onOpenCrops = viewModel::openCrops,
+        onOpenFishing = viewModel::openFishing,
+        onToggleForageExpanded = viewModel::toggleForageExpanded,
+        onToggleForage = viewModel::toggleForage,
+        modifier = modifier,
+        sprite = sprite,
+        sections = { sections(state) },
+    )
+}
+
+/**
+ * Today's drawing (iOS `TodayView`): the bar title "Today" with the farm's name under it, then, on
+ * the Stardew backdrop and scrolling, the header (the date on a centred row over "Next day"),
+ * "Birthdays today", "In season now" and [sections].
+ *
+ * - The backdrop fills the whole screen under the system bars; the content is inset from the status
+ *   bar, and the scroll sits inside it, so the backdrop stays put (ASV-128 placement rule).
+ * - "Next day" is disabled while one runs ([TodayUiState.isAdvancing]) and before the farm's first
+ *   emission (blank date), when the view model would ignore it.
+ * - Before the farm's first emission the date is blank: the date row is left out and Birthdays shows
+ *   the loading row, never "No birthdays today." ([TodayBirthdays]).
+ *
+ * iOS source (`034ccf35`): `TodayView.swift:32-118`; the bar title `TodayFeature.swift:110-118`.
+ */
+@Composable
+fun TodayContent(
+    state: TodayUiState,
+    onNextDay: () -> Unit,
+    onOpenVillager: (String) -> Unit,
+    onOpenItem: (String) -> Unit,
+    onOpenCrops: () -> Unit,
+    onOpenFishing: () -> Unit,
+    onToggleForageExpanded: () -> Unit,
+    onToggleForage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    sprite: TodaySprite = TodaySpriteByName,
+    sections: @Composable ColumnScope.() -> Unit = {},
+) {
+    Box(modifier.fillMaxSize().stardewBackground()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.statusBars),
+        ) {
+            StardewBarTitle(
+                TodayStrings.TODAY,
+                Modifier.padding(vertical = StardewSpace.s),
+                farm = state.farmName.takeIf { it.isNotEmpty() },
+            )
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .testTag(TodayTags.SCREEN),
+            ) {
+                TodayHeader(state, onNextDay)
+                TodayBirthdays(state, onOpenVillager, onOpenItem, sprite)
+                TodayInSeason(state, onOpenCrops, onOpenFishing, onToggleForageExpanded, onToggleForage, onOpenItem, sprite)
+                sections()
+            }
+        }
+    }
+}
+
+/** The date on a centred row over "Next day", the primary button. iOS: `TodayView.header`. */
+@Composable
+private fun TodayHeader(state: TodayUiState, onNextDay: () -> Unit) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
+        modifier = Modifier.padding(horizontal = TodayMetric.rowInset, vertical = StardewSpace.m),
+    ) {
+        if (state.dateText.isNotEmpty()) {
+            StardewCenteredRow(state.dateText, Modifier.testTag(TodayTags.DATE))
+        }
+        StardewButton(
+            TodayStrings.NEXT_DAY,
+            onClick = onNextDay,
+            enabled = !state.isAdvancing && state.dateText.isNotEmpty(),
+        )
+    }
+}
+
+/** Today's metrics. iOS: `TodayMetric`. */
+internal object TodayMetric {
+    /** As a row's glass sits in its list. iOS: `TodayMetric.rowInset`. */
+    val rowInset = StardewSpace.s
+}
+
+/** Test tags, as iOS's accessibility identifiers. */
+object TodayTags {
+    const val SCREEN = "today"
+    const val DATE = "today.date"
+    const val LOADING = "today.loading"
+    const val NO_BIRTHDAYS = "today.noBirthdays"
+    const val LOAD_FAILED = "today.loadFailed"
+    const val FORAGE = "today.forage"
+    fun birthday(villagerId: String) = "today.birthday.$villagerId"
+    fun gift(itemId: String) = "today.gift.$itemId"
+    fun forageItem(itemId: String) = "today.forage.$itemId"
+}

@@ -9,6 +9,13 @@ composeBom = "2026.09.00"
 activityCompose = "1.13.0"
 navigationCompose = "2.10.2"
 roborazzi = "1.79.0"
+robolectric = "4.16"
+# The android-all-instrumented jar Robolectric runs SDK 35 tests on (every test
+# uses @Config(sdk = [35])). Gradle fetches it so tests run offline (ASV-109).
+# Must match what this Robolectric version expects: its DefaultSdkProvider
+# names the build (13954326) and the "-i7" instrumentation version. A
+# Robolectric upgrade must update it, or tests fail with "unable to find".
+robolectricAndroidAll35 = "15-robolectric-13954326-i7"
 
 [libraries]
 compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
@@ -26,6 +33,8 @@ navigation-compose = { group = "androidx.navigation", name = "navigation-compose
 roborazzi = { group = "io.github.takahirom.roborazzi", name = "roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose", version.ref = "roborazzi" }
 roborazzi-junit-rule = { group = "io.github.takahirom.roborazzi", name = "roborazzi-junit-rule", version.ref = "roborazzi" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+robolectric-android-all-sdk35 = { group = "org.robolectric", name = "android-all-instrumented", version.ref = "robolectricAndroidAll35" }
 
 [plugins]
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
