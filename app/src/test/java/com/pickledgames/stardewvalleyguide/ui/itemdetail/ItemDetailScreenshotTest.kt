@@ -46,7 +46,8 @@ import org.robolectric.annotation.GraphicsMode
  * The item screen's goldens (ASV-131, decision A4) over the shipped tables, on a summer farm: Parsnip
  * out of season (light and dark), Parsnip with "Show all seasons" on, Fried Egg (a price from the
  * recipe table, no source) and an id the guide does not have; Pufferfish's "Your status" (ASV-133, light
- * and dark) on a new farm with "Caught" checked. Each item has its domain button. A phone's width, tall
+ * and dark) on a new farm with "Caught" checked; ASV-132's "Loved by" and "Needed for" on Prismatic Shard
+ * (33 tiles), Parsnip and Coffee Bean (nothing needed, no plank). Each item has its domain button. A phone's width, tall
  * enough for the whole screen. Goldens live in `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug`
  * rewrites them.
  */
@@ -79,6 +80,17 @@ class ItemDetailScreenshotTest {
     @Test fun missing_light() = capture("item_missing_light", "(O)does-not-exist", "Item", dark = false)
     @Test fun pufferfishStatus_light() = pufferfish("item_pufferfish_status_light", dark = false)
     @Test fun pufferfishStatus_dark() = pufferfish("item_pufferfish_status_dark", dark = true)
+
+    // ASV-132: "Loved by" and "Needed for", tall enough to show both sections whole.
+    @Test @Config(qualifiers = "w411dp-h3400dp-xhdpi")
+    fun prismaticShard_light() = capture("item_prismatic_shard_light", "(O)74", "Prismatic Shard", dark = false, waitRow = "Abigail")
+
+    @Test @Config(qualifiers = "w411dp-h1600dp-xhdpi")
+    fun parsnipNeeded_light() = capture("item_parsnip_needed_light", "(O)24", "Parsnip", dark = false, waitRow = "Parsnip Soup")
+
+    @Test @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    fun coffeeBean_light() =
+        capture("item_coffee_bean_light", "(O)433", "Coffee Bean", dark = false, waitRow = "Nothing listed in the guide yet.")
 
     /** Pufferfish with "Caught" checked and its Specialty Fish Bundle row not, so both boxes show. */
     private fun pufferfish(name: String, dark: Boolean) {
