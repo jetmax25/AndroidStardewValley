@@ -23,7 +23,7 @@ Files: `ui/shell/StardewShell.kt`, `ui/today/TodayRoute.kt`, `app/src/testDebug/
 
 - [x] `ShellActivityTest`: launching on a Summer 13 Year 1 farm shows "Alex" under "Birthdays today"; tapping "Next day" shows "Summer 14, Year 1 · Sunday" and stores Summer 14 in the farm; a daily domain registered in the test is cleared; tapping a loved gift opens its item detail on the Today tab and back returns to Today.
 - [x] Goldens `shell_today_{light,dark}` re-recorded; the other `shell_*` goldens unchanged.
-- [ ] Validate command green; CI green.
+- [x] Validate command green; CI green.
 
 ## Decisions taken by agents
 
@@ -49,3 +49,4 @@ Files: `ui/shell/StardewShell.kt`, `ui/today/TodayRoute.kt`, `app/src/testDebug/
 - `today/FarmTodayDataSource.kt`: degraded hearts / events-seen / item-graph reads. `today/TodayViewModel.kt`: `forageCheckOffs` batch. `farm/CommunityCenterSlots.kt`: `forageRecordIn`.
 - Tests: `ShellActivityTest` (+4), `TodayRouteTest` (new, 7), `FarmTodayDataSourceTest` (+2). Goldens `shell_today_{light,dark}` re-recorded; `recordRoborazziDebug` on `ShellScreenshotTest` changed no other `shell_*` file.
 - Validate command green locally (`BUILD SUCCESSFUL in 1m 53s`; all four checkers ok, `v4 id map and seed databases up to date`). A first run died on a HotSpot C2 compiler SIGSEGV (`Node::uncast`) in the test JVM, not in app code; the rerun passed.
+- CI green on PR #91 (`build` pass, 4m37s, run 46379186312).
