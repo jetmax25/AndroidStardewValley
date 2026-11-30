@@ -138,17 +138,23 @@ fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: Vi
  * route (a later `composable` with the same route replaces the earlier destination), so a second
  * registration elsewhere would silently take these pages over. {name} is the `Villagers.json` row `name`:
  *
- * - `villager/{name}`: Coming soon "Villagers" naming the villager, until ASV-169's detail.
+ * - `villager/{name}`: the villager's page ([VillagerDetailScreen], ASV-169), its Schedule and Events buttons pushing
+ *   the two routes below on the same tab, its gift tiles the item detail ([VillagersDependencies.openItem]).
  * - `villager/{name}/schedule`: Coming soon "Schedule" naming the villager, until ASV-174.
  * - `villager/{name}/events`: Coming soon "Heart Events" naming the villager, until ASV-173.
  * - `event/{id}`: Coming soon "Heart Events", until ASV-173's event page.
  * - `children`: Coming soon "Children", until ASV-170.
  */
-@Suppress("UNUSED_PARAMETER") // navigator and deps: read by the screens S3's later tickets put here.
 fun NavGraphBuilder.villagerDestinations(tab: ShellTab, navigator: ShellNavigator, deps: VillagersDependenciesProvider) {
     val name = listOf(navArgument(ShellRoutes.NAME) { type = NavType.StringType })
     composable(ShellRoutes.villagerPattern(tab), arguments = name) { entry ->
-        ComingSoonScreen(feature = ShellStrings.VILLAGERS, farmName = entry.arguments?.getString(ShellRoutes.NAME))
+        val villager = entry.arguments?.getString(ShellRoutes.NAME).orEmpty()
+        VillagerDetailScreen(
+            name = villager,
+            deps = deps(tab),
+            onOpenSchedule = { navigator.openVillagerSchedule(tab, villager) },
+            onOpenEvents = { navigator.openVillagerEvents(tab, villager) },
+        )
     }
     composable(ShellRoutes.villagerSchedulePattern(tab), arguments = name) { entry ->
         ComingSoonScreen(feature = ShellStrings.SCHEDULE, farmName = entry.arguments?.getString(ShellRoutes.NAME))
