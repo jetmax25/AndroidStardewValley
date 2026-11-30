@@ -1,12 +1,14 @@
 package com.pickledgames.stardewvalleyguide.ui.search
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -16,6 +18,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import com.pickledgames.stardewvalleyguide.search.SearchStrings
+import com.pickledgames.stardewvalleyguide.ui.design.StardewColors
 import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSearchField
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
@@ -49,23 +52,30 @@ fun GlobalSearchField(
         modifier = modifier
             .fillMaxWidth()
             .onFocusChanged { if (it.isFocused) onFocused() },
-        // In the field, once it has text (iOS `rightView`, hidden while empty).
-        trailing = if (query.isNotEmpty()) {
-            { ClearButton(onClick = { onQueryChange("") }) }
-        } else {
-            null
+        // In the field, once it has text (iOS `rightView`, hidden while empty). The slot is always given, so the
+        // text field keeps one place in the layout when Clear comes and goes.
+        trailing = {
+            if (query.isNotEmpty()) ClearButton(onClick = { onQueryChange("") })
         },
     )
 }
 
-/** iOS `clearButton`: a word, not the system's 20 pt icon, with 44 to hit. */
+/**
+ * iOS `clearButton`: a word, not the system's 20 pt icon, with 44 to hit, in the bar's [StardewColors.tint] (iOS
+ * `searchBar.tintColor`). No Material ripple (D3, as every Stardew control).
+ */
 @Composable
 private fun ClearButton(onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .defaultMinSize(minWidth = MINIMUM_SIDE, minHeight = MINIMUM_SIDE)
-            .clickable(onClick = onClick, role = Role.Button)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .clearAndSetSemantics {
                 contentDescription = SearchStrings.CLEAR_SEARCH
                 role = Role.Button
@@ -75,7 +85,7 @@ private fun ClearButton(onClick: () -> Unit) {
     ) {
         Text(
             SearchStrings.CLEAR,
-            style = StardewTheme.textStyle(StardewTextStyle.Body).copy(color = StardewTheme.colors.textOnFill),
+            style = StardewTheme.textStyle(StardewTextStyle.Body).copy(color = StardewTheme.colors.tint),
         )
     }
 }

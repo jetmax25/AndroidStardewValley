@@ -138,7 +138,9 @@ internal object StardewListMetric {
  * style, at least 44 dp tall. Also the hubs' global search slot.
  *
  * [trailing] sits inside the field at its trailing end, after the text (iOS `rightView`): global
- * search's "Clear" button (ASV-142). Without it the field is unchanged.
+ * search's "Clear" button (ASV-142), which draws itself only while there is text. A caller passes
+ * it always or never, so the text field keeps one place in the layout. Without it the field is
+ * unchanged.
  */
 @Composable
 fun StardewSearchField(

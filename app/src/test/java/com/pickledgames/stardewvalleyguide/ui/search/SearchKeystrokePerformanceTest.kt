@@ -30,18 +30,20 @@ import org.robolectric.annotation.Config
  * window, not the engine alone. The same nine queries, each typed three times (with 0, 1 and 2 trailing spaces), the
  * field emptied between queries.
  *
- * The view model runs on `Dispatchers.Main.immediate`, so a keystroke searches inline on the main thread, as iOS's
- * `updateSearchResults` does; the index is built before the clock starts, as iOS's first `updateSearchResults` builds
- * it. One untimed pass first, as in `SearchPerformanceTest`: the JVM compiles hot code on first use.
+ * The view model runs on `Dispatchers.Main.immediate` over tables read up front, so a keystroke searches inline on
+ * the main thread, as iOS's `updateSearchResults` does, and the timed span is text change, search, laid-out frame.
  *
- * Not a `*PerformanceTest`: the isolated `performanceTest` task (ASV-109) is not on `master` yet, so this runs with
- * the other unit tests, in parallel with them, under Robolectric's software Compose. It is held to [BUDGET_MS], a
- * generous multiple of iOS's 100 ms, so it catches an algorithmic regression (a whole-index rebuild per key, a
- * non-lazy list) without failing on a busy runner.
+ * Deviation from iOS: on iOS the first timed keystroke ("a", pass 0) also builds the index, because the untimed
+ * empty-text update returns the prompt before `prepare()`. Here the index is built before the clock, and one untimed
+ * pass over the queries runs first, as in `SearchPerformanceTest`, since the JVM compiles hot code on first use. On
+ * Android the host builds the index when the field takes focus (`GlobalSearchField.onFocused` -> `prepare()`), so no
+ * keystroke pays for it; the cold build is measured by `SearchPerformanceTest.coldBuild`.
+ *
+ * A `*PerformanceTest`, so it runs alone in the `performanceTest` task (ASV-109), held to iOS's [BUDGET_MS].
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w402dp-h874dp")
-class SearchKeystrokeTimingTest {
+class SearchKeystrokePerformanceTest {
 
     @get:Rule
     val compose = createComposeRule()
@@ -64,7 +66,7 @@ class SearchKeystrokeTimingTest {
             }
         }
         val field = compose.onNode(hasSetTextAction())
-        // iOS's first `updateSearchResults`, before the clock: builds the index, inline, on the main thread.
+        // Builds the index before the clock (a deviation: see the class comment), inline, on the main thread.
         compose.runOnIdle { viewModel.update("a") }
         assertTrue(viewModel.state.value is SearchState.Results)
         field.performTextReplacement("")
@@ -103,7 +105,7 @@ class SearchKeystrokeTimingTest {
         /** iOS's queries, in its order. */
         val QUERIES = listOf("a", "s", "pufferfsh", "cc", "zzzzqqqq", "fried egg", "a e i o u s t", "b", "abig")
 
-        /** iOS `SearchPerformanceTests.budget` (100 ms) times 5: see the class comment. */
-        const val BUDGET_MS = 500.0
+        /** iOS `SearchPerformanceTests.budget` (P1-4). */
+        const val BUDGET_MS = 100.0
     }
 }
