@@ -212,6 +212,9 @@ fun NavGraphBuilder.sharedTabDestinations(tab: ShellTab, navigator: ShellNavigat
         ItemDetailScreen(
             itemId = entry.arguments?.getString(ShellRoutes.ID).orEmpty(),
             onOpenItem = { id -> navigator.openItem(tab, id) },
+            // No domain screen is in the new app yet: "Fishing details" opens Coming soon naming it,
+            // until that domain's sprint binds its screen here.
+            onOpenDomain = { title -> navigator.openComingSoon(tab, title) },
         )
     }
     composable(
