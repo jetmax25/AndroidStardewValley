@@ -295,6 +295,30 @@ class CalendarEngineTest {
         )
     }
 
+    @Test
+    fun daysAndNextClampSpring29ToSpring28() {
+        val spring29 = context(Season.SPRING, 29)
+        assertEquals(
+            listOf("summer 1 y1", "summer 2 y1"),
+            engine.days(after = spring29, count = 2).map { "${it.season.raw} ${it.day} y${it.year}" },
+        )
+        val next = engine.next(CalendarEntryKind.FESTIVAL, spring29)!!
+        assertEquals(Triple(Season.SUMMER, 20, 1), Triple(next.season, next.day, next.year))
+    }
+
+    @Test
+    fun daysAndNextClampDayZeroToDayOne() {
+        val day0 = context(Season.SPRING, 0)
+        assertEquals(
+            listOf("spring 2 y1", "spring 3 y1"),
+            engine.days(after = day0, count = 2).map { "${it.season.raw} ${it.day} y${it.year}" },
+        )
+        // Day 0 is Spring 1 (a Monday), so a Monday cart's next day is Spring 8, not Spring 1 itself.
+        val mondayCart = Fixtures.engine(recurring = listOf(Fixtures.cart.copy(weekdays = listOf("monday"))))
+        val next = mondayCart.next(CalendarEntryKind.TRAVELING_CART, day0)!!
+        assertEquals(Triple(Season.SPRING, 8, 1), Triple(next.season, next.day, next.year))
+    }
+
     // Real tables (iOS CalendarRealDataTests + the ticket's cases)
 
     private val real: CalendarEngine by lazy { runBlocking { CalendarEngine.from(GuideDataTestFiles.guideData()) } }

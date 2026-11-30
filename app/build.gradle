@@ -85,6 +85,59 @@ roborazzi {
     outputDir = file("src/test/screenshots")
 }
 
+// Robolectric offline (ASV-109). Robolectric used to download its android-all
+// jars from Maven Central while tests ran (MavenArtifactFetcher), which failed
+// CI runs whenever the download did. Gradle now resolves them like any other
+// dependency (so they live in the Gradle cache that setup-gradle saves in CI),
+// copies them into one folder, and every unit-test JVM runs Robolectric with
+// robolectric.offline=true reading that folder. A test on an SDK level missing
+// here fails with "unable to find" instead of downloading: add its jar to
+// gradle/libs.versions.toml and the robolectricRuntime dependencies.
+configurations {
+    robolectricRuntime {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+def robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
+def syncRobolectricJars = tasks.register("syncRobolectricJars", Sync) {
+    from configurations.robolectricRuntime
+    into robolectricJarsDir
+}
+
+tasks.withType(Test).configureEach {
+    dependsOn syncRobolectricJars
+    inputs.files(syncRobolectricJars).withPropertyName("robolectricJars").withNormalizer(ClasspathNormalizer)
+    systemProperty "robolectric.offline", "true"
+    systemProperty "robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath
+}
+
+// Timing tests (ASV-109). Classes named *PerformanceTest assert wall-clock
+// limits, which fail when they share the machine with the rest of the suite
+// (one run saw 134 ms against a 100 ms limit). They are left out of the normal
+// unit-test runs and run alone in `./gradlew performanceTest`, one JVM, after
+// the unit tests when both are asked for. The limits are unchanged.
+def performanceTestPattern = "**/*PerformanceTest.class"
+
+def performanceTest = tasks.register("performanceTest", Test) {
+    group = "verification"
+    description = "Runs the *PerformanceTest timing tests alone, in one JVM."
+    def unitTests = tasks.named("testDebugUnitTest", Test).get()
+    testClassesDirs = unitTests.testClassesDirs
+    classpath = unitTests.classpath
+    javaLauncher = unitTests.javaLauncher
+    include performanceTestPattern
+    maxParallelForks = 1
+    shouldRunAfter tasks.withType(Test).matching { it.name != "performanceTest" }
+}
+
+tasks.withType(Test).configureEach {
+    if (name != "performanceTest") {
+        exclude performanceTestPattern
+    }
+}
+
 // Room writes each database version's schema here (ASV-006); the files are committed.
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
@@ -107,7 +160,9 @@ dependencies {
     implementation 'androidx.navigation:navigation-ui-ktx:2.10.2'
     implementation 'androidx.activity:activity:1.13.0'
     testImplementation "junit:junit:4.13.2"
-    testImplementation "org.robolectric:robolectric:4.16"
+    testImplementation libs.robolectric
+    // The SDK jar Robolectric would otherwise download at test time (ASV-109).
+    robolectricRuntime libs.robolectric.android.all.sdk35
     testImplementation "androidx.test:core:1.7.0"
     // Compose (ASV-003). Versions live in gradle/libs.versions.toml.
     implementation platform(libs.compose.bom)

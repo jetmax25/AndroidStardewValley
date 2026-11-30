@@ -1,0 +1,319 @@
+package com.pickledgames.stardewvalleyguide.today
+
+import android.os.Looper
+import android.util.Log
+import com.pickledgames.stardewvalleyguide.calendar.CalendarEngine
+import com.pickledgames.stardewvalleyguide.calendar.CalendarEntry
+import com.pickledgames.stardewvalleyguide.farm.CommunityCenterSlots
+import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.farm.FarmDate
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.OpenBundleSlot
+import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.farm.StoredFarm
+import com.pickledgames.stardewvalleyguide.guidedata.Birthday
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
+import com.pickledgames.stardewvalleyguide.guidedata.ScheduleRow
+import com.pickledgames.stardewvalleyguide.guidedata.ScheduleVariant
+import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
+import com.pickledgames.stardewvalleyguide.villagers.FriendshipRules
+import com.pickledgames.stardewvalleyguide.villagers.HeartEventProgress
+import com.pickledgames.stardewvalleyguide.villagers.ScheduleFlag
+import com.pickledgames.stardewvalleyguide.villagers.VillagerTables
+import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleFilters
+import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleResolver
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/**
+ * [TodayDataSource] over [farm]'s stores and the bundled tables: a port of iOS `AppShellTodayDataSource` at `034ccf35`
+ * (`Packages/AppShell/Sources/AppShell/AppShellTodayDataSource.swift`) with the coordinator helpers it reads
+ * (`AppShellCoordinator.swift`: `availableVillagers`, `openBundleSlots`, `farmContext(on:)`, `scheduleProgress`,
+ * `scheduleVariant(on:)`). Read-only: nothing here writes a store.
+ *
+ * - Calendar sections are [CalendarEngine]'s rows for the day. The cart is in town on its own rows and on the days it
+ *   comes to a festival: the Night Market (its own row) and the Desert Festival ([DESERT_FESTIVAL_ID]). Birthdays and
+ *   Krobus are not Today's calendar rows.
+ * - Where is everyone: every villager [FriendshipRules.isAvailable] keeps on the day, in table order, with the variant
+ *   [ScheduleResolver] picks on the Schedule screen's sunny-day defaults ([ScheduleFilters.default] for the farm moved
+ *   to the day) plus `married` for the farm's spouse. None is dropped: before the first entry, or with no schedule,
+ *   the location is null ("Not out yet").
+ * - Hearts are [FriendshipProgress.storedHearts]; heart events seen are [HeartEventProgress.seenIds] (the resolver's
+ *   string ids are the decimal event ids).
+ * - [day] reads the stores once ([gather], suspend), then [build]s the day on [buildDispatcher] (default
+ *   [Dispatchers.Default]): seasons, "where is everyone" at all 121 slider times, the aggregator's rules.
+ *
+ * Errors: a failing read gives that answer's empty value (logged), never an exception; cancellation is rethrown.
+ *
+ * Co-op scoping of Today is S6: the host's player (`""`) is read.
+ */
+class FarmTodayDataSource(
+        private val store: FarmStore,
+        private val guideData: GuideData,
+        /** The farm read; its context (route, island, Remixed Bundles, spouse's farm) is the one passed in. */
+        private val farm: StoredFarm,
+        private val buildDispatcher: CoroutineDispatcher = Dispatchers.Default,
+) : TodayDataSource {
+
+    private val friendship = FriendshipProgress(store, farm.id)
+    private val heartEvents = HeartEventProgress(store, farm.id)
+    private val slots = CommunityCenterSlots(store, guideData)
+
+    private val engineLock = Mutex()
+    private var builtEngine: CalendarEngine? = null
+
+    /** The calendar engine, built once from the tables (iOS `todayCalendarEngine`). */
+    private suspend fun engine(): CalendarEngine = engineLock.withLock {
+        builtEngine ?: CalendarEngine.from(guideData).also { builtEngine = it }
+    }
+
+    // The day (iOS `gather` + `build`)
+
+    /** [date]'s day: the stores read once, then built on [buildDispatcher]. [probe] hears whether the build ran on the main thread. */
+    suspend fun day(date: FarmDate, probe: ((onMainThread: Boolean) -> Unit)? = null): TodayDay {
+        val gathered = gather(date)
+        return withContext(buildDispatcher) { build(gathered, date, probe) }
+    }
+
+    /** What [build] reads, as plain values. iOS `AppShellTodayDataSource.Gathered`. */
+    data class Gathered(
+            val island: Boolean,
+            val villagers: List<Villager>,
+            val giftable: Set<String>,
+            val calendar: TodayCalendarDay,
+            val cartCount: Int,
+            val scheduled: List<Scheduled>,
+            val bundleSlots: List<OpenBundleSlot>,
+            val harvests: List<TodayHarvest>,
+            val orders: List<TodaySpecialOrder>,
+            val todos: List<TodayTodo>,
+            val goalItems: List<TodayGoalItem>,
+    ) {
+        data class Villager(val id: String, val name: String, val birthday: Birthday?, val lovedGifts: List<ItemRow>)
+
+        /** A villager around on the day and the variant that applies (null: no schedule). */
+        data class Scheduled(val id: String, val name: String, val variant: ScheduleVariant?)
+    }
+
+    /** The stores and tables for [date], each read once: everything but the per-item season work and per-time lookups. */
+    suspend fun gather(date: FarmDate): Gathered {
+        val island = gingerIslandUnlocked()
+        val rows = villagerRows()
+        val graph = safely("item graph", null) { guideData.itemGraph() }
+        val villagers = rows.map { Gathered.Villager(it.id, it.name, it.birthday, graph?.lovedGiftItems(it.id).orEmpty()) }
+        val giftable = villagers
+                .filter { TodayAggregator.isBirthdayAndAround(it.id, it.birthday, date, island) }
+                .filter { canGift(it.id, date) }
+                .mapTo(HashSet()) { it.id }
+        val bundleSlots = openBundleSlots()
+        return Gathered(
+                island = island,
+                villagers = villagers,
+                giftable = giftable,
+                calendar = calendar(date),
+                cartCount = bundleSlots.count { it.travelingMerchant },
+                scheduled = scheduledVillagers(date, rows, island),
+                bundleSlots = bundleSlots,
+                harvests = harvests(date),
+                orders = activeSpecialOrders(date),
+                todos = todos(date),
+                goalItems = goalItems(date),
+        )
+    }
+
+    // TodayDataSource
+
+    override suspend fun gingerIslandUnlocked(): Boolean = farm.context.gingerIslandUnlocked
+
+    override suspend fun villagers(): List<TodayVillager> {
+        val graph = safely("item graph", null) { guideData.itemGraph() } ?: return villagerRows().map {
+            TodayVillager(it.id, it.name, it.birthday, emptyList())
+        }
+        return villagerRows().map { villager ->
+            TodayVillager(villager.id, villager.name, villager.birthday, graph.lovedGiftItems(villager.id).map(::gift))
+        }
+    }
+
+    /** [FriendshipRules.canGiftToday] over the farm's gift stamps and spouse; false for an unknown villager or a failed read. */
+    override suspend fun canGift(villagerId: String, day: FarmDate): Boolean = safely("canGift $villagerId", false) {
+        val villager = villagerRows().firstOrNull { it.id == villagerId } ?: return@safely false
+        val today = day.absoluteDay
+        FriendshipRules.canGiftToday(
+                stamps = friendship.giftStamps(villagerId).first(),
+                today = today,
+                isBirthday = FriendshipRules.isBirthday(villager.birthday, today),
+                isPartner = friendship.spouseId().first() == villagerId,
+        )
+    }
+
+    override suspend fun calendar(day: FarmDate): TodayCalendarDay = safely("calendar", TodayCalendarDay.EMPTY) {
+        val calendarDay = engine().day(day.season, day.day, day.year)
+        val festivalNames = guideData.festivals().rows.associate { it.id to it.name }
+        val graph = guideData.itemGraph()
+        val festivals = mutableListOf<TodayFestival>()
+        val shops = mutableListOf<String>()
+        var cart = false
+        val queen = mutableListOf<TodayQueenOfSauce>()
+        var bookseller = false
+        for (entry in calendarDay.entries) {
+            when (entry) {
+                is CalendarEntry.Festival -> {
+                    festivals += TodayFestival(entry.festivalId, festivalNames[entry.festivalId] ?: entry.festivalId)
+                    if (entry.festivalId == DESERT_FESTIVAL_ID) cart = true
+                }
+                is CalendarEntry.ShopClosure -> shops += entry.shopName
+                CalendarEntry.TravelingCart, CalendarEntry.NightMarket -> cart = true
+                is CalendarEntry.QueenOfSauce -> {
+                    val recipe = entry.recipeItemId?.let { id -> graph.item(id)?.let { TodayItemRef(id, it.name) } }
+                    queen += TodayQueenOfSauce(recipe, entry.isRerun)
+                }
+                CalendarEntry.Bookseller -> bookseller = true
+                is CalendarEntry.Birthday, CalendarEntry.KrobusSpecial -> Unit
+            }
+        }
+        TodayCalendarDay(festivals, shops, cart, queen, bookseller)
+    }
+
+    override suspend fun stillNeededCartItemCount(): Int = openBundleSlots().count { it.travelingMerchant }
+
+    override suspend fun villagerLocations(day: FarmDate, time: Int): List<TodayVillagerLocation> =
+            locations(scheduledVillagers(day, villagerRows(), gingerIslandUnlocked()), time)
+
+    override suspend fun openBundleItems(): List<TodayBundleItemSource> = openBundleSlots().map(::bundleSource)
+
+    // joins in S6 Crops ("My plantings"): the plantings store does not exist yet.
+    override suspend fun harvests(day: FarmDate): List<TodayHarvest> = emptyList()
+
+    // joins in S4 Quests: the special orders' due days are not stored yet.
+    override suspend fun activeSpecialOrders(day: FarmDate): List<TodaySpecialOrder> = emptyList()
+
+    // joins in S6 Notes & to-dos: the to-do store does not exist yet.
+    override suspend fun todos(day: FarmDate): List<TodayTodo> = emptyList()
+
+    // joins in S8 Goal planner (Pro): the goals store and the Pro check live there.
+    override suspend fun goalItems(day: FarmDate): List<TodayGoalItem> = emptyList()
+
+    // Reads
+
+    private suspend fun villagerRows(): List<VillagerRow> = safely("villagers", emptyList()) { guideData.villagers().rows }
+
+    private suspend fun openBundleSlots(): List<OpenBundleSlot> =
+            safely("bundle slots", emptyList()) { slots.openBundleSlots(farm).first() }
+
+    /**
+     * Every villager around on [day] (iOS `availableVillagers(on:)`), with the variant iOS `scheduleVariant(on:)` picks:
+     * the Schedule screen's defaults for the farm moved to [day], plus `married` for the farm's spouse.
+     */
+    private suspend fun scheduledVillagers(day: FarmDate, rows: List<VillagerRow>, island: Boolean): List<Gathered.Scheduled> {
+        val around = rows.filter { FriendshipRules.isAvailable(it.id, day.absoluteDay, island) }
+        val resolver = safely("schedules", null) { scheduleResolver() }
+        val spouse = safely("spouse", null) { friendship.spouseId().first() }
+        val base = ScheduleFilters.default(farmContext(day)).context
+        return around.map { villager ->
+            val context = if (spouse == villager.id) base.copy(flags = base.flags + ScheduleFlag.MARRIED) else base
+            Gathered.Scheduled(villager.id, villager.name, resolver?.variant(villager.id, context))
+        }
+    }
+
+    /**
+     * The resolver over every schedule, with the farm's hearts and seen heart events read once (iOS
+     * `scheduleProgress` + `scheduleResolver`). Only the villagers some condition names have their hearts read.
+     */
+    private suspend fun scheduleResolver(): ScheduleResolver {
+        val schedules: List<ScheduleRow> = VillagerTables(guideData).schedules()
+        val named = schedules.flatMap { row -> row.variants.flatMap { v -> v.condition.hearts.map { it.villagerId } } }.toSet()
+        val hearts = named.associateWith { friendship.storedHearts(it).first() }
+        val seen = heartEvents.seenIds().first()
+        return ScheduleResolver(
+                schedules,
+                hearts = { hearts[it] },
+                eventSeen = { id -> id.toIntOrNull()?.let { it in seen } ?: false },
+        )
+    }
+
+    /** The farm's context moved to [date], its other facts kept (iOS `farmContext(on:)`). */
+    private fun farmContext(date: FarmDate): FarmContext =
+            farm.context.copy(season = date.season, day = date.day, year = date.year)
+
+    /** [block]'s answer, or [fallback] when it fails; cancellation is rethrown. */
+    private suspend inline fun <T> safely(what: String, fallback: T, crossinline block: suspend () -> T): T =
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logFailure(what, e)
+                fallback
+            }
+
+    companion object {
+        /** The Desert Festival's `Festivals.json` id: the cart comes to it. */
+        const val DESERT_FESTIVAL_ID = "desert-festival"
+
+        private const val TAG = "FarmTodayDataSource"
+
+        /**
+         * The day from [gathered]: seasons, "where is everyone" at every slider step, the aggregator's inputs. Pure, so
+         * it runs on any thread; [probe] hears whether it ran on the main thread (a test's).
+         */
+        fun build(gathered: Gathered, date: FarmDate, probe: ((onMainThread: Boolean) -> Unit)? = null): TodayDay {
+            probe?.invoke(Looper.myLooper() == Looper.getMainLooper())
+            val villagers = gathered.villagers.map { villager ->
+                TodayVillager(villager.id, villager.name, villager.birthday, villager.lovedGifts.map(::gift))
+            }
+            val locations = LinkedHashMap<Int, List<TodayVillagerLocation>>()
+            for (time in TodayAggregator.sliderTimes) locations[time] = locations(gathered.scheduled, time)
+            val inputs = TodayDayInputs(
+                    gingerIslandUnlocked = gathered.island,
+                    villagers = villagers,
+                    giftable = gathered.giftable,
+                    calendar = gathered.calendar,
+                    stillNeededCartItemCount = gathered.cartCount,
+                    locationsByTime = locations,
+                    openBundleItems = gathered.bundleSlots.map(::bundleSource),
+                    harvests = gathered.harvests,
+                    specialOrders = gathered.orders,
+                    todos = gathered.todos,
+                    goalItems = gathered.goalItems,
+            )
+            return TodayDay(date, inputs)
+        }
+
+        /** A day with nothing in it. iOS `emptyInputs`. */
+        val EMPTY_INPUTS = TodayDayInputs(
+                gingerIslandUnlocked = false, villagers = emptyList(), giftable = emptySet(), calendar = TodayCalendarDay.EMPTY,
+                stillNeededCartItemCount = 0, locationsByTime = emptyMap(), openBundleItems = emptyList(),
+                harvests = emptyList(), specialOrders = emptyList(), todos = emptyList(),
+        )
+
+        /** Where each villager is at game time [time]: the variant's entry in force, null before the first. Pure. */
+        fun locations(villagers: List<Gathered.Scheduled>, time: Int): List<TodayVillagerLocation> = villagers.map {
+            TodayVillagerLocation(it.id, it.name, it.variant?.let { v -> ScheduleResolver.entry(v, time) }?.locationName)
+        }
+
+        /** The seasons [item] has a source in; empty when it has none. iOS `seasons(of:)`. */
+        fun seasons(item: ItemRow): Set<Season> =
+                Season.entries.filterTo(LinkedHashSet()) { season -> item.sources.any { ItemGraph.isAvailable(it, season) } }
+
+        private fun gift(item: ItemRow) = TodayVillager.Gift(TodayItemRef(item.id, item.name), seasons(item))
+
+        private fun bundleSource(slot: OpenBundleSlot) =
+                TodayBundleItemSource(TodayItemRef(slot.item.id, slot.item.name), slot.bundleName, seasons(slot.item))
+
+        private fun logFailure(what: String, e: Exception) {
+            try {
+                Log.w(TAG, "Today read failed: $what", e)
+            } catch (_: RuntimeException) {
+                // Plain JVM tests have no android.util.Log.
+            }
+        }
+    }
+}
