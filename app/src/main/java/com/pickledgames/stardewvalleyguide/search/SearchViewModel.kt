@@ -108,12 +108,13 @@ class SearchViewModel(
                     emptyList()
                 }
                 val built = SearchEngine(providers.flatMap { orEmpty(it::searchEntities) }, orEmpty(synonyms))
-                if (failures.isNotEmpty()) logFailures(failures.size, failures.first())
                 // Kept for this version even with a failure, as iOS keeps its `?? []` build: a broken table is read
                 // again on the next version change, not on every keystroke.
                 engine = built
                 engineVersion = version
                 buildCount += 1
+                // Stored first, and the logger may not fail the build: `Log.w` throws "not mocked" on a plain JVM.
+                if (failures.isNotEmpty()) runCatching { logFailures(failures.size, failures.first()) }
                 built
             }
         }

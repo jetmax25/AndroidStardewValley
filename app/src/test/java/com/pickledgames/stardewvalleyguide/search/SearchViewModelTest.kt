@@ -151,6 +151,25 @@ class SearchViewModelTest {
         assertEquals(2, logged.size)
     }
 
+    /**
+     * ASV-142 (PR #67 review): a logger that throws, as the default `Log.w` does on a plain JVM ("not mocked"), neither
+     * fails the search nor loses the build: the engine is stored before the logger runs.
+     */
+    @Test
+    fun aThrowingLoggerKeepsTheBuild() = runTest(dispatcher) {
+        val failing = SearchEntityProvider { error("table failed") }
+        val model = SearchViewModel(
+            listOf(failing, provider), { emptyList() }, { version }, dispatcher,
+            logFailures = { _, _ -> throw RuntimeException("Method w in android.util.Log not mocked.") },
+        )
+        for (query in listOf("p", "parsnip")) {
+            model.update(query)
+            advanceUntilIdle()
+        }
+        assertEquals(listOf("Parsnip"), (model.state.value as SearchState.Results).results.entities.map { it.title })
+        assertEquals(1, model.buildCount)
+    }
+
     /** iOS's `indexVersion` is `@MainActor`: it is read on Main through both entry points, never on the build dispatcher. */
     @Test
     fun indexVersionIsReadOnTheMainThread() {
