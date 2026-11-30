@@ -72,6 +72,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetContent
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSortAndFilterButton
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
+// ASV-209
+import com.pickledgames.stardewvalleyguide.ui.design.StardewMenuButton
+import com.pickledgames.stardewvalleyguide.ui.design.StardewMenuOption
 
 /**
  * One catalog section per ASV-009 component, each with sample content. The screenshot tests
@@ -107,6 +110,8 @@ internal val componentSections: List<Pair<String, @Composable () -> Unit>> = lis
     // ASV-177
     "Filter sheet" to { FilterSheetSection() },
     "Filter sheet, session only" to { FilterSheetSection(sessionOnly = true) },
+    // ASV-209
+    "Menu button" to { MenuButtonSection() },
 )
 
 /** The iOS tab keys, in the shell's order. */
@@ -525,5 +530,22 @@ internal fun FilterSheetSection(sessionOnly: Boolean = false) {
                     .background(StardewFilterSheetMetric.containerColor(), StardewFilterSheetMetric.shape),
             )
         }
+    }
+}
+
+// ASV-209: the menu button, "Change" over three bundles, the second chosen (a Remixed slot's picker).
+
+internal val sampleMenuBundles: List<String> = listOf("Spring Crops Bundle", "Spring Foraging Bundle", "Sticky Bundle")
+
+@Composable
+internal fun MenuButtonSection() {
+    var chosen by remember { mutableStateOf(sampleMenuBundles[1]) }
+    CatalogSection("Menu button") {
+        StardewMenuButton(
+            title = "Change",
+            options = sampleMenuBundles.map { StardewMenuOption(id = it, title = it, isChosen = it == chosen) },
+            value = chosen,
+            onChoose = { chosen = it },
+        )
     }
 }

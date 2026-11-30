@@ -37,6 +37,7 @@ data class QualityPrices(
  * One quality's sell price and restore values. An inedible item is `energy = 0, health = 0`.
  * `null` means the source data does not give the value (iridium energy/health are never modelled),
  * not that the item is inedible. iOS keeps a quality's stats only when all three values are present.
+ * [energy] can be negative (food that costs energy, such as some fish): never clamp it to 0.
  */
 data class StatRow(
     val price: Int?,
