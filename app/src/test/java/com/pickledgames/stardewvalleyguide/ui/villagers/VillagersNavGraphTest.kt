@@ -4,7 +4,11 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
@@ -54,7 +58,8 @@ import org.robolectric.annotation.Config
 /**
  * ASV-167: the Villagers tab's routes ([villagersTabDestinations]) and the villager pages on every
  * tab ([villagerDestinations]), each a Coming soon placeholder until its Sprint 3 screen lands; ASV-168
- * put the grid on the Villagers row, ASV-169 the villager's page on `villager/{name}`, ASV-170 the Children screen on `children`.
+ * put the grid on the Villagers row, ASV-169 the villager's page on `villager/{name}`, ASV-170 the Children screen on `children`,
+ * ASV-172 Birthdays on the Birthdays row.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h1500dp")
@@ -80,11 +85,26 @@ class VillagersNavGraphTest {
     private val environment = ShellEnvironment(guideData, store, composer)
     private lateinit var nav: NavHostController
 
+    /** Whether the content is composed; [closeDatabase] takes it away first. */
+    private var composed by mutableStateOf(true)
+
+    /** Hosts [content] while [composed], so teardown can dispose it (and its store collectors) before the database closes. */
+    private fun setScreen(content: @Composable () -> Unit) = compose.setContent { if (composed) content() }
+
+    /**
+     * Disposes the content, which cancels the screens' `FarmStore` collectors, waits for the UI to settle, then closes
+     * the database: closing it under a live collector failed runs with "connection pool has been closed" (ASV-172, as
+     * ASV-170 fixed the villager detail tests).
+     */
     @After
-    fun closeDatabase() = db.close()
+    fun closeDatabase() {
+        compose.runOnIdle { composed = false }
+        compose.waitForIdle()
+        db.close()
+    }
 
     private fun showShell() {
-        compose.setContent {
+        setScreen {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {
@@ -149,6 +169,30 @@ class VillagersNavGraphTest {
         assertEquals(ShellRoutes.villagerList(ShellTab.Villagers) to ShellTab.Villagers.route, current())
     }
 
+    /** ASV-172: the Birthdays row opens Birthdays; a face pushes that villager's page on the Villagers tab. */
+    @Test
+    fun theBirthdaysRow_opensBirthdays_andAFaceOpensThatVillager_andBackReturnsToBirthdays() {
+        showShell()
+        tab(ShellTab.Villagers).performClick()
+        compose.onNode(
+            hasContentDescription("Birthdays") and hasClickAction() and
+                hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Villagers))),
+        ).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(BirthdaysMetric.dayTag(4)).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(ShellRoutes.birthdays(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+        compose.onNode(hasContentDescription("Birthdays, Unnamed Farm") and isHeading()).assertIsDisplayed()
+
+        compose.onNodeWithContentDescription("Spring 4, Kent's birthday").performClick()
+
+        waitForText("Spring 4")
+        assertEquals(ShellRoutes.villagerPattern(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+        assertEquals("Kent", argument(ShellRoutes.NAME))
+        tab(ShellTab.Villagers).assertIsSelected()
+        back()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(BirthdaysMetric.dayTag(4)).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(ShellRoutes.birthdays(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+    }
+
     @Test
     fun eachOtherVillagersHubRow_opensItsRoute_namingTheRowsFeature_andBackReturnsToTheHub() {
         showShell()
@@ -159,7 +203,6 @@ class VillagersNavGraphTest {
         )
         val expected = listOf(
             "Gifts" to ShellRoutes.gifts(ShellTab.Villagers),
-            "Birthdays" to ShellRoutes.birthdays(ShellTab.Villagers),
             "Heart Events" to ShellRoutes.events(ShellTab.Villagers),
             "Friendship" to ShellRoutes.friendshipList(ShellTab.Villagers),
         )
@@ -252,7 +295,7 @@ class VillagersNavGraphTest {
     @Test
     fun dependencies_comeFromTheShell_withItemsOnTheOpenersTab_andNoMapYet() {
         lateinit var deps: VillagersDependencies
-        compose.setContent {
+        setScreen {
             nav = rememberNavController()
             CompositionLocalProvider(LocalShellEnvironment provides environment) {
                 deps = rememberVillagersDependencies(ShellTab.Explore, ShellNavigator(nav))

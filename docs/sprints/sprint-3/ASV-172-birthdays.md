@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-164, ASV-168, ASV-177 |
+| in-review | ui | ASV-164, ASV-168, ASV-177 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Birthdays
 **iOS reference (at `034ccf35`):** `Packages/BirthdaysFeature/Sources/BirthdaysFeature/BirthdaysCalendarView.swift`, `BirthdaysListViewController.swift`, `BirthdaysViewModel.swift`; tests `BirthdaysCalendarTests.swift`, `BirthdaysDisplayOptionsTests.swift`
@@ -18,14 +18,37 @@
 
 ## Acceptance criteria
 
-- [ ] `BirthdaysScreenTest`: opens on the farm's season (farm set to Fall → Fall); the left arrow from Spring names and shows Winter; a birthday day's content description names the villager; tapping it routes to that villager; a search with no match shows the no-matches row and its tap clears the search.
-- [ ] Goldens: `birthdays_{light,dark}`, `birthdays_winter_light`.
-- [ ] Validate command green.
+- [x] `BirthdaysScreenTest`: opens on the farm's season (farm set to Fall → Fall); the left arrow from Spring names and shows Winter; a birthday day's content description names the villager; tapping it routes to that villager; a search with no match shows the no-matches row and its tap clears the search.
+- [x] Goldens: `birthdays_{light,dark}`, `birthdays_winter_light`.
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
+| A day is its number over a **square** face box the cell's width less a hairline each side; the cell's height follows (number + face + insets), not iOS's fixed 1.35 aspect with the face taking what is left. | At default text size the two are within a dp of each other (52 dp day: 2 + 18 + 48 + 2 ≈ 1.35 × 52); a square box keeps the face's drawn size predictable, which the exact goldens need (below). At large text the cell grows instead of the face shrinking. |
+| The list row is a local `BirthdayRow` (in `BirthdaysScreen.kt`) drawing iOS `StardewRowContent.leading(day, accessibilityLabel:)`: day in `rowTitle` at least 36 dp (grown with `title2`), the 48 dp face, the name, the arrow; one TalkBack button "Kent, Spring 4". | `StardewRow` has no `.leading` variant yet (ANDROID.md: "later") and `StardewRow.kt` is not claimed. Follow-up: move it into `StardewRow`. |
+| The calendar is a hand-built plank (`SeasonPlank`: `sign` through the design system's `drawSign`, `Left`/`Right` arrows 28 dp grown with `body`, capped at 44), not `StardewPlank`. | `StardewPlank` takes no buttons; iOS `SeasonPlankView` is its own view too. |
+| At accessibility text sizes the arrows go under the season name, side by side (Previous leading, Next trailing). iOS's further step (a line each when both do not fit) is not ported. | Out of the alpha's polish scope (accessibility fenced as later work); recorded as a follow-up. |
+| Arrows: TalkBack reads "Previous season" / "Next season" with the target season as the state description (iOS `accessibilityValue`). Plain days are TalkBack stops reading their date, not buttons; birthdays are buttons opening the first villager. | iOS `BirthdayDayCell` / `SeasonPlankView`. |
+| The season is `rememberSaveable`, set once from `FarmStore.currentFarm().first()` (Spring with no farm), so a stepped-to season survives a trip to a villager and back. | iOS reads `currentSeason()` once in `init`. |
+| One `LazyColumn`: header item, calendar item, then rows or the no-matches row. `StardewListScreen` is not used. | `StardewListScreen` replaces everything under the header with the empty state; iOS never filters the calendar. |
+| Goldens at `w392dp-h1040dp-xxxhdpi`: the 48 dp row face and the 48 dp calendar face are both 192 px = 3 × 64, so every 64 px-tall face is tie-free; the winter golden allows 0.006 % (Harvey's 2 tied columns, 384 px). | Tie-free rule (ComponentCatalog.kt). At xhdpi 96/64 = 3/2 ties a third of every face's rows; a brute-force search over 120–640 dpi found no density where Winter is fully tie-free, and only 4× (or tvdpi, whose 28 dp arrow is 37 px and ties) puts both the faces and the 90 px arrows tie-free. |
+| `VillagersNavGraphTest`: the Birthdays row now asserts the screen (and a face opening Kent on the Villagers tab), and the content is disposed before `db.close()`. | Ticket note: fixes the "connection pool has been closed" flake, the ASV-170 way. |
 
 ## Close-out
 
+- `ui/villagers/BirthdaysScreen.kt` (new): `BirthdaysScreen(deps, onOpenVillager)` (farm line, season read once from `FarmStore.currentFarm()`, Spring with no farm) and `Birthdays(...)`: bar "Birthdays" over the farm line, then one `LazyColumn` of `StardewListHeader` ("Search villagers", Sort & filter on list `birthdays` through `ListDisplayOptionsMenu.saved` + `StardewFilterSheet`), the calendar, and `BirthdayRow`s from ASV-164's `BirthdaysModel.rows(season, sort)` filtered by `StardewListSearch`, or the no-matches row whose tap clears the search.
+- `ui/villagers/BirthdaysCalendar.kt` (new): `BirthdaysCalendar`, `SeasonPlank` (arrows naming `previousSeason` / `nextSeason`), weekday row, `BirthdayDayCell` (content description from `BirthdayDay.accessibilityLabel`, a button on a birthday).
+- `ui/villagers/VillagersNavGraph.kt`: the Birthdays hub route renders `BirthdaysScreen`, a face or row calling `ShellNavigator.openVillager(tab, name)`.
+- Tests: `BirthdaysScreenTest` (8): `opensOnTheFarmsSeason_fallForAFarmInFall`, `withNoFarm_opensOnSpring_andTheBarShowsTheFarmLine`, `theLeftArrowFromSpring_namesWinter_andShowsWinter_andTheRightArrowWrapsBack`, `aBirthdaysContentDescription_namesTheVillager_andATapOpensThem_whileAPlainDayIsNotAButton`, `theRows_areTheSeasonsBirthdays_inGameByDay`, `aToZSavedForListBirthdays_sortsTheRowsByName`, `aSearchWithNoMatch_showsTheNoMatchesRow_andItsTapClearsTheSearch_keepingTheSeason`, `aSearch_narrowsTheRowsByName`. `BirthdaysScreenshotTest` (4): the three goldens and `everySprite_isDrawnAtATieFreeSize`. `VillagersNavGraphTest` (7): new `theBirthdaysRow_opensBirthdays_andAFaceOpensThatVillager_andBackReturnsToBirthdays`; Birthdays left the Coming-soon loop.
+- Goldens (`app/src/test/screenshots/`, 1568 × 4160): `birthdays_light.png`, `birthdays_dark.png` (Spring, exact), `birthdays_winter_light.png` (Winter, threshold 0.00006 for Harvey's 2 tied columns, 384 px).
+- Flake fix: `VillagersNavGraphTest` hosts its content behind a `composed` flag; `@After` disposes it, waits for idle, then closes the database. `./gradlew testDebugUnitTest --tests '*VillagersNavGraphTest' --rerun-tasks` ran 10 times in a row: 10 × (7 tests, 0 failures, 0 errors).
+- Validate command: `BUILD SUCCESSFUL in 2m 7s` (909 unit tests, 0 failed; 5 performance tests, 0 failed), then "Reference data ok. 830 image names checked, 38 use the placeholder (38 of them expected…)", "missing 0", "guidedata check ok: 79 files match MANIFEST.json", "v4 id map and seed databases up to date"; exit 0.
+
+## Follow-ups
+
+- Move `BirthdayRow` into `StardewRow` as the `.leading` variant (ANDROID.md "later"; `StardewRow.kt` not claimed here).
+- Plank at accessibility sizes: iOS puts the two arrows on a line each when they do not fit side by side; Android keeps them side by side under the name.
+- TalkBack focus after an arrow tap stays where Compose leaves it; iOS moves VoiceOver back onto the tapped arrow (`postLayoutChanged`).
+- `docs/design-system/ANDROID.md`'s screenshot list does not name the `birthdays_*` goldens (not claimed).
