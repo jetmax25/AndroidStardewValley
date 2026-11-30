@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.repositories
 
 import android.content.SharedPreferences
+import android.os.Looper
 import com.pickledgames.stardewvalleyguide.database.FarmDao
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.LegacyChecklistAdapter
@@ -11,10 +12,12 @@ import io.reactivex.Maybe
 import io.reactivex.Observable
 import io.reactivex.Scheduler
 import io.reactivex.Single
+import io.reactivex.SingleEmitter
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import io.reactivex.subjects.PublishSubject
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The old screens' farms (RxJava). Since DB v5 (ASV-006) each farm's checklist sets are read from and written to
@@ -28,7 +31,13 @@ import io.reactivex.subjects.PublishSubject
  * instances) and a farm whose name or type changed is replaced by a copy sharing its sets. A farm with an old-screen
  * change staged and not yet persisted, or staged during the read, is skipped; its persist triggers the next refresh.
  * When the selected farm changed it is emitted once on [getSelectedFarmChanges]. The old screens' own writes read back
- * unchanged and emit nothing.
+ * unchanged and emit nothing. A farm skipped while a change was pending whose persist then writes nothing (a tick and
+ * untick before the persist ran) gets one more refresh, since no table change will come (ASV-107).
+ *
+ * Threads (ASV-107): after the first load, [farms] is written and [selectedFarmSubject] emits only on the main thread.
+ * The writers' database work runs on the caller's thread (io); their cache update then runs on [mainScheduler], or at
+ * once when the caller is already on the main thread, and the returned `Single` succeeds after it. That cache update
+ * runs even if the caller disposed meanwhile, so the cache never misses a saved farm.
  */
 class FarmRepository(
         private val farmDao: FarmDao,
@@ -55,6 +64,51 @@ class FarmRepository(
 
     /** Asks for one more refresh: a farm was skipped because the old screens staged during the read (ASV-104). */
     private val retries: PublishSubject<Unit> = PublishSubject.create()
+
+    /** Farms a refresh skipped while an old-screen change was pending and no persist has settled since (ASV-107). */
+    private val skippedWhilePending: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+
+    /**
+     * Runs [block] on the main thread and succeeds this emitter with its result: at once when already on the main
+     * thread (a caller blocking there, as tests do, must not wait on a queued task), else on [mainScheduler]. The task
+     * runs even if the subscriber disposed; an error goes to the subscriber or is dropped, never to `RxJavaPlugins`.
+     */
+    private fun <T : Any> SingleEmitter<T>.finishOnMain(block: () -> T) {
+        val task = Runnable {
+            val value = try {
+                block()
+            } catch (e: Exception) {
+                tryOnError(e)
+                return@Runnable
+            }
+            onSuccess(value)
+        }
+        if (Looper.myLooper() == Looper.getMainLooper()) task.run() else mainScheduler.scheduleDirect(task)
+    }
+
+    /**
+     * Runs [block], a writer's database work on the caller's thread. Returns false when it threw; the error then goes
+     * to the subscriber or is dropped (a disposed caller), never to `RxJavaPlugins`.
+     */
+    private inline fun <T : Any> SingleEmitter<T>.io(block: () -> Unit): Boolean = try {
+        block()
+        true
+    } catch (e: Exception) {
+        tryOnError(e)
+        false
+    }
+
+    /**
+     * After a persist of farm [farmId]: when a refresh skipped the farm while a change was pending and nothing is
+     * pending now, the skip is settled with one more refresh (ASV-107). Always, not only when the persist had nothing
+     * to write: a persist can change no row (a tick undone before it ran, or a row the new UI already wrote the same
+     * way), and then Room reports no change that would refresh the farm. Main thread.
+     */
+    private fun settled(farmId: Long) {
+        if (farmId !in skippedWhilePending || checklists.isPending(farmId)) return
+        skippedWhilePending.remove(farmId)
+        retries.onNext(Unit)
+    }
 
     /** Selects [farm] at [index] and writes its id to [SELECTED_FARM_ID]. */
     private fun select(farm: Farm, index: Int) {
@@ -95,9 +149,14 @@ class FarmRepository(
     fun updateSelectedFarm(farm: Farm): Single<Int> {
         checklists.stage(farm)
         return Single.create<Int> { emitter ->
-            checklists.persist(farm.id)
-            farms[selectedFarmIndex] = farm
-            emitter.onSuccess(0)
+            if (!emitter.io { checklists.persist(farm.id) }) return@create
+            emitter.finishOnMain {
+                // By id: the selection may have moved to another farm since the tick.
+                val index = farms.indexOfFirst { it.id == farm.id }
+                if (index >= 0) farms[index] = farm
+                settled(farm.id)
+                0
+            }
         }
     }
 
@@ -135,10 +194,16 @@ class FarmRepository(
         val target = if (farm.id == 0L) farm.copy(id = resolve(farm, position).id) else farm
         checklists.stage(target)
         return Single.create<Int> { emitter ->
-            val updated = farmDao.updateFarm(target)
-            checklists.persist(target.id)
-            farms[position] = target
-            emitter.onSuccess(updated)
+            var updated = 0
+            if (!emitter.io {
+                        updated = farmDao.updateFarm(target)
+                        checklists.persist(target.id)
+                    }) return@create
+            emitter.finishOnMain {
+                farms[position] = target
+                settled(target.id)
+                updated
+            }
         }
     }
 
@@ -146,35 +211,50 @@ class FarmRepository(
      * Deletes the farm at [position]. A [farm] with id 0 (an unsaved copy the screen listed) deletes the cached farm
      * at [position]; a non-zero id is used as given. If it was the selected farm, the first remaining farm is selected,
      * written to [SELECTED_FARM_ID] and emitted on [getSelectedFarmChanges]; if it sat above the selection, the same
-     * farm stays selected (ASV-102).
+     * farm stays selected (ASV-102). The cached farm is resolved when this is called (the screens call it on the main
+     * thread), as [updateFarm] does.
      */
     fun deleteFarm(farm: Farm, position: Int): Completable {
-        return Completable.create { emitter ->
-            val target = resolve(farm, position)
-            farmDao.deleteFarm(target)
-            checklists.forget(target.id)
-            farms.removeAt(position)
-            if (target.id == selectedFarmId) {
-                if (farms.isNotEmpty()) {
-                    select(farms[0], 0)
-                    selectedFarmSubject.onNext(farms[0])
+        val target = resolve(farm, position)
+        return Single.create<Unit> { emitter ->
+            if (!emitter.io {
+                        farmDao.deleteFarm(target)
+                        checklists.forget(target.id)
+                    }) return@create
+            emitter.finishOnMain {
+                skippedWhilePending.remove(target.id)
+                farms.removeAt(position)
+                if (target.id == selectedFarmId) {
+                    if (farms.isNotEmpty()) {
+                        select(farms[0], 0)
+                        selectedFarmSubject.onNext(farms[0])
+                    }
+                } else if (position < selectedFarmIndex) {
+                    selectedFarmIndex--
                 }
-            } else if (position < selectedFarmIndex) {
-                selectedFarmIndex--
             }
-            emitter.onComplete()
-        }
+        }.ignoreElement()
     }
 
     fun addFarm(farm: Farm): Single<Farm> {
         return Single.create<Farm> { emitter ->
-            val id = farmDao.insertFarm(farm)
-            val farmWithId = Farm(farm.name, farm.farmType, farm.communityCenterItems, farm.fishes, farm.museumItems, id)
-            checklists.track(farmWithId)
-            farms.add(farmWithId)
-            select(farmWithId, farms.size - 1)
-            emitter.onSuccess(farmWithId)
+            var farmWithId: Farm? = null
+            if (!emitter.io { farmWithId = insert(farm) }) return@create
+            val added = farmWithId!!
+            emitter.finishOnMain {
+                farms.add(added)
+                select(added, farms.size - 1)
+                added
+            }
         }
+    }
+
+    /** Inserts [farm]'s row and tracks its (empty) checklists; returns it with its id. Blocking. */
+    private fun insert(farm: Farm): Farm {
+        val id = farmDao.insertFarm(farm)
+        val farmWithId = Farm(farm.name, farm.farmType, farm.communityCenterItems, farm.fishes, farm.museumItems, id)
+        checklists.track(farmWithId)
+        return farmWithId
     }
 
     /**
@@ -202,13 +282,22 @@ class FarmRepository(
         }
     }
 
-    /** Fills [farms] from the database (adding the default farm to an empty one) and syncs the selection. */
+    /**
+     * Fills [farms] from the database (adding the default farm to an empty one) and syncs the selection. Runs under
+     * [loadLock] on the first caller's thread: the one write to [farms] off the main thread. Only first-load callers
+     * take [loadLock]; the other writers do not, but the screens that call them (Edit Farms, the checklists) have
+     * loaded first.
+     */
     private fun load() {
         val saved = farmDao.getAllFarms().blockingGet()
         saved.forEach(checklists::load)
         farms.addAll(saved)
-        // addFarm appends the new farm to the cache itself.
-        if (farms.isEmpty()) addFarm(Farm("Unnamed", FarmType.Standard)).blockingGet()
+        if (farms.isEmpty()) {
+            // Not addFarm: its cache update would wait for the main thread, which may be blocked on this load.
+            val farm = insert(Farm("Unnamed", FarmType.Standard))
+            farms.add(farm)
+            select(farm, farms.size - 1)
+        }
 
         for (i in farms.indices) {
             if (farms[i].id == selectedFarmId) {
@@ -227,9 +316,10 @@ class FarmRepository(
                            val checklists: Map<String, Set<String>>)
 
     /**
-     * Runs the refreshes one after another, never overlapping. Changes that arrive while one runs collapse into one
-     * more refresh (`LATEST`): each refresh reads the whole state when it starts, so the latest change covers the
-     * earlier ones. A failed refresh is dropped (the next change refreshes again); nothing reaches `RxJavaPlugins`.
+     * Runs the refreshes one after another, never overlapping. Changes that arrive while one runs collapse into at
+     * most two more refreshes (one queued plus the `LATEST` slot): each refresh reads the whole state when it starts,
+     * so the latest change covers the earlier ones. A failed refresh is dropped (the next change refreshes again);
+     * nothing reaches `RxJavaPlugins`.
      */
     private fun refreshes(): Disposable = changes.mergeWith(retries)
             .toFlowable(BackpressureStrategy.LATEST)
@@ -269,8 +359,10 @@ class FarmRepository(
             val result = checklists.apply(farm, r.checklists, r.version)
             if (result == LegacyChecklistAdapter.Refresh.SKIPPED) {
                 // Staged or persisted during the read and nothing pending now: ask again rather than wait for a write
-                // that may not come. A pending stage needs no retry: its persist invalidates the tables.
-                if (checklists.version(r.id) != r.version && !checklists.isPending(r.id)) retry = true
+                // that may not come. A pending stage needs no retry if its persist writes (that invalidates the
+                // tables); remember it, so a persist that writes nothing retries instead ([settled]).
+                if (checklists.isPending(r.id)) skippedWhilePending += r.id
+                else if (checklists.version(r.id) != r.version) retry = true
                 continue
             }
             var changed = result == LegacyChecklistAdapter.Refresh.APPLIED
