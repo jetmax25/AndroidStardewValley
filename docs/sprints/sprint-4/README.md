@@ -50,4 +50,4 @@ Community Center (standard, remixed, Joja, shopping list), Museum, Fishing, Cook
 
 ## Exit demo (run by the orchestrator)
 
-On the emulator (debug build, "Try the new app" → Checklists): every Checklists hub row opens its screen (no "Coming soon" left for CC, Museum, Fishing, Cooking, Crafting, Quests, Secret notes, Books, Raccoon, Fish Ponds); tick an item in each, restart, and confirm it persisted; a Community Center check made in the new UI shows in the old app's Community Center screen without a restart (ASV-104), and vice versa; global search opens each checklist kind's screen.
+On the emulator (debug build, "Try the new app" → Checklists): every Checklists hub row opens its screen (no "Coming soon" left for CC, Museum, Fishing, Cooking, Crafting, Quests, Secret notes, Books, Raccoon), and so does the Farm hub's Fish Ponds row; tick an item in each, restart, and confirm it persisted; a Community Center check made in the new UI shows in the old app's Community Center screen without a restart (ASV-104), and vice versa; global search opens each checklist kind's screen.

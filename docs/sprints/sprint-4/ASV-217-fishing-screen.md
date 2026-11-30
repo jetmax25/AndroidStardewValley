@@ -10,9 +10,10 @@
 ## Scope
 
 - `…/ui/checklists/fishing/FishingScreen.kt` (new): bar "Fishing" with the farm line; `StardewListScreen` placeholder "Search fish", ASV-206's menu in the header and `StardewFilterSheet`; rows (checkbox, sprite by item id, name); box toggles `fish`; row opens `openItem(itemId)`; calls `followFarmSeason` whenever the farm's season emits.
-- `…/ui/checklists/fishing/FishingRoutes.kt`: `tab/Checklists/fishing` renders it.
+- `…/ui/checklists/fishing/FishingRoutes.kt`: `tab/Checklists/fishing` renders it; `fishingDestinations(tab)` (every tab) also registers `tab/<key>/fishing` on every other tab, so a link pushes the list on its own tab.
+- `…/ui/today/TodayRoute.kt:140`: Today's `openFishing` link pushes `tab/Today/fishing` (`ShellNavigator.push`) instead of Coming soon "Fishing" (iOS pushes Fishing on the Today stack).
 
-Files: `…/ui/checklists/fishing/FishingScreen.kt`, `…/ui/checklists/fishing/FishingStrings.kt`, `…/ui/checklists/fishing/FishingRoutes.kt`, `test/…/ui/checklists/fishing/FishingScreenTest.kt`, `test/…/ui/checklists/fishing/FishingScreenshotTest.kt`, goldens `fishing_list_*`.
+Files: `…/ui/today/TodayRoute.kt`, `…/ui/checklists/fishing/FishingScreen.kt`, `…/ui/checklists/fishing/FishingStrings.kt`, `…/ui/checklists/fishing/FishingRoutes.kt`, `test/…/ui/checklists/fishing/FishingScreenTest.kt`, `test/…/ui/checklists/fishing/FishingScreenshotTest.kt`, goldens `fishing_list_*`.
 
 ## Out of scope
 
@@ -20,7 +21,7 @@ Files: `…/ui/checklists/fishing/FishingScreen.kt`, `…/ui/checklists/fishing/
 
 ## Acceptance criteria
 
-- [ ] `FishingScreenTest`: on a Spring farm the Spring pill is on and the list shows the Spring count from `Fish.json`; "All" shows 77; the sheet's Weather "Rainy" with Location "Ocean" narrows to the table-computed count; Night excludes a fish whose only window ends at 21 (pick it from the table in the test); the Location, Weather and Time choices survive recreating the screen, the season does not; ticking Pufferfish stores `fish` / `(O)128`; a row tap opens `item/(O)128`.
+- [ ] `FishingScreenTest`: on a Spring farm the Spring pill is on and the list shows the Spring count from `Fish.json`; "All" shows 77; the sheet's Weather "Rainy" with Location "Ocean" narrows to the table-computed count; Night excludes a fish whose only window ends at 21 (pick it from the table in the test); the Location, Weather and Time choices survive recreating the screen, the season does not; ticking Pufferfish stores `fish` / `(O)128`; a row tap opens `item/(O)128`; Today's Fishing link opens `tab/Today/fishing`.
 - [ ] Goldens `fishing_list_{light,dark}`, `fishing_sheet_light` (sheet open with Weather icons).
 - [ ] Validate command green.
 

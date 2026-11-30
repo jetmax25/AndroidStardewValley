@@ -13,7 +13,7 @@
 - Catalog entry (`ComponentCatalog.kt`) and goldens (`ComponentScreenshotTest.kt`): closed, and open with the second option chosen, light and dark.
 - `docs/design-system/ANDROID.md`: the component's row.
 
-Files: `…/ui/design/StardewMenuButton.kt`, `app/src/debug/.../ui/design/catalog/ComponentCatalog.kt`, `app/src/testDebug/.../ui/design/catalog/ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md`, goldens `component_menu_button_{closed,open}_{light,dark}.png`.
+Files: `…/ui/design/StardewMenuButton.kt`, `test/…/ui/design/StardewMenuButtonTest.kt`, `app/src/debug/.../ui/design/catalog/ComponentCatalog.kt`, `app/src/testDebug/.../ui/design/catalog/ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md`, goldens `component_menu_button_{closed,open}_{light,dark}.png`.
 
 ## Out of scope
 

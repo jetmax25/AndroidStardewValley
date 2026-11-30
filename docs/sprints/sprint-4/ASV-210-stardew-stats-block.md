@@ -13,7 +13,7 @@
 - Catalog entry and goldens: a fish's three quality rows, a dish's one row, and the large-text stack.
 - `docs/design-system/ANDROID.md`: the component's row.
 
-Files: `…/ui/design/StardewStats.kt`, `ComponentCatalog.kt`, `ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md`, goldens `component_stats_{fish,dish}_{light,dark}.png`, `component_stats_large_text_light.png`.
+Files: `…/ui/design/StardewStats.kt`, `test/…/ui/design/StardewStatsBlockTest.kt`, `ComponentCatalog.kt`, `ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md`, goldens `component_stats_{fish,dish}_{light,dark}.png`, `component_stats_large_text_light.png`.
 
 ## Out of scope
 

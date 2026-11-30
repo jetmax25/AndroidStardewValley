@@ -7,7 +7,7 @@
 **Parity row:** `docs/parity/MATRIX.md` → Checklists (S4–S5) rows (routing seam for all of them)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift`: Checklists hub rows `217-242`; `makeCommunityCenterScreen` `~1228-1233`, `communityCenterDeps` `1241-1262`, `cookingDeps` `1094-1106`, Fishing `1108`, Museum `1112-1125`; `openSearchResult` `.bundle` / `.museum` `2137-2160`; `makeBundleScreen` `2236-2244`; `makeMuseumRecordScreen` `2246-2254`; `domainDetail(for:on:)` `2380-2400`; `fishingDeps` `2524-2540`.
 
-**Hotspot:** the **only** Sprint 4 (part A) ticket that edits `ui/shell/StardewShell.kt`, `ui/shell/ShellHubs.kt` and `ui/search/SearchRouting.kt`. Claim them in `file-claims.md` at dispatch (PROCESS "Parallelism"). Part B's Checklists tickets (ASV-240+) need no shell edit after this one: they edit `ui/checklists/ChecklistsNavGraph.kt` only (LANES "Shared with part B").
+**Hotspot:** the **only** Sprint 4 ticket that edits `ui/shell/StardewShell.kt` and `ui/shell/ShellHubs.kt`, and the only part-A ticket that edits `ui/search/SearchRouting.kt` (that file and `SearchRoutingTest.kt` are shared with S3 ASV-173 and S4 ASV-240: LANES "Files both sprints edit"). Claim them in `file-claims.md` at dispatch (PROCESS "Parallelism"). Part B's Checklists tickets (ASV-240+) need no shell edit after this one: they edit `ui/checklists/ChecklistsNavGraph.kt` only (LANES "Shared with part B").
 
 ## Scope
 
@@ -16,27 +16,28 @@ Same pattern as S3 ASV-167 (`ui/villagers/VillagersNavGraph.kt`). Paths shorten 
 - `…/ui/checklists/ChecklistsNavGraph.kt` (new):
   - `ChecklistsDependencies` (`FarmStore`, `GuideData`, `ListDisplayOptionsStore`, `sprite: (iosName) -> Int`, `openItem(id)` bound to the opener's tab, `push(route)`), built by `rememberChecklistsDependencies(tab, navigator)` inside a destination, as `rememberVillagersDependencies`.
   - `checklistsHubRowRoute(row)`: every one of the 14 Checklists rows (`ShellHubs.checklists`, iOS order) gets a route `tab/Checklists/<slug>`; `checklistsTabDestinations(...)` registers them. The four rows of this plan call their feature's route function (below); the other ten render `ComingSoonScreen(row.title)` until part B binds them.
-  - `checklistDestinations(tab, ...)`, called for **every** tab: the four features' detail routes (below), each registered once per graph.
+  - `checklistDestinations(tab, ...)`, called for **every** tab: the four features' detail routes (below), each registered once per graph, and a placeholder `tab/<key>/fishPonds` (Coming soon "Fish Ponds") so the Farm hub row below has a destination; ASV-240 moves that route into `ui/extras/FishPondsRoutes.kt` and ASV-261 puts the screen on it.
   - `ChecklistsRoutes.domainRoute(tab, title, itemId)`: the item screen's "<Domain> details" button (iOS `domainDetail`, `2380-2400`): `Fishing` → `fish/{itemId}` (a `Fish.json` id equals its item id), `Cooking` → `dish/{itemId}` (a `Recipes.json` id equals its item id), `Museum` → `museum/{itemId}` (the museum detail resolves an item id to the first `Museum.json` row whose name maps to it, iOS `2397`); any other title → null (Coming soon, as today).
   - `ChecklistsRoutes.searchRoute(entity, tab)`: `BUNDLE` → `bundle/{title}` (iOS opens by name, `2150-2152`); `MUSEUM` with no item id → `museum/{rowId}` from the entity id `museum:<rowId>` (`2153-2154`); null for every other kind (part B fills its own kinds here).
 - Feature route stubs (new; each later ticket edits only its own feature's file, so the four features can build in parallel): `…/ui/checklists/communitycenter/CommunityCenterRoutes.kt` (`tab/Checklists/communityCenter`, `tab/Checklists/communityCenter/shopping`, `tab/<key>/bundle/{name}`), `…/ui/checklists/museum/MuseumRoutes.kt` (`tab/Checklists/museum`, `tab/<key>/museum/{id}`), `…/ui/checklists/fishing/FishingRoutes.kt` (`tab/Checklists/fishing`, `tab/<key>/fish/{id}`), `…/ui/checklists/cooking/CookingRoutes.kt` (`tab/Checklists/cooking`, `tab/<key>/dish/{id}`). Each renders `ComingSoonScreen` naming its feature until its screen ticket lands. Arguments `Uri.encode`d.
-- `…/ui/shell/ShellHubs.kt`: `ShellTab.hubRowRoute` sends Checklists rows to `checklistsHubRowRoute`.
+- `…/ui/shell/ShellHubs.kt`: `ShellTab.hubRowRoute` sends Checklists rows to `checklistsHubRowRoute`, and the Farm hub's "Fish Ponds" row (row 7, iOS `AppShellCoordinator.swift:264`) to `tab/Farm/fishPonds` (orchestrator ruling: ASV-200 is the only S4 ticket that edits `ShellHubs.kt`).
 - `…/ui/shell/StardewShell.kt`: the Checklists graph calls `checklistsTabDestinations`; every graph calls `checklistDestinations`; `sharedTabDestinations`' `onOpenDomain` tries `ChecklistsRoutes.domainRoute` first, else Coming soon; `ShellNavigator.push(route)` (one generic push, so no later ticket edits the shell).
 - `…/ui/search/SearchRouting.kt`: a `SearchDestination.Route(route)` case; `destination` asks `ChecklistsRoutes.searchRoute` before the Coming soon fallback.
+
+Files: new `…/ui/checklists/ChecklistsNavGraph.kt`, `…/ui/checklists/communitycenter/CommunityCenterRoutes.kt`, `…/ui/checklists/museum/MuseumRoutes.kt`, `…/ui/checklists/fishing/FishingRoutes.kt`, `…/ui/checklists/cooking/CookingRoutes.kt`; `…/ui/shell/StardewShell.kt`, `…/ui/shell/ShellHubs.kt`, `…/ui/search/SearchRouting.kt`; tests new `app/src/test/…/ui/checklists/ChecklistsNavGraphTest.kt`, updated `app/src/test/…/ui/search/SearchRoutingTest.kt`, `app/src/test/…/ui/itemdetail/ItemDetailScreenTest.kt`, `app/src/testDebug/…/ui/shell/ShellActivityTest.kt`.
 
 ## Out of scope
 
 - Any real screen (ASV-211…220). Part B's rows beyond Coming soon. The co-op player chip iOS wraps these screens in (`coopScoped`, S6). The iPad "beside" routing (`routeDetail`, S9).
 
-- **Farm hub Fish Ponds row (orchestrator ruling):** also bind the Farm hub's "Fish Ponds" row in `ShellHubs.kt` to the `fishPonds` route that ASV-240 registers (one line; until ASV-261 merges it opens the named Coming soon "Fish Ponds"), because ASV-200 is the only S4 ticket allowed to edit `ShellHubs.kt`.
-
 ## Acceptance criteria
 
-- [ ] `ChecklistsNavGraphTest` (Robolectric): each of the 14 Checklists hub rows opens a route whose screen is Coming soon naming that row; back returns to the hub.
-- [ ] `bundle/Spring Crops Bundle`, `museum/lostbook:1`, `fish/(O)128`, `dish/(O)194` open from Today and Explore and push on that tab (Coming soon); names with spaces, apostrophes and parentheses round-trip (`Chef's Bundle`, `(O)128`).
+- [ ] `ChecklistsNavGraphTest` (Robolectric): each of the 14 Checklists hub rows opens its route `tab/Checklists/<slug>` (asserted with `ShellNavigator.currentRoute()`, the back-stack route with its arguments filled in, **never** the screen's text, so a screen ticket that replaces a stub never edits this test); back returns to the hub.
+- [ ] Same test: `bundle/Spring Crops Bundle`, `museum/lostbook:1`, `fish/(O)128`, `dish/(O)194` opened from Today and Explore are the top route of that tab (`tab/Today/bundle/Spring Crops Bundle`, …); names with spaces, apostrophes and parentheses round-trip (`Chef's Bundle`, `(O)128`).
+- [ ] Same test: the Farm hub's "Fish Ponds" row opens `tab/Farm/fishPonds`; back returns to the Farm hub.
 - [ ] Item detail of Pufferfish `(O)128` → "Fishing details" opens `tab/<key>/fish/(O)128`; Fried Egg `(O)194` → `dish/(O)194`; an item whose domain is Crops still opens Coming soon (ids checked against `Fish.json`, `Recipes.json`, `Crops.json`).
 - [ ] `SearchRoutingTest`: a `bundle:spring-crops-bundle` result routes to `bundle/Spring Crops Bundle`; `museum:lostbook:1` (no item id) to `museum/lostbook:1`; a monster result still to Coming soon "Monsters".
-- [ ] `ShellHubsTest`, `ShellActivityTest`, `ShellScreenshotTest` and every `shell_*` golden unchanged and green.
+- [ ] `ShellHubsTest`, `ShellScreenshotTest` and every `shell_*` golden unchanged and green. `ShellActivityTest` (a bundle search result: `ShellActivityTest.kt:441-452`, now `tab/Checklists/bundle/Spring Crops Bundle`), `ItemDetailScreenTest` ("Fishing details": `ItemDetailScreenTest.kt:314-320`, now `fish/(O)128`) and `SearchRoutingTest` (BUNDLE, MUSEUM rows of the kind table) updated only where the routing changes; every other case unchanged.
 - [ ] Validate command green (`docs/parity/PROCESS.md`).
 
 ## Decisions taken by agents

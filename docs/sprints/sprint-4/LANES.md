@@ -54,27 +54,37 @@ Critical path: 200 → 211 → 212 → 213 → 214 (Community Center, serial on 
 
 | Lane | Order | Files it owns |
 |---|---|---|
-| S shell (single writer) | 200 | `ui/shell/StardewShell.kt`, `ui/shell/ShellHubs.kt`, `ui/search/SearchRouting.kt`, `ui/checklists/ChecklistsNavGraph.kt`, the four route stubs' **creation**, `ChecklistsNavGraphTest`, `SearchRoutingTest` |
+| S shell (single writer) | 200 | `ui/shell/StardewShell.kt`, `ui/shell/ShellHubs.kt`, `ui/checklists/ChecklistsNavGraph.kt`, the four route stubs' **creation**, `ChecklistsNavGraphTest`; updates `ShellActivityTest.kt`, `ItemDetailScreenTest.kt`; `ui/search/SearchRouting.kt` + `SearchRoutingTest.kt` claim-ordered with S3-173 and ASV-240 ("Files both sprints edit") |
 | C components | 208 → 209 → 210 | `ui/design/{ListDisplayOptions,ListDisplayOptionsMenu,StardewMenuButton,StardewStats}.kt`, `ComponentCatalog.kt`, `ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md`, `component_*` goldens. Serial: all three touch `ANDROID.md`, 209/210 the catalog. |
 | CC logic | 201 → (202 ∥ 203 ∥ 204) | `checklists/communitycenter/{CommunityCenterRooms,CommunityCenterListModel,CommunityCenterJoja,BundleShoppingList}.kt` (one each), `farm/CommunityCenterSlots.kt` (201 only); 203 needs nothing and may start first. |
 | CC screens | 211 → 212 → 213 → 214 | `ui/checklists/communitycenter/**` (`CommunityCenterRoutes.kt`, `CommunityCenterStrings.kt`, `CommunityCenterScreen.kt`, `CommunityCenterScreenshotTest.kt` are shared inside the lane), `cc_*` goldens |
 | M museum | 205 → 215 → 216 | `checklists/museum/**`, `ui/checklists/museum/**`, `museum_*` goldens |
-| F fishing | 206 → 217 → 218 | `checklists/fishing/**`, `ui/checklists/fishing/**`, `fishing_*`, `fish_*` goldens |
+| F fishing | 206 → 217 → 218 | `checklists/fishing/**`, `ui/checklists/fishing/**`, `ui/today/TodayRoute.kt` (217 only: Today's Fishing link), `fishing_*` and `fish_detail_*` goldens (not `fish_pond*`, which are ASV-261's) |
 | K cooking | 207 → 219 → 220 | `farm/ProgressScope.kt` and `itemdetail/{ItemStatus,ItemDetailStrings}.kt` + `ItemStatusTest.kt` (207 only), `checklists/cooking/**`, `ui/checklists/cooking/**`, `cooking_*` goldens |
 
 Start set: 200, 201, 208 (then 203, 205, 206 as slots free; 202 and 204 after 201; 207 after 208). M, F and K screens can run in parallel with each other and with CC screens once 200 is merged: each edits only its own feature's route file.
+
+**Routing tests are not edited by screen tickets.** `ChecklistsNavGraphTest.kt` (ASV-200) and `PartBChecklistsRoutesTest.kt` (ASV-240) assert each row and detail route by the back-stack route and its arguments (`ShellNavigator.currentRoute()`), never by "Coming soon" text, so replacing a stub with a screen leaves them green. No screen ticket (ASV-211…220, ASV-246…261) edits either file; each adds its own test files.
 
 ## Single-writer hotspots
 
 | File | Edited by | Edit |
 |---|---|---|
 | `ui/shell/StardewShell.kt` | **ASV-200 only** | Checklists graph calls `checklistsTabDestinations`; every graph calls `checklistDestinations`; `onOpenDomain` asks `ChecklistsRoutes.domainRoute` first; `ShellNavigator.push(route)` |
-| `ui/shell/ShellHubs.kt` | **ASV-200 only** | `hubRowRoute` sends Checklists rows to `checklistsHubRowRoute` |
-| `ui/search/SearchRouting.kt` | **ASV-200 only** | `SearchDestination.Route`; ask `ChecklistsRoutes.searchRoute` before Coming soon |
+| `ui/shell/ShellHubs.kt` | **ASV-200 only** | `hubRowRoute` sends Checklists rows to `checklistsHubRowRoute` and the Farm hub's "Fish Ponds" row to `tab/Farm/fishPonds` (ASV-200 registers a Coming soon placeholder there) |
+| `ui/search/SearchRouting.kt` | ASV-200 in S4 (shared with S3-173: "Files both sprints edit") | `SearchDestination.Route`; ask `ChecklistsRoutes.searchRoute` before Coming soon |
 | `app/build.gradle`, `gradle/libs.versions.toml`, `AndroidManifest.xml`, `StardewDatabase.kt` (Room) | **none** | No new dependency, permission, table or schema change: every tracker is a `tracker_progress` row through `FarmStore` |
 | `farm/ProgressScope.kt` | ASV-207 only (in part A) | `TrackerDomains.COOKED_DISHES = "eventIds"`, `"eventIds" to PER_PLAYER` |
 
 `shell_*` goldens stay unchanged (the hub looks the same).
+
+## Files both sprints edit (S3 and S4)
+
+Mirrored in `docs/sprints/sprint-3/LANES.md`. Claimed in `file-claims.md` at dispatch; never two at once.
+
+| File | Order |
+|---|---|
+| `ui/search/SearchRouting.kt`, `app/src/test/…/ui/search/SearchRoutingTest.kt` | S3-173 and S4 ASV-200 in **claim order** (whoever claims first goes first); ASV-240 (test file only) after ASV-200. The ticket that lands second rebases and keeps the first's routes: S3-173's `heartEvent` → `event/{id}` and ASV-200's `SearchDestination.Route` / `ChecklistsRoutes.searchRoute` both survive, and its test table covers both. |
 
 ## Shared with part B (ASV-240+)
 
@@ -82,8 +92,9 @@ Coordinate through `file-claims.md`; order is fixed here.
 
 | File | Order |
 |---|---|
-| `ui/shell/**`, `ui/search/SearchRouting.kt` | ASV-200 only; part B needs no shell edit: it binds its ten rows and its search kinds (Monster, Crafting, Quest, Secret note, Skill, Achievement) in `ui/checklists/ChecklistsNavGraph.kt` (`checklistsTabDestinations`, `ChecklistsRoutes.searchRoute`, `domainRoute` for Equipment/Books). If part B planned its own Checklists nav-graph ticket, it is dropped in favour of ASV-200 and its tickets depend on ASV-200. |
-| `ui/checklists/ChecklistsNavGraph.kt` | ASV-200 first; then part B tickets one at a time. No part A ticket edits it after ASV-200. |
+| `ui/shell/**` | ASV-200 only; part B needs no shell edit: it binds its five rows (Quests, Secret Notes, Raccoon Requests, Crafting, Books) and its search kinds (Crafting, Quest, Secret note) and the Books domain route in `ui/checklists/ChecklistsNavGraph.kt` (`checklistsTabDestinations`, `ChecklistsRoutes.searchRoute`, `domainRoute`) through ASV-240. Monster, Skill, Achievement and Equipment stay Coming soon until S5. If part B planned its own Checklists nav-graph ticket, it is dropped in favour of ASV-200 and its tickets depend on ASV-200. |
+| `ui/checklists/ChecklistsNavGraph.kt` | ASV-200 first; then ASV-240. No other S4 ticket edits it. |
+| `ui/search/SearchRoutingTest.kt` | ASV-200 then ASV-240 (240 depends on 200); S3-173 anywhere in claim order ("Files both sprints edit"). |
 | `farm/ProgressScope.kt` | ASV-207 and any part B ticket adding a `TrackerDomains` constant, one at a time in claim order. |
 | `itemdetail/ItemStatus.kt`, `ItemDetailStrings.kt` | ASV-207, then any part B ticket adding an item status row. |
 | `ui/design/ListDisplayOptionsMenu.kt`, `ComponentCatalog.kt`, `ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md` | Lane C (208 → 209 → 210), then part B component tickets, or interleaved in claim order, never at once. Part B lists needing custom sorts reuse ASV-208. |
@@ -109,7 +120,7 @@ Saved list ids (display choices, `ListDisplayOptionsStore`): `communityCenter.it
 
 Crafting, Quests + special orders, Secret notes + lost books, Raccoon requests / Books / Fish ponds (MATRIX S4 rows 5–8). Tickets **ASV-240…261**. Part A (Community Center, Museum, Fishing, Cooking) is ASV-200…239, planned separately. A ticket starts only when every `Depends on` is merged; two tickets that edit the same file never run at once.
 
-**Aligned with part A** (`../A/LANES.md`, orchestrator 2026-11-30): part A's **ASV-200** (written A-200 below) is the only S4 ticket that edits `ui/shell/StardewShell.kt`, `ShellHubs.kt` and `ui/search/SearchRouting.kt`, and creates `ui/checklists/ChecklistsNavGraph.kt`. Part B has no shell or nav-graph-creation ticket: ASV-240 binds part B's rows, routes, search kinds and Books details inside that graph, and every part-B screen depends on it (so on A-200). Part-B component tickets come after part A's ASV-208 → 209 → 210.
+**Aligned with part A** (`../A/LANES.md`, orchestrator 2026-11-30): part A's **ASV-200** (written A-200 below) is the only S4 ticket that edits `ui/shell/StardewShell.kt`, `ShellHubs.kt` and `ui/search/SearchRouting.kt` (the last shared with S3-173 in claim order), and creates `ui/checklists/ChecklistsNavGraph.kt`. Part B has no shell or nav-graph-creation ticket: ASV-240 binds part B's rows, routes, search kinds and Books details inside that graph, and every part-B screen depends on it (so on A-200). Part-B component tickets come after part A's ASV-208 → 209 → 210.
 
 Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; tests under `app/src/test/java/com/pickledgames/stardewvalleyguide/`; goldens under `app/src/test/screenshots/`. iOS citations are `StardewValleyGuide` at `034ccf35`.
 
@@ -160,14 +171,14 @@ Critical path: A-208 → A-209 → A-210 → 242 → 243 → screens (and A-200 
 
 | Lane | Order | Files it owns |
 |---|---|---|
-| R routing | 240 (after A-200) | `ui/checklists/ChecklistsNavGraph.kt` (part B's only edit; claim-ordered with any other S4 edit after A-200); creates `ui/crafting/CraftingRoutes.kt`, `ui/quests/QuestsRoutes.kt`, `ui/secretnotes/SecretNotesRoutes.kt`, `ui/extras/ExtrasRoutes.kt`, `ui/extras/FishPondsRoutes.kt`; `PartBChecklistsRoutesTest.kt` |
+| R routing | 240 (after A-200) | `ui/checklists/ChecklistsNavGraph.kt` (part B's only edit; claim-ordered with any other S4 edit after A-200); creates `ui/crafting/CraftingRoutes.kt`, `ui/quests/QuestsRoutes.kt`, `ui/secretnotes/SecretNotesRoutes.kt`, `ui/extras/ExtrasRoutes.kt`, `ui/extras/FishPondsRoutes.kt` (takes over A-200's `fishPonds` placeholder); `PartBChecklistsRoutesTest.kt` (no screen ticket edits it); updates `SearchRoutingTest.kt` |
 | C components | 241 ∥ (242 → 243) | `ui/design/TrackerList.kt` (241); `ui/design/StardewTrackerList.kt` (242); `ui/design/StardewFactCard.kt` (243); `ComponentCatalog.kt`, `ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md` (A-208 → A-209 → A-210 → 242 → 243) |
 | K crafting | 244 → 245; 246 → 247 | `crafting/*`; `ui/crafting/*` (`CraftingRoutes.kt`: 246 then 247) |
 | Q quests | 248 → 249 → 250; 251 after 248; 252 → 253 | `quests/*`; `today/FarmTodayDataSource.kt` (251 only); `ui/quests/*` (`QuestsRoutes.kt`: 252 then 253) |
 | N secret notes | 254 → 255 | `secretnotes/*`; `ui/secretnotes/*` |
 | X extras | 256 → 257 ∥ 258; 259 → 260; 261 after 259 | `extras/*` (257 and 258 different files); `ui/extras/ExtrasRoutes.kt` + books/raccoon screens (259 then 260); `ui/extras/ExtrasItemGroup.kt` (259); `ui/extras/FishPondsRoutes.kt` + pond screens (261) |
 
-Every ticket adds only its own test and golden files (feature prefixes `crafting_`, `quests_`/`quest_`, `secret_note(s)_`, `books_`/`book_`, `raccoon_`, `fish_pond(s)_`, `tracker_list_`, `component_`).
+Every ticket adds only its own test and golden files; no screen ticket edits `ChecklistsNavGraphTest.kt` or `PartBChecklistsRoutesTest.kt`, which check routes, not screen text (feature prefixes `crafting_`, `quests_`/`quest_`, `secret_note(s)_`, `books_`/`book_`, `raccoon_`, `fish_pond(s)_`, `tracker_list_`, `component_`).
 
 Suggested order with 3 slots: (241, 244, 248) → (256, 245, 249) → (254, 250, 257) → (258, 251, 240 once A-200 is in) → (242, 243 once A-210 is in) → screens as dependencies free: 246, 252, 255, 259 → 247, 253, 260, 261.
 
@@ -175,7 +186,8 @@ Suggested order with 3 slots: (241, 244, 248) → (256, 245, 249) → (254, 250,
 
 | File | Part-B edits |
 |---|---|
-| `ui/shell/StardewShell.kt`, `ui/shell/ShellHubs.kt`, `ui/search/SearchRouting.kt` | **none** (A-200 only) |
+| `ui/shell/StardewShell.kt`, `ui/shell/ShellHubs.kt`, `ui/search/SearchRouting.kt` | **none** (A-200; `SearchRouting.kt` is shared with S3-173, see part A "Files both sprints edit") |
+| `ui/search/SearchRoutingTest.kt` | **ASV-240** (CRAFTING, QUEST, SECRET_NOTE rows), after A-200; claim-ordered with S3-173 |
 | `ui/checklists/ChecklistsNavGraph.kt` | **ASV-240 only**, after A-200; one at a time with any other S4 ticket that claims it |
 | `app/build.gradle`, `gradle/libs.versions.toml`, `AndroidManifest.xml`, `StardewDatabase.kt` | **none** (no dependency, no schema change: every domain is a row in `tracker_progress`) |
 | `farm/ProgressScope.kt` | **none**: all ten part-B domains are already in its table (`crafting`, `craftingLearned`, `quest`, `specialOrder`, `activeSpecialOrder`, `secretNote`, `secretNoteSolved`, `bookRead`, `raccoonRequest`, `fishPond`); their constants live in the feature files (`crafting/CraftingProgress.kt`, `quests/QuestsProgress.kt`, `secretnotes/SecretNotesProgress.kt`, `extras/ExtrasProgress.kt`), each test asserting the name and `ProgressScope.of`. No order with A-207 needed. |
@@ -192,7 +204,7 @@ Suggested order with 3 slots: (241, 244, 248) → (256, 245, 249) → (254, 250,
 | `ChecklistsDependencies` (A-200) | Reused by every part-B screen (`push(route)`, `openItem`, store, tables). Item sprites by id come from S2's `rememberTodaySprite` (A-200's `sprite` takes an iOS asset name). |
 | Museum route (A-200 stub, A-215 screen) | Secret Notes' "Museum" row pushes it (ASV-255). |
 | `museum` domain (data) | Part B **reads** it only (ASV-254: Lost Books = `Museum.json` rows of kind `lostBook`, ids `lostbook:<n>`, 21 rows). One source of truth; no new domain. If A-205's museum model exposes a Lost Books count, ASV-254 may call it (same domain). |
-| Farm hub "Fish Ponds" row (`ShellHubs.kt`) | **Request to the orchestrator:** add to A-200 a one-line Farm hook (row 7 → `tab/Farm/fishPonds`; ASV-240 registers that route on every tab through `checklistDestinations`). Otherwise S6's Farm-tab seam binds it and the Fish Ponds part of the MATRIX row ticks then. |
+| Farm hub "Fish Ponds" row (`ShellHubs.kt`) | **A-200** binds Farm row 7 → `tab/Farm/fishPonds` and registers a Coming soon placeholder on that route (every tab, `checklistDestinations`); ASV-240 moves the route into `FishPondsRoutes.kt`; ASV-261 puts the screen on it. |
 
 ## Persisted names (identical to iOS; never change)
 
@@ -224,11 +236,11 @@ Saved list ids (`ListDisplayOptionsStore`, device-wide): `crafting` (sort, showC
 
 ## Exit demo (for the sprint README; orchestrator runs it, PROCESS "Sprint exit")
 
-1. Checklists → **Crafting**: "Crafted 0 / 149"; Ingredients I have → choose Wood, Copper Ore, Iron Ore, Maple Syrup; "I have the materials" pill → Bee House listed; tick it (screenshot).
+1. Checklists → **Crafting**: "Crafted 0 / 149"; Ingredients I have → choose Wood `(O)388`, Coal `(O)382`, Iron Bar `(O)335`, Maple Syrup `(O)724` (Bee House `(BC)10`'s ingredients, `CraftingRecipes.json`); "I have the materials" pill → Bee House listed; tick it (screenshot).
 2. Checklists → **Quests**: "Story quests, 0 of 54"; Town special orders → A Curious Substance on a Fall 2, year 1 farm → **Start** → card "Town board · 6 days left"; Today tab lists it (two screenshots).
 3. Checklists → **Secret Notes**: "Lost Books, 0 of 21"; Secret Note #1 → **Reveal solution** (screenshot).
 4. Checklists → **Raccoon Requests**: stump note shown; tick The Giant Stump in Quests; Request 1 now has a box (screenshot).
 5. Checklists → **Books**: Price Catalogue → **Books details** → tick Read (screenshot).
-6. Farm → **Fish Ponds** → Fish → Goby → Add → capacity 5 (screenshot).
+6. Farm → **Fish Ponds** → Fish → Goby → Add (stores capacity 3, ASV-258) → one step up → capacity 5 (screenshot).
 7. Copy the database (`-wal`, `-shm` too); `sqlite3` lists the rows of steps 1–6 with the domains and ids above (query and output committed).
 8. Old app screens unchanged (D11): the old Museum screen opens (screenshot).

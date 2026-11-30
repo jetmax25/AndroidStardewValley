@@ -9,7 +9,7 @@
 
 ## Scope
 
-- `…/ui/checklists/communitycenter/CommunityCenterScreen.kt`: when ASV-203's `isActive(farm)`, the same screen draws the Joja state: header "Search projects" with its own Sort & filter (`communityCenter.joja`), no pills, no shopping row, no Remixed line; a "Gold still needed" `Progress`-style plank with the sum; one row per project (checkbox, name, `details`); row and box both toggle. Switching the route (Farm Settings) redraws the other state; neither side's check-offs change.
+- `…/ui/checklists/communitycenter/CommunityCenterScreen.kt`: when ASV-203's `isActive(farm)`, the same screen draws the Joja state: header "Search projects" with its own Sort & filter (`communityCenter.joja`), no pills, no shopping row, no Remixed line; a `StardewPlankForm.Columns("Gold still needed", trailing = the sum)` plank (iOS `.columns(goldTitle, trailing:)`, `CommunityCenterJoja.swift:96-98`; `StardewPlank.kt:58`); one row per project (checkbox, name, `details`); row and box both toggle. Switching the route (Farm Settings) redraws the other state; neither side's check-offs change.
 - `…/ui/checklists/communitycenter/JojaChecklist.kt` (new): the Joja section composable.
 
 Files: `…/ui/checklists/communitycenter/CommunityCenterScreen.kt`, `…/ui/checklists/communitycenter/JojaChecklist.kt`, `…/ui/checklists/communitycenter/CommunityCenterStrings.kt`, `test/…/ui/checklists/communitycenter/JojaChecklistTest.kt`, `CommunityCenterScreenshotTest.kt`, goldens `cc_joja_*`.
