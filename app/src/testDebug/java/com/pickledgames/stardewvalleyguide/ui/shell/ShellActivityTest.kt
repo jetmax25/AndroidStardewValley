@@ -225,18 +225,27 @@ class ShellActivityTest {
         for (shellTab in ShellTab.entries) {
             tab(shellTab).performClick()
             compose.runOnUiThread { navigator().openVillager(shellTab, name) }
-            compose.onNodeWithContentDescription("Villagers, Mr. Qi").assertIsDisplayed()
-            compose.onNodeWithText(ShellStrings.comingSoon("Villagers")).assertIsDisplayed()
+            // ASV-169: the villager's page; the guide has no "Mr. Qi", so it says so under the name.
+            waitForVillagerPage(name)
             tab(shellTab).assertIsSelected()
             compose.runOnUiThread { navigator().openVillagerSchedule(shellTab, name) }
             compose.onNodeWithContentDescription("Schedule, Mr. Qi").assertIsDisplayed()
             compose.onNodeWithText(ShellStrings.comingSoon("Schedule")).assertIsDisplayed()
             // Back from the schedule lands on the villager, on the same tab.
             compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-            compose.onNodeWithContentDescription("Villagers, Mr. Qi").assertIsDisplayed()
+            waitForVillagerPage(name)
             tab(shellTab).performClick()
         }
         assertEquals("tab/Explore/villager/Mr.%20Qi", ShellRoutes.villager(ShellTab.Explore, name))
+    }
+
+    /** The villager page (ASV-169) for [name], once it has read the tables. */
+    private fun waitForVillagerPage(name: String) {
+        val message = androidx.compose.ui.test.hasContentDescription(
+            com.pickledgames.stardewvalleyguide.ui.villagers.VillagerDetailStrings.notFound(name),
+        )
+        compose.waitUntil(5_000) { compose.onAllNodes(message).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(message).assertIsDisplayed()
     }
 
     // ASV-136: Today is the Today tab's root, over the real view model and stores.
@@ -296,7 +305,9 @@ class ShellActivityTest {
         // A birthday row: the villager, on the Today tab.
         waitForTag(TodayTags.birthday("Alex"))
         compose.onNodeWithTag(TodayTags.birthday("Alex")).performScrollTo().performClick()
-        waitForText("Villagers, Alex")
+        // ASV-169: the real villager page, Alex's name and birthday.
+        waitForTextNode("Summer 13")
+        compose.onNodeWithText("Alex").assertIsDisplayed()
         tab(ShellTab.Today).assertIsSelected()
         backToToday()
 

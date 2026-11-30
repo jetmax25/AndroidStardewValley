@@ -54,7 +54,7 @@ import org.robolectric.annotation.Config
 /**
  * ASV-167: the Villagers tab's routes ([villagersTabDestinations]) and the villager pages on every
  * tab ([villagerDestinations]), each a Coming soon placeholder until its Sprint 3 screen lands; ASV-168
- * put the grid on the Villagers row.
+ * put the grid on the Villagers row, ASV-169 the villager's page on `villager/{name}`.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h1500dp")
@@ -109,6 +109,9 @@ class VillagersNavGraphTest {
 
     private fun argument(key: String): String? = compose.runOnIdle { nav.currentBackStackEntry?.arguments?.getString(key) }
 
+    private fun waitForText(text: String) =
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+
     /** Coming soon naming [feature], with [subtitle] (the villager) under the bar title when given. */
     private fun assertComingSoon(feature: String, subtitle: String? = null) {
         compose.onNodeWithText(ShellStrings.comingSoon(feature)).assertIsDisplayed()
@@ -136,7 +139,8 @@ class VillagersNavGraphTest {
 
         compose.onNode(hasTestTag(VillagersGridMetric.TILE_TAG) and hasContentDescription("Kent")).performClick()
 
-        assertComingSoon(ShellStrings.VILLAGERS, "Kent")
+        // ASV-169: the villager's page.
+        waitForText("Spring 4")
         assertEquals(ShellRoutes.villagerPattern(ShellTab.Villagers) to ShellTab.Villagers.route, current())
         assertEquals("Kent", argument(ShellRoutes.NAME))
         tab(ShellTab.Villagers).assertIsSelected()
@@ -179,7 +183,9 @@ class VillagersNavGraphTest {
         tab(ShellTab.Villagers).performClick()
         for (name in listOf("Mr. Qi", "Qi's Friend")) {
             compose.runOnUiThread { navigator().openVillager(ShellTab.Villagers, name) }
-            assertComingSoon(ShellStrings.VILLAGERS, name)
+            compose.waitUntil(5_000) {
+                compose.onAllNodes(hasContentDescription(VillagerDetailStrings.notFound(name))).fetchSemanticsNodes().isNotEmpty()
+            }
             assertEquals(name, argument(ShellRoutes.NAME))
             compose.runOnUiThread { navigator().openFriendship(name) }
             assertComingSoon(VillagersStrings.FRIENDSHIP, name)
@@ -199,7 +205,7 @@ class VillagersNavGraphTest {
         for (shellTab in listOf(ShellTab.Today, ShellTab.Explore)) {
             tab(shellTab).performClick()
             compose.runOnUiThread { navigator().openVillager(shellTab, "Abigail") }
-            assertComingSoon(ShellStrings.VILLAGERS, "Abigail")
+            waitForText("Fall 13")
             assertEquals(ShellRoutes.villagerPattern(shellTab) to shellTab.route, current())
             tab(shellTab).assertIsSelected()
 
@@ -222,7 +228,7 @@ class VillagersNavGraphTest {
 
             // Back walks the same tab's stack down to the villager.
             repeat(4) { back() }
-            assertComingSoon(ShellStrings.VILLAGERS, "Abigail")
+            waitForText("Fall 13")
             assertEquals(ShellRoutes.villagerPattern(shellTab) to shellTab.route, current())
             tab(shellTab).performClick()
         }
