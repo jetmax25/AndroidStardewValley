@@ -5,14 +5,11 @@ import com.pickledgames.stardewvalleyguide.guidedata.Birthday
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 
 /**
- * A list's order: iOS `ListDisplayOptions.Sort` (`Packages/CoreUI/Sources/CoreUI/Components/ListDisplayOptions.swift`
- * at `034ccf35`). [raw] is the value iOS persists (`"inGame"`, `"alphabetical"`): never change it. Reading and
- * saving it is ASV-165's `ListDisplayOptionsStore`; these list models only take it.
+ * A list's order: [com.pickledgames.stardewvalleyguide.ui.design.ListSort], iOS `ListDisplayOptions.Sort`. Moved to the
+ * design layer by ASV-165 (the design layer imports no feature package); this alias keeps every villagers caller
+ * unchanged. Reading and saving it is `ListDisplayOptionsStore`; these list models only take it.
  */
-enum class ListSort(val raw: String) {
-    IN_GAME("inGame"),
-    ALPHABETICAL("alphabetical"),
-}
+typealias ListSort = com.pickledgames.stardewvalleyguide.ui.design.ListSort
 
 /** An in-game calendar date: iOS `GDStardewDate` (`Packages/GuideData/Sources/GuideData/Primitives.swift`). */
 data class StardewDate(val season: Season, val day: Int) {
