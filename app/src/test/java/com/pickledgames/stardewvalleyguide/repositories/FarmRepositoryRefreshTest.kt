@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Looper
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.database.FarmDao
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.database.tableChanges
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -13,10 +14,12 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.LegacyChecklistAdapter
 import com.pickledgames.stardewvalleyguide.migration.V4IdMap
 import com.pickledgames.stardewvalleyguide.models.Farm
+import io.reactivex.Single
 import io.reactivex.disposables.Disposable
 import io.reactivex.plugins.RxJavaPlugins
 import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -30,7 +33,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -330,5 +335,96 @@ class FarmRepositoryRefreshTest {
             assertEquals(emptySet<String>(), store.completedIds(farm.id, anchovy.domain).first())
             assertEquals(setOf(quartz.entityId), store.completedIds(farm.id, quartz.domain).first())
         }
+    }
+
+    /**
+     * P4 (ASV-107, PR #68 review): an old screen stages Quartz; the new UI checks Quartz and Anchovy in one
+     * transaction, and the refresh skips the farm. The tick's persist then finds Quartz already completed and changes
+     * no row, so Room reports nothing; Anchovy still shows.
+     */
+    @Test
+    fun aNewUiWriteSkippedWhileATickWasPendingShowsWhenThePersistChangesNoRow() {
+        val repo = repository()
+        val farm = repo.getSelectedFarm().blockingGet()!!
+        settle()
+        farm.museumItems += "QuartzMinerals"
+        val tick = repo.updateSelectedFarm(farm)
+        val runsBefore = mainRuns.get()
+        inOneTransaction {
+            store.setCompleted(farm.id, quartz.domain, quartz.entityId, true)
+            store.setCompleted(farm.id, anchovy.domain, anchovy.entityId, true)
+        }
+        assertTrue("a refresh ran", eventually { mainRuns.get() > runsBefore })
+        settle()
+        assertEquals("skipped while pending", emptySet<String>(), farm.fishes)
+
+        tick.blockingGet()
+
+        assertEventually("Anchovy shown: ${farm.fishes}") { "Anchovy" in farm.fishes }
+        assertEquals(setOf("QuartzMinerals"), farm.museumItems)
+        runBlocking {
+            assertEquals(setOf(anchovy.entityId), store.completedIds(farm.id, anchovy.domain).first())
+            assertEquals(setOf(quartz.entityId), store.completedIds(farm.id, quartz.domain).first())
+        }
+    }
+
+    /**
+     * ASV-107 (D10): `addFarm` subscribed on io, with the production main scheduler. The caller disposes after the row
+     * is inserted and before the main looper runs: the farm still reaches the cache, the subscriber gets nothing, and
+     * nothing reaches `RxJavaPlugins`.
+     */
+    @Test
+    fun anAddedFarmReachesTheCacheEvenWhenTheCallerDisposed() {
+        // A saved farm, so the first load inserts no default farm through the blocking insert below.
+        farmDao.insertFarm(Farm("First", FarmType.Standard))
+        val inserted = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val dao = object : FarmDao() {
+            override fun getAllFarms(): Single<List<Farm>> = farmDao.getAllFarms()
+            override fun observeFarms(): Flow<List<Farm>> = farmDao.observeFarms()
+            override fun insertFarm(farm: Farm): Long {
+                val id = farmDao.insertFarm(farm)
+                inserted.countDown()
+                // An uninterruptible wait, like Room's blocking writes: the dispose interrupts this thread.
+                var interrupted = false
+                while (true) {
+                    try {
+                        release.await(5, TimeUnit.SECONDS)
+                        break
+                    } catch (e: InterruptedException) {
+                        interrupted = true
+                    }
+                }
+                if (interrupted) Thread.currentThread().interrupt()
+                return id
+            }
+            override fun deleteFarm(farm: Farm) = farmDao.deleteFarm(farm)
+            override fun updateFarm(farm: Farm): Int = farmDao.updateFarm(farm)
+            override fun updateNameAndType(id: Long, name: String, farmType: String): Int =
+                    farmDao.updateNameAndType(id, name, farmType)
+            override fun updateContext(id: Long, day: Int, season: String, year: Int, farmType: String, route: String,
+                    remixedBundles: Boolean, gingerIslandUnlocked: Boolean, playerCount: Int,
+                    enabledPacks: String): Int = farmDao.updateContext(id, day, season, year, farmType, route,
+                    remixedBundles, gingerIslandUnlocked, playerCount, enabledPacks)
+            override fun insertRow(farm: Farm): Long = error("unused")
+            override fun deleteRow(farm: Farm) = error("unused")
+            override fun deleteTrackerRows(farmId: Long) = error("unused")
+            override fun deleteLegacyRows(farmId: Long) = error("unused")
+        }
+        val repo = FarmRepository(dao, preferences, LegacyChecklistAdapter(trackerDao, { map }))
+        assertEquals(1, repo.getFarms().blockingGet().size)
+        val received = CopyOnWriteArrayList<Any>()
+        val subscription = repo.addFarm(Farm("New", FarmType.Standard))
+                .subscribeOn(Schedulers.io())
+                .subscribe({ received += it }, { received += it })
+        assertTrue(inserted.await(5, TimeUnit.SECONDS))
+
+        subscription.dispose()
+        release.countDown()
+
+        assertEventually("cache has the new farm") { repo.getFarms().blockingGet().any { it.name == "New" } }
+        assertEquals(2, repo.getFarms().blockingGet().size)
+        assertEquals(2, farmDao.getAllFarms().blockingGet().size)
+        assertEquals(emptyList<Any>(), received.toList())
     }
 }

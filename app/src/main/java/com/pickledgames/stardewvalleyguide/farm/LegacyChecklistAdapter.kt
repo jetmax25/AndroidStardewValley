@@ -168,15 +168,12 @@ class LegacyChecklistAdapter(
         }
     }
 
-    /**
-     * Writes the farm's last staged state to the database. Blocking; safe to call more than once. Returns whether it
-     * wrote anything (false when the farm is not tracked or its staged state is already persisted).
-     */
-    fun persist(farmId: Long): Boolean {
+    /** Writes the farm's last staged state to the database. Blocking; safe to call more than once. */
+    fun persist(farmId: Long) {
         synchronized(lock) {
-            val target = staged[farmId] ?: return false
+            val target = staged[farmId] ?: return
             val base = persisted[farmId] ?: V4IdMap.COLUMNS.associateWith { emptySet<String>() }
-            if (target == base) return false
+            if (target == base) return
             val now = clock()
             dao.inTransaction {
                 for (column in V4IdMap.COLUMNS) {
@@ -192,7 +189,6 @@ class LegacyChecklistAdapter(
             }
             persisted[farmId] = target
             bump(farmId)
-            return true
         }
     }
 

@@ -99,14 +99,15 @@ class FarmRepository(
     }
 
     /**
-     * After a persist of farm [farmId] that [wrote] (or not): when a refresh skipped the farm while a change was
-     * pending and nothing is pending now, the skip is settled. A persist that wrote invalidates the tables, so the next
-     * refresh comes by itself; one that wrote nothing gets a retry here (ASV-107). Main thread.
+     * After a persist of farm [farmId]: when a refresh skipped the farm while a change was pending and nothing is
+     * pending now, the skip is settled with one more refresh (ASV-107). Always, not only when the persist had nothing
+     * to write: a persist can change no row (a tick undone before it ran, or a row the new UI already wrote the same
+     * way), and then Room reports no change that would refresh the farm. Main thread.
      */
-    private fun settled(farmId: Long, wrote: Boolean) {
+    private fun settled(farmId: Long) {
         if (farmId !in skippedWhilePending || checklists.isPending(farmId)) return
         skippedWhilePending.remove(farmId)
-        if (!wrote) retries.onNext(Unit)
+        retries.onNext(Unit)
     }
 
     /** Selects [farm] at [index] and writes its id to [SELECTED_FARM_ID]. */
@@ -148,11 +149,12 @@ class FarmRepository(
     fun updateSelectedFarm(farm: Farm): Single<Int> {
         checklists.stage(farm)
         return Single.create<Int> { emitter ->
-            var wrote = false
-            if (!emitter.io { wrote = checklists.persist(farm.id) }) return@create
+            if (!emitter.io { checklists.persist(farm.id) }) return@create
             emitter.finishOnMain {
-                farms[selectedFarmIndex] = farm
-                settled(farm.id, wrote)
+                // By id: the selection may have moved to another farm since the tick.
+                val index = farms.indexOfFirst { it.id == farm.id }
+                if (index >= 0) farms[index] = farm
+                settled(farm.id)
                 0
             }
         }
@@ -193,14 +195,13 @@ class FarmRepository(
         checklists.stage(target)
         return Single.create<Int> { emitter ->
             var updated = 0
-            var wrote = false
             if (!emitter.io {
                         updated = farmDao.updateFarm(target)
-                        wrote = checklists.persist(target.id)
+                        checklists.persist(target.id)
                     }) return@create
             emitter.finishOnMain {
                 farms[position] = target
-                settled(target.id, wrote)
+                settled(target.id)
                 updated
             }
         }
@@ -283,8 +284,9 @@ class FarmRepository(
 
     /**
      * Fills [farms] from the database (adding the default farm to an empty one) and syncs the selection. Runs under
-     * [loadLock] on the first caller's thread, before anything else can see or write the cache: the one write to
-     * [farms] off the main thread.
+     * [loadLock] on the first caller's thread: the one write to [farms] off the main thread. Only first-load callers
+     * take [loadLock]; the other writers do not, but the screens that call them (Edit Farms, the checklists) have
+     * loaded first.
      */
     private fun load() {
         val saved = farmDao.getAllFarms().blockingGet()
@@ -316,7 +318,8 @@ class FarmRepository(
     /**
      * Runs the refreshes one after another, never overlapping. Changes that arrive while one runs collapse into at
      * most two more refreshes (one queued plus the `LATEST` slot): each refresh reads the whole state when it starts,
-     * so the latest change covers the earlier ones. A failed refresh is dropped (the next change refreshes again); nothing reaches `RxJavaPlugins`.
+     * so the latest change covers the earlier ones. A failed refresh is dropped (the next change refreshes again);
+     * nothing reaches `RxJavaPlugins`.
      */
     private fun refreshes(): Disposable = changes.mergeWith(retries)
             .toFlowable(BackpressureStrategy.LATEST)
