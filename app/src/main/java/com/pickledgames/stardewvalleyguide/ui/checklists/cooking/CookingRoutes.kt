@@ -12,8 +12,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 
 /*
  * Cooking's routes (ASV-200; iOS `cookingDeps`, `domainDetail`'s cooking case). The Cooking screen
- * tickets edit only this file to put their screens on these routes; until then each shows Coming
- * soon "Cooking".
+ * tickets edit only this file to put their screens on these routes: the hub row shows the Cooking
+ * list (ASV-219); `dish/{id}` shows Coming soon "Cooking" until ASV-220.
  */
 
 /** Cooking's routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -29,15 +29,9 @@ object CookingRoutes {
     internal fun dishPattern(tab: ShellTab): String = "${tab.route}/dish/{$ID}"
 }
 
-/** The words this feature's placeholders say. English only until the languages ticket (S9, decision D9). */
-object CookingStrings {
-    const val TITLE: String = "Cooking"
-}
-
-/** Cooking's routes on the Checklists tab only: its hub row. */
-@Suppress("UNUSED_PARAMETER")
+/** Cooking's routes on the Checklists tab only: its hub row, the Cooking list (ASV-219). */
 fun NavGraphBuilder.cookingTabDestinations(deps: ChecklistsDependenciesProvider) {
-    composable(CookingRoutes.hub) { ComingSoonScreen(feature = CookingStrings.TITLE) }
+    composable(CookingRoutes.hub) { CookingScreen(deps(ShellTab.Checklists)) }
 }
 
 /** Cooking's routes on every tab: `dish/{id}`, Coming soon "Cooking". */
