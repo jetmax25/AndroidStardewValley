@@ -38,6 +38,7 @@ import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -57,6 +58,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * ASV-169: the villager page over the shipped tables and a Room in-memory farm. Abigail's header and Events count, the
@@ -74,7 +78,15 @@ class VillagerDetailScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val guideData = GuideDataTestFiles.guideData()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+    /** Room's queries and writes run here, one at a time, so teardown can wait for the last one (see [closeDatabase]). */
+    private val roomThread = Executors.newSingleThreadExecutor()
+    private val roomTasks = AtomicInteger(0)
+    private val roomExecutor = Executor { task -> roomTasks.incrementAndGet(); roomThread.execute(task) }
+    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+        .allowMainThreadQueries()
+        .setQueryExecutor(roomExecutor)
+        .setTransactionExecutor(roomExecutor)
+        .build()
     private val store = FarmStore(
         db.getFarmDao(),
         db.getTrackerProgressDao(),
@@ -103,13 +115,23 @@ class VillagerDetailScreenTest {
     /**
      * Disposes the screen, which cancels its `FriendshipProgress` / `FarmStore` collectors, waits for the UI to settle,
      * then closes the database: closing it under a live collector failed a run with "connection pool has been closed"
-     * (the ASV-169 flake, fixed in ASV-170).
+     * (the ASV-169 flake). Disposing alone was not enough (ASV-178, the ASV-172 fix for `VillagerRelationshipCardTest`):
+     * a query or the gift write (`launchEdit` runs to the end) could still be on Room's thread when the database closed,
+     * and a face still decoding would leave [StardewArtCache] busy for later tests. So it first waits for the art, and
+     * after disposing it waits until Room's thread has run everything handed to it and the UI has nothing left to hand it.
      */
     @After
     fun closeDatabase() {
+        compose.waitUntil(10_000) { StardewArtCache.isIdle }
         compose.runOnIdle { composed = false }
         compose.waitForIdle()
+        do {
+            val handed = roomTasks.get()
+            roomThread.submit {}.get()
+            compose.waitForIdle()
+        } while (roomTasks.get() != handed)
         db.close()
+        roomThread.shutdown()
     }
 
     /** A farm on [context]'s day, the current one (the first farm). */
@@ -130,11 +152,29 @@ class VillagerDetailScreenTest {
                 VillagerDetailScreen(name, deps, onOpenSchedule = { schedules++ }, onOpenEvents = { events++ }, onOpenChildren = {})
             }
         }
+        // The tables are read (the search field, or the not-found message) and the store's first farm has reached the bar
+        // ("Abigail, Test Farm"; "Abigail, Unnamed Farm" with none): from then on a gift's availability is settled.
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithText(VillagerDetailStrings.SEARCH_PLACEHOLDER).fetchSemanticsNodes().isNotEmpty() ||
+            val read = compose.onAllNodesWithText(VillagerDetailStrings.SEARCH_PLACEHOLDER).fetchSemanticsNodes().isNotEmpty() ||
                 compose.onAllNodes(hasContentDescription(VillagerDetailStrings.notFound(name))).fetchSemanticsNodes().isNotEmpty()
+            read && compose.onAllNodes(isHeading() and hasContentDescription("$name, ", substring = true))
+                .fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
+    }
+
+    /**
+     * Waits (up to 5 s) until the gift tiles carrying an enabled "Gave as gift today" satisfy [condition], then returns them:
+     * the farm's "can gift today" fact and a search or pill change reach the tiles a frame or a query later.
+     */
+    private fun awaitGiftTiles(condition: (List<String>) -> Boolean): List<String> {
+        compose.waitUntil(5_000) { condition(enabledGiftTiles()) }
+        return enabledGiftTiles()
+    }
+
+    /** Waits (up to 5 s) until the reaction planks shown are [expected]. */
+    private fun awaitPlanks(expected: List<String>) {
+        compose.waitUntil(5_000) { planks() == expected }
     }
 
     /** Gift tiles carrying an enabled "Gave as gift today" (every tile while a gift can be logged), by name. */
@@ -154,9 +194,22 @@ class VillagerDetailScreenTest {
         hasContentDescription(words) and hasClickAction() and hasAnyAncestor(hasContentDescription(VillagerDetailStrings.GIFTS)),
     )
 
-    private fun longPress(name: String) = compose.onNode(hasContentDescription(name) and hasClickAction()).performTouchInput { longClick() }
+    /** Long-presses [name]'s tile and waits (up to 5 s) for its menu's "Gave as gift today" entry to show. */
+    private fun longPress(name: String) {
+        compose.onNode(hasContentDescription(name) and hasClickAction()).performTouchInput { longClick() }
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText(VillagerDetailStrings.GAVE_GIFT_TODAY)).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
 
     private fun menuEntry() = compose.onNode(hasText(VillagerDetailStrings.GAVE_GIFT_TODAY))
+
+    /** Waits (up to 5 s) until the menu is gone, so the next long press opens a fresh one. */
+    private fun awaitMenuClosed() {
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText(VillagerDetailStrings.GAVE_GIFT_TODAY)).fetchSemanticsNodes().isEmpty()
+        }
+    }
 
     private fun loves(name: String): List<String> = gifts.gifts(name)[Reaction.LOVE].orEmpty().map { it.itemName }
 
@@ -181,10 +234,9 @@ class VillagerDetailScreenTest {
         show("Abigail")
         for (words in listOf("All", "Loves", "Likes", "Neutral", "Dislikes", "Hates")) pill(words).assertExists()
         pill("Loves").performClick()
-        compose.waitForIdle()
+        awaitPlanks(listOf("Loves +80"))
         pill("Loves").assertIsSelected()
-        assertEquals(listOf("Loves +80"), planks())
-        val shown = enabledGiftTiles()
+        val shown = awaitGiftTiles { it.size == loves("Abigail").size }
         assertEquals(loves("Abigail").toSet(), shown.toSet())
         assertEquals(loves("Abigail").size, shown.size)
         assertTrue("Amethyst" in shown)
@@ -198,16 +250,18 @@ class VillagerDetailScreenTest {
         farm()
         show("Abigail")
         pill("Loves").performClick()
+        awaitPlanks(listOf("Loves +80"))
+        awaitGiftTiles { it.size == loves("Abigail").size }
         compose.onNode(hasSetTextAction()).performTextInput("pump")
-        compose.waitForIdle()
-        assertEquals(listOf("Pumpkin", "Golden Pumpkin"), enabledGiftTiles())
+        assertEquals(listOf("Pumpkin", "Golden Pumpkin"), awaitGiftTiles { it.size == 2 })
 
         compose.onNode(hasSetTextAction()).performTextInput("kinzzz")
-        compose.waitForIdle()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithText(StardewComponentStrings.NO_MATCHES).fetchSemanticsNodes().isNotEmpty()
+        }
         assertEquals(emptyList<String>(), enabledGiftTiles())
         compose.onNodeWithText(StardewComponentStrings.NO_MATCHES).performClick()
-        compose.waitForIdle()
-        assertEquals(loves("Abigail").size, enabledGiftTiles().size)
+        assertEquals(loves("Abigail").size, awaitGiftTiles { it.size == loves("Abigail").size }.size)
     }
 
     @Test
@@ -242,8 +296,8 @@ class VillagerDetailScreenTest {
         val today = FarmDate.of(context).absoluteDay
         show("Abigail")
         pill("Loves").performClick()
-        compose.waitForIdle()
-        assertEquals(loves("Abigail").size, enabledGiftTiles().size)
+        awaitPlanks(listOf("Loves +80"))
+        assertEquals(loves("Abigail").size, awaitGiftTiles { it.size == loves("Abigail").size }.size)
         assertNull(runBlocking { store.slots(farmId, TrackerDomains.FRIENDSHIP_GIFTS, "Abigail").textValue })
 
         longPress("Amethyst")
@@ -251,10 +305,10 @@ class VillagerDetailScreenTest {
         compose.waitUntil(5_000) {
             runBlocking { store.slots(farmId, TrackerDomains.FRIENDSHIP_GIFTS, "Abigail").textValue } == "$today"
         }
-        compose.waitForIdle()
 
-        // No tile offers it any more today, and the menu shows it dimmed.
-        assertEquals(emptyList<String>(), enabledGiftTiles())
+        // No tile offers it any more today (once the stamp has reached the screen), and the menu shows it dimmed.
+        assertEquals(emptyList<String>(), awaitGiftTiles { it.isEmpty() })
+        awaitMenuClosed()
         longPress("Pumpkin")
         menuEntry().assertIsNotEnabled().performClick()
         compose.waitForIdle()
