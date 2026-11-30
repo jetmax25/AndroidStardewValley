@@ -136,6 +136,9 @@ internal object StardewListMetric {
  * A list's search field (iOS `StardewListHeaderView.field`): typed text and the placeholder in
  * [StardewColors.textOnFill] on a [StardewColors.fillButton] field (`radius.field`), in the body
  * style, at least 44 dp tall. Also the hubs' global search slot.
+ *
+ * [trailing] sits inside the field at its trailing end, after the text (iOS `rightView`): global
+ * search's "Clear" button (ASV-142). Without it the field is unchanged.
  */
 @Composable
 fun StardewSearchField(
@@ -143,6 +146,7 @@ fun StardewSearchField(
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = StardewTheme.colors
     val style = StardewTheme.textStyle(StardewTextStyle.Body).copy(color = colors.textOnFill)
@@ -152,7 +156,7 @@ fun StardewSearchField(
         TextSelectionColors(handleColor = colors.textOnFill, backgroundColor = colors.textOnFill.copy(alpha = SELECTION_ALPHA))
     }
     CompositionLocalProvider(LocalTextSelectionColors provides selection) {
-        SearchFieldBody(value, onValueChange, placeholder, style, modifier)
+        SearchFieldBody(value, onValueChange, placeholder, style, modifier, trailing)
     }
 }
 
@@ -166,6 +170,7 @@ private fun SearchFieldBody(
     placeholder: String,
     style: TextStyle,
     modifier: Modifier,
+    trailing: (@Composable () -> Unit)?,
 ) {
     val colors = StardewTheme.colors
     BasicTextField(
@@ -181,16 +186,23 @@ private fun SearchFieldBody(
         ),
         modifier = modifier.semantics { contentDescription = placeholder },
         decorationBox = { field ->
-            Box(
-                contentAlignment = Alignment.CenterStart,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = StardewListMetric.minimumHeight)
-                    .background(colors.fillButton, RoundedCornerShape(StardewRadius.field))
-                    .padding(horizontal = StardewSpace.s),
-            ) {
-                if (value.isEmpty()) Text(placeholder, style = style, maxLines = 1)
-                field()
+            val surface = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = StardewListMetric.minimumHeight)
+                .background(colors.fillButton, RoundedCornerShape(StardewRadius.field))
+            if (trailing == null) {
+                Box(contentAlignment = Alignment.CenterStart, modifier = surface.padding(horizontal = StardewSpace.s)) {
+                    if (value.isEmpty()) Text(placeholder, style = style, maxLines = 1)
+                    field()
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = surface.padding(start = StardewSpace.s)) {
+                    Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.weight(1f)) {
+                        if (value.isEmpty()) Text(placeholder, style = style, maxLines = 1)
+                        field()
+                    }
+                    trailing()
+                }
             }
         },
     )
