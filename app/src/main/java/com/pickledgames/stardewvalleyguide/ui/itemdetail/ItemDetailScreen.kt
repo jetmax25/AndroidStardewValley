@@ -1,0 +1,148 @@
+package com.pickledgames.stardewvalleyguide.ui.itemdetail
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackAlertHost
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
+import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailState
+import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailStrings
+import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
+import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
+import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
+import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailArt
+import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailHeader
+import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
+import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+
+/** The item screen's tags, for tests. */
+object ItemDetailTags {
+    /** The screen's scrolling column. */
+    const val SCREEN: String = "item_detail"
+}
+
+/**
+ * The universal item detail for [itemId] (ASV-131), wired from the shell: the tables and the farm
+ * from [LocalShellEnvironment], one [ItemDetailViewModel] per back-stack entry, "Report incorrect
+ * info" through the environment's feedback composer. [onOpenItem] pushes another item on the same tab.
+ *
+ * iOS source (`034ccf35`): `AppShellCoordinator.swift:2426-2465` (`makeItemScreen`).
+ */
+@Composable
+fun ItemDetailScreen(itemId: String, onOpenItem: (String) -> Unit, modifier: Modifier = Modifier) {
+    val environment = LocalShellEnvironment.current
+    val viewModel = viewModel(key = "item/$itemId") {
+        ItemDetailViewModel(itemId, environment.guideData, environment.farmStore)
+    }
+    ItemDetailScreen(viewModel, environment.feedback, onOpenItem, modifier)
+}
+
+/**
+ * The item screen over [viewModel]. The season follows the farm while the screen is shown (iOS
+ * re-reads on every appearance: `ItemDetailFeature.swift:84-122`); the report reads the screen's
+ * context when tapped and sends it as a data-issue email through [feedback], whose "Email Not
+ * Available" alert this screen hosts.
+ */
+@Composable
+fun ItemDetailScreen(
+    viewModel: ItemDetailViewModel,
+    feedback: FeedbackComposer,
+    onOpenItem: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.state.collectAsState()
+    ItemDetailContent(
+        state = state,
+        onShowAllSeasons = viewModel::setShowAllSeasons,
+        onOpenItem = onOpenItem,
+        onReport = { feedback.present(FeedbackKind.DATA_ISSUE, viewModel.state.value.reportContext) },
+        modifier = modifier,
+    )
+    FeedbackAlertHost(feedback)
+}
+
+/**
+ * The item screen's drawing (iOS `ItemDetailView`), on the Stardew backdrop, scrolling: the framed
+ * sprite with the name and the category, the sell prices, "How to get it now", then the [lovedBy],
+ * [neededFor] and [status] sections (ASV-132, ASV-133) and the button column ending with "Report
+ * incorrect info". An id with no item shows the header with a blank frame and the centred row
+ * "This item isn't in the guide.". Nothing but the backdrop until the tables are read.
+ *
+ * The backdrop fills the whole destination, under the status bar, as iOS's ignores the safe area; the
+ * content is inset from the status bar and scrolls over a backdrop that stays put.
+ *
+ * iOS source (`034ccf35`): `ItemDetailView.swift:25-97`, `:174-178`.
+ */
+@Composable
+fun ItemDetailContent(
+    state: ItemDetailState,
+    onShowAllSeasons: (Boolean) -> Unit,
+    onOpenItem: (String) -> Unit,
+    onReport: () -> Unit,
+    modifier: Modifier = Modifier,
+    lovedBy: @Composable ColumnScope.() -> Unit = {},
+    neededFor: @Composable ColumnScope.() -> Unit = {},
+    status: @Composable ColumnScope.() -> Unit = {},
+) {
+    Box(modifier.fillMaxSize().stardewBackground()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .verticalScroll(rememberScrollState())
+                .testTag(ItemDetailTags.SCREEN),
+        ) {
+            if (!state.loaded) return@Column
+            if (state.item == null) {
+                StardewDetailHeader(name = state.title, art = StardewDetailArt.Sprite(null))
+                ItemDetailRows { StardewCenteredRow(ItemDetailStrings.NOT_IN_GUIDE) }
+                return@Column
+            }
+            StardewDetailHeader(name = state.title, art = StardewDetailArt.Sprite(state.spriteKey), line = state.category)
+            ItemDetailRows { SellPrices(state.sellPrices, state.sellPriceMissingMessage) }
+            ItemSources(state, onShowAllSeasons, onOpenItem)
+            lovedBy()
+            neededFor()
+            status()
+            Column(
+                verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
+                modifier = Modifier.padding(horizontal = ItemDetailMetric.rowInset, vertical = StardewSpace.m),
+            ) {
+                StardewButton(ItemDetailStrings.REPORT_INCORRECT_INFO, onClick = onReport)
+            }
+        }
+    }
+}
+
+/** The item screen's metrics. iOS: `ItemDetailMetric`. */
+internal object ItemDetailMetric {
+    /** Rows sit inset on the art, as a row's glass sits in its list, and Today's rows. iOS: `ItemDetailMetric.rowInset`. */
+    val rowInset = StardewSpace.s
+}
+
+/** A section's rows, inset on the art. iOS: `ItemDetailView.rows`. */
+@Composable
+internal fun ItemDetailRows(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .padding(horizontal = ItemDetailMetric.rowInset)
+            .padding(bottom = StardewSpace.m),
+        content = content,
+    )
+}
