@@ -37,6 +37,10 @@ jobs:
       - name: Build, unit test, screenshot check and lint
         run: ./gradlew assembleDebug testDebugUnitTest verifyRoborazziDebug lintDebug --stacktrace
 
+      # Timing tests run alone so the rest of the suite cannot slow them (ASV-109).
+      - name: Performance tests
+        run: ./gradlew performanceTest --stacktrace
+
       # Robolectric runs offline from Gradle-resolved jars (ASV-109): it must
       # never fetch android-all itself. Its own downloads land in ~/.m2.
       - name: Check Robolectric downloaded nothing

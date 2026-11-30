@@ -113,6 +113,31 @@ tasks.withType(Test).configureEach {
     systemProperty "robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath
 }
 
+// Timing tests (ASV-109). Classes named *PerformanceTest assert wall-clock
+// limits, which fail when they share the machine with the rest of the suite
+// (one run saw 134 ms against a 100 ms limit). They are left out of the normal
+// unit-test runs and run alone in `./gradlew performanceTest`, one JVM, after
+// the unit tests when both are asked for. The limits are unchanged.
+def performanceTestPattern = "**/*PerformanceTest.class"
+
+def performanceTest = tasks.register("performanceTest", Test) {
+    group = "verification"
+    description = "Runs the *PerformanceTest timing tests alone, in one JVM."
+    def unitTests = tasks.named("testDebugUnitTest", Test).get()
+    testClassesDirs = unitTests.testClassesDirs
+    classpath = unitTests.classpath
+    javaLauncher = unitTests.javaLauncher
+    include performanceTestPattern
+    maxParallelForks = 1
+    shouldRunAfter tasks.withType(Test).matching { it.name != "performanceTest" }
+}
+
+tasks.withType(Test).configureEach {
+    if (name != "performanceTest") {
+        exclude performanceTestPattern
+    }
+}
+
 // Room writes each database version's schema here (ASV-006); the files are committed.
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
