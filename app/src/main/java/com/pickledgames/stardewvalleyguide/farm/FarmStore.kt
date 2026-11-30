@@ -90,6 +90,10 @@ class FarmStore(
     suspend fun setCompleted(farmId: Long, domain: String, entityId: String, done: Boolean, playerId: String = ProgressScope.HOST) =
             write(farmId, domain, entityId, playerId) { it.copy(completed = done) }
 
+    /** Flips the completion flag, the read and the write in one transaction; the other slots stay. */
+    suspend fun toggleCompleted(farmId: Long, domain: String, entityId: String, playerId: String = ProgressScope.HOST) =
+            write(farmId, domain, entityId, playerId) { it.copy(completed = !it.completed) }
+
     /** `null` clears the value; the other slots stay. */
     suspend fun setValue(farmId: Long, domain: String, entityId: String, value: Int?, playerId: String = ProgressScope.HOST) =
             write(farmId, domain, entityId, playerId) { it.copy(intValue = value) }

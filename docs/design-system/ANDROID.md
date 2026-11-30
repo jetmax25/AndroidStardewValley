@@ -82,7 +82,7 @@ Code: `ui/design/` beside the tokens. Every component reads tokens only, sets th
 |---|---|---|---|
 | Wooden tab strip | `StardewWoodTabStrip(tabs, selectedIndex, onSelect)` | `TabBarAppearance.swift` (`WoodTabStrip`) | `sign` stretched whole over `wood`; icons by tab key (`calandar_icon`, `Friendship_Icon`, `Check_Icon`, `single_farm_icon`, `Map_Icon`); 49 dp buttons above the navigation bar. Its two fills are iOS's own literals (black 30%, `UIColor.blue` 70%), which iOS keeps outside the role table too. The Today and Explore icons are template images, drawn white. Titles white in `tile`, capped at 18; a long title widens its button and narrows the others (`allocateTabWidths`), and shrinks only when the titles cannot all fit. Test tags `wood_tab_strip`, `wood_tab_<key>` |
 | Hub screen + hub row | `StardewHubScreen(title, rows, search)`, `HubRow`, `StardewHubRow`, `StardewHubRowAction` | `Patterns/Hub/`, `Components/StardewHubRow.swift` | Bar title and search slot pinned above the list; a plank per group only with two or more groups, sticking to the top while its rows scroll (iOS's plain table); rows in registration order. The accessory follows the action |
-| List screen | `StardewListScreen`, `StardewListHeader`, `StardewSearchField`, `StardewSortAndFilterButton`, `StardewPill` | `Patterns/List/StardewListScreen.swift`, `Components/StardewListHeader.swift`, `StardewFilterSheet.swift` (`StardewPill`) | Controls row (search, then "Sort & filter · n"), at most two pill rows (the display toggles: Season, Missing \| All), then rows or the empty state. Persisting the choices (`ListDisplayOptions`) and the filter sheet: later |
+| List screen | `StardewListScreen`, `StardewListHeader`, `StardewSearchField`, `StardewSortAndFilterButton`, `StardewPill` | `Patterns/List/StardewListScreen.swift`, `Components/StardewListHeader.swift`, `StardewFilterSheet.swift` (`StardewPill`) | Controls row (search, then "Sort & filter · n"), at most two pill rows (the display toggles: Season, Missing \| All), then rows or the empty state. The choices persist and feed the pill rows through `ListDisplayOptionsMenu` (ASV-165, below); the filter sheet: later |
 | Row with sprite lead | `StardewRow(title, sprite = …)`, `StardewRowAccessory` | `Components/StardewRow.swift` | One TalkBack stop; `Opens` draws `Arrow`, `LeavesApp` the external mark and its hint, `Value` a trailing figure |
 | Detail header | `StardewDetailHeader(name, art, line, lineIcon, nameRole)`, `StardewDetailArt` | `Components/StardewDetailHeader.swift` | `Item-Frame` over a `surfaceCard` fill; name and line on one `surfaceCard` plate |
 | Section header | `StardewPlank(form, role)`, `StardewHeaderFooter(text)` | `Components/StardewPlankHeader.swift`; `stardewHeaderFooter` | Plank forms `Plain`, `Progress` (Check when complete), `Reaction`, `Columns`; the `sign` caps are `PlankCaps`, squeezed in a short band. Footers on opaque `surfaceOnArt` |
@@ -91,6 +91,21 @@ Code: `ui/design/` beside the tokens. Every component reads tokens only, sets th
 | Pro badge | `StardewProGate`, `StardewPromoButton`, `StardewCard` | `Components/ProGateView.swift`, `StardewButtonStyles.swift`, `StardewCard.swift` | iOS has no separate Pro badge: its one Pro marker in CoreUI is the Pro gate (a card naming the feature, then "Unlock Pro"). The promo button's sparkle (`BG_FX_sparkle`) runs on `motion.ambient` and never starts under Reduce Motion, where it holds at `sparkleStart` |
 
 Words the components say themselves ("Done", "Sort & filter", the empty-state messages, "Unlock Pro") are English constants in `StardewComponentStrings`, until the languages ticket (S9, D9) moves them to string resources.
+
+## List display options (ASV-165)
+
+Code: `ui/design/ListDisplayOptions.kt` and `ui/design/ListDisplayOptionsMenu.kt`. No drawing of its own: the menu feeds the existing `StardewListHeader`.
+
+| Compose | iOS name (at `034ccf35`) | Notes |
+|---|---|---|
+| `ListDisplayOptions(sort, showCompleted, extras)`, `ListSort` | `ListDisplayOptions`, `ListDisplayOptions.Sort` (`Components/ListDisplayOptions.swift`) | A device view preference, never progress. `ListSort.raw` is the persisted `inGame` / `alphabetical`; `villagers.ListSort` is a typealias of it. `withExtra(key, null)` removes an extra |
+| `ListDisplayOptionsStore` | `ListDisplayOptionsStore` | `SharedPreferences` file `list_display_options`, one JSON value per list id in iOS's `JSONEncoder` form (`{"sort":"inGame","showCompleted":true,"extras":{…}}`). A missing or undecodable entry reads as the list's `fallback`; a save keeps the old entry's unknown keys. `observe(listId)` is a `Flow` that emits on saves to that list only |
+| `ListDisplayOptionsMenu` (`saved(listId, store, …)`, `sessionOnly(…)`) | `ListDisplayOptionsMenu` (`Components/ListDisplayOptionsMenu.swift`) | Sections Sort, Completed, then the feature's `extraSections`; each `Choice` marks its section's fallback with `isDefault`. `options` is a `StateFlow`. `sessionOnly` (no list id) starts at `fallback` and writes nothing (Schedule). `CustomSort`: not ported |
+| `ListDisplayOptionsMenu.InGameSort` (`STANDARD`, `HEARTS`) | `InGameSort` (`.standard`; Heart Events' "Hearts", after A–Z) | The stored value stays `inGame` whatever it is called |
+| `ListDisplayOptionsMenu.Layout` (`layout(pillKeys)`) | `ListDisplayOptionsMenu.Layout` | At most `MAXIMUM_PILL_ROWS` (2) pill rows by section key, "Completed" as "Missing \| All"; the rest in `sheet`. `changedCount` counts sheet sections off their default, never pill rows (iOS `ListDisplayOptionsMenu.swift:161`). `pillSections()` feeds `StardewListHeader(pills = …)`; `select(section, choice)` is its `onSelectPill` |
+| `TrackerListState` (`RELEVANT_NOW_EXTRA` = `relevantNow`, `RELEVANT_NOW_OFF` = `off`, `relevantNowSection(menu)`) | `TrackerListState.relevantNowExtra`, `relevantNowOff` (`Patterns/List/Tracker/TrackerListState.swift`) | The extra is `off` when off and absent when on (the default) |
+
+Saved list ids (sprint 3): `villagers` (extra `romance`), `gifts`, `gifts.villager`, `events` (extra `relevantNow`), `birthdays`, `friendship` (extras `relevantNow`, `needsAttention`).
 
 ## Components and patterns
 
@@ -147,10 +162,10 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | `StardewListSearch` | Component | `StardewListHeader` | `StardewListHeaderView` | `StardewListSearch`, `StardewSearchField`, `StardewListHeader` (`StardewList.kt`) |
 | Searchable list | Component | `StardewSearchableList` | — | Not ported: a UIKit table protocol. A Compose list filters its own rows with `StardewListSearch.matches` |
 | Filter sheet | Component | — | `StardewFilterSheet` | Later |
-| Display options menu | Component | `ListDisplayOptionsMenu` | — | Later |
+| Display options menu | Component | `ListDisplayOptionsMenu` | — | `ListDisplayOptionsMenu` (`ListDisplayOptionsMenu.kt`, ASV-165): the choice model only (sections, `InGameSort`, `Layout`, `changedCount`, session-only mode); the UIKit button is `StardewSortAndFilterButton`, the sheet is later |
 | Sort & filter button | Component | `ListDisplayOptionsButton` | — | `StardewSortAndFilterButton` (`StardewList.kt`); the sheet it opens: later |
-| `ListDisplayOptions` | Component | — | — | Later |
-| `ListDisplayOptionsStore` | Component | — | — | Later |
+| `ListDisplayOptions` | Component | — | — | `ListDisplayOptions`, `ListSort` (`ListDisplayOptions.kt`, ASV-165) |
+| `ListDisplayOptionsStore` | Component | — | — | `ListDisplayOptionsStore` (`ListDisplayOptions.kt`, ASV-165) |
 | `ListEmptyState` | Component | `ListEmptyStateCell` | `ListEmptyStateView` | `ListEmptyState`, `StardewListEmptyState` (`StardewList.kt`) |
 | Stats block | Component | `StardewStatsView` | `StardewStatsBlock` | Later |
 | Growth strip | Component | `StardewGrowthStrip` | `StardewGrowthStripView` | Later |
@@ -158,7 +173,7 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | Bar title | Component | `StardewBarTitleView` | `StardewBarTitle` | `StardewBarTitle` (`StardewHub.kt`) |
 | `ItemHeaderConfiguration` | Component | `ItemHeaderCell` | — | Later |
 | List pattern | Pattern | `StardewListScreenRenderer` | `StardewListScreen` | `StardewListScreen` (`StardewList.kt`) |
-| `TrackerListState` | Pattern | — | `TrackerListView` | Later |
+| `TrackerListState` | Pattern | — | `TrackerListView` | Later; its persisted constants and "Relevant now" section are `TrackerListState` (`ListDisplayOptions.kt`, ASV-165) |
 | `TrackerRow` | Pattern | — | — | Later |
 | `TrackerSection` | Pattern | — | — | Later |
 | `StardewListColumns` | Pattern | `StardewListColumnsAdapter` | `StardewAdaptiveColumns` | Later |
@@ -184,7 +199,7 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | Slider (`progressTint`) | Component | — | `Slider` + `.tint(progressTint)` | `StardewSlider(value, onValueChange, range, label, valueText)` (`StardewControls.kt`, ASV-127): whole steps, filled track `progressFill`, rest `controlOff` (the system grey iOS keeps), white thumb with `elevation.floating`, TalkBack label and value text. Not an INVENTORY row: Today's time slider (`TodayView.swift`) |
 | Screen message | Component | `UIContentUnavailableConfiguration.stardewMessage` | — | `StardewMessage(title, detail)` (`StardewMessage.kt`, ASV-127): `title3` then `body`, centred, `textPrimary`. Not an INVENTORY row: `StardewFontBindings.swift`'s |
 
-82 rows: 15 Foundation (14 mapped to a Kotlin file or not ported with a reason, 1 — `StardewBackground` — ported by ASV-128), 67 components and patterns (21 ported by ASV-009, 1 ported by ASV-127 (Button), 1 not ported, 44 later). ASV-127 adds 3 rows that are not INVENTORY rows (switch, slider, screen message), all ported, so the table has 85.
+82 rows: 15 Foundation (14 mapped to a Kotlin file or not ported with a reason, 1 — `StardewBackground` — ported by ASV-128), 67 components and patterns (21 ported by ASV-009, 1 ported by ASV-127 (Button), 3 ported by ASV-165 (display options menu, `ListDisplayOptions`, `ListDisplayOptionsStore`), 1 not ported, 41 later). ASV-127 adds 3 rows that are not INVENTORY rows (switch, slider, screen message), all ported, so the table has 85.
 
 ## Debug catalog
 
@@ -207,4 +222,5 @@ Robolectric + Compose UI test + Roborazzi (decision A4), JVM only. Goldens are c
 - Component behaviour (`StardewComponentsTest`, `app/src/test/`): what each says to TalkBack, what a tap does, and Reduce Motion (the promo sparkle never starts with animations removed).
 - A test that hosts content uses `@Config(application = Application::class)` so the real `StardewApp` (ads, billing, Dagger) does not start, and `@GraphicsMode(NATIVE)`.
 - ASV-127 goldens: `component_{button,button_disabled,row_centered,switch,slider,message}_{light,dark}.png`, all exact (none draws a sprite).
+- ASV-165 golden: `list_header_pills_light.png` (`ListDisplayOptionsScreenshotTest`, `app/src/test/`), exact: `StardewListHeader` fed by a `ListDisplayOptionsMenu` with two pill rows and one sheet section off its default ("Sort & filter · 1"). `ListDisplayOptionsStoreTest` and `ListDisplayOptionsMenuTest` beside it.
 - ASV-128 goldens: `component_backdrop_{light,dark}.png`, exact. `StardewBackgroundTest` (`app/src/test/`): the backdrop adds no TalkBack node, and the blur's maths (box radii, the 90% composite in each appearance).
