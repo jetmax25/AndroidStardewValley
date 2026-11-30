@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-128, ASV-131, ASV-140, ASV-141, ASV-142 |
+| done | ui | ASV-128, ASV-131, ASV-140, ASV-141, ASV-142 |
 
 **Lane order (not a dependency):** runs after ASV-136 only because both edit `ui/shell/StardewShell.kt` and the shell goldens (LANES.md lane S). If ASV-136 is still waiting on S3, this ticket may go first and ASV-136 rebases on it.
 

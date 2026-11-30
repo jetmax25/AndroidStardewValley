@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | data | — |
+| done | data | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Sprites (decision D6; Mike's ruling 2026-11-29: option B, replace now)
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/Assets/*.xcassets` (via the ASV-005 export, `app/src/main/assets/sprites/SPRITES.json`)
