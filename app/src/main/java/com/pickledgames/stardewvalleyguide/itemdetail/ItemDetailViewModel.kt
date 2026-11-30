@@ -10,7 +10,9 @@ import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
 import com.pickledgames.stardewvalleyguide.guidedata.ItemSource
 import com.pickledgames.stardewvalleyguide.guidedata.ItemUse
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,10 +20,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** One sell price row: "Regular" / "35g". */
 data class SellPrice(val quality: String, val price: String)
@@ -35,9 +40,9 @@ data class NeededForRow(val text: String, val itemId: String?)
 data class NeededForGroup(val title: String, val rows: List<NeededForRow>)
 
 /**
- * Everything the item detail screen shows, as text (iOS `ItemDetailViewModel` at `034ccf35`, but status and the
- * domain row, which ASV-133 adds). [loaded] is false until the tables are read. An id with no item ([item] null)
- * has the title "Item" and no sections: every list is empty and every message null.
+ * Everything the item detail screen shows, as text (iOS `ItemDetailViewModel` at `034ccf35`). [loaded] is false
+ * until the tables are read. An id with no item ([item] null) has the title "Item" and no sections: every list is
+ * empty and every message null.
  */
 data class ItemDetailState(
     val loaded: Boolean = false,
@@ -58,52 +63,103 @@ data class ItemDetailState(
     val lovedBy: List<String> = emptyList(),
     val neededFor: List<NeededForGroup> = emptyList(),
     val reportContext: String = ItemDetailStrings.reportContext(ItemDetailStrings.ITEM),
+    /** "Your status" rows on the current farm (ASV-133); the fixed "Shipped" row is the screen's. */
+    val status: List<ItemStatusEntry> = emptyList(),
+    /** The domain button ("Fishing details"); null hides it. iOS `domainDetailTitle`. */
+    val domainDetailTitle: String? = null,
 )
 
 /**
- * The item detail screen's state for [itemId]. The season follows the farm: [state] re-derives on every
- * [farmContext] emission (a date edit, a new day or a farm switch). The item itself is read once, off the main
- * thread, by [loadGraph] and [tablePrice] (iOS `fallbackSellPrice`: a dish's or a museum item's price).
+ * The item detail screen's state for [itemId]. The season and "Your status" follow the farm: [state] re-derives on
+ * every [farmContext] emission and every [status] emission (a date edit, a new day, a farm switch, a check-off).
+ * The item itself is read once, off the main thread, by [loadGraph], [tablePrice] (iOS `fallbackSellPrice`: a
+ * dish's or a museum item's price) and [domainName] (iOS `domainName`, for the "<name> details" button).
  *
- * A table that fails to load reads as an unknown item rather than crashing the screen; cancellation (the screen
- * leaving) stops the collection quietly.
+ * [status] is the current farm's rows, re-subscribed after every [toggle] (iOS `toggle` re-reads), so the rows
+ * re-read even from a source that does not notify. The app's [status] re-reads on a farm switch whatever the season.
+ *
+ * A table or a status read that fails reads as an unknown item / no status rows rather than crashing the screen; a
+ * failing toggle changes nothing; cancellation (the screen leaving) stops the collection quietly.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ItemDetailViewModel(
     val itemId: String,
     farmContext: Flow<FarmContext>,
     private val loadGraph: suspend () -> ItemGraph,
     private val tablePrice: suspend (String) -> Int?,
+    status: Flow<List<ItemStatusEntry>> = flowOf(emptyList()),
+    private val toggleStatus: suspend (ItemStatusEntry) -> Unit = {},
+    private val domainName: suspend (String) -> String? = { null },
 ) : ViewModel() {
 
-    /** The app's wiring: the tables from [guideData], the season from [farmStore]'s current farm. */
+    /**
+     * The app's wiring: the tables from [guideData], the season and the status from [farmStore]'s current farm
+     * (the host's view: Android has no viewing-player choice yet), the domain from [ItemDomain].
+     */
     constructor(itemId: String, guideData: GuideData, farmStore: FarmStore) : this(
+        itemId, guideData, farmStore, ItemStatus(farmStore, guideData),
+    )
+
+    private constructor(itemId: String, guideData: GuideData, farmStore: FarmStore, itemStatus: ItemStatus) : this(
         itemId,
         currentFarmContext(farmStore),
         loadGraph = { guideData.itemGraph() },
         tablePrice = { id -> TablePrice.load(guideData)(id) },
+        status = currentFarmStatus(farmStore, itemStatus, itemId),
+        toggleStatus = itemStatus::toggle,
+        domainName = { id -> ItemDomain(guideData).name(id) },
     )
 
     private val showAllSeasons = MutableStateFlow(false)
 
+    /** Bumped after each toggle: re-subscribes the status. */
+    private val statusReads = MutableStateFlow(0)
+
     private val loaded: Flow<Loaded> = flow {
         val result = try {
             val graph = loadGraph()
-            Loaded(graph, graph.item(itemId)?.let { tablePrice(itemId) })
+            val item = graph.item(itemId)
+            Loaded(graph, item?.let { tablePrice(itemId) }, item?.let { domainOrNone() })
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Loaded(null, null)
+            Loaded(null, null, null)
         }
         emit(result)
     }
 
+    /** A domain lookup that fails hides the domain button; the rest of the item still shows. */
+    private suspend fun domainOrNone(): String? = try {
+        domainName(itemId)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    private val statusRows: Flow<List<ItemStatusEntry>> = statusReads.flatMapLatest { status.orNoRows() }
+
     val state: StateFlow<ItemDetailState> =
-        combine(loaded, seasons(farmContext), showAllSeasons) { loaded, season, showAll ->
-            build(loaded, season, showAll)
+        combine(loaded, seasons(farmContext), showAllSeasons, statusRows) { loaded, season, showAll, rows ->
+            build(loaded, season, showAll, rows)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, ItemDetailState())
 
     fun setShowAllSeasons(show: Boolean) {
         showAllSeasons.value = show
+    }
+
+    /** Flips [entry]'s check-off, then re-reads the rows. A write that fails changes nothing. */
+    fun toggle(entry: ItemStatusEntry) {
+        viewModelScope.launch {
+            try {
+                toggleStatus(entry)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Nothing written: the re-read below shows the stored state.
+            }
+            statusReads.value++
+        }
     }
 
     /** The farm's season. A farm read that fails keeps the last season, or a new farm's before any. */
@@ -118,9 +174,9 @@ class ItemDetailViewModel(
             .distinctUntilChanged()
     }
 
-    private class Loaded(val graph: ItemGraph?, val tablePrice: Int?)
+    private class Loaded(val graph: ItemGraph?, val tablePrice: Int?, val domainName: String?)
 
-    private fun build(loaded: Loaded, season: Season, showAll: Boolean): ItemDetailState {
+    private fun build(loaded: Loaded, season: Season, showAll: Boolean, status: List<ItemStatusEntry>): ItemDetailState {
         val graph = loaded.graph
         val item = graph?.item(itemId)
         if (graph == null || item == null) {
@@ -146,6 +202,8 @@ class ItemDetailViewModel(
             lovedBy = graph.lovedBy(itemId).filter { it.taste == LOVE }.map { it.villagerId },
             neededFor = neededFor(graph),
             reportContext = ItemDetailStrings.reportContext(item.name),
+            status = status,
+            domainDetailTitle = loaded.domainName?.let(ItemDetailStrings::domainDetails),
         )
     }
 
@@ -222,6 +280,22 @@ class ItemDetailViewModel(
             ItemUse.Kind.MUSEUM to ItemDetailStrings.MUSEUM,
             ItemUse.Kind.SHIPPING to ItemDetailStrings.SHIPPING,
         )
+
+        /**
+         * [itemStatus]'s rows on the current farm, the host's view; none with no farm. Re-subscribes on every
+         * current-farm emission (a switch, a settings edit), even when the season is unchanged. A farm's failing
+         * read shows no rows until the next emission.
+         */
+        fun currentFarmStatus(farmStore: FarmStore, itemStatus: ItemStatus, itemId: String): Flow<List<ItemStatusEntry>> =
+            farmStore.currentFarm().flatMapLatest { farm ->
+                farm?.let { itemStatus.entries(it, itemId, ProgressScope.HOST).orNoRows() } ?: flowOf(emptyList())
+            }
+
+        /** A failing status read is no rows, never a crash; cancellation still stops the collection. */
+        private fun Flow<List<ItemStatusEntry>>.orNoRows(): Flow<List<ItemStatusEntry>> = catch { e ->
+            if (e is CancellationException) throw e
+            emit(emptyList())
+        }
 
         /** The current farm's context; a new farm's default when there is no farm. */
         fun currentFarmContext(farmStore: FarmStore): Flow<FarmContext> =
