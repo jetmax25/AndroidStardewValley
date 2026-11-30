@@ -113,6 +113,30 @@ tasks.withType(Test).configureEach {
     systemProperty "robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath
 }
 
+// JIT workaround (ASV-262). On Oracle JDK 21.0.2 for aarch64 (Apple silicon),
+// once the unit-test suite is large enough, a C1 compile (tier 3, OSR) of
+// androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2 crashes the
+// test JVM: "Internal Error (assembler_aarch64.hpp:264) guarantee(chk == -1 ||
+// chk == 0) failed: Field too big for insn", exit value 134. The assert text
+// matches OpenJDK JDK-8319700, but that fix (a ZGC one) is already in 21.0.2
+// (backport afc506e) and this crash runs under G1: no upstream bug or fixed
+// version is known. Keeping that one method out of JIT avoids the crash; it
+// runs in the interpreter instead. Applies to every Test task
+// (testDebugUnitTest, performanceTest). CI (Temurin 21, x86) never hit it.
+// `quiet` also hides the exclude's own "CompileCommand: exclude ..." line, so
+// if Compose renames that generated class the exclude silently matches nothing
+// and the crash can come back.
+// To remove: on a different JDK, delete these lines and run
+// `./gradlew testDebugUnitTest --rerun-tasks` at least 6 times in a row with the
+// full (large) suite; remove the workaround only if every run passes with no
+// exit value 134.
+tasks.withType(Test).configureEach {
+    jvmArgs(
+        '-XX:CompileCommand=quiet',
+        '-XX:CompileCommand=exclude,androidx.compose.runtime.Recomposer$runRecomposeAndApplyChanges$2::*'
+    )
+}
+
 // Timing tests (ASV-109). Classes named *PerformanceTest assert wall-clock
 // limits, which fail when they share the machine with the rest of the suite
 // (one run saw 134 ms against a 100 ms limit). They are left out of the normal
