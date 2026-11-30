@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | data, logic | ASV-120, ASV-138 |
+| done | data, logic | ASV-120, ASV-138 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Global search
 **iOS reference (at `034ccf35`):** `Packages/GuideData/Sources/GuideData/GDSearch.swift:61-105` (items: subtitle category, keywords aliases; villagers: id `villager:<name>`, subtitle "Birthday <Season> <day>"; standard bundles only: subtitle room, keywords room + "Community Center"; museum: subtitle and keyword Mineral/Artifact/Lost Book + "Museum", item id); `PipelineGuideDataLoader.swift:503-510` (`recipeEntities`: every recipe, subtitle "Recipe", item id = recipe id); `Synonyms.json`; `Packages/SearchFeature/Sources/SearchFeature/SearchViewModel.swift:1-64` (`SearchState` prompt / noMatch(echo 40 chars + "…") / results; `prepare` builds once per index version; trimmed query); tests `SearchEngineTests.swift:13-95` (`RealContentSearchTests`).

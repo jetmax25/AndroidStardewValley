@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Farm model, per-farm trackers, migration (decision D10)
 **iOS reference (at `034ccf35`):** — (bug in the old Android farm list; iOS creates one default farm, `FarmContext.newFarmDefault`)

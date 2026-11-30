@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-127 |
+| done | ui | ASV-127 |
 
 **Parity row:** component gap for Today, item detail and the hubs (`docs/sprints/BACKLOG.md` 2.9)
 **iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/Foundation/StardewTheme+SwiftUI.swift:225-263` (`StardewBackground`, `stardewBackground()`, `StardewBackdrop`); `Foundation/StardewTheme.swift:634-660` (`makeBackdropView`: `screenBackground` colour, `splash_bg` aspect-fill, blur at `blurAlpha` following appearance); Android token `ui/design/StardewArtTokens.kt` `Backdrop`.

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-126, ASV-127, ASV-128 |
+| done | ui | ASV-126, ASV-127, ASV-128 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Today
 **iOS reference (at `034ccf35`):** `Packages/TodayFeature/Sources/TodayFeature/TodayView.swift:32-175` (body on the backdrop; header: centred date row over the "Next day" button; "Birthdays today" plank with loading row, "No birthdays today.", each villager row with face then their loved-gift rows "<Name> loves it · in season" / "<Name> loves it"; "In season now": Crops and Fish rows with counts, `ForageSection` with the toggle row "Forage" (count, arrow down when open, value Expanded/Collapsed), the always-visible caption card "Foraging bundle items only", forage rows with sprite, box and open); `TodayFeature.swift:99-131` (bar title "Today" with the farm name under it).
