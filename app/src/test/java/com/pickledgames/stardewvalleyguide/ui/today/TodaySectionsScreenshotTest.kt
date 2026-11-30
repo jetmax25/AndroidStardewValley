@@ -51,12 +51,12 @@ import org.robolectric.annotation.GraphicsMode
  * - All kinds, light and dark: [TodaySectionsFixtures.allKinds], a fixed state with every section kind
  *   (seven goal items: five rows and "2 more in the Goal Planner").
  *
- * Tall enough for the whole screen (mdpi, to keep the tall goldens small). `./gradlew recordRoborazziDebug` rewrites the goldens.
+ * Tall enough for the whole screen (xhdpi, as every Today golden: at mdpi the faces are resampled and differ on Linux CI). `./gradlew recordRoborazziDebug` rewrites the goldens.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h6400dp-mdpi")
+@Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h6400dp-xhdpi")
 class TodaySectionsScreenshotTest {
 
     @get:Rule
@@ -160,7 +160,7 @@ class TodaySectionsScreenshotTest {
 
     private companion object {
         /** The fixed state's screen is shorter than a real spring day's (which lists every open bundle item). */
-        const val ALL_KINDS_SIZE = "w411dp-h2900dp-mdpi"
+        const val ALL_KINDS_SIZE = "w411dp-h2900dp-xhdpi"
 
         /** As `TodayScreenshotTest.SPRITES`: nearest-neighbour sprites may sample differently on Linux CI. */
         val SPRITES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0005f))
