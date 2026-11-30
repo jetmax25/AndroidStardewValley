@@ -10,17 +10,16 @@ import kotlinx.coroutines.flow.asStateFlow
  * owns the list's [ListDisplayOptions]: a choice saves them (unless [isSessionOnly]), updates [options] and calls
  * `onChange`.
  *
- * Sections, top to bottom: the sort, "Show completed" / "Hide completed", then whatever the feature adds
+ * Sections, top to bottom: the sort (in-game, A–Z, then the list's [CustomSort]s), "Show completed" / "Hide completed", then whatever the feature adds
  * (`extraSections`). [layout] splits them into at most [MAXIMUM_PILL_ROWS] inline pill rows (drawn by
  * [StardewListHeader] through [Layout.pillSections]) and the rest, which the filter sheet (ASV-177) shows; the
  * header's "Sort & filter · n" button shows [Layout.changedCount]. Pills, sheet and [sections] call one
  * [Choice.select], so whichever a choice is made in writes the same entry.
- *
- * Not ported: iOS `CustomSort` (no sprint-3 list has one; its stored key would live in `extras`, which are kept).
  */
 class ListDisplayOptionsMenu private constructor(
     private val listId: String?,
     private val store: ListDisplayOptionsStore?,
+    private val customSorts: List<CustomSort>,
     private val inGameSort: InGameSort,
     /** What the list shows before anything is saved for it, and what every section's default choice is read from. */
     val fallback: ListDisplayOptions,
@@ -94,15 +93,26 @@ class ListDisplayOptionsMenu private constructor(
         val inGame = Triple(inGameSort.title, inGameSort.pillTitle, ListSort.IN_GAME)
         val alphabetical = Triple(ALPHABETICAL_TITLE, null, ListSort.ALPHABETICAL)
         val order = if (inGameSort.followsAlphabetical) listOf(alphabetical, inGame) else listOf(inGame, alphabetical)
-        return Section(
-            key = SORT_SECTION_KEY,
-            title = SORT_TITLE,
-            choices = order.map { (title, pill, sort) ->
-                Choice(title, pillTitle = pill, isOn = options.sort == sort, isDefault = fallback.sort == sort) {
-                    update { it.copy(sort = sort) }
-                }
-            },
-        )
+        // A stored key this list no longer offers counts as no custom sort: the feature falls back to `sort`, and the
+        // mark falls back with it. The default is the choice `fallback` makes, read by the same rule.
+        val custom = customSorts.firstOrNull { it.key == options.customSort }?.key
+        val fallbackCustom = customSorts.firstOrNull { it.key == fallback.customSort }?.key
+        val standard = order.map { (title, pill, sort) ->
+            Choice(
+                title,
+                pillTitle = pill,
+                isOn = custom == null && options.sort == sort,
+                isDefault = fallbackCustom == null && fallback.sort == sort,
+            ) {
+                update { it.copy(sort = sort).withCustomSort(null) }
+            }
+        }
+        val extra = customSorts.map { entry ->
+            Choice(entry.title, isOn = custom == entry.key, isDefault = fallbackCustom == entry.key) {
+                update { it.withCustomSort(entry.key) }
+            }
+        }
+        return Section(key = SORT_SECTION_KEY, title = SORT_TITLE, choices = standard + extra)
     }
 
     private fun completedSection(): Section {
@@ -156,9 +166,19 @@ class ListDisplayOptionsMenu private constructor(
     /**
      * One section: [key] is the stable English name a pill row matches (never localized), [title] the words drawn.
      */
-    data class Section(val key: String, val title: String, val choices: List<Choice>) {
+    data class Section(
+        val key: String,
+        val title: String,
+        val choices: List<Choice>,
+        /**
+         * Set for a two-way choice a filter bar may draw as one pill that flips between them, with this word on it
+         * (iOS `toggleTitle`, "High / Low"). The menu and the sheet show it as any other section. Null for others.
+         */
+        val toggleTitle: String? = null,
+    ) {
         /** A section whose key is its title. */
-        constructor(title: String, choices: List<Choice>) : this(title, title, choices)
+        constructor(title: String, choices: List<Choice>, toggleTitle: String? = null) :
+            this(title, title, choices, toggleTitle)
 
         /** The section's fallback choice: the one marked [Choice.isDefault], the first if several are. Null when none. */
         val fallback: Choice? get() = choices.firstOrNull { it.isDefault }
@@ -174,7 +194,30 @@ class ListDisplayOptionsMenu private constructor(
         /** The pill row [StardewListHeader] draws for this section. */
         fun pillSection(): StardewPillSection =
             StardewPillSection(title, choices.map { StardewPillChoice(it.shortTitle, it.isOn, it.icon) })
+
+        companion object {
+            /** The Order section's stable key. iOS `highLow`'s `key`. */
+            const val ORDER_SECTION_KEY: String = "Order"
+
+            /**
+             * Cooking's and Crops' order: "Low to high" (the default, so "High to low" counts toward "Sort & filter
+             * · n") then "High to low", under "Order", with the toggle word "High / Low". [select] gets true for
+             * high first. The feature keeps the choice in its own extra. iOS `Section.highLow(isHighFirst:select:)`.
+             */
+            fun highLow(isHighFirst: Boolean, select: (highFirst: Boolean) -> Unit): Section = Section(
+                key = ORDER_SECTION_KEY,
+                title = ORDER_TITLE,
+                choices = listOf(
+                    Choice(LOW_TO_HIGH_TITLE, isOn = !isHighFirst, isDefault = true) { select(false) },
+                    Choice(HIGH_TO_LOW_TITLE, isOn = isHighFirst) { select(true) },
+                ),
+                toggleTitle = HIGH_LOW_TOGGLE_TITLE,
+            )
+        }
     }
+
+    /** One more entry in the sort section, after the standard ones, stored as [ListDisplayOptions.customSort]. */
+    data class CustomSort(val key: String, val title: String)
 
     /**
      * What a list calls its in-game order, and where that choice sits in the sort section. The stored value is
@@ -243,11 +286,15 @@ class ListDisplayOptionsMenu private constructor(
         const val HIDE_COMPLETED_TITLE: String = "Hide completed"
         const val MISSING_PILL_TITLE: String = "Missing"
         const val ALL_PILL_TITLE: String = "All"
+        const val ORDER_TITLE: String = "Order"
+        const val LOW_TO_HIGH_TITLE: String = "Low to high"
+        const val HIGH_TO_LOW_TITLE: String = "High to low"
+        const val HIGH_LOW_TOGGLE_TITLE: String = "High / Low"
 
         /**
          * A menu whose choices are saved in [store] under [listId] (one of the saved list ids). [fallback] is the
          * list's choice while nothing is saved; a saved choice always wins, and nothing is written until the user
-         * chooses.
+         * chooses. [customSorts] follow in-game and A–Z in the sort section.
          */
         fun saved(
             listId: String,
@@ -257,9 +304,11 @@ class ListDisplayOptionsMenu private constructor(
             showsSortSection: Boolean = true,
             showsCompletedSection: Boolean = true,
             extraSections: (ListDisplayOptionsMenu) -> List<Section> = { emptyList() },
+            customSorts: List<CustomSort> = emptyList(),
             onChange: (ListDisplayOptions) -> Unit = {},
         ): ListDisplayOptionsMenu = ListDisplayOptionsMenu(
-            listId, store, inGameSort, fallback, showsSortSection, showsCompletedSection, extraSections, onChange,
+            listId, store, customSorts, inGameSort, fallback, showsSortSection, showsCompletedSection, extraSections,
+            onChange,
         )
 
         /**
@@ -272,9 +321,11 @@ class ListDisplayOptionsMenu private constructor(
             showsSortSection: Boolean = true,
             showsCompletedSection: Boolean = true,
             extraSections: (ListDisplayOptionsMenu) -> List<Section> = { emptyList() },
+            customSorts: List<CustomSort> = emptyList(),
             onChange: (ListDisplayOptions) -> Unit = {},
         ): ListDisplayOptionsMenu = ListDisplayOptionsMenu(
-            null, null, inGameSort, fallback, showsSortSection, showsCompletedSection, extraSections, onChange,
+            null, null, customSorts, inGameSort, fallback, showsSortSection, showsCompletedSection, extraSections,
+            onChange,
         )
     }
 }
