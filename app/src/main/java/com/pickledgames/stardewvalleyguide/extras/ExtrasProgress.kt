@@ -1,0 +1,71 @@
+package com.pickledgames.stardewvalleyguide.extras
+
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+/**
+ * The extras tracker domains (ASV-256): iOS `TrackerDomain.bookRead`, `.raccoonRequest`, `.fishPond`
+ * (`Packages/ExtrasFeature/Sources/ExtrasFeature/ExtrasProgress.swift:5-21` at `034ccf35`). Raw values are persisted in
+ * `tracker_progress.domain`: never change one. [ProgressScope] already classifies them (`bookRead` per-player; the
+ * other two shared).
+ */
+object ExtrasDomains {
+    /** A completion flag per `Books.json` id (`"price-catalogue"`), never an item id. */
+    const val BOOK_READ = "bookRead"
+
+    /** A completion flag per request id `"1"`…`"5"`; the `repeat` row has none. */
+    const val RACCOON_REQUEST = "raccoonRequest"
+
+    /**
+     * An int per `FishPonds.json` id (`"goby"`): the pond's capacity; no value = no pond. An edit, never a check-off:
+     * no completion flag is ever written here.
+     */
+    const val FISH_POND = "fishPond"
+}
+
+/**
+ * Books read, raccoon requests done and fish ponds on farm [farmId], as [playerId] sees it (iOS `ExtrasProgress`,
+ * `ExtrasProgress.swift:23-55`), over [FarmStore]. The only check-offs are [toggleRead] and [toggleRequest]; a pond's
+ * capacity is an edit ([setCapacity] writes the int slot only). Reading never writes.
+ */
+class ExtrasProgress(
+    private val store: FarmStore,
+    private val farmId: Long,
+    private val playerId: String = ProgressScope.HOST,
+) {
+
+    /** Every book id read. */
+    fun readIds(): Flow<Set<String>> =
+        store.completedIds(farmId, ExtrasDomains.BOOK_READ, playerId).distinctUntilChanged()
+
+    fun isRead(bookId: String): Flow<Boolean> = readIds().map { bookId in it }.distinctUntilChanged()
+
+    suspend fun toggleRead(bookId: String) =
+        store.toggleCompleted(farmId, ExtrasDomains.BOOK_READ, bookId, playerId)
+
+    /** Every request id done. */
+    fun doneRequestIds(): Flow<Set<String>> =
+        store.completedIds(farmId, ExtrasDomains.RACCOON_REQUEST, playerId).distinctUntilChanged()
+
+    fun isRequestDone(requestId: String): Flow<Boolean> =
+        doneRequestIds().map { requestId in it }.distinctUntilChanged()
+
+    suspend fun toggleRequest(requestId: String) =
+        store.toggleCompleted(farmId, ExtrasDomains.RACCOON_REQUEST, requestId, playerId)
+
+    /** Every pond's capacity, by pond id; a pond with no value is absent. */
+    fun capacities(): Flow<Map<String, Int>> =
+        store.progress(farmId, ExtrasDomains.FISH_POND, playerId)
+            .map { slots -> slots.mapNotNull { (id, slot) -> slot.intValue?.let { id to it } }.toMap() }
+            .distinctUntilChanged()
+
+    /** [pondId]'s capacity; null = no pond. */
+    fun capacity(pondId: String): Flow<Int?> = capacities().map { it[pondId] }.distinctUntilChanged()
+
+    /** Adds, changes or (null) removes a pond: an edit, never a check-off. */
+    suspend fun setCapacity(pondId: String, capacity: Int?) =
+        store.setValue(farmId, ExtrasDomains.FISH_POND, pondId, capacity, playerId)
+}
