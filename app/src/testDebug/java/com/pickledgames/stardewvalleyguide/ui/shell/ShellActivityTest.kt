@@ -16,12 +16,17 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasSetTextAction
+import com.pickledgames.stardewvalleyguide.ui.itemdetail.ItemDetailTags
+import com.pickledgames.stardewvalleyguide.search.SearchStrings
 import androidx.compose.ui.unit.IntSize
 import androidx.room.Room
 import com.pickledgames.stardewvalleyguide.farm.DailyDomains
@@ -36,6 +41,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import androidx.test.core.app.ApplicationProvider
+import org.robolectric.util.ReflectionHelpers
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -305,7 +311,9 @@ class ShellActivityTest {
         val bundleTag = compose.onAllNodes(tagStartsWith("today.bundle.")).fetchSemanticsNodes()
             .first().config[SemanticsProperties.TestTag]
         compose.onNodeWithTag(bundleTag).performScrollTo().performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag(TodayTags.SCREEN).fetchSemanticsNodes().isEmpty() }
+        waitForTag(ItemDetailTags.SCREEN)
+        compose.onNodeWithTag(TodayTags.SCREEN).assertDoesNotExist()
+        assertTrue(navigator().currentRoute().orEmpty().startsWith("tab/Today/item/"))
         tab(ShellTab.Today).assertIsSelected()
         backToToday()
 
@@ -315,6 +323,122 @@ class ShellActivityTest {
         compose.onNodeWithText(ShellStrings.comingSoon(TodayRouteStrings.CROPS)).assertIsDisplayed()
         tab(ShellTab.Today).assertIsSelected()
         backToToday()
+    }
+
+    // ASV-143: the global search on every hub; a result pushes on the hub's own tab.
+
+    private fun searchField() = compose.onNode(hasSetTextAction())
+
+    /**
+     * Puts the window in touch mode, as a phone is: Robolectric's injected touches skip the view root, so it
+     * stays out of touch mode, where Compose gives the first focusable focus by itself (and again after a clear).
+     */
+    private fun enterTouchMode() {
+        compose.runOnUiThread {
+            val root = ReflectionHelpers.callInstanceMethod<Any>(compose.activity.window.decorView, "getViewRootImpl")
+            ReflectionHelpers.callInstanceMethod<Any>(
+                root, "ensureTouchMode", ReflectionHelpers.ClassParameter.from(Boolean::class.javaPrimitiveType, true),
+            )
+            compose.activity.window.decorView.findFocus()?.clearFocus()
+        }
+        compose.waitForIdle()
+        assertTrue(compose.activity.window.decorView.isInTouchMode)
+    }
+
+    private fun results(shellTab: ShellTab) = compose.onNodeWithTag(searchResultsTestTag(shellTab))
+
+    /** Waits until [shellTab]'s results list a row whose TalkBack label starts with [title]. */
+    private fun waitForResult(title: String) = compose.waitUntil(10_000) {
+        compose.onAllNodes(hasClickAction() and descriptionStartsWith("$title, ")).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private fun result(title: String) = compose.onAllNodes(hasClickAction() and descriptionStartsWith("$title, ")).onFirst()
+
+    @Test
+    fun explore_searchListsPufferfishFirst_opensItsItemOnExplore_backReturnsToTheResults_andCancelShowsTheHub() {
+        // As on a phone: in touch mode the system never focuses the field by itself.
+        enterTouchMode()
+        tab(ShellTab.Explore).performClick()
+        compose.onNodeWithText(ShellStrings.CANCEL_SEARCH).assertDoesNotExist()
+        searchField().assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, false))
+        // A tap puts the search up: the prompt stands in for the hub, with Cancel in the bar.
+        searchField().performClick()
+        compose.onNodeWithText(ShellStrings.CANCEL_SEARCH).assertIsDisplayed()
+        results(ShellTab.Explore).assertIsDisplayed()
+        compose.onNodeWithText(SearchStrings.PROMPT, useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("Pro").assertDoesNotExist()
+        searchField().performTextInput("pufferfsh")
+        waitForResult("Pufferfish")
+        results(ShellTab.Explore).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Notes & To-dos").assertDoesNotExist()
+        compose.onNodeWithText(ShellStrings.CANCEL_SEARCH).assertIsDisplayed()
+        // Pufferfish is the first result row.
+        val firstRow = compose
+            .onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag(searchResultsTestTag(ShellTab.Explore))))
+            .fetchSemanticsNodes().first()
+        assertEquals("Pufferfish, Fish, Item", firstRow.config[SemanticsProperties.ContentDescription].single())
+
+        result("Pufferfish").performClick()
+        waitForTag(ItemDetailTags.SCREEN)
+        assertEquals("tab/Explore/item/(O)128", navigator().currentRoute())
+        tab(ShellTab.Explore).assertIsSelected()
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        waitForResult("Pufferfish")
+        results(ShellTab.Explore).assertIsDisplayed()
+        searchField().assert(hasText("pufferfsh"))
+
+        compose.onNodeWithText(ShellStrings.CANCEL_SEARCH).performClick()
+        compose.onNodeWithTag(searchResultsTestTag(ShellTab.Explore)).assertDoesNotExist()
+        compose.onNodeWithText(ShellStrings.CANCEL_SEARCH).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Pro").assertIsDisplayed()
+        searchField().assert(SemanticsMatcher.expectValue(SemanticsProperties.Focused, false))
+        searchField().assert(hasText("pufferfsh").not())
+    }
+
+    @Test
+    fun villagers_searchingAbigOpensAbigailsVillagerRouteOnTheVillagersTab() {
+        tab(ShellTab.Villagers).performClick()
+        searchField().performTextInput("abig")
+        waitForResult("Abigail")
+        result("Abigail").performClick()
+        compose.waitUntil(10_000) { navigator().currentRoute() == "tab/Villagers/villager/Abigail" }
+        tab(ShellTab.Villagers).assertIsSelected()
+    }
+
+    @Test
+    fun farmAndChecklists_keepSeparateSearches() {
+        tab(ShellTab.Farm).performClick()
+        searchField().performTextInput("parsnip")
+        waitForResult("Parsnip")
+        tab(ShellTab.Checklists).performClick()
+        compose.onNodeWithTag(hubTestTag(ShellTab.Checklists)).assertIsDisplayed()
+        searchField().assert(hasText("parsnip").not())
+        searchField().performTextInput("abig")
+        waitForResult("Abigail")
+
+        tab(ShellTab.Farm).performClick()
+        waitForResult("Parsnip")
+        results(ShellTab.Farm).assertIsDisplayed()
+        searchField().assert(hasText("parsnip"))
+        compose.onAllNodes(descriptionStartsWith("Abigail, ")).assertCountEquals(0)
+
+        tab(ShellTab.Checklists).performClick()
+        waitForResult("Abigail")
+        searchField().assert(hasText("abig"))
+    }
+
+    @Test
+    fun aResultWithoutItsScreenOpensComingSoonNamingItsHubRow_onTheSearchedTab() {
+        tab(ShellTab.Checklists).performClick()
+        // "cc" finds only the Community Center bundles (the synonym).
+        searchField().performTextInput("cc")
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(hasClickAction() and descriptionContains(", Bundle")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onAllNodes(hasClickAction() and descriptionContains(", Bundle")).onFirst().performClick()
+        compose.onNodeWithText(ShellStrings.comingSoon("Community Center")).assertIsDisplayed()
+        assertEquals("tab/Checklists/soon/named/Community Center", navigator().currentRoute())
     }
 
     private fun descriptionContains(text: String) = SemanticsMatcher("description contains $text") { node ->

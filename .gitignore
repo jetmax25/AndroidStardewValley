@@ -15,3 +15,7 @@ keystore.properties
 
 __pycache__/
 *.pyc
+
+# JVM crash and JIT replay logs (Gradle test workers)
+replay_pid*.log
+hs_err_pid*.log

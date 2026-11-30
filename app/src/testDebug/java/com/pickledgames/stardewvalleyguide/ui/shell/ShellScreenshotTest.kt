@@ -6,6 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -45,7 +48,9 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The shell's goldens (ASV-007, decision A4): each of the five tabs' first screens, light and
- * dark, with a current farm named "Sunny". Tall enough that every hub row is on screen. Goldens
+ * dark, with a current farm named "Sunny". Tall enough that every hub row is on screen. Each hub
+ * draws the backdrop and its global search field (ASV-143); the field reads nothing until focused,
+ * so the hubs need no ShellEnvironment. Goldens
  * live in `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them.
  *
  * Today's root (ASV-136) is the Today screen over the settled state of the real [TodayViewModel]
@@ -103,11 +108,13 @@ class ShellScreenshotTest {
         val guide = GuideDataTestFiles.guideData()
         val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, Dispatchers.Unconfined)
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        // The view model is cleared when the state is read, so its collectors stop before the next test.
+        val owner = ViewModelStore()
         try {
             return runBlocking {
                 val id = db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
                 store.updateContext(id, FarmContext(day = 13, season = Season.SUMMER, year = 1))
-                val model = TodayViewModel(todayDependencies(store, guide, preferences) { null })
+                val model = owned(owner, TodayViewModel(todayDependencies(store, guide, preferences) { null }))
                 withTimeout(30_000) {
                     model.state.first { it.dateText.isNotEmpty() }
                     model.waitForLoad()
@@ -118,9 +125,19 @@ class ShellScreenshotTest {
                 state to todayItemSprite(guide.itemGraph())
             }
         } finally {
+            owner.clear()
             Dispatchers.resetMain()
             db.close()
         }
+    }
+
+    /** [model], owned by [store], so clearing the store clears it (`onCleared`, its scope cancelled). */
+    private fun owned(store: ViewModelStore, model: TodayViewModel): TodayViewModel {
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = model as T
+        }
+        return ViewModelProvider(store, factory)[TodayViewModel::class.java]
     }
 
     @Composable
