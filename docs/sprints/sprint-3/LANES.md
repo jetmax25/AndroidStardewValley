@@ -42,5 +42,7 @@ Copied from the Sprint 2 plan (`docs/sprints/sprint-2/LANES.md`, "Files both spr
 | `farm/ProgressScope.kt` | S3 only (161, 162) |
 | `farm/FarmContext.kt` | neither sprint |
 | `ui/search/SearchRouting.kt` | S2-143 → S3-173 (one line: `heartEvent` → `event/{id}`) |
+| `ShellActivityTest.kt` (with Sprint 4) | S3-174 and S4 ASV-200 in claim order; the second rebases and keeps the first's cases (mirrors `docs/sprints/sprint-4/LANES.md`) |
+| `ui/search/SearchRoutingTest.kt` and `ui/search/SearchRouting.kt` (with Sprint 4) | S3-173 and S4 ASV-200 in claim order (whoever claims first goes first; S4 ASV-240 edits the test after ASV-200); the second rebases and keeps the first's routes (mirrors `docs/sprints/sprint-4/LANES.md` "Files both sprints edit") |
 
 Also not edited by Sprint 3: `guidedata/GuideData.kt`, `Rows.kt`, `ItemGraph.kt` (S2-120; S3 types rows through `typedTable`), `farm/DailyReset.kt`, `DayAdvance.kt` (S2-121; S3-161 adds one line to `DailyDomainRegistrations.kt` only), `dagger/AppModule.kt` (S2-131's `GuideData` binding), the bug-lane files (`repositories/FarmRepository.kt`, `fragments/EditFarmsFragment.kt`, `farm/LegacyChecklistAdapter.kt`, `dagger/RepositoryModule.kt`), `app/build.gradle`, `AndroidManifest.xml`, the Room database class.

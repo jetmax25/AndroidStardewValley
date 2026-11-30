@@ -79,9 +79,6 @@ object VillagersStrings {
     /** The heart events pages' placeholder title (`villager/{name}/events`, `event/{id}`). */
     const val HEART_EVENTS: String = "Heart Events"
 
-    /** The children page's placeholder title. */
-    const val CHILDREN: String = "Children"
-
     /** The friendship editor's placeholder title. */
     const val FRIENDSHIP: String = "Friendship"
 }
@@ -139,11 +136,12 @@ fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: Vi
  * registration elsewhere would silently take these pages over. {name} is the `Villagers.json` row `name`:
  *
  * - `villager/{name}`: the villager's page ([VillagerDetailScreen], ASV-169), its Schedule and Events buttons pushing
- *   the two routes below on the same tab, its gift tiles the item detail ([VillagersDependencies.openItem]).
+ *   the two routes below on the same tab, its gift tiles and marriage item rows the item detail
+ *   ([VillagersDependencies.openItem]), its Children row `children` on the same tab (ASV-170).
  * - `villager/{name}/schedule`: Coming soon "Schedule" naming the villager, until ASV-174.
  * - `villager/{name}/events`: Coming soon "Heart Events" naming the villager, until ASV-173.
  * - `event/{id}`: Coming soon "Heart Events", until ASV-173's event page.
- * - `children`: Coming soon "Children", until ASV-170.
+ * - `children`: the Children screen ([ChildrenScreen], ASV-170), "Children" over the farm line.
  */
 fun NavGraphBuilder.villagerDestinations(tab: ShellTab, navigator: ShellNavigator, deps: VillagersDependenciesProvider) {
     val name = listOf(navArgument(ShellRoutes.NAME) { type = NavType.StringType })
@@ -154,6 +152,7 @@ fun NavGraphBuilder.villagerDestinations(tab: ShellTab, navigator: ShellNavigato
             deps = deps(tab),
             onOpenSchedule = { navigator.openVillagerSchedule(tab, villager) },
             onOpenEvents = { navigator.openVillagerEvents(tab, villager) },
+            onOpenChildren = { navigator.openChildren(tab) },
         )
     }
     composable(ShellRoutes.villagerSchedulePattern(tab), arguments = name) { entry ->
@@ -168,5 +167,5 @@ fun NavGraphBuilder.villagerDestinations(tab: ShellTab, navigator: ShellNavigato
     ) {
         ComingSoonScreen(feature = VillagersStrings.HEART_EVENTS)
     }
-    composable(ShellRoutes.children(tab)) { ComingSoonScreen(feature = VillagersStrings.CHILDREN) }
+    composable(ShellRoutes.children(tab)) { ChildrenScreen(deps(tab)) }
 }

@@ -1,5 +1,9 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Composable
 import android.app.Application
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
@@ -90,8 +94,23 @@ class VillagerDetailScreenTest {
         listOptions = ListDisplayOptionsStore(preferences)
     }
 
+    /** Whether the screen is composed; [closeDatabase] takes it away first. */
+    private var composed by mutableStateOf(true)
+
+    /** Hosts [content] while [composed], so teardown can dispose it (and its store collectors) before the database closes. */
+    private fun setScreen(content: @Composable () -> Unit) = compose.setContent { if (composed) content() }
+
+    /**
+     * Disposes the screen, which cancels its `FriendshipProgress` / `FarmStore` collectors, waits for the UI to settle,
+     * then closes the database: closing it under a live collector failed a run with "connection pool has been closed"
+     * (the ASV-169 flake, fixed in ASV-170).
+     */
     @After
-    fun closeDatabase() = db.close()
+    fun closeDatabase() {
+        compose.runOnIdle { composed = false }
+        compose.waitForIdle()
+        db.close()
+    }
 
     /** A farm on [context]'s day, the current one (the first farm). */
     private fun farm(context: FarmContext = FarmContext(season = Season.SUMMER, day = 5)): Long = runBlocking {
@@ -106,9 +125,9 @@ class VillagerDetailScreenTest {
             sprite = { 0 },
             openItem = { opened += it },
         )
-        compose.setContent {
+        setScreen {
             StardewTheme(darkTheme = false, language = "en") {
-                VillagerDetailScreen(name, deps, onOpenSchedule = { schedules++ }, onOpenEvents = { events++ })
+                VillagerDetailScreen(name, deps, onOpenSchedule = { schedules++ }, onOpenEvents = { events++ }, onOpenChildren = {})
             }
         }
         compose.waitUntil(5_000) {

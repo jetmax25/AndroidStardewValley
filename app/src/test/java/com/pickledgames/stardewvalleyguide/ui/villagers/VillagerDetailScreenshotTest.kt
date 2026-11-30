@@ -1,12 +1,21 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Composable
 import android.app.Application
 import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToKeyAction
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -27,12 +36,15 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
+import com.pickledgames.stardewvalleyguide.ui.design.StardewArtTokens
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -45,21 +57,26 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * The villager page's goldens (ASV-169, decision A4): Abigail's page (bar, header, Schedule and Events, the gift header
- * and the first gift rows) light and dark with no farm, and light with a gift tile's long-press menu open on a farm where
- * a gift can be logged (`captureScreenRoboImage`: the menu is a popup). Goldens live in `app/src/test/screenshots/`;
+ * The villager page's goldens (ASV-169, decision A4): the top of Abigail's page (bar, header, Schedule and Events, and
+ * since ASV-170 the Friendship cards under them) light and dark with no farm; light with a gift tile's long-press menu
+ * open on a farm where a gift can be logged, scrolled to the gift header (`captureScreenRoboImage`: the menu is a
+ * popup); and (ASV-170) `villager_detail_marriage_{light,dark}`, scrolled to the Friendship cards on a farm where Haley
+ * is the spouse and Abigail has 8 hearts: the stepper, the status naming Haley, "Set as spouse", the Marriage facts,
+ * the Bouquet and Mermaid's Pendant rows and the Children row. Goldens live in `app/src/test/screenshots/`;
  * `./gradlew recordRoborazziDebug` rewrites them.
  *
  * Linux CI and macOS round a nearest-neighbour sample that lands exactly on a pixel edge differently, so every sprite
  * is drawn where no sample does (`ComponentCatalog.kt`'s rule: drawn size over decoded size, in lowest terms, has an
  * odd denominator on each axis). At 410 dp, xhdpi: the portrait's box is 192 − 2 × 13 = 166 px and Abigail (58 × 65)
  * draws 148 × 166; gift sprites draw 48 px (48 × 48 art at 1, 96 × 96 art decoded at half); the plank heart (30) 60;
- * the calendar (200) 96. [everySmallSprite_isDrawnAtATieFreeSize] checks each.
+ * the calendar (200) 96; the marriage rows' arrow 48 (ASV-170; their two items have no exported art: a blank frame).
+ * [everySmallSprite_isDrawnAtATieFreeSize] checks each.
  *
  * The one exception is the birthday's season icon: every season is 48 × 32 in a square 32 dp box, so it draws
  * 64 × 43, and 43/32 has one tie (the sample on source row 16). No density avoids it without a tie on the gift sprites
  * (a 48 × 32 icon is tie-free only in a box of 48 or 96 px, where 24 dp sprites draw 36 or 72 px from 48). So these
- * goldens allow [SEASON_ROW] of their pixels to differ: one drawn row of the 64 px icon, 64 of 820 × 1800.
+ * goldens allow [SEASON_ROW] of their pixels to differ: one drawn row of the 64 px icon, 64 of 820 × 1800. The goldens
+ * scrolled past the header (the gift menu, the marriage cards) do not draw it and compare exactly.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -87,12 +104,54 @@ class VillagerDetailScreenshotTest {
         listOptions = ListDisplayOptionsStore(preferences)
     }
 
+    /** Whether the screen is composed; [closeDatabase] takes it away first. */
+    private var composed by mutableStateOf(true)
+
+    /** Hosts [content] while [composed], so teardown can dispose it (and its store collectors) before the database closes. */
+    private fun setScreen(content: @Composable () -> Unit) = compose.setContent { if (composed) content() }
+
+    /**
+     * Disposes the screen, which cancels its `FriendshipProgress` / `FarmStore` collectors, waits for the UI to settle,
+     * then closes the database: closing it under a live collector failed a run with "connection pool has been closed"
+     * (the ASV-169 flake, fixed in ASV-170).
+     */
     @After
-    fun closeDatabase() = db.close()
+    fun closeDatabase() {
+        compose.runOnIdle { composed = false }
+        compose.waitForIdle()
+        db.close()
+    }
 
     @Test fun detail_light() = capture("villager_detail_light", dark = false)
 
     @Test fun detail_dark() = capture("villager_detail_dark", dark = true)
+
+    @Test fun marriage_light() = captureMarriage("villager_detail_marriage_light", dark = false)
+
+    @Test fun marriage_dark() = captureMarriage("villager_detail_marriage_dark", dark = true)
+
+    /** Haley the spouse and Abigail at 8 hearts, then the page scrolled so the Friendship plank is at the top. */
+    private fun captureMarriage(name: String, dark: Boolean) {
+        runBlocking {
+            val farmId = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
+            store.updateContext(farmId, FarmContext(season = Season.SUMMER, day = 5))
+            FriendshipProgress(store, farmId).setSpouse("Haley")
+            FriendshipProgress(store, farmId).setHearts(8, VILLAGER)
+        }
+        show(dark)
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasStateDescription("8 of 10")).fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodes(hasContentDescription("Set as spouse")).fetchSemanticsNodes().isNotEmpty()
+        }
+        scrollTo(VillagerDetailMetric.FRIENDSHIP_KEY)
+        compose.onNodeWithTag(VillagerRelationshipTags.CHILDREN).assertIsDisplayed()
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+    }
+
+    private fun scrollTo(key: String) {
+        compose.onNode(hasScrollToKeyAction()).performScrollToKey(key)
+        compose.waitForIdle()
+    }
 
     @Test fun giftMenu_light() {
         runBlocking {
@@ -100,12 +159,14 @@ class VillagerDetailScreenshotTest {
                 .also { store.updateContext(it, FarmContext(season = Season.SUMMER, day = 5)) }
         }
         show(dark = false)
+        // Since ASV-170 the cards sit between the buttons and the gifts: the gifts start at their header.
+        scrollTo(GIFTS_HEADER_KEY)
         compose.onNode(hasContentDescription(FIRST_LOVE) and hasClickAction()).performTouchInput { longClick() }
         compose.waitUntil(5_000) {
             compose.onAllNodesWithText(VillagerDetailStrings.GAVE_GIFT_TODAY).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
-        captureScreenRoboImage("src/test/screenshots/villager_detail_gift_menu_light.png", SEASON_ROW)
+        captureScreenRoboImage("src/test/screenshots/villager_detail_gift_menu_light.png")
     }
 
     @Test fun everySmallSprite_isDrawnAtATieFreeSize() {
@@ -125,8 +186,14 @@ class VillagerDetailScreenshotTest {
         val line = (32 * density).roundToInt()
         assertEquals(IntSize(64, 43), drawn("Fall", IntSize(line, line)).first)
         assertEquals(1, (0 until 43).count { (2 * it + 1) * 32 % (2 * 43) == 0 })
+        // ASV-170: the marriage item rows draw a blank 48 dp frame (no exported art for either item, as on iOS) and the
+        // rows' 24 dp arrow.
+        for (item in listOf("Bouquet", "Mermaid's Pendant")) assertNull(item, SpriteResolver.find(context, item))
+        val arrow = (24 * density).roundToInt()
+        assertDrawnTieFree(StardewArtTokens.ARROW, IntSize(arrow, arrow), expected = null)
         // Every gift tile on screen: its 24 dp sprite, when the guide has one.
         show(dark = false)
+        scrollTo(GIFTS_HEADER_KEY)
         val sprite = (24 * density).roundToInt()
         val tiles = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
             .mapNotNull { node -> node.config.getOrElseNullable(SemanticsProperties.ContentDescription) { null }?.singleOrNull() }
@@ -182,12 +249,14 @@ class VillagerDetailScreenshotTest {
         )
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
-        compose.setContent {
+        setScreen {
             StardewTheme(darkTheme = dark, language = "en") {
-                VillagerDetailScreen(VILLAGER, deps, onOpenSchedule = {}, onOpenEvents = {})
+                VillagerDetailScreen(VILLAGER, deps, onOpenSchedule = {}, onOpenEvents = {}, onOpenChildren = {})
             }
         }
-        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription(FIRST_LOVE)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasContentDescription(VillagerDetailStrings.SCHEDULE)).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.waitForIdle()
     }
 
@@ -198,6 +267,9 @@ class VillagerDetailScreenshotTest {
 
     private companion object {
         const val VILLAGER = "Abigail"
+
+        /** The gift header's key in the page's lazy list. */
+        const val GIFTS_HEADER_KEY = "villager.gifts.header"
 
         /** Abigail's first love in in-game order. */
         const val FIRST_LOVE = "Amethyst"
