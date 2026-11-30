@@ -1,0 +1,224 @@
+package com.pickledgames.stardewvalleyguide.today
+
+import android.app.Application
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.farm.FarmDate
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.farm.StoredFarm
+import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.models.Farm
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * ASV-125: the farm data source over an in-memory Room farm and the real bundled tables (iOS `AppShellTodayDataSource`
+ * at `034ccf35`).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+class FarmTodayDataSourceTest {
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+    private val preferences = context.getSharedPreferences("farm-today-test", Context.MODE_PRIVATE)
+    private val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, Dispatchers.Unconfined)
+    private val guideData = GuideDataTestFiles.guideData()
+
+    @After
+    fun close() = db.close()
+
+    private suspend fun farm(context: FarmContext = FarmContext.NEW_FARM_DEFAULT): StoredFarm {
+        val id = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
+        store.updateContext(id, context)
+        return store.farms().first().single { it.id == id }
+    }
+
+    private suspend fun source(farm: StoredFarm? = null) = FarmTodayDataSource(store, guideData, farm ?: farm())
+
+    private fun day(season: Season, day: Int, year: Int = 1) = FarmDate(day, season, year)
+
+    private suspend fun snapshot(date: FarmDate, time: Int = 900, farm: StoredFarm? = null): TodaySnapshot =
+            source(farm).day(date).snapshot(time)
+
+    // Birthdays
+
+    @Test
+    fun summer13ListsAlexWithHisLovedGiftsInSeasonFirst() = runBlocking {
+        val snapshot = snapshot(day(Season.SUMMER, 13))
+        val alex = snapshot.birthdays.single()
+        assertEquals("Alex", alex.villagerId)
+        assertEquals("Alex", alex.name)
+        assertTrue(alex.canGiftToday)
+
+        val graph = guideData.itemGraph()
+        val loved = graph.lovedGiftItems("Alex")
+        assertTrue(loved.isNotEmpty())
+        assertEquals(loved.map { it.id }.toSet(), alex.lovedGifts.map { it.item.id }.toSet())
+        val inSeason = alex.lovedGifts.takeWhile { it.inSeason }
+        assertTrue("in-season gifts come first", alex.lovedGifts.drop(inSeason.size).none { it.inSeason })
+        for (gift in alex.lovedGifts) {
+            val item = graph.item(gift.item.id)!!
+            assertEquals(gift.item.name, item.name)
+            assertEquals(Season.SUMMER in FarmTodayDataSource.seasons(item), gift.inSeason)
+        }
+    }
+
+    @Test
+    fun kentsBirthdayIsListedFromYearTwo() = runBlocking {
+        val year1 = snapshot(day(Season.SPRING, 4, 1))
+        assertEquals(emptyList<String>(), year1.birthdays.map { it.villagerId })
+        assertFalse(year1.locations!!.villagers.any { it.villagerId == "Kent" })
+
+        val year2 = snapshot(day(Season.SPRING, 4, 2))
+        assertEquals(listOf("Kent"), year2.birthdays.map { it.villagerId })
+        assertTrue(year2.locations!!.villagers.any { it.villagerId == "Kent" })
+    }
+
+    @Test
+    fun aGiftLoggedTodayClosesTheBirthdayGift() = runBlocking {
+        val farm = farm()
+        val date = day(Season.SUMMER, 13)
+        store.setText(farm.id, TrackerDomains.FRIENDSHIP_GIFTS, "Alex", date.absoluteDay.toString())
+        assertFalse(snapshot(date, farm = farm).birthdays.single().canGiftToday)
+    }
+
+    // Calendar
+
+    @Test
+    fun spring13IsTheEggFestivalWithTenClosures() = runBlocking {
+        val snapshot = snapshot(day(Season.SPRING, 13))
+        assertEquals(listOf(TodayFestival("egg-festival", "Egg Festival")), snapshot.festivals)
+        assertEquals(
+                listOf(
+                        "Adventurer's Guild", "Blacksmith", "Carpenter's Shop", "Fish Shop", "Harvey's Clinic", "JojaMart",
+                        "Marnie's Ranch", "Pierre's General Store", "The Stardrop Saloon", "Wizard's Tower",
+                ),
+                snapshot.shopClosures,
+        )
+    }
+
+    @Test
+    fun theCartComesOnItsDaysTheNightMarketAndTheDesertFestival() = runBlocking {
+        val source = source()
+        assertNotNull("Spring 5, a Friday", source.day(day(Season.SPRING, 5)).snapshot(900).travelingCart)
+        assertNull("Spring 6, a Saturday", source.day(day(Season.SPRING, 6)).snapshot(900).travelingCart)
+        assertNotNull("Winter 15, the Night Market", source.day(day(Season.WINTER, 15)).snapshot(900).travelingCart)
+        val desert = source.day(day(Season.SPRING, 16)).snapshot(900)
+        assertEquals(listOf(FarmTodayDataSource.DESERT_FESTIVAL_ID), desert.festivals.map { it.id })
+        assertNotNull("Spring 16, a Tuesday at the Desert Festival", desert.travelingCart)
+    }
+
+    @Test
+    fun theCartCountsStillNeededTravelingMerchantItems() = runBlocking {
+        val farm = farm()
+        val expected = guideData.bundles().rows.filter { it.variant == "standard" }
+                .flatMap { b -> b.items.filter { it.travelingMerchant }.mapNotNull { it.itemId } }.toSet().size
+        val cart = snapshot(day(Season.SPRING, 5), farm = farm).travelingCart!!
+        assertTrue(cart.stillNeededItemCount > 0)
+        assertEquals(expected, cart.stillNeededItemCount)
+        assertEquals(cart.stillNeededItemCount, source(farm).stillNeededCartItemCount())
+    }
+
+    @Test
+    fun spring7QueenOfSauceTeachesStirFry() = runBlocking {
+        assertEquals(
+                listOf(TodayQueenOfSauce(TodayItemRef("(O)606", "Stir Fry"), isRerun = false)),
+                snapshot(day(Season.SPRING, 7)).queenOfSauce,
+        )
+    }
+
+    // Where is everyone
+
+    @Test
+    fun spring1PierreIsAtHisShopAt900AndAbigailIsNotOutYetAt600() = runBlocking {
+        val day = source().day(day(Season.SPRING, 1))
+        assertEquals(TodayAggregator.sliderTimes.toSet(), day.inputs.locationsByTime.keys)
+        assertEquals(121, day.inputs.locationsByTime.size)
+
+        val at900 = day.snapshot(900).locations!!
+        assertEquals(900, at900.time)
+        assertEquals("Pierre's General Store", at900.villagers.single { it.villagerId == "Pierre" }.location)
+
+        val at600 = day.snapshot(600).locations!!
+        val abigail = at600.villagers.single { it.villagerId == "Abigail" }
+        assertNull(abigail.location)
+        assertEquals(TodayVillagerLocation.NOT_OUT_YET, abigail.locationText)
+        assertEquals("everyone around is listed at every time", at900.villagers.map { it.villagerId }, at600.villagers.map { it.villagerId })
+    }
+
+    @Test
+    fun theAggregatorOverTheSourceAgreesWithTheBuiltDay() = runBlocking {
+        val farm = farm()
+        val date = day(Season.SUMMER, 13)
+        val viaAggregator = TodayAggregator(source(farm)).snapshot(date, 1230)
+        assertEquals(viaAggregator, source(farm).day(date).snapshot(1230))
+    }
+
+    // Bundle items
+
+    @Test
+    fun spring1BundleItemsListParsnipUntilItIsChecked() = runBlocking {
+        val farm = farm()
+        val parsnip = snapshot(day(Season.SPRING, 1), farm = farm).bundleItems.single { it.item.id == "(O)24" }
+        assertEquals(TodayBundleItem(TodayItemRef("(O)24", "Parsnip"), "Spring Crops Bundle"), parsnip)
+
+        store.setCompleted(farm.id, TrackerDomains.CC_STANDARD, "spring-crops-bundle.(O)24", true)
+        assertFalse(snapshot(day(Season.SPRING, 1), farm = farm).bundleItems.any { it.item.id == "(O)24" })
+    }
+
+    // Stores that ship later
+
+    @Test
+    fun laterStoresAreEmpty() = runBlocking {
+        val source = source()
+        val date = day(Season.SPRING, 1)
+        assertEquals(emptyList<TodayHarvest>(), source.harvests(date))
+        assertEquals(emptyList<TodaySpecialOrder>(), source.activeSpecialOrders(date))
+        assertEquals(emptyList<TodayTodo>(), source.todos(date))
+        assertEquals(emptyList<TodayGoalItem>(), source.goalItems(date))
+    }
+
+    // Threads and errors
+
+    @Test
+    fun buildRunsOffTheMainThread() = runBlocking {
+        val source = source()
+        val seen = mutableListOf<Boolean>()
+        source.day(day(Season.SPRING, 1)) { onMain -> synchronized(seen) { seen += onMain } }
+        assertEquals(listOf(false), seen)
+
+        // The probe itself tells the main thread apart: a build called here, on the test's main thread, reports it.
+        val gathered = source.gather(day(Season.SPRING, 1))
+        FarmTodayDataSource.build(gathered, day(Season.SPRING, 1)) { seen += it }
+        assertEquals(listOf(false, true), seen)
+    }
+
+    @Test
+    fun aFailingStoreGivesEmptyAnswersInsteadOfThrowing() = runBlocking {
+        val farm = farm()
+        val source = FarmTodayDataSource(store, guideData, farm)
+        db.close()
+        val snapshot = source.day(day(Season.SUMMER, 13)).snapshot(900)
+        assertEquals(emptyList<TodayBundleItem>(), snapshot.bundleItems)
+        assertFalse("a failed gift read is not giftable", snapshot.birthdays.single().canGiftToday)
+        assertEquals("the tables still answer", "Alex", snapshot.birthdays.single().villagerId)
+    }
+}
