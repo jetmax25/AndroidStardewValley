@@ -1,0 +1,234 @@
+# Sprint 4 lanes
+
+Part A (ASV-200–220) and part B (ASV-240–261). Part B depends on ASV-200 for the Checklists nav graph and on ASV-208–210 for shared components.
+
+## Part A — Sprint 4, part A: lanes (Community Center, Museum, Fishing, Cooking)
+
+Replaces four "Coming soon" rows of the Checklists hub (`ui/shell/ShellHubs.kt` `ShellHubs.checklists`: Community Center, Museum, Fishing, Cooking) with iOS `CommunityCenterFeature`, `MuseumFeature`, `FishingFeature`, `CookingFeature` at `034ccf35`. Tickets ASV-200…220; part B (another planner) uses ASV-240+. A ticket starts only when every `Depends on` is merged; two tickets that edit one file never run at once (PROCESS "Parallelism").
+
+Paths shorten `app/src/main/java/com/pickledgames/stardewvalleyguide/` to `…/`.
+
+## Tickets
+
+| Ticket | Title | Layer | Depends on |
+|---|---|---|---|
+| ASV-200 | Checklists nav graph; route hub rows, item domains, search results | ui | — |
+| ASV-201 | Community Center rooms, bundles, slot choices | logic | — |
+| ASV-202 | Community Center list model (season, Missing, sort, search) | logic | 201 |
+| ASV-203 | Joja checklist model | logic | — |
+| ASV-204 | Shopping list model ("What can I fill this season") | logic | 201 |
+| ASV-205 | Museum model | logic | — |
+| ASV-206 | Fishing filters and model | logic | — |
+| ASV-207 | Cooking store (`eventIds`), model, "Cooked" status | logic | 208 |
+| ASV-208 | Custom sorts + High / Low in the Sort & filter menu | ui | — |
+| ASV-209 | `StardewMenuButton` (slot "Change") | ui | 208 (file order) |
+| ASV-210 | `StardewStatsBlock` | ui | 209 (file order) |
+| ASV-211 | Community Center screen + remixed slot picker | ui | 200, 201, 202, 209 |
+| ASV-212 | Bundle screen | ui | 211 |
+| ASV-213 | Joja state of the Community Center screen | ui | 203, 212 (file order) |
+| ASV-214 | Shopping list screen | ui | 204, 213 (file order) |
+| ASV-215 | Museum list | ui | 200, 205 |
+| ASV-216 | Museum detail (+ item detail, search) | ui | 215 |
+| ASV-217 | Fishing list | ui | 200, 206 |
+| ASV-218 | Fish detail (+ item detail) | ui | 210, 217 |
+| ASV-219 | Cooking list | ui | 200, 207 |
+| ASV-220 | Dish detail (+ item detail) | ui | 210, 219 |
+
+## Dependency graph
+
+```
+208 ─► 209 ─► 210 ──────────────┬──────────────┐
+ └─► 207 ─────────────► 219 ─► 220 ◄───────────┤
+200 ──┬─► 211 ─► 212 ─► 213 ─► 214            │
+      ├─► 215 ─► 216                           │
+      ├─► 217 ─► 218 ◄─────────────────────────┘
+      └─► 219
+201 ─┬─► 202 ─► 211 (also 209)
+     └─► 204 ─► 214
+203 ─► 213      205 ─► 215      206 ─► 217
+```
+
+Critical path: 200 → 211 → 212 → 213 → 214 (Community Center, serial on its own files), with 201 → 202 feeding 211 and 208 → 209 feeding it.
+
+## Lanes (no two lanes share a file)
+
+| Lane | Order | Files it owns |
+|---|---|---|
+| S shell (single writer) | 200 | `ui/shell/StardewShell.kt`, `ui/shell/ShellHubs.kt`, `ui/search/SearchRouting.kt`, `ui/checklists/ChecklistsNavGraph.kt`, the four route stubs' **creation**, `ChecklistsNavGraphTest`, `SearchRoutingTest` |
+| C components | 208 → 209 → 210 | `ui/design/{ListDisplayOptions,ListDisplayOptionsMenu,StardewMenuButton,StardewStats}.kt`, `ComponentCatalog.kt`, `ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md`, `component_*` goldens. Serial: all three touch `ANDROID.md`, 209/210 the catalog. |
+| CC logic | 201 → (202 ∥ 203 ∥ 204) | `checklists/communitycenter/{CommunityCenterRooms,CommunityCenterListModel,CommunityCenterJoja,BundleShoppingList}.kt` (one each), `farm/CommunityCenterSlots.kt` (201 only); 203 needs nothing and may start first. |
+| CC screens | 211 → 212 → 213 → 214 | `ui/checklists/communitycenter/**` (`CommunityCenterRoutes.kt`, `CommunityCenterStrings.kt`, `CommunityCenterScreen.kt`, `CommunityCenterScreenshotTest.kt` are shared inside the lane), `cc_*` goldens |
+| M museum | 205 → 215 → 216 | `checklists/museum/**`, `ui/checklists/museum/**`, `museum_*` goldens |
+| F fishing | 206 → 217 → 218 | `checklists/fishing/**`, `ui/checklists/fishing/**`, `fishing_*`, `fish_*` goldens |
+| K cooking | 207 → 219 → 220 | `farm/ProgressScope.kt` and `itemdetail/{ItemStatus,ItemDetailStrings}.kt` + `ItemStatusTest.kt` (207 only), `checklists/cooking/**`, `ui/checklists/cooking/**`, `cooking_*` goldens |
+
+Start set: 200, 201, 208 (then 203, 205, 206 as slots free; 202 and 204 after 201; 207 after 208). M, F and K screens can run in parallel with each other and with CC screens once 200 is merged: each edits only its own feature's route file.
+
+## Single-writer hotspots
+
+| File | Edited by | Edit |
+|---|---|---|
+| `ui/shell/StardewShell.kt` | **ASV-200 only** | Checklists graph calls `checklistsTabDestinations`; every graph calls `checklistDestinations`; `onOpenDomain` asks `ChecklistsRoutes.domainRoute` first; `ShellNavigator.push(route)` |
+| `ui/shell/ShellHubs.kt` | **ASV-200 only** | `hubRowRoute` sends Checklists rows to `checklistsHubRowRoute` |
+| `ui/search/SearchRouting.kt` | **ASV-200 only** | `SearchDestination.Route`; ask `ChecklistsRoutes.searchRoute` before Coming soon |
+| `app/build.gradle`, `gradle/libs.versions.toml`, `AndroidManifest.xml`, `StardewDatabase.kt` (Room) | **none** | No new dependency, permission, table or schema change: every tracker is a `tracker_progress` row through `FarmStore` |
+| `farm/ProgressScope.kt` | ASV-207 only (in part A) | `TrackerDomains.COOKED_DISHES = "eventIds"`, `"eventIds" to PER_PLAYER` |
+
+`shell_*` goldens stay unchanged (the hub looks the same).
+
+## Shared with part B (ASV-240+)
+
+Coordinate through `file-claims.md`; order is fixed here.
+
+| File | Order |
+|---|---|
+| `ui/shell/**`, `ui/search/SearchRouting.kt` | ASV-200 only; part B needs no shell edit: it binds its ten rows and its search kinds (Monster, Crafting, Quest, Secret note, Skill, Achievement) in `ui/checklists/ChecklistsNavGraph.kt` (`checklistsTabDestinations`, `ChecklistsRoutes.searchRoute`, `domainRoute` for Equipment/Books). If part B planned its own Checklists nav-graph ticket, it is dropped in favour of ASV-200 and its tickets depend on ASV-200. |
+| `ui/checklists/ChecklistsNavGraph.kt` | ASV-200 first; then part B tickets one at a time. No part A ticket edits it after ASV-200. |
+| `farm/ProgressScope.kt` | ASV-207 and any part B ticket adding a `TrackerDomains` constant, one at a time in claim order. |
+| `itemdetail/ItemStatus.kt`, `ItemDetailStrings.kt` | ASV-207, then any part B ticket adding an item status row. |
+| `ui/design/ListDisplayOptionsMenu.kt`, `ComponentCatalog.kt`, `ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md` | Lane C (208 → 209 → 210), then part B component tickets, or interleaved in claim order, never at once. Part B lists needing custom sorts reuse ASV-208. |
+
+## Persisted names (identical to iOS or to ASV-008; never change)
+
+| Domain (`tracker_progress.domain`) | Entity id | Slot | Scope | Source |
+|---|---|---|---|---|
+| `ccStandard` | `<Bundles.json id>.<itemId ?: name>`, `#n` for a repeat | completed | shared | ASV-008 (iOS keeps a CC service) |
+| `ccRemixed` | same form, remixed-only bundles | completed | shared | iOS `CommunityCenterRemix.swift:13-30` |
+| `ccRemix` | `slot.<BundleSlots.json id>` | text = chosen `Bundles.json` id | shared | iOS `CommunityCenterRemix.swift:10-24` |
+| `joja` | `JojaProjects.json` id (`joja-bridge`) | completed | shared | iOS `CommunityCenterJoja.swift:10-21` |
+| `museum` | `Museum.json` id (`artifact:amphibian-fossil`, `lostbook:1`) | completed | shared | ASV-008 (deviation: iOS by name) |
+| `fish` | `Fish.json` id (`(O)128`) | completed | per-player | ASV-008 (deviation: iOS `fishNames`) |
+| `eventIds` (new, ASV-207) | `Recipes.json` `legacyKey` as decimal (`28`) | completed | per-player | iOS `FarmProgressColumn.eventIds` (`ProgressScope.swift:101-115`), `SDFarmProgressService.swift:97-111` |
+
+Saved list ids (display choices, `ListDisplayOptionsStore`): `communityCenter.items` (extra `season`), `communityCenter.joja`, `communityCenter.shopping`, `museum`, `fishing` (extras `timeOfDay`, `location`, `weather`; season never saved), `cooking` (custom sort in `listDisplayOptions.customSort`, extra `order` = `high`).
+
+
+---
+
+## Part B — Sprint 4, part B (Checklists hub): lanes
+
+Crafting, Quests + special orders, Secret notes + lost books, Raccoon requests / Books / Fish ponds (MATRIX S4 rows 5–8). Tickets **ASV-240…261**. Part A (Community Center, Museum, Fishing, Cooking) is ASV-200…239, planned separately. A ticket starts only when every `Depends on` is merged; two tickets that edit the same file never run at once.
+
+**Aligned with part A** (`../A/LANES.md`, orchestrator 2026-11-30): part A's **ASV-200** (written A-200 below) is the only S4 ticket that edits `ui/shell/StardewShell.kt`, `ShellHubs.kt` and `ui/search/SearchRouting.kt`, and creates `ui/checklists/ChecklistsNavGraph.kt`. Part B has no shell or nav-graph-creation ticket: ASV-240 binds part B's rows, routes, search kinds and Books details inside that graph, and every part-B screen depends on it (so on A-200). Part-B component tickets come after part A's ASV-208 → 209 → 210.
+
+Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; tests under `app/src/test/java/com/pickledgames/stardewvalleyguide/`; goldens under `app/src/test/screenshots/`. iOS citations are `StardewValleyGuide` at `034ccf35`.
+
+## Tickets
+
+| Ticket | Title | Layer | Depends on | MATRIX row |
+|---|---|---|---|---|
+| ASV-240 | Bind part-B rows, routes, search kinds, Books details in the Checklists nav graph | ui | A-200 | all four (routing) |
+| ASV-241 | Tracker list rules | logic | — | shared |
+| ASV-242 | Tracker list screen | ui | 241, A-210 (catalog files) | shared |
+| ASV-243 | Fact card + stepper card | ui | 242 (catalog files) | shared |
+| ASV-244 | Crafting progress + recipe list model | logic | — | Crafting |
+| ASV-245 | Materials picker + recipe detail models | logic | 244 | Crafting |
+| ASV-246 | Crafting recipe list | ui | 240, 243, 244 | Crafting |
+| ASV-247 | Materials picker + recipe page | ui | 243, 245, 246 | Crafting |
+| ASV-248 | Quest / special-order rows, progress, countdown | data | — | Quests |
+| ASV-249 | Quests catalog | logic | 248 | Quests |
+| ASV-250 | Quests list, board, page models | logic | 241, 249 | Quests |
+| ASV-251 | Today: special orders under way | logic | 248 | Quests |
+| ASV-252 | Quests list + board lists | ui | 240, 242, 243, 250 | Quests |
+| ASV-253 | Quest / order page | ui | 252 | Quests |
+| ASV-254 | Secret notes data, Lost Books count, models | logic | 241 | Secret notes |
+| ASV-255 | Secret notes checklist + note page | ui | 240, 242, 243, 254 | Secret notes |
+| ASV-256 | Books / raccoon / pond rows + progress | data | — | Extras |
+| ASV-257 | Books + raccoon models | logic | 241, 248, 256 | Extras |
+| ASV-258 | Fish pond models | logic | 241, 256 | Extras |
+| ASV-259 | Books checklist + book page | ui | 240, 242, 243, 257 | Extras |
+| ASV-260 | Raccoon checklist + request page | ui | 257, 259 | Extras |
+| ASV-261 | Fish ponds root, lists, pond page | ui | 240, 242, 243, 258, 259 | Extras |
+
+## Dependency graph
+
+```
+A-200 ─► 240 ─────────────────────────┐   (240 gates every screen: 246, 252, 255, 259, 261)
+A-208 ─► A-209 ─► A-210 ─┐            │
+241 ─────────────────────┴► 242 ─► 243┤   (243 gates every screen)
+244 ─► 245                            ├─► 246 (+244) ─► 247 (+245)
+248 ─► 249 ─► 250 (+241) ─────────────├─► 252 ─► 253
+248 ─► 251 (Today)                    │
+241 ─► 254 ───────────────────────────├─► 255
+256 ─► 257 (+241, 248) ───────────────├─► 259 ─► 260
+256 ─► 258 (+241) ────────────────────└─► 261 (+259: ExtrasItemGroup.kt)
+```
+
+Critical path: A-208 → A-209 → A-210 → 242 → 243 → screens (and A-200 → 240 → screens). Start set (no dependency): **241, 244, 248, 256** (then 245, 249, 251, 254, 258; 240 once A-200 merges).
+
+## Lanes (no two lanes edit the same file)
+
+| Lane | Order | Files it owns |
+|---|---|---|
+| R routing | 240 (after A-200) | `ui/checklists/ChecklistsNavGraph.kt` (part B's only edit; claim-ordered with any other S4 edit after A-200); creates `ui/crafting/CraftingRoutes.kt`, `ui/quests/QuestsRoutes.kt`, `ui/secretnotes/SecretNotesRoutes.kt`, `ui/extras/ExtrasRoutes.kt`, `ui/extras/FishPondsRoutes.kt`; `PartBChecklistsRoutesTest.kt` |
+| C components | 241 ∥ (242 → 243) | `ui/design/TrackerList.kt` (241); `ui/design/StardewTrackerList.kt` (242); `ui/design/StardewFactCard.kt` (243); `ComponentCatalog.kt`, `ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md` (A-208 → A-209 → A-210 → 242 → 243) |
+| K crafting | 244 → 245; 246 → 247 | `crafting/*`; `ui/crafting/*` (`CraftingRoutes.kt`: 246 then 247) |
+| Q quests | 248 → 249 → 250; 251 after 248; 252 → 253 | `quests/*`; `today/FarmTodayDataSource.kt` (251 only); `ui/quests/*` (`QuestsRoutes.kt`: 252 then 253) |
+| N secret notes | 254 → 255 | `secretnotes/*`; `ui/secretnotes/*` |
+| X extras | 256 → 257 ∥ 258; 259 → 260; 261 after 259 | `extras/*` (257 and 258 different files); `ui/extras/ExtrasRoutes.kt` + books/raccoon screens (259 then 260); `ui/extras/ExtrasItemGroup.kt` (259); `ui/extras/FishPondsRoutes.kt` + pond screens (261) |
+
+Every ticket adds only its own test and golden files (feature prefixes `crafting_`, `quests_`/`quest_`, `secret_note(s)_`, `books_`/`book_`, `raccoon_`, `fish_pond(s)_`, `tracker_list_`, `component_`).
+
+Suggested order with 3 slots: (241, 244, 248) → (256, 245, 249) → (254, 250, 257) → (258, 251, 240 once A-200 is in) → (242, 243 once A-210 is in) → screens as dependencies free: 246, 252, 255, 259 → 247, 253, 260, 261.
+
+## Single-writer hotspots and claim-ordered files: part-B edits
+
+| File | Part-B edits |
+|---|---|
+| `ui/shell/StardewShell.kt`, `ui/shell/ShellHubs.kt`, `ui/search/SearchRouting.kt` | **none** (A-200 only) |
+| `ui/checklists/ChecklistsNavGraph.kt` | **ASV-240 only**, after A-200; one at a time with any other S4 ticket that claims it |
+| `app/build.gradle`, `gradle/libs.versions.toml`, `AndroidManifest.xml`, `StardewDatabase.kt` | **none** (no dependency, no schema change: every domain is a row in `tracker_progress`) |
+| `farm/ProgressScope.kt` | **none**: all ten part-B domains are already in its table (`crafting`, `craftingLearned`, `quest`, `specialOrder`, `activeSpecialOrder`, `secretNote`, `secretNoteSolved`, `bookRead`, `raccoonRequest`, `fishPond`); their constants live in the feature files (`crafting/CraftingProgress.kt`, `quests/QuestsProgress.kt`, `secretnotes/SecretNotesProgress.kt`, `extras/ExtrasProgress.kt`), each test asserting the name and `ProgressScope.of`. No order with A-207 needed. |
+| `itemdetail/ItemStatus.kt`, `ItemDetailStrings.kt` | **none** (part B adds no item status row) |
+| `ui/design/ListDisplayOptionsMenu.kt` | **none** (reused as A-208 leaves it; part B needs no custom sort) |
+| `ANDROID.md`, `ComponentCatalog.kt`, `ComponentScreenshotTest.kt` | ASV-242 then ASV-243, after A-210 |
+| `farm/FarmStore.kt`, `database/TrackerProgressDao.kt`, `guidedata/*`, `search/providers/*` | **none** (read only: `craftingRecipeRows()`, `CraftingRecipeRow`, `BooksellerVisitRow`, `SPECIAL_ORDER_BOARDS`, the search id parsers) |
+| `today/FarmTodayDataSource.kt` | ASV-251 only (no part-A edit) |
+
+## Shared with part A (claim in `file-claims.md` at dispatch)
+
+| Item | Rule |
+|---|---|
+| `ChecklistsDependencies` (A-200) | Reused by every part-B screen (`push(route)`, `openItem`, store, tables). Item sprites by id come from S2's `rememberTodaySprite` (A-200's `sprite` takes an iOS asset name). |
+| Museum route (A-200 stub, A-215 screen) | Secret Notes' "Museum" row pushes it (ASV-255). |
+| `museum` domain (data) | Part B **reads** it only (ASV-254: Lost Books = `Museum.json` rows of kind `lostBook`, ids `lostbook:<n>`, 21 rows). One source of truth; no new domain. If A-205's museum model exposes a Lost Books count, ASV-254 may call it (same domain). |
+| Farm hub "Fish Ponds" row (`ShellHubs.kt`) | **Request to the orchestrator:** add to A-200 a one-line Farm hook (row 7 → `tab/Farm/fishPonds`; ASV-240 registers that route on every tab through `checklistDestinations`). Otherwise S6's Farm-tab seam binds it and the Fish Ponds part of the MATRIX row ticks then. |
+
+## Persisted names (identical to iOS; never change)
+
+| `tracker_progress.domain` | Entity id | Slot | Scope (`ProgressScope`) | iOS source |
+|---|---|---|---|---|
+| `crafting` | recipe id = output item id (`(BC)10`) | completed | per-player | `CraftingProgress.swift:19` |
+| `crafting` | `materials` | text = sorted JSON array of chip ids (`(O)388`, `category:Fish`) | per-player | `CraftingProgress.swift:35, 74-82` |
+| `craftingLearned` | recipe id | completed | per-player | `CraftingProgress.swift:25` |
+| `quest` | `Quests.json` id (`a-dark-reagent`) | completed | per-player | `QuestsProgress.swift:11` |
+| `specialOrder` | `SpecialOrders.json` id | completed | shared | `QuestsProgress.swift:17` |
+| `activeSpecialOrder` | `SpecialOrders.json` id | int = due day, `FarmDate.absoluteDay` (0 = Spring 1, year 1) | shared | `QuestsProgress.swift:24` |
+| `secretNote` | `note-<n>` | completed | per-player | `SecretNotesProgress.swift:7` |
+| `secretNoteSolved` | `note-<n>` | completed | per-player | `SecretNotesProgress.swift:10` |
+| `bookRead` | `Books.json` id (`price-catalogue`) | completed | per-player | `ExtrasProgress.swift:9` |
+| `raccoonRequest` | `"1"`…`"5"` | completed | shared | `ExtrasProgress.swift:14` |
+| `fishPond` | `FishPonds.json` id (`goby`) | int = capacity | shared | `ExtrasProgress.swift:20` |
+| `museum` (read only) | `Museum.json` id, `kind == lostBook` | completed | shared | ASV-008; iOS `AppShellCoordinator.swift:863-866` |
+
+Saved list ids (`ListDisplayOptionsStore`, device-wide): `crafting` (sort, showCompleted; fallback showCompleted false; filters session-only), `quests`, `quests.townOrders`, `quests.qiOrders`, `secretNotes` (extra `spoilers.showAll` = `on`), `extras.books`, `extras.raccoon`, `extras.fishPonds`, `extras.myPonds`; every tracker list also saves `relevantNow` = `off` when off.
+
+## Deferred (named so the MATRIX rows tick only for what ships)
+
+| Item | Where | Why |
+|---|---|---|
+| "Add to to-do" on a quest/order page (iOS `QuestsViewModels.swift:234-326`) | S6 Notes & To-dos | The to-do store does not exist yet. |
+| Co-op player scoping (`coopScoped`) and "any player did The Giant Stump" (iOS 972-975) | S6 co-op | Part B uses the host / viewing player, as S3 does. |
+| Two-column rows on wide screens (`StardewAdaptiveColumns`) | S9 tablet | D5. |
+| Save import writes (crafting, secret notes) | S6 Save import | — |
+
+## Exit demo (for the sprint README; orchestrator runs it, PROCESS "Sprint exit")
+
+1. Checklists → **Crafting**: "Crafted 0 / 149"; Ingredients I have → choose Wood, Copper Ore, Iron Ore, Maple Syrup; "I have the materials" pill → Bee House listed; tick it (screenshot).
+2. Checklists → **Quests**: "Story quests, 0 of 54"; Town special orders → A Curious Substance on a Fall 2, year 1 farm → **Start** → card "Town board · 6 days left"; Today tab lists it (two screenshots).
+3. Checklists → **Secret Notes**: "Lost Books, 0 of 21"; Secret Note #1 → **Reveal solution** (screenshot).
+4. Checklists → **Raccoon Requests**: stump note shown; tick The Giant Stump in Quests; Request 1 now has a box (screenshot).
+5. Checklists → **Books**: Price Catalogue → **Books details** → tick Read (screenshot).
+6. Farm → **Fish Ponds** → Fish → Goby → Add → capacity 5 (screenshot).
+7. Copy the database (`-wal`, `-shm` too); `sqlite3` lists the rows of steps 1–6 with the domains and ids above (query and output committed).
+8. Old app screens unchanged (D11): the old Museum screen opens (screenshot).
