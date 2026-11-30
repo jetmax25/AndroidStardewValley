@@ -32,8 +32,12 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
-/** The old screens' `FarmRepository` shows the new UI's (`FarmStore`) writes without a restart (ASV-104). */
+/**
+ * The old screens' `FarmRepository` shows the new UI's (`FarmStore`) writes without a restart (ASV-104), without ever
+ * dropping an old-screen tick, and shows a new-UI write skipped while an old-screen tick was pending (ASV-107).
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
 class FarmRepositoryRefreshTest {
@@ -46,9 +50,24 @@ class FarmRepositoryRefreshTest {
     private val map = V4IdMap.fromAssets(context)
     private val store = FarmStore(farmDao, trackerDao, preferences, Dispatchers.Unconfined)
 
-    /** How many tasks ran on the repository's main scheduler: one per refresh that reached its apply step. */
+    /**
+     * How many tasks ran on the repository's main scheduler: one per refresh that reached its apply step, plus one per
+     * writer called off the main thread (its cache update).
+     */
     private val mainRuns = AtomicInteger()
-    private val main = Schedulers.from(Executor { task -> task.run(); mainRuns.incrementAndGet() })
+
+    /** Runs once, just before the next main-scheduler task: an interleaving between a refresh's read and its apply. */
+    private val beforeNextMainTask = AtomicReference<(() -> Unit)?>(null)
+
+    /** Runs after every main-scheduler task once set: a check of the state each apply leaves. */
+    private val afterEachMainTask = AtomicReference<(() -> Unit)?>(null)
+
+    private val main = Schedulers.from(Executor { task ->
+        beforeNextMainTask.getAndSet(null)?.invoke()
+        task.run()
+        afterEachMainTask.get()?.invoke()
+        mainRuns.incrementAndGet()
+    })
 
     private val emitted = CopyOnWriteArrayList<Farm>()
     private val subscriptions = mutableListOf<Disposable>()
@@ -219,5 +238,97 @@ class FarmRepositoryRefreshTest {
         eventually(1_000) { false }
         assertEquals(1, emitted.size)
         assertTrue("Anchovy" in farm.fishes)
+    }
+
+    /**
+     * P1 (ASV-107): an old-screen tick staged and persisted between a refresh's read and its apply is never dropped,
+     * not even for one apply, and both writes end up in `tracker_progress`. Guards the version check in
+     * `LegacyChecklistAdapter.apply`.
+     */
+    @Test
+    fun aTickPersistedDuringTheReadIsNeverDropped() {
+        val repo = repository()
+        val farm = repo.getSelectedFarm().blockingGet()!!
+        settle()
+        val dropped = AtomicInteger()
+        beforeNextMainTask.set {
+            farm.fishes += "Anchovy"
+            repo.updateSelectedFarm(farm).blockingGet()
+            afterEachMainTask.set { if ("Anchovy" !in farm.fishes) dropped.incrementAndGet() }
+        }
+
+        runBlocking { store.setCompleted(farm.id, quartz.domain, quartz.entityId, true) }
+
+        assertEventually("both shown: ${farm.fishes} ${farm.museumItems}") {
+            "Anchovy" in farm.fishes && "QuartzMinerals" in farm.museumItems
+        }
+        settle()
+        assertEquals("applies that dropped Anchovy", 0, dropped.get())
+        assertTrue("Anchovy" in farm.fishes && "QuartzMinerals" in farm.museumItems)
+        runBlocking {
+            assertEquals(setOf(anchovy.entityId), store.completedIds(farm.id, anchovy.domain).first())
+            assertEquals(setOf(quartz.entityId), store.completedIds(farm.id, quartz.domain).first())
+        }
+    }
+
+    /**
+     * P2 (ASV-107): a tick in the farm's sets not yet staged when a refresh applies is kept, then saved and shown with
+     * the new-UI write. Guards the unstaged-sets check in `LegacyChecklistAdapter.apply`.
+     */
+    @Test
+    fun aTickNotYetStagedAtTheApplyIsKept() {
+        val repo = repository()
+        val farm = repo.getSelectedFarm().blockingGet()!!
+        settle()
+        val dropped = AtomicInteger()
+        beforeNextMainTask.set {
+            farm.fishes += "Anchovy"
+            afterEachMainTask.set { if ("Anchovy" !in farm.fishes) dropped.incrementAndGet() }
+        }
+
+        runBlocking { store.setCompleted(farm.id, quartz.domain, quartz.entityId, true) }
+
+        assertTrue("a refresh ran", eventually { mainRuns.get() > 0 && beforeNextMainTask.get() == null })
+        settle()
+        assertEquals("applies that dropped Anchovy", 0, dropped.get())
+        repo.updateSelectedFarm(farm).blockingGet()
+        assertEventually("both shown: ${farm.fishes} ${farm.museumItems}") {
+            "Anchovy" in farm.fishes && "QuartzMinerals" in farm.museumItems
+        }
+        runBlocking {
+            assertEquals(setOf(anchovy.entityId), store.completedIds(farm.id, anchovy.domain).first())
+            assertEquals(setOf(quartz.entityId), store.completedIds(farm.id, quartz.domain).first())
+        }
+    }
+
+    /**
+     * P3 (ASV-107, PR #60 finding 1): an old screen ticks and unticks Anchovy before either persist runs, while a
+     * refresh for a new-UI write skipped the farm. Neither persist writes, so no table change comes; the new-UI write
+     * still shows.
+     */
+    @Test
+    fun aNewUiWriteSkippedWhileATickWasPendingShowsWhenThePersistWritesNothing() {
+        val repo = repository()
+        val farm = repo.getSelectedFarm().blockingGet()!!
+        settle()
+        farm.fishes += "Anchovy"
+        val tick = repo.updateSelectedFarm(farm)
+        val runsBefore = mainRuns.get()
+        runBlocking { store.setCompleted(farm.id, quartz.domain, quartz.entityId, true) }
+        assertTrue("a refresh ran", eventually { mainRuns.get() > runsBefore })
+        settle()
+        assertEquals("skipped while pending", emptySet<String>(), farm.museumItems)
+
+        farm.fishes -= "Anchovy"
+        val untick = repo.updateSelectedFarm(farm)
+        tick.blockingGet()
+        untick.blockingGet()
+
+        assertEventually("Quartz shown: ${farm.museumItems}") { "QuartzMinerals" in farm.museumItems }
+        assertEquals(emptySet<String>(), farm.fishes)
+        runBlocking {
+            assertEquals(emptySet<String>(), store.completedIds(farm.id, anchovy.domain).first())
+            assertEquals(setOf(quartz.entityId), store.completedIds(farm.id, quartz.domain).first())
+        }
     }
 }
