@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -32,6 +33,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
+import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import kotlinx.coroutines.Dispatchers
@@ -84,9 +86,14 @@ class BirthdaysScreenTest {
         listOptions = ListDisplayOptionsStore(preferences)
     }
 
-    /** Disposes the screen (and its `FarmStore` collectors) before the database closes, as ASV-170's tests do. */
+    /**
+     * Waits for the art to finish decoding, then disposes the screen (and its `FarmStore` collectors) before the database
+     * closes, as ASV-170's tests do. A face still decoding when the screen goes away leaves [StardewArtCache] busy for
+     * the rest of the JVM, and every later screenshot test that waits on it times out (`AppNotIdleException`).
+     */
     @After
     fun closeDatabase() {
+        compose.waitUntil(ART_TIMEOUT_MS) { StardewArtCache.isIdle }
         compose.runOnIdle { composed = false }
         compose.waitForIdle()
         db.close()
@@ -95,6 +102,8 @@ class BirthdaysScreenTest {
     private fun setScreen(content: @Composable () -> Unit) = compose.setContent { if (composed) content() }
 
     private fun show() {
+        // The art decodes off the main thread (StardewArtCache): waits for idle include it.
+        compose.registerIdlingResource(artIdle)
         val deps = VillagersDependencies(
             farmStore = farmStore,
             guideData = guideData,
@@ -240,5 +249,13 @@ class BirthdaysScreenTest {
         compose.waitForIdle()
 
         assertEquals(listOf("Haley, Spring 14", "Shane, Spring 20"), rows())
+    }
+
+    private companion object {
+        const val ART_TIMEOUT_MS = 10_000L
+
+        val artIdle = object : IdlingResource {
+            override val isIdleNow: Boolean get() = StardewArtCache.isIdle
+        }
     }
 }

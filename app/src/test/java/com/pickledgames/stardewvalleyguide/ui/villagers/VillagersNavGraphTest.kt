@@ -33,6 +33,7 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.shell.COMING_SOON_TAG
@@ -94,10 +95,12 @@ class VillagersNavGraphTest {
     /**
      * Disposes the content, which cancels the screens' `FarmStore` collectors, waits for the UI to settle, then closes
      * the database: closing it under a live collector failed runs with "connection pool has been closed" (ASV-172, as
-     * ASV-170 fixed the villager detail tests).
+     * ASV-170 fixed the villager detail tests). It first waits for the art to finish decoding: a face still decoding when
+     * the content goes away leaves [StardewArtCache] busy for the rest of the JVM, and later screenshot tests time out.
      */
     @After
     fun closeDatabase() {
+        compose.waitUntil(10_000) { StardewArtCache.isIdle }
         compose.runOnIdle { composed = false }
         compose.waitForIdle()
         db.close()

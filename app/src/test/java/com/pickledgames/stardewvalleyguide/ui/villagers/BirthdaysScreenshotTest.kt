@@ -21,6 +21,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.villagers.BirthdaysModel
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -69,6 +70,12 @@ class BirthdaysScreenshotTest {
         val preferences = context.getSharedPreferences(ListDisplayOptionsStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
         preferences.edit().clear().commit()
         listOptions = ListDisplayOptionsStore(preferences)
+    }
+
+    /** No face is left decoding when the screen goes away: a stuck [StardewArtCache] would stall later screenshot tests. */
+    @After
+    fun waitForArt() {
+        compose.waitUntil(ART_TIMEOUT_MS) { StardewArtCache.isIdle }
     }
 
     @Test fun spring_light() = capture("birthdays_light", Season.SPRING, dark = false)
@@ -158,6 +165,7 @@ class BirthdaysScreenshotTest {
     private companion object {
         const val FARM = "Test Farm"
         const val HARVEY = "Harvey"
+        const val ART_TIMEOUT_MS = 10_000L
 
         /** Harvey's two tied columns (see the class comment): 384 px of 1568 × 4160, under 0.006%. */
         val HARVEY_COLUMNS = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.00006f))
