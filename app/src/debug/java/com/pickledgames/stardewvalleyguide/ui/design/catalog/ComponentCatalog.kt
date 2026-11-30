@@ -51,6 +51,15 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSlider
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSwitch
 // ASV-128
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackground
+// ASV-166
+import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartMeter
+import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartsStepper
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRowStat
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTileForm
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTileGrid
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTileItem
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTileMenuAction
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTileSection
 
 /**
  * One catalog section per ASV-009 component, each with sample content. The screenshot tests
@@ -76,6 +85,13 @@ internal val componentSections: List<Pair<String, @Composable () -> Unit>> = lis
     "Screen message" to { MessageSection() },
     // ASV-128
     "Backdrop" to { BackdropSection() },
+    // ASV-166
+    "Tile grid" to { TileGridSection() },
+    "Heart meter" to { HeartMeterSection() },
+    "Heart meter, partner" to { HeartMeterSection(cap = StardewHeartMeter.PARTNER_CAP) },
+    "Hearts stepper" to { HeartsStepperSection() },
+    "Row, hearts" to { HeartsRowSection() },
+    "Row, tags" to { TagsRowSection() },
 )
 
 /** The iOS tab keys, in the shell's order. */
@@ -316,6 +332,113 @@ internal fun BackdropSection() {
     CatalogSection("Backdrop") {
         StardewBackground(Modifier.fillMaxWidth().height(360.dp)) {
             StardewMessage("Search everything", detail = "Text on the backdrop, as a screen draws it.")
+        }
+    }
+}
+
+// ASV-166: the tile grid with its long-press menu, the heart meter, the hearts stepper, and the
+// row's hearts and tags variants.
+
+/**
+ * Sample tiles: a villager with gifts and one without, name tiles, an ingredient; Parsnip has a
+ * menu (Gifts' "Gave as gift today").
+ *
+ * The goldens compare exactly on macOS and Linux CI, so every sprite here has **no
+ * nearest-neighbour ties** at the size it is drawn. A sprite drawn `d` px from `s` px samples
+ * source x = (i + ½) × s / d; that lands exactly on a pixel edge, where Skia on Linux and on macOS
+ * round differently, only when d / s in lowest terms has an even denominator. So both axes of
+ * each drawn size over the native size must reduce to an odd denominator.
+ * - Row sprite, 96 px: `Abigail` (58 × 65 → 86 × 96) and `Clint`. `Sebastian`, `Kent` (96 / 64 = 3/2) failed (PR #78).
+ * - Giftless villager tile, 144 px: `George`. `Leah` (144 / 64 = 9/4) failed (PR #78).
+ * - Items 48 × 48 at 48 or 80 px, and the 30 × 30 icons at 48 px, have no ties.
+ */
+internal fun sampleTileSections(): List<StardewTileSection> = listOf(
+    StardewTileSection(
+        header = StardewPlankForm.Reaction("Loves", "Friendship_Icon", 3),
+        items = listOf(
+            StardewTileItem(StardewTileForm.Villager("Abigail", "Abigail", listOf("Amethyst", "Pumpkin")), onClick = {}),
+            StardewTileItem(StardewTileForm.Villager("George", "George"), onClick = {}),
+        ),
+    ),
+    StardewTileSection(
+        header = StardewPlankForm.Plain("Gifts"),
+        items = listOf(
+            StardewTileItem(
+                StardewTileForm.Name("Parsnip", "Parsnip"),
+                onClick = {},
+                menuActions = listOf(
+                    StardewTileMenuAction("Gave as gift today", onClick = {}),
+                    StardewTileMenuAction("Gift limit reached", enabled = false, onClick = {}),
+                ),
+            ),
+            StardewTileItem(StardewTileForm.Name("Bream", "Bream"), onClick = {}),
+            StardewTileItem(StardewTileForm.Name("Pumpkin", "Pumpkin"), onClick = {}),
+            StardewTileItem(StardewTileForm.Ingredient("Amethyst", "Amethyst", 2)),
+        ),
+    ),
+)
+
+@Composable
+internal fun TileGridSection() {
+    CatalogSection("Tile grid") {
+        StardewTileGrid(sampleTileSections(), Modifier.fillMaxWidth().height(440.dp))
+    }
+}
+
+@Composable
+internal fun HeartMeterSection(cap: Int = StardewHeartMeter.CAP) {
+    // The titles are the catalog's keys (`componentSections`), which DesignSystemCatalogActivityTest finds.
+    CatalogSection(if (cap == StardewHeartMeter.CAP) "Heart meter" else "Heart meter, partner") {
+        Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.s)) {
+            StardewHeartMeter(hearts = if (cap == StardewHeartMeter.CAP) 6 else 12, cap = cap)
+            StardewHeartMeter(hearts = cap, cap = cap)
+            StardewHeartMeter(hearts = null, cap = cap)
+        }
+    }
+}
+
+@Composable
+internal fun HeartsStepperSection() {
+    var abigail by remember { mutableStateOf<Int?>(4) }
+    var leah by remember { mutableStateOf<Int?>(null) }
+    CatalogSection("Hearts stepper") {
+        Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.s)) {
+            StardewHeartsStepper(abigail, StardewHeartMeter.CAP, StardewHeartsStepper.name("Abigail"), onChange = { abigail = it })
+            StardewHeartsStepper(leah, StardewHeartMeter.CAP, StardewHeartsStepper.name("Leah"), onChange = { leah = it })
+        }
+    }
+}
+
+@Composable
+internal fun HeartsRowSection() {
+    // Faces with no nearest-neighbour ties at the 96 px row sprite (see `sampleTileSections`).
+    CatalogSection("Row, hearts") {
+        Column {
+            StardewRow("Abigail", sprite = "Abigail", isChecked = true, onToggle = {}, onOpen = {}, hearts = 4)
+            StardewRow("Clint", sprite = "Clint", isChecked = false, onToggle = {}, onOpen = {}, hearts = 14)
+        }
+    }
+}
+
+@Composable
+internal fun TagsRowSection() {
+    CatalogSection("Row, tags") {
+        Column {
+            StardewRow(
+                "Abigail",
+                sprite = "Abigail",
+                isChecked = false,
+                onToggle = {},
+                onOpen = {},
+                tags = listOf(
+                    StardewHeartMeter.stat(6, StardewHeartMeter.CAP),
+                    StardewRowStat("Gift_Icon", "1/2", "1 of 2 gifts this week"),
+                    StardewRowStat(null, "Gifted today"),
+                    StardewRowStat("CakeIcon", "×8", "Birthday, gifts count ×8"),
+                    StardewRowStat(null, "Loses points tonight"),
+                ),
+            )
+            StardewRow("Kent", sprite = "Kent", onOpen = {}, tags = listOf(StardewRowStat(null, "Away until Year 2")))
         }
     }
 }

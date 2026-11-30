@@ -24,6 +24,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -38,8 +40,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * ASV-129: ports iOS `ItemDetailViewModelTests.swift` (`034ccf35`) by name, except status, the domain row, map,
- * to-do and UIKit hosting (ASV-133, S6, S7). Every expected string is a literal, never the view model's own
+ * ASV-129: ports iOS `ItemDetailViewModelTests.swift` (`034ccf35`) by name, except map, to-do and UIKit hosting
+ * (S6, S7); ASV-133 adds status and the domain row. Every expected string is a literal, never the view model's own
  * expression. The fake graph is a real [ItemGraph] over hand-made rows.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -395,6 +397,108 @@ class ItemDetailViewModelTest {
 
         assertEquals(Season.SPRING, model.now.season)
         assertEquals(listOf("Forage: Spring spot"), model.now.sources.map { it.title })
+    }
+
+    // Your status and the domain row (ASV-133; iOS `toggle`, `domainDetailTitle`)
+
+    private val caughtKey = ItemStatusKey(1, "fish", id, "")
+
+    @Test
+    fun statusRowsAndTheDomainTitleReachTheState() {
+        val rows = listOf(ItemStatusEntry("Caught", false, caughtKey))
+        val model = ItemDetailViewModel(
+            id, context, loadGraph = { graph(item()) }, tablePrice = { null },
+            status = flowOf(rows), domainName = { "Fishing" },
+        )
+
+        assertEquals(rows, model.now.status)
+        assertEquals("Fishing details", model.now.domainDetailTitle)
+    }
+
+    @Test
+    fun noDomainHidesTheButton() {
+        assertNull(viewModel(graph(item())).now.domainDetailTitle)
+    }
+
+    @Test
+    fun aToggleWritesOnceThenReReadsEvenFromASourceThatDoesNotNotify() {
+        var done = false
+        var reads = 0
+        val toggled = mutableListOf<ItemStatusEntry>()
+        val source = flow {
+            reads++
+            emit(listOf(ItemStatusEntry("Caught", done, caughtKey)))
+        }
+        val model = ItemDetailViewModel(
+            id, context, loadGraph = { graph(item()) }, tablePrice = { null },
+            status = source, toggleStatus = { toggled += it; done = !done },
+        )
+        assertEquals(1, reads)
+
+        model.toggle(model.now.status.single())
+
+        assertEquals(listOf(ItemStatusEntry("Caught", false, caughtKey)), toggled)
+        assertEquals(2, reads)
+        assertTrue(model.now.status.single().isDone)
+    }
+
+    @Test
+    fun aStatusReadThatFailsShowsNoRowsAndTheRestOfTheItem() {
+        val model = ItemDetailViewModel(
+            id, context, loadGraph = { graph(item()) }, tablePrice = { null },
+            status = flow { error("database closed") },
+        )
+
+        assertTrue(model.now.loaded)
+        assertEquals("Test Fish", model.now.title)
+        assertEquals(emptyList<ItemStatusEntry>(), model.now.status)
+    }
+
+    @Test
+    fun aToggleThatFailsChangesNothingAndReReads() {
+        var reads = 0
+        val model = ItemDetailViewModel(
+            id, context, loadGraph = { graph(item()) }, tablePrice = { null },
+            status = flow { reads++; emit(listOf(ItemStatusEntry("Caught", false, caughtKey))) },
+            toggleStatus = { error("disk full") },
+        )
+
+        model.toggle(model.now.status.single())
+
+        assertEquals(2, reads)
+        assertFalse(model.now.status.single().isDone)
+    }
+
+    @Test
+    fun aDomainLookupThatFailsHidesOnlyTheButton() {
+        val model = ItemDetailViewModel(
+            id, context, loadGraph = { graph(item()) }, tablePrice = { null }, domainName = { error("corrupt table") },
+        )
+
+        assertEquals("Test Fish", model.now.title)
+        assertNull(model.now.domainDetailTitle)
+    }
+
+    @Test
+    fun aScreenLeftWhileStatusIsReadingCancelsItsRead() {
+        val never = CompletableDeferred<List<ItemStatusEntry>>()
+        var cancelled = false
+        val source = flow {
+            try {
+                emit(never.await())
+            } catch (e: CancellationException) {
+                cancelled = true
+                throw e
+            }
+        }
+        val store = ViewModelStore()
+        val model = owned(store, ItemDetailViewModel(id, context, loadGraph = { graph(item()) }, tablePrice = { null }, status = source))
+        assertFalse(model.now.loaded)
+
+        store.clear()
+
+        assertTrue(cancelled)
+        assertFalse(model.now.loaded)
     }
 
     // Real data (ticket acceptance criteria)

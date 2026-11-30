@@ -6,6 +6,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +20,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -31,7 +34,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * What a row's trailing end says about its action, and how TalkBack hears the row (iOS GUIDELINES
@@ -79,7 +84,45 @@ internal object StardewRowMetric {
 
     /** The hit target, never smaller (iOS `StardewCheckbox.minimumSide`). */
     val minimumSide = StardewNamedSize.Button.minimumHeight
+
+    /** Between the tags of a `tags` row. iOS: `RowMetric.statsSpacing`. */
+    val statsSpacing = StardewSpace.s
+
+    /** A tag or heart icon at the default text size; it grows with `body` to [StardewNamedSize.Row.iconSideMaximum]. iOS: `RowMetric.iconSide`. */
+    val iconSide = 24.dp
 }
+
+/** A row tag's or the hearts figure's icon side: 24 dp grown with `body`, capped at 40 (iOS `iconView`). */
+@Composable
+internal fun rowIconSide(): Dp =
+    scaledSize(StardewRowMetric.iconSide, StardewTextStyle.Body, maximum = StardewNamedSize.Row.iconSideMaximum)
+
+/**
+ * Whether the text is at one of iOS's accessibility sizes (`isAccessibilityCategory`: body at 28 pt
+ * or more, AX1), where the hearts figure goes under the title and tags go one to a line.
+ */
+@Composable
+internal fun isAccessibilityTextSize(): Boolean {
+    val body = StardewTextStyle.Body.defaultSize
+    return with(LocalDensity.current) { body.sp.toDp().value } >= ACCESSIBILITY_BODY_SIZE
+}
+
+/** iOS `accessibilityMedium` (AX1)'s body size, the first accessibility size. */
+private const val ACCESSIBILITY_BODY_SIZE = 28f
+
+/**
+ * One tag under a `tags` row's title: an optional icon (iOS asset name) and its figure, such as the
+ * Friendship row's heart and "6/10", "Gifted today", the cake and "×8". A tag with no text is its
+ * icon alone. [spokenLabel] is what TalkBack reads for it ("6 of 10 hearts"); the figure when null.
+ *
+ * iOS source: `StardewRow.swift` (`StardewRowStat`).
+ */
+@Immutable
+data class StardewRowStat(
+    val icon: String?,
+    val text: String,
+    val spokenLabel: String? = null,
+)
 
 /**
  * Legacy's Stardew box, drawn from `Check` / `Uncheck`: 44 dp at the default text size, growing
@@ -143,9 +186,15 @@ fun StardewCheckbox(
  *   name has no sprite (a blank frame, never a stand-in). By default the frame shows when a name is given.
  * - [isChecked]: null draws no box (the check-off row is a row with a box).
  * - [onOpen]: the row's own tap. The box keeps its own tap, [onToggle].
+ * - [hearts]: the `hearts` variant (Heart Events rows, ASV-166): heart, the number, heart
+ *   ([heartIcon]) at the trailing end, before the mark; under the title at the accessibility
+ *   sizes. TalkBack reads "4 hearts" after the title.
+ * - [tags]: the `tags` variant (Friendship rows' badges, ASV-166): a line of [StardewRowStat]s under
+ *   the title, left to right, a tag that does not fit starting the next line; one to a line at the
+ *   accessibility sizes. TalkBack reads each tag's spoken label after the title.
  *
  * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/StardewRow.swift` (`StardewRow`, the
- * `.checklist` and `.subtitled` variants).
+ * `.checklist`, `.subtitled`, `.hearts` and `.tags` variants).
  */
 @Composable
 fun StardewRow(
@@ -160,11 +209,16 @@ fun StardewRow(
     arrowPointsDown: Boolean = false,
     onToggle: (() -> Unit)? = null,
     onOpen: (() -> Unit)? = null,
+    hearts: Int? = null,
+    heartIcon: String? = StardewHeartMeter.HEART_ICON,
+    tags: List<StardewRowStat> = emptyList(),
 ) {
     val colors = StardewTheme.colors
     val spriteSide = scaledSize(StardewNamedSize.Row.spriteSide, maximum = StardewNamedSize.Row.spriteSide * StardewNamedSize.Row.MAXIMUM_GROWTH)
     val arrowSide = scaledSize(StardewNamedSize.Row.arrowSide, maximum = StardewNamedSize.Row.arrowSideMaximum)
-    val spokenLabel = listOfNotNull(title, subtitle, detail).joinToString(", ")
+    val spokenParts = listOfNotNull(hearts?.let { "$it hearts" }) + tags.map { it.spokenLabel ?: it.text }
+    val spokenLabel = (listOfNotNull(title, subtitle) + spokenParts + listOfNotNull(detail)).joinToString(", ")
+    val accessibilitySize = (hearts != null || tags.isNotEmpty()) && isAccessibilityTextSize()
     val spokenValue = isChecked?.let { if (it) StardewComponentStrings.DONE else StardewComponentStrings.NOT_DONE }
         ?: (accessory as? StardewRowAccessory.Value)?.text
     val open = if (onOpen != null) {
@@ -222,7 +276,10 @@ fun StardewRow(
                     style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = colors.textSecondary),
                 )
             }
+            if (hearts != null && accessibilitySize) HeartsFigure(hearts, heartIcon)
+            if (tags.isNotEmpty()) TagsLine(tags, oneToALine = accessibilitySize)
         }
+        if (hearts != null && !accessibilitySize) HeartsFigure(hearts, heartIcon)
         listOfNotNull(detail, (accessory as? StardewRowAccessory.Value)?.text).forEach { trailing ->
             Text(trailing, style = StardewTheme.textStyle(StardewTextRole.RowTitleCompact), textAlign = TextAlign.End)
         }
@@ -276,5 +333,48 @@ fun StardewCenteredRow(
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+}
+
+/** The `hearts` variant's heart, number, heart (iOS `StardewRowCell.configure`, `.hearts`). */
+@Composable
+private fun HeartsFigure(count: Int, icon: String?) {
+    val side = rowIconSide()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StardewRowMetric.spacing),
+    ) {
+        StardewArtImage(icon, Modifier.size(side))
+        Text("$count", style = StardewTheme.textStyle(StardewTextRole.RowTitle))
+        StardewArtImage(icon, Modifier.size(side))
+    }
+}
+
+/**
+ * The `tags` variant's line: each tag's icon (none when null) and its figure in `body`, wrapping
+ * onto more lines as needed, a tag never breaking; one to a line at the accessibility sizes (iOS
+ * `tagsLine`, `StardewTagsFlowLayout`).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TagsLine(tags: List<StardewRowStat>, oneToALine: Boolean) {
+    val side = rowIconSide()
+    val tag: @Composable (StardewRowStat) -> Unit = { stat ->
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(StardewRowMetric.lineSpacing),
+        ) {
+            if (stat.icon != null) StardewArtImage(stat.icon, Modifier.size(side))
+            if (stat.text.isNotEmpty()) Text(stat.text, style = StardewTheme.textStyle(StardewTextRole.Body))
+        }
+    }
+    if (oneToALine) {
+        Column(verticalArrangement = Arrangement.spacedBy(StardewRowMetric.lineSpacing)) { tags.forEach { tag(it) } }
+    } else {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(StardewRowMetric.statsSpacing),
+            verticalArrangement = Arrangement.spacedBy(StardewRowMetric.lineSpacing),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) { tags.forEach { tag(it) } }
     }
 }

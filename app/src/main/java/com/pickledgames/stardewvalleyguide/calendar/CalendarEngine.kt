@@ -97,10 +97,13 @@ class CalendarEngine(
         return CalendarDay(c.season, c.day, c.year, entries(c))
     }
 
-    /** The [count] days after [after]'s day (tomorrow first), crossing seasons and years; [after] is not included. */
+    /**
+     * The [count] days after [after]'s day (tomorrow first), crossing seasons and years; [after] is not included.
+     * [after] is clamped first, as [day] does.
+     */
     fun days(after: FarmContext, count: Int): List<CalendarDay> {
         val result = ArrayList<CalendarDay>()
-        var current = after
+        var current = after.clamped()
         repeat(count.coerceAtLeast(0)) {
             current = current.advancedOneDay()
             result.add(day(current))
@@ -110,11 +113,12 @@ class CalendarEngine(
 
     /**
      * The first day after [after]'s day with an entry of [kind], looking ahead a full Queen of Sauce cycle plus a
-     * year (every kind recurs within that); null when the tables never produce [kind].
+     * year (every kind recurs within that); null when the tables never produce [kind]. [after] is clamped first, as
+     * [day] does.
      */
     fun next(kind: CalendarEntryKind, after: FarmContext): CalendarDay? {
         val cycleYears = maxOf(rules?.scheduleYears ?: 1, 1) + 1
-        var current = after
+        var current = after.clamped()
         repeat(cycleYears * Season.entries.size * DAYS_PER_SEASON) {
             current = current.advancedOneDay()
             val candidate = day(current)

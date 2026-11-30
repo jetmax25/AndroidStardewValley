@@ -1,0 +1,158 @@
+package com.pickledgames.stardewvalleyguide.ui.villagers
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavType
+import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
+import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellHubs
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellStrings
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+
+/*
+ * The Villagers feature's routes in one place (ASV-167), as iOS's `AppShellCoordinator` builds the
+ * Villagers hub (`makeRootTabBarController`, lines 207–214) and `villagerDeps(on:)` (~2567). Every
+ * Sprint 3 screen ticket edits only this file to put its screen on its route; the shell
+ * (`ui/shell/`) calls [villagersTabDestinations] for the Villagers tab and [villagerDestinations]
+ * for every tab. Until its ticket lands, each route shows the shell's [ComingSoonScreen] naming its
+ * feature. Routes are built only through [ShellRoutes], which URL-encodes every name and id.
+ */
+
+/**
+ * What the Villagers screens get from the shell, as iOS's `VillagersFeatureDependencies`: the farms
+ * and their progress ([farmStore]), the game tables ([guideData]), each list's saved Sort & filter
+ * choices ([listDisplayOptions], ASV-165), the drawable for an iOS imageset name ([sprite]), the item
+ * detail pushed on the opener's tab ([openItem], ASV-131), and the "Show on map" link for a villager
+ * ([showOnMap]: null until Sprint 7's Map, so the row is not drawn, as iOS's hook returns nil when a
+ * villager has no map place).
+ */
+@Immutable
+class VillagersDependencies(
+    val farmStore: FarmStore,
+    val guideData: GuideData,
+    val listDisplayOptions: ListDisplayOptionsStore,
+    val sprite: (iosName: String?) -> Int,
+    val openItem: (id: String) -> Unit,
+    val showOnMap: ((villagerName: String) -> Unit)? = null,
+)
+
+/**
+ * The [VillagersDependencies] of a villager screen on [tab]: the [LocalShellEnvironment]'s farms and
+ * tables, the app's list options store, [SpriteResolver], and [navigator]'s item detail bound to
+ * [tab]. Read inside a destination, so only an opened villager screen needs a shell environment.
+ */
+@Composable
+fun rememberVillagersDependencies(tab: ShellTab, navigator: ShellNavigator): VillagersDependencies {
+    val environment = LocalShellEnvironment.current
+    val context = LocalContext.current.applicationContext
+    return remember(environment, context, tab, navigator) {
+        VillagersDependencies(
+            farmStore = environment.farmStore,
+            guideData = environment.guideData,
+            listDisplayOptions = ListDisplayOptionsStore.create(context),
+            sprite = spriteLookup(context),
+            openItem = { id -> navigator.openItem(tab, id) },
+            showOnMap = null,
+        )
+    }
+}
+
+private fun spriteLookup(context: Context): (String?) -> Int = { name -> SpriteResolver.resolve(context, name) }
+
+/** How a Villagers screen gets its [VillagersDependencies]: called inside the screen's destination. */
+typealias VillagersDependenciesProvider = @Composable (ShellTab) -> VillagersDependencies
+
+/** The words this graph's placeholders say. English only until the languages ticket (S9, decision D9). */
+object VillagersStrings {
+    /** The heart events pages' placeholder title (`villager/{name}/events`, `event/{id}`). */
+    const val HEART_EVENTS: String = "Heart Events"
+
+    /** The children page's placeholder title. */
+    const val CHILDREN: String = "Children"
+
+    /** The friendship editor's placeholder title. */
+    const val FRIENDSHIP: String = "Friendship"
+}
+
+/**
+ * The Villagers hub's rows, in iOS order (`ShellHubs.villagers`, iOS lines 208–213), each with the
+ * route it opens on the Villagers tab.
+ */
+enum class VillagersHubRoute(val route: (ShellTab) -> String) {
+    Villagers(ShellRoutes::villagerList),
+    Gifts(ShellRoutes::gifts),
+    Birthdays(ShellRoutes::birthdays),
+    HeartEvents(ShellRoutes::events),
+    Friendship(ShellRoutes::friendshipList);
+
+    /** The hub row's title, which the placeholder names: the row's own words in [ShellHubs]. */
+    val title: String get() = ShellHubs.villagers[ordinal].title
+}
+
+/** The route row [row] of the Villagers hub opens, or null for a row the hub does not have. */
+fun villagersHubRowRoute(row: Int): String? =
+    VillagersHubRoute.entries.getOrNull(row)?.route?.invoke(ShellTab.Villagers)
+
+/**
+ * The Villagers tab's own destinations, on that tab's graph only: the five hub rows ([VillagersHubRoute])
+ * and the friendship editor `friendship/{name}`. Coming soon until ASV-168 (Villagers), ASV-171 (Gifts),
+ * ASV-172 (Birthdays), ASV-173 (Heart Events) and ASV-176 (Friendship, its editor) replace them.
+ */
+@Suppress("UNUSED_PARAMETER") // navigator and deps: read by the screens S3's later tickets put here.
+fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: VillagersDependenciesProvider) {
+    val tab = ShellTab.Villagers
+    VillagersHubRoute.entries.forEach { row ->
+        composable(row.route(tab)) { ComingSoonScreen(feature = row.title) }
+    }
+    composable(
+        ShellRoutes.friendshipPattern(tab),
+        arguments = listOf(navArgument(ShellRoutes.NAME) { type = NavType.StringType }),
+    ) { entry ->
+        ComingSoonScreen(feature = VillagersStrings.FRIENDSHIP, farmName = entry.arguments?.getString(ShellRoutes.NAME))
+    }
+}
+
+/**
+ * The villager pages, on **every** tab's graph, because Sprint 2 links (Today's rows, the item
+ * detail's "Loved by", search results) open a villager from any tab and push it there, as iOS
+ * pushes on the opener's navigation stack (`pushVillagerDetail(name:on:)`). Each route is registered
+ * once per tab graph; {name} is the `Villagers.json` row `name`:
+ *
+ * - `villager/{name}`: Coming soon "Villagers" naming the villager, until ASV-169's detail.
+ * - `villager/{name}/schedule`: Coming soon "Schedule" naming the villager, until ASV-174.
+ * - `villager/{name}/events`: Coming soon "Heart Events" naming the villager, until ASV-173.
+ * - `event/{id}`: Coming soon "Heart Events", until ASV-173's event page.
+ * - `children`: Coming soon "Children", until ASV-170.
+ */
+@Suppress("UNUSED_PARAMETER") // navigator and deps: read by the screens S3's later tickets put here.
+fun NavGraphBuilder.villagerDestinations(tab: ShellTab, navigator: ShellNavigator, deps: VillagersDependenciesProvider) {
+    val name = listOf(navArgument(ShellRoutes.NAME) { type = NavType.StringType })
+    composable(ShellRoutes.villagerPattern(tab), arguments = name) { entry ->
+        ComingSoonScreen(feature = ShellStrings.VILLAGERS, farmName = entry.arguments?.getString(ShellRoutes.NAME))
+    }
+    composable(ShellRoutes.villagerSchedulePattern(tab), arguments = name) { entry ->
+        ComingSoonScreen(feature = ShellStrings.SCHEDULE, farmName = entry.arguments?.getString(ShellRoutes.NAME))
+    }
+    composable(ShellRoutes.villagerEventsPattern(tab), arguments = name) { entry ->
+        ComingSoonScreen(feature = VillagersStrings.HEART_EVENTS, farmName = entry.arguments?.getString(ShellRoutes.NAME))
+    }
+    composable(
+        ShellRoutes.eventPattern(tab),
+        arguments = listOf(navArgument(ShellRoutes.ID) { type = NavType.StringType }),
+    ) {
+        ComingSoonScreen(feature = VillagersStrings.HEART_EVENTS)
+    }
+    composable(ShellRoutes.children(tab)) { ComingSoonScreen(feature = VillagersStrings.CHILDREN) }
+}
