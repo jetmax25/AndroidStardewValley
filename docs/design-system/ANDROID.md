@@ -107,6 +107,25 @@ Code: `ui/design/ListDisplayOptions.kt` and `ui/design/ListDisplayOptionsMenu.kt
 
 Saved list ids (sprint 3): `villagers` (extra `romance`), `gifts`, `gifts.villager`, `events` (extra `relevantNow`), `birthdays`, `friendship` (extras `relevantNow`, `needsAttention`).
 
+## Tiles, hearts (ASV-166)
+
+Code: `ui/design/StardewTileGrid.kt`, `StardewHeartMeter.kt`, `StardewHeartsStepper.kt`, and the `hearts` / `tags` parameters of `StardewRow` (`StardewRow.kt`).
+
+| Compose | iOS name (at `034ccf35`) | Notes |
+|---|---|---|
+| `StardewTile(item)` | `StardewTile` (`Components/StardewTiles.swift`) | `Item-Frame` through the existing `StardewTileFrame`. One TalkBack stop named by the caption (an ingredient's count is its state), a button when `onClick` is set; enabled menu entries are its custom actions. Villager tiles draw as iOS's SwiftUI tile: the frame always shows |
+| `StardewTileMenu` | `StardewTileMenuModifier`, `UIContextMenuInteraction` | Opened by a long press when the item has entries. Entries on an opaque `surfaceOnArt` plate (`radius.card`), `body`, 44 dp each, under the tile (above when no room). A disabled entry shows at 70% (`Button.DISABLED_TEXT_ALPHA`) and does nothing; a tap on an enabled one runs it and closes the menu |
+| `StardewTileColumns`, `rememberStardewTileColumns(forms, width)` | `StardewTileColumns` (lines 102-194) | At most 3; the most at which every caption's widest word (split on spaces, measured in the form's own font, rounded up) fits its tile's text width; else 1. Row = width − 2 × `space.s`; tile = (row − (n − 1) × `space.s`) ÷ n; text width = tile − the form's inset (name: 6 + 2 + sprite + 4 + 6; ingredient: 12; villager: 0). Width 0: 3, 2 from iOS AX1's text size, 1 from AX3's |
+| `StardewTileGrid(sections)` | `StardewTileGridView` | A self-scrolling `LazyColumn` measuring its own width; planks stick |
+| `LazyListScope.stardewTileItems(sections, columns, stickyHeaders, keyPrefix)` | `StardewTileTableViewController` rows, `StardewTileRowCell` | For a screen whose whole content is one lazy list (Villager detail): the caller measures the list's width once (`BoxWithConstraints`), counts with `rememberStardewTileColumns` over every tile, and emits planks and rows as items of its own list |
+| `StardewTileStack(sections)`, `StardewTileRow(items, columns)` | `StardewTileStack`, `StardewTileRow` | Non-lazy, for a plain scrolling column. A row shares one height (the tallest caption); a short row keeps the column width |
+| `StardewHeartMeter(hearts, cap)`, `StardewHeartMeter.stat(hearts, cap)` | Friendship row's heart tag (`FriendshipRows.swift:55-62`, `FriendshipArt.heart`) | `Friendship_Icon` then "6/10" or "Not set" in `body`; cap `CAP` 10 or `PARTNER_CAP` 14. TalkBack: "6 of 10 hearts" / "Hearts not set". `stat` is the same meter as a row tag |
+| `StardewHeartsStepper(hearts, cap, spokenName, onChange, text)` | `heartsCard` (`VillagerRelationshipViews.swift`, `FriendshipViews.swift`), `stepperRange`, `setStepper` | Range "not set" (−1), then 0…cap: + from "not set" gives 0 and stops at the cap; − at 0 gives "not set". "Hearts: 4 of 10" / "Hearts: not set" on a `StardewCard`; − and + are white `rowTitle` signs on `fillButton`, 44 dp, dimmed at the range's ends. One TalkBack stop named "Hearts with <name>", value "4 of 10" / "not set", adjusted with `setProgress`; the buttons are hidden from TalkBack |
+| `StardewRow(hearts = n, heartIcon)` | `StardewRowContent.Variant.hearts` | Heart, number (`rowTitle`), heart at the trailing end before the mark; under the title from iOS AX1's text size (body 28). TalkBack adds "n hearts" |
+| `StardewRow(tags = …)`, `StardewRowStat(icon, text, spokenLabel)` | `Variant.tags`, `StardewRowStat`, `StardewTagsFlowLayout` | Under the title: icon (24 dp, growing with `body` to 40) and figure in `body`, wrapping by whole tag; one a line from AX1. TalkBack adds each tag's spoken label |
+
+The words these say ("Hearts: 4 of 10", "6 of 10 hearts", "Not set") are English constants in `StardewHeartMeter` and `StardewHeartsStepper` until the languages ticket (S9, D9).
+
 ## Components and patterns
 
 Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in its order. Foundation rows map to the files above (except `StardewBackground`, a component in all but name); each component and pattern shows its Compose name where ASV-009 ported it, "Not ported" with a reason, or **Later** where a later ticket ports it with the screen that first needs it.
@@ -128,9 +147,9 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | `StardewBackground` | Foundation | — | `StardewBackground` | `StardewBackground { }` / `Modifier.stardewBackground()` (`StardewBackground.kt`, ASV-128): `surfaceScreen`, `splash_bg` aspect-fill through `StardewArtCache`, then the `.regular` blur at `StardewArtTokens.Backdrop.BLUR_ALPHA` (90%), following the appearance; a software blur made once off the main thread on every API level (minSdk 29); no TalkBack node |
 | `NibFileOwnerLoadable` | Foundation | — | — | Not ported: UIKit nib loading has no Compose equivalent. |
 | `StardewHostedScreen` | Foundation | — | — | Not ported: UIKit-in-SwiftUI hosting marker; Compose screens need none. |
-| `StardewRowContent` | Component | `StardewRowCell` | `StardewRow` | `StardewRow` (`StardewRow.kt`): the sprite-lead (`.checklist`) and `.subtitled` forms, the box, the trailing figure. `.centered` is `StardewCenteredRow(text, isHeading)` (`StardewRow.kt`, ASV-127): centred `rowTitleCompact` on the row glass, no accessory or tap, a heading when asked. The `hearts`, `stats`, `leading`, `centeredLines`, `value` and `tags` variants: later, with the lists that use them |
+| `StardewRowContent` | Component | `StardewRowCell` | `StardewRow` | `StardewRow` (`StardewRow.kt`): the sprite-lead (`.checklist`) and `.subtitled` forms, the box, the trailing figure. `.centered` is `StardewCenteredRow(text, isHeading)` (`StardewRow.kt`, ASV-127): centred `rowTitleCompact` on the row glass, no accessory or tap, a heading when asked. `hearts` is `StardewRow(hearts = n, heartIcon)` and `tags` is `StardewRow(tags = listOf(StardewRowStat(…)))` (ASV-166). The `stats`, `leading`, `centeredLines` and `value` variants: later, with the lists that use them |
 | `StardewRowContent.Accessory` | Component | `StardewRowCell` | `StardewRow` | `StardewRowAccessory` (`StardewRow.kt`) |
-| `StardewRowStat` | Component | — | — | Later |
+| `StardewRowStat` | Component | — | — | `StardewRowStat(icon, text, spokenLabel)` (`StardewRow.kt`, ASV-166): a `tags` row's tag |
 | Checkbox | Component | `StardewCheckbox` | `StardewCheckboxView` | `StardewCheckbox` (`StardewRow.kt`); the check-off row is `StardewRow(isChecked = …, onToggle = …)` |
 | `StardewHubRowContent` | Component | `StardewHubRowCell` | `StardewHubRow` | `StardewHubRow`, `StardewHubRowAction` (`StardewHub.kt`) |
 | Toggle row | Component | `StardewToggleRowCell` | `StardewToggleRow` | Later |
@@ -139,20 +158,20 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | `StardewPlankView` | Component | `StardewPlankView` | — | `StardewPlank` (`StardewPlank.kt`): one renderer for both iOS views |
 | `StardewPlankTextRole` | Component | — | — | `StardewPlankTextRole` (`StardewPlank.kt`) |
 | `StardewPlankForm.progress` | Component | `StardewPlankHeader` | `StardewPlank` | `StardewPlankForm.Progress` (`StardewPlank.kt`) |
-| `StardewTileItem` | Component | `StardewTileView` | `StardewTile` | Later |
-| `StardewTileForm` | Component | — | — | Later |
-| `StardewTileSection` | Component | — | — | Later |
-| `StardewTileColumns` | Component | `StardewTileView` | `StardewTile` | Later |
-| Tile row | Component | `StardewTileRow` | — | Later |
-| `StardewTileMenuAction` | Component | `StardewTileView` | `StardewTile` | Later |
+| `StardewTileItem` | Component | `StardewTileView` | `StardewTile` | `StardewTileItem(form, onClick, menuActions)`, drawn by `StardewTile` (`StardewTileGrid.kt`, ASV-166) |
+| `StardewTileForm` | Component | — | — | `StardewTileForm.Name`, `.Villager`, `.Ingredient` (`StardewTileGrid.kt`, ASV-166) |
+| `StardewTileSection` | Component | — | — | `StardewTileSection(items, header)` (`StardewTileGrid.kt`, ASV-166) |
+| `StardewTileColumns` | Component | `StardewTileView` | `StardewTile` | `StardewTileColumns`, `rememberStardewTileColumns(forms, width)` (`StardewTileGrid.kt`, ASV-166) |
+| Tile row | Component | `StardewTileRow` | — | `StardewTileRow(items, columns)` (`StardewTileGrid.kt`, ASV-166) |
+| `StardewTileMenuAction` | Component | `StardewTileView` | `StardewTile` | `StardewTileMenuAction(title, enabled, onClick)`, the menu `StardewTileMenu` (`StardewTileGrid.kt`, ASV-166) |
 | `StardewInitialsAvatar` | Component | `StardewInitialsAvatar` | — | Later |
 | `StardewPlayerSwitcherChip` | Component | `StardewPlayerSwitcherChip` | — | Later |
 | `StardewSharedBadge` | Component | `StardewSharedBadge` | — | Later |
-| Tile row cell | Component | `StardewTileRowCell` | — | Later |
-| Tile stack | Component | `StardewTileStack` | — | Later |
-| `StardewTileSource` | Component | — | — | Later |
-| `StardewTilePaging` | Component | — | — | Later |
-| Tile grid (SwiftUI) | Component | — | `StardewTileGridView` | Later |
+| Tile row cell | Component | `StardewTileRowCell` | — | `LazyListScope.stardewTileItems(sections, columns)` (`StardewTileGrid.kt`, ASV-166): one lazy item per row |
+| Tile stack | Component | `StardewTileStack` | — | `StardewTileStack(sections)` (`StardewTileGrid.kt`, ASV-166) |
+| `StardewTileSource` | Component | — | — | Not ported: paging's lazy source; a lazy list composes only the rows on screen (ASV-166) |
+| `StardewTilePaging` | Component | — | — | Not ported: no paging (ASV-166), as above |
+| Tile grid (SwiftUI) | Component | — | `StardewTileGridView` | `StardewTileGrid(sections)` (`StardewTileGrid.kt`, ASV-166) |
 | `StardewDetailArt` | Component | `StardewDetailHeader` | `StardewDetailHeaderView` | `StardewDetailHeader`, `StardewDetailArt`, `StardewTileFrame` (`StardewDetailHeader.kt`). The name's `badge` (UIKit only on iOS): later |
 | Card | Component | — | `StardewCard` | `StardewCard` (`StardewProGate.kt`) |
 | Glass list row | Component | — | `StardewListRowModifier` | Later |
@@ -198,8 +217,10 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | Switch (`toggleTint`) | Component | — | `Toggle` + `stardewToggleTint()` | `StardewSwitch(title, checked, onCheckedChange)` (`StardewControls.kt`, ASV-127): the title and a switch on a `StardewCard`, on track `controlOn`, off track `controlOff`, white thumb the same size on and off; the whole card is one TalkBack switch. Not an INVENTORY row: the tint is `StardewTheme+SwiftUI.swift`'s |
 | Slider (`progressTint`) | Component | — | `Slider` + `.tint(progressTint)` | `StardewSlider(value, onValueChange, range, label, valueText)` (`StardewControls.kt`, ASV-127): whole steps, filled track `progressFill`, rest `controlOff` (the system grey iOS keeps), white thumb with `elevation.floating`, TalkBack label and value text. Not an INVENTORY row: Today's time slider (`TodayView.swift`) |
 | Screen message | Component | `UIContentUnavailableConfiguration.stardewMessage` | — | `StardewMessage(title, detail)` (`StardewMessage.kt`, ASV-127): `title3` then `body`, centred, `textPrimary`. Not an INVENTORY row: `StardewFontBindings.swift`'s |
+| Heart meter | Component | — | Friendship row's heart tag | `StardewHeartMeter(hearts, cap)` (`StardewHeartMeter.kt`, ASV-166). Not an INVENTORY row: `FriendshipRows.swift` / `FriendshipViews.swift`'s |
+| Hearts stepper | Component | — | `heartsCard` (`Stepper` + `stardewStepperTint()`) | `StardewHeartsStepper(hearts, cap, spokenName, onChange)` (`StardewHeartsStepper.kt`, ASV-166). Not an INVENTORY row: `VillagerRelationshipViews.swift` / `FriendshipViews.swift`'s |
 
-82 rows: 15 Foundation (14 mapped to a Kotlin file or not ported with a reason, 1 — `StardewBackground` — ported by ASV-128), 67 components and patterns (21 ported by ASV-009, 1 ported by ASV-127 (Button), 3 ported by ASV-165 (display options menu, `ListDisplayOptions`, `ListDisplayOptionsStore`), 1 not ported, 41 later). ASV-127 adds 3 rows that are not INVENTORY rows (switch, slider, screen message), all ported, so the table has 85.
+82 rows: 15 Foundation (14 mapped to a Kotlin file or not ported with a reason, 1 — `StardewBackground` — ported by ASV-128), 67 components and patterns (21 ported by ASV-009, 1 ported by ASV-127 (Button), 3 ported by ASV-165 (display options menu, `ListDisplayOptions`, `ListDisplayOptionsStore`), 10 ported by ASV-166 (`StardewRowStat`, the tile item, form, section, columns, row, menu action, row cell, stack and grid), 3 not ported, 29 later). ASV-127 adds 3 rows that are not INVENTORY rows (switch, slider, screen message) and ASV-166 2 (heart meter, hearts stepper), all ported, so the table has 87.
 
 ## Debug catalog
 
@@ -224,3 +245,4 @@ Robolectric + Compose UI test + Roborazzi (decision A4), JVM only. Goldens are c
 - ASV-127 goldens: `component_{button,button_disabled,row_centered,switch,slider,message}_{light,dark}.png`, all exact (none draws a sprite).
 - ASV-165 golden: `list_header_pills_light.png` (`ListDisplayOptionsScreenshotTest`, `app/src/test/`), exact: `StardewListHeader` fed by a `ListDisplayOptionsMenu` with two pill rows and one sheet section off its default ("Sort & filter · 1"). `ListDisplayOptionsStoreTest` and `ListDisplayOptionsMenuTest` beside it.
 - ASV-128 goldens: `component_backdrop_{light,dark}.png`, exact. `StardewBackgroundTest` (`app/src/test/`): the backdrop adds no TalkBack node, and the blur's maths (box radii, the 90% composite in each appearance).
+- ASV-166 goldens (`ComponentScreenshotTest`), all exact: `tile_grid_{light,dark}.png`, `tile_menu_light.png` (the whole window, `captureScreenRoboImage`, as the menu is a popup; 420 × 504 dp), `heart_meter_{10,14}_light.png`, `heart_meter_dark.png`, `hearts_stepper_{light,dark}.png`, `row_hearts_light.png`, `row_tags_light.png`. `StardewTileGridTest` and `StardewHeartsStepperTest` (`app/src/test/`): tap, long press, disabled entry, TalkBack actions, the column rule at 360 dp, and the stepper's range.
