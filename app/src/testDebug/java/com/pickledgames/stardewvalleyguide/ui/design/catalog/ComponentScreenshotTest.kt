@@ -12,9 +12,15 @@ import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTouchInput
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
+import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartMeter
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import org.junit.Rule
@@ -94,10 +100,39 @@ class ComponentScreenshotTest {
     @Test fun backdrop_light() = capture("component_backdrop_light", dark = false) { BackdropSection() }
     @Test fun backdrop_dark() = capture("component_backdrop_dark", dark = true) { BackdropSection() }
 
+    // ASV-166
+    @Test fun tileGrid_light() = capture("tile_grid_light", dark = false) { TileGridSection() }
+    @Test fun tileGrid_dark() = capture("tile_grid_dark", dark = true) { TileGridSection() }
+
+    /** The Parsnip tile's long-press menu, open: the whole window, as the menu is a popup above the grid. */
+    @Test
+    @Config(qualifiers = "w420dp-h504dp-xhdpi")
+    fun tileMenu_light() = capture(
+        "tile_menu_light",
+        dark = false,
+        screen = true,
+        act = { compose.onNodeWithContentDescription("Parsnip").performTouchInput { longClick() } },
+    ) { TileGridSection() }
+
+    @Test fun heartMeter10_light() = capture("heart_meter_10_light", dark = false) { HeartMeterSection() }
+    @Test fun heartMeter14_light() = capture("heart_meter_14_light", dark = false) {
+        HeartMeterSection(cap = StardewHeartMeter.PARTNER_CAP)
+    }
+    @Test fun heartMeter_dark() = capture("heart_meter_dark", dark = true) { HeartMeterSection() }
+
+    @Test fun heartsStepper_light() = capture("hearts_stepper_light", dark = false) { HeartsStepperSection() }
+    @Test fun heartsStepper_dark() = capture("hearts_stepper_dark", dark = true) { HeartsStepperSection() }
+
+    @Test fun rowHearts_light() = capture("row_hearts_light", dark = false) { HeartsRowSection() }
+    @Test fun rowTags_light() = capture("row_tags_light", dark = false) { TagsRowSection() }
+
+    @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,
         dark: Boolean,
         options: RoborazziOptions = EXACT,
+        screen: Boolean = false,
+        act: () -> Unit = {},
         content: @Composable () -> Unit,
     ) {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
@@ -115,7 +150,13 @@ class ComponentScreenshotTest {
                 }
             }
         }
-        compose.onNodeWithTag(TAG).captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
+        act()
+        compose.waitForIdle()
+        if (screen) {
+            captureScreenRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
+        } else {
+            compose.onNodeWithTag(TAG).captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
+        }
     }
 
     private companion object {
