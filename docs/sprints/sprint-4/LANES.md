@@ -60,11 +60,11 @@ Critical path: 200 → 211 → 212 → 213 → 214 (Community Center, serial on 
 | CC screens | 211 → 212 → 213 → 214 | `ui/checklists/communitycenter/**` (`CommunityCenterRoutes.kt`, `CommunityCenterStrings.kt`, `CommunityCenterScreen.kt`, `CommunityCenterScreenshotTest.kt` are shared inside the lane), `cc_*` goldens |
 | M museum | 205 → 215 → 216 | `checklists/museum/**`, `ui/checklists/museum/**`, `museum_*` goldens |
 | F fishing | 206 → 217 → 218 | `checklists/fishing/**`, `ui/checklists/fishing/**`, `ui/today/TodayRoute.kt` (217 only: Today's Fishing link), `fishing_*` and `fish_detail_*` goldens (not `fish_pond*`, which are ASV-261's) |
-| K cooking | 207 → 219 → 220 | `farm/ProgressScope.kt` and `itemdetail/{ItemStatus,ItemDetailStrings}.kt` + `ItemStatusTest.kt` (207 only), `checklists/cooking/**`, `ui/checklists/cooking/**`, `cooking_*` goldens |
+| K cooking | 207 → 219 → 220 | `farm/ProgressScope.kt`, `itemdetail/{ItemStatus,ItemDetailStrings}.kt`, `ItemStatusTest.kt` and the golden `item_fried_egg_light.png` (207 only; a logic ticket re-recording one existing golden for its "Cooked" row), `checklists/cooking/**`, `ui/checklists/cooking/**`, `cooking_*` goldens |
 
 Start set: 200, 201, 208 (then 203, 205, 206 as slots free; 202 and 204 after 201; 207 after 208). M, F and K screens can run in parallel with each other and with CC screens once 200 is merged: each edits only its own feature's route file.
 
-**Routing tests are not edited by screen tickets.** `ChecklistsNavGraphTest.kt` (ASV-200) and `PartBChecklistsRoutesTest.kt` (ASV-240) assert each row and detail route by the back-stack route and its arguments (`ShellNavigator.currentRoute()`), never by "Coming soon" text, so replacing a stub with a screen leaves them green. No screen ticket (ASV-211…220, ASV-246…261) edits either file; each adds its own test files.
+**Routing tests are not edited by screen tickets.** `ChecklistsNavGraphTest.kt` (ASV-200) and `PartBChecklistsRoutesTest.kt` (ASV-240) assert each row and detail route by the back-stack route and its arguments (`ShellNavigator.currentRoute()`), never by "Coming soon" text, so replacing a stub with a screen leaves them green. The same holds for the two existing tests ASV-200 updates: its cases in `ShellActivityTest.kt` (bundle search result) and `ItemDetailScreenTest.kt` ("Fishing details") assert the route only. No screen ticket (ASV-211…220, ASV-246…261) edits any of these four files; each adds its own test files.
 
 ## Single-writer hotspots
 
@@ -84,6 +84,7 @@ Mirrored in `docs/sprints/sprint-3/LANES.md`. Claimed in `file-claims.md` at dis
 
 | File | Order |
 |---|---|
+| `app/src/testDebug/…/ui/shell/ShellActivityTest.kt` | S3-174 (its `:233` checks Coming soon "Schedule") and S4 ASV-200 (the bundle search case) in **claim order**; the second rebases and keeps the first's cases. |
 | `ui/search/SearchRouting.kt`, `app/src/test/…/ui/search/SearchRoutingTest.kt` | S3-173 and S4 ASV-200 in **claim order** (whoever claims first goes first); ASV-240 (test file only) after ASV-200. The ticket that lands second rebases and keeps the first's routes: S3-173's `heartEvent` → `event/{id}` and ASV-200's `SearchDestination.Route` / `ChecklistsRoutes.searchRoute` both survive, and its test table covers both. |
 
 ## Shared with part B (ASV-240+)
