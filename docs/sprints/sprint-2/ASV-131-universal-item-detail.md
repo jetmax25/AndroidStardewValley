@@ -28,7 +28,7 @@ Files: `app/src/main/java/com/pickledgames/stardewvalleyguide/ui/itemdetail/{Ite
 - [x] `ItemDetailScreenTest`: the switch shows only when it reveals more and toggling lists all sources; a linked source opens `item/(O)472` on the same tab and back returns; "Report incorrect info" calls the composer with "Item: Parsnip"; a farm season change re-reads the sources.
 - [x] `ShellActivityTest`: `openItem("(O)24")` from the Explore and Villagers tabs pushes onto that tab; re-tapping the tab pops to its hub; the named Coming soon route shows its feature; `villager/{name}` with a name containing a space and a dot round-trips (URL-encoded) on every tab and shows Coming soon "Villagers".
 - [x] Release build: still no `ShellActivity` (manifest and dex check as ASV-007).
-- [ ] Validate command green; CI green.
+- [x] Validate command green; CI green.
 
 ## Decisions taken by agents
 
@@ -52,4 +52,4 @@ Files: `app/src/main/java/com/pickledgames/stardewvalleyguide/ui/itemdetail/{Ite
 - Shell edit 1 of 3: `StardewShell.kt` adds `sharedTabDestinations` (item, villager, villager schedule, named Coming soon) to every tab's graph, `ShellRoutes` (`Uri.encode` arguments) and `ShellNavigator`; status-bar padding moved into each destination. New `ShellEnvironment.kt` (`LocalShellEnvironment`: `GuideData`, `FarmStore`, `FeedbackComposer`). Dagger: the one singleton `GuideData` (`AssetGuideDataSource`) in `AppModule` and `AppComponent.guideData()`. `ShellActivity` provides the environment.
 - Tests: `ItemDetailScreenTest` 7/7, `ShellActivityTest` 9/9 (4 new), `ItemDetailScreenshotTest` 5 goldens (`item_parsnip_{light,dark}`, `item_parsnip_all_seasons_light`, `item_fried_egg_light`, `item_missing_light`); the 10 `shell_*` goldens re-recorded unchanged.
 - Release proof: `assembleRelease` merged manifest has 0 `ShellActivity` lines, `app-release-unsigned.apk` dex has 0 `ShellActivity` class definitions (debug: 2 lines, 1 class); `ShellHubsTest.releaseBuild_cannotReachShellActivity` passes.
-- Validate command: `BUILD SUCCESSFUL`, lint "no errors or warnings", the four Python checks ok, exit 0.
+- Validate command: `BUILD SUCCESSFUL`, lint "no errors or warnings", the four Python checks ok, exit 0. CI `build` green on PR #74 (run 46343018962).
