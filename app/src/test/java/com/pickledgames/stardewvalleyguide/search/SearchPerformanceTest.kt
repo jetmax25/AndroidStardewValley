@@ -237,9 +237,9 @@ class SearchPerformanceTest {
         const val BUDGET_MS = 100.0
 
         /**
-         * iOS `debugDerivedBudget`, the derived worst query's budget in the Debug builds its tests run in (2.5 times
-         * [BUDGET_MS]). These are debug unit tests too.
+         * iOS's Release `derivedBudget` (= [BUDGET_MS]), not its 250 ms Debug one: after the warm-up pass the JVM runs
+         * JIT-compiled code, nearer an optimised build than iOS's unoptimised Debug.
          */
-        const val DERIVED_BUDGET_MS = 250.0
+        const val DERIVED_BUDGET_MS = 100.0
     }
 }

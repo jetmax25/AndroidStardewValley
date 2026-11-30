@@ -1,10 +1,12 @@
 package com.pickledgames.stardewvalleyguide.search
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -112,6 +114,42 @@ class SearchViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf("Starfruit"), (model.state.value as SearchState.Results).results.entities.map { it.title })
         assertEquals(2, model.buildCount)
+    }
+
+    /** iOS reads every table `?? []`: a failing provider or synonym table is empty, never a crash. */
+    @Test
+    fun aFailingProviderOrSynonymTableCountsAsEmpty() = runTest(dispatcher) {
+        val failing = SearchEntityProvider { error("table failed") }
+        val model = SearchViewModel(listOf(failing, provider), { error("synonyms failed") }, { version }, dispatcher)
+        model.prepare()
+        advanceUntilIdle()
+        model.update("parsnip")
+        advanceUntilIdle()
+        assertEquals(listOf("Parsnip"), (model.state.value as SearchState.Results).results.entities.map { it.title })
+        // A build with a failure is not kept, so the next use reads the tables again.
+        assertEquals(2, model.buildCount)
+    }
+
+    /** A query cancelled while it builds the index leaves the lock free; the next query builds once and wins. */
+    @Test
+    fun aQueryCancelledMidBuildGivesWayToTheNext() = runTest(dispatcher) {
+        val gate = CompletableDeferred<Unit>()
+        var reads = 0
+        val gated = SearchEntityProvider {
+            reads += 1
+            if (reads == 1) gate.await()
+            listOf(entity("Parsnip"))
+        }
+        val model = SearchViewModel(listOf(gated), { emptyList() }, { version }, dispatcher)
+        model.update("parsnip")
+        runCurrent()
+        model.update("zzzz")
+        runCurrent()
+        gate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(SearchState.NoMatch("zzzz"), model.state.value)
+        assertEquals(2, reads)
+        assertEquals(1, model.buildCount)
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -80,15 +81,33 @@ class SearchViewModel(
         }
     }
 
-    private suspend fun preparedEngine(): SearchEngine = withContext(dispatcher) {
-        buildLock.withLock {
-            val version = indexVersion()
-            engine?.takeIf { engineVersion == version }?.let { return@withLock it }
-            val built = SearchEngine(providers.flatMap { it.searchEntities() }, synonyms())
-            engine = built
-            engineVersion = version
-            buildCount += 1
-            built
+    /**
+     * [indexVersion] is read here, on the main thread (callers run on `viewModelScope`), as iOS's `@MainActor` one
+     * is; the build runs on [dispatcher].
+     */
+    private suspend fun preparedEngine(): SearchEngine {
+        val version = indexVersion()
+        return withContext(dispatcher) {
+            buildLock.withLock {
+                engine?.takeIf { engineVersion == version }?.let { return@withLock it }
+                var failed = false
+                // A provider or table that fails counts as empty, as iOS's `?? []`: search never crashes the app.
+                suspend fun <T> orEmpty(read: suspend () -> List<T>): List<T> = try {
+                    read()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    failed = true
+                    emptyList()
+                }
+                val built = SearchEngine(providers.flatMap { orEmpty(it::searchEntities) }, orEmpty(synonyms))
+                engine = built
+                // A build with a failure is not kept for this version, so the next call reads again
+                // (GuideData does not cache a failed table).
+                engineVersion = if (failed) null else version
+                buildCount += 1
+                built
+            }
         }
     }
 
