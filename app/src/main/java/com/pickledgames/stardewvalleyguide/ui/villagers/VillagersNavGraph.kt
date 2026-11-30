@@ -107,14 +107,20 @@ fun villagersHubRowRoute(row: Int): String? =
 
 /**
  * The Villagers tab's own destinations, on that tab's graph only: the five hub rows ([VillagersHubRoute])
- * and the friendship editor `friendship/{name}`. Coming soon until ASV-168 (Villagers), ASV-171 (Gifts),
+ * and the friendship editor `friendship/{name}`. The Villagers row is the grid ([VillagersGridScreen],
+ * ASV-168), whose tiles push `villager/{name}` on this tab; the others are Coming soon until ASV-171 (Gifts),
  * ASV-172 (Birthdays), ASV-173 (Heart Events) and ASV-176 (Friendship, its editor) replace them.
  */
-@Suppress("UNUSED_PARAMETER") // navigator and deps: read by the screens S3's later tickets put here.
 fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: VillagersDependenciesProvider) {
     val tab = ShellTab.Villagers
     VillagersHubRoute.entries.forEach { row ->
-        composable(row.route(tab)) { ComingSoonScreen(feature = row.title) }
+        composable(row.route(tab)) {
+            when (row) {
+                VillagersHubRoute.Villagers ->
+                    VillagersGridScreen(deps(tab), onOpenVillager = { name -> navigator.openVillager(tab, name) })
+                else -> ComingSoonScreen(feature = row.title)
+            }
+        }
     }
     composable(
         ShellRoutes.friendshipPattern(tab),
@@ -128,7 +134,9 @@ fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: Vi
  * The villager pages, on **every** tab's graph, because Sprint 2 links (Today's rows, the item
  * detail's "Loved by", search results) open a villager from any tab and push it there, as iOS
  * pushes on the opener's navigation stack (`pushVillagerDetail(name:on:)`). Each route is registered
- * once per tab graph; {name} is the `Villagers.json` row `name`:
+ * once per tab graph and must stay so: Navigation 2.10.2 keeps the **last** registration of a duplicate
+ * route (a later `composable` with the same route replaces the earlier destination), so a second
+ * registration elsewhere would silently take these pages over. {name} is the `Villagers.json` row `name`:
  *
  * - `villager/{name}`: Coming soon "Villagers" naming the villager, until ASV-169's detail.
  * - `villager/{name}/schedule`: Coming soon "Schedule" naming the villager, until ASV-174.
