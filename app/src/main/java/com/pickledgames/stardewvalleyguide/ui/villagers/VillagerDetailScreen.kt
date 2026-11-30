@@ -83,10 +83,10 @@ import com.pickledgames.stardewvalleyguide.villagers.Gift
 import com.pickledgames.stardewvalleyguide.villagers.GiftsModel
 import com.pickledgames.stardewvalleyguide.villagers.Reaction
 import com.pickledgames.stardewvalleyguide.villagers.Villager
+import com.pickledgames.stardewvalleyguide.villagers.VillagerRelationshipModel
 import com.pickledgames.stardewvalleyguide.villagers.displayName
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
 
 /**
  * A villager's page (ASV-169), iOS `VillagerDetailViewController` (`Packages/VillagersFeature/Sources/VillagersFeature/
@@ -105,6 +105,12 @@ import kotlinx.coroutines.launch
  * [FriendshipProgress.canGiftToday] on the current farm's day; it logs one stamp through [FriendshipProgress.logGift]
  * (iOS `AppShellCoordinator.logGiftTapped`). With no farm there is nowhere to write, so the entry is disabled.
  *
+ * Under the Schedule and Events buttons (ASV-170, iOS `addRelationship`): the **Friendship** cards (hearts stepper,
+ * and for a marriage row the spouse or roommate selector) and, for the 12 candidates and Krobus, the marriage facts
+ * with a row per item they name ([VillagersDependencies.openItem]) and the **Children** row ([onOpenChildren]); see
+ * `VillagerRelationshipCards.kt`. Every write (hearts, partner, the gift stamp) is an edit run by [launchEdit], so a
+ * quick Back press cannot cancel it.
+ *
  * [name] is the `Villagers.json` row `name`. A name the table does not have shows the bar and a message (iOS pushes
  * nothing for it).
  */
@@ -114,6 +120,7 @@ fun VillagerDetailScreen(
     deps: VillagersDependencies,
     onOpenSchedule: () -> Unit,
     onOpenEvents: () -> Unit,
+    onOpenChildren: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val content by produceState<VillagerDetailContent?>(null, deps.guideData, name) {
@@ -134,10 +141,12 @@ fun VillagerDetailScreen(
                     row = loaded.row,
                     gifts = loaded.gifts,
                     itemIdForName = loaded.itemIdForName,
+                    relationship = loaded.relationship,
                     farm = farm?.farm,
                     deps = deps,
                     onOpenSchedule = onOpenSchedule,
                     onOpenEvents = onOpenEvents,
+                    onOpenChildren = onOpenChildren,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
             }
@@ -145,17 +154,23 @@ fun VillagerDetailScreen(
     }
 }
 
-/** What the page reads once from the tables: the row (null for a name the table lacks) and the gifts model. */
+/**
+ * What the page reads once from the tables: the row (null for a name the table lacks), the gifts model, and the
+ * villager's marriage row and facts (ASV-170).
+ */
 private class VillagerDetailContent(
     val row: VillagerRow?,
     val gifts: GiftsModel,
     val itemIdForName: (String) -> String?,
+    val relationship: VillagerRelationshipContent,
 ) {
     companion object {
         suspend fun load(deps: VillagersDependencies, name: String): VillagerDetailContent {
             val row = deps.guideData.villagers().rows.firstOrNull { it.name == name }
             val graph = deps.guideData.itemGraph()
-            return VillagerDetailContent(row, GiftsModel.load(deps.guideData)) { item -> graph.itemNamed(item)?.id }
+            val relationship = row?.let { VillagerRelationshipContent.load(deps.guideData, it.id) }
+                ?: VillagerRelationshipContent(null, null)
+            return VillagerDetailContent(row, GiftsModel.load(deps.guideData), { item -> graph.itemNamed(item)?.id }, relationship)
         }
     }
 }
@@ -170,10 +185,12 @@ private fun VillagerDetailBody(
     row: VillagerRow,
     gifts: GiftsModel,
     itemIdForName: (String) -> String?,
+    relationship: VillagerRelationshipContent,
     farm: StoredFarm?,
     deps: VillagersDependencies,
     onOpenSchedule: () -> Unit,
     onOpenEvents: () -> Unit,
+    onOpenChildren: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val villager = remember(row) { Villager.of(row) }
@@ -192,8 +209,17 @@ private fun VillagerDetailBody(
     val canGift by canGiftFlow.collectAsState(false)
     val giftEnabled = available && canGift
     val logGift: () -> Unit = {
-        if (progress != null && today != null && available) scope.launch { progress.logGift(row, today) }
+        // An edit a quick Back press cannot cancel (ASV-170 moved it onto [launchEdit]).
+        if (progress != null && today != null && available) scope.launchEdit { progress.logGift(row, today) }
     }
+
+    // ASV-170: the Friendship and marriage cards, through ASV-175's model. None with no farm and no marriage row
+    // (iOS `addRelationship`: a stepper that writes nowhere would be a dead control).
+    val relationshipModel = remember(row.id, row.name, relationship.marriage, progress) {
+        VillagerRelationshipModel(row.id, row.name, relationship.marriage, progress)
+    }
+    val relationshipState by remember(relationshipModel) { relationshipModel.state }.collectAsState(null)
+    val showsRelationship = progress != null || relationship.marriage != null
 
     // List `gifts.villager`'s Sort (the sheet's one section); the reaction pills and the search are not saved.
     val menu = remember(deps.listDisplayOptions) { giftsMenu(deps.listDisplayOptions) }
@@ -245,6 +271,23 @@ private fun VillagerDetailBody(
                 ) {
                     VillagerScheduleButton(onOpenSchedule, Modifier.fillMaxHeight())
                     StardewButton(VillagerDetailStrings.events(events), onOpenEvents, Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+            val shownRelationship = relationshipState
+            if (showsRelationship && shownRelationship != null) {
+                item(key = VillagerDetailMetric.FRIENDSHIP_KEY) {
+                    VillagerFriendshipCards(
+                        state = shownRelationship,
+                        onSetHearts = { hearts ->
+                            scope.launchEdit { relationshipModel.setStepper(hearts ?: VillagerRelationshipModel.NOT_SET) }
+                        },
+                        onTogglePartner = { scope.launchEdit { relationshipModel.togglePartner() } },
+                    )
+                }
+                relationship.facts?.let { facts ->
+                    item(key = VillagerDetailMetric.MARRIAGE_KEY) {
+                        VillagerMarriageCards(facts, openItem = deps.openItem, onOpenChildren = onOpenChildren)
+                    }
                 }
             }
             // A villager the gifts table does not know has no gifts section (iOS `deps.gifts` returns nil).
@@ -393,6 +436,10 @@ object VillagerDetailMetric {
 
     /** Between the calendar and its word (iOS `imagePadding`). */
     val calendarGap = 4.dp
+
+    /** The lazy list's keys of the Friendship and marriage cards (ASV-170). */
+    const val FRIENDSHIP_KEY: String = "villager.friendship"
+    const val MARRIAGE_KEY: String = "villager.marriage"
 
     /** A pressed button's opacity, as [StardewButton]'s. */
     const val PRESSED_OPACITY: Float = 0.85f

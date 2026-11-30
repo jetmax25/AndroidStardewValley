@@ -1,5 +1,9 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.Composable
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -73,11 +77,26 @@ class VillagerDetailNavTest {
     private val environment = ShellEnvironment(guideData, store, composer)
     private lateinit var nav: NavHostController
 
+    /** Whether the screen is composed; [closeDatabase] takes it away first. */
+    private var composed by mutableStateOf(true)
+
+    /** Hosts [content] while [composed], so teardown can dispose it (and its store collectors) before the database closes. */
+    private fun setScreen(content: @Composable () -> Unit) = compose.setContent { if (composed) content() }
+
+    /**
+     * Disposes the screen, which cancels its `FriendshipProgress` / `FarmStore` collectors, waits for the UI to settle,
+     * then closes the database: closing it under a live collector failed a run with "connection pool has been closed"
+     * (the ASV-169 flake, fixed in ASV-170).
+     */
     @After
-    fun closeDatabase() = db.close()
+    fun closeDatabase() {
+        compose.runOnIdle { composed = false }
+        compose.waitForIdle()
+        db.close()
+    }
 
     private fun showShell() {
-        compose.setContent {
+        setScreen {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {

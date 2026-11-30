@@ -54,7 +54,7 @@ import org.robolectric.annotation.Config
 /**
  * ASV-167: the Villagers tab's routes ([villagersTabDestinations]) and the villager pages on every
  * tab ([villagerDestinations]), each a Coming soon placeholder until its Sprint 3 screen lands; ASV-168
- * put the grid on the Villagers row, ASV-169 the villager's page on `villager/{name}`.
+ * put the grid on the Villagers row, ASV-169 the villager's page on `villager/{name}`, ASV-170 the Children screen on `children`.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h1500dp")
@@ -223,7 +223,9 @@ class VillagersNavGraphTest {
             assertEquals("2", argument(ShellRoutes.ID))
 
             compose.runOnUiThread { navigator().openChildren(shellTab) }
-            assertComingSoon(VillagersStrings.CHILDREN)
+            // The Children screen (ASV-170): its bar, then the wait and the stages.
+            compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Newborn")).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNode(hasContentDescription(VillagerRelationshipStrings.CHILDREN, substring = true) and isHeading()).assertExists()
             assertEquals(ShellRoutes.children(shellTab) to shellTab.route, current())
 
             // Back walks the same tab's stack down to the villager.
