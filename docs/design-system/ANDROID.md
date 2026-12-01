@@ -138,6 +138,22 @@ Code: `ui/design/StardewTileGrid.kt`, `StardewHeartMeter.kt`, `StardewHeartsStep
 
 The words these say ("Hearts: 4 of 10", "6 of 10 hearts", "Not set") are English constants in `StardewHeartMeter` and `StardewHeartsStepper` until the languages ticket (S9, D9).
 
+## Menu button (ASV-209)
+
+Code: `ui/design/StardewMenuButton.kt`.
+
+| Compose | iOS name (at `034ccf35`) | Notes |
+|---|---|---|
+| `StardewMenuButton(title, options, value, onChoose)`, `StardewMenuOption(id, title, isChosen)` | `UIButton.stardew(title:)` with `showsMenuAsPrimaryAction` and a `UIMenu` of `UIAction`s (`CommunityCenterSlotHeader.swift:1-65`, `Components/StardewButton.swift`) | `StardewButton`'s look (`StardewButtonMetric`), as wide as its title. A tap opens a drop-down under it (above when no room): the options in order on an opaque `surfaceOnArt` plate (`radius.card`), `body`, 44 dp each, the chosen one with a check mark (drawn, in the body colour) in a 16 dp leading slot. Picking one closes it and calls `onChoose(id)`; a tap outside or Back closes it. TalkBack: a button named `title`, `value` as its state description; each option a stop, the chosen one `selected`. No ripple (D3). First use: the Community Center slot's "Change" (ASV-211) |
+
+## Stats block (ASV-210)
+
+Code: `ui/design/StardewStats.kt`.
+
+| Compose | iOS name (at `034ccf35`) | Notes |
+|---|---|---|
+| `StardewStatsBlock(rows)`, `StardewStatsRow(quality, star, gold, health, energy)`, `StardewStatsQuality` (`Normal`, `Silver`, `Gold`, `Iridium`) | `StardewStatsView`, `StardewStatsView.Row`, `.Quality`, SwiftUI `StardewStatsBlock` (`Components/StardewStats.swift:14-235, 522-597`) | On the `surfaceCard` plate (`radius.card`, 8/12 padding, 4 between rows). Each row: the quality star (an iOS asset name: `Silver_Icon`, `Gold_Icon`, `Iridium_Icon_Icon`, by default from the quality; none for normal), then gold, health and energy beside `Gold`, `Health`, `Energy` in `body`, in equal columns. Icons 18 dp (`StardewNamedSize.Stats`) grown with `body`. A null value draws "—". At the accessibility text sizes (`isAccessibilityTextSize()`) a row's values stack under its star. TalkBack: each row one stop, "Gold quality: 1125 gold, 15 energy, 35 health" (spoken gold, energy, health; a missing value left out); the icons are hidden. `gold` is nullable here (never nil on iOS), under the same "—" rule. Users: the fish and dish details |
+
 ## Components and patterns
 
 Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in its order. Foundation rows map to the files above (except `StardewBackground`, a component in all but name); each component and pattern shows its Compose name where ASV-009 ported it, "Not ported" with a reason, or **Later** where a later ticket ports it with the screen that first needs it.
@@ -198,7 +214,7 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | `ListDisplayOptions` | Component | — | — | `ListDisplayOptions`, `ListSort` (`ListDisplayOptions.kt`, ASV-165) |
 | `ListDisplayOptionsStore` | Component | — | — | `ListDisplayOptionsStore` (`ListDisplayOptions.kt`, ASV-165) |
 | `ListEmptyState` | Component | `ListEmptyStateCell` | `ListEmptyStateView` | `ListEmptyState`, `StardewListEmptyState` (`StardewList.kt`) |
-| Stats block | Component | `StardewStatsView` | `StardewStatsBlock` | Later |
+| Stats block | Component | `StardewStatsView` | `StardewStatsBlock` | `StardewStatsBlock` (`StardewStats.kt`, ASV-210) |
 | Growth strip | Component | `StardewGrowthStrip` | `StardewGrowthStripView` | Later |
 | Figure lines | Component | `StardewFigureLines` | — | Later |
 | Bar title | Component | `StardewBarTitleView` | `StardewBarTitle` | `StardewBarTitle` (`StardewHub.kt`) |
@@ -259,3 +275,5 @@ Robolectric + Compose UI test + Roborazzi (decision A4), JVM only. Goldens are c
 - ASV-128 goldens: `component_backdrop_{light,dark}.png`, exact. `StardewBackgroundTest` (`app/src/test/`): the backdrop adds no TalkBack node, and the blur's maths (box radii, the 90% composite in each appearance).
 - ASV-166 goldens (`ComponentScreenshotTest`), all exact: `tile_grid_{light,dark}.png`, `tile_menu_light.png` (the whole window, `captureScreenRoboImage`, as the menu is a popup; 420 × 504 dp), `heart_meter_{10,14}_light.png`, `heart_meter_dark.png`, `hearts_stepper_{light,dark}.png`, `row_hearts_light.png`, `row_tags_light.png`. `StardewTileGridTest` and `StardewHeartsStepperTest` (`app/src/test/`): tap, long press, disabled entry, TalkBack actions, the column rule at 360 dp, and the stepper's range.
 - ASV-177 goldens (`ComponentScreenshotTest`), all exact (no sprite): `filter_sheet_{light,dark}.png` (a saved Villagers-like menu, two sections off their default, "Sort & filter · 2") and `filter_sheet_session_light.png` (Heart Events' session-only menu), each the button over the sheet's sections on the sheet's colour. `StardewFilterSheetTest` (`app/src/test/`) opens the real sheet: a pill saves a saved list's entry and writes nothing in session mode; the badge counts sheet sections off their default, never a pill row; the sheet is headings over pills, with no switch and no Done or close button.
+- ASV-209 goldens (`ComponentScreenshotTest`), all exact (no sprite): `component_menu_button_closed_{light,dark}.png` (the "Change" button over three bundles) and `component_menu_button_open_{light,dark}.png` (the whole window, `captureScreenRoboImage`, as the drop-down is a popup; 420 × 400 dp, the second option checked). `StardewMenuButtonTest` (`app/src/test/`): a tap opens the options in order with the chosen one `selected`, a pick calls `onChoose` once and closes, TalkBack reads a button named by its title with the value as its state, and a minimum-width modifier widens the button.
+- ASV-210 goldens (`ComponentScreenshotTest`), each with a threshold, as they draw the 48 px `Gold` / `Health` / `Energy` art (and the stars) at 36 px, which Linux CI samples differently from macOS: `component_stats_fish_{light,dark}.png` (a fish's Normal, Silver and Gold rows), `component_stats_dish_{light,dark}.png` (a dish's one row) and `component_stats_large_text_light.png` (the fish at twice the font scale, its values stacked under each star). Thresholds: dish 0.04%, large text 0.03% (both still fail on one changed digit), fish 0.08%, which pins layout and art only (CI noise, 158 px, exceeds a one-digit change; the large-text shot and the test pin the figures). `StardewStatsBlockTest` (`app/src/test/`): each row's one content description, a missing value drawn as "—" and left out of it, the stars' asset names.

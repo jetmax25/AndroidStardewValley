@@ -72,6 +72,16 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetContent
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSortAndFilterButton
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
+// ASV-209
+import com.pickledgames.stardewvalleyguide.ui.design.StardewMenuButton
+import com.pickledgames.stardewvalleyguide.ui.design.StardewMenuOption
+// ASV-210
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.pickledgames.stardewvalleyguide.ui.design.StardewStatsBlock
+import com.pickledgames.stardewvalleyguide.ui.design.StardewStatsQuality
+import com.pickledgames.stardewvalleyguide.ui.design.StardewStatsRow
 
 /**
  * One catalog section per ASV-009 component, each with sample content. The screenshot tests
@@ -107,6 +117,12 @@ internal val componentSections: List<Pair<String, @Composable () -> Unit>> = lis
     // ASV-177
     "Filter sheet" to { FilterSheetSection() },
     "Filter sheet, session only" to { FilterSheetSection(sessionOnly = true) },
+    // ASV-209
+    "Menu button" to { MenuButtonSection() },
+    // ASV-210
+    "Stats block, fish" to { StatsFishSection() },
+    "Stats block, dish" to { StatsDishSection() },
+    "Stats block, large text" to { StatsFishSection(largeText = true) },
 )
 
 /** The iOS tab keys, in the shell's order. */
@@ -525,5 +541,60 @@ internal fun FilterSheetSection(sessionOnly: Boolean = false) {
                     .background(StardewFilterSheetMetric.containerColor(), StardewFilterSheetMetric.shape),
             )
         }
+    }
+}
+
+// ASV-209: the menu button, "Change" over three bundles, the second chosen (a Remixed slot's picker).
+
+internal val sampleMenuBundles: List<String> = listOf("Spring Crops Bundle", "Spring Foraging Bundle", "Sticky Bundle")
+
+@Composable
+internal fun MenuButtonSection() {
+    var chosen by remember { mutableStateOf(sampleMenuBundles[1]) }
+    CatalogSection("Menu button") {
+        StardewMenuButton(
+            title = "Change",
+            options = sampleMenuBundles.map { StardewMenuOption(id = it, title = it, isChosen = it == chosen) },
+            value = chosen,
+            onChoose = { chosen = it },
+        )
+    }
+}
+
+// ASV-210: the stats block. A fish's three quality rows (legacy's Common, Silver and Gold; the Catfish's figures in
+// `res/raw/fishes.json`), a dish's one row (Fried Egg), and the fish at twice the text size, an accessibility size,
+// where each row's values stack under its star.
+
+internal val sampleFishStats: List<StardewStatsRow> = listOf(
+    StardewStatsRow(StardewStatsQuality.Normal, gold = 200, health = 22, energy = 50),
+    StardewStatsRow(StardewStatsQuality.Silver, gold = 250, health = 31, energy = 70),
+    StardewStatsRow(StardewStatsQuality.Gold, gold = 300, health = 40, energy = 90),
+)
+
+internal val sampleDishStats: List<StardewStatsRow> = listOf(
+    StardewStatsRow(StardewStatsQuality.Normal, gold = 35, health = 22, energy = 50),
+)
+
+/** Body at 34 sp-equivalent: past iOS's first accessibility size (AX1, 28). */
+private const val STATS_LARGE_TEXT_SCALE = 2f
+
+@Composable
+internal fun StatsFishSection(largeText: Boolean = false) {
+    CatalogSection(if (largeText) "Stats block, large text" else "Stats block, fish") {
+        if (largeText) {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = STATS_LARGE_TEXT_SCALE)) {
+                StardewStatsBlock(sampleFishStats)
+            }
+        } else {
+            StardewStatsBlock(sampleFishStats)
+        }
+    }
+}
+
+@Composable
+internal fun StatsDishSection() {
+    CatalogSection("Stats block, dish") {
+        StardewStatsBlock(sampleDishStats)
     }
 }

@@ -12,8 +12,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 
 /*
  * The Museum's routes (ASV-200; iOS `museumDeps`, `makeMuseumRecordScreen`, `domainDetail`'s museum
- * case). The Museum screen tickets edit only this file to put their screens on these routes; until
- * then each shows Coming soon "Museum".
+ * case). The Museum screen tickets edit only this file to put their screens on these routes: the hub
+ * row shows the Museum list (ASV-215); `museum/{id}` shows Coming soon "Museum" until ASV-216.
  */
 
 /** The Museum's routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -33,15 +33,9 @@ object MuseumRoutes {
     internal fun museumPattern(tab: ShellTab): String = "${tab.route}/museum/{$ID}"
 }
 
-/** The words this feature's placeholders say. English only until the languages ticket (S9, decision D9). */
-object MuseumStrings {
-    const val TITLE: String = "Museum"
-}
-
-/** The Museum's routes on the Checklists tab only: its hub row. */
-@Suppress("UNUSED_PARAMETER")
+/** The Museum's routes on the Checklists tab only: its hub row, the Museum list (ASV-215). */
 fun NavGraphBuilder.museumTabDestinations(deps: ChecklistsDependenciesProvider) {
-    composable(MuseumRoutes.hub) { ComingSoonScreen(feature = MuseumStrings.TITLE) }
+    composable(MuseumRoutes.hub) { MuseumScreen(deps(ShellTab.Checklists), ShellTab.Checklists) }
 }
 
 /** The Museum's routes on every tab: `museum/{id}`, Coming soon "Museum". */
