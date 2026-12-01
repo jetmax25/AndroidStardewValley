@@ -7,14 +7,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
-import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 
 /*
  * Fishing's routes (ASV-200; iOS `fishingDeps`, `domainDetail`'s fishing case). The Fishing screen
  * tickets edit only this file to put their screens on these routes: the hub row, and `fishing` on
- * every other tab, show the Fishing list (ASV-217); `fish/{id}` shows Coming soon "Fishing" until
- * ASV-218.
+ * every other tab, show the Fishing list (ASV-217); `fish/{id}` shows the fish detail (ASV-218).
  */
 
 /** Fishing's routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -50,14 +48,15 @@ fun NavGraphBuilder.fishingTabDestinations(deps: ChecklistsDependenciesProvider)
 
 /**
  * Fishing's routes on every tab: `fishing`, the Fishing list (ASV-217), on every tab but Checklists
- * ([FishingRoutes.perTabList]), and `fish/{id}`, Coming soon "Fishing" until ASV-218.
+ * ([FishingRoutes.perTabList]), and `fish/{id}`, the fish detail (ASV-218), registered once per tab; an id `Fish.json`
+ * does not have shows the Fishing list there.
  */
 fun NavGraphBuilder.fishingDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
     FishingRoutes.perTabList(tab)?.let { route -> composable(route) { FishingScreen(deps(tab), tab) } }
     composable(
         FishingRoutes.fishPattern(tab),
         arguments = listOf(navArgument(FishingRoutes.ID) { type = NavType.StringType }),
-    ) {
-        ComingSoonScreen(feature = FishingStrings.TITLE)
+    ) { entry ->
+        FishDetailScreen(deps(tab), tab, entry.arguments?.getString(FishingRoutes.ID).orEmpty())
     }
 }
