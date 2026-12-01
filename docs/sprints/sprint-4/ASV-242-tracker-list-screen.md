@@ -39,12 +39,14 @@
 | Out of Files (review note): the vacuous `assertTrue("never a completion write", done.single().isCompleted)` dropped from `TrackerListRulesTest.kt` | It read an immutable test value, so could never fail; the no-write rule is pinned by `StardewTrackerListTest` (no `onToggle` call from the way out or "Open <title>") |
 | Out of Files (review note): `ListDisplayOptions.kt` docs: saved list ids now list `museum`, `cooking`, `crafting`, `communityCenter.items`, `fishing`, `quests`, `quests.townOrders`, `quests.qiOrders`, `secretNotes`, `extras.fishPonds`, `extras.myPonds`, `extras.books`, `extras.raccoon`; the `TrackerListState` doc points at `TrackerList.kt` and `StardewTrackerList` | Stale since ASV-241 and the sprint-4 lists. |
 | `launchEdit` stays in `ui/villagers` | The tracker list writes nothing itself (`onToggle` is the feature's); the first feature screen on it can move it to `ui/design` with its write |
+| The menu layout (Sort & filter count, pill rows) is worked out on every draw, not remembered on the options (review of PR #125) | Its sections depend on the rows ("Relevant now" only while some row has a relevance) and on feature session state (Books' Kind pill); iOS and `StardewSortAndFilterButton(menu)` do the same. Pinned by `sortAndFilterCount_followsTheRows_notOnlyTheOptions` |
+| Out of Files (review): `ANDROID.md` rows `TrackerRow` / `TrackerSection` marked ported by ASV-241, count line updated; the tracker row says screens wire `search` to the model and leave the way out to the component | Stale since ASV-241 |
 | Goldens exact (no threshold) | No sprite: the plank, box and arrow art are drawn as in `component_list_screen_*`, which pass exactly on Linux CI |
 
 ## Close-out
 
 - `StardewTrackerList` (`ui/design/StardewTrackerList.kt`) on `StardewListScreen` + `StardewFilterSheet`; the row taps live in the pure `TrackerRowTaps`. Catalog section "Tracker list" (iOS preview rows) and the ANDROID.md row and goldens bullet.
 - Goldens (named): `component_tracker_list_light.png`, `component_tracker_list_dark.png`, `tracker_list_empty_light.png`, all exact.
-- `StardewTrackerListTest`: 9 tests, all pass. Validate command result: see the PR body.
+- `StardewTrackerListTest`: 10 tests, all pass. Validate command result: see the PR body.
 
 Files: `…/ui/design/StardewTrackerList.kt` (new), `app/src/debug/…/ui/design/catalog/ComponentCatalog.kt`, `app/src/testDebug/…/catalog/ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md`, goldens under `app/src/test/screenshots/`; test `app/src/test/…/ui/design/StardewTrackerListTest.kt`. About 450 lines.

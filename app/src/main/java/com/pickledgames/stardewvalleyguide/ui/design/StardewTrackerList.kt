@@ -54,7 +54,10 @@ fun <R : TrackerRow> StardewTrackerList(
 ) {
     val options by menu.options.collectAsState()
     val rules = remember(options) { TrackerListRules(options) }
-    val layout = remember(menu, options, pills) { menu.layout(pills) }
+    // Worked out on every draw, as iOS `StardewListHeader` and `StardewSortAndFilterButton(menu)`: the sections depend on
+    // more than the saved options ("Relevant now" only while some row has a relevance, a feature's session pill), so a
+    // layout remembered on the options would keep a stale count and pill.
+    val layout = menu.layout(pills)
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     val sections = remember(rules, rows, search) { rules.sections(rows, search) }
     val emptyState = remember(rules, rows, search) { rules.emptyState(rows, search) }

@@ -213,6 +213,41 @@ class StardewTrackerListTest {
         assertNull("no choice saved", preferences.getString(LIST_ID, null))
     }
 
+    /**
+     * A list drawn before its rows load, with "Relevant now: Off" saved: the menu offers "Relevant now" only once some
+     * row has a relevance, so the button counts it once the rows arrive, though no saved option changed (review of
+     * PR #125: a layout remembered on the options kept "Sort & filter" with no count).
+     */
+    @Test
+    fun sortAndFilterCount_followsTheRows_notOnlyTheOptions() {
+        store.save(ListDisplayOptions().withExtra(TrackerListState.RELEVANT_NOW_EXTRA, TrackerListState.RELEVANT_NOW_OFF), LIST_ID)
+        var rows by mutableStateOf(emptyList<Row>())
+        val menu = trackerMenu(LIST_ID, store, rows = { rows })
+        compose.setContent {
+            StardewTheme(language = "en") {
+                StardewTrackerList(
+                    listId = LIST_ID,
+                    rows = rows,
+                    menu = menu,
+                    placeholder = "Search buildings",
+                    search = "",
+                    onSearchChange = {},
+                    progressTitle = "Buildings",
+                    onToggle = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        val button = compose.onNodeWithContentDescription(StardewComponentStrings.SORT_AND_FILTER)
+        assertNull("no row yet: no Relevant now section", button.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription))
+
+        rows = previewRows
+        compose.waitForIdle()
+        assertEquals("Sort & filter · 1", StardewComponentStrings.sortAndFilter(menu.layout().changedCount))
+        assertEquals("1", button.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        row("3").assertExists()
+    }
+
     private companion object {
         const val LIST_ID = "preview"
     }

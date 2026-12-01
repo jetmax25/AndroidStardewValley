@@ -154,9 +154,9 @@ class ListDisplayOptionsStore(private val preferences: SharedPreferences) {
  * `TrackerListState` (`Patterns/List/Tracker/TrackerListState.swift`). The extra is [RELEVANT_NOW_OFF] when off and
  * absent when on (the default). The rest of iOS `TrackerListState` is ported beside it: the rows half is
  * [TrackerListRules], the menu [trackerMenu] and the empty state's way out [trackerResolve] (ASV-241, `TrackerList.kt`);
- * the screen is [StardewTrackerList] (ASV-242). The trackers saving this extra today are `quests`, `quests.townOrders`,
- * `quests.qiOrders`, `secretNotes`, `extras.fishPonds`, `extras.myPonds`, `extras.books` and
- * `extras.raccoon`.
+ * the screen is [StardewTrackerList] (ASV-242). The trackers that can save this extra today (rows with a relevance) are
+ * `quests`, `quests.townOrders`, `quests.qiOrders`, `secretNotes`, `extras.myPonds`, `extras.books` and `extras.raccoon`;
+ * `extras.fishPonds` is on [trackerMenu] too, but its rows have no relevance, so it never offers the section.
  */
 object TrackerListState {
     /** The `extras` key for "Relevant now". Persisted: never change it. iOS `relevantNowExtra`. */
