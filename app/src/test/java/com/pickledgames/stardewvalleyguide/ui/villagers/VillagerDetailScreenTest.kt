@@ -129,7 +129,7 @@ class VillagerDetailScreenTest {
     @After
     fun closeDatabase() {
         try {
-            compose.waitUntil(10_000) { StardewArtCache.isIdle }
+            compose.waitUntil(WAIT_MS) { StardewArtCache.isIdle }
             compose.runOnIdle { composed = false }
             compose.waitForIdle()
             var passes = 0
@@ -169,7 +169,7 @@ class VillagerDetailScreenTest {
         }
         // The tables are read (the search field, or the not-found message) and the store's first farm has reached the bar
         // ("Abigail, Test Farm"; "Abigail, Unnamed Farm" with none): from then on a gift's availability is settled.
-        compose.waitUntil(5_000) {
+        compose.waitUntil(WAIT_MS) {
             val read = compose.onAllNodesWithText(VillagerDetailStrings.SEARCH_PLACEHOLDER).fetchSemanticsNodes().isNotEmpty() ||
                 compose.onAllNodes(hasContentDescription(VillagerDetailStrings.notFound(name))).fetchSemanticsNodes().isNotEmpty()
             read && compose.onAllNodes(isHeading() and hasContentDescription("$name, ", substring = true))
@@ -180,22 +180,22 @@ class VillagerDetailScreenTest {
         // tile moving ~270 px down under the finger, and the menu never opens (the ASV-178 Kent flake). So wait for it.
         val found = compose.onAllNodesWithText(VillagerDetailStrings.SEARCH_PLACEHOLDER).fetchSemanticsNodes().isNotEmpty()
         if (hasFarm && found) {
-            compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag(VillagerRelationshipTags.HEARTS)).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasTestTag(VillagerRelationshipTags.HEARTS)).fetchSemanticsNodes().isNotEmpty() }
         }
         compose.waitForIdle()
     }
 
-    /** Waits (up to 5 s) for [condition] and returns either way, so the `assertEquals` after it reports expected and actual. */
+    /** Waits (up to [WAIT_MS]) for [condition] and returns either way, so the `assertEquals` after it reports expected and actual. */
     private fun settle(condition: () -> Boolean) {
         try {
-            compose.waitUntil(5_000, condition)
+            compose.waitUntil(WAIT_MS, condition)
         } catch (_: ComposeTimeoutException) {
             // The assertion that follows fails with the values.
         }
     }
 
     /**
-     * Waits (up to 5 s) until the gift tiles carrying an enabled "Gave as gift today" satisfy [condition], then returns them:
+     * Waits (up to [WAIT_MS]) until the gift tiles carrying an enabled "Gave as gift today" satisfy [condition], then returns them:
      * the farm's "can gift today" fact and a search or pill change reach the tiles a frame or a query later.
      */
     private fun awaitGiftTiles(condition: (List<String>) -> Boolean): List<String> {
@@ -203,7 +203,7 @@ class VillagerDetailScreenTest {
         return enabledGiftTiles()
     }
 
-    /** Waits (up to 5 s) until the reaction planks shown are [expected], then asserts them. */
+    /** Waits (up to [WAIT_MS]) until the reaction planks shown are [expected], then asserts them. */
     private fun awaitPlanks(expected: List<String>) {
         settle { planks() == expected }
         assertEquals(expected, planks())
@@ -228,7 +228,7 @@ class VillagerDetailScreenTest {
 
     /**
      * Long-presses [name]'s tile on a settled page ([show] waited for everything inserted above the gifts) and waits (up
-     * to 5 s) for its menu's "Gave as gift today" entry. The tile is scrolled into view first; `longClick()` holds for the
+     * to [WAIT_MS]) for its menu's "Gave as gift today" entry. The tile is scrolled into view first; `longClick()` holds for the
      * long-press timeout plus 100 ms. Pressed once, never retried: a menu that does not open fails, naming where the tile
      * was before and after the press and what a tap would have opened.
      */
@@ -239,7 +239,7 @@ class VillagerDetailScreenTest {
         val before = tile.fetchSemanticsNode().boundsInRoot
         tile.performTouchInput { longClick() }
         try {
-            compose.waitUntil(5_000) {
+            compose.waitUntil(WAIT_MS) {
                 compose.onAllNodes(hasText(VillagerDetailStrings.GAVE_GIFT_TODAY)).fetchSemanticsNodes().isNotEmpty()
             }
         } catch (_: ComposeTimeoutException) {
@@ -249,7 +249,7 @@ class VillagerDetailScreenTest {
 
     private fun menuEntry() = compose.onNode(hasText(VillagerDetailStrings.GAVE_GIFT_TODAY))
 
-    /** Waits (up to 5 s) until the menu is gone, so the next long press opens a fresh one. */
+    /** Waits (up to [WAIT_MS]) until the menu is gone, so the next long press opens a fresh one. */
     private fun awaitMenuClosed() {
         settle {
             compose.onAllNodes(hasText(VillagerDetailStrings.GAVE_GIFT_TODAY)).fetchSemanticsNodes().isEmpty()
@@ -261,6 +261,12 @@ class VillagerDetailScreenTest {
     private companion object {
         /** Teardown drains Room's thread at most this many times before failing ([closeDatabase]). */
         const val MAX_DRAIN_PASSES = 50
+
+        /**
+         * Every wait's wall-clock limit. `waitUntil` returns as soon as its condition holds, so this only bounds a failure;
+         * 5 s was too short on a shared machine at load average ~150, where reading the tables alone took longer.
+         */
+        const val WAIT_MS = 20_000L
     }
 
     @Test
@@ -323,7 +329,7 @@ class VillagerDetailScreenTest {
         assertEquals(1, events)
 
         runBlocking { FriendshipProgress(store, farmId).setSpouse("Abigail") }
-        compose.waitUntil(5_000) {
+        compose.waitUntil(WAIT_MS) {
             compose.onAllNodesWithText(VillagerDetailStrings.events(row.events.size)).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithContentDescription(VillagerDetailStrings.SCHEDULE).performClick()
@@ -350,7 +356,7 @@ class VillagerDetailScreenTest {
 
         longPress("Amethyst")
         menuEntry().assertIsEnabled().performClick()
-        compose.waitUntil(5_000) {
+        compose.waitUntil(WAIT_MS) {
             runBlocking { store.slots(farmId, TrackerDomains.FRIENDSHIP_GIFTS, "Abigail").textValue } == "$today"
         }
 
