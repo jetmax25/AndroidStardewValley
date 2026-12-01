@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.checklists.cooking.CookingModel
 import com.pickledgames.stardewvalleyguide.checklists.cooking.CookingSort
@@ -101,12 +102,18 @@ class CookingScreenshotTest {
     @Test fun detailSashimi_light() = captureDetail("cooking_detail_sashimi_light", "(O)227", dark = false)
 
     private fun capture(name: String, dark: Boolean) =
-        shoot(name, dark, CookingListMetric.ROW_TAG) { CookingScreen(deps) }
+        shoot(name, dark, CookingListMetric.ROW_TAG, options = null) { CookingScreen(deps) }
 
     private fun captureDetail(name: String, itemId: String, dark: Boolean) =
-        shoot(name, dark, CookingDetailMetric.TOGGLE_TAG) { CookingDetailScreen(itemId, deps) }
+        shoot(name, dark, CookingDetailMetric.TOGGLE_TAG, options = STATS_ICONS) { CookingDetailScreen(itemId, deps) }
 
-    private fun shoot(name: String, dark: Boolean, readyTag: String, content: @Composable () -> Unit) {
+    private fun shoot(
+        name: String,
+        dark: Boolean,
+        readyTag: String,
+        options: RoborazziOptions?,
+        content: @Composable () -> Unit,
+    ) {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
         compose.setContent {
@@ -116,11 +123,20 @@ class CookingScreenshotTest {
             compose.onAllNodesWithTag(readyTag).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+        val path = "src/test/screenshots/$name.png"
+        if (options == null) compose.onRoot().captureRoboImage(path) else compose.onRoot().captureRoboImage(path, options)
     }
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        /**
+         * The dish detail's stats block draws its Health and Energy crosses nearest-neighbour at a non-integer scale
+         * (ASV-210, `StardewStatsMetric.valueIcon` grows with `body`); Linux CI samples a source row of them differently
+         * from macOS. First CI run (PR #126): 0.0035% (Fried Egg) and 0.0059% (Sashimi) of 820 x 2000 px, all inside the
+         * two crosses. 0.01% admits that and nothing the size of a word.
+         */
+        val STATS_ICONS = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0001f))
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle

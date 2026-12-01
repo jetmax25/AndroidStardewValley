@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.cooking
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
@@ -63,14 +64,20 @@ import com.pickledgames.stardewvalleyguide.ui.villagers.launchEdit
  *
  * An ingredient with an item id is a tile that opens its item screen ([ChecklistsDependencies.openItem]); the generic
  * "Fish" of Sashimi and Maki Roll has none and is an inert tile (iOS SVG-177). The toggle flips the dish's cooked flag
- * (`eventIds` / `legacyKey`, [CookingModel.toggle]) as an edit Back cannot cancel ([launchEdit]); its title follows
- * the store, so it never goes stale (iOS re-reads it in `viewWillAppear` and pops after the tap; this screen stays and
- * retitles at once).
+ * (`eventIds` / `legacyKey`, [CookingModel.toggle]) as an edit Back cannot cancel ([launchEdit]), then goes back
+ * ([onBack]), as iOS calls `onToggle` and then `popViewController` (D1). Its title and TalkBack state ("Cooked,
+ * checked") follow the store, so reopening the page shows the new state (iOS `retitleToggle` in `viewWillAppear`).
+ * [onBack] defaults to the activity's back dispatcher, which pops the shell's tab stack.
  *
  * With no farm yet the screen shows its bar and nothing under it, as the list does: there is nowhere to store a dish.
  */
 @Composable
-fun CookingDetailScreen(itemId: String, deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
+fun CookingDetailScreen(
+    itemId: String,
+    deps: ChecklistsDependencies,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = rememberBack(),
+) {
     val model = remember(deps.farmStore, deps.guideData, deps.listDisplayOptions) {
         CookingModel(deps.farmStore, deps.guideData, deps.listDisplayOptions)
     }
@@ -109,10 +116,21 @@ fun CookingDetailScreen(itemId: String, deps: ChecklistsDependencies, modifier: 
         onOpenItem = deps.openItem,
         onToggle = {
             val detail = shown?.detail
-            if (current != null && detail != null) scope.launchEdit { model.toggle(current, detail.dish) }
+            if (current != null && detail != null) {
+                // The write starts at once and survives the pop ([launchEdit]); then back to the opener (iOS pops).
+                scope.launchEdit { model.toggle(current, detail.dish) }
+                onBack()
+            }
         },
         modifier = modifier,
     )
+}
+
+/** Back as the system Back does: the activity's [androidx.activity.OnBackPressedDispatcher] (the shell's NavHost). */
+@Composable
+private fun rememberBack(): () -> Unit {
+    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    return remember(dispatcher) { { dispatcher?.onBackPressed() } }
 }
 
 /** The route's item id resolved: [dishId] null when no dish is that item. */

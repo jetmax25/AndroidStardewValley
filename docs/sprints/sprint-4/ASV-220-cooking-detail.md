@@ -28,7 +28,8 @@ Files: `…/ui/checklists/cooking/CookingDetailScreen.kt`, `…/ui/checklists/co
 
 | Decision | Why |
 |---|---|
-| The toggle stays on the page and retitles at once; it does not pop back as iOS does after the tap. | The criterion asks the button to read "Mark Incomplete" after "Mark Complete"; no shell pop exists for Checklists screens; iOS pops only to avoid a stale title, which a store-driven title cannot have. |
+| The toggle writes through `launchEdit`, then goes back (activity's `OnBackPressedDispatcher`, overridable `onBack`), as iOS calls `onToggle` then `popViewController`. The button reads "Mark Incomplete" (TalkBack state "Cooked, checked", selected) when the page is reopened. | Orchestrator's binding rule from the ASV-216 review (D1 parity); first version stayed on the page. |
+| Golden threshold 0.01% on the three `cooking_detail_*` shots only (`STATS_ICONS`). | Linux CI drew the stats block's scaled Health / Energy crosses differently (0.0035-0.0059%, only inside the crosses), as ASV-210's scaled-sprite case. |
 | Ingredient tiles use the `StardewTileForm.Ingredient` form ("x2" over "Egg"; TalkBack: name "Egg", state "2"), not a single "Egg ×2" caption. | iOS `ingredientTiles` uses `.ingredient(name, sprite:, count:)`; the ticket's "item form, label Egg ×2" names no existing form. |
 | Sprites follow iOS `ItemSpriteLookup`: an item's `spriteKey`, nothing when it has none, the name only for an ingredient with no item id (`CookingListMetric.itemSprite`, shared with the list). | Orchestrator follow-up from the ASV-219 review (`CookingScreen.kt:183`). |
 | With no farm the page shows its bar only. | Same rule as the Cooking list: nowhere to store a dish. |
@@ -39,5 +40,5 @@ Files: `…/ui/checklists/cooking/CookingDetailScreen.kt`, `…/ui/checklists/co
 
 - `CookingDetailScreen.kt` (new): header, one-row stats block, "Recipe" plank over ingredient tiles (tap opens the item when it has an id; "Fish" inert), "How To Get" plank over centred rows, "Mark Complete" / "Mark Incomplete" toggle on `eventIds` / `legacyKey` via `launchEdit`; loads keyed on the farm id.
 - `CookingRoutes.kt`: `tab/<key>/dish/{id}` renders the detail on every tab (registered once).
-- Tests: `CookingDetailScreenTest` (8 tests), goldens `cooking_detail_light`, `cooking_detail_dark`, `cooking_detail_sashimi_light` (no threshold).
+- Tests: `CookingDetailScreenTest` (9 tests, incl. the shell toggle → back to item detail → reopen retitled), goldens `cooking_detail_light`, `cooking_detail_dark`, `cooking_detail_sashimi_light` (0.01% threshold for the scaled stat crosses).
 - Validate command: `BUILD SUCCESSFUL`, reference data ok, guidedata 79 files match, v4 id map up to date.

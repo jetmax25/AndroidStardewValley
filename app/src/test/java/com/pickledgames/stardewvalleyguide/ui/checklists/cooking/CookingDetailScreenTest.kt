@@ -89,6 +89,7 @@ class CookingDetailScreenTest {
     private lateinit var nav: NavHostController
     private var farmId: Long = 0
     private val openedItems = mutableListOf<String>()
+    private var backs = 0
 
     @Before
     fun setUp() {
@@ -116,7 +117,7 @@ class CookingDetailScreenTest {
         compose.waitForIdle()
     }
 
-    /** The screen alone for the item [itemId], its item opener recorded; waits for the toggle unless [waitForPage] is false. */
+    /** The screen alone for the item [itemId], its item opener and Back recorded; waits for the toggle unless [waitForPage] is false. */
     private fun show(itemId: String, waitForPage: Boolean = true) {
         val deps = ChecklistsDependencies(
             farmStore = farmStore,
@@ -127,7 +128,7 @@ class CookingDetailScreenTest {
             push = {},
         )
         compose.setContent {
-            StardewTheme(darkTheme = false, language = "en") { CookingDetailScreen(itemId, deps) }
+            StardewTheme(darkTheme = false, language = "en") { CookingDetailScreen(itemId, deps, onBack = { backs++ }) }
         }
         if (waitForPage) waitForPage()
     }
@@ -183,6 +184,8 @@ class CookingDetailScreenTest {
 
         assertEquals(listOf("${TrackerDomains.COOKED_DISHES}/28 true"), stored())
         assertEquals(listOf("eventIds/28 true"), stored())
+        // iOS pops after the toggle: one Back per tap.
+        assertEquals(1, backs)
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText(CookingStrings.MARK_INCOMPLETE).fetchSemanticsNodes().isNotEmpty() }
         toggle().assertIsSelected()
         compose.onNode(
@@ -193,6 +196,33 @@ class CookingDetailScreenTest {
         toggle().performClick()
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText(CookingStrings.MARK_COMPLETE).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(emptySet<String>(), runBlocking { farmStore.completedIds(farmId, TrackerDomains.COOKED_DISHES).first() })
+        assertEquals(2, backs)
+    }
+
+    @Test
+    fun inTheShell_theToggleStoresTheDish_andGoesBackToItemDetail_andTheReopenedPageIsRetitled() {
+        showShell(ShellTab.Explore)
+        compose.runOnUiThread { ShellNavigator(nav).openItem(ShellTab.Explore, "(O)194") }
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Cooking details").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Cooking details").performScrollTo().performClick()
+        waitForPage()
+        assertEquals("tab/Explore/dish/(O)194", route())
+
+        toggle().performScrollTo().performClick()
+
+        compose.waitUntil(TIMEOUT) { ShellNavigator(nav).currentRoute() == "tab/Explore/item/(O)194" }
+        compose.waitUntil(TIMEOUT) { stored().isNotEmpty() }
+        assertEquals(listOf("eventIds/28 true"), stored())
+
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Cooking details").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Cooking details").performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText(CookingStrings.MARK_INCOMPLETE).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("tab/Explore/dish/(O)194", route())
+        toggle().assertIsSelected()
+        compose.onNode(
+            hasTestTag(CookingDetailMetric.TOGGLE_TAG) and
+                SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Cooked, checked"),
+        ).assertExists()
     }
 
     @Test
