@@ -85,7 +85,7 @@ class SpecialOrdersListModel(
 
     /** The empty state's way out: a display-choice change, never a completion write. */
     fun resolve(empty: ListEmptyState) {
-        trackerResolve(empty, search.value).apply(menu = menu, clearSearch = { search.value = "" })
+        trackerResolve(empty, search.value).take(menu = menu, clearSearch = { search.value = "" })
     }
 
     private suspend fun written(action: suspend (QuestsProgress, QuestsCatalog) -> Unit) {

@@ -349,7 +349,7 @@ class PondListModel(
     /** The empty state's way out: a display-choice change, never a write. */
     fun resolve(empty: ListEmptyState) {
         val wayOut = trackerResolve(empty, search.value)
-        wayOut.apply(menu = menu, clearSearch = { search.value = "" })
+        wayOut.take(menu = menu, clearSearch = { search.value = "" })
     }
 
     private fun rows(state: PondListState): List<TrackerRow> =
