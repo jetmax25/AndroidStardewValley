@@ -105,8 +105,9 @@ fun villagersHubRowRoute(row: Int): String? =
 /**
  * The Villagers tab's own destinations, on that tab's graph only: the five hub rows ([VillagersHubRoute])
  * and the friendship editor `friendship/{name}`. The Villagers row is the grid ([VillagersGridScreen],
- * ASV-168), whose tiles push `villager/{name}` on this tab; the others are Coming soon until ASV-171 (Gifts),
- * ASV-172 (Birthdays), ASV-173 (Heart Events) and ASV-176 (Friendship, its editor) replace them.
+ * ASV-168), whose tiles push `villager/{name}` on this tab; the Birthdays row is [BirthdaysScreen] (ASV-172), whose
+ * faces and rows push `villager/{name}` on this tab too; the others are Coming soon until ASV-171 (Gifts),
+ * ASV-173 (Heart Events) and ASV-176 (Friendship, its editor) replace them.
  */
 fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: VillagersDependenciesProvider) {
     val tab = ShellTab.Villagers
@@ -115,6 +116,8 @@ fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: Vi
             when (row) {
                 VillagersHubRoute.Villagers ->
                     VillagersGridScreen(deps(tab), onOpenVillager = { name -> navigator.openVillager(tab, name) })
+                VillagersHubRoute.Birthdays ->
+                    BirthdaysScreen(deps(tab), onOpenVillager = { name -> navigator.openVillager(tab, name) })
                 else -> ComingSoonScreen(feature = row.title)
             }
         }
