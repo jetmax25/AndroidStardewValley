@@ -18,6 +18,9 @@ import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
 import com.pickledgames.stardewvalleyguide.guidedata.ScheduleRow
 import com.pickledgames.stardewvalleyguide.guidedata.ScheduleVariant
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
+import com.pickledgames.stardewvalleyguide.quests.SpecialOrderCountdown
+import com.pickledgames.stardewvalleyguide.quests.specialOrderRows
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipRules
 import com.pickledgames.stardewvalleyguide.villagers.HeartEventProgress
@@ -48,6 +51,7 @@ import kotlinx.coroutines.withContext
  *   the location is null ("Not out yet").
  * - Hearts are [FriendshipProgress.storedHearts]; heart events seen are [HeartEventProgress.seenIds] (the resolver's
  *   string ids are the decimal event ids).
+ * - Special orders under way are every `SpecialOrders.json` row with a due day in [QuestsProgress.dueDays].
  * - [day] reads the stores once ([gather], suspend), then [build]s the day on [buildDispatcher] (default
  *   [Dispatchers.Default]): seasons, "where is everyone" at all 121 slider times, the aggregator's rules.
  *
@@ -66,6 +70,7 @@ class FarmTodayDataSource(
     private val friendship = FriendshipProgress(store, farm.id)
     private val heartEvents = HeartEventProgress(store, farm.id)
     private val slots = CommunityCenterSlots(store, guideData)
+    private val quests = QuestsProgress(store, farm.id)
 
     private val engineLock = Mutex()
     private var builtEngine: CalendarEngine? = null
@@ -193,8 +198,18 @@ class FarmTodayDataSource(
     // joins in S6 Crops ("My plantings"): the plantings store does not exist yet.
     override suspend fun harvests(day: FarmDate): List<TodayHarvest> = emptyList()
 
-    // joins in S4 Quests: the special orders' due days are not stored yet.
-    override suspend fun activeSpecialOrders(day: FarmDate): List<TodaySpecialOrder> = emptyList()
+    /**
+     * Every `SpecialOrders.json` row, in table order, with a due day stored on the farm (iOS `activeSpecialOrders(on:)`).
+     * Expired ones are kept here; the aggregator drops them. A failed table or store read gives none.
+     */
+    override suspend fun activeSpecialOrders(day: FarmDate): List<TodaySpecialOrder> = safely("special orders", emptyList()) {
+        val dueDays = quests.dueDays().first()
+        if (dueDays.isEmpty()) return@safely emptyList()
+        guideData.specialOrderRows().mapNotNull { order ->
+            val due = dueDays[order.id] ?: return@mapNotNull null
+            TodaySpecialOrder(order.id, order.name, due, SpecialOrderCountdown.daysLeft(due, day))
+        }
+    }
 
     // joins in S6 Notes & to-dos: the to-do store does not exist yet.
     override suspend fun todos(day: FarmDate): List<TodayTodo> = emptyList()
