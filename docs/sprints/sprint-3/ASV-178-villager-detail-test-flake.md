@@ -22,7 +22,7 @@
 ## Acceptance criteria
 
 - [x] Every test in `VillagerDetailScreenTest` passes 30 runs in a row locally (round 1: 50 in a row) (`./gradlew testDebugUnitTest --tests '*.ui.villagers.VillagerDetailScreenTest' --rerun`, 0 failures).
-- [ ] CI is green on the PR (round 0: run 46430517246 green; round 1: pending).
+- [x] CI is green on the PR (round 0: run 46430517246; round 1: run 46744071585 on `f658ac1`, `build` pass in 7m19s).
 - [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
