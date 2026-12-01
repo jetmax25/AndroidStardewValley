@@ -21,4 +21,13 @@ object MuseumStrings {
 
     /** The detail's button once the row is donated (iOS `retitleToggle`). */
     const val MARK_NOT_DONATED: String = "Mark Not Donated"
+
+    /** What TalkBack reads as the button's state once donated (iOS `exposeToggleState("Donated", isOn:)`). */
+    const val DONATED: String = "Donated"
+
+    /** The button's spoken state while the row is not donated. */
+    const val NOT_DONATED: String = "Not donated"
+
+    /** The button's spoken state for [isDonated]. */
+    fun donatedState(isDonated: Boolean): String = if (isDonated) DONATED else NOT_DONATED
 }

@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.museum
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -16,6 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumDetail
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumEntry
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumModel
@@ -48,16 +51,26 @@ object MuseumDetailTags {
  * ASV-205's [MuseumSnapshot.detail].
  *
  * The donated state is the store's: the snapshot is re-read on every write to the farm's donations, so the button's
- * title follows a write from this screen or any other ("Mark Donated" / "Mark Not Donated", iOS `retitleToggle`). The
- * button writes with [launchEdit] (leaving the page cannot cancel it) and the screen stays up, as the ticket's
- * criterion reads the retitled button.
+ * title is read afresh each time the screen is shown and follows a write from any other screen ("Mark Donated" /
+ * "Mark Not Donated", iOS `retitleToggle`). The button writes with [launchEdit] (leaving the page cannot cancel it),
+ * then goes back through [onDone], as iOS calls `onToggle` then `popViewController`
+ * (`MuseumDetailViewController.swift:84-88`). [onDone] defaults to the activity's back dispatcher, which in the shell
+ * pops this detail off its tab's stack.
  *
  * An id with no row shows the Museum list in its place, on [tab] (iOS `makeMuseumRecordScreen`,
  * `AppShellCoordinator.swift:2246-2254`). With no farm yet, nothing but the backdrop: there is nowhere to read or
  * store a donation (as the list, which draws no rows).
  */
 @Composable
-fun MuseumDetailScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, modifier: Modifier = Modifier) {
+fun MuseumDetailScreen(
+    deps: ChecklistsDependencies,
+    tab: ShellTab,
+    id: String,
+    modifier: Modifier = Modifier,
+    onDone: (() -> Unit)? = null,
+) {
+    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val goBack = onDone ?: { dispatcher?.onBackPressed() }
     val model = remember(deps.farmStore, deps.guideData) { MuseumModel(deps.farmStore, deps.guideData) }
     val farm by produceState<DetailFarm?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = DetailFarm(it) }
@@ -81,7 +94,12 @@ fun MuseumDetailScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, 
     MuseumDetailContent(
         detail = detail,
         sprite = detail?.let { MuseumListMetric.sprite(it.entry, shown?.graph) },
-        onToggle = { entry -> current?.let { farm -> scope.launchEdit { model.toggle(farm, entry.id) } } },
+        onToggle = { entry ->
+            current?.let { farm ->
+                scope.launchEdit { model.toggle(farm, entry.id) }
+                goBack()
+            }
+        },
         modifier = modifier,
     )
 }
@@ -97,7 +115,7 @@ private class DetailLoaded(val snapshot: MuseumSnapshot, val graph: ItemGraph)
  * the framed [sprite] (null is the blank frame, as iOS's `ItemSpriteLookup` draws nothing for an item with no
  * `spriteKey`) with the name and "Mineral · 200g"; the "Locations" plank over a centred row per place ("—" with
  * none); the "Description" plank over the text on the row's glass (no plank when the text is blank); then the
- * donated button at the foot.
+ * donated button at the foot, its state ("Donated" / "Not donated") read by TalkBack.
  */
 @Composable
 internal fun MuseumDetailContent(
@@ -126,7 +144,10 @@ internal fun MuseumDetailContent(
             StardewButton(
                 title = if (entry.isCompleted) MuseumStrings.MARK_NOT_DONATED else MuseumStrings.MARK_DONATED,
                 onClick = { onToggle(entry) },
-                modifier = Modifier.padding(StardewSpace.l),
+                // iOS `exposeToggleState("Donated", isOn:)`: TalkBack reads the donated state with the title.
+                modifier = Modifier
+                    .padding(StardewSpace.l)
+                    .semantics { stateDescription = MuseumStrings.donatedState(entry.isCompleted) },
             )
         }
     }

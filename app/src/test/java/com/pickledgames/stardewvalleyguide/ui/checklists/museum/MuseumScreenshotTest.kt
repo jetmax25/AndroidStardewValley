@@ -94,13 +94,14 @@ class MuseumScreenshotTest {
         ).performClick()
     }
 
-    @Test fun detail_light() = captureDetail("museum_detail_light", "mineral:ruby", dark = false)
+    @Test fun detail_light() = captureDetail("museum_detail_light", "mineral:ruby", dark = false, options = SPRITES)
 
-    @Test fun detail_dark() = captureDetail("museum_detail_dark", "mineral:ruby", dark = true)
+    @Test fun detail_dark() = captureDetail("museum_detail_dark", "mineral:ruby", dark = true, options = SPRITES)
 
+    /** The book's sprite lands on whole pixels: Linux CI matched it exactly (PR #122), so it stays exact. */
     @Test fun detailLostBook_light() = captureDetail("museum_detail_lost_book_light", "lostbook:1", dark = false)
 
-    private fun captureDetail(name: String, id: String, dark: Boolean) {
+    private fun captureDetail(name: String, id: String, dark: Boolean, options: RoborazziOptions = RoborazziOptions()) {
         compose.registerIdlingResource(artIdle)
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
@@ -111,7 +112,7 @@ class MuseumScreenshotTest {
             compose.onAllNodes(hasContentDescription(MuseumStrings.LOCATIONS)).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = SPRITES)
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
     }
 
     private fun capture(name: String, dark: Boolean, before: () -> Unit = {}) {

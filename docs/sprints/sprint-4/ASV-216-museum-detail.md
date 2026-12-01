@@ -28,7 +28,9 @@ Files: `…/ui/checklists/museum/MuseumDetailScreen.kt`, `…/ui/checklists/muse
 
 | Decision | Why |
 |---|---|
-| "Mark Donated" writes and the detail stays up, its title following the store's Flow; iOS pops back after the tap. | The ticket's criterion reads the retitled button after the tap; the store's Flow keeps it right if another screen writes. |
+| "Mark Donated" writes, then goes back (the activity's back dispatcher, which pops the tab's stack; `onDone` overrides it in tests); reopened, the title is read afresh from the store's Flow. | iOS `MuseumDetailViewController.swift:84-88` (`onToggle` then `popViewController`), D1; PR #122 review finding 1. |
+| The button's TalkBack state reads "Donated" / "Not donated". | iOS `exposeToggleState("Donated", isOn:)` (`:136`); PR #122 review non-blocking 3. |
+| Detail goldens of the Ruby allow `ItemDetailScreenshotTest.SPRITES` (0.05%); the lost-book golden stays exact. | Linux CI resamples one column of the Ruby sprite (about 105 px); the book matched exactly. |
 | An id with no `Museum.json` row (and no item mapping to one) renders the Museum list in place, on the same tab. | iOS `makeMuseumRecordScreen` returns `makeMuseumScreen(on: nav)`; ticket: "unknown → the Museum list". |
 | With no farm yet the detail draws only the backdrop. | `MuseumModel.snapshot` needs a farm, and the list (ASV-215) draws no rows without one; there is nowhere to store a donation. |
 | The detail's sprite reuses `MuseumListMetric.sprite` (lost book → "Lost Book", item → its `spriteKey` or the blank frame). | Same rule as the list and iOS `deps.sprite(id, name)`; one source. |
@@ -38,5 +40,5 @@ Files: `…/ui/checklists/museum/MuseumDetailScreen.kt`, `…/ui/checklists/muse
 
 - `ui/checklists/museum/MuseumDetailScreen.kt` (new): `MuseumDetailScreen` (farm keyed on id, snapshot from `MuseumModel.snapshot`, `MuseumSnapshot.detail(id)`, writes via `launchEdit`) and `MuseumDetailContent` (`StardewDetailHeader`, `Plain` planks "Locations" / "Description" over `StardewCenteredRow`s, `StardewButton` "Mark Donated" / "Mark Not Donated").
 - `MuseumRoutes.kt`: `tab/<key>/museum/{id}` renders the detail on every tab (registered once, in `museumDestinations`); the Coming soon placeholder is gone. `MuseumStrings.kt`: the four detail strings.
-- Tests: `MuseumDetailScreenTest` (7: the 4 criteria, a mineral's price and 7 places, a write elsewhere retitles the button, unknown id shows the list). `MuseumScreenshotTest`: `museum_detail_light`, `museum_detail_dark` (donated Ruby), `museum_detail_lost_book_light` (`lostbook:1`). Only these three goldens recorded.
+- Tests: `MuseumDetailScreenTest` (8: the 4 criteria — the donate one in the shell: tap, back on the opener, row stored, reopened reads "Mark Not Donated" — the button asks to go back once per tap, a mineral's price and 7 places, a write elsewhere retitles the button, unknown id shows the list). `MuseumScreenshotTest`: `museum_detail_light`, `museum_detail_dark` (donated Ruby), `museum_detail_lost_book_light` (`lostbook:1`). Only these three goldens recorded.
 - Out-of-ticket: `MuseumModel.kt` doc fix (see Decisions).

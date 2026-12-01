@@ -7,8 +7,11 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -99,7 +102,10 @@ class MuseumDetailScreenTest {
 
     // Hosts
 
-    /** The detail for [id] alone, on the Checklists tab. */
+    /** How many times the detail asked to go back (the standalone host's [MuseumDetailScreen] `onDone`). */
+    private var wentBack = 0
+
+    /** The detail for [id] alone, on the Checklists tab, its going back counted in [wentBack]. */
     private fun show(id: String) {
         val deps = ChecklistsDependencies(
             farmStore = farmStore,
@@ -113,7 +119,7 @@ class MuseumDetailScreenTest {
         )
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {
-                MuseumDetailScreen(deps, ShellTab.Checklists, id)
+                MuseumDetailScreen(deps, ShellTab.Checklists, id, onDone = { wentBack++ })
             }
         }
         compose.waitForIdle()
@@ -147,6 +153,11 @@ class MuseumDetailScreenTest {
             SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription),
     ).fetchSemanticsNodes().map { it.config[SemanticsProperties.ContentDescription].single() }
 
+    /** The donated button, by its title. */
+    private fun donatedButton(title: String) = compose.onNode(hasText(title) and hasClickAction())
+
+    private fun hasStateDescription(value: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, value)
+
     private fun snapshot(): MuseumSnapshot = runBlocking {
         MuseumModel(farmStore, guideData).snapshot(farmStore.currentFarm().first()!!).first()
     }
@@ -173,26 +184,49 @@ class MuseumDetailScreenTest {
         compose.onNodeWithText(MuseumStrings.MARK_DONATED).assertExists()
     }
 
+    /**
+     * iOS `MuseumDetailViewController.swift:84-88`: the button writes, then goes back to the opener; reopened, the
+     * detail reads its state afresh.
+     */
     @Test
-    fun markDonated_storesMuseumLostbook1_andTheButtonReadsMarkNotDonated() {
-        show("lostbook:1")
+    fun markDonated_storesMuseumLostbook1_goesBack_andReopenedTheButtonReadsMarkNotDonated() {
+        showShell()
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Farm.key)).performClick()
+        compose.runOnUiThread { SearchRouting.open(LOST_BOOK_1, ShellTab.Farm, navigator()) }
         waitForText(MuseumStrings.MARK_DONATED)
+        assertEquals("tab/Farm/museum/lostbook:1", route())
+        donatedButton(MuseumStrings.MARK_DONATED).assert(hasStateDescription(MuseumStrings.NOT_DONATED))
 
         compose.onNodeWithText(MuseumStrings.MARK_DONATED).performScrollTo().performClick()
-        waitForText(MuseumStrings.MARK_NOT_DONATED)
+        compose.waitUntil(TIMEOUT) { navigator().currentRoute() == ShellTab.Farm.rootRoute }
 
         val stored = db.getTrackerProgressDao().allRows(farmId).single()
         assertEquals(TrackerDomains.MUSEUM, stored.domain)
         assertEquals("museum", stored.domain)
         assertEquals("lostbook:1", stored.entityId)
         assertTrue(stored.completed)
-        compose.onNodeWithText(MuseumStrings.MARK_NOT_DONATED).assertExists()
-        assertEquals(0, compose.onAllNodesWithText(MuseumStrings.MARK_DONATED).fetchSemanticsNodes().size)
 
-        // And back: the store's Flow retitles it again.
+        compose.runOnUiThread { SearchRouting.open(LOST_BOOK_1, ShellTab.Farm, navigator()) }
+        waitForText(MuseumStrings.MARK_NOT_DONATED)
+        assertEquals("tab/Farm/museum/lostbook:1", route())
+        assertEquals(0, compose.onAllNodesWithText(MuseumStrings.MARK_DONATED).fetchSemanticsNodes().size)
+        donatedButton(MuseumStrings.MARK_NOT_DONATED).assert(hasStateDescription(MuseumStrings.DONATED))
+
+        // And back: un-donating goes back too, and clears the row.
         compose.onNodeWithText(MuseumStrings.MARK_NOT_DONATED).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { navigator().currentRoute() == ShellTab.Farm.rootRoute }
+        compose.waitUntil(TIMEOUT) { runBlocking { "lostbook:1" !in farmStoreCompleted() } }
+    }
+
+    @Test
+    fun theButton_asksToGoBackOnce_perTap() {
+        show("lostbook:1")
         waitForText(MuseumStrings.MARK_DONATED)
-        assertTrue(runBlocking { "lostbook:1" !in farmStoreCompleted() })
+
+        compose.onNodeWithText(MuseumStrings.MARK_DONATED).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { runBlocking { "lostbook:1" in farmStoreCompleted() } }
+
+        assertEquals(1, wentBack)
     }
 
     @Test
@@ -210,19 +244,18 @@ class MuseumDetailScreenTest {
         compose.onNodeWithText("Amphibian Fossil").assertExists()
         compose.onNodeWithText("Artifact · 150g").assertExists()
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Explore.key)).assertIsSelected()
-        // The button writes that row's id, the key every donation is stored under.
+        // The button writes that row's id, the key every donation is stored under, and goes back to the item screen.
         compose.onNodeWithText(MuseumStrings.MARK_DONATED).performScrollTo().performClick()
-        waitForText(MuseumStrings.MARK_NOT_DONATED)
-        assertEquals(setOf("artifact:amphibian-fossil"), runBlocking { farmStoreCompleted() })
+        compose.waitUntil(TIMEOUT) { navigator().currentRoute() == "tab/Explore/item/$itemId" }
+        compose.waitUntil(TIMEOUT) { runBlocking { farmStoreCompleted() } == setOf("artifact:amphibian-fossil") }
     }
 
     @Test
     fun aLostBookSearchResult_onTheFarmTab_opensItOnFarm() {
-        val lostBook = SearchEntity("museum:lostbook:1", SearchKind.MUSEUM, "The Secret of the Stardrop", null, emptyList(), null)
         showShell()
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Farm.key)).performClick()
 
-        compose.runOnUiThread { SearchRouting.open(lostBook, ShellTab.Farm, navigator()) }
+        compose.runOnUiThread { SearchRouting.open(LOST_BOOK_1, ShellTab.Farm, navigator()) }
         waitForText(MuseumStrings.MARK_DONATED)
 
         assertEquals("tab/Farm/museum/lostbook:1", route())
@@ -272,5 +305,8 @@ class MuseumDetailScreenTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        /** The first lost book's search result (`SearchKind.MUSEUM`, no item). */
+        val LOST_BOOK_1 = SearchEntity("museum:lostbook:1", SearchKind.MUSEUM, "The Secret of the Stardrop", null, emptyList(), null)
     }
 }
