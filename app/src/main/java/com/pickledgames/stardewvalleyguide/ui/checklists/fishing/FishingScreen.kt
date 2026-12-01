@@ -40,7 +40,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
-import com.pickledgames.stardewvalleyguide.ui.villagers.launchEdit
+import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 
 /**
  * The Fishing list (ASV-217), iOS `FishingListViewController` (`Packages/FishingFeature/Sources/FishingFeature/
