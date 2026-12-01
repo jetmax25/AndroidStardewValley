@@ -2,9 +2,11 @@ package com.pickledgames.stardewvalleyguide.ui.design
 
 import android.content.Context
 import android.content.res.Resources
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.annotation.DrawableRes
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,14 +33,18 @@ import androidx.compose.ui.unit.sp
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteIndex
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
@@ -111,8 +117,13 @@ private data class ArtKey(@DrawableRes val id: Int, val sampleSize: Int)
  * main thread, and kept in a cache bounded by bytes (an eighth of the heap), least recently used
  * first out. A plank or strip never decodes its own copy of `sign` (1346 × 1022); art drawn far
  * below its own size (the template `clock` is 2000 × 2000) is decoded downsampled to what is drawn
- * ([sampleSize]). A decode that fails (no bitmap, or out of memory) is not cached: it draws the
- * documented blank and is tried again the next time the art is asked for.
+ * ([sampleSize]). A decode that fails (no bitmap, out of memory, or any other error) is not cached:
+ * it draws the documented blank and is tried again the next time the art is asked for.
+ *
+ * The pending count behind [isIdle] never depends on the caller's dispatcher (ASV-179): a load is
+ * counted by a job in the cache's own scope, which is never cancelled and runs on the IO pool, and
+ * a composition's [tracked] work is released as soon as its coroutine is cancelled, even when the
+ * dispatcher that would run its `finally` is gone (a test's main looper after the test ends).
  */
 object StardewArtCache {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -126,6 +137,12 @@ object StardewArtCache {
     private val bitmaps = object : LruCache<ArtKey, ImageBitmap>(maximumBytes) {
         override fun sizeOf(key: ArtKey, value: ImageBitmap): Int = value.asAndroidBitmap().allocationByteCount
     }
+
+    /** The full decode of one drawable; a test may swap it to hold or fail a decode. */
+    @VisibleForTesting
+    @Volatile
+    internal var decoder: (Resources, Int, BitmapFactory.Options) -> Bitmap? =
+        { resources, id, options -> BitmapFactory.decodeResource(resources, id, options) }
 
     /** True when no art is being decoded or handed to a composition. Tests wait on it before a screenshot. */
     val isIdle: Boolean get() = pending.get() == 0
@@ -152,26 +169,29 @@ object StardewArtCache {
         return bitmaps.get(ArtKey(id, sampleSize(size, drawn)))
     }
 
-    /** The bitmap for [id] at [drawn], decoded once on an IO thread and shared; null if the decode failed. */
-    suspend fun load(context: Context, @DrawableRes id: Int, drawn: IntSize? = null): ImageBitmap? {
-        pending.incrementAndGet()
-        try {
-            return request(context, id, drawn).await()
-        } finally {
-            pending.decrementAndGet()
-        }
-    }
+    /**
+     * The bitmap for [id] at [drawn], decoded once on an IO thread and shared; null if the decode failed.
+     * The load runs and is counted in the cache's own scope: cancelling the caller only stops its wait.
+     */
+    suspend fun load(context: Context, @DrawableRes id: Int, drawn: IntSize? = null): ImageBitmap? =
+        counted { request(context, id, drawn).await() }.await()
 
     /**
-     * Marks a composition's load as running until [block] (the load and the state write after it)
-     * ends, so a test's idling check never sees "idle" between the decode and the redraw.
+     * Marks a composition's work as running until [block] (a load and the state write after it)
+     * ends, so a test's idling check never sees "idle" between the decode and the redraw. The mark is
+     * also released the moment the caller is cancelled, without waiting for its dispatcher to run the
+     * `finally` (a disposed composition whose dispatcher is gone would otherwise hold it for ever).
      */
     internal suspend fun <T> tracked(block: suspend () -> T): T {
-        pending.incrementAndGet()
+        val mark = Mark()
+        // A child of the caller's job: cancelling the caller cancels it on the cancelling thread.
+        val watcher = Job(currentCoroutineContext()[Job])
+        watcher.invokeOnCompletion { mark.release() }
         try {
             return block()
         } finally {
-            pending.decrementAndGet()
+            mark.release()
+            watcher.complete()
         }
     }
 
@@ -181,29 +201,66 @@ object StardewArtCache {
         runBlocking { ids.forEach { load(context, it) } }
     }
 
+    /** One count on [pending], released at most once. */
+    private class Mark {
+        private val held = AtomicBoolean(true)
+
+        init {
+            pending.incrementAndGet()
+        }
+
+        fun release() {
+            if (held.compareAndSet(true, false)) pending.decrementAndGet()
+        }
+    }
+
+    /** Runs [block] in the cache's scope, counted from now until the job completes, however it completes. */
+    private fun <T> counted(block: suspend CoroutineScope.() -> T): Deferred<T> {
+        val mark = Mark()
+        val job = try {
+            scope.async(block = block)
+        } catch (error: Throwable) {
+            mark.release()
+            throw error
+        }
+        job.invokeOnCompletion { mark.release() }
+        return job
+    }
+
     private suspend fun request(context: Context, @DrawableRes id: Int, drawn: IntSize?): Deferred<ImageBitmap?> {
         val resources = context.applicationContext.resources
         val image = bounds[id] ?: withContext(Dispatchers.IO) { decodeBounds(resources, id) }?.also { bounds[id] = it }
             ?: return CompletableDeferred(null)
         val key = ArtKey(id, sampleSize(image, drawn))
         bitmaps.get(key)?.let { return CompletableDeferred(it) }
-        return inFlight.computeIfAbsent(key) {
-            scope.async {
-                val bitmap = try {
-                    // nodpi art: one image pixel per dp, as one iOS point, before sampling.
-                    val options = BitmapFactory.Options().apply {
-                        inScaled = false
-                        inSampleSize = key.sampleSize
-                    }
-                    BitmapFactory.decodeResource(resources, id, options)?.asImageBitmap()
-                } catch (error: OutOfMemoryError) {
-                    null
-                }
-                if (bitmap != null) bitmaps.put(key, bitmap)
-                inFlight.remove(key)
-                bitmap
+        // Started only once it is in the map, so its own removal can never run before it is there.
+        return inFlight.computeIfAbsent(key) { decodeJob(resources, it) }.also { it.start() }
+    }
+
+    /** The decode of [key], which leaves [inFlight] however it ends, so a failed decode is retried. */
+    private fun decodeJob(resources: Resources, key: ArtKey): Deferred<ImageBitmap?> {
+        lateinit var job: Deferred<ImageBitmap?>
+        job = scope.async(start = CoroutineStart.LAZY) {
+            try {
+                decode(resources, key)?.also { bitmaps.put(key, it) }
+            } finally {
+                inFlight.remove(key, job)
             }
         }
+        return job
+    }
+
+    private fun decode(resources: Resources, key: ArtKey): ImageBitmap? = try {
+        // nodpi art: one image pixel per dp, as one iOS point, before sampling.
+        val options = BitmapFactory.Options().apply {
+            inScaled = false
+            inSampleSize = key.sampleSize
+        }
+        decoder(resources, key.id, options)?.asImageBitmap()
+    } catch (error: OutOfMemoryError) {
+        null
+    } catch (error: Exception) {
+        null
     }
 
     private fun decodeBounds(resources: Resources, @DrawableRes id: Int): IntSize? {
