@@ -138,7 +138,12 @@ class RaccoonFarm(val progress: ExtrasProgress, val quests: QuestsProgress)
 /**
  * What the raccoon models read: the table, the current farm's [RaccoonFarm] and the item graph. Every model reads
  * [catalogs]; every write goes through [write]: one lock, the same [ExtrasProgress] the models observe, and a fresh
- * read of it to guard the write, so a fast double tap never acts on a read the first tap made stale.
+ * read of it to guard the write, so a fast double tap never acts on a read the first tap made stale (unticking 1 while
+ * ticking 2 never leaves 2 ticked past the next).
+ *
+ * Lifecycle: [scope] belongs to the screen group (the Raccoon Requests list and the request pages pushed from it), not
+ * to one screen. One source serves the list and its pages so they share one lock and one progress instance; cancel the
+ * scope when the group closes.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RaccoonSource(
@@ -236,6 +241,7 @@ data class RaccoonListState(
 class RaccoonListModel(
     private val source: RaccoonSource,
     displayOptions: ListDisplayOptionsStore,
+    /** The screen group's scope, shared with [source]'s: the state is collected there. */
     scope: CoroutineScope,
 ) {
     /** The search field's text ([PLACEHOLDER]). */
@@ -353,6 +359,7 @@ class RaccoonRequestDetailModel private constructor(
     val slots: List<ExtrasItemGroup>,
     val rewards: ExtrasItemGroup?,
     private val source: RaccoonSource,
+    /** The screen group's scope, shared with [source]'s: the state is collected there. */
     scope: CoroutineScope,
 ) {
     private val reads = MutableStateFlow(0)

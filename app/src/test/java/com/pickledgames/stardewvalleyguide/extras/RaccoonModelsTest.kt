@@ -264,6 +264,22 @@ class RaccoonModelsTest {
         assertEquals(emptySet<String>(), doneIds())
     }
 
+    /**
+     * The write lock: with 1 done, "untick 1" and "tick 2" race. Under the lock "tick 2" reads after the untick, finds 2
+     * is no longer the next and writes nothing: `{}`. Without it both read `{1}` and 2 is ticked: `{2}`.
+     */
+    @Test
+    fun racingUntickOneAndTickTwoNeverTicksPastTheNext() = runBlocking {
+        finishStump()
+        val model = list()
+        model.awaitState { !it.showsStumpNote }
+        model.toggle("1")
+        assertEquals(setOf("1"), doneIds())
+        listOf(async { model.toggle("1") }, async { model.toggle("2") }).awaitAll()
+        assertEquals(emptySet<String>(), doneIds())
+        assertEquals(listOf("1"), model.awaitState { it.relevantIds == listOf("1") }.relevantIds)
+    }
+
     @Test
     fun withNoFarmTheGateIsShutAndNothingIsWritten() = runBlocking {
         currentFarm.value = null

@@ -124,7 +124,12 @@ class BooksCatalog(
  * What the books models read: the two tables, the current farm's [ExtrasProgress] and [FarmContext], and the item graph.
  * Every model reads [catalogs]; every write goes through [write]: one lock, the same [ExtrasProgress] the models
  * observe, and a fresh read of it to guard the write, so a fast double tap never acts on a read the first tap made
- * stale.
+ * stale. The book guard only checks the id exists, so the lock here keeps the books writes shaped like the other
+ * extras sources; a toggle is already one transaction in [FarmStore.toggleCompleted].
+ *
+ * Lifecycle: [scope] belongs to the screen group (the Books list and the book pages pushed from it), not to one
+ * screen. One source serves the list and its pages so they share one lock and one progress instance; cancel the scope
+ * when the group closes.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BooksSource(
@@ -222,6 +227,7 @@ data class BooksListState(
 class BooksListModel(
     private val source: BooksSource,
     displayOptions: ListDisplayOptionsStore,
+    /** The screen group's scope, shared with [source]'s: the state is collected there. */
     scope: CoroutineScope,
 ) {
     /** The search field's text ([PLACEHOLDER]). */
@@ -354,6 +360,7 @@ class BookDetailModel private constructor(
     val sources: List<String>,
     val isSoldByBookseller: Boolean,
     private val source: BooksSource,
+    /** The screen group's scope, shared with [source]'s: the state is collected there. */
     scope: CoroutineScope,
 ) {
     private val reads = MutableStateFlow(0)
