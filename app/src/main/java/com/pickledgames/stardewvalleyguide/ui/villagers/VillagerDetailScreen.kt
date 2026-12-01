@@ -77,6 +77,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.rememberStardewTileColumns
 import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewTileItems
+import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipRules
 import com.pickledgames.stardewvalleyguide.villagers.Gift

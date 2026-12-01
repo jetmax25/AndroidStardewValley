@@ -33,9 +33,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailHeader
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
+import com.pickledgames.stardewvalleyguide.ui.design.rememberToggleThenGoBack
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
-import com.pickledgames.stardewvalleyguide.ui.villagers.launchEdit
 
 /** The museum detail's tags, for tests. */
 object MuseumDetailTags {
@@ -52,9 +52,10 @@ object MuseumDetailTags {
  *
  * The donated state is the store's: the snapshot is re-read on every write to the farm's donations, so the button's
  * title is read afresh each time the screen is shown and follows a write from any other screen ("Mark Donated" /
- * "Mark Not Donated", iOS `retitleToggle`). The button writes with [launchEdit] (leaving the page cannot cancel it),
- * then goes back through [onDone], as iOS calls `onToggle` then `popViewController`
- * (`MuseumDetailViewController.swift:84-88`). [onDone] defaults to the activity's back dispatcher, which in the shell
+ * "Mark Not Donated", iOS `retitleToggle`). The button writes, then goes back through [onDone], as iOS calls
+ * `onToggle` then `popViewController` (`MuseumDetailViewController.swift:84-88`), once per visit
+ * ([rememberToggleThenGoBack]: leaving the page cannot cancel the write, and a second tap during the exit fade does
+ * nothing). [onDone] defaults to the activity's back dispatcher, which in the shell
  * pops this detail off its tab's stack.
  *
  * An id with no row shows the Museum list in its place, on [tab] (iOS `makeMuseumRecordScreen`,
@@ -70,7 +71,7 @@ fun MuseumDetailScreen(
     onDone: (() -> Unit)? = null,
 ) {
     val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val goBack = onDone ?: { dispatcher?.onBackPressed() }
+    val goBack: () -> Unit = onDone ?: { dispatcher?.onBackPressed() }
     val model = remember(deps.farmStore, deps.guideData) { MuseumModel(deps.farmStore, deps.guideData) }
     val farm by produceState<DetailFarm?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = DetailFarm(it) }
@@ -91,15 +92,12 @@ fun MuseumDetailScreen(
         return
     }
     val scope = rememberCoroutineScope()
+    // Once per visit: a second tap during the exit fade neither undoes the donation nor goes back past the opener.
+    val toggleThenGoBack = rememberToggleThenGoBack(scope, goBack)
     MuseumDetailContent(
         detail = detail,
         sprite = detail?.let { MuseumListMetric.sprite(it.entry, shown?.graph) },
-        onToggle = { entry ->
-            current?.let { farm ->
-                scope.launchEdit { model.toggle(farm, entry.id) }
-                goBack()
-            }
-        },
+        onToggle = { entry -> current?.let { farm -> toggleThenGoBack { model.toggle(farm, entry.id) } } },
         modifier = modifier,
     )
 }

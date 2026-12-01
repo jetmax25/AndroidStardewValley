@@ -135,9 +135,10 @@ class MuseumScreenshotTest {
         const val TIMEOUT = 10_000L
 
         /**
-         * The detail's framed sprite draws nearest-neighbour at a non-integer scale; Linux CI samples a source column of
-         * the Ruby differently from macOS (about 105 of 820 by 2000 pixels, PR #122's first run), as
-         * `ItemDetailScreenshotTest.SPRITES`. 0.05% is about 820 pixels; a changed line of text differs by thousands.
+         * The Ruby detail's framed sprite draws nearest-neighbour at a non-integer scale; Linux CI samples one source
+         * column differently from macOS (about 105 of 820 by 2000 pixels, PR #122's first run). The same value as
+         * `ItemDetailScreenshotTest.SPRITES`: 0.05% is about 820 pixels, so it catches a missing row, plank or line of
+         * text, but not necessarily a single changed glyph (a digit of the price): the screen test asserts that text.
          */
         val SPRITES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0005f))
 

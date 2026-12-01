@@ -153,6 +153,9 @@ class MuseumDetailScreenTest {
             SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription),
     ).fetchSemanticsNodes().map { it.config[SemanticsProperties.ContentDescription].single() }
 
+    /** The detail's one clickable node, the donated button, whatever its title reads. */
+    private fun detailButton() = compose.onNode(hasClickAction() and hasAnyAncestor(hasTestTag(MuseumDetailTags.SCREEN)))
+
     /** The donated button, by its title. */
     private fun donatedButton(title: String) = compose.onNode(hasText(title) and hasClickAction())
 
@@ -199,6 +202,8 @@ class MuseumDetailScreenTest {
 
         compose.onNodeWithText(MuseumStrings.MARK_DONATED).performScrollTo().performClick()
         compose.waitUntil(TIMEOUT) { navigator().currentRoute() == ShellTab.Farm.rootRoute }
+        // The write runs on the store's IO dispatcher: wait for it before reading the table.
+        compose.waitUntil(TIMEOUT) { db.getTrackerProgressDao().allRows(farmId).isNotEmpty() }
 
         val stored = db.getTrackerProgressDao().allRows(farmId).single()
         assertEquals(TrackerDomains.MUSEUM, stored.domain)
@@ -218,15 +223,50 @@ class MuseumDetailScreenTest {
         compose.waitUntil(TIMEOUT) { runBlocking { "lostbook:1" !in farmStoreCompleted() } }
     }
 
+    /** `rememberToggleThenGoBack`: the button writes and asks to go back once per visit, however often it is tapped. */
     @Test
-    fun theButton_asksToGoBackOnce_perTap() {
+    fun theButton_actsOncePerVisit() {
         show("lostbook:1")
         waitForText(MuseumStrings.MARK_DONATED)
 
-        compose.onNodeWithText(MuseumStrings.MARK_DONATED).performScrollTo().performClick()
+        detailButton().performScrollTo().performClick()
         compose.waitUntil(TIMEOUT) { runBlocking { "lostbook:1" in farmStoreCompleted() } }
+        detailButton().performClick()
+        compose.waitForIdle()
 
         assertEquals(1, wentBack)
+        assertEquals(setOf("lostbook:1"), runBlocking { farmStoreCompleted() })
+    }
+
+    /**
+     * Review of PR #122: the popped detail stays composed and tappable through Navigation's exit fade. A second tap
+     * about 200 ms after the first neither undoes the donation nor goes back past the opener (the Farm hub, whose
+     * Back would switch to Today).
+     */
+    @Test
+    fun aSecondTapDuringTheExitFade_neitherUndoesTheDonationNorGoesBackPastTheOpener() {
+        showShell()
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Farm.key)).performClick()
+        compose.runOnUiThread { SearchRouting.open(LOST_BOOK_1, ShellTab.Farm, navigator()) }
+        waitForText(MuseumStrings.MARK_DONATED)
+        detailButton().performScrollTo()
+
+        compose.mainClock.autoAdvance = false
+        detailButton().performClick()
+        compose.mainClock.advanceTimeBy(200)
+        // Still composed while it fades out: the same button takes the second tap.
+        detailButton().performClick()
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(TIMEOUT) { navigator().currentRoute() == ShellTab.Farm.rootRoute }
+        compose.waitUntil(TIMEOUT) { db.getTrackerProgressDao().allRows(farmId).isNotEmpty() }
+        compose.waitForIdle()
+
+        val stored = db.getTrackerProgressDao().allRows(farmId).single()
+        assertEquals("museum", stored.domain)
+        assertEquals("lostbook:1", stored.entityId)
+        assertTrue(stored.completed)
+        assertEquals(ShellTab.Farm.rootRoute, route())
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Farm.key)).assertIsSelected()
     }
 
     @Test
