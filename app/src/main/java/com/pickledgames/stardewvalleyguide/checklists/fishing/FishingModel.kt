@@ -173,9 +173,10 @@ data class FishDetail(
 
 /**
  * The Fishing list's logic: a port of iOS `FishingViewModel` (`FishingViewModel.swift:6-88`) and the choice half of
- * `FishingListViewController` (`:27-51`, `:139-200`) at `034ccf35`, without the views. The screen (ASV-217) collects
- * [state], sets [search], draws [menu] and calls [followFarmSeason] each time it appears; the detail (ASV-218) reads
- * [detail].
+ * `FishingListViewController` (`:27-51`, `:139-200`) at `034ccf35`, without the views. The screen (ASV-217) keeps its
+ * own search text (in its saved state, not [search]), collects [caught], [menu]'s options and [seasonFilter], builds
+ * each snapshot with the companion's `state`, draws [menu] and calls [followFarmSeason] on every farm season; the
+ * detail (ASV-218) reads [detail] with the live [caught] and writes through [toggle].
  *
  * - Rows are `Fish.json`; caught is the `fish` domain (entity = the `Fish.json` id, ASV-008), **per-player**: the
  *   viewing player is [playerId], the host until S6.

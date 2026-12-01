@@ -168,7 +168,8 @@ fun NavGraphBuilder.checklistsTabDestinations(deps: ChecklistsDependenciesProvid
  * keeps the **last** registration of a duplicate route.
  *
  * - `bundle/{name}` ([communityCenterDestinations]), `museum/{id}` ([museumDestinations]),
- *   `fish/{id}` ([fishingDestinations]), `dish/{id}` ([cookingDestinations]).
+ *   `fish/{id}` and, on every tab but Checklists (whose hub row owns that route), the Fishing list
+ *   `fishing` ([fishingDestinations], ASV-217), `dish/{id}` ([cookingDestinations]).
  * - ASV-240: `crafting/{id}` ([craftingDestinations]), `quest/{id}` ([questsDestinations]),
  *   `secretNote/{id}` ([secretNotesDestinations]), `book/{id}` ([extrasDestinations]), and
  *   `fishPonds`, `fishPonds/list/{kind}`, `fishPonds/pond/{id}` ([fishPondsDestinations]; `fishPonds`
