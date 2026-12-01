@@ -86,6 +86,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewStatsRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerRow
 import com.pickledgames.stardewvalleyguide.ui.design.trackerMenu
+// ASV-243
+import com.pickledgames.stardewvalleyguide.ui.design.StardewFactCard
+import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
 
 /**
  * One catalog section per ASV-009 component, each with sample content. The screenshot tests
@@ -129,6 +132,9 @@ internal val componentSections: List<Pair<String, @Composable () -> Unit>> = lis
     "Stats block, large text" to { StatsFishSection(largeText = true) },
     // ASV-242
     "Tracker list" to { TrackerListSection() },
+    // ASV-243
+    "Fact card" to { FactCardSection() },
+    "Stepper card" to { StepperCardSection() },
 )
 
 /** The iOS tab keys, in the shell's order. */
@@ -667,5 +673,38 @@ internal fun TrackerListSection(search: String = "") {
                 onOpenItem = {},
             )
         }
+    }
+}
+
+// ASV-243: the fact card (a quest's facts, iOS `QuestsFactCard`) and the stepper card (a fish pond's capacity, iOS
+// `PondCapacityCard`), stepping through the capacities 1, 3, 5, 7 and 10 from 5.
+
+internal val sampleFactLines: List<String> = listOf(
+    "Requested by Demetrius",
+    "Bring 1 Cave Carrot",
+    "Reward: 25 gold",
+)
+
+internal val samplePondCapacities: List<Int> = listOf(1, 3, 5, 7, 10)
+
+@Composable
+internal fun FactCardSection() {
+    CatalogSection("Fact card") {
+        StardewFactCard(sampleFactLines)
+    }
+}
+
+@Composable
+internal fun StepperCardSection() {
+    var index by remember { mutableIntStateOf(samplePondCapacities.indexOf(5)) }
+    CatalogSection("Stepper card") {
+        StardewStepperCard(
+            text = "Capacity: ${samplePondCapacities[index]} fish",
+            name = "Pond capacity",
+            value = "${samplePondCapacities[index]}",
+            canDecrement = index > 0,
+            canIncrement = index < samplePondCapacities.lastIndex,
+            onStep = { up -> index = (index + if (up) 1 else -1).coerceIn(0, samplePondCapacities.lastIndex) },
+        )
     }
 }
