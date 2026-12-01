@@ -32,7 +32,6 @@
 | The open filter sheet is handed a pill-key list that carries a key naming the session filters (never a section key, so the layout ignores it). | `StardewFilterSheetContent` redraws only when the menu's saved options change; the model's session filters (Learned only, Category, Unlock) would otherwise leave the sheet showing the old choice. Kept inside this screen; a design-system fix is a follow-up. |
 | The row's sprite is the output item's `spriteKey` (item graph); none draws the blank frame. | Screen rule: a no-`spriteKey` item draws nothing (Chest, Big Chest have none). |
 | Goldens: farm "Test", Chest crafted with "Show completed" saved (so a ticked box shows), Wood and Stone chosen. | A checked box and "2 chosen" in the shot; the materials-filter shot then has a non-trivial list. |
-| Built on the ASV-243 branch (PR #130, not yet merged) for `StardewFactCard`. | ASV-243 is a dependency; this PR's diff shows its files until #130 merges, then a merge of master drops them. |
 
 ## Close-out
 
