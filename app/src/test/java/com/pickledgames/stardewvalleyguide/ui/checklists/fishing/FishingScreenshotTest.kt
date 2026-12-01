@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
@@ -115,7 +116,8 @@ class FishingScreenshotTest {
                 .performScrollToNode(hasTestTag(FishDetailMetric.PICTURE_TAG))
         }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+        val options = if (toPictures) LOCATION_PICTURES else SPRITES
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
     }
 
     private fun capture(name: String, dark: Boolean) {
@@ -140,6 +142,16 @@ class FishingScreenshotTest {
     private companion object {
         const val TIMEOUT = 10_000L
         const val PUFFERFISH = "(O)128"
+
+        /** As `TodayScreenshotTest.SPRITES`: nearest-neighbour sprites may sample differently on Linux CI (70 px seen). */
+        val SPRITES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0005f))
+
+        /**
+         * The Angler's close-up (800 x 400 art drawn 820 wide) is scaled by a non-integer factor, nearest-neighbour, and
+         * Linux CI picks other source rows: 0.46% of the shot differed on the first CI run, all inside that picture.
+         * This threshold applies to this one shot only.
+         */
+        val LOCATION_PICTURES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.006f))
         const val ANGLER = "(O)160"
 
         val artIdle = object : IdlingResource {
