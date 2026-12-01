@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
@@ -104,19 +105,30 @@ class VillagersNavGraphTest {
     /**
      * Disposes the content, which cancels the screens' `FarmStore` collectors, waits for the UI to settle, then closes
      * the database: closing it under a live collector failed runs with "connection pool has been closed" (ASV-172, as
-     * ASV-170 fixed the villager detail tests). It first gives the art up to 5 s to finish decoding, so a face still
+     * ASV-170 fixed the villager detail tests). It first gives the art up to 10 s to finish decoding, so a face still
      * decoding when the content goes away does not leave [StardewArtCache] busy for later screenshot tests.
      *
      * The wait is best effort, and only when the cache was idle as this test began: in a full run the shell sometimes
      * leaves a load counted that never ends (seen locally: 2 to 82 of them, no decode running, nothing in flight), and a
-     * hard wait failed every test of the class (`ComposeTimeoutException`, CI run 46438438293).
+     * hard wait failed every test of the class (`ComposeTimeoutException`, CI run 46438438293). Only that timeout is
+     * ignored: any other failure (a composition crash `waitUntil` re-throws) still fails the test, and the database is
+     * closed either way.
      */
     @After
     fun closeDatabase() {
-        if (artIdleAtStart) runCatching { compose.waitUntil(ART_WAIT_MS) { StardewArtCache.isIdle } }
-        compose.runOnIdle { composed = false }
-        compose.waitForIdle()
-        db.close()
+        try {
+            if (artIdleAtStart) {
+                try {
+                    compose.waitUntil(ART_WAIT_MS) { StardewArtCache.isIdle }
+                } catch (_: ComposeTimeoutException) {
+                    // A load that never ends (see above): go on and close the screen.
+                }
+            }
+            compose.runOnIdle { composed = false }
+            compose.waitForIdle()
+        } finally {
+            db.close()
+        }
     }
 
     private fun showShell() {
@@ -331,6 +343,6 @@ class VillagersNavGraphTest {
     }
 
     private companion object {
-        const val ART_WAIT_MS = 5_000L
+        const val ART_WAIT_MS = 10_000L
     }
 }
