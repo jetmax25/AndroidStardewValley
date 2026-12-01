@@ -167,6 +167,12 @@ class ComponentScreenshotTest {
     @Test fun statsLargeText_light() =
         capture("component_stats_large_text_light", dark = false, options = STATS_LARGE_TEXT) { StatsFishSection(largeText = true) }
 
+    // ASV-242: the tracker list over iOS's preview rows, and its empty state (a search that matches nothing) under the
+    // progress plank.
+    @Test fun trackerList_light() = capture("component_tracker_list_light", dark = false) { TrackerListSection() }
+    @Test fun trackerList_dark() = capture("component_tracker_list_dark", dark = true) { TrackerListSection() }
+    @Test fun trackerListEmpty_light() = capture("tracker_list_empty_light", dark = false) { TrackerListSection(search = "zzz") }
+
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,

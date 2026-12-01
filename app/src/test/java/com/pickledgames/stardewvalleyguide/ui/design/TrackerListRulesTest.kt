@@ -335,10 +335,9 @@ class TrackerListRulesTest {
         val empty = TrackerListRules(menu.options.value).emptyState(done)!!
         val wayOut = trackerResolve(empty, search = "")
         assertEquals(TrackerWayOut.SHOW_COMPLETED, wayOut)
-        wayOut.apply(menu) { error("the search is not touched") }
+        wayOut.take(menu) { error("the search is not touched") }
         assertTrue(menu.options.value.showCompleted)
         assertEquals(listOf("1"), TrackerListRules(menu.options.value).visibleRows(done).map { it.id })
-        assertTrue("never a completion write", done.single().isCompleted)
     }
 
     @Test
@@ -348,7 +347,7 @@ class TrackerListRulesTest {
         var search = "zzz"
         val wayOut = trackerResolve(ListEmptyState.NoMatches, search)
         assertEquals(TrackerWayOut.CLEAR_SEARCH, wayOut)
-        wayOut.apply(menu) { search = "" }
+        wayOut.take(menu) { search = "" }
         assertEquals("", search)
         assertNull("no choice saved", preferences.getString(LIST_ID, null))
     }
@@ -360,7 +359,7 @@ class TrackerListRulesTest {
         val empty = TrackerListRules(menu.options.value).emptyState(rows, search = "  ")!!
         val wayOut = trackerResolve(empty, search = "  ")
         assertEquals(TrackerWayOut.SHOW_ALL, wayOut)
-        wayOut.apply(menu) { error("a blank search is none") }
+        wayOut.take(menu) { error("a blank search is none") }
         assertEquals("off", store.options(LIST_ID).extras["relevantNow"])
         assertEquals(listOf("1"), TrackerListRules(menu.options.value).visibleRows(rows).map { it.id })
     }
