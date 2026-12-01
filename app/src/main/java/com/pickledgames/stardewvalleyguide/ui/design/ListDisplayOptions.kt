@@ -74,7 +74,7 @@ data class ListDisplayOptions(
  * older build's save.
  *
  * Saved list ids: `villagers`, `gifts`, `gifts.villager`, `events`, `birthdays`, `friendship` (sprint 3); `museum`,
- * `cooking`, `crafting`, `communityCenter.items`, `fishing`, `quests`, `quests.townOrders`, `quests.qiOrders`,
+ * `cooking`, `crafting`, `communityCenter.items`, `communityCenter.shopping`, `fishing`, `quests`, `quests.townOrders`, `quests.qiOrders`,
  * `secretNotes`, `extras.fishPonds`, `extras.myPonds`, `extras.books`, `extras.raccoon` (sprint 4). Each is its model's `LIST_ID` (or `listId(…)`); a new list adds its id here.
  */
 class ListDisplayOptionsStore(private val preferences: SharedPreferences) {
