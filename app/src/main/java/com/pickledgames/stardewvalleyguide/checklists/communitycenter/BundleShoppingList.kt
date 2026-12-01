@@ -42,8 +42,9 @@ enum class ShoppingSourceGroup(val title: String) {
  *
  * [id] is the item's key (the table row's item id, else the row's name) and its minimum quality, `"<key>|<quality>"`
  * with `any` for none, as on iOS: two quality requirements of one item stay two lines. Never stored. [name] is the
- * bundle row's own ("Parsnip High Quality", "2,500g"). [itemId] is the item to open and draw ([CcItem.itemId]); null
- * for money. [minQuality] is the table's raw value (`silver`, `gold`), null for any. [bundles] are the bundles it
+ * bundle row's own ("Parsnip High Quality", "2,500g"). [itemId] is the item to open, draw, sort and group by:
+ * [CcItem.itemId], else the builder's `itemIdForName` (a quality row's base item, "Parsnip High Quality" → Parsnip);
+ * null for money. [minQuality] is the table's raw value (`silver`, `gold`), null for any. [bundles] are the bundles it
  * fills, in Community Center order, each once. [seasons] are the bundle row's own raw seasons; empty when the table
  * cannot say. [nextSeason] is set on an out-of-season line only.
  */
@@ -81,9 +82,12 @@ data class ShoppingList(val inSeason: List<Group>, val outOfSeason: List<Shoppin
  * Builds the [ShoppingList] of a farm's rooms: iOS `BundleShoppingListBuilder`. [table] is `Bundles.json`, standard
  * and remixed rows: each line's seasons, Traveling Cart flag, minimum quality and key come from its bundle's row.
  * [sourceKinds] gives the item table's source kinds of an item id (`forage`, `grow`, `fish`, `museum-find`).
+ * [itemIdForName] gives a row with no item id its item: iOS `itemIDForName`, which the app sets to
+ * `bundleItemIDForName` (the name, else a quality row's base name, `AppShellCoordinator.swift:2328-2342`).
  */
 class BundleShoppingListBuilder(
     private val table: List<BundleRow>,
+    private val itemIdForName: (String) -> String? = { null },
     private val sourceKinds: (String) -> List<String>,
 ) {
     private val byId: Map<String, BundleRow> = LinkedHashMap<String, BundleRow>().apply {
@@ -122,16 +126,17 @@ class BundleShoppingListBuilder(
                 }
                 val seasons = tableItem?.seasons ?: item.seasons
                 val inSeason = isInSeason(seasons, season)
+                val itemId = item.itemId ?: itemIdForName(item.name)
                 lines[id] = ShoppingLine(
                     id = id,
                     name = item.name,
-                    itemId = item.itemId,
+                    itemId = itemId,
                     quantity = item.quantity,
                     minQuality = minQuality,
                     bundles = listOf(bundle.name),
                     seasons = seasons,
                     travelingMerchant = tableItem?.travelingMerchant ?: item.travelingMerchant,
-                    group = item.itemId?.let { ShoppingSourceGroup.of(sourceKinds(it)) } ?: ShoppingSourceGroup.OTHER,
+                    group = itemId?.let { ShoppingSourceGroup.of(sourceKinds(it)) } ?: ShoppingSourceGroup.OTHER,
                     isInSeason = inSeason,
                     nextSeason = if (inSeason) null else nextSeason(season, seasons),
                 )
@@ -148,13 +153,28 @@ class BundleShoppingListBuilder(
     }
 
     companion object {
-        /** The builder over the shipped `Bundles.json` and the item graph's source kinds. */
+        /**
+         * The builder over the shipped `Bundles.json` and the item graph: a row's item by its name, else by its quality
+         * row's base name (iOS `bundleItemIDForName`), and the item's source kinds.
+         */
         suspend fun of(guideData: GuideData): BundleShoppingListBuilder {
             val graph = guideData.itemGraph()
-            return BundleShoppingListBuilder(guideData.bundles().rows) { id ->
-                graph.item(id)?.sources.orEmpty().map { it.kind }
-            }
+            return BundleShoppingListBuilder(
+                table = guideData.bundles().rows,
+                itemIdForName = { name -> (graph.itemNamed(name) ?: baseName(name)?.let(graph::itemNamed))?.id },
+                sourceKinds = { id -> graph.item(id)?.sources.orEmpty().map { it.kind } },
+            )
         }
+
+        /** iOS `baseName(ofQualityRow:)`'s pattern. Spelled out, so a new qualifier stays unmatched until decided. */
+        private val QUALITY_QUALIFIER = Regex("""\s+\(?(High|Silver|Gold|Gold or iridium) Quality\)?$""")
+
+        /**
+         * "Wine Silver Quality" → "Wine", "Ancient Fruit (Gold Quality)" → "Ancient Fruit"; null for a name with no
+         * quality qualifier. iOS `AppShellCoordinator.baseName(ofQualityRow:)`.
+         */
+        fun baseName(qualityRow: String): String? =
+            QUALITY_QUALIFIER.find(qualityRow)?.let { qualityRow.substring(0, it.range.first) }
 
         /** [seasons] (raw values) hold [season], or are empty: a row the table cannot judge is in every season. */
         fun isInSeason(seasons: List<String>, season: Season): Boolean = seasons.isEmpty() || season.raw in seasons

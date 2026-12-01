@@ -173,6 +173,32 @@ class BundleShoppingListTest {
         }
     }
 
+    /** A standard quality row has no item id of its own: it opens, sorts and groups as its base item (iOS `bundleItemIDForName`). */
+    @Test
+    fun aQualityRowTakesItsBaseItemAndGroup() = runBlocking {
+        val graph = guideData.itemGraph()
+        val qualityRows = guideData.bundles().rows.filter { it.variant == GuideData.STANDARD_BUNDLE_VARIANT }
+            .flatMap { it.items }.filter { it.itemId == null && it.minQuality != null }
+        assertEquals(7, qualityRows.size)
+        val lines = all(realList(farm()))
+        for (row in qualityRows) {
+            val line = lines.single { it.name == row.name }
+            assertEquals("key unchanged", "${row.name}|${row.minQuality}", line.id)
+            val base = BundleShoppingListBuilder.baseName(row.name)
+            assertNotNull(row.name, base)
+            assertEquals(row.name, graph.itemNamed(base!!)?.id, line.itemId)
+        }
+        val parsnip = lines.single { it.name == "Parsnip High Quality" }
+        assertEquals("(O)24", parsnip.itemId)
+        assertEquals(ShoppingSourceGroup.CROPS, parsnip.group)
+        assertEquals(ShoppingSourceGroup.FISH, lines.single { it.name == "Void Salmon (Gold or iridium Quality)" }.group)
+        val wine = lines.single { it.name == "Wine Silver Quality" }
+        assertEquals("(O)348", wine.itemId)
+        assertEquals(ShoppingSourceGroup.OTHER, wine.group)
+        assertEquals("Ancient Fruit", BundleShoppingListBuilder.baseName("Ancient Fruit (Gold Quality)"))
+        assertNull(BundleShoppingListBuilder.baseName("Parsnip"))
+    }
+
     @Test
     fun theSpringCountsOfANewFarmMatchTheTable() = runBlocking {
         // Computed from Bundles.json alone: one line per (row id or name, min quality) over every standard row, in
@@ -227,7 +253,9 @@ class BundleShoppingListTest {
         val spiritsEve = shownBundles(farm).single { it.bundleId == "spirits-eve-bundle" }
         val after = all(realList(farm))
         for (item in spiritsEve.items) assertTrue(item.name, after.any { it.name == item.name && spiritsEve.name in it.bundles })
-        if (shownBundles(farm).none { it.name == replaced.name }) assertFalse(after.any { replaced.name in it.bundles })
+        // bulletin-board-2 is pinned, so the bundle Spirit's Eve replaced is shown nowhere now, and has no line.
+        assertTrue(shownBundles(farm).none { it.name == replaced.name })
+        assertFalse(after.any { replaced.name in it.bundles })
 
         val corn = spiritsEve.items.single { it.name == "Corn" }
         assertEquals(CcKey(TrackerDomains.CC_REMIXED, "spirits-eve-bundle.(O)270"), corn.key)
