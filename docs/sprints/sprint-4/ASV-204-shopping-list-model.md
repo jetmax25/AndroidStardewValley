@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-201 |
+| in-review | logic | ASV-201 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Community Center (remixed, Joja, shopping list, slots)
 **iOS reference (at `034ccf35`):** `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/BundleShoppingListBuilder.swift:1-160` (`ShoppingSourceGroup.of`, `ShoppingLine`, `ShoppingList`, `build(rooms:season:)`, `isInSeason`, `nextSeason`); `CommunityCenterShoppingViewModel.swift:1-151` (`listID`, titles, `season`, `sections`, `outOfSeasonToggleTitle`, `matches`, `sorted`, `title(of:)`, `details(of:)`, `qualityName`); tests `CommunityCenterShoppingTests.swift`, `CommunityCenterShoppingScreenTests.swift` (model cases).
@@ -24,15 +24,24 @@ Files: `…/checklists/communitycenter/BundleShoppingList.kt`, `test/…/checkli
 
 ## Acceptance criteria
 
-- [ ] `BundleShoppingListTest` (real tables): a new standard farm in Spring lists Parsnip under Crops in season; a Summer-only item is out of season with "Next in Summer"; two quality requirements of one item stay two lines; a checked slot leaves its line's quantity; a completed bundle contributes nothing; a remixed farm's placed remixed-only bundle contributes its rows; counts of in-season and out-of-season lines on a new farm in Spring are computed from `Bundles.json` in the test and match.
-- [ ] Ports the `CommunityCenterShoppingTests` builder and view-model cases (named in Close-out).
-- [ ] Validate command green.
+- [x] `BundleShoppingListTest` (real tables): a new standard farm in Spring lists Parsnip under Crops in season; a Summer-only item is out of season with "Next in Summer"; two quality requirements of one item stay two lines; a checked slot leaves its line's quantity; a completed bundle contributes nothing; a remixed farm's placed remixed-only bundle contributes its rows; counts of in-season and out-of-season lines on a new farm in Spring are computed from `Bundles.json` in the test and match.
+- [x] Ports the `CommunityCenterShoppingTests` builder and view-model cases (named in Close-out).
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
+| A line's key is the bundle table row's item id, else the row's name (iOS `item.itemID ?? tableItem?.itemID ?? item.name`), never the by-name item-graph lookup `CcItem.itemId` falls back to. `ShoppingLine.itemId` (open and sort) is `CcItem.itemId`. | iOS standard records carry no id, so iOS keys "Parsnip High Quality" by its name; the line id is never stored, but keeping iOS's key keeps iOS's merging exactly. |
+| `sections(list, search, sort = model's, showsOutOfSeason = false)` takes the built `ShoppingList`; the screen builds it from ASV-201's rooms and `FarmContext.season` with `BundleShoppingListBuilder.of(guideData)`. The out-of-season expanded flag is a parameter, not model state. | The ticket keeps the model pure and the collapse state the screen's (not saved). |
+| `outOfSeasonToggleTitle(count, showsOutOfSeason)` says "item" for 1, "items" otherwise. | iOS's String Catalog plural variation ("1 … item"), English until S9. |
+| Real-table "two quality requirements of one item" uses a remixed farm with the remixed Spring Crops (Parsnip, any) and remixed Quality Crops (Parsnip, gold) placed: lines `(O)24|any` and `(O)24|gold`. | On the standard table the quality rows have no item id ("Parsnip High Quality"), so they never share a key with the plain row; the remixed table is where one item id carries two qualities. |
+| iOS cases that need the iOS remix bed (`testChangingARemixedSlotChoiceChangesTheList`) and the ASV-201 left-over `testACompletedRemixedAdventurersContributesNoShoppingLines` run on the real tables; the rest run on a Kotlin copy of the iOS `ShopFixture`. | The iOS remix bed's fixture tables are not in this repo; the real tables are (A1). |
 
 ## Close-out
 
-(Implementer fills.)
+- `BundleShoppingList.kt`: `ShoppingSourceGroup`, `ShoppingLine`, `ShoppingList`, `BundleShoppingListBuilder` (`build`, `isInSeason`, `nextSeason`, `of(guideData)`), and the view model `BundleShoppingList` (`menu` saved as `communityCenter.shopping` with Sort only, `sections`, `outOfSeasonToggleTitle`, `title`, `details`, `qualityName`, `LIST_ID` / `PLACEHOLDER` / `TITLE` and the note strings).
+- Ticket criteria (real tables, `BundleShoppingListTest`): `aNewStandardFarmInSpringListsParsnipUnderCropsInSeason`, `aSummerOnlyItemIsOutOfSeasonInSpringWithNextInSummer`, `twoQualityRequirementsOfOneItemStayTwoLines`, `aCheckedSlotLeavesItsLinesQuantity`, `aCompletedBundleContributesNothing`, `aRemixedFarmsPlacedRemixedOnlyBundleContributesItsRows`, `theSpringCountsOfANewFarmMatchTheTable`.
+- Ported iOS cases (`CommunityCenterShoppingTests`): `testTheSpringListOnTheFixture`, `testCompletedBundlesAndCompletedSlotsAreLeftOut`, `testAnAllSeasonAndASeasonlessItemAreInSeasonEverySeason`, `testASummerOnlyItemIsOutOfSeasonInSpringLabelledSummer`, `testTheNextSeasonIsTheFirstAfterTheFarmsNotTheFirstListed`, `testQuantitiesSumAcrossBundlesAndAQualityRequirementIsItsOwnLine`, `testLinesAreGroupedBySourceKind`, `testTheTravelingCartBadgeIsOnlyOnOutOfSeasonMerchantLines`, `testAdvancingTheFarmSeasonChangesTheInSeasonSection`, `testEachLineSaysItsQualityBundlesNextSeasonAndCart`, `testTheOutOfSeasonSectionStartsCollapsed`, `testACheckedSlotLeavesTheListOnTheNextRead`, `testTheNotesWhenNothingIsLeftToFill`, `testSearchMatchesItemOrBundle`, `testSortInGameAndAToZ`, `testChangingARemixedSlotChoiceChangesTheList` (real tables), `testTheListIDAndPlaceholderAreTheFrozenLiterals`. (`CommunityCenterShoppingScreenTests`, model half): `testSortIsStoredUnderTheShoppingListsEntry`. (`CommunityCenterRemixCompletionTests`, left by ASV-201): `testACompletedRemixedAdventurersContributesNoShoppingLines`.
+- Not ported: the other `CommunityCenterShoppingScreenTests` cases (screen, ASV-214).
+- No persisted key or domain changed; no edit to `CommunityCenterRooms.kt` or `CommunityCenterListModel.kt`; no file outside the ticket's Files line besides this ticket.
