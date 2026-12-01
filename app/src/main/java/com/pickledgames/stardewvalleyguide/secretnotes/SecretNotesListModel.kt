@@ -267,7 +267,7 @@ class SecretNotesListModel(
 
     /** The empty state's way out: a display-choice change, never a completion write. */
     fun resolve(empty: ListEmptyState) {
-        trackerResolve(empty, search.value).apply(menu = menu, clearSearch = { search.value = "" })
+        trackerResolve(empty, search.value).take(menu = menu, clearSearch = { search.value = "" })
     }
 
     /** The Solutions section: "Hide solutions" (the default) or "Show solutions" (iOS `showAllSection`). */
