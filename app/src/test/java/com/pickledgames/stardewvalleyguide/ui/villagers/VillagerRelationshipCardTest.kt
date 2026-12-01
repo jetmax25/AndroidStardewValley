@@ -27,6 +27,7 @@ import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartsStepper
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
@@ -49,6 +50,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * ASV-170: the villager detail's Friendship and marriage cards over the shipped tables and a Room in-memory farm. The
@@ -67,7 +71,15 @@ class VillagerRelationshipCardTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val guideData = GuideDataTestFiles.guideData()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+    /** Room's queries and writes run here, one at a time, so teardown can wait for the last one (see [closeDatabase]). */
+    private val roomThread = Executors.newSingleThreadExecutor()
+    private val roomTasks = AtomicInteger(0)
+    private val roomExecutor = Executor { task -> roomTasks.incrementAndGet(); roomThread.execute(task) }
+    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+        .allowMainThreadQueries()
+        .setQueryExecutor(roomExecutor)
+        .setTransactionExecutor(roomExecutor)
+        .build()
     private val trackerDao = db.getTrackerProgressDao()
     private val store = FarmStore(
         db.getFarmDao(),
@@ -96,13 +108,23 @@ class VillagerRelationshipCardTest {
     /**
      * Disposes the screen, which cancels its `FriendshipProgress` / `FarmStore` collectors, waits for the UI to settle,
      * then closes the database: closing it under a live collector failed a run with "connection pool has been closed"
-     * (the ASV-169 flake, fixed in ASV-170).
+     * (the ASV-169 flake, fixed in ASV-170). Disposing alone was not enough: a query or a write (an edit runs to the end,
+     * [launchEdit]) could still be on Room's thread when the database closed, and a face still decoding left
+     * [StardewArtCache] busy for later tests. So it first waits for the art, and after disposing it waits until Room's
+     * thread has run everything handed to it and the UI has nothing left to hand it.
      */
     @After
     fun closeDatabase() {
+        compose.waitUntil(10_000) { StardewArtCache.isIdle }
         compose.runOnIdle { composed = false }
         compose.waitForIdle()
+        do {
+            val handed = roomTasks.get()
+            roomThread.submit {}.get()
+            compose.waitForIdle()
+        } while (roomTasks.get() != handed)
         db.close()
+        roomThread.shutdown()
     }
 
     private fun farm(): Long = runBlocking {

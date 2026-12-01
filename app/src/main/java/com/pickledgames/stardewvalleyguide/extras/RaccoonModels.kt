@@ -274,7 +274,7 @@ class RaccoonListModel(
     /** The empty state's way out: a display-choice change, never a completion write. */
     fun resolve(empty: ListEmptyState) {
         val way = trackerResolve(empty, search.value)
-        way.apply(menu = menu, clearSearch = { search.value = "" })
+        way.take(menu = menu, clearSearch = { search.value = "" })
     }
 
     companion object {
