@@ -27,11 +27,14 @@ internal fun CoroutineScope.launchEdit(edit: suspend () -> Unit): Job =
  * A detail's "mark and go back" button action (iOS `onToggle(item)` then `popViewController`, as the Museum, Fish,
  * Cooking and Event details do at `034ccf35`): the returned function runs its write with [launchEdit] on [scope], then
  * calls [onDone] (go back). It acts **once per visit**: a remembered flag drops every later call, and a call while
- * the screen's lifecycle is below `RESUMED` (Back already pressed, the entry leaving) does nothing. Navigation keeps
- * a popped page composed and tappable through its exit fade, so without this a quick second tap would undo the
- * write and go back a second time, past the opener.
+ * the screen's lifecycle is below `RESUMED` does nothing, as `dropUnlessResumed` does: that covers a tap after Back
+ * was pressed (the entry leaving) and also a tap during the page's own enter fade (the entry not yet resumed).
+ * Navigation keeps a popped page composed and tappable through its exit fade, so without this a quick second tap
+ * would undo the write and go back a second time, past the opener.
  *
- * The flag lives as long as the composition: a page reopened from its opener is a new visit and acts again.
+ * "Once per visit" assumes [onDone] leaves the page: the flag lives as long as the composition, so a caller whose
+ * [onDone] stays on the page gets one action for the rest of its life. A page reopened from its opener is a new
+ * composition, a new visit, and acts again.
  */
 @Composable
 fun rememberToggleThenGoBack(scope: CoroutineScope, onDone: () -> Unit): (edit: suspend () -> Unit) -> Unit {

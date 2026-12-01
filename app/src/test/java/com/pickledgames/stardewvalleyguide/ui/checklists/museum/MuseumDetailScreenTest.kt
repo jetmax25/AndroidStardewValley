@@ -269,6 +269,32 @@ class MuseumDetailScreenTest {
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Farm.key)).assertIsSelected()
     }
 
+    /**
+     * Review round 3 of PR #122: after Back, the detail fades out still composed; a tap on its button then is dropped
+     * (the entry is no longer `RESUMED`), so it neither donates nor goes back a second time, past the opener.
+     */
+    @Test
+    fun aTapDuringTheExitFadeAfterBack_doesNothing() {
+        showShell()
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Farm.key)).performClick()
+        compose.runOnUiThread { SearchRouting.open(LOST_BOOK_1, ShellTab.Farm, navigator()) }
+        waitForText(MuseumStrings.MARK_DONATED)
+        detailButton().performScrollTo()
+
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeBy(200)
+        // Still composed while it fades out: the same button takes the tap.
+        detailButton().performClick()
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(TIMEOUT) { navigator().currentRoute() == ShellTab.Farm.rootRoute }
+        compose.waitForIdle()
+
+        assertTrue(db.getTrackerProgressDao().allRows(farmId).isEmpty())
+        assertEquals(ShellTab.Farm.rootRoute, route())
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Farm.key)).assertIsSelected()
+    }
+
     @Test
     fun museumDetails_onAnArtifactsItemScreen_opensThisScreenForThatRow() {
         val itemId = runBlocking { guideData.itemGraph().itemNamed("Amphibian Fossil")!!.id }
