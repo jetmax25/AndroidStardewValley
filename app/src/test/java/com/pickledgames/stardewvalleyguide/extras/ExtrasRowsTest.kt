@@ -1,12 +1,15 @@
 package com.pickledgames.stardewvalleyguide.extras
 
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** ASV-256: the Books, RaccoonRequests, FishPonds and BooksellerVisits tables over the committed assets (iOS `034ccf35`). */
 class ExtrasRowsTest {
@@ -67,6 +70,58 @@ class ExtrasRowsTest {
     fun fourBooksellerRowsInSeasonOrder() = runBlocking {
         val visits = tables.booksellerVisits()
         assertEquals(listOf("spring", "summer", "fall", "winter"), visits.map { it.season })
+    }
+
+
+    /**
+     * ASV-258 (out-of-ticket, ported from iOS `ExtrasFixtureTests.testFishPondDecodesTwoGatesInPopulationOrder`): one
+     * hand-written pond with its gates out of order decodes with them sorted by population.
+     */
+    @Test
+    fun fixturePondDecodesTwoGatesInPopulationOrder() = runBlocking {
+        val fixture = """
+            {"table": "FishPonds", "schemaVersion": 1, "contentVersion": 8, "gameVersion": "1.6.15",
+             "generatedBy": "fixture", "rows": [
+             {"fishItemId": "(O)798", "id": "midnight-squid", "inGameOrder": 5, "initialCapacity": 3, "legendary": false,
+              "maxCapacity": 10, "name": "Midnight Squid",
+              "gates": [{"population": 8, "options": [{"itemId": "(O)560", "maxQuantity": 1, "minQuantity": 1}]},
+                        {"population": 3, "options": [{"itemId": "(O)393", "maxQuantity": 3, "minQuantity": 3},
+                                                      {"itemId": "(O)397", "maxQuantity": 2, "minQuantity": 2}]}],
+              "produce": [{"fallback": false, "itemId": "(O)814", "maxQuantity": 2, "minPopulation": 1, "minQuantity": 1}]}]}
+        """.trimIndent()
+        val guideData = GuideData(GuideDataSource { path ->
+            if (path == "FishPonds.json") fixture.byteInputStream() else File(GuideDataTestFiles.assetsDir, path).inputStream()
+        })
+        val pond = ExtrasTables(guideData).fishPonds().single()
+        assertEquals("midnight-squid", pond.id)
+        assertEquals("(O)798", pond.fishItemId)
+        assertEquals(listOf(3, 10), listOf(pond.initialCapacity, pond.maxCapacity))
+        assertEquals(false, pond.legendary)
+        assertEquals(listOf(3, 8), pond.gates.map { it.population })
+        assertEquals(
+            listOf(FishPondGateOption("(O)393", 3, 3), FishPondGateOption("(O)397", 2, 2)),
+            pond.gates[0].options,
+        )
+        assertEquals(2, pond.gate(atCapacity = 3)?.options?.size)
+        assertEquals(listOf("(O)560"), pond.gate(atCapacity = 8)?.options?.map { it.itemId })
+        assertNull(pond.gate(atCapacity = 10))
+        assertEquals(listOf(FishPondProduce("(O)814", 1, 1, 2, false)), pond.produce)
+    }
+
+    /**
+     * ASV-258 (out-of-ticket, the pond half of iOS `ExtrasFixtureTests.testEveryBundledReferenceIsAnItem`): every fish,
+     * gate option and produce id in the bundled `FishPonds.json` is an item.
+     */
+    @Test
+    fun everyBundledPondReferenceIsAnItem() = runBlocking {
+        val guideData = GuideDataTestFiles.guideData()
+        val graph = guideData.itemGraph()
+        val referenced = ExtrasTables(guideData).fishPonds().flatMap { pond ->
+            listOf(pond.fishItemId) + pond.gates.flatMap { gate -> gate.options.map { it.itemId } } +
+                pond.produce.map { it.itemId }
+        }
+        assertTrue("${referenced.size} references", referenced.size > 700)
+        assertEquals(emptyList<String>(), referenced.filter { graph.item(it) == null })
     }
 
     @Test
