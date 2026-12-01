@@ -82,6 +82,10 @@ import androidx.compose.ui.unit.Density
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStatsBlock
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStatsQuality
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStatsRow
+// ASV-242
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
+import com.pickledgames.stardewvalleyguide.ui.design.TrackerRow
+import com.pickledgames.stardewvalleyguide.ui.design.trackerMenu
 
 /**
  * One catalog section per ASV-009 component, each with sample content. The screenshot tests
@@ -123,6 +127,8 @@ internal val componentSections: List<Pair<String, @Composable () -> Unit>> = lis
     "Stats block, fish" to { StatsFishSection() },
     "Stats block, dish" to { StatsDishSection() },
     "Stats block, large text" to { StatsFishSection(largeText = true) },
+    // ASV-242
+    "Tracker list" to { TrackerListSection() },
 )
 
 /** The iOS tab keys, in the shell's order. */
@@ -596,5 +602,70 @@ internal fun StatsFishSection(largeText: Boolean = false) {
 internal fun StatsDishSection() {
     CatalogSection("Stats block, dish") {
         StardewStatsBlock(sampleDishStats)
+    }
+}
+
+// ASV-242: the tracker list over iOS `TrackerListView`'s `#Preview` rows (`TrackerListView.swift:238-271`): "Buildings,
+// 3 of 10" on the plank, then Buildings, Tools, Achievements and Renovations. Nothing chosen on Sort & filter, so
+// "Relevant now" is on and hides Deluxe Coop. [TrackerListSection] with a search that matches nothing draws the empty
+// state under the plank instead (the `tracker_list_empty_light` golden).
+
+/** A row of the catalog's tracker list: iOS `PreviewTrackerRow`, its in-game order its id. */
+internal data class CatalogTrackerRow(
+    override val id: String,
+    override val title: String,
+    override val isCompleted: Boolean = false,
+    override val subtitle: String? = null,
+    override val sectionTitle: String? = null,
+    override val relevantNow: Boolean? = null,
+    override val linkedItemId: String? = null,
+    override val trailingText: String? = null,
+    override val badge: String? = null,
+) : TrackerRow {
+    override val inGameOrder: Int get() = id.toInt()
+}
+
+internal val sampleTrackerRows: List<CatalogTrackerRow> = listOf(
+    CatalogTrackerRow("1", "Coop", isCompleted = true, subtitle = "4,000g", sectionTitle = "Buildings"),
+    CatalogTrackerRow("2", "Big Coop", subtitle = "10,000g", sectionTitle = "Buildings", relevantNow = true),
+    CatalogTrackerRow("3", "Deluxe Coop", sectionTitle = "Buildings", relevantNow = false),
+    CatalogTrackerRow("4", "Barn", isCompleted = true, subtitle = "6,000g", sectionTitle = "Buildings"),
+    CatalogTrackerRow("5", "Silo", sectionTitle = "Buildings", linkedItemId = "(O)178"),
+    CatalogTrackerRow("6", "Copper Axe", sectionTitle = "Tools", linkedItemId = "(T)CopperAxe"),
+    CatalogTrackerRow("7", "Steel Axe", sectionTitle = "Tools"),
+    CatalogTrackerRow("8", "Ship 15 crops", sectionTitle = "Achievements", trailingText = "24 / 30", badge = "Computed"),
+    CatalogTrackerRow("9", "Kitchen", isCompleted = true, sectionTitle = "Renovations"),
+    CatalogTrackerRow("10", "Cellar", sectionTitle = "Renovations"),
+)
+
+/** The catalog tracker's own preferences file, cleared on each draw, so the sample always starts at the defaults. */
+private const val CATALOG_TRACKER_OPTIONS_FILE = "catalog_tracker_list_options"
+
+/** The catalog tracker's list id (iOS preview's `"preview"`). */
+internal const val CATALOG_TRACKER_LIST_ID = "preview"
+
+@Composable
+internal fun TrackerListSection(search: String = "") {
+    val context = LocalContext.current
+    val menu = remember {
+        val preferences = context.getSharedPreferences(CATALOG_TRACKER_OPTIONS_FILE, Context.MODE_PRIVATE)
+        preferences.edit().clear().apply()
+        trackerMenu(CATALOG_TRACKER_LIST_ID, ListDisplayOptionsStore(preferences), rows = { sampleTrackerRows })
+    }
+    var text by remember { mutableStateOf(search) }
+    CatalogSection("Tracker list") {
+        Box(Modifier.fillMaxWidth().height(if (search.isEmpty()) 860.dp else 240.dp)) {
+            StardewTrackerList(
+                listId = CATALOG_TRACKER_LIST_ID,
+                rows = sampleTrackerRows,
+                menu = menu,
+                placeholder = "Search buildings",
+                search = text,
+                onSearchChange = { text = it },
+                progressTitle = "Buildings",
+                onToggle = {},
+                onOpenItem = {},
+            )
+        }
     }
 }

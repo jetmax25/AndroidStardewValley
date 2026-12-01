@@ -4,7 +4,12 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
@@ -29,6 +34,7 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.shell.COMING_SOON_TAG
@@ -45,6 +51,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,7 +61,8 @@ import org.robolectric.annotation.Config
 /**
  * ASV-167: the Villagers tab's routes ([villagersTabDestinations]) and the villager pages on every
  * tab ([villagerDestinations]), each a Coming soon placeholder until its Sprint 3 screen lands; ASV-168
- * put the grid on the Villagers row, ASV-169 the villager's page on `villager/{name}`, ASV-170 the Children screen on `children`.
+ * put the grid on the Villagers row, ASV-169 the villager's page on `villager/{name}`, ASV-170 the Children screen on `children`,
+ * ASV-172 Birthdays on the Birthdays row.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h1500dp")
@@ -80,11 +88,51 @@ class VillagersNavGraphTest {
     private val environment = ShellEnvironment(guideData, store, composer)
     private lateinit var nav: NavHostController
 
+    /** Whether [StardewArtCache] was idle when the test began; [closeDatabase] only waits for the art then. */
+    private var artIdleAtStart = true
+
+    @Before
+    fun noteArtCache() {
+        artIdleAtStart = StardewArtCache.isIdle
+    }
+
+    /** Whether the content is composed; [closeDatabase] takes it away first. */
+    private var composed by mutableStateOf(true)
+
+    /** Hosts [content] while [composed], so teardown can dispose it (and its store collectors) before the database closes. */
+    private fun setScreen(content: @Composable () -> Unit) = compose.setContent { if (composed) content() }
+
+    /**
+     * Disposes the content, which cancels the screens' `FarmStore` collectors, waits for the UI to settle, then closes
+     * the database: closing it under a live collector failed runs with "connection pool has been closed" (ASV-172, as
+     * ASV-170 fixed the villager detail tests). It first gives the art up to 10 s to finish decoding, so a face still
+     * decoding when the content goes away does not leave [StardewArtCache] busy for later screenshot tests.
+     *
+     * The wait is best effort, and only when the cache was idle as this test began: in a full run the shell sometimes
+     * leaves a load counted that never ends (seen locally: 2 to 82 of them, no decode running, nothing in flight), and a
+     * hard wait failed every test of the class (`ComposeTimeoutException`, CI run 46438438293). Only that timeout is
+     * ignored: any other failure (a composition crash `waitUntil` re-throws) still fails the test, and the database is
+     * closed either way.
+     */
     @After
-    fun closeDatabase() = db.close()
+    fun closeDatabase() {
+        try {
+            if (artIdleAtStart) {
+                try {
+                    compose.waitUntil(ART_WAIT_MS) { StardewArtCache.isIdle }
+                } catch (_: ComposeTimeoutException) {
+                    // A load that never ends (see above): go on and close the screen.
+                }
+            }
+            compose.runOnIdle { composed = false }
+            compose.waitForIdle()
+        } finally {
+            db.close()
+        }
+    }
 
     private fun showShell() {
-        compose.setContent {
+        setScreen {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {
@@ -149,6 +197,30 @@ class VillagersNavGraphTest {
         assertEquals(ShellRoutes.villagerList(ShellTab.Villagers) to ShellTab.Villagers.route, current())
     }
 
+    /** ASV-172: the Birthdays row opens Birthdays; a face pushes that villager's page on the Villagers tab. */
+    @Test
+    fun theBirthdaysRow_opensBirthdays_andAFaceOpensThatVillager_andBackReturnsToBirthdays() {
+        showShell()
+        tab(ShellTab.Villagers).performClick()
+        compose.onNode(
+            hasContentDescription("Birthdays") and hasClickAction() and
+                hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Villagers))),
+        ).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(BirthdaysMetric.dayTag(4)).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(ShellRoutes.birthdays(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+        compose.onNode(hasContentDescription("Birthdays, Unnamed Farm") and isHeading()).assertIsDisplayed()
+
+        compose.onNodeWithContentDescription("Spring 4, Kent's birthday").performClick()
+
+        waitForText("Spring 4")
+        assertEquals(ShellRoutes.villagerPattern(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+        assertEquals("Kent", argument(ShellRoutes.NAME))
+        tab(ShellTab.Villagers).assertIsSelected()
+        back()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(BirthdaysMetric.dayTag(4)).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(ShellRoutes.birthdays(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+    }
+
     @Test
     fun eachOtherVillagersHubRow_opensItsRoute_namingTheRowsFeature_andBackReturnsToTheHub() {
         showShell()
@@ -159,7 +231,6 @@ class VillagersNavGraphTest {
         )
         val expected = listOf(
             "Gifts" to ShellRoutes.gifts(ShellTab.Villagers),
-            "Birthdays" to ShellRoutes.birthdays(ShellTab.Villagers),
             "Heart Events" to ShellRoutes.events(ShellTab.Villagers),
             "Friendship" to ShellRoutes.friendshipList(ShellTab.Villagers),
         )
@@ -252,7 +323,7 @@ class VillagersNavGraphTest {
     @Test
     fun dependencies_comeFromTheShell_withItemsOnTheOpenersTab_andNoMapYet() {
         lateinit var deps: VillagersDependencies
-        compose.setContent {
+        setScreen {
             nav = rememberNavController()
             CompositionLocalProvider(LocalShellEnvironment provides environment) {
                 deps = rememberVillagersDependencies(ShellTab.Explore, ShellNavigator(nav))
@@ -269,5 +340,9 @@ class VillagersNavGraphTest {
         compose.runOnUiThread { deps.openItem("(O)24") }
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Parsnip").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(ShellRoutes.itemPattern(ShellTab.Explore) to ShellTab.Explore.route, current())
+    }
+
+    private companion object {
+        const val ART_WAIT_MS = 10_000L
     }
 }

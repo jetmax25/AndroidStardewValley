@@ -4,7 +4,7 @@ import java.text.Collator
 import java.util.Locale
 
 /**
- * One row of a tracker list: what [TrackerListRules] filters and sorts and the tracker list screen (ASV-242) draws. iOS
+ * One row of a tracker list: what [TrackerListRules] filters and sorts and [StardewTrackerList] (ASV-242) draws. iOS
  * `TrackerRow` (`Packages/CoreUI/Sources/CoreUI/Patterns/List/Tracker/TrackerRow.swift` at `034ccf35`). The design
  * layer knows no domain type, so a feature implements this on its own row value. Completion is the feature's (its
  * tracker store); this is only what the row says now.
@@ -191,8 +191,11 @@ enum class TrackerWayOut {
     SHOW_ALL,
     ;
 
-    /** Makes the change: [menu] for a saved choice, [clearSearch] for the list's search field. */
-    fun apply(menu: ListDisplayOptionsMenu, clearSearch: () -> Unit) {
+    /**
+     * Makes the change: [menu] for a saved choice, [clearSearch] for the list's search field. Named `take` (ASV-242,
+     * was `apply`): `apply` shadowed Kotlin's scope function, so `wayOut.apply { … }` compiled and changed nothing.
+     */
+    fun take(menu: ListDisplayOptionsMenu, clearSearch: () -> Unit) {
         when (this) {
             SHOW_COMPLETED -> menu.update { it.copy(showCompleted = true) }
             CLEAR_SEARCH -> clearSearch()
