@@ -308,7 +308,11 @@ class CookingScreenTest {
         val graph = guideData.itemGraph()
         val egg = CookingModel.dishRows(guideData).single { it.name == "Fried Egg" }
         val dish = Dish.of(egg, isCompleted = false)
-        assertEquals(graph.item("(O)194")!!.spriteKey ?: "Fried Egg", CookingListMetric.sprite(dish, graph))
+        assertEquals(graph.item("(O)194")!!.spriteKey, CookingListMetric.sprite(dish, graph))
+        // ASV-220: an item with no spriteKey draws nothing (iOS `ItemSpriteLookup`), never its name; no item id, the name.
+        assertEquals(null, CookingListMetric.itemSprite("(O)829", "Ginger", graph))
+        assertEquals("Fish", CookingListMetric.itemSprite(null, "Fish", graph))
+        assertEquals(null, CookingListMetric.sprite(dish, graph = null))
     }
 
     private companion object {

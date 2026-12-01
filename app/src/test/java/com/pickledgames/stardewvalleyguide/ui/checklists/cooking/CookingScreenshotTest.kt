@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.ui.checklists.cooking
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -35,7 +36,9 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The Cooking list's goldens (ASV-219, decision A4): [CookingScreen] on farm "Test" with Fried Egg cooked (so a box
- * shows checked), light and dark with nothing saved, and light with Sort Price, High to low saved. Goldens live in
+ * shows checked), light and dark with nothing saved, and light with Sort Price, High to low saved. ASV-220: the dish
+ * detail ([CookingDetailScreen]) of Fried Egg (cooked, so the foot reads "Mark Incomplete") light and dark, and of
+ * Sashimi (its inert "Fish" tile) light. Goldens live in
  * `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -91,14 +94,26 @@ class CookingScreenshotTest {
         capture("cooking_list_price_high_light", dark = false)
     }
 
-    private fun capture(name: String, dark: Boolean) {
+    @Test fun detail_light() = captureDetail("cooking_detail_light", "(O)194", dark = false)
+
+    @Test fun detail_dark() = captureDetail("cooking_detail_dark", "(O)194", dark = true)
+
+    @Test fun detailSashimi_light() = captureDetail("cooking_detail_sashimi_light", "(O)227", dark = false)
+
+    private fun capture(name: String, dark: Boolean) =
+        shoot(name, dark, CookingListMetric.ROW_TAG) { CookingScreen(deps) }
+
+    private fun captureDetail(name: String, itemId: String, dark: Boolean) =
+        shoot(name, dark, CookingDetailMetric.TOGGLE_TAG) { CookingDetailScreen(itemId, deps) }
+
+    private fun shoot(name: String, dark: Boolean, readyTag: String, content: @Composable () -> Unit) {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
         compose.setContent {
-            StardewTheme(darkTheme = dark, language = "en") { CookingScreen(deps) }
+            StardewTheme(darkTheme = dark, language = "en") { content() }
         }
         compose.waitUntil(TIMEOUT) {
-            compose.onAllNodesWithTag(CookingListMetric.ROW_TAG).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag(readyTag).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
