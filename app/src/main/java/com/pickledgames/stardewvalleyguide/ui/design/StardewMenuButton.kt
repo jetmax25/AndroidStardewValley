@@ -59,7 +59,8 @@ data class StardewMenuOption(val id: String, val title: String, val isChosen: Bo
  *
  * The button is [StardewButton]'s look ([StardewButtonMetric]: `rowTitle` in `textOnFill` on `fillButton`,
  * `radius.card`, 20/12 padding, 44 dp minimum, 85% when pressed), as wide as its title, as iOS's button beside a
- * spacer. The drop-down lists [options] in order on an opaque `surfaceOnArt` plate (`radius.card`) under the button
+ * spacer. A [modifier] that sets a minimum size (`fillMaxWidth()`, `widthIn(min = …)`) widens the button itself, the
+ * title centred in it. The drop-down lists [options] in order on an opaque `surfaceOnArt` plate (`radius.card`) under the button
  * (above when there is no room), each 44 dp in `body`, the chosen one with a check mark in its leading slot. Picking
  * one closes the drop-down and calls [onChoose] with its id; a tap outside or Back closes it.
  *
@@ -88,7 +89,7 @@ fun StardewMenuButton(
         animationSpec = StardewMotion.press.spec(reduceMotion),
         label = "menuButtonPressed",
     )
-    Box(modifier) {
+    Box(modifier, propagateMinConstraints = true) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
