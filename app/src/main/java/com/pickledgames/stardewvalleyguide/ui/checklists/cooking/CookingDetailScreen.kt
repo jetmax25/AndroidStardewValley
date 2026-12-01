@@ -16,6 +16,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -28,7 +31,6 @@ import com.pickledgames.stardewvalleyguide.checklists.cooking.CookingModel
 import com.pickledgames.stardewvalleyguide.checklists.cooking.DishDetail
 import com.pickledgames.stardewvalleyguide.checklists.cooking.DishIngredient
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -54,7 +56,8 @@ import com.pickledgames.stardewvalleyguide.ui.villagers.launchEdit
 /**
  * The dish detail (ASV-220), iOS `CookingDetailViewController` (`Packages/CookingFeature/Sources/CookingFeature/
  * CookingDetailViewController.swift:1-200` at `034ccf35`) over ASV-207's [CookingModel.detail]: the bar with the dish's
- * name and the farm line; the framed header (sprite, name); ASV-210's stats block with one normal-quality row and no
+ * name alone (iOS sets only `title = recipe.name`; a detail has no farm line), shown from the first frame the id
+ * resolves; the framed header (sprite, name); ASV-210's stats block with one normal-quality row and no
  * star; a "Recipe" plank over the ingredients as framed tiles ("x2" over "Egg"); a "How To Get" plank over a centred
  * row per source ("—" with none); "Mark Complete" / "Mark Incomplete" at the foot.
  *
@@ -65,9 +68,11 @@ import com.pickledgames.stardewvalleyguide.ui.villagers.launchEdit
  * An ingredient with an item id is a tile that opens its item screen ([ChecklistsDependencies.openItem]); the generic
  * "Fish" of Sashimi and Maki Roll has none and is an inert tile (iOS SVG-177). The toggle flips the dish's cooked flag
  * (`eventIds` / `legacyKey`, [CookingModel.toggle]) as an edit Back cannot cancel ([launchEdit]), then goes back
- * ([onBack]), as iOS calls `onToggle` and then `popViewController` (D1). Its title and TalkBack state ("Cooked,
- * checked") follow the store, so reopening the page shows the new state (iOS `retitleToggle` in `viewWillAppear`).
- * [onBack] defaults to the activity's back dispatcher, which pops the shell's tab stack.
+ * ([onBack]), as iOS calls `onToggle` and then `popViewController` (D1). It acts **once per visit**: a second tap
+ * while the popped page fades out (it stays composed and on top for the NavHost's exit transition) is dropped, both
+ * because the entry is no longer resumed ([dropUnlessResumed]) and by a remembered one-shot flag. Its title and
+ * TalkBack state ("Cooked, checked") follow the store, so reopening the page shows the new state (iOS `retitleToggle`
+ * in `viewWillAppear`). [onBack] defaults to the activity's back dispatcher, which pops the shell's tab stack.
  *
  * With no farm yet the screen shows its bar and nothing under it, as the list does: there is nowhere to store a dish.
  */
@@ -81,7 +86,10 @@ fun CookingDetailScreen(
     val model = remember(deps.farmStore, deps.guideData, deps.listDisplayOptions) {
         CookingModel(deps.farmStore, deps.guideData, deps.listDisplayOptions)
     }
-    val lookup by produceState<DishLookup?>(null, model, itemId) { value = DishLookup(model.dishId(itemId)) }
+    val lookup by produceState<DishLookup?>(null, deps.guideData, itemId) {
+        val row = CookingModel.dishRows(deps.guideData).firstOrNull { it.id == itemId }
+        value = DishLookup(row?.legacyKey, row?.name.orEmpty())
+    }
     val found = lookup
     if (found == null) {
         // The id resolves off the table in a frame or two: the page's background meanwhile.
@@ -93,7 +101,7 @@ fun CookingDetailScreen(
         CookingScreen(deps, modifier)
         return
     }
-    // The bar's farm line: blank until the store's first emission, as every list's (iOS `installBarTitle`).
+    // The farm the toggle writes to (no bar line: iOS gives a detail only its title).
     val farm by produceState<DetailFarm?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = DetailFarm(it) }
     }
@@ -107,16 +115,18 @@ fun CookingDetailScreen(
         }
     }
     val scope = rememberCoroutineScope()
+    // One toggle per visit: the popped page stays tappable through the exit fade (ASV-220 review).
+    var toggled by remember { mutableStateOf(false) }
     val shown = loaded
     CookingDetail(
         detail = shown?.detail,
-        barTitle = shown?.detail?.name.orEmpty(),
-        farmName = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) },
+        barTitle = found.name,
         sprite = { id, name -> CookingListMetric.itemSprite(id, name, shown?.graph) },
         onOpenItem = deps.openItem,
-        onToggle = {
+        onToggle = dropUnlessResumed {
             val detail = shown?.detail
-            if (current != null && detail != null) {
+            if (!toggled && current != null && detail != null) {
+                toggled = true
                 // The write starts at once and survives the pop ([launchEdit]); then back to the opener (iOS pops).
                 scope.launchEdit { model.toggle(current, detail.dish) }
                 onBack()
@@ -133,8 +143,8 @@ private fun rememberBack(): () -> Unit {
     return remember(dispatcher) { { dispatcher?.onBackPressed() } }
 }
 
-/** The route's item id resolved: [dishId] null when no dish is that item. */
-private class DishLookup(val dishId: Int?)
+/** The route's item id resolved: [dishId] null when no dish is that item; [name] the bar title. */
+private class DishLookup(val dishId: Int?, val name: String)
 
 /** One emission of the current farm: [farm] null when there is none. */
 private class DetailFarm(val farm: StoredFarm?)
@@ -143,8 +153,7 @@ private class DetailFarm(val farm: StoredFarm?)
 private class LoadedDish(val detail: DishDetail, val graph: ItemGraph)
 
 /**
- * The page over [detail] (null while it loads, or with no farm: the bar alone), under [barTitle] with [farmName] under
- * it. [sprite] is iOS `deps.sprite(itemID, name)`: the art for an item id, or for a name with no item. Split from
+ * The page over [detail] (null while it loads, or with no farm: the bar alone), under [barTitle] alone. [sprite] is iOS `deps.sprite(itemID, name)`: the art for an item id, or for a name with no item. Split from
  * [CookingDetailScreen] so the page can be driven without a shell.
  *
  * One lazy list, as iOS's one table: header and stats (iOS `tableHeaderView`), the two planked sections (sticky, as a
@@ -155,7 +164,6 @@ private class LoadedDish(val detail: DishDetail, val graph: ItemGraph)
 internal fun CookingDetail(
     detail: DishDetail?,
     barTitle: String,
-    farmName: String?,
     sprite: (itemId: String?, name: String) -> String?,
     onOpenItem: (String) -> Unit,
     onToggle: () -> Unit,
@@ -163,7 +171,7 @@ internal fun CookingDetail(
 ) {
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(barTitle, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(barTitle, Modifier.padding(vertical = StardewSpace.s))
             if (detail != null) {
                 val tiles = remember(detail.ingredients, sprite, onOpenItem) {
                     detail.ingredients.map { CookingDetailMetric.tile(it, sprite, onOpenItem) }

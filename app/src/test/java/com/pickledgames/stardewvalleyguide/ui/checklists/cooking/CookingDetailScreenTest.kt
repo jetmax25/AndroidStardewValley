@@ -165,6 +165,8 @@ class CookingDetailScreenTest {
 
         // The header's name is the page's heading; the bar says it too.
         compose.onNode(hasText("Fried Egg") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).assertExists()
+        // The bar says the dish's name alone, as iOS's `title = recipe.name`: no farm line on a detail.
+        compose.onNode(hasContentDescription("Fried Egg, Test Farm")).assertDoesNotExist()
         compose.onNode(hasContentDescription("Normal quality: 35 gold, 50 energy, 22 health")).assertExists()
         compose.onNode(hasContentDescription(CookingStrings.RECIPE)).assertExists()
         compose.onNode(hasContentDescription(CookingStrings.HOW_TO_GET)).assertExists()
@@ -175,7 +177,7 @@ class CookingDetailScreenTest {
     }
 
     @Test
-    fun markComplete_storesEventIds28_andReadsMarkIncomplete_thenUndoes() {
+    fun markComplete_storesEventIds28_andReadsMarkIncomplete_andActsOncePerVisit() {
         show("(O)194")
         toggle().assertIsNotSelected()
 
@@ -193,10 +195,49 @@ class CookingDetailScreenTest {
                 SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Cooked, checked"),
         ).assertExists()
 
+        // A second tap on the same visit (the page is leaving) does nothing.
         toggle().performClick()
-        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText(CookingStrings.MARK_COMPLETE).fetchSemanticsNodes().isNotEmpty() }
-        assertEquals(emptySet<String>(), runBlocking { farmStore.completedIds(farmId, TrackerDomains.COOKED_DISHES).first() })
-        assertEquals(2, backs)
+        compose.waitForIdle()
+        assertEquals(listOf("eventIds/28 true"), stored())
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun markIncomplete_onACookedDish_clearsIt() {
+        runBlocking { farmStore.setCompleted(farmId, TrackerDomains.COOKED_DISHES, "28", true) }
+        show("(O)194")
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText(CookingStrings.MARK_INCOMPLETE).fetchSemanticsNodes().isNotEmpty() }
+
+        toggle().performScrollTo().performClick()
+
+        compose.waitUntil(TIMEOUT) {
+            runBlocking { farmStore.completedIds(farmId, TrackerDomains.COOKED_DISHES).first() }.isEmpty()
+        }
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun twoQuickTapsInTheShell_storeOneRow_andGoBackOnce() {
+        showShell(ShellTab.Explore)
+        compose.runOnUiThread { ShellNavigator(nav).openItem(ShellTab.Explore, "(O)194") }
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Cooking details").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Cooking details").performScrollTo().performClick()
+        waitForPage()
+        assertEquals("tab/Explore/dish/(O)194", route())
+
+        // Both taps land before the exit fade ends: the popped page is still composed and on top.
+        compose.mainClock.autoAdvance = false
+        toggle().performScrollTo().performClick()
+        compose.mainClock.advanceTimeBy(100)
+        toggle().performClick()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+
+        compose.waitUntil(TIMEOUT) { ShellNavigator(nav).currentRoute() == "tab/Explore/item/(O)194" }
+        compose.waitUntil(TIMEOUT) { stored().isNotEmpty() }
+        compose.waitForIdle()
+        assertEquals(listOf("eventIds/28 true"), stored())
+        assertEquals("tab/Explore/item/(O)194", route())
     }
 
     @Test

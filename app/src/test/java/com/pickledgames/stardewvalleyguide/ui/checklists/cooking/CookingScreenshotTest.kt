@@ -131,10 +131,12 @@ class CookingScreenshotTest {
         const val TIMEOUT = 10_000L
 
         /**
-         * The dish detail's stats block draws its Health and Energy crosses nearest-neighbour at a non-integer scale
-         * (ASV-210, `StardewStatsMetric.valueIcon` grows with `body`); Linux CI samples a source row of them differently
-         * from macOS. First CI run (PR #126): 0.0035% (Fried Egg) and 0.0059% (Sashimi) of 820 x 2000 px, all inside the
-         * two crosses. 0.01% admits that and nothing the size of a word.
+         * The dish detail draws its sprites nearest-neighbour at non-integer scales (the stats block's Health and Energy
+         * crosses, ASV-210's `StardewStatsMetric.valueIcon`, and the header sprite); Linux CI samples a source row or
+         * column of them differently from macOS. First CI run (PR #126, run 46731230834): 59 / 58 px (Fried Egg light /
+         * dark: 58 in the two crosses, 1 backdrop pixel) and 100 px (Sashimi: 58 in the crosses, 41 in one column of
+         * the header sprite, 1 backdrop pixel) of 820 x 2000 px. 0.01% (164 px) admits that and nothing the size of a
+         * word.
          */
         val STATS_ICONS = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0001f))
 
