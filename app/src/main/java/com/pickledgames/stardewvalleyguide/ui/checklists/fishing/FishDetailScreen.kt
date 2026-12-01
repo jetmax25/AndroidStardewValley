@@ -33,8 +33,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pickledgames.stardewvalleyguide.checklists.fishing.FishDetail
 import com.pickledgames.stardewvalleyguide.checklists.fishing.FishPicture
 import com.pickledgames.stardewvalleyguide.checklists.fishing.FishStatRow
@@ -61,11 +59,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewStatsBlock
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStatsQuality
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStatsRow
 import com.pickledgames.stardewvalleyguide.ui.design.rememberStardewArtAspect
+import com.pickledgames.stardewvalleyguide.ui.design.rememberToggleThenGoBack
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
-import com.pickledgames.stardewvalleyguide.ui.villagers.launchEdit
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * A fish's own detail (ASV-218), iOS `FishDetailViewController` (`Packages/FishingFeature/Sources/FishingFeature/
@@ -77,10 +74,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * with its words), the four facts as value rows, the "Description" plank, and the toggle "Mark Caught" / "Mark Not
  * Caught".
  *
- * - The toggle writes the viewing player's `fish` row ([FishingModel.toggle], through [launchEdit] so leaving cannot
- *   cancel it) and then goes back, as iOS calls `onToggle` then `popViewController`. TalkBack reads it as a button with
- *   the state "Caught, checked" / "Caught, not checked", selected when caught (iOS `exposeToggleState`). It acts once
- *   per visit and only while the page is resumed, so a second tap during the exit fade changes nothing.
+ * - The toggle writes the viewing player's `fish` row ([FishingModel.toggle]) and then goes back, as iOS calls
+ *   `onToggle` then `popViewController`, through the shared [rememberToggleThenGoBack] (ASV-216): leaving cannot cancel
+ *   the write, and it acts once per visit and only while the page is resumed, so a second tap during the exit fade
+ *   changes nothing. TalkBack reads it as a button with the state "Caught, checked" / "Caught, not checked", selected
+ *   when caught (iOS `exposeToggleState`).
  * - The catch is read live from the store, keyed on the farm id, so the title is right whenever the screen shows (iOS
  *   `retitleToggle` in `viewWillAppear`).
  * - [id] is a `Fish.json` id or its item id; an id `Fish.json` does not have shows the Fishing list on [tab].
@@ -116,9 +114,8 @@ fun FishDetailScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, mo
     val detail = caught?.let { model.detail(id, it) }
     val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val scope = rememberCoroutineScope()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    // A plain holder, not state: nothing redraws when it flips. A new visit is a new back-stack entry, so it resets.
-    val toggled = remember { AtomicBoolean(false) }
+    // Once per visit, only while resumed: during the exit fade the popped page still takes taps (ASV-216 review).
+    val toggleThenGoBack = rememberToggleThenGoBack(scope) { dispatcher?.onBackPressed() }
 
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
@@ -133,14 +130,9 @@ fun FishDetailScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, mo
                     detail = detail,
                     sprite = FishingListMetric.sprite(detail.fish, loaded.graph),
                     onToggle = {
-                        // Once per visit: during the exit fade the popped page still takes taps, and a second one
-                        // would undo the write and pop past the opener (ASV-216 review). A page leaving is no longer
-                        // RESUMED. To move to the shared `ui/design` helper once PR #122 lands.
-                        val resumed = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-                        if (farmId != null && resumed && toggled.compareAndSet(false, true)) {
+                        if (farmId != null) {
                             val fishId = detail.fish.id
-                            scope.launchEdit { model.toggle(farmId, fishId) }
-                            dispatcher?.onBackPressed()
+                            toggleThenGoBack { model.toggle(farmId, fishId) }
                         }
                     },
                     modifier = Modifier.weight(1f).fillMaxWidth(),
