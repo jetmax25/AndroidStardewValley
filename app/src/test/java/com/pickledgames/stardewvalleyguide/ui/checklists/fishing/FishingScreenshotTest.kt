@@ -7,6 +7,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -38,7 +41,9 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The Fishing list's goldens (ASV-217, decision A4): [FishingScreen] on the Spring farm "Test" with the Sardine caught
  * (so a box shows checked), light and dark with nothing saved, and light with the Sort & filter sheet open (Location,
- * Weather with its Sunny and Rainy art, Time of day; `captureScreenRoboImage`, as the sheet is its own window). Goldens
+ * Weather with its Sunny and Rainy art, Time of day; `captureScreenRoboImage`, as the sheet is its own window). ASV-218:
+ * the fish detail of the Pufferfish (not caught) light and dark, and the legendary Angler light, scrolled to its two
+ * location pictures. Goldens
  * live in `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -89,6 +94,30 @@ class FishingScreenshotTest {
         captureScreenRoboImage("src/test/screenshots/fishing_sheet_light.png")
     }
 
+    @Test fun detail_light() = captureDetail("fish_detail_light", PUFFERFISH, dark = false)
+
+    @Test fun detail_dark() = captureDetail("fish_detail_dark", PUFFERFISH, dark = true)
+
+    @Test fun detail_legendary_light() = captureDetail("fish_detail_legendary_light", ANGLER, dark = false, toPictures = true)
+
+    private fun captureDetail(name: String, id: String, dark: Boolean, toPictures: Boolean = false) {
+        compose.registerIdlingResource(artIdle)
+        compose.setContent {
+            StardewTheme(darkTheme = dark, language = "en") {
+                FishDetailScreen(deps, ShellTab.Checklists, id)
+            }
+        }
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodesWithTag(FishDetailMetric.SCREEN_TAG).fetchSemanticsNodes().isNotEmpty()
+        }
+        if (toPictures) {
+            compose.onNodeWithTag(FishDetailMetric.SCREEN_TAG)
+                .performScrollToNode(hasTestTag(FishDetailMetric.PICTURE_TAG))
+        }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+    }
+
     private fun capture(name: String, dark: Boolean) {
         show(dark)
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
@@ -110,6 +139,8 @@ class FishingScreenshotTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+        const val PUFFERFISH = "(O)128"
+        const val ANGLER = "(O)160"
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle
