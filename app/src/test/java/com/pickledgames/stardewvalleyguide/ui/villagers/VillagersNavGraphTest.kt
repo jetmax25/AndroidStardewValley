@@ -50,6 +50,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,6 +87,14 @@ class VillagersNavGraphTest {
     private val environment = ShellEnvironment(guideData, store, composer)
     private lateinit var nav: NavHostController
 
+    /** Whether [StardewArtCache] was idle when the test began; [closeDatabase] only waits for the art then. */
+    private var artIdleAtStart = true
+
+    @Before
+    fun noteArtCache() {
+        artIdleAtStart = StardewArtCache.isIdle
+    }
+
     /** Whether the content is composed; [closeDatabase] takes it away first. */
     private var composed by mutableStateOf(true)
 
@@ -95,12 +104,16 @@ class VillagersNavGraphTest {
     /**
      * Disposes the content, which cancels the screens' `FarmStore` collectors, waits for the UI to settle, then closes
      * the database: closing it under a live collector failed runs with "connection pool has been closed" (ASV-172, as
-     * ASV-170 fixed the villager detail tests). It first waits for the art to finish decoding: a face still decoding when
-     * the content goes away leaves [StardewArtCache] busy for the rest of the JVM, and later screenshot tests time out.
+     * ASV-170 fixed the villager detail tests). It first gives the art up to 5 s to finish decoding, so a face still
+     * decoding when the content goes away does not leave [StardewArtCache] busy for later screenshot tests.
+     *
+     * The wait is best effort, and only when the cache was idle as this test began: in a full run the shell sometimes
+     * leaves a load counted that never ends (seen locally: 2 to 82 of them, no decode running, nothing in flight), and a
+     * hard wait failed every test of the class (`ComposeTimeoutException`, CI run 46438438293).
      */
     @After
     fun closeDatabase() {
-        compose.waitUntil(10_000) { StardewArtCache.isIdle }
+        if (artIdleAtStart) runCatching { compose.waitUntil(ART_WAIT_MS) { StardewArtCache.isIdle } }
         compose.runOnIdle { composed = false }
         compose.waitForIdle()
         db.close()
@@ -315,5 +328,9 @@ class VillagersNavGraphTest {
         compose.runOnUiThread { deps.openItem("(O)24") }
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Parsnip").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(ShellRoutes.itemPattern(ShellTab.Explore) to ShellTab.Explore.route, current())
+    }
+
+    private companion object {
+        const val ART_WAIT_MS = 5_000L
     }
 }
