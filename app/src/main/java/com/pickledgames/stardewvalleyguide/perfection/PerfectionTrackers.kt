@@ -5,6 +5,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.FestivalRow
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import kotlinx.coroutines.flow.Flow
@@ -16,7 +17,8 @@ import kotlinx.coroutines.flow.map
 // ASV-317: Perfection's own trackers and its doable-now rule, ports of iOS
 // `Packages/PerfectionFeature/Sources/PerfectionFeature/PerfectionTrackers.swift` and the Great Friends and building
 // counts of `PerfectionFeature.swift:131-134, 163-175, 181-182` at `034ccf35`. Counts are plain (completed, total)
-// numbers here: ASV-318 turns them into `ProgressCount.counted`, which reads a total of 0 as "Unavailable".
+// numbers here: `PerfectionCalculator` (ASV-318) turns them into `ProgressCount.counted`, which reads a total of 0 as
+// "Unavailable".
 
 /** Perfection's tracker domains (iOS `TrackerDomain.stardrop` / `.shipped`, `PerfectionTrackers.swift:11, 19`). */
 object PerfectionTrackers {
@@ -162,14 +164,28 @@ class ShippedProgress(
 }
 
 /**
- * Great Friends (iOS `greatFriendsCount`, `PerfectionFeature.swift:163-169`): the villagers of [rows] whose stored
- * hearts ([FriendshipProgress.storedHearts]) reach the row's hearts; nothing stored counts as 0. The total is
- * `rows.size`.
+ * Great Friends (iOS `greatFriendsCount`, `PerfectionFeature.swift:163-169`) on farm [farmId] as [playerId] sees it: the
+ * villagers of [rows] whose stored hearts reach the row's hearts; nothing stored counts as 0. The total is `rows.size`.
+ *
+ * The hearts are read once for the whole table (ASV-318, review of #160): one query of the
+ * [TrackerDomains.FRIENDSHIP_HEARTS] domain and one of the spouse slot, clamped as [FriendshipProgress.storedHearts]
+ * clamps them (0…14 for the spouse or roommate, 0…10 for anyone else), never one live query per villager.
  */
-fun greatFriendsCount(friendship: FriendshipProgress, rows: List<PerfectionFriendshipRow>): Flow<Int> {
+fun greatFriendsCount(
+    store: FarmStore,
+    farmId: Long,
+    rows: List<PerfectionFriendshipRow>,
+    playerId: String = ProgressScope.HOST,
+): Flow<Int> {
     if (rows.isEmpty()) return flowOf(0)
-    return combine(rows.map { row -> friendship.storedHearts(row.villagerId).map { (it ?: 0) >= row.hearts } }) { met ->
-        met.count { it }
+    return combine(
+        store.progress(farmId, TrackerDomains.FRIENDSHIP_HEARTS, playerId),
+        FriendshipProgress(store, farmId, playerId).spouseId(),
+    ) { hearts, spouse ->
+        rows.count { row ->
+            val cap = if (row.villagerId == spouse) FriendshipProgress.MAX_PARTNER_HEARTS else FriendshipProgress.MAX_HEARTS
+            (hearts[row.villagerId]?.intValue?.coerceIn(0, cap) ?: 0) >= row.hearts
+        }
     }.distinctUntilChanged()
 }
 

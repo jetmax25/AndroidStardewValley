@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-335 (`PROCESS.md`; file order only. Sprint 3 is merged; its close-out #153 edits docs only) |
+| in-review | ui | ASV-335 (`PROCESS.md`; file order only. Sprint 3 is merged; its close-out #153 edits docs only) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 9.2.2, 9.2.3, 10.3.2, 10.3.3 (= 9.2.2) (deleted from the backlog by the sprint-5 plan). `ui/villagers/**` is free: sprint 3 closed (#153 merged).
 **Parity row:** — (test infrastructure; DECISIONS A12, A15)
@@ -20,16 +20,27 @@
 
 ## Acceptance criteria
 
-- [ ] `grep -n "close()" app/src/test/java/com/pickledgames/stardewvalleyguide/ui/villagers` finds no hand close of the database; each of the nine files uses the rule.
-- [ ] `HeartEventScreenTest`: a quick double tap on Mark Seen writes once and lands on the opener (with a root screen under the opener, so the check can fail).
-- [ ] Validate command green; every villager golden unchanged.
+- [x] `grep -n "close()" app/src/test/java/com/pickledgames/stardewvalleyguide/ui/villagers` finds no hand close of the database; each of the nine files uses the rule.
+- [x] `HeartEventScreenTest`: a quick double tap on Mark Seen writes once and lands on the opener (with a root screen under the opener, so the check can fail).
+- [x] Validate command green; every villager golden unchanged.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
-| | |
+| `HeartEventsTestRoom` (the shared harness in `HeartEventsScreenTest.kt`) now takes the test's `RoomTestDb` and keeps only the art wait and the screen disposal; both Heart Events classes declare the rule. | One harness serves `HeartEventsScreenTest` and `HeartEventScreenTest`; the rule must be a `@get:Rule` on the test class to run outermost (A15). |
+| `HeartEventScreenTest.kt` is edited although the Scope's list of nine does not name it. | It uses the shared harness, and the second criterion is its double-tap test (now `root` → `opener` → event). |
+| The two shell tests (`VillagerDetailNavTest`, `VillagersNavGraphTest`), whose `FarmStore` used the default `Dispatchers.IO`, now pass `room.io`; the other seven keep `Dispatchers.Unconfined`. | `RoomTestDb`'s KDoc: pass `io` so teardown waits for the store's writes too (a write on `Dispatchers.IO` could outlive the drain). The Unconfined stores write on the caller's thread, so they were kept, leaving those tests' timing unchanged. |
+| Each test keeps its own `@After` for the art wait and the screen disposal (renamed `closeScreen`); only the drain and the close moved to the rule. | The art wait guards later screenshot tests (not a database matter), and some tests take the screen away mid-test with the same flag. |
+| PROCESS "Known CI flakes" keeps its heading and intro with "None at present" in place of the emptied table. | The section's rule (re-run once on a listed signature) still applies to future rows. |
 
 ## Close-out
 
-(Implementer fills.) Files: the nine tests, `…/ui/villagers/HeartEventScreen.kt`, `docs/parity/DECISIONS.md` (A12 and A15 lines), `docs/parity/PROCESS.md` (the `RoomTestDb` flake row removed). About 300 lines changed.
+Done. Evidence:
+
+- `grep -n "close()" app/src/test/java/com/pickledgames/stardewvalleyguide/ui/villagers` prints nothing; all nine Scope files (and `HeartEventScreenTest`) declare `@get:Rule(order = RoomTestDb.ORDER)`.
+- `twoQuickTaps_storeOneRow_andLandOnTheOpener` passes; mutation checks (reverted): an unguarded toggle fails it at the write wait (the second tap unticks), and a write-once toggle that still goes back twice fails it at the route check (lands on `root`, not `opener`).
+- `testDebugUnitTest --tests 'ui.villagers.*'`: 168 tests, 0 failures. Validate command: `BUILD SUCCESSFUL in 4m 31s`, then `Reference data ok`, `missing 0`, `guidedata check ok: 79 files match MANIFEST.json`, `v4 id map and seed databases up to date`.
+- No golden changed (no file under `app/src/test/screenshots/` in the diff; `verifyRoborazziDebug` green).
+
+Files as planned: the nine tests, `…/ui/villagers/HeartEventScreen.kt`, `docs/parity/DECISIONS.md` (A12 and A15 lines), `docs/parity/PROCESS.md` (the `RoomTestDb` flake row removed). About 300 lines changed.
