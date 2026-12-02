@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -173,6 +174,10 @@ class JojaChecklistTest {
             },
     )
 
+    /** The TalkBack custom actions' names on the row of project [name]. */
+    private fun actions(name: String): List<String> =
+        projectRow(name).fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty().map { it.label }
+
     private fun plank(gold: String): Boolean = compose.onAllNodes(
         hasContentDescription("${CommunityCenterJoja.GOLD_TITLE}, $gold"),
     ).fetchSemanticsNodes().isNotEmpty()
@@ -247,16 +252,20 @@ class JojaChecklistTest {
     @Test
     fun theBox_togglesTheProject_onAndOff() {
         show()
+        // The box is wired: TalkBack offers its toggle as the row's action, named for what it does next.
+        assertEquals(listOf(StardewComponentStrings.MARK_DONE), actions("Bus Repair"))
 
         tapBox("Bus Repair")
         compose.waitUntil(TIMEOUT) { plank("100,000g") }
         projectRow("Bus Repair").assertIsSelected()
         assertEquals(listOf("joja-bus"), storedJoja())
+        assertEquals(listOf(StardewComponentStrings.MARK_NOT_DONE), actions("Bus Repair"))
 
         tapBox("Bus Repair")
         compose.waitUntil(TIMEOUT) { plank("140,000g") }
         projectRow("Bus Repair").assert(hasStateDescription(StardewComponentStrings.NOT_DONE))
         assertTrue(storedJoja().isEmpty())
+        assertEquals(listOf(StardewComponentStrings.MARK_DONE), actions("Bus Repair"))
     }
 
     @Test
