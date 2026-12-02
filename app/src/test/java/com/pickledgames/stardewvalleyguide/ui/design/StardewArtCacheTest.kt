@@ -66,6 +66,7 @@ class StardewArtCacheTest {
         gate.countDown()
         awaitIdle()
         StardewArtCache.decoder = realDecoder
+        StardewArtCache.betweenCheckAndInsert = {}
         StardewArtCache.clear()
     }
 
@@ -138,6 +139,32 @@ class StardewArtCacheTest {
         assertTrue(decoding.await(WAIT_SECONDS, TimeUnit.SECONDS))
         gate.countDown()
         runBlocking { waits.forEach { it.join() } }
+
+        assertTrue(awaitIdle())
+        assertEquals(1, decodes)
+    }
+
+    /**
+     * ASV-342: a decode that finishes between a second load's cache check and its in-flight lookup
+     * (it has put its bitmap and left the in-flight map) is not decoded again.
+     */
+    @Test
+    fun aDecodeFinishingBetweenTheCheckAndTheInsertIsNotDecodedAgain() {
+        var decodes = 0
+        StardewArtCache.decoder = { resources, drawable, options ->
+            synchronized(this) { decodes++ }
+            realDecoder(resources, drawable, options)
+        }
+        var first = true
+        StardewArtCache.betweenCheckAndInsert = {
+            if (first) {
+                first = false
+                // The second load has missed the cache; a whole first load runs before its lookup.
+                assertNotNull(StardewArtCache.load(context, id))
+            }
+        }
+
+        assertNotNull(runBlocking { StardewArtCache.load(context, id) })
 
         assertTrue(awaitIdle())
         assertEquals(1, decodes)
