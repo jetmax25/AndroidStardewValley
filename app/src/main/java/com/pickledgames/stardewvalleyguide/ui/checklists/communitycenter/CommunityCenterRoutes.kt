@@ -31,6 +31,15 @@ object CommunityCenterRoutes {
     fun bundle(tab: ShellTab, name: String): String = "${tab.route}/bundle/${Uri.encode(name)}"
 
     internal fun bundlePattern(tab: ShellTab): String = "${tab.route}/bundle/{$NAME}"
+
+    /**
+     * The standard bundle record named [name] on [tab], whatever the farm's Remixed setting (ASV-265): where a search
+     * result opens, as iOS `makeBundleDetail(name:)` reads the service's records only, "search lists standard bundles
+     * alone" (`CommunityCenterFeature.swift:84-93`, SVG-206).
+     */
+    fun standardBundle(tab: ShellTab, name: String): String = "${tab.route}/bundle-record/${Uri.encode(name)}"
+
+    internal fun standardBundlePattern(tab: ShellTab): String = "${tab.route}/bundle-record/{$NAME}"
 }
 
 /**
@@ -43,8 +52,9 @@ fun NavGraphBuilder.communityCenterTabDestinations(deps: ChecklistsDependenciesP
 }
 
 /**
- * The Community Center's routes on every tab: `bundle/{name}`, the bundle screen ([BundleScreen]) on [tab], or the
- * Community Center screen there for a name not in the farm's rooms (iOS `AppShellCoordinator.swift:2236-2244`).
+ * The Community Center's routes on every tab: `bundle/{name}`, the bundle screen ([BundleScreen]) on [tab] over the
+ * farm's rooms, and `bundle-record/{name}` (ASV-265), the same screen over the standard records (a search result), or
+ * the Community Center screen there for a name not in those rooms (iOS `AppShellCoordinator.swift:2236-2244`).
  * Registered once per graph (decision A11: the last registration of a route wins).
  */
 fun NavGraphBuilder.communityCenterDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
@@ -53,5 +63,11 @@ fun NavGraphBuilder.communityCenterDestinations(tab: ShellTab, deps: ChecklistsD
         arguments = listOf(navArgument(CommunityCenterRoutes.NAME) { type = NavType.StringType }),
     ) { entry ->
         BundleScreen(deps(tab), tab, entry.arguments?.getString(CommunityCenterRoutes.NAME).orEmpty())
+    }
+    composable(
+        CommunityCenterRoutes.standardBundlePattern(tab),
+        arguments = listOf(navArgument(CommunityCenterRoutes.NAME) { type = NavType.StringType }),
+    ) { entry ->
+        BundleScreen(deps(tab), tab, entry.arguments?.getString(CommunityCenterRoutes.NAME).orEmpty(), standardSet = true)
     }
 }

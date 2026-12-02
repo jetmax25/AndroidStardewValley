@@ -179,6 +179,12 @@ class ComponentScreenshotTest {
     @Test fun stepperCard_light() = capture("component_stepper_card_light", dark = false) { StepperCardSection() }
     @Test fun stepperCard_dark() = capture("component_stepper_card_dark", dark = true) { StepperCardSection() }
 
+    // ASV-265: a row's control inside its glass (the plain "Details"), and under the title at a large text size.
+    @Test fun rowControl_light() = capture("component_row_control_light", dark = false) { RowControlSection() }
+    @Test fun rowControl_dark() = capture("component_row_control_dark", dark = true) { RowControlSection() }
+    @Test fun rowControlLargeText_light() =
+        capture("component_row_control_large_text_light", dark = false) { RowControlSection(largeText = true) }
+
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,
