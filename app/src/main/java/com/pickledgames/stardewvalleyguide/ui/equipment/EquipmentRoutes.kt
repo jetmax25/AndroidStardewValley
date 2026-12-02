@@ -26,7 +26,6 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
-import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -36,8 +35,8 @@ import kotlinx.coroutines.flow.stateIn
 /*
  * Equipment's routes (ASV-300; iOS the Checklists hub's "Equipment" row `AppShellCoordinator.swift:241`, its builders
  * `987-1013`, the item screen's "Equipment details" `domainDetail` `2400-2405` with
- * `EquipmentFeature.swift:127-134`). ASV-315 puts the root, the five lists and the row page on them; the comparison
- * (`equipment/compare`) stays Coming soon "Equipment" until ASV-316.
+ * `EquipmentFeature.swift:127-134`). ASV-315 puts the root, the five lists and the row page on them; ASV-316 the
+ * comparison (`equipment/compare`, [CompareWeaponsScreen]).
  */
 
 /** Equipment's routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -96,8 +95,8 @@ object EquipmentScreenStrings {
 
 /**
  * Equipment's routes on the Checklists tab only: the hub row's root ([EquipmentRootScreen]), a collection's list
- * ([EquipmentListScreen]), a row's page ([EquipmentPageScreen], for a row with no item) and the comparison (Coming soon
- * until ASV-316). All sit in the nested graph [EquipmentRoutes.group], whose back-stack entry holds the group's one
+ * ([EquipmentListScreen]), a row's page ([EquipmentPageScreen], for a row with no item) and the comparison
+ * ([CompareWeaponsScreen]). All sit in the nested graph [EquipmentRoutes.group], whose back-stack entry holds the group's one
  * [EquipmentScreenSource] ([rememberEquipmentSource]); an item's equipment page opened above them reads the same one.
  */
 fun NavGraphBuilder.equipmentTabDestinations(deps: ChecklistsDependenciesProvider) {
@@ -122,7 +121,7 @@ fun NavGraphBuilder.equipmentTabDestinations(deps: ChecklistsDependenciesProvide
                 EquipmentPageTarget.Row(entry.arguments?.getString(EquipmentRoutes.ROW_ID).orEmpty()),
             )
         }
-        composable(EquipmentRoutes.compare) { ComingSoonScreen(feature = ChecklistsHubRoute.Equipment.title) }
+        composable(EquipmentRoutes.compare) { CompareWeaponsScreen(deps(ShellTab.Checklists)) }
     }
 }
 

@@ -167,4 +167,29 @@ class CompareWeaponsModelTest {
         assertEquals("sw", compare.search)
         assertEquals(compare.session, comparison().also { it.restore(compare.session) }.session)
     }
+
+    /**
+     * ASV-316 (iOS `setType`, `EquipmentViewModels.swift:246-249`): a Type change calls `menu.refresh()`, the signal an
+     * open filter sheet redraws on, so the sheet shows the new Type at once. A pick or a search does not; nor does
+     * choosing the Type already on, or restoring a session whose Type is the same.
+     */
+    @Test
+    fun aTypeChange_refreshesTheMenu_andNothingElseDoes() {
+        val compare = comparison()
+        val start = compare.menu.revision.value
+        compare.togglePick("galaxy-sword")
+        compare.setSearch("sw")
+        assertEquals("a pick or a search refreshed the menu", start, compare.menu.revision.value)
+
+        compare.menu.sections.single().choices.first { it.title == "Slingshot" }.select()
+        assertEquals(start + 1, compare.menu.revision.value)
+        assertTrue(compare.menu.sections.single().choices.first { it.title == "Slingshot" }.isOn)
+
+        compare.setType(WeaponKind.SLINGSHOT)
+        compare.restore(compare.session)
+        assertEquals("an unchanged Type refreshed the menu", start + 1, compare.menu.revision.value)
+
+        compare.setType(null)
+        assertEquals(start + 2, compare.menu.revision.value)
+    }
 }
