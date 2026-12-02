@@ -100,8 +100,10 @@ class FishingScreenshotTest {
 
     /**
      * 400 dp at xhdpi is 800 px, the Angler close-up's own width (800 x 400), so the picture draws 1:1 and Linux CI
-     * samples the same pixels as the Mac: the shot is compared exactly (ASV-335, backlog 9.2.6). At the class's 410 dp
-     * it drew 820 wide, a non-integer scale that needed a 0.6% threshold.
+     * samples the same pixels as the Mac (ASV-335, backlog 9.2.6). At the class's 410 dp it drew 820 wide, a
+     * non-integer scale that needed a 0.6% threshold for this shot. Both pictures now match Linux CI exactly; the only
+     * pixels CI draws differently are the stats block's small scaled sprites (183 px on the first run), so the shot is
+     * held to the same [SPRITES] threshold as the other detail shots.
      */
     @Test
     @Config(qualifiers = "w400dp-h1000dp-xhdpi")
@@ -122,8 +124,7 @@ class FishingScreenshotTest {
                 .performScrollToNode(hasTestTag(FishDetailMetric.PICTURE_TAG))
         }
         compose.waitForIdle()
-        val options = if (toPictures) RoborazziOptions() else SPRITES
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = SPRITES)
     }
 
     private fun capture(name: String, dark: Boolean) {
