@@ -58,9 +58,11 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  *   list's options (`crafting`).
  * - With no farm yet the screen shows its bar and no list, as Cooking and Fishing: the Crafted box and the chosen
  *   materials have nowhere to be stored (iOS always has a farm, so its list is never without one).
+ * - [tab] is the tab the list is on: the Checklists hub row's, or any tab when a recipe id the table does not hold
+ *   falls back to the list (ASV-247, iOS `AppShellCoordinator.swift:2180-2185`); a recipe opens on that tab.
  */
 @Composable
-fun CraftingListScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
+fun CraftingListScreen(deps: ChecklistsDependencies, tab: ShellTab = ShellTab.Checklists, modifier: Modifier = Modifier) {
     // The bar's farm line: blank until the store's first emission, as every list's (iOS `installBarTitle`).
     val farm by produceState<FarmState?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = FarmState(it) }
@@ -69,11 +71,11 @@ fun CraftingListScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifi
     var savedSearch by rememberSaveable { mutableStateOf("") }
     var savedFilters by rememberSaveable(stateSaver = CraftingListMetric.filtersSaver) { mutableStateOf(CraftingFilters()) }
     val scope = rememberCoroutineScope()
-    val model = remember(deps.farmStore, deps.guideData, deps.listDisplayOptions) {
+    val model = remember(deps, tab) {
         CraftingListModel.forCurrentFarm(deps.guideData, deps.farmStore, deps.listDisplayOptions, scope).also { model ->
             model.search.value = savedSearch
             CraftingListMetric.restore(model, savedFilters)
-            model.openRecipe = { id -> deps.push(CraftingRoutes.recipe(ShellTab.Checklists, id)) }
+            model.openRecipe = { id -> deps.push(CraftingRoutes.recipe(tab, id)) }
             model.openMaterials = { deps.push(CraftingRoutes.materials) }
         }
     }

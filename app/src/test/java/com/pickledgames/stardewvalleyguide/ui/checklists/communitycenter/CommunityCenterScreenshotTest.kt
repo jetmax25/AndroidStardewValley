@@ -11,6 +11,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterListModel
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.farm.FarmRoute
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
@@ -36,7 +37,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The Community Center list's goldens (ASV-211, decision A4): [CommunityCenterScreen] on farm "Test" with Parsnip
  * checked off (so a box shows checked and the Spring Crops plank reads 1 / 4), light and dark on the Standard set; light
- * on the Remixed set (the Remixed line and the slots' "Change"); and light with Spring and Missing chosen. Same size as
+ * on the Remixed set (the Remixed line and the slots' "Change"); light with Spring and Missing chosen; and, light and
+ * dark, the Joja state (ASV-213) with Bridge Repair checked (the plank reads 115,000g). Same size as
  * the Museum list's (`w410dp-h1000dp-xhdpi`), where the row sprites, the plank and the coin draw at whole multiples
  * (tie-free), so the goldens compare exactly on macOS and Linux CI. Goldens live in `app/src/test/screenshots/`;
  * `./gradlew recordRoborazziDebug` rewrites them.
@@ -98,7 +100,19 @@ class CommunityCenterScreenshotTest {
         capture("cc_list_spring_missing_light", dark = false)
     }
 
-    private fun capture(name: String, dark: Boolean) {
+    @Test fun joja_light() = captureJoja("cc_joja_light", dark = false)
+
+    @Test fun joja_dark() = captureJoja("cc_joja_dark", dark = true)
+
+    private fun captureJoja(name: String, dark: Boolean) {
+        runBlocking {
+            farmStore.updateContext(farmId, FarmContext(route = FarmRoute.JOJA))
+            farmStore.setCompleted(farmId, TrackerDomains.JOJA, "joja-bridge", true)
+        }
+        capture(name, dark, rowTag = JojaChecklistMetric.ROW_TAG)
+    }
+
+    private fun capture(name: String, dark: Boolean, rowTag: String = CommunityCenterListMetric.ROW_TAG) {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
         compose.setContent {
@@ -107,7 +121,7 @@ class CommunityCenterScreenshotTest {
             }
         }
         compose.waitUntil(TIMEOUT) {
-            compose.onAllNodesWithTag(CommunityCenterListMetric.ROW_TAG).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithTag(rowTag).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")

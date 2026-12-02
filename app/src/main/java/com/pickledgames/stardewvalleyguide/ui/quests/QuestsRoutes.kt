@@ -6,8 +6,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
@@ -30,8 +30,8 @@ import kotlinx.coroutines.flow.stateIn
 /*
  * Quests' and special orders' routes (ASV-240; iOS `makeQuestsScreen`, `openSearchResult`'s quest case
  * `AppShellCoordinator.swift:2192-2197`). The Quests screen tickets edit only this file to put their screens on
- * these routes: the hub row and a board's list show their lists (ASV-252); `quest/{id}` shows Coming soon "Quests"
- * until ASV-253.
+ * these routes: the hub row and a board's list show their lists (ASV-252); `quest/{id}` shows the quest's or
+ * order's page, or the Quests list for an id neither table holds (ASV-253).
  */
 
 /** Quests' routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -84,14 +84,18 @@ fun NavGraphBuilder.questsTabDestinations(deps: ChecklistsDependenciesProvider) 
     }
 }
 
-/** Quests' routes on every tab: `quest/{id}`, Coming soon "Quests" until ASV-253. */
-@Suppress("UNUSED_PARAMETER")
+/**
+ * Quests' routes on every tab: `quest/{id}`, the page of a quest or special order ([QuestDetailScreen], ASV-253) on
+ * [tab]. It stays outside the nested graph [QuestsRoutes.group] (decision A11's one owner per route), so a search
+ * result or an item's link opens it on any tab; an id neither table holds shows the Quests list on [tab] instead (iOS
+ * `openSearchResult`'s quest case, `AppShellCoordinator.swift:2192-2197`).
+ */
 fun NavGraphBuilder.questsDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
     composable(
         QuestsRoutes.questPattern(tab),
         arguments = listOf(navArgument(QuestsRoutes.ID) { type = NavType.StringType }),
-    ) {
-        ComingSoonScreen(feature = QuestsScreenStrings.TITLE)
+    ) { entry ->
+        QuestDetailScreen(deps(tab), tab, entry.arguments?.getString(QuestsRoutes.ID).orEmpty())
     }
 }
 
@@ -104,23 +108,34 @@ internal class QuestsSourceHolder(guideData: GuideData, store: FarmStore) : View
     val source: StateFlow<QuestsSource?> =
         flow { emit(QuestsSource.load(guideData, store, viewModelScope)) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Builds the holder over [deps]' tables and store. */
+    class Factory(private val deps: ChecklistsDependencies) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            QuestsSourceHolder(deps.guideData, deps.farmStore) as T
+    }
 }
 
 /**
  * The quests screen group's one shared [QuestsSource] (null while it loads). It lives in the back-stack entry of the
- * nested graph [QuestsRoutes.group] (the story list and the boards' lists; ASV-253's quest page reads it the same way
- * when opened from them), so every screen of the group reads and writes through the same source, a new visit (Back
- * from a page, a tab switch) reuses it, and closing the group (popping its last screen) clears the holder and cancels
- * the source's scope. It is never rebuilt on recomposition. Outside that graph (a screen hosted alone in a test, or
- * opened on another tab) it lives in the calling screen's own entry.
+ * nested graph [QuestsRoutes.group] (the story list and the boards' lists, and the quest page `quest/{id}` while it is
+ * pushed over them on the Checklists tab), so every screen of the group reads and writes through the same source, a
+ * new visit (Back from a page, a tab switch) reuses it, and closing the group (popping its last screen) clears the
+ * holder and cancels the source's scope. Outside that graph (a quest page opened on another tab or from a search
+ * result, with no list under it, or a screen hosted alone in a test) it lives in the calling screen's own entry.
+ *
+ * The **holder itself** is remembered, once per screen, not the owner it came from (ASV-253, review note on #135):
+ * Navigation throws when a destroyed back-stack entry's ViewModels are read, and a screen still recomposes while it
+ * animates out after its group's entry was popped. So the entry is looked up and the holder fetched only on first
+ * composition; later recompositions read the remembered holder and never touch the entry again.
  */
 @Composable
 internal fun rememberQuestsSource(deps: ChecklistsDependencies): QuestsSource? {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A quests screen needs a ViewModelStoreOwner" }
-    // Looked up once per screen: while the screen animates out, its group's entry may already be popped.
-    val owner = remember(deps, local) { deps.backStackEntry(QuestsRoutes.group) ?: local }
-    val holder = viewModel(viewModelStoreOwner = owner, key = SOURCE_KEY) {
-        QuestsSourceHolder(deps.guideData, deps.farmStore)
+    val holder = remember(deps, local) {
+        val owner = deps.backStackEntry(QuestsRoutes.group) ?: local
+        ViewModelProvider(owner.viewModelStore, QuestsSourceHolder.Factory(deps))[SOURCE_KEY, QuestsSourceHolder::class.java]
     }
     return holder.source.collectAsState().value
 }
