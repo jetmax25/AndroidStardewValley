@@ -17,7 +17,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellHubs
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
-import com.pickledgames.stardewvalleyguide.ui.shell.ShellStrings
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 
@@ -141,7 +140,8 @@ fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: Vi
  * - `villager/{name}`: the villager's page ([VillagerDetailScreen], ASV-169), its Schedule and Events buttons pushing
  *   the two routes below on the same tab, its gift tiles and marriage item rows the item detail
  *   ([VillagersDependencies.openItem]), its Children row `children` on the same tab (ASV-170).
- * - `villager/{name}/schedule`: Coming soon "Schedule" naming the villager, until ASV-174.
+ * - `villager/{name}/schedule`: the villager's text schedule ([ScheduleScreen], ASV-174), "Abigail — Schedule" over the
+ *   farm line; its filters start from the farm each time it opens.
  * - `villager/{name}/events`: that villager's Heart Events ([HeartEventsScreen], ASV-173), "Abigail's Events" with
  *   the hearts line; a row pushes `event/{id}` on the same tab.
  * - `event/{id}`: the heart event's page ([HeartEventScreen], ASV-173), also a `heartEvent` search result's
@@ -161,7 +161,7 @@ fun NavGraphBuilder.villagerDestinations(tab: ShellTab, navigator: ShellNavigato
         )
     }
     composable(ShellRoutes.villagerSchedulePattern(tab), arguments = name) { entry ->
-        ComingSoonScreen(feature = ShellStrings.SCHEDULE, farmName = entry.arguments?.getString(ShellRoutes.NAME))
+        ScheduleScreen(name = entry.arguments?.getString(ShellRoutes.NAME).orEmpty(), deps = deps(tab))
     }
     composable(ShellRoutes.villagerEventsPattern(tab), arguments = name) { entry ->
         HeartEventsScreen(
