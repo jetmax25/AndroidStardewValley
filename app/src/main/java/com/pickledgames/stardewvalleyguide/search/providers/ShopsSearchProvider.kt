@@ -21,7 +21,7 @@ class ShopsSearchProvider(private val guideData: GuideData) : SearchEntityProvid
         const val ID_PREFIX = "shop:"
         const val KEYWORD = "Shop"
 
-        fun entities(shops: List<ShopSearchRow>): List<SearchEntity> = shops.map { shop ->
+        internal fun entities(shops: List<ShopSearchRow>): List<SearchEntity> = shops.map { shop ->
             SearchEntity(
                 ID_PREFIX + shop.id, SearchKind.SHOP, shop.name, "${shop.ownerName} · ${shop.location}",
                 listOf(KEYWORD, shop.ownerName), null,

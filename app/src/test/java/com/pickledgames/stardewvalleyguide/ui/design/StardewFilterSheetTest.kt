@@ -206,6 +206,47 @@ class StardewFilterSheetTest {
         sheetPill(ListDisplayOptionsMenu.InGameSort.STANDARD.title).assertExists()
     }
 
+    /**
+     * ASV-331: with the sheet open, a session-only filter the feature keeps outside the menu (Crafting's "Learned only"
+     * shape) changes in the model, which calls `menu.refresh()`: the sheet's section and the count redraw at once,
+     * though no saved option changed. Before the signal the sheet redrew on the saved options only.
+     */
+    @Test
+    fun openSheet_redrawsAtOnce_whenTheModelChangesASessionFilter() {
+        var learnedOnly = false
+        val menu = ListDisplayOptionsMenu.saved(
+            listId = LIST_ID,
+            store = store,
+            extraSections = { menu ->
+                listOf(
+                    Section(
+                        title = "Learned",
+                        choices = listOf(
+                            Choice("Any", isOn = !learnedOnly, isDefault = true) { learnedOnly = false; menu.refresh() },
+                            Choice("Learned only", isOn = learnedOnly) { learnedOnly = true; menu.refresh() },
+                        ),
+                    ),
+                )
+            },
+        )
+        show(menu)
+        openSheet()
+        sheetPill("Any").performScrollTo().assertIsSelected()
+        sheetPill("Learned only").assertIsNotSelected()
+
+        // The model changes the filter (not a tap in the sheet), then signals.
+        compose.runOnIdle {
+            learnedOnly = true
+            menu.refresh()
+        }
+        compose.waitForIdle()
+
+        sheetPill("Learned only").performScrollTo().assertIsSelected()
+        sheetPill("Any").assertIsNotSelected()
+        assertEquals("1", badge())
+        assertNull("a session filter writes nothing", preferences.getString(LIST_ID, null))
+    }
+
     private companion object {
         const val LIST_ID = "villagers"
     }

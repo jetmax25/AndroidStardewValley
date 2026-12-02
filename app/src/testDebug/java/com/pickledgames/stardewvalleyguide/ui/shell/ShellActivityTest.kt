@@ -150,13 +150,14 @@ class ShellActivityTest {
 
     @Test
     fun hubRow_opensComingSoonNamingTheFeature_andBackReturnsToTheHub() {
-        tab(ShellTab.Checklists).performClick()
-        compose.onNodeWithTag(hubTestTag(ShellTab.Checklists)).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Equipment").performClick()
-        compose.onNodeWithText(ShellStrings.comingSoon("Equipment")).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Equipment").assertIsDisplayed()
+        // ASV-300: the Farm hub's "Notes & To-dos", still Coming soon after sprint 5 (Equipment gets its screen).
+        tab(ShellTab.Farm).performClick()
+        compose.onNodeWithTag(hubTestTag(ShellTab.Farm)).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Notes & To-dos").performClick()
+        compose.onNodeWithText(ShellStrings.comingSoon("Notes & To-dos")).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Notes & To-dos").assertIsDisplayed()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.onNodeWithTag(hubTestTag(ShellTab.Checklists)).assertIsDisplayed()
+        compose.onNodeWithTag(hubTestTag(ShellTab.Farm)).assertIsDisplayed()
     }
 
     @Test
