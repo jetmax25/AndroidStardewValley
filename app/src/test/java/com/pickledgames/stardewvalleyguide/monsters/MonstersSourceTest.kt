@@ -5,6 +5,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -21,8 +22,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
-/** [MonstersSource] (ASV-302): one [EradicationProgress] per farm id, a farm switch, and a failed table load. */
+/**
+ * [MonstersSource] (ASV-302): one [EradicationProgress] per farm id, a farm switch, and a failed table load; a farm
+ * switch never mixes two farms in one snapshot (ASV-304).
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
 class MonstersSourceTest {
@@ -76,6 +83,50 @@ class MonstersSourceTest {
         assertEquals(0, EradicationProgress(bed.store, bed.farmA).currentKills("slimes"))
     }
 
+    /**
+     * ASV-304, amendment (a) of the #168 / #178 reviews: a farm switch never draws farm B's goal line beside farm A's
+     * reach (or A's line beside B's reach). Deterministic: Room's one thread is held while the farm id switches, so
+     * farm B's kills cannot answer before its reach (a plain value here), and every snapshot is recorded (an
+     * unconfined collector). With the reach switched apart from the kills, the switch emits (A's kills, B's reach)
+     * at once and this fails; with all three in one switch, nothing is emitted until B's kills answer.
+     */
+    @Test
+    fun aFarmSwitchNeverMixesTwoFarms() = runBlocking {
+        bed.store.setValue(bed.farmA, EradicationProgress.DOMAIN, SLIMES, 1)
+        bed.store.setValue(bed.farmB, EradicationProgress.DOMAIN, SLIMES, 2)
+        val reachA = MonsterReach(deepestFloor = 0, gingerIslandUnlocked = false)
+        val reachB = MonsterReach(deepestFloor = 120, gingerIslandUnlocked = true)
+        val farmId = MutableStateFlow<Long?>(bed.farmA)
+        val source = MonstersSource(
+            monsters = MonstersFixtures.MONSTERS,
+            goals = MonstersFixtures.GOALS,
+            farmId = farmId,
+            progressFor = { EradicationProgress(bed.store, it) },
+            reachFor = { id -> MutableStateFlow(if (id == bed.farmA) reachA else reachB) },
+            scope = bed.scope,
+        )
+        val seen = CopyOnWriteArrayList<MonstersSnapshot>()
+        bed.scope.launch { source.snapshots().collect { seen += it } }
+        withTimeout(10_000) { source.snapshots().first { it.kills(SLIMES) == 1 } }
+
+        val holding = CountDownLatch(1)
+        val letGo = CountDownLatch(1)
+        bed.scope.launch(room.io) {
+            holding.countDown()
+            letGo.await(10, TimeUnit.SECONDS)
+        }
+        try {
+            check(holding.await(10, TimeUnit.SECONDS)) { "Room's thread was never held" }
+            farmId.value = bed.farmB
+        } finally {
+            letGo.countDown()
+        }
+        withTimeout(10_000) { source.snapshots().first { it.kills(SLIMES) == 2 } }
+
+        val farms = seen.map { it.kills(SLIMES) to it.reach }.distinct()
+        assertEquals("a snapshot mixed two farms", listOf(1 to reachA, 2 to reachB), farms)
+    }
+
     @Test
     fun aFailedTableLoadThrows() {
         val broken = GuideData(GuideDataSource { path ->
@@ -91,5 +142,6 @@ class MonstersSourceTest {
 
     private companion object {
         const val MARKER = "marker"
+        const val SLIMES = "slimes"
     }
 }
