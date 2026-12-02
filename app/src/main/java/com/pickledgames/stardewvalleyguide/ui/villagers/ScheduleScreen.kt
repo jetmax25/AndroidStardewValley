@@ -16,6 +16,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,6 +27,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
+import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -37,9 +41,12 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import com.pickledgames.stardewvalleyguide.villagers.HeartEventProgress
+import com.pickledgames.stardewvalleyguide.villagers.ScheduleFlag
 import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleCard
+import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleFilters
 import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleResolver
 import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleScreenModel
+import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleScreenState
 import kotlinx.coroutines.flow.first
 
 /**
@@ -50,11 +57,16 @@ import kotlinx.coroutines.flow.first
  * one No / Yes section per world fact in the sheet), then one card per variant ("9:00 AM — Pierre's General Store"
  * lines), "or (game picks)" between an alternative group's members, or "No schedule".
  *
- * The farm facts are read once as the screen opens, as iOS's `scheduleDeps` reads them as it pushes the screen
- * (`AppShellCoordinator.swift` ~2632-2660): hearts from [FriendshipProgress.storedHearts] (null while nothing is
- * stored), the heart events seen from [HeartEventProgress.seenIds] as the JSON's string ids, and "Married to <name>"
- * starting on when the farm's spouse is this villager. The filters are session state: a new screen (leaving and coming
- * back) starts again from the farm, and nothing is written.
+ * The farm facts are read as the screen opens, as iOS's `scheduleDeps` reads them as it pushes the screen
+ * (`AppShellCoordinator.swift` ~2632-2660): the farm's date, hearts from [FriendshipProgress.storedHearts] (null while
+ * nothing is stored), the heart events seen from [HeartEventProgress.seenIds] as the JSON's string ids, and "Married to
+ * <name>" starting on when the farm's spouse is this villager. The filters are session state: a new screen (Back, then
+ * opened again) starts again from the farm, and nothing is written to the farm or the list options.
+ *
+ * While the screen is on the stack, its whole filter state ([ScheduleChoices]: the person's choices and the farm date
+ * taken when it was pushed) is `rememberSaveable` (A13, ASV-344), so a tab switch or a rotation shows the same screen,
+ * even after Today's Next day; iOS keeps its view model, farm date included, on the stack. Hearts and seen events are
+ * read again on each return (iOS reads them through live closures).
  */
 @Composable
 fun ScheduleScreen(name: String, deps: VillagersDependencies, modifier: Modifier = Modifier) {
@@ -62,9 +74,14 @@ fun ScheduleScreen(name: String, deps: VillagersDependencies, modifier: Modifier
     val farmName by produceState<String?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = farmDisplayName(it?.name.orEmpty()) }
     }
+    var choices by rememberSaveable(name, stateSaver = ScheduleChoices.Saver) { mutableStateOf<ScheduleChoices?>(null) }
     val model by produceState<ScheduleScreenModel?>(null, deps.guideData, deps.farmStore, name) {
-        value = loadScheduleModel(name, deps.guideData, deps.farmStore)
+        val loaded = loadScheduleModel(name, deps.guideData, deps.farmStore)
+        choices?.restore(loaded)
+        value = loaded
     }
+    // Every change is kept, so the saved state is the screen's own when it leaves the composition.
+    model?.let { loaded -> LaunchedEffect(loaded) { loaded.state.collect { choices = ScheduleChoices.of(it) } } }
     ScheduleList(model = model, title = ScheduleStrings.title(name), farmName = farmName, modifier = modifier)
 }
 
@@ -124,14 +141,8 @@ internal fun ScheduleList(
 private fun ScheduleContent(model: ScheduleScreenModel, modifier: Modifier) {
     val state by model.state.collectAsState()
     val menu = model.menu
-    // The choices set the model's state, not the menu's options; mirroring the filters into this session's options
-    // (session only: nothing is written) makes the sheet, which redraws on the options, show the change too.
-    LaunchedEffect(menu, state.filters) {
-        val mirror = state.filters.toString()
-        if (menu.options.value.extras[ScheduleMetric.FILTERS_EXTRA] != mirror) {
-            menu.update { it.withExtra(ScheduleMetric.FILTERS_EXTRA, mirror) }
-        }
-    }
+    // The choices set the model's state, not the menu's options; the model calls `menu.refresh()` on each, so the open
+    // sheet redraws on its own (ASV-331, ASV-344).
     val layout = menu.layout(ScheduleScreenModel.PILL_SECTION_KEYS)
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     StardewListScreen(
@@ -200,6 +211,55 @@ private fun ScheduleLine(text: String, modifier: Modifier) {
     }
 }
 
+/**
+ * What a Schedule screen keeps while it is on the stack (ASV-344, A13): its whole [filters] (the person's season,
+ * weekday, weather, variants and facts, and the farm date taken when the screen was pushed) and the [search], as iOS's
+ * view model keeps them. Saved as plain names in the screen's saved state; nothing is written to the farm or the list
+ * options.
+ */
+internal data class ScheduleChoices(val filters: ScheduleFilters, val search: String) {
+    /** Puts this state back on a freshly loaded [model]. */
+    fun restore(model: ScheduleScreenModel) = model.restore(filters, search)
+
+    companion object {
+        fun of(state: ScheduleScreenState): ScheduleChoices = ScheduleChoices(state.filters, state.search)
+
+        /** Enum names and plain values; a name this build no longer has drops the whole entry (the farm's day shows). */
+        val Saver: Saver<ScheduleChoices?, Any> = listSaver(
+            save = { choices ->
+                if (choices == null) {
+                    emptyList()
+                } else {
+                    val f = choices.filters
+                    listOf(
+                        f.season.name, f.weekday.name, f.rain, f.showAll, ArrayList(f.flags.map { it.name }),
+                        f.farmSeason.name, f.farmDay, f.farmWeekday.name, f.farmYear, choices.search,
+                    )
+                }
+            },
+            restore = { saved ->
+                runCatching {
+                    @Suppress("UNCHECKED_CAST")
+                    ScheduleChoices(
+                        filters = ScheduleFilters(
+                            season = Season.valueOf(saved[0] as String),
+                            weekday = FarmWeekday.valueOf(saved[1] as String),
+                            rain = saved[2] as Boolean,
+                            showAll = saved[3] as Boolean,
+                            flags = (saved[4] as List<String>).mapTo(HashSet(), ScheduleFlag::valueOf),
+                            farmSeason = Season.valueOf(saved[5] as String),
+                            farmDay = saved[6] as Int,
+                            farmWeekday = FarmWeekday.valueOf(saved[7] as String),
+                            farmYear = saved[8] as Int,
+                        ),
+                        search = saved[9] as String,
+                    )
+                }.getOrNull()
+            },
+        )
+    }
+}
+
 /** The Schedule screen's fixed values. */
 object ScheduleMetric {
     /** The lazy list (header and cards). */
@@ -210,9 +270,6 @@ object ScheduleMetric {
 
     /** "or (game picks)". iOS `schedule.alternative`. */
     const val ALTERNATIVE_TAG: String = "schedule.alternative"
-
-    /** The session options' extra mirroring the filters, so the sheet redraws on a choice. Never saved. */
-    const val FILTERS_EXTRA: String = "scheduleFilters"
 
     const val NO_SCHEDULE_KEY: String = "schedule.none"
     const val ALTERNATIVE_KEY_PREFIX: String = "schedule.or."
