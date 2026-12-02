@@ -25,7 +25,10 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
@@ -33,13 +36,6 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
-import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
-import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
-import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
-import kotlinx.coroutines.flow.MutableStateFlow
-import com.pickledgames.stardewvalleyguide.farm.FarmContext
-import com.pickledgames.stardewvalleyguide.farm.FarmDate
-import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.today.TodayBirthday
 import com.pickledgames.stardewvalleyguide.today.TodayForageRow
 import com.pickledgames.stardewvalleyguide.today.TodayGift
@@ -49,6 +45,10 @@ import com.pickledgames.stardewvalleyguide.today.TodayStrings
 import com.pickledgames.stardewvalleyguide.today.TodayUiState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

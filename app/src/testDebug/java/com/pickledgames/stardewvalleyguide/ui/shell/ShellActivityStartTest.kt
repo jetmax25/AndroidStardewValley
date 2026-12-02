@@ -1,0 +1,128 @@
+package com.pickledgames.stardewvalleyguide.ui.shell
+
+import android.app.Application
+import android.content.Context
+import android.os.Looper
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import kotlinx.coroutines.CoroutineDispatcher
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.CoroutineContext
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+
+/**
+ * ASV-346: what [ShellActivity.onCreate] does before its first frame, driven with `buildActivity(…).create()`, which
+ * runs `onCreate` without drawing (the Compose rule in [ShellActivityTest] draws frames before a test body runs):
+ * the shell's farm name is seeded before `setContent`, and the main thread's wait for it stops at the bound even when
+ * the first-farm step is slow and cannot be interrupted.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+class ShellActivityStartTest {
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val preferences = context.getSharedPreferences("shell-activity-start-test", Context.MODE_PRIVATE)
+    private var controller: ActivityController<ShellActivity>? = null
+
+    @Before
+    fun seams() {
+        preferences.edit().clear().commit()
+        ShellActivity.spriteWarmUp = {}
+        ShellActivity.backdropPrewarm = { _, _, _ -> }
+        ShellActivity.guideDataProvider = { GuideDataTestFiles.guideData() }
+    }
+
+    @After
+    fun restore() {
+        controller?.destroy()
+        ShellActivity.spriteWarmUp = SpriteResolver::warmUp
+        ShellActivity.backdropPrewarm = { c, size, dark -> StardewBackdropBlur.prewarm(c, size, dark) }
+        ShellActivity.farmStoreProvider = { (it.applicationContext as StardewApp).component.farmStore() }
+        ShellActivity.guideDataProvider = { (it.applicationContext as StardewApp).component.guideData() }
+    }
+
+    /** The seed: right after `onCreate`, before any frame or main-looper turn, the flow already holds the farm's name. */
+    @Test
+    fun onCreate_seedsTheShellsFarmName_beforeTheFirstFrame() {
+        val sunny = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, sunny).commit()
+        val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
+        ShellActivity.farmStoreProvider = { store }
+
+        val activity = Robolectric.buildActivity(ShellActivity::class.java).also { controller = it }.create().get()
+
+        assertEquals("Sunny Farm", activity.shellFarmName?.value)
+    }
+
+    /**
+     * The bound: the first-farm step's store work takes [SLOW_MS] and cannot be interrupted (as a slow first database
+     * open or migration), yet `onCreate` returns well before it: the 1 s bound plus the rest of a cold Robolectric
+     * `onCreate` (about 0.8 s locally), under [MAX_CREATE_MS]. Waiting for the step instead takes at least [SLOW_MS].
+     * The step then finishes in the background, so the farmless database still gets its first farm, selected, and the
+     * shell's name follows it.
+     */
+    @Test
+    fun aSlowFirstFarmStep_doesNotHoldOnCreatePastTheBound() {
+        val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, SlowFirstDispatch(room.io))
+        ShellActivity.farmStoreProvider = { store }
+
+        val start = System.nanoTime()
+        val activity = Robolectric.buildActivity(ShellActivity::class.java).also { controller = it }.create().get()
+        val ms = (System.nanoTime() - start) / 1_000_000
+
+        println("ASV-346: onCreate over a ${SLOW_MS} ms first-farm step took $ms ms")
+        assertTrue("onCreate blocked for $ms ms with a 1000 ms bound (a $SLOW_MS ms step)", ms < MAX_CREATE_MS)
+        assertEquals(null, activity.shellFarmName?.value)
+        val deadline = System.nanoTime() + 20_000_000_000L
+        while (activity.shellFarmName?.value == null && System.nanoTime() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(20)
+        }
+        assertEquals("Unnamed Farm", activity.shellFarmName?.value)
+        val farms = room.db.getFarmDao().getAllFarms().blockingGet()
+        assertEquals(listOf("Unnamed"), farms.map { it.name })
+        assertEquals(farms.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+    }
+
+    /** Room's dispatcher, its first task held [SLOW_MS] before it runs: blocking work a timeout cannot interrupt. */
+    private class SlowFirstDispatch(private val inner: CoroutineDispatcher) : CoroutineDispatcher() {
+        private val first = AtomicBoolean(true)
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            val slow = first.getAndSet(false)
+            inner.dispatch(context, Runnable {
+                if (slow) Thread.sleep(SLOW_MS)
+                block.run()
+            })
+        }
+    }
+
+    private companion object {
+        const val SLOW_MS = 6_000L
+
+        /** The 1 s bound plus a margin for a cold `onCreate` on a slow CI machine; well under [SLOW_MS]. */
+        const val MAX_CREATE_MS = 4_000L
+    }
+}

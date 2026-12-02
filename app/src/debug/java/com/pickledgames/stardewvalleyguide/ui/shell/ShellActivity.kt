@@ -26,7 +26,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -54,6 +56,11 @@ class ShellActivity : ComponentActivity() {
     var navigator: ShellNavigator? = null
         private set
 
+    /** The shell's farm name as [ShellEnvironment.farmName] carries it, set in `onCreate` before `setContent`. For tests. */
+    @VisibleForTesting
+    var shellFarmName: StateFlow<String?>? = null
+        private set
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         spriteWarmUp(applicationContext)
@@ -62,11 +69,11 @@ class ShellActivity : ComponentActivity() {
         enableEdgeToEdge()
         val store = farmStoreProvider(applicationContext)
         // ASV-333: a farmless database gets its first farm before the shell reads the current farm (iOS
-        // AppLaunchCoordinator calls ensureDefaultFarm at launch). ASV-346: both run in one bounded step off the main
-        // thread, so the farm name is known before setContent; past the bound, the shell carries on as before.
-        val first = firstFarmName(store)
-        if (!first.ensured) lifecycleScope.launch { runCatching { store.ensureFirstFarm() } }
-        val farmNames = MutableStateFlow(first.name)
+        // AppLaunchCoordinator calls ensureDefaultFarm at launch); a re-created activity (rotation) already made it.
+        // ASV-346: both run in one step off the main thread, which waits for its name at most FIRST_FARM_TIMEOUT_MS
+        // before setContent; past that the step finishes in the background and the collection below brings the name.
+        val farmNames = MutableStateFlow(firstFarmName(store, ensureFirstFarm = savedInstanceState == null))
+        shellFarmName = farmNames
         lifecycleScope.launch { store.currentFarm().map { it?.displayName }.collect { farmNames.value = it } }
         val guideData = guideDataProvider(applicationContext)
         setContent {
@@ -84,34 +91,29 @@ class ShellActivity : ComponentActivity() {
         }
     }
 
-    /** What [firstFarmName] read: the farm's display name (null with none, or past the bound) and whether the first farm was ensured. */
-    private class FirstFarm(val name: String?, val ensured: Boolean)
-
     /**
-     * ASV-346: makes the first farm ([FarmStore.ensureFirstFarm]) and reads the current farm's display name, in one
-     * blocking step on [Dispatchers.IO] bounded by [FIRST_FARM_TIMEOUT_MS], so the shell's first frame has the farm
-     * line. The main thread only waits: nothing in the step needs it (never `runBlocking { job.join() }` on a job that
-     * finishes on the main thread, which would deadlock). A failure or a miss of the bound gives no name (the line
-     * appears when the collection lands, as before); a failed or unfinished ensure is retried in the background.
+     * ASV-346: the current farm's display name for the shell's first frame. One step on [Dispatchers.IO] in
+     * [lifecycleScope] makes the first farm ([FarmStore.ensureFirstFarm], when [ensureFirstFarm]) and reads the name;
+     * the main thread waits for its result at most [FIRST_FARM_TIMEOUT_MS]. The wait gives up at the bound even when
+     * the step cannot be interrupted (a slow first database open or migration): the step goes on in the background,
+     * and the farm and its name still land. Nothing in the step resumes on the main thread, so waiting for it there
+     * cannot deadlock (unlike `runBlocking { job.join() }` on a job that finishes on the main thread, ASV-333 review).
+     * A failure (caught, like the prewarm) or a miss of the bound gives null: no farm line until the collection lands.
      */
-    private fun firstFarmName(store: FarmStore): FirstFarm {
-        var ensured = false
-        val name = runCatching {
-            runBlocking(Dispatchers.IO) {
-                withTimeoutOrNull(FIRST_FARM_TIMEOUT_MS) {
-                    try {
-                        store.ensureFirstFarm()
-                        ensured = true
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        // Best effort, like the prewarm: retried below, and the name is still read.
-                    }
-                    store.currentFarm().first()?.displayName
+    private fun firstFarmName(store: FarmStore, ensureFirstFarm: Boolean): String? {
+        val step = lifecycleScope.async(Dispatchers.IO) {
+            if (ensureFirstFarm) {
+                try {
+                    store.ensureFirstFarm()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Best effort: the shell starts anyway, and the name is still read.
                 }
             }
-        }.getOrNull()
-        return FirstFarm(name, ensured)
+            store.currentFarm().first()?.displayName
+        }
+        return runCatching { runBlocking { withTimeoutOrNull(FIRST_FARM_TIMEOUT_MS) { step.await() } } }.getOrNull()
     }
 
     /** The window's size in pixels: what the backdrop fills before the tab strip takes its share. */
@@ -128,8 +130,9 @@ class ShellActivity : ComponentActivity() {
 
     companion object {
         /**
-         * How long start-up waits for [firstFarmName] (ASV-346): far below Android's 5 s input-dispatch ANR; a local
-         * Room read takes milliseconds. Past it the first frame has no farm line, which is the pre-ASV-346 behaviour.
+         * How long start-up waits for [firstFarmName]'s step (ASV-346): far below Android's 5 s input-dispatch ANR; a
+         * warm local Room read takes milliseconds. Past it the main thread stops waiting (the step finishes in the
+         * background) and the first frame has no farm line, which is the pre-ASV-346 behaviour.
          */
         private const val FIRST_FARM_TIMEOUT_MS = 1_000L
 
