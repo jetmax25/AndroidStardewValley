@@ -34,6 +34,8 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.FishRow
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -47,8 +49,13 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import java.io.ByteArrayInputStream
+import java.io.File
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -106,12 +113,12 @@ class FishDetailScreenTest {
 
     // Hosts
 
-    /** The screen alone on [id]. */
-    private fun show(id: String) {
+    /** The screen alone on [id], over [tables] (the real ones unless a test swaps a file). */
+    private fun show(id: String, tables: GuideData = guideData) {
         shownId = id
         val deps = ChecklistsDependencies(
             farmStore = farmStore,
-            guideData = guideData,
+            guideData = tables,
             listDisplayOptions = listOptions,
             sprite = { SpriteResolver.resolve(context, it) },
             openItem = {},
@@ -267,6 +274,47 @@ class FishDetailScreenTest {
         assertEquals("Time: 6:00 AM to 11:00 AM, 6:00 PM to 2:00 AM", spokenTimes(albacore))
         // A second line makes the row taller by about one line.
         assertTrue("one line $oneLine, Albacore ${timeRowHeight()}", timeRowHeight() > oneLine * 1.4f)
+    }
+
+    // ASV-334
+
+    /** iOS sets only the page's `title`: the bar is the fish's name with no farm line under it. */
+    @Test
+    fun theBar_isTheFishsNameAlone_withNoFarmLine() {
+        val pufferfish = row("Pufferfish")
+        show(pufferfish.id)
+
+        val bars = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+            .fetchSemanticsNodes()
+            .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+        assertTrue("headings $bars", pufferfish.name in bars)
+        assertFalse("headings $bars", bars.any { it.startsWith("${pufferfish.name}, ") })
+        compose.onNodeWithText("Test Farm").assertDoesNotExist()
+    }
+
+    /** A place the table lists twice draws twice and does not crash the list (keys by index and place). */
+    @Test
+    fun aFishWithARepeatedLocation_rendersEveryPlace() {
+        val pufferfish = row("Pufferfish")
+        val repeated = pufferfish.locations + pufferfish.locations.first()
+        show(pufferfish.id, fishTableWith(pufferfish.id, repeated))
+
+        assertEquals(repeated, descriptions(FishDetailMetric.LOCATION_TAG))
+    }
+
+    /** The real tables with `Fish.json`'s row [fishId] listing [locations]. */
+    private fun fishTableWith(fishId: String, locations: List<String>): GuideData {
+        val dir = GuideDataTestFiles.assetsDir
+        val fish = JSONObject(File(dir, "Fish.json").readText())
+        val rows = fish.getJSONArray("rows")
+        for (i in 0 until rows.length()) {
+            val r = rows.getJSONObject(i)
+            if (r.getString("id") == fishId) r.put("locations", JSONArray(locations))
+        }
+        val text = fish.toString()
+        return GuideData(GuideDataSource { path ->
+            if (path == "Fish.json") ByteArrayInputStream(text.toByteArray()) else File(dir, path).inputStream()
+        })
     }
 
     // Beyond the criteria
