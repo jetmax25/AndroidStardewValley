@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.database.FarmDao
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
+import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.LegacyChecklistAdapter
 import com.pickledgames.stardewvalleyguide.migration.V4IdMap
 import com.pickledgames.stardewvalleyguide.models.Farm
@@ -53,6 +54,7 @@ class FarmRepositoryFirstLoadTest {
         override fun getAllFarms(): Single<List<Farm>> = getAll()
         override fun observeFarms(): Flow<List<Farm>> = farmDao.observeFarms()
         override fun insertFarm(farm: Farm): Long = farmDao.insertFarm(farm)
+        override suspend fun insertFirstFarmIfEmpty(farm: Farm): Long? = farmDao.insertFirstFarmIfEmpty(farm)
         override fun deleteFarm(farm: Farm) = farmDao.deleteFarm(farm)
         override fun updateFarm(farm: Farm): Int = farmDao.updateFarm(farm)
         override fun updateNameAndType(id: Long, name: String, farmType: String): Int =
@@ -65,6 +67,7 @@ class FarmRepositoryFirstLoadTest {
                 id, day, season, year, farmType, route, remixedBundles, gingerIslandUnlocked, playerCount, enabledPacks
         )
 
+        override suspend fun countFarms(): Int = error("unused: insertFirstFarmIfEmpty delegates")
         override fun insertRow(farm: Farm): Long = error("unused: insertFarm delegates")
         override fun deleteRow(farm: Farm) = error("unused: deleteFarm delegates")
         override fun deleteTrackerRows(farmId: Long) = error("unused: deleteFarm delegates")
@@ -145,6 +148,22 @@ class FarmRepositoryFirstLoadTest {
 
         assertEquals(emptyList<Throwable>(), undeliverable.toList())
         assertEquals(listOf("Unnamed"), repository.getFarms().blockingGet().map { it.name })
+        assertEquals(1, farmDao.getAllFarms().blockingGet().size)
+    }
+
+    /**
+     * ASV-333: the first load reads no farm, then another writer (the new shell's `FarmStore.ensureFirstFarm`) makes
+     * one before the load's insert-if-empty, which then returns null: the load lists the stored farm, never nothing.
+     */
+    @Test
+    fun aFarmMadeAfterTheFirstReadIsListed() {
+        val stored = farmDao.insertFarm(Farm("Unnamed", FarmType.Standard))
+        val calls = AtomicInteger()
+        val dao = delegatingDao { if (calls.getAndIncrement() == 0) Single.just(emptyList()) else farmDao.getAllFarms() }
+
+        val farms = repository(dao).getFarms().blockingGet()
+
+        assertEquals(listOf(stored), farms.map { it.id })
         assertEquals(1, farmDao.getAllFarms().blockingGet().size)
     }
 }
