@@ -6,16 +6,17 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.FishRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
-import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.guidedata.QualityStats
 import com.pickledgames.stardewvalleyguide.guidedata.StatRow
 import com.pickledgames.stardewvalleyguide.guidedata.TimeRange
+import com.pickledgames.stardewvalleyguide.guidedata.sortedInGameOrder
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
+import com.pickledgames.stardewvalleyguide.villagers.displayName
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -366,8 +367,8 @@ class FishingModel(
         const val DIFFICULTY_TITLE = "Difficulty"
         const val XP_TITLE = "XP"
 
-        /** "Spring": iOS `rawValue.capitalized`. */
-        fun seasonTitle(season: Season): String = season.raw.replaceFirstChar { it.uppercaseChar() }
+        /** "Spring": iOS `rawValue.capitalized`, through the one season title ([Season.displayName]). */
+        fun seasonTitle(season: Season): String = season.displayName
 
         /** The model on [guideData]'s `Fish.json`, starting at [farmSeason]. */
         suspend fun load(
@@ -396,7 +397,7 @@ class FishingModel(
             val query = StardewListSearch(searchText)
             val kept = all.filter { filters.matches(it) && (options.showCompleted || !it.isCompleted) && query.matches(it.name) }
             return when (options.sort) {
-                ListSort.IN_GAME -> sortedInGameOrder(kept)
+                ListSort.IN_GAME -> kept.sortedInGameOrder(id = { it.itemId }, name = { it.name })
                 ListSort.ALPHABETICAL -> kept.sortedBy { it.name }
             }
         }
@@ -410,15 +411,6 @@ class FishingModel(
                 filtersActive = filters.isActive,
             )
         }
-
-        /**
-         * iOS `sortedInGameOrder(id:name:)`: ascending item number (`(O)128` is 128), then the fish with none
-         * (`(UNSOURCED)Goby`), A–Z among themselves; fish sharing a number stay A–Z.
-         */
-        fun sortedInGameOrder(fish: List<Fish>): List<Fish> =
-            fish.sortedWith(
-                compareBy<Fish, Int?>(nullsLast()) { ItemGraph.gameOrder(it.itemId) }.thenBy { it.name },
-            )
 
         /** The detail's content for [fish]: iOS `FishDetailViewController`'s `timeText`, `weathers`, `statRows`, ... */
         fun detail(fish: Fish): FishDetail {
