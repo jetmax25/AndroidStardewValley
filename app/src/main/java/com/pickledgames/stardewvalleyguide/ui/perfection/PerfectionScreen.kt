@@ -1,11 +1,20 @@
 package com.pickledgames.stardewvalleyguide.ui.perfection
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -15,22 +24,40 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.perfection.NextBestStepSuggestion
 import com.pickledgames.stardewvalleyguide.perfection.NextBestStepTarget
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionSummary
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionText
+import com.pickledgames.stardewvalleyguide.perfection.ProgressCount
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
+import com.pickledgames.stardewvalleyguide.ui.design.StardewArtImage
+import com.pickledgames.stardewvalleyguide.ui.design.StardewArtTokens
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
-import com.pickledgames.stardewvalleyguide.ui.design.StardewFactCard
+import com.pickledgames.stardewvalleyguide.ui.design.StardewCard
+import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
+import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -121,7 +148,8 @@ object PerfectionTags {
  * the overall card ("N%" or "Unavailable", "X of 11 categories tracked in this app"); the next best step (hidden when
  * there is none), which opens what it names; the 11 categories in the table's order, each "c / t · p%" or
  * "Unavailable" over "W% of Perfection", a row with a route opening it on the Checklists tab and a row with none
- * drawing no arrow and taking no tap; and the other checklists, which open nothing.
+ * drawing no arrow and taking no tap; and the other checklists, which open nothing. The overall card and every row
+ * with a count draw iOS's progress bar (ASV-321, review of #191).
  *
  * iOS recomputes on every appearance; here the source's flows re-emit on any write and follow the current farm, so a
  * check-off made elsewhere shows on Back and on a farm switch. The screen reads only: it writes nothing.
@@ -172,19 +200,17 @@ private fun PerfectionSections(
     open: (PerfectionDestination) -> Unit,
 ) {
     Header(PerfectionStrings.OVERALL_HEADER)
-    StardewFactCard(
-        lines = listOf(PerfectionStrings.OVERALL_TITLE, PerfectionStrings.overall(summary), summary.trackedCaption),
-        modifier = Modifier.testTag(PerfectionTags.OVERALL),
-    )
+    OverallCard(summary)
     Footer(PerfectionStrings.overallFooter(summary.trackedCategories.size, summary.trackedWeight))
 
     if (nextStep != null) {
         Header(PerfectionStrings.NEXT_STEP_HEADER)
-        ProgressRow(
+        // iOS `configureNextStep`: the text alone, no figure and no bar.
+        StardewRow(
             title = nextStep.text,
-            tag = PerfectionTags.NEXT_STEP,
-            destination = nextStepDestination,
-            open = open,
+            accessory = if (nextStepDestination != null) StardewRowAccessory.Opens else StardewRowAccessory.None,
+            onOpen = nextStepDestination?.let { { open(it) } },
+            modifier = Modifier.testTag(PerfectionTags.NEXT_STEP),
         )
     }
 
@@ -192,7 +218,8 @@ private fun PerfectionSections(
     summary.categories.forEach { progress ->
         ProgressRow(
             title = progress.category.name,
-            subtitle = progress.weightCaption,
+            caption = progress.weightCaption,
+            count = progress.count,
             value = progress.valueText,
             tag = PerfectionTags.category(progress.category.kind),
             destination = PerfectionDestinations.category(progress.category.kind),
@@ -203,28 +230,151 @@ private fun PerfectionSections(
 
     Header(PerfectionStrings.OTHER_HEADER)
     summary.otherGoals.forEach { goal ->
-        ProgressRow(title = goal.title, value = goal.valueText, tag = PerfectionTags.goal(goal.title), destination = null, open = open)
+        ProgressRow(
+            title = goal.title,
+            count = goal.count,
+            value = goal.valueText,
+            tag = PerfectionTags.goal(goal.title),
+            destination = null,
+            open = open,
+        )
     }
 }
 
-/** A row; with a [destination] it draws the arrow and opens it, without one it is static (iOS `setOpens`). */
+/**
+ * The overall card (iOS `configureOverall`, `PerfectionViewController.swift:418-438`): "Perfection" and the percent on
+ * one line, the bar under them, then "X of 11 categories tracked in this app". With no tracked category the figure is
+ * "Unavailable" in the secondary tint and there is no bar. One TalkBack stop, its lines joined ", ".
+ */
+@Composable
+private fun OverallCard(summary: PerfectionSummary) {
+    val fraction = summary.overallTrackedFraction
+    val figure = PerfectionStrings.overall(summary)
+    val title = StardewTheme.textStyle(StardewTextRole.RowTitle)
+    StardewCard(
+        Modifier.testTag(PerfectionTags.OVERALL).clearAndSetSemantics {
+            contentDescription = listOf(PerfectionStrings.OVERALL_TITLE, figure, summary.trackedCaption).joinToString(", ")
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.xs), modifier = Modifier.fillMaxWidth()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(StardewSpace.s), modifier = Modifier.fillMaxWidth()) {
+                Text(PerfectionStrings.OVERALL_TITLE, style = title, modifier = Modifier.weight(1f).alignByBaseline())
+                Text(
+                    figure,
+                    style = title.copy(color = PerfectionTint.value(isComplete = false, isAvailable = fraction != null)),
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+            if (fraction != null) PerfectionProgressBar(fraction.toFloat())
+            Text(
+                summary.trackedCaption,
+                style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = StardewTheme.colors.textSecondary),
+            )
+        }
+    }
+}
+
+/**
+ * A category or other-checklist row (iOS `PerfectionProgressCell.configure`, `PerfectionViewController.swift:370-394`):
+ * the name with its figure on the same line ("c / t · p%" in the success tint once complete, "Unavailable" in the
+ * secondary tint), the bar under them when there is a [count], then the [caption]. With a [destination] it draws the
+ * arrow and opens it; without one it is static (iOS `setOpens`). One TalkBack stop reading title, caption, figure.
+ */
 @Composable
 private fun ProgressRow(
     title: String,
+    count: ProgressCount?,
+    value: String,
     tag: String,
     destination: PerfectionDestination?,
     open: (PerfectionDestination) -> Unit,
-    subtitle: String? = null,
-    value: String? = null,
+    caption: String? = null,
 ) {
-    StardewRow(
-        title = title,
-        subtitle = subtitle,
-        detail = value,
-        accessory = if (destination != null) StardewRowAccessory.Opens else StardewRowAccessory.None,
-        onOpen = destination?.let { { open(it) } },
-        modifier = Modifier.testTag(tag),
-    )
+    val colors = StardewTheme.colors
+    val onOpen = destination?.let { { open(it) } }
+    val tap = if (onOpen != null) {
+        Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onOpen)
+    } else {
+        Modifier
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(StardewRowMetric.spacing),
+        modifier = Modifier
+            .testTag(tag)
+            .padding(vertical = StardewRowMetric.gap / 2)
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = StardewRowMetric.minimumSide)
+            .background(colors.surfaceRow)
+            .then(tap)
+            .clearAndSetSemantics {
+                contentDescription = listOfNotNull(title, caption, value).joinToString(", ")
+                if (onOpen != null) {
+                    role = Role.Button
+                    onClick { onOpen(); true }
+                }
+            }
+            .padding(horizontal = StardewRowMetric.paddingHorizontal, vertical = StardewRowMetric.paddingVertical),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.xxs), modifier = Modifier.weight(1f)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(StardewSpace.s), modifier = Modifier.fillMaxWidth()) {
+                Text(title, style = StardewTheme.textStyle(StardewTextRole.RowTitle), modifier = Modifier.weight(1f).alignByBaseline())
+                Text(
+                    value,
+                    style = StardewTheme.textStyle(StardewTextRole.RowTitleCompact).copy(
+                        color = PerfectionTint.value(isComplete = count?.isComplete == true, isAvailable = count != null),
+                    ),
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+            if (count != null) PerfectionProgressBar(count.fraction.toFloat())
+            if (caption != null) {
+                Text(caption, style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = colors.textSecondary))
+            }
+        }
+        if (destination != null) {
+            StardewArtImage(
+                StardewArtTokens.ARROW,
+                Modifier.size(scaledSize(StardewNamedSize.Row.arrowSide, maximum = StardewNamedSize.Row.arrowSideMaximum)),
+            )
+        }
+    }
+}
+
+/**
+ * A row's bar (iOS `UIProgressView` tinted `progressTint` over `progressTrack`), drawn as ASV-303's Kill goals bar
+ * (`KillGoalsScreen.kt`, `KillGoalBar`): a 4 dp rounded track, filled to [fraction].
+ */
+@Composable
+private fun PerfectionProgressBar(fraction: Float) {
+    val colors = StardewTheme.colors
+    Canvas(Modifier.fillMaxWidth().height(PerfectionMetric.barHeight)) {
+        val radius = CornerRadius(size.height / 2, size.height / 2)
+        drawRoundRect(colors.progressTrack, cornerRadius = radius)
+        val filled = size.width * fraction.coerceIn(0f, 1f)
+        if (filled > 0f) drawRoundRect(colors.progressFill, size = Size(filled, size.height), cornerRadius = radius)
+    }
+}
+
+/** A figure's tint (iOS `PerfectionProgressCell`): success once complete, secondary when unavailable, else primary. */
+private object PerfectionTint {
+    @Composable
+    fun value(isComplete: Boolean, isAvailable: Boolean): Color {
+        val colors = StardewTheme.colors
+        return when {
+            !isAvailable -> colors.textSecondary
+            isComplete -> colors.textSuccess
+            else -> colors.textPrimary
+        }
+    }
+}
+
+/** The screen's metrics. */
+private object PerfectionMetric {
+    /** iOS's default `UIProgressView` bar height, as Kill goals' (`KillGoalsMetric.barHeight`). */
+    val barHeight = 4.dp
 }
 
 @Composable
