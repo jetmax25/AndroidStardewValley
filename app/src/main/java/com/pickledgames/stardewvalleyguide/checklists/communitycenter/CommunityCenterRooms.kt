@@ -44,14 +44,13 @@ data class CcBundle(
         }
 
     val isCompleted: Boolean get() = completedCount >= needed
-
-    /** iOS `pickNote`. English for now: game-content strings localise with the rest in S9 (D9). */
-    val pickNote: String? get() = itemPickCount?.let { "The game uses $it of these" }
 }
 
 /**
- * One row of a bundle: iOS `BundleItem`. [itemId] is the row's own, else the item graph's for [name]; null for a
- * money row. [guide] is the row's non-empty lines joined by newline. [key] is where its check-off is stored (ASV-008).
+ * One row of a bundle: iOS `BundleItem`. [itemId] is the row's own, else the item graph's for [name], else, for a
+ * quality row, its base item's ([BundleItemNames.itemId], ASV-264: "Parsnip High Quality" sorts and draws as Parsnip);
+ * null for a money row. [guide] is the row's non-empty lines joined by newline. [key] is where its check-off is stored
+ * (ASV-008); it never depends on [itemId].
  */
 data class CcItem(
         val name: String,
@@ -172,7 +171,7 @@ class CommunityCenterRooms(private val store: FarmStore, private val guideData: 
                         CcItem(
                                 name = item.name,
                                 quantity = item.quantity,
-                                itemId = item.itemId ?: graph.itemNamed(item.name)?.id,
+                                itemId = item.itemId ?: BundleItemNames.itemId(item.name, graph),
                                 seasons = item.seasons,
                                 guide = item.guide.filter { it.isNotEmpty() }.joinToString("\n"),
                                 travelingMerchant = item.travelingMerchant,

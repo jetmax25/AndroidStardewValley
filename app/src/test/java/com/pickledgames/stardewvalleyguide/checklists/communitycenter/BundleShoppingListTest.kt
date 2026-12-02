@@ -184,8 +184,9 @@ class BundleShoppingListTest {
         for (row in qualityRows) {
             val line = lines.single { it.name == row.name }
             assertEquals("key unchanged", "${row.name}|${row.minQuality}", line.id)
-            val base = BundleShoppingListBuilder.baseName(row.name)
+            val base = BundleItemNames.baseName(row.name)
             assertNotNull(row.name, base)
+            assertNotNull(row.name, line.itemId)
             assertEquals(row.name, graph.itemNamed(base!!)?.id, line.itemId)
         }
         val parsnip = lines.single { it.name == "Parsnip High Quality" }
@@ -195,8 +196,8 @@ class BundleShoppingListTest {
         val wine = lines.single { it.name == "Wine Silver Quality" }
         assertEquals("(O)348", wine.itemId)
         assertEquals(ShoppingSourceGroup.OTHER, wine.group)
-        assertEquals("Ancient Fruit", BundleShoppingListBuilder.baseName("Ancient Fruit (Gold Quality)"))
-        assertNull(BundleShoppingListBuilder.baseName("Parsnip"))
+        assertEquals("Ancient Fruit", BundleItemNames.baseName("Ancient Fruit (Gold Quality)"))
+        assertNull(BundleItemNames.baseName("Parsnip"))
     }
 
     @Test
