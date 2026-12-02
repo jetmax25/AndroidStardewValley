@@ -18,4 +18,25 @@ object CookingStrings {
 
     /** What TalkBack reads for a row's energy tag: "50 energy". iOS `"\(energy) energy"`. */
     fun energy(energy: Int): String = "$energy energy"
+
+    /** The dish detail's ingredients plank. iOS `CookingDetailViewController.Section.recipe`. */
+    const val RECIPE: String = "Recipe"
+
+    /** The dish detail's sources plank. iOS `Section.howToGet`. */
+    const val HOW_TO_GET: String = "How To Get"
+
+    /** The dish detail's toggle while the dish is not cooked. iOS "Mark Complete". */
+    const val MARK_COMPLETE: String = "Mark Complete"
+
+    /** The dish detail's toggle once the dish is cooked. iOS "Mark Incomplete". */
+    const val MARK_INCOMPLETE: String = "Mark Incomplete"
+
+    /** The toggle's title for [isCompleted]. iOS `retitleToggle`. */
+    fun toggleTitle(isCompleted: Boolean): String = if (isCompleted) MARK_INCOMPLETE else MARK_COMPLETE
+
+    /**
+     * What TalkBack reads as the toggle's state: "Cooked, checked" / "Cooked, not checked". iOS
+     * `exposeToggleState("Cooked", isOn:)` (`StardewFontBindings.swift:279-282`).
+     */
+    fun cookedState(isCompleted: Boolean): String = "Cooked, ${if (isCompleted) "checked" else "not checked"}"
 }

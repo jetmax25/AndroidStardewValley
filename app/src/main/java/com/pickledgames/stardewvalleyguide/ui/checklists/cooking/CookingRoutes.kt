@@ -7,13 +7,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
-import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 
 /*
  * Cooking's routes (ASV-200; iOS `cookingDeps`, `domainDetail`'s cooking case). The Cooking screen
  * tickets edit only this file to put their screens on these routes: the hub row shows the Cooking
- * list (ASV-219); `dish/{id}` shows Coming soon "Cooking" until ASV-220.
+ * list (ASV-219); `dish/{id}` shows the dish detail (ASV-220).
  */
 
 /** Cooking's routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -34,13 +33,15 @@ fun NavGraphBuilder.cookingTabDestinations(deps: ChecklistsDependenciesProvider)
     composable(CookingRoutes.hub) { CookingScreen(deps(ShellTab.Checklists)) }
 }
 
-/** Cooking's routes on every tab: `dish/{id}`, Coming soon "Cooking". */
-@Suppress("UNUSED_PARAMETER")
+/**
+ * Cooking's routes on every tab: `dish/{id}`, the dish detail ([CookingDetailScreen], ASV-220) for the item id `id`;
+ * an id no dish has shows the Cooking list. Registered once per graph (Navigation keeps the last registration).
+ */
 fun NavGraphBuilder.cookingDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
     composable(
         CookingRoutes.dishPattern(tab),
         arguments = listOf(navArgument(CookingRoutes.ID) { type = NavType.StringType }),
-    ) {
-        ComingSoonScreen(feature = CookingStrings.TITLE)
+    ) { entry ->
+        CookingDetailScreen(itemId = entry.arguments?.getString(CookingRoutes.ID).orEmpty(), deps = deps(tab))
     }
 }
