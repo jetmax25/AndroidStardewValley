@@ -26,6 +26,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -69,10 +71,11 @@ class ShellActivity : ComponentActivity() {
         enableEdgeToEdge()
         val store = farmStoreProvider(applicationContext)
         // ASV-333: a farmless database gets its first farm before the shell reads the current farm (iOS
-        // AppLaunchCoordinator calls ensureDefaultFarm at launch); a re-created activity (rotation) already made it.
+        // AppLaunchCoordinator calls ensureDefaultFarm at launch). It runs on every create, a re-created activity too: an
+        // activity destroyed before its step finished may have left the database farmless, and with a farm it is one count.
         // ASV-346: both run in one step off the main thread, which waits for its name at most FIRST_FARM_TIMEOUT_MS
         // before setContent; past that the step finishes in the background and the collection below brings the name.
-        val farmNames = MutableStateFlow(firstFarmName(store, ensureFirstFarm = savedInstanceState == null))
+        val farmNames = MutableStateFlow(firstFarmName(store))
         shellFarmName = farmNames
         lifecycleScope.launch { store.currentFarm().map { it?.displayName }.collect { farmNames.value = it } }
         val guideData = guideDataProvider(applicationContext)
@@ -93,23 +96,22 @@ class ShellActivity : ComponentActivity() {
 
     /**
      * ASV-346: the current farm's display name for the shell's first frame. One step on [Dispatchers.IO] in
-     * [lifecycleScope] makes the first farm ([FarmStore.ensureFirstFarm], when [ensureFirstFarm]) and reads the name;
+     * [lifecycleScope] makes the first farm ([FarmStore.ensureFirstFarm], run [NonCancellable] so an insert that started
+     * commits even when the activity is destroyed first; the next create runs it again anyway) and reads the name;
      * the main thread waits for its result at most [FIRST_FARM_TIMEOUT_MS]. The wait gives up at the bound even when
      * the step cannot be interrupted (a slow first database open or migration): the step goes on in the background,
      * and the farm and its name still land. Nothing in the step resumes on the main thread, so waiting for it there
      * cannot deadlock (unlike `runBlocking { job.join() }` on a job that finishes on the main thread, ASV-333 review).
      * A failure (caught, like the prewarm) or a miss of the bound gives null: no farm line until the collection lands.
      */
-    private fun firstFarmName(store: FarmStore, ensureFirstFarm: Boolean): String? {
+    private fun firstFarmName(store: FarmStore): String? {
         val step = lifecycleScope.async(Dispatchers.IO) {
-            if (ensureFirstFarm) {
-                try {
-                    store.ensureFirstFarm()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // Best effort: the shell starts anyway, and the name is still read.
-                }
+            try {
+                withContext(NonCancellable) { store.ensureFirstFarm() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Best effort: the shell starts anyway, and the name is still read.
             }
             store.currentFarm().first()?.displayName
         }

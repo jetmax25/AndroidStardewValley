@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.ui.shell
 
 import android.app.Application
 import android.content.Context
+import android.os.Bundle
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.StardewApp
@@ -44,7 +45,8 @@ class ShellActivityStartTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val preferences = context.getSharedPreferences("shell-activity-start-test", Context.MODE_PRIVATE)
-    private var controller: ActivityController<ShellActivity>? = null
+    /** The activities still alive, destroyed after the test (before the database closes). */
+    private val controllers = mutableListOf<ActivityController<ShellActivity>>()
 
     @Before
     fun seams() {
@@ -56,7 +58,7 @@ class ShellActivityStartTest {
 
     @After
     fun restore() {
-        controller?.destroy()
+        controllers.forEach { it.destroy() }
         ShellActivity.spriteWarmUp = SpriteResolver::warmUp
         ShellActivity.backdropPrewarm = { c, size, dark -> StardewBackdropBlur.prewarm(c, size, dark) }
         ShellActivity.farmStoreProvider = { (it.applicationContext as StardewApp).component.farmStore() }
@@ -71,7 +73,7 @@ class ShellActivityStartTest {
         val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
         ShellActivity.farmStoreProvider = { store }
 
-        val activity = Robolectric.buildActivity(ShellActivity::class.java).also { controller = it }.create().get()
+        val activity = Robolectric.buildActivity(ShellActivity::class.java).also { controllers += it }.create().get()
 
         assertEquals("Sunny Farm", activity.shellFarmName?.value)
     }
@@ -89,18 +91,48 @@ class ShellActivityStartTest {
         ShellActivity.farmStoreProvider = { store }
 
         val start = System.nanoTime()
-        val activity = Robolectric.buildActivity(ShellActivity::class.java).also { controller = it }.create().get()
+        val activity = Robolectric.buildActivity(ShellActivity::class.java).also { controllers += it }.create().get()
         val ms = (System.nanoTime() - start) / 1_000_000
 
         println("ASV-346: onCreate over a ${SLOW_MS} ms first-farm step took $ms ms")
         assertTrue("onCreate blocked for $ms ms with a 1000 ms bound (a $SLOW_MS ms step)", ms < MAX_CREATE_MS)
         assertEquals(null, activity.shellFarmName?.value)
+        awaitFirstFarm(activity)
+        assertEquals("Unnamed Farm", activity.shellFarmName?.value)
+        assertOneUnnamedFarmSelected()
+    }
+
+    /**
+     * Review of #182, round 2: an activity destroyed while its slow first-farm step is still running (a quick rotation
+     * or Back on first launch), then re-created with saved state, still leaves the farmless database with its first
+     * farm. The started insert finishes ([kotlinx.coroutines.NonCancellable]) and the re-created activity runs the
+     * step again; skipping it on re-creation ended with no farm at all.
+     */
+    @Test
+    fun anActivityDestroyedDuringASlowStep_andRecreated_stillMakesTheFirstFarm() {
+        val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, SlowFirstDispatch(room.io))
+        ShellActivity.farmStoreProvider = { store }
+
+        val first = Robolectric.buildActivity(ShellActivity::class.java).create()
+        first.destroy()
+        val activity = Robolectric.buildActivity(ShellActivity::class.java).also { controllers += it }.create(Bundle()).get()
+
+        awaitFirstFarm(activity)
+        assertOneUnnamedFarmSelected()
+    }
+
+    /** Waits (idling the main looper) until the shell's name and the selected farm id have both landed. */
+    private fun awaitFirstFarm(activity: ShellActivity) {
         val deadline = System.nanoTime() + 20_000_000_000L
-        while (activity.shellFarmName?.value == null && System.nanoTime() < deadline) {
+        while ((activity.shellFarmName?.value == null || preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1) == -1L) &&
+            System.nanoTime() < deadline
+        ) {
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(20)
         }
-        assertEquals("Unnamed Farm", activity.shellFarmName?.value)
+    }
+
+    private fun assertOneUnnamedFarmSelected() {
         val farms = room.db.getFarmDao().getAllFarms().blockingGet()
         assertEquals(listOf("Unnamed"), farms.map { it.name })
         assertEquals(farms.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
