@@ -12,12 +12,12 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,9 +26,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
 import com.pickledgames.stardewvalleyguide.farm.Season
-import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -43,6 +43,7 @@ import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import com.pickledgames.stardewvalleyguide.villagers.HeartEventProgress
 import com.pickledgames.stardewvalleyguide.villagers.ScheduleFlag
 import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleCard
+import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleFilters
 import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleResolver
 import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleScreenModel
 import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleScreenState
@@ -56,13 +57,16 @@ import kotlinx.coroutines.flow.first
  * one No / Yes section per world fact in the sheet), then one card per variant ("9:00 AM — Pierre's General Store"
  * lines), "or (game picks)" between an alternative group's members, or "No schedule".
  *
- * The farm facts are read once as the screen opens, as iOS's `scheduleDeps` reads them as it pushes the screen
- * (`AppShellCoordinator.swift` ~2632-2660): hearts from [FriendshipProgress.storedHearts] (null while nothing is
- * stored), the heart events seen from [HeartEventProgress.seenIds] as the JSON's string ids, and "Married to <name>"
- * starting on when the farm's spouse is this villager. The filters are session state: a new screen (leaving and coming
- * back) starts again from the farm, and nothing is written. While the screen is on the stack its choices
- * ([ScheduleChoices]: season, weekday, weather, variants, facts and search) are `rememberSaveable` (A13, ASV-344), so a
- * tab switch or a rotation puts them back over the farm as it is read again; iOS keeps its view model on the stack.
+ * The farm facts are read as the screen opens, as iOS's `scheduleDeps` reads them as it pushes the screen
+ * (`AppShellCoordinator.swift` ~2632-2660): the farm's date, hearts from [FriendshipProgress.storedHearts] (null while
+ * nothing is stored), the heart events seen from [HeartEventProgress.seenIds] as the JSON's string ids, and "Married to
+ * <name>" starting on when the farm's spouse is this villager. The filters are session state: a new screen (Back, then
+ * opened again) starts again from the farm, and nothing is written to the farm or the list options.
+ *
+ * While the screen is on the stack, its whole filter state ([ScheduleChoices]: the person's choices and the farm date
+ * taken when it was pushed) is `rememberSaveable` (A13, ASV-344), so a tab switch or a rotation shows the same screen,
+ * even after Today's Next day; iOS keeps its view model, farm date included, on the stack. Hearts and seen events are
+ * read again on each return (iOS reads them through live closures).
  */
 @Composable
 fun ScheduleScreen(name: String, deps: VillagersDependencies, modifier: Modifier = Modifier) {
@@ -208,25 +212,17 @@ private fun ScheduleLine(text: String, modifier: Modifier) {
 }
 
 /**
- * The choices a Schedule screen keeps while it is on the stack (ASV-344, A13): everything the person picked, never the
- * farm's date or spouse, which each load reads again. Saved as plain names in the screen's saved state; nothing is
- * written to the farm or the list options.
+ * What a Schedule screen keeps while it is on the stack (ASV-344, A13): its whole [filters] (the person's season,
+ * weekday, weather, variants and facts, and the farm date taken when the screen was pushed) and the [search], as iOS's
+ * view model keeps them. Saved as plain names in the screen's saved state; nothing is written to the farm or the list
+ * options.
  */
-internal data class ScheduleChoices(
-    val season: Season,
-    val weekday: FarmWeekday,
-    val rain: Boolean,
-    val showAll: Boolean,
-    val flags: Set<ScheduleFlag>,
-    val search: String,
-) {
-    /** Puts these choices back on a freshly loaded [model]. */
-    fun restore(model: ScheduleScreenModel) = model.restore(season, weekday, rain, showAll, flags, search)
+internal data class ScheduleChoices(val filters: ScheduleFilters, val search: String) {
+    /** Puts this state back on a freshly loaded [model]. */
+    fun restore(model: ScheduleScreenModel) = model.restore(filters, search)
 
     companion object {
-        fun of(state: ScheduleScreenState): ScheduleChoices = state.filters.let {
-            ScheduleChoices(it.season, it.weekday, it.rain, it.showAll, it.flags, state.search)
-        }
+        fun of(state: ScheduleScreenState): ScheduleChoices = ScheduleChoices(state.filters, state.search)
 
         /** Enum names and plain values; a name this build no longer has drops the whole entry (the farm's day shows). */
         val Saver: Saver<ScheduleChoices?, Any> = listSaver(
@@ -234,9 +230,10 @@ internal data class ScheduleChoices(
                 if (choices == null) {
                     emptyList()
                 } else {
+                    val f = choices.filters
                     listOf(
-                        choices.season.name, choices.weekday.name, choices.rain, choices.showAll,
-                        ArrayList(choices.flags.map { it.name }), choices.search,
+                        f.season.name, f.weekday.name, f.rain, f.showAll, ArrayList(f.flags.map { it.name }),
+                        f.farmSeason.name, f.farmDay, f.farmWeekday.name, f.farmYear, choices.search,
                     )
                 }
             },
@@ -244,12 +241,18 @@ internal data class ScheduleChoices(
                 runCatching {
                     @Suppress("UNCHECKED_CAST")
                     ScheduleChoices(
-                        season = Season.valueOf(saved[0] as String),
-                        weekday = FarmWeekday.valueOf(saved[1] as String),
-                        rain = saved[2] as Boolean,
-                        showAll = saved[3] as Boolean,
-                        flags = (saved[4] as List<String>).mapTo(HashSet(), ScheduleFlag::valueOf),
-                        search = saved[5] as String,
+                        filters = ScheduleFilters(
+                            season = Season.valueOf(saved[0] as String),
+                            weekday = FarmWeekday.valueOf(saved[1] as String),
+                            rain = saved[2] as Boolean,
+                            showAll = saved[3] as Boolean,
+                            flags = (saved[4] as List<String>).mapTo(HashSet(), ScheduleFlag::valueOf),
+                            farmSeason = Season.valueOf(saved[5] as String),
+                            farmDay = saved[6] as Int,
+                            farmWeekday = FarmWeekday.valueOf(saved[7] as String),
+                            farmYear = saved[8] as Int,
+                        ),
+                        search = saved[9] as String,
                     )
                 }.getOrNull()
             },

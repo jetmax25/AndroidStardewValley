@@ -275,19 +275,25 @@ class ScheduleScreenModelTest {
         assertEquals(before, revision())
     }
 
-    /** [ScheduleScreenModel.restore] takes the kept choices over this load's farm date, rebuilds and refreshes once. */
+    /**
+     * [ScheduleScreenModel.restore] puts back the kept filters whole, the farm date taken at the first open included,
+     * over a model loaded on a later day: Spring 11 kept, loaded on Spring 12, still shows the day-11 card. One rebuild,
+     * one refresh, nothing written.
+     */
     @Test
-    fun restorePutsBackTheChoicesOverTheFarmsDate() {
-        val abigail = model("Abigail", season = Season.SUMMER, day = 3)
+    fun restorePutsBackTheKeptFiltersAndTheirFarmDate() {
+        val kept = model("Abigail", season = Season.SPRING, day = 11)
+        val dayEleven = kept.cards.map { it.id }
+        val abigail = model("Abigail", season = Season.SPRING, day = 12)
+        assertNotEquals(dayEleven, abigail.cards.map { it.id })
         val before = abigail.menu.revision.value
-        abigail.restore(Season.FALL, FarmWeekday.TUESDAY, rain = true, showAll = false, flags = emptySet(), search = "")
+        abigail.restore(kept.filters, "")
         assertEquals(before + 1, abigail.menu.revision.value)
-        val filters = abigail.filters
-        assertEquals(Season.FALL, filters.season)
-        assertEquals(FarmWeekday.TUESDAY, filters.weekday)
-        assertTrue(filters.rain)
-        assertEquals(Season.SUMMER, filters.farmSeason)
-        assertEquals(3, filters.farmDay)
+        assertEquals(kept.filters, abigail.filters)
+        assertEquals(11, abigail.filters.farmDay)
+        assertEquals(FarmWeekday.THURSDAY, abigail.filters.weekday)
+        assertEquals(dayEleven, abigail.cards.map { it.id })
+        abigail.restore(kept.filters.copy(season = Season.FALL, weekday = FarmWeekday.TUESDAY, rain = true), "")
         assertEquals(listOf("Rainy days (option 1)", "Rainy days (option 2)"), abigail.cards.map { it.title })
         assertEquals(abigail.menu.fallback, abigail.menu.options.value)
     }

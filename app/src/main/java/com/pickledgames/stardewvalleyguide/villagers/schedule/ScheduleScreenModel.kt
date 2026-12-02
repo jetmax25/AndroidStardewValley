@@ -15,8 +15,9 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * What the schedule shows: a season, a weekday, dry or rain, the world facts toggled on, and whether every variant is
- * listed. iOS `ScheduleFilters` (`ScheduleViewModel.swift` at `034ccf35`). Session state (gate G4): nothing here is
- * saved, and it starts from the farm each time the screen opens.
+ * listed. iOS `ScheduleFilters` (`ScheduleViewModel.swift` at `034ccf35`). Session state (gate G4): never written to
+ * the farm or the list options, and it starts from the farm each time the screen opens; the screen keeps it in its saved
+ * state while it is on the stack (ASV-344), farm date included.
  *
  * iOS SVG-318 D5: the farm's day of the month counts only while the chosen season and weekday are the farm's own, so a
  * date variant ("Spring 4") shows on its day and a chosen other day shows that weekday's plan.
@@ -27,7 +28,7 @@ data class ScheduleFilters(
     val rain: Boolean = false,
     val flags: Set<ScheduleFlag> = emptySet(),
     val showAll: Boolean = false,
-    /** The farm's own date when the screen opened. */
+    /** The farm's own date when the screen opened (kept across a tab switch or a rotation, as iOS keeps it). */
     val farmSeason: Season,
     val farmDay: Int,
     val farmWeekday: FarmWeekday,
@@ -154,18 +155,10 @@ class ScheduleScreenModel(
     fun setFlag(flag: ScheduleFlag, isOn: Boolean) = change { it.copy(flags = if (isOn) it.flags + flag else it.flags - flag) }
 
     /**
-     * Puts back the choices the screen kept across a tab switch or a rotation (ASV-344, A13) over this load's farm date
-     * and spouse: one rebuild, then the sheet's signal.
+     * Puts back the filters and search the screen kept across a tab switch or a rotation (ASV-344, A13), the farm date
+     * taken at the first open included, so the screen is the one left: one rebuild, then the sheet's signal.
      */
-    fun restore(
-        season: Season,
-        weekday: FarmWeekday,
-        rain: Boolean,
-        showAll: Boolean,
-        flags: Set<ScheduleFlag>,
-        search: String,
-    ) {
-        val filters = _state.value.filters.copy(season = season, weekday = weekday, rain = rain, showAll = showAll, flags = flags)
+    fun restore(filters: ScheduleFilters, search: String) {
         _state.value = build(filters, search)
         menu.refresh()
     }

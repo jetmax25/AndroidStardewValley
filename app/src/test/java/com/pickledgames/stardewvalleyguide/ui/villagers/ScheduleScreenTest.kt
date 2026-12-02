@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -36,6 +37,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
@@ -57,11 +59,14 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import com.pickledgames.stardewvalleyguide.villagers.HeartEventProgress
+import com.pickledgames.stardewvalleyguide.villagers.ScheduleFlag
+import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleFilters
 import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleScreenModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -75,10 +80,10 @@ import org.robolectric.annotation.GraphicsMode
  * at `034ccf35` (`Packages/ScheduleFeature/Tests/ScheduleFeatureTests/ScheduleScreenTests.swift`):
  * `testTheRenderedScreenComposesEveryPartAndItsControlsAct` and `testTheHostedScreenKeepsItsTitleAndReportsAsTheSchedule`;
  * then the ticket's cases on the composed screen: the farm's season and weekday, Rain (Abigail's
- * `abigail-rainy-days-option-1` / `-option-2` pair), leaving and returning resetting the filters, and "Married to
+ * `abigail-rainy-days-option-1` / `-option-2` pair), Back and opening again resetting the filters, and "Married to
  * Abigail" starting on (iOS `ScheduleMarriedTests.testTheSpouseStartsWithMarriedOn`), plus the hearts and heart events
  * the farm feeds the resolver, the search, and "No schedule". ASV-344: the choices survive a tab switch and a
- * recreated activity (A13), and the open sheet redraws on a choice in the frame that draws it (the session-filter
+ * recreated activity (A13), Today's Next day included, and the open sheet redraws on a choice in the frame that draws it (the session-filter
  * signal, ASV-331, in place of the old options mirror).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -313,24 +318,25 @@ class ScheduleScreenTest {
         assertEquals(1, compose.onAllNodesWithTag(ScheduleMetric.ALTERNATIVE_TAG).fetchSemanticsNodes().size)
     }
 
-    /** The filters are session state: leaving the screen and opening it again starts from the farm (dry, Wednesday). */
+    /**
+     * The filters are session state: Back (Navigation pops the entry and drops its saved state) and opening the schedule
+     * again starts from the farm (dry, Summer, Wednesday), though a tab switch keeps them.
+     */
     @Test
-    fun leavingTheScreenAndReturningResetsTheFilters() {
+    fun backThenOpeningAgainResetsTheFilters() {
         farm(FarmContext(season = Season.SUMMER, day = 3))
-        show("Abigail", "Abigail — Schedule, Test Farm", WEDNESDAYS)
-        pill("Fri").performClick()
-        openSheet()
-        sheetPills(ScheduleScreenModel.RAIN_TITLE).onFirst().performClick()
-        waitForCards { it == listOf(RAIN_1, RAIN_2) }
-        assertEquals(listOf(RAIN_1, RAIN_2), cards())
+        val nav = showInShell("Abigail", WEDNESDAYS)
+        pickFallTuesdayRain()
 
-        compose.runOnIdle { composed = false }
-        compose.waitUntil(WAIT_MS) { cards().isEmpty() && compose.onAllNodesWithTag(StardewFilterSheetMetric.TEST_TAG).fetchSemanticsNodes().isEmpty() }
-        compose.runOnIdle { composed = true }
+        compose.runOnUiThread { nav.popBackStack() }
+        compose.waitUntil(WAIT_MS) { cards().isEmpty() }
+        compose.runOnUiThread { ShellNavigator(nav).push(ShellRoutes.villagerSchedule(ShellTab.Explore, "Abigail")) }
         waitForCards { it == listOf(WEDNESDAYS) }
         assertEquals(listOf(WEDNESDAYS), cards())
+        pill("Summer").assertIsSelected()
         pill("Wed").assertIsSelected()
-        pill("Fri").assertIsNotSelected()
+        pill("Tue").assertIsNotSelected()
+        assertTrue(compose.onAllNodesWithTag(StardewFilterSheetMetric.TEST_TAG).fetchSemanticsNodes().isEmpty())
     }
 
     // ASV-344: the choices are kept while the screen is on the stack, and the sheet redraws at once
@@ -347,6 +353,44 @@ class ScheduleScreenTest {
         selectTab(ShellTab.Explore)
         assertEquals(ShellRoutes.villagerSchedule(ShellTab.Explore, "Abigail"), compose.runOnIdle { ShellNavigator(nav).currentRoute() })
         assertFallTuesdayRain()
+    }
+
+    /**
+     * Today's Next day while the schedule waits on Explore: back on Explore it is the same screen, as iOS keeps its view
+     * model and the farm date taken at push. Spring 11 (a Thursday) keeps its day-11 card and Thu.
+     */
+    @Test
+    fun aDayChangeDuringATabSwitchKeepsTheSameScreen() {
+        val farmId = farm(FarmContext(season = Season.SPRING, day = 11))
+        val nav = showInShell("Abigail", DAY_ELEVEN)
+        assertEquals(listOf(DAY_ELEVEN), cards())
+        pill("Thu").assertIsSelected()
+
+        selectTab(ShellTab.Today)
+        compose.waitUntil(WAIT_MS) { cards().isEmpty() }
+        runBlocking { store.advanceDay(farmId) }
+        compose.waitForIdle()
+        selectTab(ShellTab.Explore)
+        assertEquals(ShellRoutes.villagerSchedule(ShellTab.Explore, "Abigail"), compose.runOnIdle { ShellNavigator(nav).currentRoute() })
+        waitForCards { it.isNotEmpty() }
+        assertEquals(listOf(DAY_ELEVEN), cards())
+        pill("Thu").assertIsSelected()
+        pill("Fri").assertIsNotSelected()
+    }
+
+    /** The saved state round-trips every field, facts and search included; nothing saved restores nothing. */
+    @Test
+    fun theChoicesSaverRoundTripsEveryField() {
+        val filters = ScheduleFilters(
+            season = Season.FALL, weekday = FarmWeekday.TUESDAY, rain = true, showAll = true,
+            flags = setOf(ScheduleFlag.BUS_RESTORED, ScheduleFlag.GREEN_RAIN),
+            farmSeason = Season.SPRING, farmDay = 11, farmWeekday = FarmWeekday.THURSDAY, farmYear = 3,
+        )
+        val choices = ScheduleChoices(filters, "saloon")
+        val scope = SaverScope { true }
+        val saved = with(ScheduleChoices.Saver) { scope.save(choices) }
+        assertEquals(choices, saved?.let { ScheduleChoices.Saver.restore(it) })
+        assertNull(with(ScheduleChoices.Saver) { scope.save(null) })
     }
 
     /** Fall, Tuesday, Rain; the activity is recreated (saved instance state restored): the same filters and rows. */
@@ -469,6 +513,7 @@ class ScheduleScreenTest {
         const val ANY_OTHER_DAY = "abigail-any-other-day"
         const val RAIN_1 = "abigail-rainy-days-option-1"
         const val RAIN_2 = "abigail-rainy-days-option-2"
+        const val DAY_ELEVEN = "abigail-day-11-25-of-every-season"
         const val UNDER_SIX_HEARTS = "abigail-day-11-25-of-every-season-under-6-hearts-with-sebastian-abigail"
 
         val isCard = SemanticsMatcher("is a schedule card") { node ->
