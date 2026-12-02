@@ -67,7 +67,7 @@ data class MasteryListState(
 class MasteryListModel(
     private val source: SkillsSource,
     displayOptions: ListDisplayOptionsStore,
-    /** The screen group's scope, shared with [source]'s: the state is collected there. */
+    /** The screen's own scope (its `rememberCoroutineScope()`, A14), not the source's: the state is collected there. */
     scope: CoroutineScope,
 ) {
     /** The search field's text ([PLACEHOLDER]). */

@@ -89,8 +89,8 @@ fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier:
     val remixed = current?.context?.remixedBundles == true
     val showsJoja = current?.let { joja.isActive(it) } == true
     // Keyed on the farm's id, its Remixed setting ([CommunityCenterRooms] snapshots that setting) and its route (a
-    // Joja-route farm loads no rooms): a day or season change on the same farm keeps the list. The rows, their slots' menus and the graph their sprites come from
-    // arrive together, so a row never redraws its art.
+    // Joja-route farm loads no rooms): a day or season change on the same farm keeps the list. The rows, their slots'
+    // menus and the graph their sprites come from arrive together, so a row never redraws its art.
     val loaded by produceState<Loaded?>(null, cc, current?.id, remixed, showsJoja) {
         value = null
         val shown = current?.takeUnless { showsJoja } ?: return@produceState
@@ -119,7 +119,7 @@ fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier:
         CommunityCenterBarOnly(modifier)
         return
     }
-    if (showsJoja && current != null) {
+    if (showsJoja) {
         JojaChecklist(
             snapshot = jojaSnapshot,
             store = deps.listDisplayOptions,

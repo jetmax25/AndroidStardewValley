@@ -70,8 +70,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
  *
  * Progress is read through Flows, and the season from the current farm, so a check-off made on the bundle or item
  * screen or a season changed in Farm Settings shows on return (iOS re-reads in `viewWillAppear`). The rooms load keyed
- * on the farm's id and its Remixed setting, as the Community Center list's. With no farm yet the screen shows its
- * header only.
+ * on the farm's id and its Remixed setting (the Community Center list also keys on the farm's route, as a Joja farm
+ * loads no rooms there; this screen has no Joja branch). With no farm yet the screen shows its header only.
  */
 @Composable
 fun ShoppingListScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
@@ -81,8 +81,9 @@ fun ShoppingListScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifi
     }
     val current = farm?.farm
     val remixed = current?.context?.remixedBundles == true
-    // The rooms, the builder and the graph the sprites come from arrive together, keyed on the farm's id (a day or
-    // season change on the same farm keeps the screen; the season is applied below).
+    // The rooms, the builder and the graph the sprites come from arrive together, keyed on the farm's id and its
+    // Remixed setting (the rooms differ with it); a day or season change on the same farm keeps them (the season is
+    // applied below).
     val loaded by produceState<ShoppingLoaded?>(null, cc, current?.id, remixed) {
         value = null
         val shown = current ?: return@produceState

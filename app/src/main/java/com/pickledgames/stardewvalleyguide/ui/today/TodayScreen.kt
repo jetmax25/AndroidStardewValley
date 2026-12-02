@@ -45,6 +45,9 @@ val TodaySpriteByName: TodaySprite = { _, name -> name }
  * dependencies; the host pushes on the Today tab. After "In season now" come the day's other
  * sections and the time slider ([TodaySections], ASV-135).
  *
+ * [farmName] is the shell's farm name (ASV-346, `rememberShellFarmName`): the bar's farm line until the view model
+ * has its own, so the line draws in the first frame.
+ *
  * iOS source (`034ccf35`): `TodayFeature.swift:99-131` (`TodayHostingController`).
  */
 @Composable
@@ -52,6 +55,7 @@ fun TodayScreen(
     viewModel: TodayViewModel,
     modifier: Modifier = Modifier,
     sprite: TodaySprite = TodaySpriteByName,
+    farmName: String? = null,
 ) {
     val state by viewModel.state.collectAsState()
     val actions = remember(viewModel) { TodaySectionActions.of(viewModel) }
@@ -70,12 +74,14 @@ fun TodayScreen(
         onToggleForage = viewModel::toggleForage,
         modifier = modifier,
         sprite = sprite,
+        shellFarmName = farmName,
         sections = { TodaySections(state, actions, sprite) },
     )
 }
 
 /**
- * Today's drawing (iOS `TodayView`): the bar title "Today" with the farm's name under it, then, on
+ * Today's drawing (iOS `TodayView`): the bar title "Today" with the farm's name under it (the state's, else
+ * [shellFarmName], the shell's, so the line is there before the view model's first emission, ASV-346), then, on
  * the Stardew backdrop and scrolling, the header (the date on a centred row over "Next day"),
  * "Birthdays today", "In season now" and [sections].
  *
@@ -100,6 +106,7 @@ fun TodayContent(
     onToggleForage: (String) -> Unit,
     modifier: Modifier = Modifier,
     sprite: TodaySprite = TodaySpriteByName,
+    shellFarmName: String? = null,
     sections: @Composable ColumnScope.() -> Unit = {},
 ) {
     Box(modifier.fillMaxSize().stardewBackground()) {
@@ -111,7 +118,7 @@ fun TodayContent(
             StardewBarTitle(
                 TodayStrings.TODAY,
                 Modifier.padding(vertical = StardewSpace.s),
-                farm = state.farmName.takeIf { it.isNotEmpty() },
+                farm = state.farmName.takeIf { it.isNotEmpty() } ?: shellFarmName,
             )
             Column(
                 Modifier

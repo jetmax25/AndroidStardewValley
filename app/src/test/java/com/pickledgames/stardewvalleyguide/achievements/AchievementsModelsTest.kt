@@ -295,6 +295,19 @@ class AchievementsModelsTest {
         assertNotNull(state.row("greenhorn"))
     }
 
+    /** ASV-311 (review of ASV-310): the hand flag is per player (`ProgressScope`), so a farmhand's box is its own. */
+    @Test
+    fun theHandFlagIsStoredPerPlayer() = runBlocking {
+        val host = AchievementsProgress(store, farmA)
+        val farmhand = AchievementsProgress(store, farmA, playerId = FARMHAND)
+        host.toggle("greenhorn")
+        assertEquals(setOf("greenhorn"), host.manualIds().first())
+        assertEquals(emptySet<String>(), farmhand.manualIds().first())
+        farmhand.toggle("cowpoke")
+        assertEquals(setOf("greenhorn"), host.manualIds().first())
+        assertEquals(setOf("cowpoke"), farmhand.manualIds().first())
+    }
+
     /** iOS `FakeAchievementProgress`: the counts a test sets, the same on every farm; records the kinds asked. */
     private class FakeCounts : AchievementCounts {
         private val counts = MutableStateFlow<Map<AchievementMetricKind, Int>>(emptyMap())
@@ -315,6 +328,7 @@ class AchievementsModelsTest {
         const val ARCHERS_CAP = "(H)35"
         const val CHEF_HAT = "(H)61"
         const val MISSING_HAT = "(UNSOURCED)NoSuchHat"
+        const val FARMHAND = "farmhand-1"
 
         fun achievement(
             id: String,

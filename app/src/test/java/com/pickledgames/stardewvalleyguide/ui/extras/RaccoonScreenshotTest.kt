@@ -32,7 +32,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The Raccoon Requests screens' goldens (ASV-260, decision A4) on farm "Test", Spring 1, year 1: the list light and dark
  * with The Giant Stump not done (the stump note pinned, "Relevant now" leaving the empty state), and Request 1's page
- * light with the stump done (its Done box, the two slots and the rewards). Goldens live in `app/src/test/screenshots/`;
+ * light with the stump done (its Done box, the first slot and the top of the second; the 1000 dp shot ends before the
+ * rewards group, which `RaccoonModelsTest` checks instead). Goldens live in `app/src/test/screenshots/`;
  * `./gradlew recordRoborazziDebug` rewrites them.
  */
 @RunWith(RobolectricTestRunner::class)

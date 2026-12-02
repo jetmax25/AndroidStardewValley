@@ -39,7 +39,7 @@ data class SkillsRootState(
  */
 class SkillsRootModel(
     private val source: SkillsSource,
-    /** The screen group's scope, shared with [source]'s: the state is collected there. */
+    /** The screen's own scope (its `rememberCoroutineScope()`, A14), not the source's: the state is collected there. */
     scope: CoroutineScope,
 ) {
     /** Where the host pushes a skill's page (`skill/{id}`). */
