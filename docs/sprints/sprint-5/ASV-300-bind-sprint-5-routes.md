@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | — (S4 ASV-200, ASV-240 merged) |
+| in-review | ui | — (S4 ASV-200, ASV-240 merged) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Monsters + eradication, Perfection calculator, Skills, Achievements, Equipment (routing for all five)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift` — hub rows 230 (Monsters), 235 (Perfection), 237 (Skills), 239 (Achievements), 241 (Equipment); builders 546-569 (Monsters), 917-938 (Skills), 987-1013 (Equipment; "Reward for" → achievement page 1003-1010), 1028-1056 (Achievements), 1127 and routes 1174-1193 (Perfection); `openSearchResult` 2155-2160 (`.monster` → detail, unknown id → root), 2204-2210 (`.skill` → the skill's page, a profession → its skill's page, unknown → root), 2217-2222 (`.achievement` → page, unknown → list); `domainDetail` Equipment 2400-2405 with `EquipmentFeature.swift:127-134` (`rowID(forItem:)`).
@@ -35,11 +35,11 @@
 
 ## Acceptance criteria
 
-- [ ] New `test/…/ui/checklists/SprintFiveRoutesTest.kt` (Robolectric, `RoomTestDb`): the five hub rows open `tab/Checklists/{monsters,perfection,skills,achievements,equipment}`, asserted with `ShellNavigator.currentRoute()` and never screen text (so no screen ticket edits it); `monster/green-slime`, `skill/farming`, `achievement/greenhorn`, `equipment/item/(W)4` (Galaxy Sword's item id, read from `Weapons.json`) push on the Today, Explore and Farm tabs, and each lands on its own destination pattern (`currentBackStackEntry.destination.route`), not on a Checklists-only one.
-- [ ] Same test: search results `monster:green-slime`, `skill:farming`, `skill:profession.tiller`, `achievement:greenhorn` open `monster/green-slime`, `skill/farming`, `skill/profession.tiller`, `achievement/greenhorn` on the searched tab; the item page of Galaxy Sword → "Equipment details" opens `equipment/item/(W)4`.
-- [ ] `SearchRoutingTest`: `comingSoonFeature` is null for BUNDLE, MUSEUM, MONSTER, SKILL, ACHIEVEMENT; SHOP still opens Coming soon "Shops".
-- [ ] `ChecklistsNavGraphTest` and `ShellActivityTest` changed only in the two cases above; `PartBChecklistsRoutesTest`, `ShellHubsTest` and every `shell_*` golden green and unchanged.
-- [ ] Validate command green.
+- [x] New `test/…/ui/checklists/SprintFiveRoutesTest.kt` (Robolectric, `RoomTestDb`): the five hub rows open `tab/Checklists/{monsters,perfection,skills,achievements,equipment}`, asserted with `ShellNavigator.currentRoute()` and never screen text (so no screen ticket edits it); `monster/green-slime`, `skill/farming`, `achievement/greenhorn`, `equipment/item/(W)4` (Galaxy Sword's item id, read from `Weapons.json`) push on the Today, Explore and Farm tabs, and each lands on its own destination pattern (`currentBackStackEntry.destination.route`), not on a Checklists-only one.
+- [x] Same test: search results `monster:green-slime`, `skill:farming`, `skill:profession.tiller`, `achievement:greenhorn` open `monster/green-slime`, `skill/farming`, `skill/profession.tiller`, `achievement/greenhorn` on the searched tab; the item page of Galaxy Sword → "Equipment details" opens `equipment/item/(W)4`.
+- [x] `SearchRoutingTest`: `comingSoonFeature` is null for BUNDLE, MUSEUM, MONSTER, SKILL, ACHIEVEMENT; SHOP still opens Coming soon "Shops".
+- [x] `ChecklistsNavGraphTest` and `ShellActivityTest` changed only in the two cases above; `PartBChecklistsRoutesTest`, `ShellHubsTest` and every `shell_*` golden green and unchanged.
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
@@ -48,7 +48,11 @@
 | Equipment's item route takes the item id and resolves the row in the page (not in `domainRoute`). | `domainRoute` is synchronous and table-free (ASV-240's Books note); iOS resolves by table lookup (`EquipmentFeature.swift:127-134`). |
 | `skill/{id}` accepts a `profession.<id>` tail. | Same reason: `SkillsSearchProvider.skillId()` is `suspend`; iOS opens the profession's skill page (2204-2210). |
 | The three existing cases move to features still Coming soon after S5 (Shops, Notes & To-dos) or assert the new route. | A screen ticket must never break a routing test it does not own (S4 ASV-200 review, round 2; plan review of #154). |
+| (Implementer) `searchRoute` passes the entity id with its kind's prefix dropped (`removePrefix`, a no-op when absent): an id without the prefix goes to the page whole, never to Coming soon. | `comingSoonFeature` is null for these kinds (the ticket), so `destination` must never get null from `searchRoute` for them; the page shows its root for an id the tables do not hold, as iOS falls back to the root (`2155-2160`, `2204-2222`) and as `heartEventRoute` already does. |
+| (Implementer) Placeholders name the feature with `ChecklistsHubRoute.<row>.title` (no `<Feature>Strings` object). | The hub row's own words, one source; each screen ticket brings its own strings. |
+| (Implementer) `PerfectionRoutes.kt` has only `perfectionTabDestinations` (no every-tab function). | The ticket lists no every-tab Perfection route; an empty function would be dead code. |
+| (Implementer) `SearchRoutingTest` gains one case (`theRoutedChecklistsKinds_haveNoComingSoon`) for the acceptance box "null for BUNDLE, MUSEUM, MONSTER, SKILL, ACHIEVEMENT; SHOP still Shops". | The box needs direct evidence; the kind table only proves routing, not the null. |
 
 ## Close-out
 
-(Implementer fills.) Files: `…/ui/checklists/ChecklistsNavGraph.kt`, `…/ui/search/SearchRouting.kt`; new `…/ui/{monsters/MonstersRoutes,skills/SkillsRoutes,achievements/AchievementsRoutes,equipment/EquipmentRoutes,perfection/PerfectionRoutes}.kt`; tests new `test/…/ui/checklists/SprintFiveRoutesTest.kt`, updated `test/…/ui/search/SearchRoutingTest.kt`, `test/…/ui/checklists/ChecklistsNavGraphTest.kt`, `app/src/testDebug/…/ui/shell/ShellActivityTest.kt`. About 450 lines.
+Done. `SprintFiveRoutesTest` 5/5, `SearchRoutingTest` 8/8, `ChecklistsNavGraphTest` 8/8, `ShellActivityTest` 17/17, `PartBChecklistsRoutesTest` 7/7, `ShellHubsTest` 10/10 locally; validate command result in the PR. `ChecklistsNavGraph.kt`'s `else -> ComingSoonScreen` branch is gone (the `when` is exhaustive) and its `ComingSoonScreen` / `composable` imports with it; `comingSoonFeature` returns null for the five routed kinds. Files: `…/ui/checklists/ChecklistsNavGraph.kt`, `…/ui/search/SearchRouting.kt`; new `…/ui/{monsters/MonstersRoutes,skills/SkillsRoutes,achievements/AchievementsRoutes,equipment/EquipmentRoutes,perfection/PerfectionRoutes}.kt`; tests new `test/…/ui/checklists/SprintFiveRoutesTest.kt`, updated `test/…/ui/search/SearchRoutingTest.kt`, `test/…/ui/checklists/ChecklistsNavGraphTest.kt`, `app/src/testDebug/…/ui/shell/ShellActivityTest.kt`. About 450 lines.
