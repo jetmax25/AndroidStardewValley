@@ -4,7 +4,7 @@ Replaces the five "Coming soon" rows of the new shell's **Villagers** hub (`ui/s
 
 Status lives in each ticket file; this README is updated only by the orchestrator at sprint close. Binding: `docs/parity/DECISIONS.md`, `docs/parity/PROCESS.md`. Lanes and file ownership: `LANES.md`.
 
-**Closed 2026-12-02: all 20 tickets merged** (ASV-160 to 177, plus ASV-178 and ASV-179, added during the sprint: the villager detail test flake, and the art cache's pending count, BACKLOG 2.3). Exit demo: **pass, 9 of 9 steps**, no fix ticket ([demo/README.md](demo/README.md)). MATRIX: the six S3 rows ticked; "show on map" moved to the S7 "Map + pins" row (Deferred, below). Follow-ups: `docs/sprints/BACKLOG.md` section 9.
+**Closed 2026-12-02: all 20 tickets merged** (ASV-160 to 177, plus ASV-178 and ASV-179, added during the sprint: the villager detail test flake, and the art cache's pending count, BACKLOG 2.3). Exit demo: **pass, 9 of 9 steps**, no fix ticket ([demo/README.md](demo/README.md)). MATRIX: the six S3 rows ticked; "show on map" moved to the S7 "Map + pins" row (Deferred, below). Follow-ups: `docs/sprints/BACKLOG.md` section 10.
 
 Paths below shorten `app/src/main/java/com/pickledgames/stardewvalleyguide/` to `…/` and `app/src/test/java/com/pickledgames/stardewvalleyguide/` to `test/…/`.
 

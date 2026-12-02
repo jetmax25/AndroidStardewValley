@@ -144,54 +144,54 @@ From the sprint-2 PR reviews (PR number in brackets) and the exit demo. Already 
 | 8.7.3 | ASV-142 PR body and ticket text went stale during review (#85). | S4 | Docs that disagree with the merged code mislead the next ticket. |
 | 8.7.4 | The Robolectric offline comments at `app/build.gradle:94` and `gradle/libs.versions.toml:17` quote the missing-jar failure as "unable to find"; the real text is `Path is not a file: …/android-all-instrumented-<version>.jar` (stdout `Unable to locate dependency`) (#77). | S4 (next build-file edit) | Anyone grepping a CI log for the quoted text will not find it. |
 
-## 9. Sprint 3 follow-ups
+## 10. Sprint 3 follow-ups
 
-From the sprint-3 PR reviews (#59 to #150; PR number in brackets), the tickets' Follow-ups sections and the sprint-3 exit demo. Sprint 4 is closing at the same time, so near-term rows go to **S5**. Sprint 3 closed and removed: 2.3 (ASV-179, #131: `inFlight.remove` in a `finally`) and 8.4.2 (ASV-173, #134: heart-event results open `event/{id}`). 2.10 keeps no Sprint 3 part: Sprint 3 shipped none of its row variants (Birthdays draws a local `BirthdayRow`, row 9.5.3). Already fixed by later sprint-3 merges, so not listed: the `StardewShell.kt` KDoc on which duplicate route wins (DECISIONS A11), the "Gave as gift today" write a quick Back could cancel (ASV-170 `launchEdit`), the `VillagerDetailScreenTest` Kent flake (ASV-178), the art cache's stuck pending count (ASV-179). "Show on map" on the villager detail is 5.11 (S7), and now sits in the MATRIX "Map + pins" row.
+From the sprint-3 PR reviews (#59 to #150; PR number in brackets), the tickets' Follow-ups sections and the sprint-3 exit demo. Sprint 4 is closing at the same time, so near-term rows go to **S5**. Sprint 3 closed and removed: 2.3 (ASV-179, #131: `inFlight.remove` in a `finally`) and 8.4.2 (ASV-173, #134: heart-event results open `event/{id}`). 2.10 keeps no Sprint 3 part: Sprint 3 shipped none of its row variants (Birthdays draws a local `BirthdayRow`, row 10.5.3). Already fixed by later sprint-3 merges, so not listed: the `StardewShell.kt` KDoc on which duplicate route wins (DECISIONS A11), the "Gave as gift today" write a quick Back could cancel (ASV-170 `launchEdit`), the `VillagerDetailScreenTest` Kent flake (ASV-178), the art cache's stuck pending count (ASV-179). "Show on map" on the villager detail is 5.11 (S7), and now sits in the MATRIX "Map + pins" row.
 
-### 9.1 Player-visible
-
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 9.1.1 | The template gift icon is tinted white in light mode; iOS draws it black. The tint rule is shared: `ui/design/StardewArt.kt` (template images, lines 72-91) (#145). | S5 (`ui/design` fix ticket) | D3: the icon is near-invisible on light cards and differs from iOS on every screen that draws a template image. |
-| 9.1.2 | "Report incorrect info" is missing on the non-item screens iOS has it on (Schedule, villager detail, heart event and the other Sprint 3 pages); today only the item detail has it (#138). | S5 | Parity gap with no owner: S2 ASV-130/131 ported it for items only. |
-| 9.1.3 | Scroll position resets after Back on the new lists (Villagers grid, Gifts, and the other Sprint 3 lists: the rows start empty and the list rebuilds) (#90, #150). | S5 | Every return from a detail page loses the player's place; iOS keeps it. |
-| 9.1.4 | Schedule's filters (season, weekday, weather) are lost on a tab switch or rotation: `remember`, not `rememberSaveable`; iOS keeps them (#138). | S5 | The player re-picks the filters after every tab switch. |
-| 9.1.5 | The villager detail header has no "Can be married" heart after the name (`StardewDetailHeader` needs a `badge`; `ANDROID.md` lists it as later) (ASV-169). | S5 | Visible parity gap on every marriage candidate. |
-| 9.1.6 | The bar's farm line appears one frame late on the new screens (also on Today) (#90). | S5 | A visible flicker on every screen open. |
-| 9.1.7 | A fresh install has no `Farm` row until the old app's Checklists tab opens; meanwhile the new shell shows "Unnamed Farm", Spring 1, and the farm's writes are off with no message (seen: "Gave as gift today" disabled, nothing stored) (sprint-3 exit demo). | S6 (Farms list), at the latest the S9 cut-over | Once the new shell is the default, a new player could not record anything until a farm exists. |
-
-### 9.2 Code and performance
+### 10.1 Player-visible
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 9.2.1 | `GiftsModel.load` (`villagers/GiftModels.kt`) maps about 16k gift rows on its caller's dispatcher, and `VillagerDetailScreen` calls it from `produceState` on the main thread, on every visit; move the `withContext` into `GiftsModel.load` and keep the model across visits (#92, #150). | S5 | Main-thread work on every villager open; a jank risk on slower phones. |
-| 9.2.2 | One shared item-sprite helper for Cooking, Community Center and Gifts; `GiftsListContent`'s default sprite is blank for some ids (#150). | S5 | Three copies of the id-to-sprite rule drift apart; a blank sprite is visible. |
-| 9.2.3 | `StardewArt.kt`: the job body should release the pending count in its own `finally` (today `isIdle` is briefly false after a load); pass `applicationContext` to the job (line 177); strengthen `StardewArtCacheTest`'s decode-sharing test (#131). | S5 | Rare flakes in `StardewArtCacheTest` (lines 119, 125) and `StardewComponentsTest` (line 295); the job can hold an Activity context. |
-| 9.2.4 | `ListDisplayOptionsMenu.refresh()`, or let `StardewFilterSheet` / `StardewSortAndFilterButton` redraw on the feature's own state, so Schedule can drop its `scheduleFilters` mirror (`ScheduleScreen.FILTERS_EXTRA`) (#138, ASV-174). | S5 (with 9.1.4) | A workaround state that can disagree with the sheet. |
-| 9.2.5 | `HeartEventsModel.forFarm` opens about 70 Room observers (one per villager); fold them, and the friendship models' per-villager flows, into one read per screen; `HeartEventProgress`'s `Mutex` could use `FarmStore.toggleCompleted` (#70, #79). | S5 | Observer count grows with villagers; one read is cheaper and atomic. |
-| 9.2.6 | A composite "villager, no gifts" form in `StardewTileGrid` (`StardewTileForm`), then move the Villagers grid onto `stardewTileItems`; `ANDROID.md:128` says villager tiles are always framed, which is wrong for the composite (ASV-168). | S5 | The grid keeps its own tile code beside the shared component. |
-| 9.2.7 | Dead code: `ShellStrings.SCHEDULE` (only a test still reads it), `VillagerRelationshipModel.onChange` (unused); `StardewButton(icon = …)` so the Schedule button stops drawing its own look (#138, ASV-169, ASV-170). | S5 | Noise for the next reader. |
+| 10.1.1 | The template gift icon is tinted white in light mode; iOS draws it black. The tint rule is shared: `ui/design/StardewArt.kt` (template images, lines 72-91) (#145). | S5 (`ui/design` fix ticket) | D3: the icon is near-invisible on light cards and differs from iOS on every screen that draws a template image. |
+| 10.1.2 | "Report incorrect info" is missing on the non-item screens iOS has it on (Schedule, villager detail, heart event and the other Sprint 3 pages); today only the item detail has it (#138). | S5 | Parity gap with no owner: S2 ASV-130/131 ported it for items only. |
+| 10.1.3 | Scroll position resets after Back on the new lists (Villagers grid, Gifts, and the other Sprint 3 lists: the rows start empty and the list rebuilds) (#90, #150). | S5 | Every return from a detail page loses the player's place; iOS keeps it. |
+| 10.1.4 | Schedule's filters (season, weekday, weather) are lost on a tab switch or rotation: `remember`, not `rememberSaveable`; iOS keeps them (#138). | S5 | The player re-picks the filters after every tab switch. |
+| 10.1.5 | The villager detail header has no "Can be married" heart after the name (`StardewDetailHeader` needs a `badge`; `ANDROID.md` lists it as later) (ASV-169). | S5 | Visible parity gap on every marriage candidate. |
+| 10.1.6 | The bar's farm line appears one frame late on the new screens (also on Today) (#90). | S5 | A visible flicker on every screen open. |
+| 10.1.7 | A fresh install has no `Farm` row until the old app's Checklists tab opens; meanwhile the new shell shows "Unnamed Farm", Spring 1, and the farm's writes are off with no message (seen: "Gave as gift today" disabled, nothing stored) (sprint-3 exit demo). | S6 (Farms list), at the latest the S9 cut-over | Once the new shell is the default, a new player could not record anything until a farm exists. |
 
-### 9.3 Tests
-
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 9.3.1 | `VillagerDetailScreenshotTest` (line 204) measures the gift tiles by name; it should use the `spriteKey` (#150). | S5 | A rename breaks the golden for the wrong reason. |
-| 9.3.2 | `HeartEventScreenTest`'s two-taps test: its "lands on the opener" half cannot fail, because the opener is the NavHost start; put a root screen under the opener (#134). | S5 | Half of the test proves nothing. |
-| 9.3.3 | `VillagerDetailNavTest` and `VillagerDetailScreenshotTest` close their database right after disposing, without the `RoomTestDb` rule (ASV-263/266) (ASV-178). | S5 | The same teardown race ASV-178 fixed in the detail test. |
-| 9.3.4 | Small test gaps: the "disabled on every tile" test checks Loves only (#92); `FriendshipEditorScreenTest`'s partner case is not on screen (#145); no test runs "Next day" while the Friendship list is open (ASV-176); `VillagersNavGraphTest`'s heading check should `waitUntil` (#90). | S5 | Each lets a regression through. |
-
-### 9.4 Docs
+### 10.2 Code and performance
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 9.4.1 | `docs/design-system/ANDROID.md`'s screenshot-test list does not name the Sprint 3 goldens (`villagers_grid*`, villager detail and relationship card, `gifts_list_*`, `birthdays_*`, `heart_event*`, `schedule_*`, `friendship*`) (ASV-168, 170 to 174, 176). | S5 (docs ticket) | The list is how a reader finds which golden covers a screen. |
+| 10.2.1 | `GiftsModel.load` (`villagers/GiftModels.kt`) maps about 16k gift rows on its caller's dispatcher, and `VillagerDetailScreen` calls it from `produceState` on the main thread, on every visit; move the `withContext` into `GiftsModel.load` and keep the model across visits (#92, #150). | S5 | Main-thread work on every villager open; a jank risk on slower phones. |
+| 10.2.2 | One shared item-sprite helper for Cooking, Community Center and Gifts; `GiftsListContent`'s default sprite is blank for some ids (#150). | S5 | Three copies of the id-to-sprite rule drift apart; a blank sprite is visible. |
+| 10.2.3 | `StardewArt.kt`: the job body should release the pending count in its own `finally` (today `isIdle` is briefly false after a load); pass `applicationContext` to the job (line 177); strengthen `StardewArtCacheTest`'s decode-sharing test (#131). | S5 | Rare flakes in `StardewArtCacheTest` (lines 119, 125) and `StardewComponentsTest` (line 295); the job can hold an Activity context. |
+| 10.2.4 | `ListDisplayOptionsMenu.refresh()`, or let `StardewFilterSheet` / `StardewSortAndFilterButton` redraw on the feature's own state, so Schedule can drop its `scheduleFilters` mirror (`ScheduleScreen.FILTERS_EXTRA`) (#138, ASV-174). | S5 (with 9.1.4) | A workaround state that can disagree with the sheet. |
+| 10.2.5 | `HeartEventsModel.forFarm` opens about 70 Room observers (one per villager); fold them, and the friendship models' per-villager flows, into one read per screen; `HeartEventProgress`'s `Mutex` could use `FarmStore.toggleCompleted` (#70, #79). | S5 | Observer count grows with villagers; one read is cheaper and atomic. |
+| 10.2.6 | A composite "villager, no gifts" form in `StardewTileGrid` (`StardewTileForm`), then move the Villagers grid onto `stardewTileItems`; `ANDROID.md:128` says villager tiles are always framed, which is wrong for the composite (ASV-168). | S5 | The grid keeps its own tile code beside the shared component. |
+| 10.2.7 | Dead code: `ShellStrings.SCHEDULE` (only a test still reads it), `VillagerRelationshipModel.onChange` (unused); `StardewButton(icon = …)` so the Schedule button stops drawing its own look (#138, ASV-169, ASV-170). | S5 | Noise for the next reader. |
 
-### 9.5 Later sprints
+### 10.3 Tests
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 9.5.1 | "Gave as gift today" should fire the ads' `onCheckOff` quiet period first (ASV-169). | S8 (ads, with 5.9) | D8: no interstitial within 120 s of a check-off. |
-| 9.5.2 | Accessibility and layout at large text: Schedule and Events buttons stack at AX sizes; the Birthdays plank arrows go one per line; TalkBack focus returns to the tapped arrow; Mark Seen exposes its toggle state; the villager detail pills wrap ("Hates" alone) (ASV-169, 172, 173, #92). | S9 | Alpha fence: layout and accessibility polish is later work. |
-| 9.5.3 | Move `BirthdayRow` into `StardewRow` as the `.leading` variant (2.10) (ASV-172). | S9, or the first S5 screen that needs `.leading` | One row component, as iOS. |
-| 9.5.4 | Assistant-bubble clearance under the last row of Gifts and Friendship (ASV-171, 176); iPad-width adaptive card columns on Schedule (ASV-174). | S9 (assistant, tablet) | Lands with the features they make room for. |
+| 10.3.1 | `VillagerDetailScreenshotTest` (line 204) measures the gift tiles by name; it should use the `spriteKey` (#150). | S5 | A rename breaks the golden for the wrong reason. |
+| 10.3.2 | `HeartEventScreenTest`'s two-taps test: its "lands on the opener" half cannot fail, because the opener is the NavHost start; put a root screen under the opener (#134). | S5 | Half of the test proves nothing. |
+| 10.3.3 | See 9.2.2 (Sprint 4 follow-ups) | | |
+| 10.3.4 | Small test gaps: the "disabled on every tile" test checks Loves only (#92); `FriendshipEditorScreenTest`'s partner case is not on screen (#145); no test runs "Next day" while the Friendship list is open (ASV-176); `VillagersNavGraphTest`'s heading check should `waitUntil` (#90). | S5 | Each lets a regression through. |
+
+### 10.4 Docs
+
+| # | Follow-up | Sprint | Why |
+|---|---|---|---|
+| 10.4.1 | `docs/design-system/ANDROID.md`'s screenshot-test list does not name the Sprint 3 goldens (`villagers_grid*`, villager detail and relationship card, `gifts_list_*`, `birthdays_*`, `heart_event*`, `schedule_*`, `friendship*`) (ASV-168, 170 to 174, 176). | S5 (docs ticket) | The list is how a reader finds which golden covers a screen. |
+
+### 10.5 Later sprints
+
+| # | Follow-up | Sprint | Why |
+|---|---|---|---|
+| 10.5.1 | "Gave as gift today" should fire the ads' `onCheckOff` quiet period first (ASV-169). | S8 (ads, with 5.9) | D8: no interstitial within 120 s of a check-off. |
+| 10.5.2 | Accessibility and layout at large text: Schedule and Events buttons stack at AX sizes; the Birthdays plank arrows go one per line; TalkBack focus returns to the tapped arrow; Mark Seen exposes its toggle state; the villager detail pills wrap ("Hates" alone) (ASV-169, 172, 173, #92). | S9 | Alpha fence: layout and accessibility polish is later work. |
+| 10.5.3 | Move `BirthdayRow` into `StardewRow` as the `.leading` variant (2.10) (ASV-172). | S9, or the first S5 screen that needs `.leading` | One row component, as iOS. |
+| 10.5.4 | Assistant-bubble clearance under the last row of Gifts and Friendship (ASV-171, 176); iPad-width adaptive card columns on Schedule (ASV-174). | S9 (assistant, tablet) | Lands with the features they make room for. |
