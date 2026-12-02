@@ -19,8 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
@@ -37,7 +35,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
-import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
+import com.pickledgames.stardewvalleyguide.ui.design.rememberToggleThenGoBack
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.villagers.HeartEventRow
@@ -45,7 +43,6 @@ import com.pickledgames.stardewvalleyguide.villagers.HeartEventsModel
 import com.pickledgames.stardewvalleyguide.villagers.HeartEventsState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * One heart event's page (ASV-173), iOS `EventDetailViewController` (`Packages/EventsFeature/Sources/EventsFeature/
@@ -56,9 +53,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * The button reads the store as it is now: "Mark Not Seen" for a seen event; for an unseen one that cannot be ticked
  * ([HeartEventsState.lockReason]: "Needs spouse or roommate", "Needs Ginger Island") the reason in its place, disabled.
- * A tap flips the event ([HeartEventsModel.toggle], an edit run by [launchEdit], so leaving cannot cancel it) and goes
- * back ([onDone]), as iOS pops; it acts once per visit and only while the page is resumed, so a second tap in the exit
- * fade neither undoes the write nor pops past the opener. With no farm yet the page has no button: there is nowhere to store it.
+ * A tap flips the event ([HeartEventsModel.toggle]) and goes back ([onDone]), as iOS pops, through the shared
+ * [rememberToggleThenGoBack] (A12): the write runs as an edit leaving cannot cancel, once per visit and only while the
+ * page is resumed, so a second tap in the exit fade neither undoes the write nor pops past the opener. With no farm
+ * yet the page has no button: there is nowhere to store it.
  *
  * [id] is the event id as the route carries it. An id no villager lists (or not a number) shows the whole Heart Events
  * list in its place, as iOS `openSearchResult` falls back to `makeEventsScreen`.
@@ -96,26 +94,17 @@ fun HeartEventScreen(
     val state by stateFlow.collectAsState(null)
     val scope = rememberCoroutineScope()
     val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val done = onDone ?: { back?.onBackPressed() }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    // A plain holder, not state: nothing redraws when it flips. A new visit is a new back-stack entry, so it resets.
-    val toggled = remember { AtomicBoolean(false) }
+    val done: () -> Unit = onDone ?: { back?.onBackPressed() }
+    // A12: once per visit and only while resumed, so a second tap in the exit fade neither undoes the write nor goes
+    // back past the opener (iOS: Mark Seen, then `popViewController`).
+    val toggleThenGoBack = rememberToggleThenGoBack(scope, done)
     HeartEventPage(
         event = state?.current(event) ?: event,
         // Null for a seen event: a tick can always be undone.
         lockReason = state?.let { it.lockReason(it.current(event)) },
         showsToggle = state != null,
         farmName = farm?.displayName,
-        onToggle = {
-            // Once per visit (ASV-218's rule): during the exit fade the popped page still takes taps, and a second one
-            // would undo the write and pop past the opener. A page leaving is no longer RESUMED. To move to the shared
-            // `ui/design` helper once PR #122 lands.
-            val resumed = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-            if (model != null && resumed && toggled.compareAndSet(false, true)) {
-                scope.launchEdit { model.toggle(event) }
-                done()
-            }
-        },
+        onToggle = { if (model != null) toggleThenGoBack { model.toggle(event) } },
         modifier = modifier,
     )
 }

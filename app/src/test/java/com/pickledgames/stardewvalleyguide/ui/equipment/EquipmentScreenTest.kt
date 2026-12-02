@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.navigation.NavHostController
@@ -41,6 +42,7 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -53,6 +55,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -323,6 +326,8 @@ class EquipmentScreenTest {
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Explore.key)).performClick()
         push(EquipmentRoutes.item(ShellTab.Explore, "(O)128"))
         waitForRoute("tab/Explore/equipment/item/(O)128")
+        // The page's own holder (no group on Explore) has read the tables: absence now means "no row", not "loading".
+        compose.waitUntil(TIMEOUT) { compose.runOnIdle { holderIn(nav.currentBackStackEntry!!)?.source?.value } != null }
         compose.waitForIdle()
         assertFalse(hasTag(EquipmentPageTags.SCREEN))
         assertTrue(barSays(EquipmentScreenStrings.TITLE))
@@ -351,6 +356,82 @@ class EquipmentScreenTest {
         assertNull(compose.runOnIdle { holderIn(nav.currentBackStackEntry!!) })
     }
 
+    /**
+     * DECISIONS A14, as Books' and Raccoon's: opened above the root, a list reads the group's holder; popping the whole
+     * group while the list is on top (to the tab's root), reselecting the tab mid-fade and redrawing the fading list (an
+     * owned flag written mid-fade) ends on the tab's root with the group gone, and nothing throws.
+     */
+    @Test
+    fun openedFromTheRoot_thenTheGroupPopped_theHolderIsNotReadAgain() {
+        openFromTheHub()
+        compose.onNodeWithTag(ROOT_WEAPONS).performClick()
+        waitForRoute("tab/Checklists/equipment/list/weapons")
+        waitFor("Weapons, 0 of 62")
+
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { nav.popBackStack(ShellTab.Checklists.rootRoute, inclusive = false) }
+        compose.mainClock.advanceTimeBy(FRAME)
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Checklists.key)).performClick()
+        compose.mainClock.advanceTimeBy(FRAME)
+        // A write while the list fades out: it recomposes with its group's entry already popped.
+        runBlocking { EquipmentProgress(store, farmId).toggle(GALAXY_SWORD) }
+        compose.waitUntil(TIMEOUT) { GALAXY_SWORD in owned() }
+        repeat(FADE_FRAMES) { compose.mainClock.advanceTimeBy(FRAME) }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+
+        assertEquals(ShellTab.Checklists.rootRoute, route())
+        assertNull(compose.runOnIdle { ShellNavigator(nav).backStackEntry(EquipmentRoutes.group) })
+    }
+
+    /**
+     * The fix itself, pinned without Navigation's timing (as Books' and Raccoon's): a screen of the group reads its
+     * group's ViewModel store once, on first composition, and never again however often it redraws, so a group entry
+     * destroyed under a fading screen (whose store Navigation then refuses with a throw) is never touched. Here the
+     * "entry" throws on any later read; the list redraws on two ticks of Galaxy Sword's box.
+     */
+    @Test
+    fun aListRedrawn_afterItsGroupEntryIsDestroyed_neverReadsThatEntryAgain() {
+        val group = DestroyableOwner()
+        val deps = ChecklistsDependencies(
+            farmStore = store,
+            guideData = guideData,
+            listDisplayOptions = ListDisplayOptionsStore.create(context),
+            sprite = { SpriteResolver.resolve(context, it) },
+            openItem = {},
+            push = {},
+            backStackEntry = { route -> if (route == EquipmentRoutes.group) group else null },
+        )
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") { EquipmentListScreen(deps, EquipmentCollection.WEAPONS) }
+        }
+        waitFor("Weapons, 0 of 62")
+        assertEquals(1, group.reads)
+        group.destroyed = true
+
+        val sword = rowTag(EquipmentCollection.WEAPONS, GALAXY_SWORD)
+        scrollTo(sword)
+        compose.onNodeWithTag(sword).performCustomAccessibilityActionWithLabel(StardewComponentStrings.MARK_DONE)
+        compose.waitUntil(TIMEOUT) { state(sword) == DONE }
+        compose.onNodeWithTag(sword).performCustomAccessibilityActionWithLabel(StardewComponentStrings.MARK_NOT_DONE)
+        compose.waitUntil(TIMEOUT) { state(sword) == NOT_DONE }
+
+        assertEquals(1, group.reads)
+    }
+
+    /** A group entry stand-in: counts reads of its store and, once [destroyed], throws as Navigation does. */
+    private class DestroyableOwner : ViewModelStoreOwner {
+        private val store = ViewModelStore()
+        var reads = 0
+        var destroyed = false
+        override val viewModelStore: ViewModelStore
+            get() {
+                check(!destroyed) { "You cannot access the NavBackStackEntry's ViewModels after it is destroyed" }
+                reads += 1
+                return store
+            }
+    }
+
     /** The equipment holder already in [owner]'s ViewModel store, or null: never creates one. */
     private fun holderIn(owner: ViewModelStoreOwner): EquipmentSourceHolder? =
         runCatching {
@@ -368,6 +449,8 @@ class EquipmentScreenTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+        const val FRAME = 16L
+        const val FADE_FRAMES = 60
         const val ROOT_WEAPONS = "equipment.root.Weapons"
         const val GALAXY_SWORD = "galaxy-sword"
         const val GALAXY_SWORD_ITEM = "(W)4"
