@@ -10,16 +10,15 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.crafting.CraftingProgress
 import com.pickledgames.stardewvalleyguide.crafting.CraftingStrings
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -27,7 +26,6 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -51,11 +49,15 @@ class CraftingScreenshotTest {
     val compose = createComposeRule()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val farmStore = FarmStore(
         db.getFarmDao(),
         db.getTrackerProgressDao(),
         context.getSharedPreferences("crafting-screenshot-test", Context.MODE_PRIVATE),
+        room.io,
     )
     private lateinit var deps: ChecklistsDependencies
 
@@ -81,9 +83,6 @@ class CraftingScreenshotTest {
             push = {},
         )
     }
-
-    @After
-    fun closeDatabase() = db.close()
 
     @Test fun list_light() = capture("crafting_list_light", dark = false)
 

@@ -3,7 +3,6 @@ package com.pickledgames.stardewvalleyguide.secretnotes
 import android.app.Application
 import android.content.Context
 import android.os.Looper
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumModel
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
@@ -19,16 +18,14 @@ import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.search.providers.SecretNotesSearchProvider
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesTestBed.Companion.awaitState
 import com.pickledgames.stardewvalleyguide.search.providers.secretNoteSearchRows
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerListRules
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
 import java.util.UUID
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,13 +33,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -70,16 +67,18 @@ internal object SecretNotesFixtures {
     )
 }
 
-/** iOS `SecretNotesTestBed`: an in-memory Room farm store with two farms, the bundled graph, roster and Museum. */
-internal class SecretNotesTestBed {
+/**
+ * iOS `SecretNotesTestBed`: an in-memory Room farm store with two farms, the bundled graph, roster and Museum. The
+ * database, and the models' [scope], belong to [room], the test's rule, which closes them after everything stopped.
+ */
+internal class SecretNotesTestBed(room: RoomTestDb) {
     val context: Context = ApplicationProvider.getApplicationContext()
-    val db: StardewDatabase =
-        Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+    val db: StardewDatabase = room.db
     private val farmPreferences = context.getSharedPreferences(UUID.randomUUID().toString(), Context.MODE_PRIVATE)
     val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), farmPreferences, Dispatchers.Unconfined)
     val displayOptions =
         ListDisplayOptionsStore(context.getSharedPreferences(UUID.randomUUID().toString(), Context.MODE_PRIVATE))
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    val scope = room.scope()
     val guideData = GuideDataTestFiles.guideData()
     val items = runBlocking { guideData.itemGraph() }
     val villagerNames = runBlocking { guideData.villagers().rows.associate { it.id to it.name } }
@@ -131,11 +130,6 @@ internal class SecretNotesTestBed {
         idle()
     }
 
-    fun close() {
-        scope.cancel()
-        db.close()
-    }
-
     companion object {
         fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
@@ -170,10 +164,9 @@ internal class SecretNotesTestBed {
 @Config(application = Application::class, sdk = [35])
 class SecretNotesModelsTest {
 
-    private val bed = SecretNotesTestBed()
-
-    @After
-    fun close() = bed.close()
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val bed = SecretNotesTestBed(room)
 
     private fun SecretNotesListState.row(id: String): SecretNoteListRow =
         rows.firstOrNull { it.id == id } ?: error("no row $id")

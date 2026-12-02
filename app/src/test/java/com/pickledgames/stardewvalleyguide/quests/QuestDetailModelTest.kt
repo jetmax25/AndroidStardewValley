@@ -2,30 +2,26 @@ package com.pickledgames.stardewvalleyguide.quests
 
 import android.app.Application
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import kotlinx.coroutines.CoroutineScope
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -37,7 +33,10 @@ import org.robolectric.annotation.Config
 class QuestDetailModelTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val store = FarmStore(
         db.getFarmDao(), db.getTrackerProgressDao(),
         context.getSharedPreferences("quest-detail-test", Context.MODE_PRIVATE), Dispatchers.Unconfined,
@@ -45,19 +44,13 @@ class QuestDetailModelTest {
     private val farmId = db.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
     private val progress = QuestsProgress(store, farmId)
     private val farm = MutableStateFlow(FarmContext.NEW_FARM_DEFAULT)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    private val scope = room.scope()
 
     private val guideData = GuideDataTestFiles.guideData()
     private val bundledQuests = runBlocking { guideData.questRows() }
     private val bundledOrders = runBlocking { guideData.specialOrderRows() }
     private val graph = runBlocking { guideData.itemGraph() }
     private val source = QuestsSource(bundledQuests, bundledOrders, flowOf(progress), farm, scope, graph)
-
-    @After
-    fun close() {
-        scope.cancel()
-        db.close()
-    }
 
     private fun setDate(day: Int, season: Season, year: Int = 1) {
         farm.value = farm.value.copy(day = day, season = season, year = year)

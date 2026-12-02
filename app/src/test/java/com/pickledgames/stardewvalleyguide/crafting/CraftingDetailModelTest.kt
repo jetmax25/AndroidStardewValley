@@ -2,20 +2,16 @@ package com.pickledgames.stardewvalleyguide.crafting
 
 import android.app.Application
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -26,6 +22,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,7 +40,10 @@ private typealias Dx = CraftingFixtures
 class CraftingDetailModelTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val farmDao = db.getFarmDao()
     private val trackerDao = db.getTrackerProgressDao()
     private val preferences = context.getSharedPreferences("crafting-detail-test", Context.MODE_PRIVATE)
@@ -51,7 +51,7 @@ class CraftingDetailModelTest {
     private val store = FarmStore(farmDao, trackerDao, preferences, Dispatchers.Unconfined)
     private val farmA = farmDao.insertFarm(Farm("A", FarmType.Standard))
     private val farmB = farmDao.insertFarm(Farm("B", FarmType.Standard))
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    private val scope = room.scope()
 
     /** What the page asked the host to open, as iOS `CraftingTestBed.opened` / `villagers`. */
     private val opened = mutableListOf<String>()
@@ -63,8 +63,6 @@ class CraftingDetailModelTest {
 
     @After
     fun close() {
-        scope.cancel()
-        db.close()
         preferences.edit().clear().commit()
         optionsPreferences.edit().clear().commit()
     }
