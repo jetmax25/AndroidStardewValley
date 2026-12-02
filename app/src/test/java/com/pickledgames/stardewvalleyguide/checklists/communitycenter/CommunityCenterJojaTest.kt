@@ -11,6 +11,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmRoute
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
@@ -20,6 +22,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.Locale
 import java.util.UUID
@@ -286,5 +289,36 @@ class CommunityCenterJojaTest {
     @Test
     fun thePlankIsTheGoldColumns() = runBlocking {
         assertEquals(StardewPlankForm.Columns("Gold still needed", "140,000g"), snapshot(farm()).plank)
+    }
+
+    /**
+     * ASV-334: a `JojaProjects.json` row whose `kind` is neither `membership` nor `project` is dropped, as iOS's
+     * `GDJojaProject.Kind` cannot decode it; the six known rows and their sum stay.
+     */
+    @Test
+    fun aRowOfAnUnknownKindIsDropped() = runBlocking {
+        val dir = GuideDataTestFiles.assetsDir
+        val table = JSONObject(File(dir, "JojaProjects.json").readText())
+        val known = table.getJSONArray("rows").length()
+        table.getJSONArray("rows").put(
+            JSONObject()
+                .put("id", "joja-casino")
+                .put("name", "Casino")
+                .put("kind", "casino")
+                .put("goldCost", 1)
+                .put("unlockText", "Not a Joja kind.")
+                .put("replacesRoom", JSONObject.NULL),
+        )
+        val text = table.toString()
+        val withUnknown = GuideData(GuideDataSource { path ->
+            if (path == "JojaProjects.json") ByteArrayInputStream(text.toByteArray()) else File(dir, path).inputStream()
+        })
+
+        val rows = withUnknown.jojaProjects()
+        assertEquals(known, rows.size)
+        assertFalse(rows.any { it.id == "joja-casino" })
+        val shown = CommunityCenterJoja(store, withUnknown).snapshot(farm(FarmRoute.JOJA)).first()
+        assertFalse(shown.allRows.any { it.project.id == "joja-casino" })
+        assertEquals(140_000, shown.goldStillNeeded)
     }
 }

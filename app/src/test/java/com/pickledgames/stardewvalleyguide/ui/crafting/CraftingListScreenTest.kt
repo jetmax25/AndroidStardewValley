@@ -30,6 +30,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.crafting.CraftingProgress
 import com.pickledgames.stardewvalleyguide.crafting.CraftingStrings
+import com.pickledgames.stardewvalleyguide.crafting.CraftingUnlockKind
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
@@ -302,6 +303,40 @@ class CraftingListScreenTest {
 
         assertTrue("rows: ${rows().size}", rows().isEmpty())
         sheetChoice(CraftingStrings.LEARNED_ONLY).assertIsSelected()
+    }
+
+    /** ASV-331: a category chosen in the open sheet shows chosen at once (the model's `menu.refresh()`). */
+    @Test
+    fun aCategory_inTheSheet_isShownChosen_andLeavesItsRecipes() {
+        val category = table.groupBy { it.category }.maxBy { it.value.size }.key
+        val expected = table.filter { it.category == category }.map { it.name }
+        assertTrue(expected.isNotEmpty() && expected.size < table.size)
+        show()
+        compose.onNodeWithContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true).performClick()
+        compose.waitForIdle()
+
+        sheetChoice(category).performScrollTo().performClick()
+        compose.waitForIdle()
+
+        sheetChoice(category).assertIsSelected()
+        assertEquals(expected.toSet(), rows().toSet())
+    }
+
+    /** ASV-331: an unlock kind chosen in the open sheet shows chosen at once (the model's `menu.refresh()`). */
+    @Test
+    fun anUnlockKind_inTheSheet_isShownChosen_andLeavesItsRecipes() {
+        val kind = CraftingUnlockKind.FRIENDSHIP
+        val expected = table.filter { it.unlock.kind == kind.raw }.map { it.name }
+        assertTrue(expected.isNotEmpty() && expected.size < table.size)
+        show()
+        compose.onNodeWithContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true).performClick()
+        compose.waitForIdle()
+
+        sheetChoice(CraftingStrings.title(kind)).performScrollTo().performClick()
+        compose.waitForIdle()
+
+        sheetChoice(CraftingStrings.title(kind)).assertIsSelected()
+        assertEquals(expected.toSet(), rows().toSet())
     }
 
     @Test

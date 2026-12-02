@@ -483,7 +483,7 @@ class FishingModelTest {
     /** iOS `testTheDetailListsBothWindowsOfATwoWindowFish` and `testTheDetailWrapsHoursPastMidnight`, on Albacore. */
     @Test
     fun theDetailListsEveryCatchWindow() {
-        val detail = real().detail(row("Albacore").id)!!
+        val detail = real().detail(row("Albacore").id, emptySet())!!
         assertEquals(listOf("6:00 AM - 11:00 AM", "6:00 PM - 2:00 AM"), detail.timeLines)
         assertEquals("Time: 6:00 AM to 11:00 AM, 6:00 PM to 2:00 AM", detail.timeAccessibilityLabel)
         assertEquals("Fall, Winter", detail.line)
@@ -495,7 +495,7 @@ class FishingModelTest {
     /** iOS `testTheTopIsTheHeaderThenTheWeatherBesideTheStats` and `testARainFishShowsOnlyRain`. */
     @Test
     fun theDetailSaysItsWeathersStatsLocationsAndFacts() {
-        val pufferfish = real().detail("(O)128")!!
+        val pufferfish = real().detail("(O)128", emptySet())!!
         assertEquals("Summer", pufferfish.line)
         assertEquals(listOf("Sunny" to "Sunny"), pufferfish.weathers)
         // Fish.json has no iridium energy or health, so that quality is left out.
@@ -516,9 +516,9 @@ class FishingModelTest {
         assertEquals("Inflates when threatened.", pufferfish.description)
         assertTrue(pufferfish.pictures.isEmpty())
 
-        val catfish = real().detail(row("Catfish").id)!!
+        val catfish = real().detail(row("Catfish").id, emptySet())!!
         assertEquals(listOf("Rainy" to "Rainy"), catfish.weathers)
-        val bream = real().detail(row("Bream").id)!!
+        val bream = real().detail(row("Bream").id, emptySet())!!
         assertEquals(listOf("Sunny" to "Sunny", "Rainy" to "Rainy"), bream.weathers)
     }
 
@@ -526,7 +526,7 @@ class FishingModelTest {
     @Test
     fun aBlankDescriptionIsNoneAndNoLocationIsADash() {
         val bare = fishRow("Nothing", "(O)1", locations = emptyList()).copy(description = " ")
-        val detail = model(listOf(bare)).detail("(O)1")!!
+        val detail = model(listOf(bare)).detail("(O)1", emptySet())!!
         assertNull(detail.description)
         assertEquals(listOf("—"), detail.locations)
         assertTrue(detail.statRows.isEmpty())
@@ -542,7 +542,7 @@ class FishingModelTest {
         val legendary = realRows.filter { it.legendary }
         assertEquals(listOf("Crimsonfish", "Angler", "Legend", "Mutant Carp", "Glacierfish"), legendary.map { it.name })
         for (fish in legendary) {
-            val detail = model.detail(fish.id)!!
+            val detail = model.detail(fish.id, emptySet())!!
             val asset = fish.name.replace(' ', '_')
             assertEquals(listOf("Map_$asset", "${asset}_Location"), detail.pictures.map { it.asset })
             assertEquals(
@@ -560,7 +560,7 @@ class FishingModelTest {
     /** iOS `testAMissingPictureIsNoRowAndAnOrdinaryFishAsksForNone`, model half: an ordinary fish names none. */
     @Test
     fun anOrdinaryFishNamesNoPicture() {
-        assertTrue(real().detail(row("Bream").id)!!.pictures.isEmpty())
-        assertNull(real().detail("(O)999999"))
+        assertTrue(real().detail(row("Bream").id, emptySet())!!.pictures.isEmpty())
+        assertNull(real().detail("(O)999999", emptySet()))
     }
 }

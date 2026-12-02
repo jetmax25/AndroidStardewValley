@@ -136,4 +136,19 @@ class EradicationProgressTest {
         listOf(launch { progress.step("slimes", 1) }, launch { progress.step("slimes", 1) }).joinAll()
         assertEquals(2, progress.currentKills("slimes"))
     }
+
+    /**
+     * ASV-301 review (a): "Set kills" takes the same lock as a step. A `+1` starts first and reads 0; a "Set kills 100"
+     * started with it must not land between that read and the step's write. With the lock the set waits, and the count
+     * ends at 100 (or 101 had the set gone first). Without it the set writes 100 between the step's read and write, and
+     * the step writes 0 + 1 over it: checked by replacing `lock.withLock { write(goalId, kills) }` in
+     * [EradicationProgress.setKills] with `write(goalId, kills)` (this test then fails with "was:<1>").
+     */
+    @Test
+    fun setKillsWaitsForAStepInFlight() = runBlocking {
+        val progress = EradicationProgress(store, farmA)
+        listOf(launch { progress.step("slimes", 1) }, launch { progress.setKills("slimes", 100) }).joinAll()
+        val kills = progress.currentKills("slimes")
+        assertTrue("the set landed inside the step: was:<$kills>", kills == 100 || kills == 101)
+    }
 }
