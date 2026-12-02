@@ -26,6 +26,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNoteDetailModel
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNoteDetailState
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNoteRewardRow
@@ -56,6 +57,12 @@ object SecretNoteDetailMetric {
 
     /** A reward's row: `secretNotes.reward.<item id>`. */
     fun rewardTag(itemId: String): String = "secretNotes.reward.$itemId"
+
+    /**
+     * A reward's sprite: its item's sprite key in [items], by id only; null (the blank frame) for an id with none, even
+     * when the reward's name is an asset's (iOS `ItemSpriteLookup`, ASV-334).
+     */
+    fun sprite(row: SecretNoteRewardRow, items: ItemGraph?): String? = items?.item(row.itemId)?.spriteKey
 }
 
 /**
@@ -89,7 +96,7 @@ fun SecretNoteDetailScreen(deps: ChecklistsDependencies, tab: ShellTab, id: Stri
     }
     val state by model.state.collectAsState()
     val scope = rememberCoroutineScope()
-    val sprite = remember(source) { { row: SecretNoteRewardRow -> source.items?.item(row.itemId)?.spriteKey ?: row.name } }
+    val sprite = remember(source) { { row: SecretNoteRewardRow -> SecretNoteDetailMetric.sprite(row, source.items) } }
     SecretNoteDetailContent(
         title = model.title,
         hint = model.hint,

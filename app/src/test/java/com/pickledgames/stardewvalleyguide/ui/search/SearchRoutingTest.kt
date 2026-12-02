@@ -37,7 +37,7 @@ class SearchRoutingTest {
         SearchKind.BUNDLE to SearchDestination.Route("tab/Checklists/bundle-record/Title"),
         SearchKind.RECIPE to SearchDestination.Item("Title"),
         SearchKind.MUSEUM to SearchDestination.Route("tab/Checklists/museum/1"),
-        SearchKind.MONSTER to SearchDestination.ComingSoon("Monsters"),
+        SearchKind.MONSTER to SearchDestination.Route("tab/Checklists/monster/1"),
         SearchKind.FESTIVAL to SearchDestination.ComingSoon("Calendar"),
         SearchKind.MACHINE to SearchDestination.ComingSoon("Machines"),
         SearchKind.ANIMAL to SearchDestination.ComingSoon("Animals"),
@@ -45,9 +45,9 @@ class SearchRoutingTest {
         SearchKind.UPGRADE to SearchDestination.ComingSoon("Buildings"),
         SearchKind.QUEST to SearchDestination.Route("tab/Checklists/quest/1"),
         SearchKind.SECRET_NOTE to SearchDestination.Route("tab/Checklists/secretNote/1"),
-        SearchKind.SKILL to SearchDestination.ComingSoon("Skills"),
+        SearchKind.SKILL to SearchDestination.Route("tab/Checklists/skill/1"),
         SearchKind.SHOP to SearchDestination.ComingSoon("Shops"),
-        SearchKind.ACHIEVEMENT to SearchDestination.ComingSoon("Achievements"),
+        SearchKind.ACHIEVEMENT to SearchDestination.Route("tab/Checklists/achievement/1"),
         SearchKind.HEART_EVENT to SearchDestination.Route("tab/Checklists/event/1"),
     )
 
@@ -71,9 +71,13 @@ class SearchRoutingTest {
         assertEquals(SearchDestination.Villager("Mr. Qi"), SearchRouting.destination(entity(SearchKind.VILLAGER, "Mr. Qi")))
     }
 
-    /** ASV-200: a bundle opens its page by name (its standard record, ASV-265), a lost book its museum page by row id, on the searched tab. */
+    /**
+     * ASV-200: a bundle opens its page by name (its standard record, ASV-265), a lost book its museum page by row id, on
+     * the searched tab. A shop (no screen until a later sprint) still opens Coming soon "Shops" (ASV-300 moved this case
+     * off Monsters, which sprint 5 routes).
+     */
     @Test
-    fun aBundleAndALostBook_openTheirChecklistsRoutes_onTheSearchedTab_andAMonsterStillOpensComingSoon() {
+    fun aBundleAndALostBook_openTheirChecklistsRoutes_onTheSearchedTab_andAShopStillOpensComingSoon() {
         val bundle = SearchEntity("bundle:spring-crops-bundle", SearchKind.BUNDLE, "Spring Crops Bundle", "Pantry", emptyList(), null)
         val lostBook = SearchEntity("museum:lostbook:1", SearchKind.MUSEUM, "The Secret of the Stardrop", null, emptyList(), null)
         for (tab in ShellTab.entries) {
@@ -82,7 +86,7 @@ class SearchRoutingTest {
                 SearchRouting.destination(bundle, tab),
             )
             assertEquals(SearchDestination.Route(MuseumRoutes.museum(tab, "lostbook:1")), SearchRouting.destination(lostBook, tab))
-            assertEquals(SearchDestination.ComingSoon("Monsters"), SearchRouting.destination(entity(SearchKind.MONSTER), tab))
+            assertEquals(SearchDestination.ComingSoon("Shops"), SearchRouting.destination(entity(SearchKind.SHOP), tab))
         }
         assertEquals("tab/Explore/bundle/Spring%20Crops%20Bundle", CommunityCenterRoutes.bundle(ShellTab.Explore, "Spring Crops Bundle"))
         assertEquals("tab/Today/museum/lostbook%3A1", MuseumRoutes.museum(ShellTab.Today, "lostbook:1"))
@@ -104,6 +108,15 @@ class SearchRoutingTest {
         assertEquals("tab/Today/event/154", ShellRoutes.event(ShellTab.Today, "154"))
         assertEquals("tab/Explore/event/heartEvent%3Aabc", ShellRoutes.event(ShellTab.Explore, "heartEvent:abc"))
         assertNull(SearchRouting.comingSoonFeature(SearchKind.HEART_EVENT))
+    }
+
+    /** ASV-300: the kinds `ChecklistsRoutes.searchRoute` always routes never fall back to Coming soon (backlog 9.1.5). */
+    @Test
+    fun theRoutedChecklistsKinds_haveNoComingSoon() {
+        for (kind in listOf(SearchKind.BUNDLE, SearchKind.MUSEUM, SearchKind.MONSTER, SearchKind.SKILL, SearchKind.ACHIEVEMENT)) {
+            assertNull(kind.rawValue, SearchRouting.comingSoonFeature(kind))
+        }
+        assertEquals("Shops", SearchRouting.comingSoonFeature(SearchKind.SHOP))
     }
 
     @Test

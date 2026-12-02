@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
@@ -45,6 +46,8 @@ import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -66,8 +69,12 @@ import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.villagers.displayName
+import java.io.ByteArrayInputStream
+import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -147,11 +154,11 @@ class CommunityCenterScreenTest {
         waitForRows()
     }
 
-    /** The screen alone, its pushes recorded. */
-    private fun show() {
+    /** The screen alone, its pushes recorded, over [tables] (the real ones unless a test swaps a file). */
+    private fun show(tables: GuideData = guideData) {
         val deps = ChecklistsDependencies(
             farmStore = farmStore,
-            guideData = guideData,
+            guideData = tables,
             listDisplayOptions = listOptions,
             sprite = { SpriteResolver.resolve(context, it) },
             openItem = {},
@@ -307,6 +314,31 @@ class CommunityCenterScreenTest {
         change("bulletin-board-1")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Spirit's Eve Bundle"))
         assertTrue(rows().contains("Jack-O-Lantern"))
+    }
+
+    /**
+     * ASV-334: Remixed needs the setting and a non-empty slot table (iOS: no slots is the Standard set). With
+     * `BundleSlots.json` empty a Remixed farm shows the standard bundles, without the Remixed line or a "Change".
+     */
+    @Test
+    fun aRemixedFarmWithAnEmptySlotTable_showsTheStandardBundles_andNoPicker() {
+        remix()
+        show(emptySlotTable())
+
+        assertTrue(hasPlank("Spring Crops Bundle, 0 of 4"))
+        assertTrue(rows().contains("Parsnip"))
+        compose.onNodeWithTag(CommunityCenterListMetric.REMIXED_TAG).assertDoesNotExist()
+        compose.onNodeWithText(CommunityCenterStrings.REMIXED_LINE).assertDoesNotExist()
+        compose.onAllNodesWithText(CommunityCenterStrings.CHANGE).assertCountEquals(0)
+    }
+
+    /** The real tables with `BundleSlots.json`'s rows emptied. */
+    private fun emptySlotTable(): GuideData {
+        val dir = GuideDataTestFiles.assetsDir
+        val text = JSONObject(File(dir, "BundleSlots.json").readText()).put("rows", JSONArray()).toString()
+        return GuideData(GuideDataSource { path ->
+            if (path == "BundleSlots.json") ByteArrayInputStream(text.toByteArray()) else File(dir, path).inputStream()
+        })
     }
 
     @Test

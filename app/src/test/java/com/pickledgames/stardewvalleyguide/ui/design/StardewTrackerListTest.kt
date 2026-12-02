@@ -248,6 +248,52 @@ class StardewTrackerListTest {
         row("3").assertExists()
     }
 
+    /**
+     * ASV-331: a session filter the feature keeps outside the menu (Crafting's "Learned only" shape). Changing it and
+     * calling `menu.refresh()` redraws "Sort & filter · n" though neither the saved options nor the rows changed (the old
+     * layout, worked out on each draw, waited for the rows to change).
+     */
+    @Test
+    fun sortAndFilterCount_followsASessionFilter_onTheMenusRefresh() {
+        var learnedOnly = false
+        val learned = { menu: ListDisplayOptionsMenu ->
+            ListDisplayOptionsMenu.Section(
+                title = "Learned",
+                choices = listOf(
+                    ListDisplayOptionsMenu.Choice("Any", isOn = !learnedOnly, isDefault = true) { learnedOnly = false; menu.refresh() },
+                    ListDisplayOptionsMenu.Choice("Learned only", isOn = learnedOnly) { learnedOnly = true; menu.refresh() },
+                ),
+            )
+        }
+        val menu = trackerMenu(LIST_ID, store, rows = { previewRows }, extraSections = { listOf(learned(it)) })
+        compose.setContent {
+            StardewTheme(language = "en") {
+                StardewTrackerList(
+                    listId = LIST_ID,
+                    rows = previewRows,
+                    menu = menu,
+                    placeholder = "Search buildings",
+                    search = "",
+                    onSearchChange = {},
+                    progressTitle = "Buildings",
+                    onToggle = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+        val button = compose.onNodeWithContentDescription(StardewComponentStrings.SORT_AND_FILTER)
+        assertNull(button.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription))
+
+        compose.runOnIdle {
+            learnedOnly = true
+            menu.refresh()
+        }
+        compose.waitForIdle()
+
+        assertEquals("1", button.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        assertNull("a session filter writes nothing", preferences.getString(LIST_ID, null))
+    }
+
     private companion object {
         const val LIST_ID = "preview"
     }

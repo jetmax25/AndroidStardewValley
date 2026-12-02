@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.ui.design
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * The "Sort & filter" choice model every list shares: iOS `ListDisplayOptionsMenu`
@@ -15,6 +16,11 @@ import kotlinx.coroutines.flow.asStateFlow
  * [StardewListHeader] through [Layout.pillSections]) and the rest, which the filter sheet (ASV-177) shows; the
  * header's "Sort & filter · n" button shows [Layout.changedCount]. Pills, sheet and [sections] call one
  * [Choice.select], so whichever a choice is made in writes the same entry.
+ *
+ * A feature section may read state the menu does not own (a session filter such as Crafting's "Learned only"): the
+ * feature calls [refresh] after changing it, and whatever draws the sections ([StardewFilterSheet],
+ * [StardewTrackerList], the `StardewSortAndFilterButton(menu)` overload) redraws on [revision] as on [options]. iOS
+ * gets this for free: its sheet observes the feature's state.
  */
 class ListDisplayOptionsMenu private constructor(
     private val listId: String?,
@@ -37,6 +43,23 @@ class ListDisplayOptionsMenu private constructor(
 
     /** The options the list shows now: the saved entry (or [fallback]), then every choice since. */
     val options: StateFlow<ListDisplayOptions> = state.asStateFlow()
+
+    private val revisionState = MutableStateFlow(0)
+
+    /**
+     * Counts [refresh] calls: the "changed" signal for state the menu does not own (a feature's session filters). Its
+     * value means nothing; a drawer collects it so a change redraws the sections. A saved-option change moves
+     * [options], not this.
+     */
+    val revision: StateFlow<Int> = revisionState.asStateFlow()
+
+    /**
+     * Tells whatever draws this menu that a section reads differently now: call it after changing a session filter the
+     * feature keeps outside [options]. Writes nothing and calls no `onChange`.
+     */
+    fun refresh() {
+        revisionState.update { it + 1 }
+    }
 
     /**
      * Changes the options as a menu choice does: saved (unless [isSessionOnly]), then [options], then `onChange`, so a
