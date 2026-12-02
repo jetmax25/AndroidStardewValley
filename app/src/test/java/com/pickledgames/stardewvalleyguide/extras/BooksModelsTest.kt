@@ -2,9 +2,7 @@ package com.pickledgames.stardewvalleyguide.extras
 
 import android.app.Application
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -13,15 +11,13 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -34,6 +30,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -50,7 +47,10 @@ import java.io.IOException
 class BooksModelsTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val store = FarmStore(
         db.getFarmDao(), db.getTrackerProgressDao(),
         context.getSharedPreferences("books-models-test", Context.MODE_PRIVATE), Dispatchers.Unconfined,
@@ -62,7 +62,7 @@ class BooksModelsTest {
     private val progressA = ExtrasProgress(store, farmA)
     private val currentProgress = MutableStateFlow<ExtrasProgress?>(progressA)
     private val farm = MutableStateFlow(FarmContext.NEW_FARM_DEFAULT)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    private val scope = room.scope()
 
     private val guideData = GuideDataTestFiles.guideData()
     private val tables = ExtrasTables(guideData)
@@ -72,8 +72,6 @@ class BooksModelsTest {
 
     @After
     fun close() {
-        scope.cancel()
-        db.close()
         optionsPreferences.edit().clear().commit()
     }
 

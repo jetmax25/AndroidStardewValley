@@ -2,12 +2,13 @@ package com.pickledgames.stardewvalleyguide.secretnotes
 
 import android.app.Application
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesTestBed.Companion.awaitState
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,10 +24,9 @@ import org.robolectric.annotation.Config
 @Config(application = Application::class, sdk = [35])
 class SecretNoteDetailModelTest {
 
-    private val bed = SecretNotesTestBed()
-
-    @After
-    fun close() = bed.close()
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val bed = SecretNotesTestBed(room)
 
     private val solution3 = "Solution 3: dig by the fence."
     private val solution15 = "Solution 15: dig by the fence."

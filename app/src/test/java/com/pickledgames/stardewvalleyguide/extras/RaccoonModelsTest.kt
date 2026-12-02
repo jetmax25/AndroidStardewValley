@@ -2,9 +2,7 @@ package com.pickledgames.stardewvalleyguide.extras
 
 import android.app.Application
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -12,13 +10,11 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -30,6 +26,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -47,7 +44,10 @@ import java.io.IOException
 class RaccoonModelsTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val store = FarmStore(
         db.getFarmDao(), db.getTrackerProgressDao(),
         context.getSharedPreferences("raccoon-models-test", Context.MODE_PRIVATE), Dispatchers.Unconfined,
@@ -58,7 +58,7 @@ class RaccoonModelsTest {
     private val farmB = db.getFarmDao().insertFarm(Farm("B", FarmType.Standard))
     private val farmOfA = RaccoonFarm(ExtrasProgress(store, farmA), QuestsProgress(store, farmA))
     private val currentFarm = MutableStateFlow<RaccoonFarm?>(farmOfA)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    private val scope = room.scope()
 
     private val guideData = GuideDataTestFiles.guideData()
     private val requests = runBlocking { ExtrasTables(guideData).raccoonRequests() }
@@ -66,8 +66,6 @@ class RaccoonModelsTest {
 
     @After
     fun close() {
-        scope.cancel()
-        db.close()
         optionsPreferences.edit().clear().commit()
     }
 
