@@ -23,6 +23,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.lang.management.ManagementFactory
 
 /**
  * Port of iOS `testKeystrokeToRowsOnScreen` (`Packages/SearchFeature/Tests/SearchFeatureTests/SearchPerformanceTests.swift:207-240`
@@ -41,9 +42,12 @@ import org.robolectric.annotation.Config
  *
  * A `*PerformanceTest`, so it runs alone in the `performanceTest` task (ASV-109), held to iOS's [BUDGET_MS].
  *
- * Deviation from iOS (ASV-335, backlog 9.2.8): iOS holds the single worst keystroke to the budget. Here each keystroke
- * is timed over [TIMED_PASSES] passes after the warm-up, and its median is held to the budget, so one stall of a loaded
- * CI runner (a GC pause, another JVM's burst) does not fail the test, while a keystroke that is slow every time still does.
+ * Deviation from iOS (ASV-335, backlog 9.2.8): iOS holds the single worst keystroke's wall time to the budget. Here
+ * each keystroke is timed over [TIMED_PASSES] passes after the warm-up, and the median of its CPU time on the test
+ * thread is held to the budget. Robolectric runs the main looper on the test thread, so the field, the inline search
+ * and the layout all run there; CPU time leaves out the time a loaded runner keeps the thread waiting for a core, which
+ * a wall clock counts (under a full 10-core load the median wall time reached 195 ms, against about 35 ms unloaded),
+ * and the median drops a one-off stall. A keystroke that does more work still fails. Wall times are printed beside it.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w402dp-h874dp")
@@ -76,16 +80,21 @@ class SearchKeystrokePerformanceTest {
         field.performTextReplacement("")
         compose.waitForIdle()
 
-        fun type(text: String): Double {
-            val start = System.nanoTime()
+        val threads = ManagementFactory.getThreadMXBean()
+        assertTrue("the JVM measures thread CPU time", threads.isCurrentThreadCpuTimeSupported)
+
+        /** One keystroke's (CPU ms on this thread, wall ms). */
+        fun type(text: String): Pair<Double, Double> {
+            val cpu = threads.currentThreadCpuTime
+            val wall = System.nanoTime()
             field.performTextReplacement(text)
             compose.waitForIdle()
-            return (System.nanoTime() - start) / 1e6
+            return (threads.currentThreadCpuTime - cpu) / 1e6 to (System.nanoTime() - wall) / 1e6
         }
 
-        /** One pass over the queries: each keystroke's time, by its text ("a", "a ", "a  ", ...). */
-        fun pass(): Map<String, Double> {
-            val times = LinkedHashMap<String, Double>()
+        /** One pass over the queries: each keystroke's times, by its text ("a", "a ", "a  ", ...). */
+        fun pass(): Map<String, Pair<Double, Double>> {
+            val times = LinkedHashMap<String, Pair<Double, Double>>()
             for (query in QUERIES) {
                 for (pass in 0 until 3) {
                     val text = query + " ".repeat(pass)
@@ -101,11 +110,16 @@ class SearchKeystrokePerformanceTest {
 
         pass() // Warm-up, untimed.
         val passes = List(TIMED_PASSES) { pass() }
-        val medians = passes.first().keys.associateWith { text -> median(passes.map { it.getValue(text) }) }
-        medians.forEach { (text, ms) -> println("PERF keystroke text=\"$text\" median ms=$ms") }
-        val (text, time) = medians.maxBy { it.value }.toPair()
-        println("PERF keystroke to rows text=\"$text\" median ms=$time worst single ms=${passes.maxOf { it.values.max() }}")
-        assertTrue("keystroke to rows for \"$text\" took a median $time ms", time < BUDGET_MS)
+        val cpu = passes.first().keys.associateWith { text -> median(passes.map { it.getValue(text).first }) }
+        val wall = passes.first().keys.associateWith { text -> median(passes.map { it.getValue(text).second }) }
+        cpu.forEach { (text, ms) -> println("PERF keystroke text=\"$text\" median cpu ms=$ms wall ms=${wall.getValue(text)}") }
+        val (text, time) = cpu.maxBy { it.value }.toPair()
+        val worstWall = passes.maxOf { pass -> pass.values.maxOf { it.second } }
+        println(
+            "PERF keystroke to rows text=\"$text\" median cpu ms=$time median wall ms=${wall.values.max()} " +
+                "worst single wall ms=$worstWall",
+        )
+        assertTrue("keystroke to rows for \"$text\" took a median $time ms of CPU", time < BUDGET_MS)
     }
 
     private fun median(values: List<Double>): Double = values.sorted().let { sorted ->
