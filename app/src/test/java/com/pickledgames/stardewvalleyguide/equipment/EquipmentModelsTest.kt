@@ -19,6 +19,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -32,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * ASV-313: [EquipmentRootModel], [EquipmentListModel] and [EquipmentPageModel] over one [EquipmentScreenSource], the
@@ -256,6 +258,10 @@ class EquipmentModelsTest {
         weapons.toggle("fairy-box")
         weapons.toggle("no-such-row")
         assertEquals("an id outside the collection was ticked", emptySet<String>(), owned())
+        // Review of #166: a row of another collection that has a box (fairy-box has none, so it cannot pin the guard).
+        assertTrue(list(EquipmentCollection.RINGS).awaitState().row("small-glow-ring")!!.isToggleable)
+        weapons.toggle("small-glow-ring")
+        assertEquals("the Weapons list ticked a ring", emptySet<String>(), owned())
 
         setIsland(true)
         weapons.awaitState { it.row("dragontooth-cutlass")!!.isToggleable }
@@ -341,6 +347,26 @@ class EquipmentModelsTest {
         assertEquals(emptySet<String>(), owned())
     }
 
+    /**
+     * Review of #166: a fresh farm's Trinkets list, no search: "Relevant now" hides every trinket (no Combat Mastery),
+     * so "Nothing matches"; its way out is "Show all" (Relevant now off), after which the rows show and nothing is owned.
+     */
+    @Test
+    fun aFreshFarmsTrinkets_showNothingMatches_andShowAllResolvesIt() {
+        val trinkets = list(EquipmentCollection.TRINKETS)
+        val before = trinkets.awaitState()
+        assertEquals("", before.search)
+        assertEquals(ListEmptyState.NoMatches, before.emptyState)
+        assertEquals(emptyList<EquipmentRow>(), before.visibleRows)
+
+        trinkets.resolve(ListEmptyState.NoMatches)
+        val after = trinkets.awaitState { !TrackerListState.relevantNow(it.options) }
+        assertNull(after.emptyState)
+        assertEquals(8, after.visibleRows.size)
+        assertTrue(after.visibleRows.any { it.id == "fairy-box" })
+        assertEquals(emptySet<String>(), owned())
+    }
+
     // The root
 
     /** iOS `testTheRootSaysOwnedOverTotalPerCollection`, through the root model. */
@@ -394,13 +420,54 @@ class EquipmentModelsTest {
         assertEquals(emptySet<String>(), owned(farmB))
     }
 
-    /** The root rows' keys are their own English literals (iOS `key`, R51), whatever the titles say. */
+    /**
+     * The root rows' keys are their own English literals (iOS `key`, R51), whatever the titles say. Review of #166: the
+     * titles are the same English words today, so each title is swapped for a stand-in translation (its backing field,
+     * through reflection) while the keys are read: a `key` that returned `title` fails here.
+     */
     @Test
     fun theCollectionKeysAreStableLiterals() {
-        assertEquals(
-            listOf("Weapons", "Rings", "Boots", "Hats", "Trinkets"),
-            EquipmentCollection.entries.map { it.key },
-        )
+        val title = EquipmentCollection::class.java.getDeclaredField("title").apply { isAccessible = true }
+        val english = EquipmentCollection.entries.associateWith { it.title }
+        try {
+            for (collection in EquipmentCollection.entries) title.set(collection, "Translated ${collection.raw}")
+            assertEquals("Translated weapons", EquipmentCollection.WEAPONS.title)
+            assertEquals(
+                listOf("Weapons", "Rings", "Boots", "Hats", "Trinkets"),
+                EquipmentCollection.entries.map { it.key },
+            )
+            assertEquals(
+                listOf("Weapons", "Rings", "Boots", "Hats", "Trinkets", "Compare weapons"),
+                EquipmentRootModel.rows(catalog, emptySet()).map { it.key },
+            )
+        } finally {
+            english.forEach { (collection, text) -> title.set(collection, text) }
+        }
+        assertEquals("Weapons", EquipmentCollection.WEAPONS.title)
         assertEquals("Compare weapons", CompareWeaponsModel.KEY)
+    }
+
+    /**
+     * The A14 holder's source keeps one [EquipmentProgress] per farm id: a day change or a context edit on the same farm
+     * keeps the instance (its reads and writes stay one), and a farm switch makes the new farm's.
+     */
+    @Test
+    fun theSourceKeepsOneProgressPerFarmId() = runBlocking {
+        farmPreferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmA).commit()
+        val source = EquipmentScreenSource.forCurrentFarm(catalog, store, scope)
+        val seen = CopyOnWriteArrayList<EquipmentProgress>()
+        scope.launch { source.progress.collect { it?.let(seen::add) } }
+        val first = withTimeout(10_000) { source.progress.first { it != null } }!!
+
+        val dayBefore = store.currentFarm().first()!!.context.day
+        store.advanceDay(farmA)
+        withTimeout(10_000) { store.currentFarm().first { it!!.context.day != dayBefore } }
+        store.updateContext(farmA, store.currentFarm().first()!!.context.copy(gingerIslandUnlocked = true))
+        withTimeout(10_000) { source.states().first { it.gingerIslandUnlocked } }
+        assertEquals("a day change or context edit made a new EquipmentProgress", listOf(first), seen.distinct())
+
+        farmPreferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmB).commit()
+        withTimeout(10_000) { source.progress.first { it != null && it !== first } }
+        assertEquals(2, seen.distinct().size)
     }
 }

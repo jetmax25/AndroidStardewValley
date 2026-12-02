@@ -15,7 +15,10 @@ class PerfectionRowsTest {
 
     private val tables = PerfectionTables(GuideDataTestFiles.guideData())
 
-    /** iOS `testTheCategoryIdsAreTheTablesStrings` and `testWeightsComeFromTheDecodedFixture`. */
+    /**
+     * iOS `testTheCategoryIdsAreTheTablesStrings`, plus the bundled weights' sum. (The overall percent that iOS
+     * `testWeightsComeFromTheDecodedFixture` checks is ported by ASV-318's `PerfectionCalculatorTest`.)
+     */
     @Test
     fun elevenCategoriesInTheTrackersOrderWhoseWeightsSumTo100() = runBlocking {
         val categories = tables.categories()
