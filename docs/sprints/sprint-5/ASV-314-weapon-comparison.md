@@ -28,7 +28,8 @@ Under `…/equipment/`:
 
 | Decision | Why |
 |---|---|
-| `EquipmentCatalog.damageText` stays as a one-line delegate to `WeaponComparison.text(DAMAGE, …)`, so the damage text has one copy. Its callers are `EquipmentCatalog.summary` and ASV-313's `EquipmentPageModel` (#166). | ASV-312 review amendment: this ticket owns the one copy. Removing the function (round 1) would break whichever of #165 / #166 merged second (review round 1, option a). |
+| `EquipmentCatalog.damageText` is deleted. `summary` calls `WeaponComparison.text(DAMAGE, …)`. Round 1 had kept it as a delegate while #166 called it; after #166 merged and the page model was reconciled, nothing calls it. | ASV-312 review amendment: one copy of the stat texts. Orchestrator's round-1 addendum allowed deleting it once it had no callers. |
+| Reconciled the duplicates from ASV-313 (merged as #166), outside this ticket's Files on the orchestrator's instruction. `EquipmentPageModel.facts` builds the six weapon stat lines from `WeaponComparison.Stat.entries` (`"${stat.title}: ${WeaponComparison.text(stat, weapon)}"`), and Knockback uses `WeaponComparison.signed`. Its local `MISSING`, `signed` and `percent` are deleted. `EquipmentRootModel.COMPARE_TITLE` and `COMPARE_KEY` are deleted, and the root row uses `CompareWeaponsModel.TITLE` / `KEY`. `EquipmentModelsTest` (`:205-206`, `:404`) now points at `WeaponComparison` and `CompareWeaponsModel`. | Review round 1 addendum: one copy of each stat text and of the comparison's title and key. The page's lines are unchanged. |
 | `CompareWeaponsModel(catalog: EquipmentCatalog)` takes the loaded catalog, holds no store and no scope; state is a `MutableStateFlow` rebuilt synchronously on each change (as `ScheduleScreenModel`). | The comparison writes nothing (R21) and reads no farm; the screen (ASV-316) builds it once the catalog has loaded. |
 | Session state is one `CompareWeaponsSession(picks, type, search)`, read through `session` and put back through `restore` (unknown ids dropped, last 3 kept). | One value for the screen's `rememberSaveable` saver, as Crafting's `CraftingFilters`. |
 | The Type filter is a `ListDisplayOptionsMenu.sessionOnly` menu with one section ("Type": All, Sword, Dagger, Club, Slingshot). | iOS uses the menu as a choice model only (`unsavedMenuID`); `sessionOnly` is the Android form that writes nothing (Schedule). |
@@ -38,7 +39,7 @@ Under `…/equipment/`:
 
 ## Close-out
 
-Files: `…/equipment/WeaponComparison.kt` (new, 86 lines), `…/equipment/CompareWeaponsModel.kt` (new, 192), `…/equipment/EquipmentCatalog.kt` (`damageText` now delegates to `WeaponComparison`); tests `test/…/equipment/WeaponComparisonTest.kt` (6, iOS names), `CompareWeaponsModelTest.kt` (4 iOS names + `theFrozenStringsAreTheIosOnes`, `theSessionRestoresPicksTypeAndSearch`), `EquipmentRowsTest.kt` (+1 drop-rule case).
+Files: `…/equipment/WeaponComparison.kt` (new, 86 lines), `…/equipment/CompareWeaponsModel.kt` (new, 192), `…/equipment/EquipmentCatalog.kt` (`damageText` deleted, `summary` calls `WeaponComparison`), `…/equipment/{EquipmentPageModel,EquipmentRootModel}.kt` and `test/…/equipment/EquipmentModelsTest.kt` (reconciled with ASV-313, see Decisions); tests `test/…/equipment/WeaponComparisonTest.kt` (6, iOS names), `CompareWeaponsModelTest.kt` (4 iOS names + `theFrozenStringsAreTheIosOnes`, `theSessionRestoresPicksTypeAndSearch`), `EquipmentRowsTest.kt` (+1 drop-rule case).
 
 - `WeaponComparisonTest`: the six iOS cases by name, plus equal min/max ("25") and a whole percent ("2%").
 - `CompareWeaponsModelTest.testComparisonPicksAndFiltersWriteNothing`: after picks, every Type choice, `menu.reload()` and a search, `tracker_progress.allRows(farm)` is empty, no owned id, the menu `isSessionOnly`, no preference written.

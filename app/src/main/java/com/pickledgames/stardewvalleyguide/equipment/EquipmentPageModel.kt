@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlin.math.roundToLong
 
 /** A hat's "Reward for: Ol' Mariner" row (iOS `EquipmentDetailViewModel.RewardRow`): opens the achievement's page. */
 data class EquipmentRewardRow(val achievementId: String, val title: String) {
@@ -87,9 +86,6 @@ class EquipmentPageModel private constructor(
         const val ISLAND_NOTE: String = "Can be had once Ginger Island is unlocked."
         const val MASTERY_NOTE: String = "Trinkets drop once the Combat Mastery perk is claimed."
 
-        /** What a stat with no value says (iOS `WeaponComparison.missing`). */
-        private const val MISSING: String = "—"
-
         /** The card in place of the box: trinkets wait for Combat Mastery, every other gated row for the island. */
         fun waitNote(collection: EquipmentCollection): String =
             if (collection == EquipmentCollection.TRINKETS) MASTERY_NOTE else ISLAND_NOTE
@@ -128,13 +124,8 @@ class EquipmentPageModel private constructor(
         fun facts(entry: EquipmentEntry): List<String> {
             entry.weapon?.let { weapon ->
                 val lines = mutableListOf(EquipmentCatalog.summary(weapon))
-                lines += "Damage: ${EquipmentCatalog.damageText(weapon)}"
-                lines += "Speed: ${signed(weapon.speed)}"
-                lines += "Crit. chance: ${percent(weapon.critChance)}"
-                lines += "Crit. power: ${weapon.critPower}"
-                lines += "Defense: ${signed(weapon.defense)}"
-                lines += "Precision: ${weapon.precision?.toString() ?: MISSING}"
-                if (weapon.knockback != 0) lines += "Knockback: ${signed(weapon.knockback)}"
+                for (stat in WeaponComparison.Stat.entries) lines += "${stat.title}: ${WeaponComparison.text(stat, weapon)}"
+                if (weapon.knockback != 0) lines += "Knockback: ${WeaponComparison.signed(weapon.knockback)}"
                 weapon.special?.let { lines += it }
                 return lines
             }
@@ -147,15 +138,6 @@ class EquipmentPageModel private constructor(
                 )
             }
             return emptyList()
-        }
-
-        /** "+4", "-1", "0" (iOS `WeaponComparison.signed`). */
-        internal fun signed(value: Int): String = if (value > 0) "+$value" else "$value"
-
-        /** 0.02 → "2%", 0.025 → "2.5%" (iOS `WeaponComparison.percent`: tenths of a percent, rounded half up). */
-        internal fun percent(fraction: Double): String {
-            val tenths = (fraction * 1000).roundToLong()
-            return if (tenths % 10 == 0L) "${tenths / 10}%" else "${tenths / 10.0}%"
         }
     }
 }

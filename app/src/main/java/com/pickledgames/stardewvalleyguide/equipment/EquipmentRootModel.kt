@@ -62,19 +62,12 @@ class EquipmentRootModel(
     }
 
     companion object {
-        /**
-         * The comparison row's title and its screen's bar title (iOS `WeaponComparisonViewModel.title`). ASV-314 owns
-         * the comparison model; the root needs only these two words.
-         */
-        const val COMPARE_TITLE: String = "Compare weapons"
-
-        /** The comparison row's key (`equipment.root.Compare weapons`): never localized (iOS SVG-538, R51). */
-        const val COMPARE_KEY: String = "Compare weapons"
-
         /** The five collections in order, each "N / M owned", then the comparison (iOS `reload()`). */
         fun rows(catalog: EquipmentCatalog, owned: Set<String>): List<EquipmentRootRow> =
             EquipmentCollection.entries.map {
                 EquipmentRootRow(EquipmentDestination.Collection(it), it.key, it.title, catalog.ownedLine(it, owned))
-            } + EquipmentRootRow(EquipmentDestination.Comparison, COMPARE_KEY, COMPARE_TITLE, subtitle = null)
+            } + EquipmentRootRow(
+                EquipmentDestination.Comparison, CompareWeaponsModel.KEY, CompareWeaponsModel.TITLE, subtitle = null,
+            )
     }
 }

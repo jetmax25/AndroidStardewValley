@@ -268,12 +268,9 @@ class EquipmentCatalog(
         fun summary(weapon: WeaponRow): String {
             val parts = mutableListOf(title(weapon.kind))
             weapon.level?.let { parts += "Level $it" }
-            if (weapon.damageMin != null) parts += "${damageText(weapon)} damage"
+            if (weapon.damageMin != null) parts += "${WeaponComparison.text(WeaponComparison.Stat.DAMAGE, weapon)} damage"
             return parts.joinToString(" · ")
         }
-
-        /** "60–80", one number when equal, "—" when none: [WeaponComparison.text] for damage (the one copy). */
-        fun damageText(weapon: WeaponRow): String = WeaponComparison.text(WeaponComparison.Stat.DAMAGE, weapon)
 
         /** Reads the five tables, the item graph's names and the achievements' hat rewards. */
         suspend fun load(guideData: GuideData): EquipmentCatalog {
