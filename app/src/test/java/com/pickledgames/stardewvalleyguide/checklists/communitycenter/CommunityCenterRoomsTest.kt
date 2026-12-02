@@ -168,11 +168,12 @@ class CommunityCenterRoomsTest {
     }
 
     @Test
-    fun pickNoteIsSetExactlyForBundlesWithAPickCount() = runBlocking {
+    fun itemPickCountIsSetExactlyForBundlesWithAPickCount() = runBlocking {
         val byId = guideData.bundles().rows.associateBy { it.id }
         val withPick = byId.values.filter { it.itemPickCount != null }
         assertTrue(withPick.isNotEmpty())
-        // Every pick-count bundle is remixed-only: show each (choosing it into a slot if needed), then read its note.
+        // Every pick-count bundle is remixed-only: show each (choosing it into a slot if needed), then read its pick
+        // count, which the screen builds its note from (`CommunityCenterStrings.pickNote`).
         val farm = farm(remixed = true)
         for (b in withPick) {
             // Not shown means no slot of its room holds it, so the first slot offering it accepts it.
@@ -180,10 +181,10 @@ class CommunityCenterRoomsTest {
                 val slot = slotTable().first { b.id in it.remixOptionIds }
                 assertTrue(b.id, cc.choose(farm, slot.id, b.id))
             }
-            assertEquals(b.id, "The game uses ${b.itemPickCount} of these", bundle(farm, b.id).pickNote)
+            assertEquals(b.id, b.itemPickCount, bundle(farm, b.id).itemPickCount)
         }
         for (shown in bundles(farm) + bundles(farm()))
-            assertEquals(shown.bundleId, byId.getValue(shown.bundleId).itemPickCount != null, shown.pickNote != null)
+            assertEquals(shown.bundleId, byId.getValue(shown.bundleId).itemPickCount != null, shown.itemPickCount != null)
     }
 
     // Ports of iOS CommunityCenterRemixTests
@@ -371,8 +372,8 @@ class CommunityCenterRoomsTest {
         val farm = farm(remixed = true)
         var adv = bundle(farm, "remixed-adventurers-bundle")
         assertEquals(table("remixed-adventurers-bundle").items.size, adv.items.size)
-        assertEquals("The game uses 4 of these", adv.pickNote)
-        assertNull(bundle(farm, "chefs-bundle").pickNote)
+        assertEquals(4, adv.itemPickCount)
+        assertNull(bundle(farm, "chefs-bundle").itemPickCount)
         cc.toggle(farm, adv.items[0])
         assertFalse(bundle(farm, "remixed-adventurers-bundle").isCompleted)
         cc.toggle(farm, adv.items[1])
@@ -421,7 +422,7 @@ class CommunityCenterRoomsTest {
         val done = bundle(farm, "remixed-quality-crops-bundle")
         assertEquals(3, done.completedCount)
         assertTrue(done.isCompleted)
-        assertEquals("The game uses 4 of these", done.pickNote)
+        assertEquals(4, done.itemPickCount)
     }
 
     /** iOS `testRemixedAdventurersCompletesAtNeededNotAtItsPickCount`. */

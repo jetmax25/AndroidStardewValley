@@ -487,5 +487,24 @@ class CommunityCenterListModelTest {
         assertEquals(model().plank(one), missing.plank(one))
     }
 
+    /**
+     * ASV-264: a quality row sorts in game order by its base item, as iOS `visibleItems(in:)` does through
+     * `itemID(of:)` and `bundleItemIDForName`, not last A–Z. Its check-off key stays the record's (ASV-008/123).
+     */
+    @Test
+    fun theMissingBundleSortsItsQualityRowsByTheirBaseItem() = runBlocking {
+        val missing = rooms(farm()).flatMap { it.bundles }.single { it.bundleId == "the-missing-bundle" }
+        assertEquals(
+            listOf(
+                "Prismatic Shard", "Wine Silver Quality", "Caviar", "Ancient Fruit (Gold Quality)",
+                "Void Salmon (Gold or iridium Quality)", "Dinosaur Mayonnaise",
+            ),
+            model().visibleItems(missing).map { it.name },
+        )
+        val wine = missing.items.single { it.name == "Wine Silver Quality" }
+        assertEquals("(O)348", wine.itemId)
+        assertEquals(TrackerDomains.CC_STANDARD, wine.key.domain)
+    }
+
     // endregion
 }
