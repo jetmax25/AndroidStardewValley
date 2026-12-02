@@ -137,7 +137,12 @@ class SkillsProgress(
 
         fun clamp(level: Int): Int = level.coerceIn(0, MAX_LEVEL)
 
-        /** One lock per farm and player, kept for the process (as `FriendshipProgress.giftLock`; a farm is a few bytes). */
+        /**
+         * One lock per farm and player, kept for as long as the process runs (one small entry per farm and player).
+         * Like `FriendshipProgress.giftLock`, it lives on the companion, so every instance shares it. Unlike
+         * `giftLock`, one global `Mutex`, it is keyed, so writes on different farms or players never wait on each
+         * other.
+         */
         private val locks = ConcurrentHashMap<Pair<Long, String>, Mutex>()
 
         /** The lock every [SkillsProgress] on farm [farmId] for [playerId] writes its professions under. */

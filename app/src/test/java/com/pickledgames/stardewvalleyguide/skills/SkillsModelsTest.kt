@@ -12,7 +12,9 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -216,6 +218,25 @@ class SkillsModelsTest {
         assertEquals("a card or the stepper wrote a completion", emptyList<String>(), completions())
     }
 
+    /**
+     * Review of #167: two quick taps on one card choose it and then un-choose it. The page passes the tap to
+     * [SkillsProgress.toggle], which decides under the lock. A page that decided itself from its read (`isChosen` then
+     * `choose`) would see "not chosen" twice, and Tiller would stay chosen.
+     */
+    @Test
+    fun aQuickDoubleTapOnACardChoosesThenUnchooses() = runBlocking {
+        setLevel("farming", 5)
+        val page = page()
+        page.awaitState { it.level == 5 }
+        repeat(5) { round ->
+            coroutineScope {
+                launch { page.toggle("tiller") }
+                launch { page.toggle("tiller") }
+            }
+            assertEquals("round $round", emptyList<String>(), chosen())
+        }
+    }
+
     /** D3: lowering the level keeps the chosen professions (Crops still reads them); the tier is just not offered. */
     @Test
     fun testLoweringTheLevelKeepsTheProfessions() = runBlocking {
@@ -289,7 +310,8 @@ class SkillsModelsTest {
      */
     @Test
     fun testMasteryRowsBecomeRelevantOnlyWhenEverySkillIsAtTheLevel() = runBlocking {
-        val list = MasteryListModel(source(), displayOptions, scope)
+        val source = source()
+        val list = MasteryListModel(source, displayOptions, scope)
         var state = list.awaitState()
         assertEquals(listOf("Farming Mastery", "Mining Mastery"), state.rows.map { it.title })
         assertEquals("Golden crackers. Gives the Iridium Scythe.", state.rows.first().subtitle)
@@ -301,8 +323,7 @@ class SkillsModelsTest {
 
         SkillsFixtures.skills.forEach { setLevel(it.id, 9) }
         setLevel("combat", 8)
-        state = list.awaitState { it.rows.first().relevantNow == false && levelsStored(9, 9, 9, 9, 8) }
-        assertEquals("one skill below the level", listOf(false, false), state.rows.map { it.relevantNow })
+        assertEquals("one skill below the level", listOf(false, false), freshRows(source).map { it.relevantNow })
         setLevel("combat", 9)
         state = list.awaitState { it.caveOpen }
         assertEquals(listOf(true, true), state.rows.map { it.relevantNow })
@@ -315,11 +336,16 @@ class SkillsModelsTest {
     @Test
     fun testTheBundledMasteryNeedsLevel10() = runBlocking {
         val data = SkillsData.load(GuideDataTestFiles.guideData())
-        val list = MasteryListModel(source(data), displayOptions, scope)
+        val source = source(data)
+        val list = MasteryListModel(source, displayOptions, scope)
         assertEquals(5, list.awaitState().rows.size)
         data.skills.forEach { setLevel(it.id, 9, data) }
-        val nine = list.awaitState { s -> s.rows.isNotEmpty() && levelsStored(9, 9, 9, 9, 9) }
-        assertTrue(nine.rows.all { it.relevantNow == false })
+        assertTrue("levels written", levelsStored(9, 9, 9, 9, 9))
+        // A fresh read after the writes: the list's state looks the same at "all 0" and "all 9", so waiting on it
+        // proves nothing.
+        val nine = freshRows(source, data)
+        assertEquals(5, nine.size)
+        assertTrue("the bundled cave opened at level 9", nine.all { it.relevantNow == false && !it.isToggleable })
         data.skills.forEach { setLevel(it.id, 10, data) }
         val ten = list.awaitState { it.caveOpen }
         assertTrue(ten.rows.all { it.relevantNow })
@@ -337,7 +363,7 @@ class SkillsModelsTest {
         val list = MasteryListModel(source(), displayOptions, scope)
         val state = list.awaitState()
         assertEquals("Claimed", state.progress?.title)
-        assertEquals(0 to 2, state.progress!!.numerator to state.progress!!.denominator)
+        assertEquals(0 to 2, state.progress!!.numerator to state.progress.denominator)
         assertTrue(TrackerListState.relevantNow(state.options))
         assertEquals(emptyList<MasteryTrackerRow>(), state.visibleRows)
         assertEquals(ListEmptyState.NoMatches, state.emptyState)
@@ -345,6 +371,10 @@ class SkillsModelsTest {
         assertEquals(2, list.awaitState { it.visibleRows.size == 2 }.visibleRows.size)
         assertFalse(TrackerListState.relevantNow(displayOptions.options(MasteryListModel.LIST_ID)))
     }
+
+    /** The Mastery rows from a fresh read of [source] (iOS `list.reload()`), not from a model's last state. */
+    private suspend fun freshRows(source: SkillsSource, data: SkillsData = SkillsFixtures.data) =
+        MasteryListModel.rows(data, source.snapshots().first())
 
     /** Whether farm A's stored levels, in [SkillsFixtures.skills]' in-game order, are [levels]. */
     private fun levelsStored(vararg levels: Int): Boolean {
