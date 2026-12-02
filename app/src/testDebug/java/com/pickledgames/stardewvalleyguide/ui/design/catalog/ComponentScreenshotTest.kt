@@ -66,6 +66,8 @@ class ComponentScreenshotTest {
 
     @Test fun detailHeader_light() = capture("component_detail_header_light", dark = false) { DetailHeaderSection() }
     @Test fun detailHeader_dark() = capture("component_detail_header_dark", dark = true) { DetailHeaderSection() }
+    // ASV-345: the heart badge after the name.
+    @Test fun detailHeaderBadge_light() = capture("component_detail_header_badge_light", dark = false) { DetailHeaderBadgeSection() }
 
     @Test fun sectionHeader_light() = capture("component_section_header_light", dark = false) { SectionHeaderSection() }
     @Test fun sectionHeader_dark() = capture("component_section_header_dark", dark = true) { SectionHeaderSection() }

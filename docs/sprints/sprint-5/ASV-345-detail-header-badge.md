@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-347 (`VillagerDetailScreen.kt`, lane order) |
+| in-review | ui | ASV-347 (`VillagerDetailScreen.kt`, lane order) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.5 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Villagers grid + detail (ticked; parity fix)
@@ -20,16 +20,24 @@
 
 ## Acceptance criteria
 
-- [ ] `StardewDetailHeaderTest`: with a badge the heart follows the title and is announced "Can be married"; without, nothing changes.
-- [ ] Goldens: `component_detail_header_badge_light` (new); villager detail goldens re-recorded for candidates only (listed).
-- [ ] Validate command green.
+- [x] `StardewDetailHeaderTest`: with a badge the heart follows the title and is announced "Can be married"; without, nothing changes.
+- [x] Goldens: `component_detail_header_badge_light` (new); villager detail goldens re-recorded for candidates only (listed).
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
-| | |
+| The badge is a `StardewDetailBadge(image, label)` value (iOS `StardewDetailHeader.Badge`), drawn at the line icon's scaled size, `StardewSpace.xs` after the name, with `Role.Image` and the label as its content description. | iOS `DetailMetric.lineIcon` / `iconSpacing` (`StardewDetailHeader.swift:42, 229-233`); a semantics label on the image so TalkBack reads it as VoiceOver does. |
+| With no badge the header keeps its exact old tree (the name is not wrapped in a row). | "Without, nothing changes": `component_detail_header_{light,dark}` and every other header golden stay byte-identical. |
+| With a badge the name takes `weight(1f, fill = false)` in its row, so a long name wraps and the heart stays whole. | iOS gives the badge required hugging and compression resistance (`StardewDetailHeader.swift:184-185`). |
+| Reading order is name, badge, line, from the natural tree order. | iOS `accessibilityElements` (`StardewDetailHeader.swift:162-165`). |
+| The heart is `StardewHeartMeter.HEART_ICON` (`Friendship_Icon`), the label `VillagerDetailStrings.CAN_BE_MARRIED`. | iOS `VillagerDetailViewController.swift:86`; reuses the app's one heart constant. |
+| The badge's row is as tall as the taller of the name and the heart, so the plate's text can sit a pixel or two lower or higher with a badge; the header test asserts the name and line keep their leading edge and size (at the catalog's 420 dp width, where the name does not wrap), not their exact y. | iOS's centred `nameRow` does the same; at Robolectric's default narrow width "Abigail" plus the heart wraps the name, which is the intended long-name behaviour. |
+| Two villager cases added to `VillagerDetailScreenTest` (Abigail has the badge; Pierre has none). | Covers the screen half of Scope at the screen; lane V owns the file. |
 
 ## Close-out
 
-(Implementer fills.) Files: `…/ui/design/StardewDetailHeader.kt`, `…/ui/villagers/VillagerDetailScreen.kt`, `ANDROID.md`, catalog files, tests, goldens. About 150 lines.
+Files: `…/ui/design/StardewDetailHeader.kt` (`StardewDetailBadge`, `badge` parameter), `…/ui/villagers/VillagerDetailScreen.kt` (heart for `canMarry`, `CAN_BE_MARRIED`), `docs/design-system/ANDROID.md` (header row and inventory row: badge built), `app/src/debug/…/catalog/ComponentCatalog.kt` (`DetailHeaderBadgeSection`), `app/src/testDebug/…/catalog/ComponentScreenshotTest.kt` (`detailHeaderBadge_light`), new `test/…/ui/design/StardewDetailHeaderTest.kt` (3 cases), `test/…/ui/villagers/VillagerDetailScreenTest.kt` (2 cases).
+
+Goldens: new `component_detail_header_badge_light.png` (exact, no threshold). Re-recorded: `villager_detail_light.png`, `villager_detail_dark.png` (Abigail, a candidate: the heart after her name). Unchanged: `villager_detail_marriage_{light,dark}` (scrolled past the header), `villager_detail_gift_menu_light`, `component_detail_header_{light,dark}` and every other header golden (no badge).

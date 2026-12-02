@@ -56,8 +56,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewArtImage
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailArt
+import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailBadge
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailHeader
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
+import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartMeter
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListHeader
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
@@ -266,6 +268,12 @@ private fun VillagerDetailBody(
                     art = StardewDetailArt.Portrait(villager.name),
                     line = villager.birthdayDisplay,
                     lineIcon = villager.birthday?.season?.displayName,
+                    // iOS `VillagerDetailViewController.swift:86`: the heart after a marriage candidate's name.
+                    badge = if (villager.canMarry) {
+                        StardewDetailBadge(StardewHeartMeter.HEART_ICON, VillagerDetailStrings.CAN_BE_MARRIED)
+                    } else {
+                        null
+                    },
                 )
             }
             item(key = "villager.links") {
@@ -465,6 +473,9 @@ object VillagerDetailStrings {
     const val GIFTS: String = "Gifts"
 
     const val ALL: String = "All"
+
+    /** The header badge's label for a marriage candidate (iOS `VillagerDetailViewController`). */
+    const val CAN_BE_MARRIED: String = "Can be married"
 
     /** The tile menu's entry (iOS `GiftTiles.gaveGiftTitle`). */
     const val GAVE_GIFT_TODAY: String = "Gave as gift today"

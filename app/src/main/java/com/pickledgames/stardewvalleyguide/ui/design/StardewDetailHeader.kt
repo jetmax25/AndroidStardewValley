@@ -16,8 +16,11 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 
 /**
@@ -41,6 +44,15 @@ sealed interface StardewDetailArt {
         override val inset: Float get() = 0.07f
     }
 }
+
+/**
+ * An image after a detail header's name that says something: TalkBack reads [label] (the heart of a
+ * villager who can be married). [image] is an iOS asset name.
+ *
+ * iOS source: `StardewDetailHeader.swift` (`StardewDetailHeader.Badge`, SVG-170).
+ */
+@Immutable
+data class StardewDetailBadge(val image: String, val label: String)
 
 /**
  * The `Item-Frame` art over a [StardewColors.surfaceCard] fill inset by the frame's opaque edge
@@ -75,7 +87,9 @@ fun StardewTileFrame(modifier: Modifier = Modifier, content: @Composable () -> U
  * then the name in [nameRole] (`screenTitle` by default; rule 10 says when the display face is used)
  * and an optional line with an optional icon, both on one [StardewColors.surfaceCard] plate that
  * takes the width the frame leaves. The name is the screen's heading; the frame and art are hidden.
- * The frame grows with `title2` as the row sprite does.
+ * The frame grows with `title2` as the row sprite does. An optional [badge] sits after the name, at
+ * the line icon's size and [StardewSpace.xs] from it, and is read after the name and before the line
+ * (iOS `accessibilityElements`); a long name wraps and leaves the badge whole.
  *
  * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/StardewDetailHeader.swift`
  * (`StardewDetailHeaderView`, `DetailMetric`).
@@ -88,6 +102,7 @@ fun StardewDetailHeader(
     line: String? = null,
     lineIcon: String? = null,
     nameRole: StardewTextRole = StardewTextRole.ScreenTitle,
+    badge: StardewDetailBadge? = null,
 ) {
     val frameSide = scaledSize(StardewNamedSize.Detail.frame)
     val lineIconSide = scaledSize(StardewNamedSize.Detail.lineIcon)
@@ -108,7 +123,29 @@ fun StardewDetailHeader(
                 .background(StardewTheme.colors.surfaceCard, RoundedCornerShape(StardewRadius.plate))
                 .padding(horizontal = StardewSpace.s, vertical = StardewSpace.xxs),
         ) {
-            Text(name, style = StardewTheme.textStyle(nameRole), modifier = Modifier.semantics { heading() })
+            if (badge == null) {
+                Text(name, style = StardewTheme.textStyle(nameRole), modifier = Modifier.semantics { heading() })
+            } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(StardewSpace.xs),
+                ) {
+                    Text(
+                        name,
+                        style = StardewTheme.textStyle(nameRole),
+                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
+                    )
+                    StardewArtImage(
+                        badge.image,
+                        Modifier
+                            .size(lineIconSide)
+                            .semantics {
+                                contentDescription = badge.label
+                                role = Role.Image
+                            },
+                    )
+                }
+            }
             if (line != null || lineIcon != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

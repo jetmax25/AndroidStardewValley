@@ -261,6 +261,19 @@ class VillagerDetailScreenTest {
         compose.onNode(hasContentDescription("Abigail, Test Farm") and isHeading()).assertExists()
     }
 
+    /** ASV-345: a marriage candidate's header carries the heart badge (iOS `VillagerDetailViewController.swift:86`). */
+    @Test
+    fun aMarriageCandidate_hasTheCanBeMarriedBadge() {
+        show("Abigail")
+        assertEquals(1, compose.onAllNodes(hasContentDescription(VillagerDetailStrings.CAN_BE_MARRIED)).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun aVillagerWhoCannotMarry_hasNoBadge() {
+        show("Pierre")
+        assertEquals(0, compose.onAllNodes(hasContentDescription(VillagerDetailStrings.CAN_BE_MARRIED)).fetchSemanticsNodes().size)
+    }
+
     @Test
     fun thePills_areAllThenTheFiveReactions_andLovesShowsOnlyLoves_amethystAmongThem() {
         farm()
