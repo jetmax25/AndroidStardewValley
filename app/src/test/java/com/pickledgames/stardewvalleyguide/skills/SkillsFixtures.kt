@@ -35,4 +35,23 @@ object SkillsFixtures {
     )
 
     val growth = listOf(GrowthModifierRow("agriculturist", GrowthModifierKind.PROFESSION, "Agriculturist", null, 13))
+
+    /** The five skills, listed out of order (Mining first) so a shown order proves the sort. */
+    val skills: List<SkillRow> = listOf(
+        SkillRow("mining", "Mining", 2, emptyList()), SkillRow("farming", "Farming", 1, emptyList()),
+        SkillRow("foraging", "Foraging", 3, emptyList()), SkillRow("fishing", "Fishing", 4, emptyList()),
+        SkillRow("combat", "Combat", 5, emptyList()),
+    )
+
+    /** Two perks, out of order; the cave opens at the fixture rules' level 9. */
+    val masteries: List<MasteryRow> = listOf(
+        MasteryRow("mining", "mining", "Mining Mastery", 2, emptyList(), null, "More gems."),
+        MasteryRow("farming", "farming", "Farming Mastery", 1, emptyList(), "Iridium Scythe", "Golden crackers."),
+    )
+
+    /** iOS `SkillsTestBed.dependencies()`: the fixture tables, Tiller's modifier the only one. */
+    val data = SkillsData(
+        skills = skills, professions = professions, masteries = masteries, rules = rules,
+        professionModifiers = listOf(tillerModifier), growthModifiers = growth,
+    )
 }

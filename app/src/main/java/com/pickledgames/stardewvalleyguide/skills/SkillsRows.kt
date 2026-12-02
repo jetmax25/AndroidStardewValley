@@ -149,7 +149,10 @@ class SkillsTables(private val guideData: GuideData) {
     suspend fun masteries(): List<MasteryRow> =
         guideData.typedTable(MASTERY, MasteryRow::class.java).rows.sortedBy { it.inGameOrder }
 
-    /** iOS `skillRules()`: the table's one row; null when it has none. */
+    /**
+     * iOS `skillRules()`: the table's one row; null when the table has no row. A file that cannot be read or decoded
+     * throws here (the Android [GuideData] convention), where iOS returns nil.
+     */
     suspend fun skillRules(): SkillRulesRow? =
         guideData.typedTable(SKILL_RULES, SkillRulesRow::class.java).rows.firstOrNull()
 

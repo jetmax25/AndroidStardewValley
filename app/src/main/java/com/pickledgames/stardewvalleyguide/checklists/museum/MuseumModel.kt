@@ -4,7 +4,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
-import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.guidedata.sortedInGameOrder
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -105,7 +105,7 @@ data class MuseumSnapshot(
     fun rows(category: MuseumCategory, options: ListDisplayOptions): List<MuseumEntry> {
         val shown = allRows(category).filter { options.showCompleted || !it.isCompleted }
         return when (options.sort) {
-            ListSort.IN_GAME -> sortedInGameOrder(shown)
+            ListSort.IN_GAME -> shown.sortedInGameOrder(id = { it.itemId }, name = { it.name })
             ListSort.ALPHABETICAL -> shown.sortedWith(compareBy { it.name })
         }
     }
@@ -176,16 +176,6 @@ data class MuseumSnapshot(
 
         /** The categories the list draws: all, or [kind] alone. iOS `shownCategories`. */
         fun shownCategories(kind: MuseumCategory?): List<MuseumCategory> = kind?.let(::listOf) ?: MuseumCategory.entries
-
-        /**
-         * iOS `Sequence.sortedInGameOrder(id:name:)` (`GuideData/ItemGraph.swift:36`): ascending
-         * [ItemGraph.gameOrder], then the rows with none, A–Z; rows sharing a number stay A–Z.
-         */
-        internal fun sortedInGameOrder(rows: List<MuseumEntry>): List<MuseumEntry> =
-            rows.sortedWith(
-                compareBy<MuseumEntry, Int?>(nullsLast()) { row -> row.itemId?.let(ItemGraph::gameOrder) }
-                    .thenBy { it.name },
-            )
     }
 }
 

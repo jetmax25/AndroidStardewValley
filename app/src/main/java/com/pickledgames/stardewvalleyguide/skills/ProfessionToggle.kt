@@ -5,6 +5,11 @@ package com.pickledgames.stardewvalleyguide.skills
  * `Packages/FarmStorage/Sources/FarmStorage/TrackerProgress.swift:64-84` at `034ccf35`). Every profession is a toggle,
  * [raw] = [ProfessionRow.id] (the in-game name lowercased). `artisan` and `tiller` shipped first on iOS and stay first;
  * the other 28 follow in the game's order. Raw ids are persisted: never change one.
+ *
+ * Every write to [SkillsDomains.PROFESSION_TOGGLES] goes through [SkillsProgress], under its per-farm-and-player lock.
+ * A future single-toggle writer (Crops, Machines, Animals: iOS `HarvestCalculatorModel.swift:172-177`,
+ * `MachineViewModels.swift:265`, `AnimalDetailViewModels.swift:236`) must too, never `FarmStore.setText` directly, or
+ * its write can interleave with a choice's read-then-write and leave two branches chosen.
  */
 enum class ProfessionToggle(val raw: String) {
     ARTISAN("artisan"), TILLER("tiller"),
