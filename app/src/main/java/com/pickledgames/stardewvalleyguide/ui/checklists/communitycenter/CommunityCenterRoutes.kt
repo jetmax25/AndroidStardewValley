@@ -13,8 +13,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 /*
  * The Community Center's routes (ASV-200; iOS `makeCommunityCenterScreen`, `communityCenterDeps`,
  * `makeBundleScreen`). The Community Center screen tickets edit only this file to put their screens
- * on these routes: the hub row shows the Community Center list (ASV-211); the shopping list and
- * `bundle/{name}` show Coming soon "Community Center" until ASV-214 and ASV-212.
+ * on these routes: the hub row shows the Community Center list (ASV-211); `bundle/{name}` the bundle screen
+ * (ASV-212); the shopping list shows Coming soon "Community Center" until ASV-214.
  */
 
 /** The Community Center's routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -42,16 +42,16 @@ fun NavGraphBuilder.communityCenterTabDestinations(deps: ChecklistsDependenciesP
     composable(CommunityCenterRoutes.shopping) { ComingSoonScreen(feature = CommunityCenterStrings.TITLE) }
 }
 
-/** The Community Center's routes on every tab: `bundle/{name}`, Coming soon naming the bundle. */
-@Suppress("UNUSED_PARAMETER")
+/**
+ * The Community Center's routes on every tab: `bundle/{name}`, the bundle screen ([BundleScreen]) on [tab], or the
+ * Community Center screen there for a name not in the farm's rooms (iOS `AppShellCoordinator.swift:2236-2244`).
+ * Registered once per graph (decision A11: the last registration of a route wins).
+ */
 fun NavGraphBuilder.communityCenterDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
     composable(
         CommunityCenterRoutes.bundlePattern(tab),
         arguments = listOf(navArgument(CommunityCenterRoutes.NAME) { type = NavType.StringType }),
     ) { entry ->
-        ComingSoonScreen(
-            feature = CommunityCenterStrings.TITLE,
-            farmName = entry.arguments?.getString(CommunityCenterRoutes.NAME),
-        )
+        BundleScreen(deps(tab), tab, entry.arguments?.getString(CommunityCenterRoutes.NAME).orEmpty())
     }
 }
