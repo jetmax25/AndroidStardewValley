@@ -16,8 +16,10 @@ import kotlinx.coroutines.sync.withLock
  * - kills: the int slot of entity id `<goalId>` (`"slimes"`); absent = 0; never below 0. An edit ([FarmStore.setValue]).
  * - "Reward claimed": the completion flag of entity id `claimed.<goalId>`. A check-off ([FarmStore.toggleCompleted]).
  *
- * One [Mutex] per instance serializes [step]'s read-then-write and [toggleClaimed], so two quick `+1` taps never lose
- * one (DECISIONS A14). Reading never writes.
+ * One [Mutex] per instance serializes [setKills], [step]'s read-then-write and [toggleClaimed], so two quick `+1` taps
+ * never lose one, and a "Set kills" never lands inside a step's read and write (DECISIONS A14; [setKills] took the lock
+ * in ASV-302, review of #158). Reading never writes. Keep one instance per farm ([MonstersSource] does): the lock is the
+ * instance's.
  */
 class EradicationProgress(
     private val store: FarmStore,
@@ -50,9 +52,8 @@ class EradicationProgress(
     suspend fun currentKills(goalId: String): Int =
         maxOf(0, store.slots(farmId, DOMAIN, goalId, playerId).intValue ?: 0)
 
-    /** Writes [kills], clamped at 0 (iOS `setKills`). */
-    suspend fun setKills(goalId: String, kills: Int) =
-        store.setValue(farmId, DOMAIN, goalId, maxOf(0, kills), playerId)
+    /** Writes [kills], clamped at 0 (iOS `setKills`). Locked, as [step]. */
+    suspend fun setKills(goalId: String, kills: Int) = lock.withLock { write(goalId, kills) }
 
     /**
      * Adds [delta] (negative removes) to the count the store holds now, clamped at 0 and saturating at [Int.MAX_VALUE]
@@ -60,13 +61,17 @@ class EradicationProgress(
      */
     suspend fun step(goalId: String, delta: Int) = lock.withLock {
         val sum = currentKills(goalId).toLong() + delta
-        setKills(goalId, sum.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt())
+        write(goalId, sum.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt())
     }
 
     /** Flips [goalId]'s "Reward claimed" flag: a check-off. */
     suspend fun toggleClaimed(goalId: String) = lock.withLock {
         store.toggleCompleted(farmId, DOMAIN, CLAIMED_PREFIX + goalId, playerId)
     }
+
+    /** The unlocked write: callers hold [lock] ([Mutex] is not re-entrant). */
+    private suspend fun write(goalId: String, kills: Int) =
+        store.setValue(farmId, DOMAIN, goalId, maxOf(0, kills), playerId)
 
     companion object {
         /** iOS `TrackerDomain.eradication`. Raw value persisted in `tracker_progress.domain`: never change it. */
