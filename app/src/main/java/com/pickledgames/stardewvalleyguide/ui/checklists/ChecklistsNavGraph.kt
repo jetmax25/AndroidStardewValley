@@ -203,6 +203,10 @@ fun NavGraphBuilder.checklistsTabDestinations(deps: ChecklistsDependenciesProvid
  * - ASV-300: `monster/{id}` ([monstersDestinations]), `skill/{id}` ([skillsDestinations]),
  *   `achievement/{id}` ([achievementsDestinations]), `equipment/item/{itemId}` ([equipmentDestinations]).
  *   Perfection has no every-tab page.
+ * - ASV-330: on every tab but Checklists (whose own graph registers each already), the pages an every-tab page's
+ *   fallback list pushes on its own tab: a special orders board `quests/orders/{board}` ([questsDestinations]), the
+ *   "Ingredients I have" picker `crafting/materials` ([craftingDestinations]) and the Museum list `museum`
+ *   ([museumDestinations], for Secret Notes' "Museum" row).
  */
 fun NavGraphBuilder.checklistDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
     communityCenterDestinations(tab, deps)

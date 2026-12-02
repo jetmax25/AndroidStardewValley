@@ -94,7 +94,7 @@ private fun SecretNotesList(source: SecretNotesSource, deps: ChecklistsDependenc
         header = {
             SecretNotesLostBooksHeader(
                 plank = state.lostBooksPlank,
-                openMuseum = { deps.push(SecretNotesRoutes.museum) },
+                openMuseum = { deps.push(SecretNotesRoutes.museum(tab)) },
             )
         },
     )
