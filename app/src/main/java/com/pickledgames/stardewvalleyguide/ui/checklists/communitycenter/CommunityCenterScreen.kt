@@ -26,8 +26,10 @@ import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcBundle
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcChangeOption
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcItem
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcRoom
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterJoja
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterListModel
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterRooms
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.JojaSnapshot
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
@@ -67,24 +69,30 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  * - "Change" saves the slot's new bundle ([CommunityCenterRooms.choose]); no check-off changes.
  * - Progress is read through Flows, so a check-off made on another screen shows on return.
  *
- * With no farm yet the screen shows its header and no rows: there is nowhere to store a check-off. The Joja route
- * (ASV-213), the bundle screen (ASV-212) and the shopping list (ASV-214) are later tickets.
+ * With the farm on the Joja route ([CommunityCenterJoja.isActive], set in Farm Settings) the screen is the Joja
+ * checklist instead ([JojaChecklist], ASV-213; iOS SVG-207: this screen in another state). The route is read through
+ * the farm's Flow, so switching it redraws the other state; neither side's check-offs change.
+ *
+ * With no farm yet the screen shows its header and no rows: there is nowhere to store a check-off. The shopping list
+ * (ASV-214) is a later ticket.
  */
 @Composable
 fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifier = Modifier) {
     val cc = remember(deps.farmStore, deps.guideData) { CommunityCenterRooms(deps.farmStore, deps.guideData) }
+    val joja = remember(deps.farmStore, deps.guideData) { CommunityCenterJoja(deps.farmStore, deps.guideData) }
     // The bar's farm line: blank until the store's first emission, as every list's (iOS `installBarTitle`).
     val farm by produceState<FarmState?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = FarmState(it) }
     }
     val current = farm?.farm
     val remixed = current?.context?.remixedBundles == true
+    val showsJoja = current?.let { joja.isActive(it) } == true
     // Keyed on the farm's id and its Remixed setting ([CommunityCenterRooms] snapshots that setting): a day or season
     // change on the same farm keeps the list. The rows, their slots' menus and the graph their sprites come from
     // arrive together, so a row never redraws its art.
-    val loaded by produceState<Loaded?>(null, cc, current?.id, remixed) {
+    val loaded by produceState<Loaded?>(null, cc, current?.id, remixed, showsJoja) {
         value = null
-        val shown = current ?: return@produceState
+        val shown = current?.takeUnless { showsJoja } ?: return@produceState
         val graph = deps.guideData.itemGraph()
         cc.rooms(shown).collect { rooms ->
             val changes = rooms.flatMap { it.bundles }.mapNotNull { bundle ->
@@ -93,13 +101,31 @@ fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier:
             value = Loaded(rooms, changes, graph, shown.context.remixedBundles)
         }
     }
+    // The Joja rows, keyed as the rooms are: on the farm's id and its route.
+    val jojaSnapshot by produceState<JojaSnapshot?>(null, joja, current?.id, showsJoja) {
+        value = null
+        val shown = current?.takeIf { showsJoja } ?: return@produceState
+        joja.snapshot(shown).collect { value = it }
+    }
     val scope = rememberCoroutineScope()
+    val farmName = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) }
+    if (showsJoja) {
+        JojaChecklist(
+            snapshot = jojaSnapshot,
+            store = deps.listDisplayOptions,
+            farmName = farmName,
+            // An edit leaving the page cannot cancel ([launchEdit]).
+            onToggle = { project -> current?.let { shown -> scope.launchEdit { joja.toggle(shown, project) } } },
+            modifier = modifier,
+        )
+        return
+    }
     CommunityCenterList(
         rooms = loaded?.rooms,
         isRemixed = loaded?.isRemixed == true,
         changeOptions = { bundle -> bundle.slotId?.let { loaded?.changes?.get(it) }.orEmpty() },
         store = deps.listDisplayOptions,
-        farmName = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) },
+        farmName = farmName,
         sprite = { item -> CommunityCenterListMetric.sprite(item, loaded?.graph) },
         // An edit leaving the page cannot cancel ([launchEdit]).
         onToggle = { item -> current?.let { shown -> scope.launchEdit { cc.toggle(shown, item) } } },
