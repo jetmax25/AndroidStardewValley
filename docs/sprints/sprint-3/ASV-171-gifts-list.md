@@ -46,7 +46,7 @@
   - `GiftsListGoldenScreenTest` (3): the two goldens and `everyComposedSprite_isDrawnAtATieFreeSize`.
   - `VillagersNavGraphTest`: Gifts row → list → Amethyst → `item/{id}` = `(O)66` on the Villagers tab → back.
 - Goldens (exact, no tolerance): `gifts_list_{light,dark}.png`, 820 × 1800.
-- Validate command: `BUILD SUCCESSFUL in 2m 54s` (1720 unit tests, 0 failed), then "Reference data ok. 830 image names checked, 38 use the placeholder…", "missing 0", "guidedata check ok: 79 files match MANIFEST.json", "v4 id map and seed databases up to date"; exit 0. No `SearchKeystrokePerformanceTest` timing failure.
+- Validate command, after merging `origin/master` (ASV-214): `BUILD SUCCESSFUL in 3m 5s` (before the merge: 2m 54s, 1720 unit tests, 0 failed), then "Reference data ok. 830 image names checked, 38 use the placeholder…", "missing 0", "guidedata check ok: 79 files match MANIFEST.json", "v4 id map and seed databases up to date"; exit 0. No `SearchKeystrokePerformanceTest` timing failure.
 - Repeats: `--tests '*.ui.villagers.GiftsList*' '*VillagersNavGraphTest' --rerun`, 10 runs one after another: 10 × (27 tests, 0 failures, 0 errors).
 
 ## Follow-ups
