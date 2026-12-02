@@ -1,20 +1,43 @@
 package com.pickledgames.stardewvalleyguide.ui.equipment
 
 import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
+import com.pickledgames.stardewvalleyguide.equipment.EquipmentCollection
+import com.pickledgames.stardewvalleyguide.equipment.EquipmentDestination
+import com.pickledgames.stardewvalleyguide.equipment.EquipmentScreenSource
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
 
 /*
  * Equipment's routes (ASV-300; iOS the Checklists hub's "Equipment" row `AppShellCoordinator.swift:241`, its builders
  * `987-1013`, the item screen's "Equipment details" `domainDetail` `2400-2405` with
- * `EquipmentFeature.swift:127-134`). The Equipment screen tickets (ASV-315, ASV-316) edit only this file to put their
- * screens on these routes; until then each shows Coming soon "Equipment".
+ * `EquipmentFeature.swift:127-134`). ASV-315 puts the root, the five lists and the row page on them; the comparison
+ * (`equipment/compare`) stays Coming soon "Equipment" until ASV-316.
  */
 
 /** Equipment's routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -41,37 +64,131 @@ object EquipmentRoutes {
      */
     fun item(tab: ShellTab, itemId: String): String = "${tab.route}/equipment/item/${Uri.encode(itemId)}"
 
+    /**
+     * Where a root row goes (iOS `EquipmentFeatureFactory.make(_:dependencies:)`): a collection's list
+     * (`equipment/list/<raw>`) or the comparison. Both are Checklists-only routes, pushed only from the root, which is
+     * itself only on the Checklists tab.
+     */
+    fun route(destination: EquipmentDestination): String = when (destination) {
+        is EquipmentDestination.Collection -> list(destination.collection.raw)
+        EquipmentDestination.Comparison -> compare
+    }
+
+    /**
+     * The nested graph holding the root, the lists, a row's page and the comparison ([equipmentTabDestinations]); its
+     * entry holds the group's one [EquipmentScreenSource]. Not `equipment/group`, which a later `equipment/{…}`
+     * pattern would also match.
+     */
+    internal val group: String get() = "${ChecklistsHubRoute.Equipment.route}Group"
+
     internal val listPattern: String get() = "${ChecklistsHubRoute.Equipment.route}/list/{$COLLECTION}"
     internal val rowPattern: String get() = "${ChecklistsHubRoute.Equipment.route}/row/{$ROW_ID}"
     internal fun itemPattern(tab: ShellTab): String = "${tab.route}/equipment/item/{$ITEM_ID}"
 }
 
-/** Equipment's routes on the Checklists tab only: its hub row, a collection's list, a row's page and the comparison. */
-@Suppress("UNUSED_PARAMETER")
-fun NavGraphBuilder.equipmentTabDestinations(deps: ChecklistsDependenciesProvider) {
-    composable(EquipmentRoutes.hub) { ComingSoonScreen(feature = ChecklistsHubRoute.Equipment.title) }
-    composable(
-        EquipmentRoutes.listPattern,
-        arguments = listOf(navArgument(EquipmentRoutes.COLLECTION) { type = NavType.StringType }),
-    ) {
-        ComingSoonScreen(feature = ChecklistsHubRoute.Equipment.title)
-    }
-    composable(
-        EquipmentRoutes.rowPattern,
-        arguments = listOf(navArgument(EquipmentRoutes.ROW_ID) { type = NavType.StringType }),
-    ) {
-        ComingSoonScreen(feature = ChecklistsHubRoute.Equipment.title)
-    }
-    composable(EquipmentRoutes.compare) { ComingSoonScreen(feature = ChecklistsHubRoute.Equipment.title) }
+/**
+ * The Equipment screens' bar title, equal to the hub row's title (iOS `EquipmentFeatureFactory.title`, R23). English
+ * only until the languages ticket (S9, decision D9).
+ */
+object EquipmentScreenStrings {
+    const val TITLE: String = "Equipment"
 }
 
-/** Equipment's routes on every tab: `equipment/item/{itemId}`, Coming soon "Equipment". Registered once per graph. */
-@Suppress("UNUSED_PARAMETER")
+/**
+ * Equipment's routes on the Checklists tab only: the hub row's root ([EquipmentRootScreen]), a collection's list
+ * ([EquipmentListScreen]), a row's page ([EquipmentPageScreen], for a row with no item) and the comparison (Coming soon
+ * until ASV-316). All sit in the nested graph [EquipmentRoutes.group], whose back-stack entry holds the group's one
+ * [EquipmentScreenSource] ([rememberEquipmentSource]); an item's equipment page opened above them reads the same one.
+ */
+fun NavGraphBuilder.equipmentTabDestinations(deps: ChecklistsDependenciesProvider) {
+    navigation(route = EquipmentRoutes.group, startDestination = EquipmentRoutes.hub) {
+        composable(EquipmentRoutes.hub) { EquipmentRootScreen(deps(ShellTab.Checklists)) }
+        composable(
+            EquipmentRoutes.listPattern,
+            arguments = listOf(navArgument(EquipmentRoutes.COLLECTION) { type = NavType.StringType }),
+        ) { entry ->
+            EquipmentListScreen(
+                deps(ShellTab.Checklists),
+                EquipmentCollection.fromRaw(entry.arguments?.getString(EquipmentRoutes.COLLECTION).orEmpty()),
+            )
+        }
+        composable(
+            EquipmentRoutes.rowPattern,
+            arguments = listOf(navArgument(EquipmentRoutes.ROW_ID) { type = NavType.StringType }),
+        ) { entry ->
+            EquipmentPageScreen(
+                deps(ShellTab.Checklists),
+                ShellTab.Checklists,
+                EquipmentPageTarget.Row(entry.arguments?.getString(EquipmentRoutes.ROW_ID).orEmpty()),
+            )
+        }
+        composable(EquipmentRoutes.compare) { ComingSoonScreen(feature = ChecklistsHubRoute.Equipment.title) }
+    }
+}
+
+/**
+ * Equipment's routes on every tab: `equipment/item/{itemId}`, the item's equipment page ([EquipmentPageScreen]), whose
+ * "Reward for" rows push `achievement/<id>` on the same [tab]. Registered once per graph.
+ */
 fun NavGraphBuilder.equipmentDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
     composable(
         EquipmentRoutes.itemPattern(tab),
         arguments = listOf(navArgument(EquipmentRoutes.ITEM_ID) { type = NavType.StringType }),
-    ) {
-        ComingSoonScreen(feature = ChecklistsHubRoute.Equipment.title)
+    ) { entry ->
+        EquipmentPageScreen(
+            deps(tab),
+            tab,
+            EquipmentPageTarget.Item(entry.arguments?.getString(EquipmentRoutes.ITEM_ID).orEmpty()),
+        )
     }
 }
+
+/**
+ * Where an Equipment screen group keeps its one [EquipmentScreenSource]: a [ViewModel] whose [viewModelScope] is the
+ * source's scope, so the source's shared progress stops when the holder is cleared. The source follows the current
+ * farm itself and keeps one `EquipmentProgress` per farm id (a day change or a context edit keeps it; a farm switch
+ * makes the new farm's).
+ */
+internal class EquipmentSourceHolder(guideData: GuideData, store: FarmStore) : ViewModel() {
+    /** Null until the five tables, the achievements and the item names are read. */
+    val source: StateFlow<EquipmentScreenSource?> =
+        flow { emit(EquipmentScreenSource.load(guideData, store, viewModelScope)) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    companion object {
+        /** The holder's key in its owner's ViewModel store. */
+        const val KEY: String = "equipment/source"
+    }
+}
+
+/**
+ * The Equipment screen group's one shared [EquipmentScreenSource] (null while it loads), as Books'
+ * `rememberBooksSource` (DECISIONS A14). The holder lives in the back-stack entry of the nested graph
+ * [EquipmentRoutes.group], so the root, a list and a page opened above them on the Checklists tab read and write through
+ * the same source (one lock, one progress instance), Back reuses it, and popping the root clears the holder and cancels
+ * the source's scope. Outside that graph (an item's equipment page on another tab, or a screen hosted alone in a test)
+ * it lives in the calling screen's own entry.
+ *
+ * The **holder itself** is remembered, once per screen: the group's entry is looked up only on first composition, so a
+ * screen still recomposing while it fades out after its group's entry was popped never reads that destroyed entry.
+ */
+@Composable
+internal fun rememberEquipmentSource(deps: ChecklistsDependencies): EquipmentScreenSource? {
+    val local = checkNotNull(LocalViewModelStoreOwner.current) { "An Equipment screen needs a ViewModelStoreOwner" }
+    val holder = remember(deps, local) {
+        val owner = deps.backStackEntry(EquipmentRoutes.group) ?: local
+        val factory = viewModelFactory { initializer { EquipmentSourceHolder(deps.guideData, deps.farmStore) } }
+        ViewModelProvider.create(owner, factory)[EquipmentSourceHolder.KEY, EquipmentSourceHolder::class]
+    }
+    return holder.source.collectAsState().value
+}
+
+/**
+ * The bar's farm line: blank until the store's first emission, as every list's (iOS `setStardewBarTitle`), then the
+ * current farm's display name ("" with no farm, which draws the line empty).
+ */
+@Composable
+internal fun rememberEquipmentFarmName(deps: ChecklistsDependencies): State<String?> =
+    produceState<String?>(null, deps.farmStore) {
+        deps.farmStore.currentFarm().collect { value = farmDisplayName(it?.name.orEmpty()) }
+    }
