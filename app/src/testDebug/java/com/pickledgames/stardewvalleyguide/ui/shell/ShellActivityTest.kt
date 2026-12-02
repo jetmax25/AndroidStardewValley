@@ -28,7 +28,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import com.pickledgames.stardewvalleyguide.ui.itemdetail.ItemDetailTags
 import com.pickledgames.stardewvalleyguide.search.SearchStrings
 import androidx.compose.ui.unit.IntSize
-import androidx.room.Room
 import com.pickledgames.stardewvalleyguide.farm.DailyDomains
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.Season
@@ -43,12 +42,12 @@ import org.junit.Assert.assertTrue
 import androidx.test.core.app.ApplicationProvider
 import org.robolectric.util.ReflectionHelpers
 import com.pickledgames.stardewvalleyguide.StardewApp
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import org.junit.Assert.assertEquals
@@ -71,7 +70,11 @@ import org.robolectric.annotation.Config
 class ShellActivityTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+
+    /** Outermost, so the database closes after the seams are restored and the activity is gone. */
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val preferences = context.getSharedPreferences("shell-activity-test", Context.MODE_PRIVATE)
     private val warmUps = mutableListOf<Context>()
     private val prewarms = mutableListOf<Triple<Context, IntSize, Boolean>>()
@@ -85,7 +88,7 @@ class ShellActivityTest {
             sunny = Farm("Sunny", FarmType.Standard).let { it.copy(id = db.getFarmDao().insertFarm(it)) }
             hilltop = Farm("Hilltop Farm", FarmType.Standard).let { it.copy(id = db.getFarmDao().insertFarm(it)) }
             preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, sunny.id).commit()
-            store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences)
+            store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, room.io)
             // ASV-136: Sunny is on Alex's birthday, with a daily check-off that Next day clears.
             runBlocking {
                 store.updateContext(sunny.id, FarmContext(day = 13, season = Season.SUMMER, year = 1))
@@ -108,7 +111,6 @@ class ShellActivityTest {
             ShellActivity.backdropPrewarm = { c, size, dark -> StardewBackdropBlur.prewarm(c, size, dark) }
             ShellActivity.farmStoreProvider = { (it.applicationContext as StardewApp).component.farmStore() }
             ShellActivity.guideDataProvider = { (it.applicationContext as StardewApp).component.guideData() }
-            db.close()
         }
     }
 

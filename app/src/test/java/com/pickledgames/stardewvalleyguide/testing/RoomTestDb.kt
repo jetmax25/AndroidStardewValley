@@ -22,7 +22,12 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
 
 /**
- * ASV-263: a Room in-memory [StardewDatabase] for a Robolectric test, closed only after everything reading it stopped.
+ * ASV-263: a Room in-memory [StardewDatabase] for a Robolectric test, closed only after Room's thread has no work left.
+ *
+ * The rule stops what it owns: the Compose screen (disposed first) and the scopes from [scope]. A view model built
+ * directly (not through a `ViewModelStore`) keeps its `viewModelScope`, so its collectors are still alive at teardown;
+ * the drain is what makes that safe: every query they handed Room has run before the database closes, and a query
+ * handed after the thread stops is dropped instead of reaching a closed database (ASV-266).
  *
  * Closing the database in `@After` while a collector still ran (a Compose screen, or a model's `stateIn` / `shareIn`
  * scope) failed a later test with "connection pool has been closed", "Database is closed" (from
@@ -73,8 +78,11 @@ class RoomTestDb : ExternalResource() {
             scopes.forEach { it.cancel() }
             drain()
         } finally {
-            db.close()
-            roomThread.shutdown()
+            try {
+                db.close()
+            } finally {
+                roomThread.shutdown()
+            }
         }
     }
 
