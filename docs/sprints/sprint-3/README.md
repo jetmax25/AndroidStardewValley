@@ -4,28 +4,32 @@ Replaces the five "Coming soon" rows of the new shell's **Villagers** hub (`ui/s
 
 Status lives in each ticket file; this README is updated only by the orchestrator at sprint close. Binding: `docs/parity/DECISIONS.md`, `docs/parity/PROCESS.md`. Lanes and file ownership: `LANES.md`.
 
+**Closed 2026-12-02: all 20 tickets merged** (ASV-160 to 177, plus ASV-178 and ASV-179, added during the sprint: the villager detail test flake, and the art cache's pending count, BACKLOG 2.3). Exit demo: **pass, 9 of 9 steps**, no fix ticket ([demo/README.md](demo/README.md)). MATRIX: the six S3 rows ticked; "show on map" moved to the S7 "Map + pins" row (Deferred, below). Follow-ups: `docs/sprints/BACKLOG.md` section 9.
+
 Paths below shorten `app/src/main/java/com/pickledgames/stardewvalleyguide/` to `…/` and `app/src/test/java/com/pickledgames/stardewvalleyguide/` to `test/…/`.
 
-| Ticket | Title | Layer | Depends on |
-|--------|-------|-------|------------|
-| ASV-160 | Read the marriage and children tables, and check the villager tables against iOS | data | S2 ASV-120 |
-| ASV-161 | Store friendship like iOS: hearts, spouse, dating, talked-to and gifts | logic | ASV-160, S2 ASV-121 |
-| ASV-162 | Store heart events seen and port the iOS event gating | logic | ASV-161 |
-| ASV-163 | Port the iOS schedule resolver and schedule screen model | logic | ASV-160, ASV-161, ASV-165 |
-| ASV-164 | Port the Villagers, Gifts and Birthdays list models | logic | ASV-160 |
-| ASV-165 | Save list choices and port the Sort & filter menu model | ui | S2 ASV-127, S2 ASV-128 |
-| ASV-166 | Add the tile grid with a long-press menu, the heart meter and the hearts stepper | ui | ASV-165, S2 ASV-127, S2 ASV-128 |
-| ASV-167 | Add the Villagers tab's navigation graph | ui | ASV-165, S2 ASV-131 |
-| ASV-168 | Build the Villagers grid | ui | ASV-164, ASV-166, ASV-167, ASV-177 |
-| ASV-169 | Build the villager detail with inline gifts and "Gave as gift today" | ui | ASV-161, ASV-168, S2 ASV-127 |
-| ASV-170 | Add the friendship and marriage cards and the Children screen to the villager detail | ui | ASV-166, ASV-169, ASV-175, S2 ASV-127 |
-| ASV-171 | Build the Gifts list | ui | ASV-164, ASV-166, ASV-167, ASV-177, S2 ASV-131 |
-| ASV-172 | Build Birthdays: the season calendar and its list | ui | ASV-164, ASV-168, ASV-177 |
-| ASV-173 | Build Heart Events: the list and the event page | ui | ASV-162, ASV-166, ASV-169, ASV-177, S2 ASV-127, S2 ASV-143 |
-| ASV-174 | Build the villager Schedule screen | ui | ASV-162, ASV-163, ASV-169, ASV-177 |
-| ASV-175 | Port the friendship models: tracker list, tracker editor and villager relationship | logic | ASV-161, ASV-164, ASV-165 |
-| ASV-176 | Build the Friendship tracker and its villager page | ui | ASV-166, ASV-167, ASV-169, ASV-175, ASV-177, S2 ASV-127 |
-| ASV-177 | Add the Sort & filter sheet | ui | ASV-165, ASV-166 |
+| Ticket | Title | Layer | Depends on | Status | PR |
+|--------|-------|-------|------------|--------|----|
+| ASV-160 | Read the marriage and children tables, and check the villager tables against iOS | data | S2 ASV-120 | done | #59 |
+| ASV-161 | Store friendship like iOS: hearts, spouse, dating, talked-to and gifts | logic | ASV-160, S2 ASV-121 | done | #65 |
+| ASV-162 | Store heart events seen and port the iOS event gating | logic | ASV-161 | done | #70 |
+| ASV-163 | Port the iOS schedule resolver and schedule screen model | logic | ASV-160, ASV-161, ASV-165 | done | #76 |
+| ASV-164 | Port the Villagers, Gifts and Birthdays list models | logic | ASV-160 | done | #66 |
+| ASV-165 | Save list choices and port the Sort & filter menu model | ui | S2 ASV-127, S2 ASV-128 | done | #72 |
+| ASV-166 | Add the tile grid with a long-press menu, the heart meter and the hearts stepper | ui | ASV-165, S2 ASV-127, S2 ASV-128 | done | #78 |
+| ASV-167 | Add the Villagers tab's navigation graph | ui | ASV-165, S2 ASV-131 | done | #80 |
+| ASV-168 | Build the Villagers grid | ui | ASV-164, ASV-166, ASV-167, ASV-177 | done | #90 |
+| ASV-169 | Build the villager detail with inline gifts and "Gave as gift today" | ui | ASV-161, ASV-168, S2 ASV-127 | done | #92 |
+| ASV-170 | Add the friendship and marriage cards and the Children screen to the villager detail | ui | ASV-166, ASV-169, ASV-175, S2 ASV-127 | done | #94 |
+| ASV-171 | Build the Gifts list | ui | ASV-164, ASV-166, ASV-167, ASV-177, S2 ASV-131 | done | #150 |
+| ASV-172 | Build Birthdays: the season calendar and its list | ui | ASV-164, ASV-168, ASV-177 | done | #97 |
+| ASV-173 | Build Heart Events: the list and the event page | ui | ASV-162, ASV-166, ASV-169, ASV-177, S2 ASV-127, S2 ASV-143 | done | #134 |
+| ASV-174 | Build the villager Schedule screen | ui | ASV-162, ASV-163, ASV-169, ASV-177 | done | #138 |
+| ASV-175 | Port the friendship models: tracker list, tracker editor and villager relationship | logic | ASV-161, ASV-164, ASV-165 | done | #79 |
+| ASV-176 | Build the Friendship tracker and its villager page | ui | ASV-166, ASV-167, ASV-169, ASV-175, ASV-177, S2 ASV-127 | done | #145 |
+| ASV-177 | Add the Sort & filter sheet | ui | ASV-165, ASV-166 | done | #89 |
+| ASV-178 | Stop the villager detail tests flaking (added during the sprint) | logic | — | done | #115 |
+| ASV-179 | Keep the art cache's pending count balanced (added during the sprint; BACKLOG 2.3) | logic | — | done | #131 |
 
 `S2 ASV-1xx` are Sprint 2 tickets (plan: `docs/sprints/sprint-2/`, PR #49): ASV-120 (item graph, public `typedTable`), ASV-121 (daily reset, `DailyDomainRegistrations`), ASV-127 (plain button, switch), ASV-128 (backdrop; orders the shared catalog files), ASV-143 (search routing), ASV-131 (universal item detail, `item/{id}`, `villager/{name}` and `villager/{name}/schedule` on every tab, shell `openItem`, `GuideData` binding). Sprint 2 in turn depends on ASV-161, 162, 163 and 166 here: their public APIs stay as specced, and they run first (LANES.md).
 

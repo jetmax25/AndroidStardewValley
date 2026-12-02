@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-161, ASV-168, S2 ASV-127 |
+| done | ui | ASV-161, ASV-168, S2 ASV-127 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Villagers grid + detail; Gifts (+ gave today)
 **iOS reference (at `034ccf35`):** `Packages/VillagersFeature/Sources/VillagersFeature/VillagerDetailViewController.swift`, `VillagersFeature.swift` (`VillagerGifts`, `VillagerGiftReaction`); `Packages/GiftsFeature/Sources/GiftsFeature/GiftGridViewController.swift`, `GiftTiles.swift`; `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift` (`logGiftTapped` ~1571, gifts deps ~1267); tests `VillagersFeatureTests.swift`, `GiftGridGaveGiftTests.swift`, `GiftGridEmptyStateTests.swift`

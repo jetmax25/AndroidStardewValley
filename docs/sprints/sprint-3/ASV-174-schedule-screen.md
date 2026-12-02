@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-162, ASV-163, ASV-169, ASV-177 |
+| done | ui | ASV-162, ASV-163, ASV-169, ASV-177 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Schedules
 **iOS reference (at `034ccf35`):** `Packages/ScheduleFeature/Sources/ScheduleFeature/ScheduleViews.swift`, `ScheduleFeature.swift`, `ScheduleViewModel.swift` (sections); `AppShellCoordinator.swift` `scheduleDeps` / `scheduleProgress` (~2632–2660); tests `ScheduleScreenTests.swift`

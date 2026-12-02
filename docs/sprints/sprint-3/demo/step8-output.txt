@@ -1,0 +1,9 @@
+== app pid after relaunch: 6153
+== Farm (id|name|day|season|year)
+1|Unnamed|1|spring|1
+== tracker_progress, Sprint 3 domains (farmId|domain|entityId|completed|intValue|textValue|playerId)
+1|friendshipGifts|Abigail|0||0|
+1|friendshipHearts|Abigail|0|14||
+1|friendshipTalked|Abigail|1|||
+1|spouse|current|0||Abigail|
+1|villagerEventIds|133|1|||

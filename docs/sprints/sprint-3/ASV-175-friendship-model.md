@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-161, ASV-164, ASV-165 |
+| done | logic | ASV-161, ASV-164, ASV-165 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Friendship tracker
 **iOS reference (at `034ccf35`):** `Packages/VillagersFeature/Sources/VillagersFeature/VillagerRelationshipModel.swift` and `Tests/VillagersFeatureTests/VillagerRelationshipTests.swift`; `Packages/FriendshipFeature/Sources/FriendshipFeature/FriendshipViewModel.swift`, `FriendshipRows.swift`, `FriendshipEditorModel.swift`, `FriendshipFeature.swift`; tests `FriendshipViewModelTests.swift`, `FriendshipTestBed.swift`

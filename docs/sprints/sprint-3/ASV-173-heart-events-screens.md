@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-162, ASV-166, ASV-169, ASV-177, S2 ASV-127, S2 ASV-143 |
+| done | ui | ASV-162, ASV-166, ASV-169, ASV-177, S2 ASV-127, S2 ASV-143 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Heart events
 **iOS reference (at `034ccf35`):** `Packages/EventsFeature/Sources/EventsFeature/EventsListViewController.swift`, `EventDetailViewController.swift`, `EventsFeature.swift`; tests `EventsDisplayOptionsTests.swift`, `EventsFeatureTests.swift`

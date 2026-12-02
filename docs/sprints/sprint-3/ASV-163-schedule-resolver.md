@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-160, ASV-161, ASV-165 |
+| done | logic | ASV-160, ASV-161, ASV-165 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Schedules
 **iOS reference (at `034ccf35`):** `Packages/ScheduleFeature/Sources/ScheduleFeature/ScheduleResolver.swift`, `ScheduleViewModel.swift`; tests `Packages/ScheduleFeature/Tests/ScheduleFeatureTests/ScheduleResolverTests.swift`, `ScheduleViewModelTests.swift`, `ScheduleFiltersTests.swift`, `ScheduleTimeTests.swift`, `ScheduleContentTests.swift`

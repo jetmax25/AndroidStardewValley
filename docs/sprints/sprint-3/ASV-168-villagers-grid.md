@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-164, ASV-166, ASV-167, ASV-177 |
+| done | ui | ASV-164, ASV-166, ASV-167, ASV-177 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Villagers grid + detail
 **iOS reference (at `034ccf35`):** `Packages/VillagersFeature/Sources/VillagersFeature/VillagersListViewController.swift`;  tests `VillagersDisplayOptionsTests.swift`, `VillagersFeatureTests.swift`

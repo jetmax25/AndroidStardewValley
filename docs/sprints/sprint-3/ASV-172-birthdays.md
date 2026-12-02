@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-164, ASV-168, ASV-177 |
+| done | ui | ASV-164, ASV-168, ASV-177 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Birthdays
 **iOS reference (at `034ccf35`):** `Packages/BirthdaysFeature/Sources/BirthdaysFeature/BirthdaysCalendarView.swift`, `BirthdaysListViewController.swift`, `BirthdaysViewModel.swift`; tests `BirthdaysCalendarTests.swift`, `BirthdaysDisplayOptionsTests.swift`
