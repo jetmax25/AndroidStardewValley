@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-200, ASV-207 |
+| done | ui | ASV-200, ASV-207 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Cooking
 **iOS reference (at `034ccf35`):** `Packages/CookingFeature/Sources/CookingFeature/CookingListViewController.swift:1-208` (`Patterns/List` with "Search dishes"; pill row Missing | All; Sort (In-game, A–Z, Price, Energy, Health) and Order (High / Low) in the sheet; rows = box, sprite, name and a tags line gold / health / energy with icons, spoken "35 gold, 22 health, 50 energy"; box toggles; row opens the item with "Cooking details", or the dish detail with no item).

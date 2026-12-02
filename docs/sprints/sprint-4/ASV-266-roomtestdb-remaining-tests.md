@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | infra | ASV-263 (merged, PR #137) |
+| done | infra | ASV-263 (merged, PR #137) |
 
 **Parity row:** none (test infrastructure)
 **iOS reference (at `034ccf35`):** none

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-200 |
+| done | ui | ASV-200 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crafting, Quests + special orders, Secret notes + lost books, Raccoon requests / books / fish ponds (routing for all four)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift` — hub rows 222 (Quests), 224 (Secret Notes), 226 (Raccoon Requests), 232 (Crafting), 234 (Books), 264 (Fish Ponds, Farm tab); `craftingDeps` 1066-1080 (friendship unlock → villager on the same stack 1075-1078); `secretNotesDeps` 854-875 (Museum row 867-870); `extrasDeps` 962-979; `openSearchResult` 2180-2203; `domainDetail` Books 2406-2411.

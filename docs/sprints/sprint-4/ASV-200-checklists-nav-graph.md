@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — (S2 ASV-131, ASV-143 and S3 ASV-167 are merged) |
+| done | ui | — (S2 ASV-131, ASV-143 and S3 ASV-167 are merged) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Checklists (S4–S5) rows (routing seam for all of them)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift`: Checklists hub rows `217-242`; `makeCommunityCenterScreen` `~1228-1233`, `communityCenterDeps` `1241-1262`, `cookingDeps` `1094-1106`, Fishing `1108`, Museum `1112-1125`; `openSearchResult` `.bundle` / `.museum` `2137-2160`; `makeBundleScreen` `2236-2244`; `makeMuseumRecordScreen` `2246-2254`; `domainDetail(for:on:)` `2380-2400`; `fishingDeps` `2524-2540`.

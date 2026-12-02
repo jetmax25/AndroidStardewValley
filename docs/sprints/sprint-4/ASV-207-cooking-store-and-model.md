@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-208 |
+| done | logic | ASV-208 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Cooking
 **iOS reference (at `034ccf35`):** `Packages/FarmStorage/Sources/FarmStorage/ProgressScope.swift:20-24, 101-115` (`FarmProgressColumn.eventIds` = "Dishes cooked", per-player; a farmhand's copy is tracker rows of domain `eventIds`, one flag per dish id); `StardewValleyGuide/StardewValleyGuide/SwiftData/SDModels.swift:119-120` and `SDFarmProgressService.swift:97-111` (`isDishCompleted(id:)` / `toggleDish(id:)`, entry = `String(cookedDishId)`); `Packages/GuideData/Sources/GuideData/PipelineRows.swift:456` (`cookedDishId = legacyKey`); `Packages/CookingFeature/Sources/CookingFeature/Recipe.swift:1-76`; `CookingViewModel.swift:6-85` (`CookingSort` inGame/alphabetical/price/energy/health, `highFirst`, ties by name); `CookingListViewController.swift:24-45, 115-125` (`listID = "cooking"`, extra `order` = `high`, pill rows `[Completed]`, Sort and Order in the sheet); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:2485-2520` (`itemStatus` "Cooked" after "Caught"); tests `CookingFeatureTests.swift`, `CookingDisplayOptionsTests.swift`, `CookingPills.swift`.

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic+ui | ASV-204, ASV-211 |
+| done | logic+ui | ASV-204, ASV-211 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Community Center (remixed, Joja, shopping list, slots)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:1245, 2328-2342`

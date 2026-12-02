@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | data | — |
+| done | data | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Raccoon requests, books, fish ponds
 **iOS reference (at `034ccf35`):** `Packages/ExtrasFeature/Sources/ExtrasFeature/ExtrasProgress.swift:5-55`; `ExtrasRows.swift:9-30` (`ExtrasText`); `Packages/GuideData/Sources/GuideData/GDExtras.swift` (`GDBook` 7, `GDRaccoonRequest` 88, `GDFishPond` 169-242, `gate(atCapacity:)` 239); `PipelineRows.swift:2032-2178` (`BookRow`, `RaccoonRequestRow`, `FishPondRow` `dto`); `PipelineGuideDataLoader.swift:650-652` (Bookseller visits by season), 698-704 (books, requests by `inGameOrder`; ponds by `inGameOrder`).

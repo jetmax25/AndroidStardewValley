@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-200, ASV-206 |
+| done | ui | ASV-200, ASV-206 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Fishing
 **iOS reference (at `034ccf35`):** `Packages/FishingFeature/Sources/FishingFeature/FishingListViewController.swift:1-260` (`Patterns/List`; pill rows Season ("All | Spring | …") and Missing | All; Location, Weather (with `Sunny` / `Rainy` icons), Time of day and Sort in the sheet, each with its default marked; rows = box, sprite, name, no seasons line; box toggles, row opens the item screen with "Fishing details", or the fish detail with no item; the season follows the farm's on appear; no-matches clears search, then filters to All seasons).

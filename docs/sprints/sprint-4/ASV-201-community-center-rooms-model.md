@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — (S2 ASV-123 merged) |
+| done | logic | — (S2 ASV-123 merged) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Community Center (remixed, Joja, shopping list, slots)
 **iOS reference (at `034ccf35`):** `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/CommunityCenterModels.swift:9-229` (`Room`, `CommunityCenterBundle`, `BundleItem`, `numItemsCompleted`, `pickNote`, `init(remixed:)`, `init(standard:)`); `CommunityCenterViewModel.swift:46-121` (`isRemixed`, `rooms`, `currentPlacement`, `changeOptions`, `choose`, `itemID(of:)`, `bundle(id:)`), `:211-219` (`toggleItem`); `CommunityCenterRemix.swift:9-101` (`ccRemix`, `ccRemixed`, `CommunityCenterRemixKeys`, `CommunityCenterSlotResolver.changeOptions` `83-89`); tests `CommunityCenterRemixTests.swift`, `CommunityCenterRemixCompletionTests.swift`, `CommunityCenterFeatureTests.swift`.

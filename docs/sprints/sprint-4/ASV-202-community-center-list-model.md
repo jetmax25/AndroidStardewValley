@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-201 |
+| done | logic | ASV-201 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Community Center (remixed, Joja, shopping list, slots)
 **iOS reference (at `034ccf35`):** `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/CommunityCenterViewModel.swift:15-20` (sort, `showOnlyIncomplete`, `seasonFilter` default All, SVG-152), `:123-209` (`filteredByChoice`, `visibleItems`, `emptyState`, `plank`, `listID`, `seasonExtra`, `pillSections`, `apply`, `seasonSection`, `perform`); `CommunityCenterListViewController.swift:172-212` (`repaint`: a search keeps a bundle whose name matches whole, else the matching rows); `ItemInfoDetailViewController.swift:142-172` (the bundle screen's search over its own rows); tests `CommunityCenterDisplayOptionsTests.swift`, `CommunityCenterFeatureTests.swift`.

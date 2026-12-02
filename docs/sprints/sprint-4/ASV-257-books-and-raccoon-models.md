@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-241, ASV-248 (`quest` domain constant), ASV-256 |
+| done | logic | ASV-241, ASV-248 (`quest` domain constant), ASV-256 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Raccoon requests, books, fish ponds
 **iOS reference (at `034ccf35`):** `Packages/ExtrasFeature/Sources/ExtrasFeature/ExtrasRows.swift:35-100` (`BookRow`, `BooksCatalog`, `booksellerLine` 88-99), 105-195 (`RaccoonRow`, `RaccoonCatalog`: next 157-159, gate 151-154, toggleable 178-182, rows 185-194); `ExtrasViewModels.swift:19-97` (books list: id `extras.books`, Kind section 23-26, 90-96), 102-152 (book page), 167-224 (raccoon list: id `extras.raccoon`, stump note 170), 227-240 (`ExtrasItemLine`/`Group`), 245-329 (request page); `AppShellCoordinator.swift:972-975` (stump gate reads the Quests flag); tests `ExtrasViewModelTests.swift`.

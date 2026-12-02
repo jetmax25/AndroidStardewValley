@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-241, ASV-249 |
+| done | logic | ASV-241, ASV-249 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Quests + special orders
 **iOS reference (at `034ccf35`):** `Packages/QuestsFeature/Sources/QuestsFeature/QuestsViewModels.swift:21-114` (`QuestsListViewModel`: list id 24, placeholder 25, planks 27-28, board rows 30-37, 73-77, `complete`/`remove` 98-108), 119-202 (`SpecialOrdersListViewModel`: list ids 122-127, placeholders 129-134), 208-359 (`QuestDetailViewModel`: facts 266-293, toggle/start/complete/remove 329-353); tests `QuestsScreenTests.swift` (model parts), `QuestsTodoTests.swift` (to-do parts out of scope).

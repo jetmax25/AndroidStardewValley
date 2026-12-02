@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-208 (shared `ANDROID.md`; file order only) |
+| done | ui | ASV-208 (shared `ANDROID.md`; file order only) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Community Center (remixed, Joja, shopping list, slots): the slot "Change" picker
 **iOS reference (at `034ccf35`):** `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/CommunityCenterSlotHeader.swift:1-65` (`UIButton.stardew(title: "Change")` with a `UIMenu` of `UIAction`s, the chosen one `.on`; VoiceOver reads "Change" with the shown bundle as its value); `Packages/CoreUI/Sources/CoreUI/Components/StardewButton.swift` (the button's look).

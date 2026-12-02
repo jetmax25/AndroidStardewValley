@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-240, ASV-242, ASV-243, ASV-258, ASV-259 (`ExtrasItemGroup.kt`) |
+| done | ui | ASV-240, ASV-242, ASV-243, ASV-258, ASV-259 (`ExtrasItemGroup.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Raccoon requests, books, fish ponds
 **iOS reference (at `034ccf35`):** `Packages/ExtrasFeature/Sources/ExtrasFeature/ExtrasViews.swift:229-250` (root), 252-296 (lists, empty note), 298-376 (pond page, capacity card); `ExtrasFeature.swift:118-156`; `AppShellCoordinator.swift:264` (Farm → Planning "Fish Ponds"); tests `ExtrasScreenTests.swift` (ponds).

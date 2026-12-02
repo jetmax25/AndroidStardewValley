@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-244 |
+| done | logic | ASV-244 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crafting (+ craft-from-materials)
 **iOS reference (at `034ccf35`):** `Packages/CraftingFeature/Sources/CraftingFeature/CraftingViewModels.swift:219-307` (`ChipRow`, `MaterialsPickerViewModel`: chips 261-272, reload 280-290, `isInSeason` 293-297, toggle 300-306), 316-409 (`CraftingDetailViewModel`); tests `CraftingDetailAndSearchTests.swift`, `MaterialsFilterTests.swift`.

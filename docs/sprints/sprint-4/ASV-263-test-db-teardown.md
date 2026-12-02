@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | infra | — (ASV-179 merged: the art-cache leak) |
+| done | infra | — (ASV-179 merged: the art-cache leak) |
 
 **Parity row:** none (test infrastructure)
 **iOS reference (at `034ccf35`):** none

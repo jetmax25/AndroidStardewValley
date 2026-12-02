@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | infra | — |
+| done | infra | — |
 
 **Parity row:** none (build infrastructure; found while building ASV-206)
 **iOS reference (at `034ccf35`):** none
