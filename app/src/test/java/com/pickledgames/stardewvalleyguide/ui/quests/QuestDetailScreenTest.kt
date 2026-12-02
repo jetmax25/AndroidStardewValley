@@ -1,0 +1,251 @@
+package com.pickledgames.stardewvalleyguide.ui.quests
+
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.quests.QuestDetailModel
+import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
+import com.pickledgames.stardewvalleyguide.search.SearchEntity
+import com.pickledgames.stardewvalleyguide.search.SearchKind
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
+import com.pickledgames.stardewvalleyguide.ui.search.SearchRouting
+import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
+import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * ASV-253: the quest page ([QuestDetailScreen]) in the shell, over the real `Quests.json` / `SpecialOrders.json`, the
+ * item graph and an in-memory Room ([RoomTestDb]). Routes are asserted with [ShellNavigator.currentRoute]; planks,
+ * rows and fact cards by what TalkBack reads (a fact card clears its children's semantics into one label).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h4000dp")
+class QuestDetailScreenTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val guideData = GuideDataTestFiles.guideData()
+
+    // ASV-263: closed only after the screen and every reader stopped; the store's writes run on its thread.
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
+    private val store = FarmStore(
+        db.getFarmDao(),
+        db.getTrackerProgressDao(),
+        context.getSharedPreferences("quest-detail-screen-test", Context.MODE_PRIVATE),
+        room.io,
+    )
+    private val composer = FeedbackComposer(
+        object : FeedbackEnvironment {
+            override fun startActivity(intent: Intent) = Unit
+            override fun copyToClipboard(text: String) = Unit
+        },
+    ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
+    private lateinit var nav: NavHostController
+    private var farmId: Long = 0
+
+    @Before
+    fun setUp() {
+        context.getSharedPreferences(ListDisplayOptionsStore.PREFERENCES_NAME, Context.MODE_PRIVATE).edit().clear().commit()
+        farmId = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
+    }
+
+    // Hosts
+
+    private fun showShell() {
+        compose.setContent {
+            nav = rememberNavController()
+            StardewTheme(darkTheme = false, language = "en") {
+                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, store, composer)) {
+                    StardewShell(farmName = null, navController = nav)
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun selectTab(tab: ShellTab) =
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(tab.key)).performClick()
+
+    /** The page of [id] pushed on [tab], its About card drawn. */
+    private fun openQuest(id: String, tab: ShellTab = ShellTab.Checklists) {
+        showShell()
+        selectTab(tab)
+        compose.runOnUiThread { navigator().push(QuestsRoutes.quest(tab, id)) }
+        compose.waitUntil(TIMEOUT) { hasTag(QuestDetailMetric.ABOUT) }
+    }
+
+    private fun setDate(day: Int, season: Season) = runBlocking {
+        store.updateContext(farmId, FarmContext.NEW_FARM_DEFAULT.copy(day = day, season = season))
+    }
+
+    // Reading the screen
+
+    private fun navigator() = ShellNavigator(nav)
+
+    private fun route(): String? = compose.runOnIdle { navigator().currentRoute() }
+
+    private fun shows(label: String): Boolean =
+        compose.onAllNodes(hasContentDescription(label)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun showsText(text: String): Boolean =
+        compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+    private fun hasTag(tag: String): Boolean = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitFor(label: String) = compose.waitUntil(TIMEOUT) { shows(label) }
+
+    private fun onPage(label: String) =
+        hasContentDescription(label) and hasAnyAncestor(hasTestTag(QuestDetailMetric.SCREEN))
+
+    private fun progress() = QuestsProgress(store, farmId)
+
+    // Criteria
+
+    @Test
+    fun aDarkReagent_showsItsVoidEssenceRequirement_openingTheItemOnTheSameTab() {
+        openQuest(DARK_REAGENT)
+        assertTrue(showsText("A Dark Reagent"))
+        assertTrue(shows(QuestDetailModel.REQUIREMENTS_TITLE))
+        val row = compose.onNode(onPage(VOID_ESSENCE_ROW) and hasClickAction())
+        row.performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { navigator().currentRoute() == "tab/Checklists/item/(O)769" }
+        assertEquals("tab/Checklists/item/(O)769", route())
+    }
+
+    @Test
+    fun aCuriousSubstance_onFall2_start_showsTheCard_andHidesRequirements() {
+        setDate(2, Season.FALL)
+        openQuest(CURIOUS)
+        compose.waitUntil(TIMEOUT) { hasTag(QuestDetailMetric.START) }
+        assertTrue(shows(QuestDetailModel.REQUIREMENTS_TITLE))
+        assertFalse(shows(CARD_LABEL))
+
+        compose.onNodeWithTag(QuestDetailMetric.START).performScrollTo().performClick()
+        waitFor(CARD_LABEL)
+        assertFalse(shows(QuestDetailModel.REQUIREMENTS_TITLE))
+        assertFalse(hasTag(QuestDetailMetric.START))
+        assertEquals(63, runBlocking { progress().dueDay(CURIOUS) })
+    }
+
+    @Test
+    fun aSearchResult_fromExplore_landsOnThePage_onTheExploreTab() {
+        showShell()
+        selectTab(ShellTab.Explore)
+        compose.runOnUiThread { SearchRouting.open(CURIOUS_RESULT, ShellTab.Explore, navigator()) }
+        compose.waitUntil(TIMEOUT) { hasTag(QuestDetailMetric.ABOUT) }
+        assertEquals("tab/Explore/quest/$CURIOUS", route())
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Explore.key)).assertIsSelected()
+        assertTrue(showsText("A Curious Substance"))
+    }
+
+    // Beyond the criteria
+
+    @Test
+    fun anUnknownId_showsTheQuestsList_onItsTab() {
+        openUnknown()
+        assertEquals("tab/Explore/quest/no-such-quest", route())
+        assertFalse(hasTag(QuestDetailMetric.ABOUT))
+    }
+
+    private fun openUnknown() {
+        showShell()
+        selectTab(ShellTab.Explore)
+        compose.runOnUiThread { navigator().push(QuestsRoutes.quest(ShellTab.Explore, "no-such-quest")) }
+        waitFor(STORY_PLANK)
+    }
+
+    @Test
+    fun theCompletedBox_ticksTheQuest() {
+        setDate(12, Season.WINTER)
+        openQuest(DARK_REAGENT)
+        compose.waitUntil(TIMEOUT) { hasTag(QuestDetailMetric.DONE) }
+        compose.onNodeWithTag(QuestDetailMetric.DONE).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { runBlocking { progress().isQuestDone(DARK_REAGENT) } }
+        assertEquals("tab/Checklists/quest/$DARK_REAGENT", route())
+    }
+
+    @Test
+    fun aDarkReagent_showsItsRewardLines() {
+        openQuest(DARK_REAGENT)
+        assertTrue(shows("1,000g, +250 friendship with Wizard"))
+    }
+
+    /**
+     * Opened from the story list, the page reads the group's source; popping the whole group while the page is on top
+     * (the tab's root) clears the group without the page reading the destroyed entry's ViewModels (review note on #135).
+     */
+    @Test
+    fun openedFromTheList_thenTheGroupPopped_theHolderIsNotReadAgain() {
+        showShell()
+        selectTab(ShellTab.Checklists)
+        compose.onNode(
+            hasContentDescription(QuestsScreenStrings.TITLE) and hasClickAction() and
+                hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Checklists))),
+        ).performScrollTo().performClick()
+        waitFor(STORY_PLANK)
+        compose.onNode(hasTestTag("tracker.quests.$INTRODUCTIONS")).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { hasTag(QuestDetailMetric.ABOUT) }
+        assertEquals("tab/Checklists/quest/$INTRODUCTIONS", route())
+
+        compose.runOnUiThread { nav.popBackStack(ShellTab.Checklists.rootRoute, inclusive = false) }
+        compose.waitForIdle()
+        assertEquals(ShellTab.Checklists.rootRoute, route())
+        assertNull(compose.runOnIdle { navigator().backStackEntry(QuestsRoutes.group) })
+    }
+
+    private companion object {
+        const val TIMEOUT = 10_000L
+        const val DARK_REAGENT = "a-dark-reagent"
+        const val CURIOUS = "a-curious-substance"
+        const val INTRODUCTIONS = "introductions"
+        const val VOID_ESSENCE_ROW = "Bring the Wizard a void essence"
+        const val STORY_PLANK = "Story quests, 0 of 54"
+        const val CARD_LABEL = "A Curious Substance, Town board · 6 days left, Due Fall 8, year 1"
+        val CURIOUS_RESULT = SearchEntity("quest:$CURIOUS", SearchKind.QUEST, "A Curious Substance", null, emptyList(), null)
+    }
+}
