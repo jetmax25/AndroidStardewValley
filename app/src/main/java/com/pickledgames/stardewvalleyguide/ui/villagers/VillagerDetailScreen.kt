@@ -47,6 +47,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
+import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -142,6 +143,7 @@ fun VillagerDetailScreen(
                     row = loaded.row,
                     gifts = loaded.gifts,
                     itemIdForName = loaded.itemIdForName,
+                    graph = loaded.graph,
                     relationship = loaded.relationship,
                     farm = farm?.farm,
                     deps = deps,
@@ -156,13 +158,14 @@ fun VillagerDetailScreen(
 }
 
 /**
- * What the page reads once from the tables: the row (null for a name the table lacks), the gifts model, and the
- * villager's marriage row and facts (ASV-170).
+ * What the page reads once from the tables: the row (null for a name the table lacks), the gifts model, the item graph
+ * (ids and the gift tiles' `spriteKey`s), and the villager's marriage row and facts (ASV-170).
  */
 private class VillagerDetailContent(
     val row: VillagerRow?,
     val gifts: GiftsModel,
     val itemIdForName: (String) -> String?,
+    val graph: ItemGraph,
     val relationship: VillagerRelationshipContent,
 ) {
     companion object {
@@ -171,7 +174,9 @@ private class VillagerDetailContent(
             val graph = deps.guideData.itemGraph()
             val relationship = row?.let { VillagerRelationshipContent.load(deps.guideData, it.id) }
                 ?: VillagerRelationshipContent(null, null)
-            return VillagerDetailContent(row, GiftsModel.load(deps.guideData), { item -> graph.itemNamed(item)?.id }, relationship)
+            return VillagerDetailContent(
+                row, GiftsModel.load(deps.guideData), { item -> graph.itemNamed(item)?.id }, graph, relationship,
+            )
         }
     }
 }
@@ -186,6 +191,7 @@ private fun VillagerDetailBody(
     row: VillagerRow,
     gifts: GiftsModel,
     itemIdForName: (String) -> String?,
+    graph: ItemGraph,
     relationship: VillagerRelationshipContent,
     farm: StoredFarm?,
     deps: VillagersDependencies,
@@ -239,7 +245,7 @@ private fun VillagerDetailBody(
     val sections = runs.map { (shown, rowGifts) ->
         StardewTileSection(
             header = StardewPlankForm.Reaction(shown.plankTitle, shown.heartAsset, shown.heartCount),
-            items = rowGifts.map { gift -> giftTile(gift, itemIdForName, deps.openItem, giftEnabled, logGift) },
+            items = rowGifts.map { gift -> giftTile(gift, itemIdForName, graph, deps.openItem, giftEnabled, logGift) },
         )
     }
     val emptyState = if (runs.isEmpty()) {
@@ -339,18 +345,20 @@ private fun reactionPills(on: Reaction?): StardewPillSection =
 
 /**
  * A gift's name tile (iOS `GiftTiles.tile`): it opens the item when the guide has one by that name, else it is inert;
- * its long press always carries "Gave as gift today", [enabled] as the farm allows.
+ * its long press always carries "Gave as gift today", [enabled] as the farm allows. Its art is the item's `spriteKey`
+ * from [graph] (the name only with no item), as the Gifts list's and the item detail's (ASV-171 review).
  */
-private fun giftTile(
+internal fun giftTile(
     gift: Gift,
     itemIdForName: (String) -> String?,
+    graph: ItemGraph,
     openItem: (String) -> Unit,
     enabled: Boolean,
     logGift: () -> Unit,
 ): StardewTileItem {
     val id = itemIdForName(gift.itemName)
     return StardewTileItem(
-        form = StardewTileForm.Name(gift.itemName, sprite = gift.itemName),
+        form = StardewTileForm.Name(gift.itemName, sprite = GiftsListSections.sprite(graph, id, gift.itemName)),
         onClick = id?.let { { openItem(it) } },
         menuActions = listOf(StardewTileMenuAction(VillagerDetailStrings.GAVE_GIFT_TODAY, enabled, logGift)),
     )

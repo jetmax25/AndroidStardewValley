@@ -88,7 +88,9 @@ class GiftsListGoldenScreenTest {
         assertEquals(first.items.map { it.name }.take(3), tiles.take(3))
         var checked = 0
         for (name in tiles) {
-            val image = decodedSize(name) ?: continue
+            // The tile's own art key: the item's `spriteKey` (the name only with no item), as the list draws it.
+            val key = content.sprite(content.itemIdForName(name), name) ?: continue
+            val image = decodedSize(key) ?: continue
             val (drawn, decoded) = drawn(image, IntSize(sprite, sprite))
             assertTrue("$name: ${drawn.width}/${decoded.width}", tieFree(drawn.width, decoded.width))
             assertTrue("$name: ${drawn.height}/${decoded.height}", tieFree(drawn.height, decoded.height))
@@ -122,7 +124,7 @@ class GiftsListGoldenScreenTest {
             .filter { it in names }
     }
 
-    /** The art's own size, or null when no sprite has that name (a blank is drawn). */
+    /** The art's own size, or null when no sprite has that key (a blank is drawn). */
     private fun decodedSize(name: String): IntSize? {
         val id = SpriteResolver.find(context, name) ?: return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true; inScaled = false }

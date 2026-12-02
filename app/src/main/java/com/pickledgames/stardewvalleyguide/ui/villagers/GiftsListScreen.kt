@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -66,12 +67,14 @@ fun GiftsListScreen(deps: VillagersDependencies, modifier: Modifier = Modifier) 
 
 /**
  * What the list reads once from the tables: the [model], the item id for a gift's name ([itemIdForName], iOS
- * `deps.itemIDForName`), and [measure], the forms the columns are counted over: every item's name with no sprite
- * (iOS `GiftTiles.measure`), so neither the search nor the sort changes the count.
+ * `deps.itemIDForName`), the tile's art for an item id and name ([sprite], iOS `deps.sprite(id, name)`), and
+ * [measure], the forms the columns are counted over: every item's name with no sprite (iOS `GiftTiles.measure`), so
+ * neither the search nor the sort changes the count.
  */
 class GiftsListContent(
     val model: GiftsModel,
     val itemIdForName: (String) -> String?,
+    val sprite: (id: String?, name: String) -> String? = { id, name -> GiftsListSections.sprite(null, id, name) },
 ) {
     val measure: List<StardewTileForm> by lazy {
         model.uniqueItems.map { StardewTileForm.Name(it.name, sprite = null) }
@@ -85,7 +88,11 @@ class GiftsListContent(
         suspend fun load(guideData: GuideData, dispatcher: CoroutineDispatcher = Dispatchers.Default): GiftsListContent =
             withContext(dispatcher) {
                 val graph = guideData.itemGraph()
-                val content = GiftsListContent(GiftsModel.load(guideData)) { name -> graph.itemNamed(name)?.id }
+                val content = GiftsListContent(
+                    model = GiftsModel.load(guideData),
+                    itemIdForName = { name -> graph.itemNamed(name)?.id },
+                    sprite = { id, name -> GiftsListSections.sprite(graph, id, name) },
+                )
                 content.measure
                 content
             }
@@ -115,7 +122,7 @@ internal fun GiftsList(
 
     val categories = remember(content, options.sort) { content?.model?.itemCategories(options.sort) }
     val sections = remember(categories, listSearch, content, onOpenItem) {
-        content?.let { loaded -> GiftsListSections.of(categories.orEmpty(), listSearch, loaded.itemIdForName, onOpenItem) }
+        content?.let { loaded -> GiftsListSections.of(categories.orEmpty(), listSearch, loaded.itemIdForName, loaded.sprite, onOpenItem) }
     }
     // iOS: `emptyState = sources.isEmpty ? .noMatches : nil`; the search is the list's only narrowing.
     val emptyState = if (sections != null && sections.isEmpty()) ListEmptyState.NoMatches else null
@@ -159,13 +166,14 @@ private fun giftsListMenu(store: ListDisplayOptionsStore): ListDisplayOptionsMen
 internal object GiftsListSections {
     /**
      * One section per category with an item matching [search], under a plain plank of its title, in [categories]'
-     * order. Each tile is a name tile with the item's sprite (by name, as the villager page's gift tiles), and opens
-     * [openItem] with the item's id when [itemIdForName] knows the name; else it is inert.
+     * order. Each tile is a name tile with [sprite] of the item's id and name, and opens [openItem] with the item's
+     * id when [itemIdForName] knows the name; else it is inert (iOS `GiftTiles.tile`).
      */
     fun of(
         categories: List<GiftCategory>,
         search: StardewListSearch,
         itemIdForName: (String) -> String?,
+        sprite: (id: String?, name: String) -> String?,
         openItem: (String) -> Unit,
     ): List<StardewTileSection> = categories.mapNotNull { category ->
         val items = category.items.filter { search.matches(it.name) }
@@ -175,13 +183,22 @@ internal object GiftsListSections {
             items = items.map { item ->
                 val id = itemIdForName(item.name)
                 StardewTileItem(
-                    form = StardewTileForm.Name(item.name, sprite = item.name),
+                    form = StardewTileForm.Name(item.name, sprite = sprite(id, item.name)),
                     onClick = id?.let { { openItem(it) } },
                 )
             },
         )
     }
 }
+
+/**
+ * A gift tile's art (iOS host's `ItemSpriteLookup.sprite(id:name:)`, as `CookingScreen`'s `itemSprite`): with an item
+ * [id], that item's `Items.json` `spriteKey` (null, a blank as on iOS, when it has none or [graph] is null); with no id,
+ * the [name] itself. Never the name when there is an id: for 7 gift items (Coffee Bean, Midnight Carp, ...) the name
+ * resolves to another member of the sprite's collision group, and the item detail draws the `spriteKey`.
+ */
+internal fun GiftsListSections.sprite(graph: ItemGraph?, id: String?, name: String): String? =
+    if (id == null) name else graph?.item(id)?.spriteKey
 
 /** The list's fixed values. */
 object GiftsListMetric {

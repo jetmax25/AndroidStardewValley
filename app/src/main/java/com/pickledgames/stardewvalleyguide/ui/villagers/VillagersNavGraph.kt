@@ -84,7 +84,7 @@ enum class VillagersHubRoute(val route: (ShellTab) -> String) {
     HeartEvents(ShellRoutes::events),
     Friendship(ShellRoutes::friendshipList);
 
-    /** The hub row's title, which the placeholder names: the row's own words in [ShellHubs]. */
+    /** The hub row's title: the row's own words in [ShellHubs]. */
     val title: String get() = ShellHubs.villagers[ordinal].title
 }
 

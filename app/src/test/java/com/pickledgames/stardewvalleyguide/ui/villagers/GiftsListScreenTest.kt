@@ -38,6 +38,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileForm
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.villagers.GiftCategory
 import com.pickledgames.stardewvalleyguide.villagers.GiftReaction
 import com.pickledgames.stardewvalleyguide.villagers.GiftsModel
@@ -46,6 +47,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -103,7 +106,7 @@ class GiftsListScreenTest {
             gift("Algae", "Fish", Reaction.HATE),
             gift("Carp", "Fish", Reaction.LOVE, villager = "Alex"),
         )
-        return GiftsListContent(GiftsModel(reactions) { SORT_IDS[it] }) { SORT_IDS[it] }
+        return GiftsListContent(GiftsModel(reactions) { SORT_IDS[it] }, itemIdForName = { SORT_IDS[it] })
     }
 
     /** iOS `StubLoader.giftReactions`: one Mineral, one Crop, one Cooking item; only Amethyst has an item id. */
@@ -210,15 +213,16 @@ class GiftsListScreenTest {
         assertEquals(listOf("All Tackle", "Amethyst", "Stardrop Tea"), tiles().takeLast(3))
     }
 
-    /** SVG-486: an item tile shows that item's sprite (its name tile form, the art by the item's name, as the villager
-     * page's gift tiles) and is a button that opens the item detail for that item's id. */
+    /** SVG-486: an item tile shows that item's sprite, looked up by its id (and name), and is a button that opens the
+     * item detail for that item's id. */
     @Test
     fun testAnItemTileShowsItsSpriteAndOpensThatItem() {
+        val sprite: (String?, String) -> String? = { id, name -> if (id == "(O)276" && name == "Pumpkin") PUMPKIN_ART else null }
         val sections = GiftsListSections.of(
-            sortContent().model.itemCategories(ListSort.IN_GAME), StardewListSearch(), { SORT_IDS[it] }, { opened += it },
+            sortContent().model.itemCategories(ListSort.IN_GAME), StardewListSearch(), { SORT_IDS[it] }, sprite, { opened += it },
         )
         val pumpkin = sections.flatMap { it.items }.single { it.form.name == "Pumpkin" }
-        assertEquals(StardewTileForm.Name("Pumpkin", sprite = "Pumpkin"), pumpkin.form)
+        assertEquals(StardewTileForm.Name("Pumpkin", sprite = PUMPKIN_ART), pumpkin.form)
         assertEquals(listOf(StardewPlankForm.Plain("Fish"), StardewPlankForm.Plain("Vegetable"), StardewPlankForm.Plain("Other")), sections.map { it.header })
 
         show()
@@ -407,7 +411,30 @@ class GiftsListScreenTest {
         }
     }
 
+    /**
+     * ASV-171 review: over the shipped tables a tile's art is its item's `Items.json` `spriteKey`, as the item detail's
+     * (iOS `ItemSpriteLookup.sprite(id:name:)`). Coffee Bean is one of the 7 gift items whose name resolves to another
+     * picture; an id-less name keeps the name.
+     */
+    @Test
+    fun anItemTile_drawsItsItemsSpriteKey_notItsName() {
+        val graph = runBlocking { GuideDataTestFiles.guideData().itemGraph() }
+        val content = runBlocking { GiftsListContent.load(GuideDataTestFiles.guideData()) }
+        val key = graph.item("(O)433")?.spriteKey
+        assertNotNull(key)
+        val sections = GiftsListSections.of(
+            content.model.itemCategories(ListSort.IN_GAME), StardewListSearch("Coffee Bean"), content.itemIdForName,
+            content.sprite, {},
+        )
+
+        assertEquals(StardewTileForm.Name("Coffee Bean", sprite = key), sections.flatMap { it.items }.single().form)
+        assertNotEquals(SpriteResolver.find(context, "Coffee Bean"), SpriteResolver.find(context, key))
+        assertEquals("Mystery", content.sprite(null, "Mystery"))
+    }
+
     private companion object {
+        const val PUMPKIN_ART = "pumpkin-art"
+
         val IN_GAME_TITLE: String = ListDisplayOptionsMenu.InGameSort.STANDARD.title
 
         val SORT_IDS: Map<String, String> = mapOf(
