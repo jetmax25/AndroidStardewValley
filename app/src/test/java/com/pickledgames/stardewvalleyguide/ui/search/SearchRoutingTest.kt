@@ -34,7 +34,7 @@ class SearchRoutingTest {
     private val expected: Map<SearchKind, SearchDestination> = mapOf(
         SearchKind.ITEM to SearchDestination.Item("Title"),
         SearchKind.VILLAGER to SearchDestination.Villager("Title"),
-        SearchKind.BUNDLE to SearchDestination.Route("tab/Checklists/bundle/Title"),
+        SearchKind.BUNDLE to SearchDestination.Route("tab/Checklists/bundle-record/Title"),
         SearchKind.RECIPE to SearchDestination.Item("Title"),
         SearchKind.MUSEUM to SearchDestination.Route("tab/Checklists/museum/1"),
         SearchKind.MONSTER to SearchDestination.ComingSoon("Monsters"),
@@ -71,14 +71,14 @@ class SearchRoutingTest {
         assertEquals(SearchDestination.Villager("Mr. Qi"), SearchRouting.destination(entity(SearchKind.VILLAGER, "Mr. Qi")))
     }
 
-    /** ASV-200: a bundle opens its page by name, a lost book its museum page by row id, on the searched tab. */
+    /** ASV-200: a bundle opens its page by name (its standard record, ASV-265), a lost book its museum page by row id, on the searched tab. */
     @Test
     fun aBundleAndALostBook_openTheirChecklistsRoutes_onTheSearchedTab_andAMonsterStillOpensComingSoon() {
         val bundle = SearchEntity("bundle:spring-crops-bundle", SearchKind.BUNDLE, "Spring Crops Bundle", "Pantry", emptyList(), null)
         val lostBook = SearchEntity("museum:lostbook:1", SearchKind.MUSEUM, "The Secret of the Stardrop", null, emptyList(), null)
         for (tab in ShellTab.entries) {
             assertEquals(
-                SearchDestination.Route(CommunityCenterRoutes.bundle(tab, "Spring Crops Bundle")),
+                SearchDestination.Route(CommunityCenterRoutes.standardBundle(tab, "Spring Crops Bundle")),
                 SearchRouting.destination(bundle, tab),
             )
             assertEquals(SearchDestination.Route(MuseumRoutes.museum(tab, "lostbook:1")), SearchRouting.destination(lostBook, tab))

@@ -1,16 +1,12 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -22,12 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcBundle
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcItem
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcRoom
@@ -40,7 +32,6 @@ import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
-import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHeaderFooter
@@ -50,7 +41,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
-import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRowControl
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowStat
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
@@ -63,7 +54,9 @@ import com.pickledgames.stardewvalleyguide.villagers.displayName
  * The bundle screen (ASV-212), iOS `ItemInfoDetailViewController` (`Packages/CommunityCenterFeature/Sources/
  * CommunityCenterFeature/ItemInfoDetailViewController.swift` at `034ccf35`) opened by name as
  * `CommunityCenterFeatureFactory.makeBundleDetail(name:)` (`CommunityCenterFeature.swift:83-93`): the bundle named
- * [name] in the current farm's rooms (ASV-201), Standard or Remixed as the farm shows them.
+ * [name] in the current farm's rooms (ASV-201), Standard or Remixed as the farm shows them. With [standardSet] (a search
+ * result, ASV-265) it is the standard record of that name on any farm, as iOS `makeBundleDetail(name:)` builds its view
+ * model over the service's records only (`CommunityCenterFeature.swift:84-93`): a remixed-only name is then unknown.
  *
  * - The bar is the bundle's name with the farm line.
  * - `Patterns/List`'s header ("Search bundle items", "Sort & filter", the Season and Missing | All pills), saved under
@@ -78,18 +71,26 @@ import com.pickledgames.stardewvalleyguide.villagers.displayName
  * farm yet the screen shows the bar and the header with no rows: there is nowhere to store a check-off.
  */
 @Composable
-fun BundleScreen(deps: ChecklistsDependencies, tab: ShellTab, name: String, modifier: Modifier = Modifier) {
+fun BundleScreen(
+    deps: ChecklistsDependencies,
+    tab: ShellTab,
+    name: String,
+    modifier: Modifier = Modifier,
+    standardSet: Boolean = false,
+) {
     val cc = remember(deps.farmStore, deps.guideData) { CommunityCenterRooms(deps.farmStore, deps.guideData) }
     val farm by produceState<BundleFarm?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = BundleFarm(it) }
     }
     val current = farm?.farm
-    val remixed = current?.context?.remixedBundles == true
+    val remixed = !standardSet && current?.context?.remixedBundles == true
     // Keyed on the farm's id and its Remixed setting ([CommunityCenterRooms] snapshots it), as the list: a day or season
     // change on the same farm keeps the screen. The rows and the graph their sprites come from arrive together.
     val loaded by produceState<BundleLoaded?>(null, cc, current?.id, remixed) {
         value = null
-        val shown = current ?: return@produceState
+        val farmShown = current ?: return@produceState
+        // The standard records: the rooms read as on a Standard farm; check-offs are the same `ccStandard` keys.
+        val shown = if (remixed) farmShown else farmShown.copy(context = farmShown.context.copy(remixedBundles = false))
         val graph = deps.guideData.itemGraph()
         cc.rooms(shown).collect { rooms -> value = BundleLoaded(rooms, graph) }
     }
@@ -205,55 +206,31 @@ internal fun BundleContent(
 
 /**
  * One bundle item: the check-off row (box, [sprite], `displayLabel`, its tags) whose tap and box both toggle it, and,
- * for a row with an item, the "Details" button beside it (TalkBack "Details for <name>", and the row's own custom
- * action "Details", iOS `detailsButton(for:open:)`).
+ * for a row with an item, the plain "Details" button inside its glass (ASV-265; iOS `detailsButton(for:open:)` in
+ * `StardewRowCell.accessory`, `ItemInfoDetailViewController.swift:220-231`, `:270-282`). The row stays one TalkBack
+ * stop; Details is its custom action "Details", as on iOS.
  */
 @Composable
 private fun BundleRow(item: CcItem, sprite: String?, onToggle: () -> Unit, onDetails: (itemId: String) -> Unit) {
     val itemId = item.itemId?.takeUnless { CommunityCenterListMetric.isMoney(item) }
-    val openDetails: (() -> Unit)? = itemId?.let { id -> { onDetails(id) } }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StardewSpace.xs),
-        modifier = Modifier.stardewRowInset(),
-    ) {
-        StardewRow(
-            title = item.displayLabel,
-            sprite = sprite,
-            showsSprite = true,
-            isChecked = item.isCompleted,
-            accessory = StardewRowAccessory.InPlace,
-            onToggle = onToggle,
-            onOpen = onToggle,
-            tags = BundleScreenMetric.tags(item),
-            actions = openDetails?.let { open ->
-                listOf(CustomAccessibilityAction(CommunityCenterStrings.DETAILS) { open(); true })
-            }.orEmpty(),
-            modifier = Modifier.weight(1f).testTag(BundleScreenMetric.ROW_TAG),
-        )
-        if (openDetails != null) {
-            val spoken = CommunityCenterStrings.detailsFor(item.name)
-            StardewButton(
-                title = CommunityCenterStrings.DETAILS,
-                onClick = openDetails,
-                // As wide as its word, in the row's height band.
-                modifier = Modifier
-                    .width(IntrinsicSize.Max)
-                    .padding(vertical = StardewRowMetric.gap / 2)
-                    .testTag(BundleScreenMetric.DETAILS_TAG)
-                    .semantics { contentDescription = spoken },
-            )
-        }
-    }
+    StardewRow(
+        title = item.displayLabel,
+        sprite = sprite,
+        showsSprite = true,
+        isChecked = item.isCompleted,
+        accessory = StardewRowAccessory.InPlace,
+        onToggle = onToggle,
+        onOpen = onToggle,
+        tags = BundleScreenMetric.tags(item),
+        control = itemId?.let { id -> StardewRowControl.button(CommunityCenterStrings.DETAILS) { onDetails(id) } },
+        modifier = Modifier.stardewRowInset().testTag(BundleScreenMetric.ROW_TAG),
+    )
 }
 
 /** The bundle screen's fixed values. */
 object BundleScreenMetric {
     /** Every item row's test tag; its content description starts with the row's `displayLabel`. */
     const val ROW_TAG: String = "cc_bundle_row"
-
-    /** Every "Details" button's test tag; its content description is "Details for <name>". */
-    const val DETAILS_TAG: String = "cc_bundle_details"
 
     /** The "No results for …" row's test tag. */
     const val NO_RESULTS_TAG: String = "cc_bundle_no_results"
