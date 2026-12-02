@@ -32,7 +32,7 @@ Several unit tests build a Room in-memory `StardewDatabase` and close it in `@Af
 - [x] `RoomTestDb` owns the executor and tears down in the order above; no touched test calls `db.close()` itself.
 - [x] Every test listed in Scope uses it; model scopes come from `room.scope()`; Compose tests' `FarmStore`s that wrote on `Dispatchers.IO` write on `room.io`.
 - [x] The full `testDebugUnitTest` run 3 times on master and 3 times with the fix; failures counted in Close-out.
-- [x] CI green.
+- [x] CI green (PR #137, `build` pass 8m4s).
 - [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
