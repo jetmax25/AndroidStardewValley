@@ -47,10 +47,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextStyle
+import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
-import com.pickledgames.stardewvalleyguide.ui.villagers.launchEdit
 
 /**
  * The Community Center list (ASV-211), iOS `CommunityCenterListViewController` (`Packages/CommunityCenterFeature/

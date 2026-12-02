@@ -7,13 +7,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
-import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 
 /*
  * The Museum's routes (ASV-200; iOS `museumDeps`, `makeMuseumRecordScreen`, `domainDetail`'s museum
  * case). The Museum screen tickets edit only this file to put their screens on these routes: the hub
- * row shows the Museum list (ASV-215); `museum/{id}` shows Coming soon "Museum" until ASV-216.
+ * row shows the Museum list (ASV-215); `museum/{id}` shows the museum detail (ASV-216), or the Museum list for an id
+ * with no row.
  */
 
 /** The Museum's routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -38,13 +38,16 @@ fun NavGraphBuilder.museumTabDestinations(deps: ChecklistsDependenciesProvider) 
     composable(MuseumRoutes.hub) { MuseumScreen(deps(ShellTab.Checklists), ShellTab.Checklists) }
 }
 
-/** The Museum's routes on every tab: `museum/{id}`, Coming soon "Museum". */
-@Suppress("UNUSED_PARAMETER")
+/**
+ * The Museum's routes on every tab: `museum/{id}`, the museum detail ([MuseumDetailScreen]) for a row id or an item
+ * id, the Museum list on [tab] for an id with no row. Registered once per graph (decision A11: the last registration
+ * of a route wins).
+ */
 fun NavGraphBuilder.museumDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
     composable(
         MuseumRoutes.museumPattern(tab),
         arguments = listOf(navArgument(MuseumRoutes.ID) { type = NavType.StringType }),
-    ) {
-        ComingSoonScreen(feature = MuseumStrings.TITLE)
+    ) { entry ->
+        MuseumDetailScreen(deps(tab), tab, entry.arguments?.getString(MuseumRoutes.ID).orEmpty())
     }
 }

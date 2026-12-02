@@ -28,29 +28,14 @@ import com.pickledgames.stardewvalleyguide.villagers.MarriageRow
 import com.pickledgames.stardewvalleyguide.villagers.VillagerRelationshipModel
 import com.pickledgames.stardewvalleyguide.villagers.VillagerRelationshipState
 import com.pickledgames.stardewvalleyguide.villagers.VillagerTables
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /*
  * The villager detail's friendship and marriage cards (ASV-170), iOS `VillagerRelationshipView` and `MarriageCard`
  * (`Packages/VillagersFeature/Sources/VillagersFeature/VillagerRelationshipViews.swift` at `034ccf35`), drawn as items
  * of the detail's one `LazyColumn` under the Schedule and Events buttons, where iOS `VillagerDetailViewController`
  * inserts its host (`addRelationship`). They drive ASV-175's [VillagerRelationshipModel]; every write is an edit
- * (`setValue` / `setText`), launched with [launchEdit].
+ * (`setValue` / `setText`), launched with `launchEdit` (`ui/design/StardewEdits.kt`).
  */
-
-/**
- * Runs [edit] so that leaving the page cannot cancel it half-way: it starts at once (undispatched, so a Back press
- * queued behind the tap cannot cancel it before it starts) and runs [NonCancellable], so the composition's scope
- * being cancelled while the store writes does not drop the write. The screen's `rememberCoroutineScope` is only the
- * launcher. iOS writes synchronously on the main thread, so a tap's write always lands there.
- */
-internal fun CoroutineScope.launchEdit(edit: suspend () -> Unit): Job =
-    launch(start = CoroutineStart.UNDISPATCHED) { withContext(NonCancellable) { edit() } }
 
 /**
  * An item a marriage fact names, as its row shows it (iOS `MarriageItem`). [sprite] is the art's name: the item's
