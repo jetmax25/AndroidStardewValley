@@ -73,8 +73,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  * checklist instead ([JojaChecklist], ASV-213; iOS SVG-207: this screen in another state). The route is read through
  * the farm's Flow, so switching it redraws the other state; neither side's check-offs change.
  *
- * With no farm yet the screen shows its header and no rows: there is nowhere to store a check-off. The shopping list
- * (ASV-214) is a later ticket.
+ * Until the farm store first answers, the screen draws only its bar (the route decides which header follows). With no
+ * farm yet the screen shows its header and no rows: there is nowhere to store a check-off. The shopping row opens
+ * [ShoppingListScreen] (ASV-214).
  */
 @Composable
 fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifier = Modifier) {
@@ -87,8 +88,8 @@ fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier:
     val current = farm?.farm
     val remixed = current?.context?.remixedBundles == true
     val showsJoja = current?.let { joja.isActive(it) } == true
-    // Keyed on the farm's id and its Remixed setting ([CommunityCenterRooms] snapshots that setting): a day or season
-    // change on the same farm keeps the list. The rows, their slots' menus and the graph their sprites come from
+    // Keyed on the farm's id, its Remixed setting ([CommunityCenterRooms] snapshots that setting) and its route (a
+    // Joja-route farm loads no rooms): a day or season change on the same farm keeps the list. The rows, their slots' menus and the graph their sprites come from
     // arrive together, so a row never redraws its art.
     val loaded by produceState<Loaded?>(null, cc, current?.id, remixed, showsJoja) {
         value = null
@@ -109,13 +110,19 @@ fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier:
     }
     val scope = rememberCoroutineScope()
     val farmName = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) }
-    if (showsJoja) {
+    if (farm == null) {
+        // The store has not answered yet, so the route is unknown: the bar alone, so neither the bundle header nor the
+        // Joja one draws before the other.
+        CommunityCenterBarOnly(modifier)
+        return
+    }
+    if (showsJoja && current != null) {
         JojaChecklist(
             snapshot = jojaSnapshot,
             store = deps.listDisplayOptions,
             farmName = farmName,
             // An edit leaving the page cannot cancel ([launchEdit]).
-            onToggle = { project -> current?.let { shown -> scope.launchEdit { joja.toggle(shown, project) } } },
+            onToggle = { project -> scope.launchEdit { joja.toggle(current, project) } },
             modifier = modifier,
         )
         return
@@ -137,6 +144,16 @@ fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier:
         onOpenShopping = { deps.push(CommunityCenterRoutes.shopping) },
         modifier = modifier,
     )
+}
+
+/** The screen before the farm store's first emission: the bar "Community Center" alone, with no farm line. */
+@Composable
+private fun CommunityCenterBarOnly(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize().stardewBackground()) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+            StardewBarTitle(CommunityCenterStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = null)
+        }
+    }
 }
 
 /** One emission of the current farm: [farm] null when there is none. */
