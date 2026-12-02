@@ -32,11 +32,11 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Quests + special orders | `QuestsFeature` | — | S4 | ASV-248, ASV-249, ASV-250, ASV-251 (Today's "special orders under way"), ASV-252, ASV-253 | [x] |
 | Secret notes + lost books | `SecretNotesFeature` | lost books only | S4 | ASV-254, ASV-255 | [x] |
 | Raccoon requests, books, fish ponds | `ExtrasFeature` | — | S4 | ASV-256, ASV-257, ASV-258, ASV-259, ASV-260, ASV-261 (the raccoon gate "any player did The Giant Stump" is S6 co-op) | [x] |
-| Monsters + eradication | `MonstersFeature` | — | S5 | | [ ] |
-| Perfection calculator | `PerfectionFeature` | — | S5 | | [ ] |
-| Skills, professions, mastery | `SkillsFeature` | — | S5 | | [ ] |
-| Achievements | `AchievementsFeature` | — | S5 | | [ ] |
-| Equipment (+ compare weapons) | `EquipmentFeature` | — | S5 | | [ ] |
+| Monsters + eradication | `MonstersFeature` | — | S5 | ASV-300, ASV-301, ASV-302, ASV-303, ASV-304 (the monster page's Mines rows open the Cave Guide floor in S7, with the Cave guide row) | [ ] |
+| Perfection calculator | `PerfectionFeature` | — | S5 | ASV-300, ASV-309, ASV-317, ASV-318, ASV-319, ASV-320, ASV-321 (Obelisks and Golden Clock counted with S6 Buildings, Golden Walnuts with S7 Ginger Island: "Unavailable" until then, iOS's rule for a category with no count; co-op "highest player" S6; widget, milestones and Goal Planner S8) | [ ] |
+| Skills, professions, mastery | `SkillsFeature` | — | S5 | ASV-300, ASV-305, ASV-306, ASV-307, ASV-308 | [ ] |
+| Achievements | `AchievementsFeature` | — | S5 | ASV-300, ASV-309, ASV-310, ASV-311 | [ ] |
+| Equipment (+ compare weapons) | `EquipmentFeature` | — | S5 | ASV-300, ASV-312, ASV-313, ASV-314, ASV-315, ASV-316 | [ ] |
 | **Farm (S6)** | | | | | |
 | Farms list, farm settings (date, type, route, remixed, island, players, packs) | `FarmCreationFeature` | edit farms | S6 | | [ ] |
 | Co-op players, per-player/shared progress | `FarmStorage/CoopPlayers.swift`, `ProgressScope.swift` | — | S6 | | [ ] |
