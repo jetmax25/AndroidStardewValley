@@ -24,7 +24,8 @@ import kotlin.coroutines.CoroutineContext
 /**
  * ASV-263: a Room in-memory [StardewDatabase] for a Robolectric test, closed only after Room's thread has no work left.
  *
- * The rule stops what it owns, the scopes from [scope]; the Compose rule disposes the screen first. A view model built
+ * The rule owns the database, Room's thread and the scopes from [scope], and stops all three; the screen is the
+ * Compose rule's, which disposes it first. A view model built
  * directly (not through a `ViewModelStore`) keeps its `viewModelScope`, so its collectors are still alive at teardown;
  * the drain is what makes that safe: every query they handed Room has run before the database closes, and a query
  * handed after the thread stops is dropped instead of reaching a closed database (ASV-266).

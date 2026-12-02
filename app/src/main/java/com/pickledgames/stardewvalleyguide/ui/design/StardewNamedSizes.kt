@@ -45,7 +45,10 @@ object StardewNamedSize {
         val check: Dp = 44.dp
     }
 
-    /** `StatsMetric`'s art geometry. iOS GUIDELINES "Named sizes". */
+    /**
+     * `StatsMetric`'s art geometry. iOS GUIDELINES "Named sizes". No `qualityIcon`: the quality star draws at
+     * [valueIcon]'s side, as iOS does (unused token removed by ASV-339).
+     */
     object Stats {
         val valueIcon: Dp = 18.dp
         val phaseImage: Dp = 40.dp
