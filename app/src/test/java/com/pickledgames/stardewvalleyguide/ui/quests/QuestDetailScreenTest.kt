@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -36,6 +38,7 @@ import com.pickledgames.stardewvalleyguide.search.SearchKind
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.search.SearchRouting
@@ -271,14 +274,16 @@ class QuestDetailScreenTest {
         group.destroyed = true
 
         compose.onNodeWithTag(QuestDetailMetric.DONE).performScrollTo().performClick()
-        compose.waitUntil(TIMEOUT) { runBlocking { progress().isQuestDone(DARK_REAGENT) } }
-        compose.waitForIdle()
+        compose.waitUntil(TIMEOUT) { doneState() == StardewComponentStrings.DONE }
         compose.onNodeWithTag(QuestDetailMetric.DONE).performScrollTo().performClick()
-        compose.waitUntil(TIMEOUT) { runBlocking { !progress().isQuestDone(DARK_REAGENT) } }
-        compose.waitForIdle()
+        compose.waitUntil(TIMEOUT) { doneState() == StardewComponentStrings.NOT_DONE }
 
         assertEquals(1, group.reads)
     }
+
+    /** The Completed box as TalkBack reads it: "Done" or "Not done". */
+    private fun doneState(): String? =
+        compose.onNodeWithTag(QuestDetailMetric.DONE).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
 
     /** A group entry stand-in: counts reads of its store and, once [destroyed], throws as Navigation does. */
     private class DestroyableOwner : ViewModelStoreOwner {
