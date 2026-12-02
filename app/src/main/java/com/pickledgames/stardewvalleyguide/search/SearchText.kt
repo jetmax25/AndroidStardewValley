@@ -60,15 +60,27 @@ object SearchText {
      *   any base, and every other non-spacing or enclosing mark goes after a Latin, Greek or
      *   Cyrillic base (below `U+0500`); marks of other scripts (Japanese dakuten, Devanagari
      *   virama, Arabic vowels) stay, and the text is recomposed so Hangul stays syllables.
+     *
+     * Edge cases where upper-then-lower casing differs from Foundation, each pinned in
+     * `SearchTextTest` against output measured from Swift on macOS:
+     * - `ẞ` (capital sharp s, `U+1E9E`) folds to `ss`, as `ß` does (casing alone gives `ß`);
+     * - `ı` (dotless i, `U+0131`) stays `ı` (casing alone gives `i`), so `ı` and `i` are
+     *   different letters, while `I` still folds to `i`;
+     * - the iota subscript (`U+0345`, and the Greek letters that carry it, `ᾳ ῃ ῳ ᾀ ᾼ …`) is a
+     *   diacritic and drops after a base (`ᾳ` → `α`; casing alone gives `αι`); a lone `U+0345`
+     *   with nothing before it becomes `ι`.
      */
     internal fun fold(text: String): String {
         val caseFolded = StringBuilder(text.length)
+        var hasBase = false
         var index = 0
         while (index < text.length) {
             val scalar = text.codePointAt(index)
             index += Character.charCount(scalar)
             val wide = foldWidth(scalar)
-            caseFolded.append(foldCase(wide))
+            caseFolded.append(foldCase(dropIotaSubscript(scalar, wide, hasBase)))
+            val type = Character.getType(scalar).toByte()
+            if (type != Character.NON_SPACING_MARK && type != Character.ENCLOSING_MARK) hasBase = true
         }
         val decomposed = Normalizer.normalize(caseFolded, Normalizer.Form.NFD)
         val stripped = StringBuilder(decomposed.length)
@@ -98,12 +110,38 @@ object SearchText {
         else -> String(Character.toChars(scalar))
     }
 
-    /** One scalar at a time, so no context rule (final sigma) applies. */
-    private fun foldCase(text: String): String =
-        text.uppercase(Locale.ROOT).lowercase(Locale.ROOT).let { lower ->
+    /**
+     * Casing lowers the iota subscript to a spacing `ι` before the diacritic pass could drop
+     * it, so it goes first: a lone `U+0345` after a base, and the `U+0345` in the canonical
+     * decomposition of the precomposed Greek letters (all in `U+1F80`–`U+1FFC`).
+     */
+    private fun dropIotaSubscript(scalar: Int, text: String, hasBase: Boolean): String = when {
+        scalar == IOTA_SUBSCRIPT -> if (hasBase) "" else text
+        scalar in 0x1F80..0x1FFC -> {
+            val decomposed = Normalizer.normalize(text, Normalizer.Form.NFD)
+            if (decomposed.indexOf(IOTA_SUBSCRIPT.toChar()) > 0) {
+                Normalizer.normalize(decomposed.replace(IOTA_SUBSCRIPT.toChar().toString(), ""), Normalizer.Form.NFC)
+            } else {
+                text
+            }
+        }
+        else -> text
+    }
+
+    private const val IOTA_SUBSCRIPT = 0x0345
+
+    /**
+     * One scalar at a time, so no context rule (final sigma) applies. `ẞ` and `ı` take
+     * Foundation's folding, which casing alone does not give (see [fold]).
+     */
+    private fun foldCase(text: String): String = when (text) {
+        "\u1E9E" -> "ss"
+        "\u0131" -> text
+        else -> text.uppercase(Locale.ROOT).lowercase(Locale.ROOT).let { lower ->
             // Per-scalar lowering keeps Σ as σ wherever it stands, as case folding does.
             if (lower.indexOf('ς') >= 0) lower.replace('ς', 'σ') else lower
         }
+    }
 }
 
 /** Which edits a query term of a given length may contain, from SVG-125's Scope. */
@@ -129,29 +167,13 @@ class FuzzyTerm private constructor(
     private val last: Long,
 ) {
 
-    fun distance(word: ByteArray): Int {
-        var distance = length
-        var plus = -1L
-        var minus = 0L
-        for (byte in word) {
-            val equal = positions[byte.toInt() and 0xFF]
-            val vertical = equal or minus
-            val horizontal = (((equal and plus) + plus) xor plus) or equal
-            var up = minus or (horizontal or plus).inv()
-            var down = plus and horizontal
-            if (up and last != 0L) distance += 1 else if (down and last != 0L) distance -= 1
-            up = (up shl 1) or 1L
-            down = down shl 1
-            plus = down or (vertical or up).inv()
-            minus = up and vertical
-        }
-        return distance
-    }
+    fun distance(word: ByteArray): Int = distance(word, 0, word.size)
 
     /**
      * The distance to the [length] bytes of [words] from [offset], so the engine can score a
      * slice of a packed word list without copying it (iOS passes an `UnsafeBufferPointer`
-     * slice, `SearchEngine.swift:221-224`). Same method as [distance] on a whole array.
+     * slice, `SearchEngine.swift:221-224`). The one edit-distance loop: [distance] on a whole
+     * array calls it with the array's full range.
      */
     fun distance(words: ByteArray, offset: Int, length: Int): Int {
         var distance = this.length

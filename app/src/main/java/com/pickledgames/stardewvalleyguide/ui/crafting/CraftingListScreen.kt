@@ -76,7 +76,7 @@ fun CraftingListScreen(deps: ChecklistsDependencies, tab: ShellTab = ShellTab.Ch
             model.search.value = savedSearch
             CraftingListMetric.restore(model, savedFilters)
             model.openRecipe = { id -> deps.push(CraftingRoutes.recipe(tab, id)) }
-            model.openMaterials = { deps.push(CraftingRoutes.materials) }
+            model.openMaterials = { deps.push(CraftingRoutes.materials(tab)) }
         }
     }
     LaunchedEffect(model) { model.search.collect { savedSearch = it } }
@@ -129,10 +129,6 @@ private fun CraftingList(
     val filters by model.currentFilters.collectAsState()
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     val layout = remember(menu, options, filters, state.categories) { menu.layout(CraftingListModel.PILL_KEYS) }
-    // The sheet redraws on the menu's saved options only; the session filters live in the model. A pill-key list that
-    // differs per filter state (its last key names no section, so the layout ignores it) makes the open sheet read the
-    // sections again when Learned only, a category or an unlock kind is chosen.
-    val sheetPills = remember(filters) { CraftingListModel.PILL_KEYS + CraftingListMetric.filtersKey(filters) }
 
     StardewListScreen(
         placeholder = CraftingStrings.PLACEHOLDER,
@@ -174,7 +170,8 @@ private fun CraftingList(
         }
     }
     if (sheetOpen) {
-        StardewFilterSheet(menu, onDismiss = { sheetOpen = false }, pills = sheetPills)
+        // The model calls `menu.refresh()` on each session filter, so the open sheet redraws on its own.
+        StardewFilterSheet(menu, onDismiss = { sheetOpen = false }, pills = CraftingListModel.PILL_KEYS)
     }
 }
 
@@ -201,10 +198,6 @@ object CraftingListMetric {
             )
         },
     )
-
-    /** A sheet pill key standing for [filters]: never a section key, so it only tells one filter state from another. */
-    internal fun filtersKey(filters: CraftingFilters): String =
-        "filters:${filters.materialsOnly}:${filters.learnedOnly}:${filters.category}:${filters.unlockKind?.raw}"
 
     /** Puts [filters] back on a new [model] (the screen came back from the back stack). */
     internal fun restore(model: CraftingListModel, filters: CraftingFilters) {

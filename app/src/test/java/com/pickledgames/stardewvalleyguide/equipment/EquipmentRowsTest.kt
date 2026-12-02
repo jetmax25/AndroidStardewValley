@@ -57,4 +57,20 @@ class EquipmentRowsTest {
         val hat = EquipmentTables.HatJson("x", null, "X", 1, listOf(source.copy(floors = listOf(FloorRange(1, null)))))
         assertEquals(listOf(FloorRange(1, null)), hat.toRow()?.sources?.single()?.floors)
     }
+
+    /** iOS drops a weapon of an unknown `type` and a ring naming an unknown stat or unit (ASV-312 review follow-up). */
+    @Test
+    fun aWeaponOfAnUnknownTypeOrARingWithAnUnknownStatIsDropped() {
+        val source = EquipmentTables.SourceJson("Somewhere", "other", null, null, null, false, false)
+        val weapon = EquipmentTables.WeaponJson(
+            "x", "(W)4", null, 1, "sword", 1, 1, 2, 0.02, 0, 0, 0, 0, 0, null, listOf(source),
+        )
+        assertEquals(WeaponKind.SWORD, weapon.toRow()?.kind)
+        assertNull(weapon.copy(type = "spear").toRow())
+        val stat = EquipmentTables.RingJson.StatJson("defense", 1, "points")
+        val ring = EquipmentTables.RingJson("r", "(O)1", null, 1, "Defense +1", listOf(stat), listOf(source))
+        assertEquals(listOf(RingStat(RingStatKind.DEFENSE, 1, RingStatUnit.POINTS)), ring.toRow()?.stats)
+        assertNull(ring.copy(stats = listOf(stat.copy(stat = "charm"))).toRow())
+        assertNull(ring.copy(stats = listOf(stat.copy(unit = "furlongs"))).toRow())
+    }
 }

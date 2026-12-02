@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.villagers
 
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.Birthday
+import com.pickledgames.stardewvalleyguide.guidedata.sortedInGameOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

@@ -21,7 +21,7 @@ class AchievementsSearchProvider(private val guideData: GuideData) : SearchEntit
         const val ID_PREFIX = "achievement:"
         const val KEYWORD = "Achievement"
 
-        fun entities(achievements: List<AchievementSearchRow>): List<SearchEntity> = achievements.map { achievement ->
+        internal fun entities(achievements: List<AchievementSearchRow>): List<SearchEntity> = achievements.map { achievement ->
             SearchEntity(
                 ID_PREFIX + achievement.id, SearchKind.ACHIEVEMENT, achievement.name, achievement.requirement,
                 listOf(KEYWORD), null,

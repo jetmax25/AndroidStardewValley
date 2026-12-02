@@ -38,7 +38,7 @@ Under `…/monsters/` (new package):
 | Kills saturate at `Int.MAX_VALUE` (32-bit) | The tracker's int slot is an `Int` on Android; iOS saturates at its own `Int.max`. Same rule, the store's width. |
 | `EradicationProgress` exposes `step(goalId, delta)` (iOS `add`), `setKills`, `currentKills`, `kills()`/`kills(id)` flows, `toggleClaimed`, `claimedGoalIds()`/`isClaimed(id)` | The ticket names `step` and the toggle; flows match `ExtrasProgress`. The `Mutex` also guards `toggleClaimed`, harmlessly. |
 | `MonsterReach` is a value (`deepestFloor`, `gingerIslandUnlocked`) plus `MonsterReach.observe(store, farmId)` | iOS's value type, with a flow for the models (ASV-302) to follow store and farm changes. The `mines` domain is read through the host player id (shared). |
-| `MonsterText.chance` rounds half-even to at most two decimals | Foundation's default `.toNearestOrEven`; no shipped chance has a third decimal. |
+| `MonsterText.chance` rounds half-even to at most two decimals | Foundation's default `.toNearestOrEven`. One shipped chance has a third decimal: purple slime drops `(O)485` at `0.125`, shown "0.12%" as iOS shows it (`MonstersRowsTest` asserts it). Corrected by ASV-302 (review of #158, finding c). |
 
 ## Close-out
 

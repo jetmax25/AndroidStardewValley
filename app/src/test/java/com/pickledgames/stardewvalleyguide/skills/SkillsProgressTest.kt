@@ -148,7 +148,10 @@ class SkillsProgressTest {
         progress.choose("rancher")
         progress.unchoose("rancher")
         assertEquals("an edit wrote a completion", emptyList<String>(), completions())
-        assertTrue("a profession was stored as a completion", progress.chosenIds().first().isEmpty())
+        assertTrue(
+            "a profession was stored as a completion",
+            store.completedIds(farmA, SkillsDomains.PROFESSION_TOGGLES).first().isEmpty(),
+        )
         progress.toggleMastery("farming")
         assertEquals(listOf("mastery/farming"), completions())
         assertTrue(progress.isMastered("farming").first())
@@ -224,5 +227,46 @@ class SkillsProgressTest {
             }
             assertEquals("round $round", listOf(second), chosen())
         }
+    }
+
+    /**
+     * ASV-306 (review of #157, finding 1): the lock is the farm's and player's, not the instance's. A screen group that
+     * builds a new [SkillsProgress] on a farm-flow emission (a day change) has two live instances for one farm; their
+     * opposite choices must still run one after the other. With a per-instance `Mutex` both read "nothing chosen" and
+     * Tiller and Rancher end up chosen together.
+     */
+    @Test
+    fun twoInstancesForOneFarmAndPlayerShareTheLock() = runBlocking {
+        val other = SkillsProgress(store, farmA, SkillsFixtures.professions)
+        repeat(10) { round ->
+            progress.unchoose("tiller")
+            progress.unchoose("rancher")
+            val (first, second) = if (round % 2 == 0) progress to other else other to progress
+            coroutineScope {
+                launch { first.choose("rancher") }
+                launch { second.choose("tiller") }
+            }
+            assertEquals("round $round", listOf("tiller"), chosen())
+        }
+    }
+
+    /**
+     * ASV-306 (review of #157, finding 2): a card's tap is iOS's "un-choose if chosen, else choose", decided under the
+     * lock. Two quick taps on Tiller choose it and then un-choose it. Deciding outside the lock (`isChosen` then
+     * `choose`), both taps read "not chosen", both choose, and Tiller stays chosen: the second tap is lost.
+     */
+    @Test
+    fun aQuickDoubleTapChoosesThenUnchooses() = runBlocking {
+        repeat(5) { round ->
+            coroutineScope {
+                launch { progress.toggle("tiller") }
+                launch { progress.toggle("tiller") }
+            }
+            assertEquals("round $round", emptyList<String>(), chosen())
+        }
+        progress.toggle("artisan")
+        assertEquals("a tap on a level-10 card chooses it with its parent", listOf("artisan", "tiller"), chosen())
+        progress.toggle("tiller")
+        assertEquals("a tap on a chosen level-5 card clears it and its children", emptyList<String>(), chosen())
     }
 }

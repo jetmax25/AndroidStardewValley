@@ -7,8 +7,12 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -85,6 +89,34 @@ class MonsterReachTest {
         assertFalse("a monster with no location is never badged", fresh.isNotReachedYet(SERPENT.copy(locations = emptyList())))
         val dangerous = SHADOW_BRUTE.copy(locations = listOf(mines(81, 119, dangerous = true)))
         assertFalse(MonsterReach(deepestFloor = 81, gingerIslandUnlocked = false).isNotReachedYet(dangerous))
+    }
+
+    /**
+     * ASV-301 review (e): one kept-open collector of [MonsterReach.observe] sees every change the store makes, the deepest
+     * floor and the Ginger Island flag, without collecting again.
+     */
+    @Test
+    fun observeEmitsAgainWhenTheStoreChanges() = runBlocking {
+        val seen = java.util.concurrent.CopyOnWriteArrayList<MonsterReach>()
+        val collector = room.scope().launch { MonsterReach.observe(store, farmA).collect { seen += it } }
+        suspend fun awaitReach(expected: MonsterReach) = withTimeout(10_000) {
+            while (seen.lastOrNull() != expected) delay(10)
+        }
+        awaitReach(MonsterReach(0, false))
+        setDeepestFloor(81)
+        awaitReach(MonsterReach(81, false))
+        setGingerIsland(true)
+        awaitReach(MonsterReach(81, true))
+        setDeepestFloor(5, farmB)
+        setDeepestFloor(40)
+        awaitReach(MonsterReach(40, true))
+        assertTrue("the collector stopped", collector.isActive)
+        assertEquals(
+            "farm B's floor reached farm A's collector, or a change was missed",
+            listOf(MonsterReach(0, false), MonsterReach(81, false), MonsterReach(81, true), MonsterReach(40, true)),
+            seen.toList(),
+        )
+        collector.cancel()
     }
 
     private companion object {
