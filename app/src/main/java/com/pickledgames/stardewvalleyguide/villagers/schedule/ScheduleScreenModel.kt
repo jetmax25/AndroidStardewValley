@@ -15,8 +15,9 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * What the schedule shows: a season, a weekday, dry or rain, the world facts toggled on, and whether every variant is
- * listed. iOS `ScheduleFilters` (`ScheduleViewModel.swift` at `034ccf35`). Session state (gate G4): nothing here is
- * saved, and it starts from the farm each time the screen opens.
+ * listed. iOS `ScheduleFilters` (`ScheduleViewModel.swift` at `034ccf35`). Session state (gate G4): never written to
+ * the farm or the list options, and it starts from the farm each time the screen opens; the screen keeps it in its saved
+ * state while it is on the stack (ASV-344), farm date included.
  *
  * iOS SVG-318 D5: the farm's day of the month counts only while the chosen season and weekday are the farm's own, so a
  * date variant ("Spring 4") shows on its day and a chosen other day shows that weekday's plan.
@@ -27,7 +28,7 @@ data class ScheduleFilters(
     val rain: Boolean = false,
     val flags: Set<ScheduleFlag> = emptySet(),
     val showAll: Boolean = false,
-    /** The farm's own date when the screen opened. */
+    /** The farm's own date when the screen opened (kept across a tab switch or a rotation, as iOS keeps it). */
     val farmSeason: Season,
     val farmDay: Int,
     val farmWeekday: FarmWeekday,
@@ -84,7 +85,8 @@ data class ScheduleScreenState(
  * (ASV-174) collects [state] and draws [menu]'s sections; nothing here is Compose or Android UI.
  *
  * - The filters are session state (G4): [menu] is ASV-165's [ListDisplayOptionsMenu.sessionOnly], with no sort or
- *   completed section; every section is this model's, and each choice sets this model's state. Nothing is written.
+ *   completed section; every section is this model's, and each choice sets this model's state, then calls
+ *   [ListDisplayOptionsMenu.refresh] so an open sheet redraws (ASV-331, ASV-344). Nothing is written.
  * - Season and Weekday are the pill rows; Weather, Variants and one "No / Yes" section per world fact present in this
  *   villager's variants are in the sheet.
  * - One card per variant; an alternative group shows its first member, then "or (game picks)", then the others.
@@ -152,6 +154,15 @@ class ScheduleScreenModel(
     fun setShowAll(showAll: Boolean) = change { it.copy(showAll = showAll) }
     fun setFlag(flag: ScheduleFlag, isOn: Boolean) = change { it.copy(flags = if (isOn) it.flags + flag else it.flags - flag) }
 
+    /**
+     * Puts back the filters and search the screen kept across a tab switch or a rotation (ASV-344, A13), the farm date
+     * taken at the first open included, so the screen is the one left: one rebuild, then the sheet's signal.
+     */
+    fun restore(filters: ScheduleFilters, search: String) {
+        _state.value = build(filters, search)
+        menu.refresh()
+    }
+
     /** The search field's text: only the places in the list are searched. */
     fun setSearch(text: String) {
         if (text == _state.value.search) return
@@ -162,8 +173,10 @@ class ScheduleScreenModel(
     @Suppress("UNUSED_PARAMETER")
     fun resolve(state: ListEmptyState) = setSearch("")
 
+    /** A filter choice: the new cards, then [ListDisplayOptionsMenu.refresh], as the sections read [filters]. */
     private fun change(edit: (ScheduleFilters) -> ScheduleFilters) {
         _state.value = build(edit(_state.value.filters), _state.value.search)
+        menu.refresh()
     }
 
     // Cards
