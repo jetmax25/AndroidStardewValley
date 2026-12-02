@@ -4,7 +4,7 @@
 |--------|-------|------------|
 | todo | ui | — |
 
-**Backlog:** `docs/sprints/BACKLOG.md` 9.1.2 (deleted from the backlog by the sprint-5 plan). Same fix the sprint-3 close-out (#153, row 10.2.4) asks for Schedule's `scheduleFilters` mirror; Schedule itself is not edited here.
+**Backlog:** `docs/sprints/BACKLOG.md` 9.1.2 (deleted from the backlog by the sprint-5 plan). Its signal is what Schedule needs to drop its `scheduleFilters` mirror (BACKLOG 10.2.4, ASV-344); Schedule itself is not edited here.
 **Parity row:** — (shared list component; serves Crafting and ASV-316's Compare weapons)
 **iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/` `ListDisplayOptionsMenu` / filter sheet (grep `ListDisplayOptionsMenu`): the sheet observes the feature's state, so a session filter redraws it.
 
@@ -16,7 +16,7 @@
 
 ## Out of scope
 
-- Schedule (`ui/villagers`, #153 row 10.2.4: a follow-up once #153 merges). New lists (ASV-316 uses the signal).
+- Schedule (ASV-344 uses the signal). New lists (ASV-316 uses the signal).
 
 ## Acceptance criteria
 

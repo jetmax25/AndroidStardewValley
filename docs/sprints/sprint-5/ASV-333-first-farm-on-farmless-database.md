@@ -4,7 +4,7 @@
 |--------|-------|------------|
 | todo | logic | — |
 
-**Backlog:** `docs/sprints/BACKLOG.md` 9.1.6 (deleted from the backlog by the sprint-5 plan); also #153's row 10.1.7 (Friendship and Heart Events empty with no farm).
+**Backlog:** `docs/sprints/BACKLOG.md` 9.1.6 (deleted from the backlog by the sprint-5 plan); and 10.1.7 (Friendship and Heart Events empty with no farm), both deleted from the backlog by the sprint-5 plan.
 **Parity row:** `docs/parity/MATRIX.md` → Farm model, per-farm trackers, migration (ticked; a new-shell gap found by the S4 exit demo)
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/AppLaunchCoordinator.swift:87` (launch calls `ensureDefaultFarm()`), `StardewValleyGuide/StardewValleyGuide/SwiftData/SDFarmService.swift:164-178` (`ensureDefaultFarm`: when there is no farm, insert "Unnamed", standard type, primary, and make it current).
 

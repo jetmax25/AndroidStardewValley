@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-165, ASV-166 |
+| done | ui | ASV-165, ASV-166 |
 
 **Parity row:** component gap for every Sprint 3 list (BACKLOG 2.10 "filter sheet")
 **iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/Components/ListDisplayOptionsMenu.swift` (`presentSheet`), `Packages/CoreUI/Sources/CoreUI/Components/StardewFilterSheet.swift`, `StardewFilterBar.swift`, `docs/design-system/GUIDELINES.md` (List pattern)

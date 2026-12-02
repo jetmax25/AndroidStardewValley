@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-160, S2 ASV-121 |
+| done | logic | ASV-160, S2 ASV-121 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Friendship tracker; Gifts (+ gave today)
 **iOS reference (at `034ccf35`):** `Packages/FarmStorage/Sources/FarmStorage/Friendship.swift`, `FriendshipRules.swift`, `TrackerProgress.swift` (`friendshipHearts`, `spouse`, `TrackerDailyDomains`), `Packages/FarmCalc/Sources/FarmCalc/FarmDate.swift` (`absoluteDay`, `adding`), `Packages/FarmStorage/Sources/FarmStorage/FarmContext.swift:8,77` (`FarmWeekday`); tests `Packages/FarmStorage/Tests/FarmStorageTests/Friendship*Tests.swift`

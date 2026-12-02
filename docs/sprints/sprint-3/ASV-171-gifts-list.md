@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-164, ASV-166, ASV-167, ASV-177, S2 ASV-131 |
+| done | ui | ASV-164, ASV-166, ASV-167, ASV-177, S2 ASV-131 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Gifts (+ gave today)
 **iOS reference (at `034ccf35`):** `Packages/GiftsFeature/Sources/GiftsFeature/GiftsListViewController.swift`, `GiftsViewModel.swift` (`itemCategories`); tests `GiftsDisplayOptionsTests.swift`, `GiftsFeatureTests.swift`

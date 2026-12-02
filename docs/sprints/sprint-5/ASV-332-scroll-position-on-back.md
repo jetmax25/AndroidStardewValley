@@ -4,7 +4,7 @@
 |--------|-------|------------|
 | todo | ui | ASV-331 (`StardewTrackerList.kt`) |
 
-**Backlog:** `docs/sprints/BACKLOG.md` 9.1.9 (deleted from the backlog by the sprint-5 plan); the same defect on the villager lists is #153's row 10.1.3, which this fix also covers (shared components).
+**Backlog:** `docs/sprints/BACKLOG.md` 9.1.9 (deleted from the backlog by the sprint-5 plan); and 10.1.3 (the same defect on the villager lists; this fix covers them, shared components), both deleted from the backlog by the sprint-5 plan.
 **Parity row:** — (shared list components; every Checklists and Villagers list)
 **iOS reference (at `034ccf35`):** UIKit/SwiftUI lists keep their offset across a push and pop (no reload on Back).
 
@@ -19,7 +19,7 @@
 ## Acceptance criteria
 
 - [ ] `ListScrollRestoreTest`: a `StardewTrackerList` whose rows arrive 1 frame after composition, scrolled to row 40, pushed over and popped back, shows row 40 at the top; it fails on the old code.
-- [ ] Shell cases: Fishing scrolled to Lingcod, open the fish page, Back → Lingcod still visible; same for Crafting and Quests (`waitUntil` on the row, never on the database).
+- [ ] Shell cases: Fishing scrolled to Lingcod, open the fish page, Back → Lingcod still visible; same for Crafting, Quests, the Villagers grid and Gifts (`waitUntil` on the row, never on the database).
 - [ ] Every existing golden unchanged.
 - [ ] Validate command green.
 

@@ -17,12 +17,12 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Universal item detail + Report incorrect info | `ItemDetailFeature` | — | S2 | ASV-120, ASV-129, ASV-130, ASV-131, ASV-132, ASV-133 | [x] |
 | Global search | `SearchFeature` | per-screen search | S2 | ASV-137, ASV-138, ASV-139, ASV-140, ASV-141, ASV-142, ASV-143 | [x] |
 | **Villagers (S3)** | | | | | |
-| Villagers grid + detail (marriage, children, show on map) | `VillagersFeature` | basic | S3 | | [ ] |
-| Gifts (+ gave today) | `GiftsFeature` | basic | S3 | | [ ] |
-| Birthdays | `BirthdaysFeature` | basic | S3 | | [ ] |
-| Heart events | `EventsFeature` | data only | S3 | | [ ] |
-| Schedules | `ScheduleFeature` | — | S3 | | [ ] |
-| Friendship tracker | `FriendshipFeature` | tab name only (`FriendshipsFragment.kt` hosts villagers/gifts/birthdays) | S3 | | [ ] |
+| Villagers grid + detail (marriage, children) | `VillagersFeature` | basic | S3 | ASV-160, ASV-161, ASV-164, ASV-165, ASV-166, ASV-167, ASV-168, ASV-169, ASV-170, ASV-175, ASV-177, ASV-178, ASV-179 ("show on map" moved to the S7 Map + pins row; no "Report incorrect info": iOS has it on the item page only, checked by the S5 plan) | [x] |
+| Gifts (+ gave today) | `GiftsFeature` | basic | S3 | ASV-161, ASV-164, ASV-169, ASV-171 | [x] |
+| Birthdays | `BirthdaysFeature` | basic | S3 | ASV-164, ASV-172 | [x] |
+| Heart events | `EventsFeature` | data only | S3 | ASV-162, ASV-173 (search results open the event page; no "Report incorrect info": iOS has it on the item page only, checked by the S5 plan) | [x] |
+| Schedules | `ScheduleFeature` | — | S3 | ASV-163, ASV-174 (no "Report incorrect info": iOS has it on the item page only, checked by the S5 plan) | [x] |
+| Friendship tracker | `FriendshipFeature` | tab name only (`FriendshipsFragment.kt` hosts villagers/gifts/birthdays) | S3 | ASV-161, ASV-175, ASV-176 | [x] |
 | **Checklists (S4–S5)** (S4 rows share: Checklists nav graph and routes ASV-200, ASV-240; sort menu, menu button, stats block ASV-208 to 210; tracker list, fact and stepper cards ASV-241 to 243; test infrastructure ASV-262, 263, 266. Deferred on every S4 screen, as the tickets say: the co-op player chip and co-op scoping (S6), "Add to to-do" (S6 Notes & to-dos), save-import writes (S6), check-off sound, review prompt and ad quiet period (S8), two-column / beside-the-list layouts on wide screens (S9)) | | | | | |
 | Community Center (remixed, Joja, shopping list, slots) | `CommunityCenterFeature` | basic | S4 | ASV-201, ASV-202, ASV-203, ASV-204, ASV-209, ASV-211, ASV-212, ASV-213, ASV-214, ASV-264, ASV-265 (switching a farm to the Joja route is Farm settings, S6) | [x] |
 | Museum | `MuseumFeature` | basic | S4 | ASV-205, ASV-215, ASV-216 | [x] |
@@ -48,7 +48,7 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Buildings, tools, renovations | `BuildingsFeature` | — | S6 | | [ ] |
 | Notes & to-dos | `NotesFeature` | — | S6 | | [ ] |
 | **Explore (S7)** | | | | | |
-| Map + pins | `MapFeature` | — | S7 | | [ ] |
+| Map + pins (+ "Show on map" on the villager detail, moved from the Villagers row at Sprint 3 close; BACKLOG 5.11) | `MapFeature`, `AppShellCoordinator.swift` `villagerMapFocus` | — | S7 | | [ ] |
 | Ginger Island | `IslandFeature` | — | S7 | | [ ] |
 | Cave guide | `CaveGuideFeature` | — | S7 | | [ ] |
 | Calendar + festivals | `CalendarFeature` | — | S7 | | [ ] |

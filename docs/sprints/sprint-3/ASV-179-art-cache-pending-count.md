@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** none (stability; `docs/sprints/BACKLOG.md` item 2.3)
 **iOS reference (at `034ccf35`):** none (Android-only: the decode cache and its test idling count)

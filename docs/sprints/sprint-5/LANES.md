@@ -1,6 +1,6 @@
 # Sprint 5 lanes
 
-Monsters, Perfection, Skills, Achievements, Equipment (ASV-300–321) and the sprint-4 follow-ups (ASV-330–341). A ticket starts only when every `Depends on` is merged; two tickets that edit one file never run at once (PROCESS "Parallelism"). Up to **5** implementers at once (sprints 3 and 4 are closed).
+Monsters, Perfection, Skills, Achievements, Equipment (ASV-300–321) and the backlog tickets (ASV-330–350: sprint-4 and sprint-3 follow-ups, 2.12, the art cache race). A ticket starts only when every `Depends on` is merged; two tickets that edit one file never run at once (PROCESS "Parallelism"). Up to **5** implementers at once (sprints 3 and 4 are closed).
 
 Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; tests `test/…/` = `app/src/test/java/com/pickledgames/stardewvalleyguide/`; goldens under `app/src/test/screenshots/`. iOS citations are `StardewValleyGuide` at `034ccf35`.
 
@@ -36,12 +36,21 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; tests 
 | ASV-333 | First farm on a farmless database (9.1.6) | logic | — | B1 |
 | ASV-334 | S4 page parity notes (9.1.3, 9.1.4, 9.1.10–12, 9.3.2) | ui | — | B2 |
 | ASV-335 | Known CI flakes, legendary golden, Robolectric comments | infra | — | B3 |
-| ASV-336 | Villager tests on `RoomTestDb`, heart event helper | infra | 335 (`PROCESS.md`) | B4 |
+| ASV-336 | Villager tests on `RoomTestDb`, heart event helper (9.2.2, 9.2.3, 10.3.2) | infra | 335 (`PROCESS.md`) | V |
 | ASV-337 | Discriminating S4 tests, order and empty pins | infra | 334 | B2 |
 | ASV-338 | One in-game order, season title, money pattern | logic | 334 | B2 |
 | ASV-339 | S4 tidy: comments, token, warnings, row Details style, list ids | ui | 330, 337, 338 | B2 |
 | ASV-340 | Search rows internal, one distance loop | logic | — | B5 |
 | ASV-341 | Old screens below the action bar on API 35 (2.12) | ui | — | B6 |
+| ASV-342 | Art cache check-and-insert race (known flake) | logic | — | AC |
+| ASV-343 | Template tint, art job tidy (10.1.1, 10.2.3) | ui | 342 | AC |
+| ASV-344 | Schedule filters saveable, mirror gone (10.1.4, 10.2.4) | ui | 331, 336 | V |
+| ASV-345 | Detail header badge (10.1.5) | ui | 347 | V |
+| ASV-346 | Farm line in the first frame (10.1.6) | ui | — | B7 |
+| ASV-347 | Villager gifts off main, one heart-events read (10.2.1, 10.2.5) | logic | 344 | V |
+| ASV-348 | One item-sprite helper (10.2.2) | ui | 339, 350 | V |
+| ASV-349 | Villager tile form (10.2.6) | ui | 345 | V |
+| ASV-350 | Villager dead code, test gaps, golden list (10.2.7, 10.3.1, 10.3.4, 10.4.1) | ui | 349 | V |
 
 ## Dependency graph
 
@@ -54,10 +63,12 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; tests 
      └─► 330 ─► 339 ◄─ 338 ◄─ 334 ─► 337 ─► 339
 331 ─► 332 ; 331 ─► 316
 335 ─► 336 (PROCESS.md)
-333, 340, 341 stand alone
+V: 336 ─► 344 (+331) ─► 347 ─► 345 ─► 349 ─► 350 ─► 348 (+339)
+AC: 342 ─► 343
+333, 340, 341, 346 stand alone
 ```
 
-Critical path: 301/305/309/317 → 318 → 320 → 321 (Perfection waits on the Monsters and Skills progress files). Start set: **300, 301, 305, 309, 312** (then 317, 331, 333, 334, 335 as slots free). Suggested order with 5 slots: (300, 301, 305, 309, 312) → (317, 302, 306, 310, 313) → (314, 331, 318, 319, 303) → screens as they free (307, 311, 315, 320, 304, 308, 316, 321) with the backlog tickets filling idle slots; 330 and 339 go late (both touch the nav graph or many S4 files).
+Critical path: 301/305/309/317 → 318 → 320 → 321 (Perfection waits on the Monsters and Skills progress files). Start set: **300, 301, 305, 309, 342** (342 first among the backlog tickets: it removes a known CI flake; then 312, 317, 331, 333, 334, 335 as slots free). Suggested order with 5 slots: (300, 301, 305, 309, 312) → (317, 302, 306, 310, 313) → (314, 331, 318, 319, 303) → screens as they free (307, 311, 315, 320, 304, 308, 316, 321) with the backlog tickets filling idle slots; 330 and 339 go late (both touch the nav graph or many S4 files).
 
 ## Lanes (no two lanes edit one file)
 
@@ -73,9 +84,11 @@ Critical path: 301/305/309/317 → 318 → 320 → 321 (Perfection waits on the 
 | B1 | 333 | `app/src/debug/…/ui/shell/ShellActivity.kt`, `farm/FarmStore.kt`, `app/src/testDebug/…/ui/shell/ShellActivityTest.kt`, `test/…/farm/FarmStoreTest.kt` |
 | B2 | 334 → (337 ∥ 338) → 339 | 334: `ui/checklists/fishing/FishDetailScreen.kt`, `checklists/fishing/FishingModel.kt`, `ui/checklists/communitycenter/CommunityCenterScreen.kt`, `ui/secretnotes/SecretNoteDetailScreen.kt`, `checklists/communitycenter/CommunityCenterJoja.kt` and their tests/goldens; 337: `QuestDetailScreenTest`, `RaccoonScreenTest`, `FishPondsScreenTest`, `FarmTodayDataSourceTest`, shopping-list tests, `docs/sprints/sprint-4/ASV-261-fish-ponds-screens.md`; 338: `MuseumModel.kt`, `FishingModel.kt`, `villagers/CalendarSort.kt`, `CommunityCenterScreen.kt`, `ShoppingListScreen.kt` + a new shared file; 339: `ui/design/StardewRow.kt`, `StardewNamedSizes.kt`, `ListDisplayOptions.kt`, KDoc lines in `ChecklistsNavGraph.kt`, `extras/BooksModels.kt`, `extras/RaccoonModels.kt`, `today/FarmTodayDataSource.kt`, `ShoppingListScreen.kt`, `CommunityCenterScreen.kt`, `CommunityCenterStrings.kt`, `RoomTestDb.kt`, `RaccoonScreenshotTest.kt`, re-recorded row goldens |
 | B3 | 335 | `test/…/ui/checklists/cooking/CookingScreenTest.kt`, `SearchKeystrokePerformanceTest.kt`, `FishingScreenshotTest.kt` + the legendary goldens, `app/build.gradle` and `gradle/libs.versions.toml` (comment lines only), `docs/parity/PROCESS.md` (known-flake rows) |
-| B4 | 336 (after 335) | `test/…/ui/villagers/**` (the nine tests), `ui/villagers/HeartEventScreen.kt`, `docs/parity/DECISIONS.md` (A15 line), `docs/parity/PROCESS.md` (after 335) |
+| V villagers | 336 → 344 → 347 → 345 → 349 → 350 → 348 | `ui/villagers/**` and `villagers/**` (one ticket at a time: most touch `VillagerDetailScreen.kt` or `ScheduleScreen.kt`), the nine villager tests (336), `docs/parity/DECISIONS.md` A15 line (336); `ui/design/StardewDetailHeader.kt` (345), `ui/design/StardewTileGrid.kt` (349), `ui/design/StardewButton.kt` and one constant in `ui/shell/StardewShell.kt` (350), `ComponentCatalog.kt`, `ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md` (345 → 349 → 350); 348: the item-sprite helper plus the Cooking, Community Center and Gifts screens (after 339) |
 | B5 | 340 | `search/providers/**` (visibility), `search/SearchText.kt`, their tests |
 | B6 | 341 | old-screen layouts/fragments for the Checklists header and Edit Farms (`fragments/EditFarmsFragment.kt`, `fragments/ChecklistsFragment.kt` or their layouts), an old-screen test |
+| AC art cache | 342 → 343 | `ui/design/StardewArt.kt`, `test/…/ui/design/StardewArtCacheTest.kt`, `StardewColors.kt` if a role is added (343), goldens 343 re-records (claimed at dispatch; any screen golden a running ticket owns waits) |
+| B7 | 346 | the bar title / shell farm state (`ui/design/StardewChrome.kt` bar title and the shell state it reads) |
 
 **Routing tests are not edited by screen tickets.** `SprintFiveRoutesTest.kt` (ASV-300) asserts each row, page, search result and domain route by `ShellNavigator.currentRoute()`, never by screen text, so ASV-303…321 never edit it, nor `ChecklistsNavGraphTest.kt`, `PartBChecklistsRoutesTest.kt` or `SearchRoutingTest.kt`; each adds its own tests.
 
@@ -85,29 +98,29 @@ Critical path: 301/305/309/317 → 318 → 320 → 321 (Perfection waits on the 
 |---|---|---|
 | `ui/checklists/ChecklistsNavGraph.kt` | **ASV-300**, then ASV-330, then ASV-339 (KDoc only) | 300: the five rows call their route files (`checklistsTabDestinations`), every-tab pages in `checklistDestinations`, `searchRoute` MONSTER / SKILL / ACHIEVEMENT, `domainRoute` Equipment. 330: per-tab registration of the three S4 pages (9.1.1). |
 | `ui/search/SearchRouting.kt` | **ASV-300 only** | drop the dead BUNDLE / MUSEUM Coming soon branches (9.1.5); every S5 kind now resolves through `searchRoute` |
-| `ui/shell/StardewShell.kt`, `ui/shell/ShellHubs.kt` | **none** | The hub rows exist (`ShellHubs.kt:104-110`) and already route to `tab/Checklists/<slug>`. |
+| `ui/shell/StardewShell.kt`, `ui/shell/ShellHubs.kt` | **none**, except ASV-350's removal of `ShellStrings.SCHEDULE` (one constant; `ShellHubs.kt` untouched) | The hub rows exist (`ShellHubs.kt:104-110`) and already route to `tab/Checklists/<slug>`. |
 | `app/build.gradle`, `gradle/libs.versions.toml` | ASV-335 only (comment text, 8.7.4) | No new dependency. |
 | `AndroidManifest.xml`, `StardewDatabase.kt` (Room) | **none** | Every S5 domain is a `tracker_progress` row through `FarmStore`. |
 | `farm/ProgressScope.kt` | **none** | All ten S5 domains are already classified (`:75-95, 119`); constants live in the feature files, each test asserting the name and `ProgressScope.of` (as S4 part B). |
 | `farm/FarmStore.kt` | ASV-333 only | first-farm creation |
 | `guidedata/GuideData.kt`, `guidedata/Rows.kt` | **none** | S5 types its tables with `typedTable` in its own files. |
 | `ui/design/ListDisplayOptions.kt` | ASV-339 only | the saved-id record (all S5 ids at once) |
-| `docs/parity/PROCESS.md`, `docs/parity/DECISIONS.md` | ASV-335 → ASV-336 | 335 removes two known-flake rows; 336 the `RoomTestDb` villager note and A15's exception. Nothing else in S5 edits them. |
+| `docs/parity/PROCESS.md`, `docs/parity/DECISIONS.md` | ASV-342, ASV-335, ASV-336, one at a time in claim order | Each removes only its own known-flake row (342: `StardewArtCacheTest`, added by this plan; 335: Cooking and keystroke timing; 336: the `RoomTestDb` villager note and A15's exception). Nothing else in S5 edits them. |
 | `ui/design/StardewRow.kt` | ASV-339 only | the "Details" text style; it re-records every golden that changes, S5 goldens merged before it included. |
 | `ui/design/StardewTrackerList.kt` | ASV-331 → ASV-332 | S5 list screens use it unchanged; a screen ticket that finds it must change it records it and waits on the claim. |
-| `ComponentCatalog.kt`, `ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md` | **none** planned | S5's new composables are feature-local (README decisions). |
+| `ComponentCatalog.kt`, `ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md` | ASV-345 → ASV-349 → ASV-350 (lane V) | S5's feature composables are feature-local (README decisions); only the villager backlog tickets touch the catalog. |
+| `ui/design/StardewArt.kt` | ASV-342 → ASV-343 | the race fix, then the tint and job tidy |
 | `itemdetail/ItemStatus.kt`, `ItemDetailStrings.kt`, `itemdetail/ItemDomain.kt` | **none** | "Equipment" is already a domain (`ItemDomain.kt:30, 41`, `ItemDetailStrings.kt:76`); the item "Shipped" row stays "Not tracked yet" as on iOS. |
 
-## Files shared with Sprint 3 (and its close-out PR #153)
+## Files shared with Sprint 3
 
-Sprint 3 is merged except its close-out PR #153 (docs only). Claimed in `file-claims.md` at dispatch.
+Sprint 3 is closed (#153 merged as `6111042` during planning); `ui/villagers/**` is free. Its files are owned in S5 by lane V (above); claimed in `file-claims.md` at dispatch like any other.
 
 | File | Order |
 |---|---|
-| `test/…/ui/villagers/{BirthdaysScreenTest,VillagerDetailNavTest,ChildrenScreenTest,VillagerDetailScreenshotTest,VillagersNavGraphTest,HeartEventsScreenTest,ScheduleScreenTest,VillagerDetailScreenTest,VillagerRelationshipCardTest}.kt`, `ui/villagers/HeartEventScreen.kt` | ASV-336 only; sprint 3 has no open ticket on them. |
-| `villagers/CalendarSort.kt` | ASV-338 only. |
-| `docs/sprints/BACKLOG.md`, `docs/parity/MATRIX.md`, `docs/progress/LOG.md` | This plan PR and #153 both edit BACKLOG and MATRIX: whichever merges second rebases and keeps both (S3's section 10 and MATRIX ticks; S5's deletions and Tickets column). Implementers never edit them (PROCESS). |
-| `ui/design/StardewList.kt`, `StardewTrackerList.kt` | ASV-332's scroll fix also covers the villager lists (#153 row 10.1.3); no S3 ticket edits them. |
+| `ui/villagers/**`, `villagers/**`, `test/…/ui/villagers/**` | Lane V only, serial (336 → 344 → 347 → 345 → 349 → 350 → 348); ASV-338 also edits `villagers/CalendarSort.kt` (claim order with lane V). |
+| `ui/design/StardewList.kt`, `StardewTrackerList.kt` | ASV-331 → ASV-332 (332's scroll fix covers the villager lists, BACKLOG 10.1.3). |
+| `docs/sprints/BACKLOG.md`, `docs/parity/MATRIX.md`, `docs/progress/LOG.md` | Orchestrator only (PROCESS); this plan merged `6111042` into its branch. |
 
 ## Persisted names (identical to iOS; never change)
 

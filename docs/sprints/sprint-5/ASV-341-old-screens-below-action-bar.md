@@ -4,7 +4,7 @@
 |--------|-------|------------|
 | todo | ui | — |
 
-**Backlog:** `docs/sprints/BACKLOG.md` 2.12 (carried from S2/S4; deleted from the backlog by the sprint-5 plan). The sprint-3 close-out (#153) adds the old Friendships tab's sub-tabs to the same row; this ticket covers them too.
+**Backlog:** `docs/sprints/BACKLOG.md` 2.12 (carried from S2/S4; deleted from the backlog by the sprint-5 plan). The row also names the old Friendships tab's sub-tabs (sprint-3 exit demo); this ticket covers them too.
 **Parity row:** — (old-screen fix, D11: `master` stays releasable)
 **iOS reference (at `034ccf35`):** none (old Android screens).
 

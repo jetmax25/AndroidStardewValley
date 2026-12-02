@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-166, ASV-169, ASV-175, S2 ASV-127 |
+| done | ui | ASV-166, ASV-169, ASV-175, S2 ASV-127 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Villagers grid + detail (marriage, children)
 **iOS reference (at `034ccf35`):** `Packages/VillagersFeature/Sources/VillagersFeature/VillagerRelationshipModel.swift`, `VillagerRelationshipViews.swift`, `VillagersFeature.swift` (`makeChildren`); tests `VillagerRelationshipTests.swift`
