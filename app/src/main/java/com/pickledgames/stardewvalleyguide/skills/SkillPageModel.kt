@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * One profession on a skill's page (iOS `ProfessionCard`, `SkillsRows.swift:17-43` at `034ccf35`): its name, effect,
@@ -67,8 +69,9 @@ data class SkillPageState(
  * One skill's page (iOS `SkillDetailViewModel`, `SkillsViewModels.swift:66-171` at `034ccf35`): the level stepper,
  * the profession tiers and the Statue of Uncertainty line. Built with [of]: null for an id that names no skill.
  *
- * Every write is an edit (never a check-off) and stays on the page: [setLevel] (clamped 0…10) and [toggle] (a card's
- * tap). A profession set elsewhere whose level is no longer reached stays chosen; its tier is just not offered (D3).
+ * Every write is an edit (never a check-off) and stays on the page: [step] (the stepper, clamped 0…10), [setLevel]
+ * and [toggle] (a card's tap). A profession set elsewhere whose level is no longer reached stays chosen; its tier is
+ * just not offered (D3).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SkillPageModel private constructor(
@@ -95,9 +98,29 @@ class SkillPageModel private constructor(
             .distinctUntilChanged()
             .stateIn(scope, SharingStarted.Eagerly, SkillPageState())
 
-    /** The stepper: clamped to 0…10, an edit. Then re-read. */
+    /** Serializes [step]: each step reads the level the previous one wrote. */
+    private val steps = Mutex()
+
+    /** Sets the level: clamped to 0…10, an edit. Then re-read. */
     suspend fun setLevel(level: Int) {
         source.write { progress, _ -> progress.setLevel(skill.id, level) }
+        reads.value += 1
+    }
+
+    /**
+     * The stepper's tap (iOS's stepper writes `setLevel(level ± 1)` on the main actor, where taps never overlap): one
+     * level up or down from the level a fresh read holds, clamped to 0…10; nothing past either end. Read and write run
+     * under [steps], so two quick taps from level 4 end at 6, never at 5 (a level computed from the drawn state would
+     * write 5 twice; review of #180). An edit. Then re-read.
+     */
+    suspend fun step(up: Boolean) {
+        steps.withLock {
+            source.write { progress, snapshot ->
+                val current = snapshot.level(skill.id)
+                val next = SkillsProgress.clamp(current + if (up) 1 else -1)
+                if (next != current) progress.setLevel(skill.id, next)
+            }
+        }
         reads.value += 1
     }
 
