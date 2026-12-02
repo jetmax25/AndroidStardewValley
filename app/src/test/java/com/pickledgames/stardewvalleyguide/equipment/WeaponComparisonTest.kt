@@ -69,6 +69,11 @@ class WeaponComparisonTest {
             listOf("Damage", "Speed", "Crit. chance", "Crit. power", "Defense", "Precision"),
             WeaponComparison.Stat.entries.map { it.title },
         )
+        // The cell test-tag keys, never localized (iOS `Stat.key`, `WeaponComparison.swift:14-23`).
+        assertEquals(
+            listOf("Damage", "Speed", "Crit. chance", "Crit. power", "Defense", "Precision"),
+            WeaponComparison.Stat.entries.map { it.key },
+        )
         // Beyond iOS: one number when min and max are equal, and a whole percent drops its decimal.
         assertEquals("25", WeaponComparison.text(WeaponComparison.Stat.DAMAGE, weapon("same", damage = 25 to 25)))
         assertEquals("2%", WeaponComparison.text(WeaponComparison.Stat.CRIT_CHANCE, weapon("two-percent")))

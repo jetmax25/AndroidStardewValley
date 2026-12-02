@@ -28,7 +28,7 @@ Under `…/equipment/`:
 
 | Decision | Why |
 |---|---|
-| `EquipmentCatalog.damageText` removed; `EquipmentCatalog.summary` now calls `WeaponComparison.text(DAMAGE, …)` (the only caller). One copy of the damage text. | ASV-312 review amendment: this ticket owns the one copy. Edit kept to the `summary`/`damageText` lines so ASV-313's `EquipmentRow` edits do not conflict. |
+| `EquipmentCatalog.damageText` stays as a one-line delegate to `WeaponComparison.text(DAMAGE, …)`, so the damage text has one copy. Its callers are `EquipmentCatalog.summary` and ASV-313's `EquipmentPageModel` (#166). | ASV-312 review amendment: this ticket owns the one copy. Removing the function (round 1) would break whichever of #165 / #166 merged second (review round 1, option a). |
 | `CompareWeaponsModel(catalog: EquipmentCatalog)` takes the loaded catalog, holds no store and no scope; state is a `MutableStateFlow` rebuilt synchronously on each change (as `ScheduleScreenModel`). | The comparison writes nothing (R21) and reads no farm; the screen (ASV-316) builds it once the catalog has loaded. |
 | Session state is one `CompareWeaponsSession(picks, type, search)`, read through `session` and put back through `restore` (unknown ids dropped, last 3 kept). | One value for the screen's `rememberSaveable` saver, as Crafting's `CraftingFilters`. |
 | The Type filter is a `ListDisplayOptionsMenu.sessionOnly` menu with one section ("Type": All, Sword, Dagger, Club, Slingshot). | iOS uses the menu as a choice model only (`unsavedMenuID`); `sessionOnly` is the Android form that writes nothing (Schedule). |
@@ -38,7 +38,7 @@ Under `…/equipment/`:
 
 ## Close-out
 
-Files: `…/equipment/WeaponComparison.kt` (new, 86 lines), `…/equipment/CompareWeaponsModel.kt` (new, 192), `…/equipment/EquipmentCatalog.kt` (`damageText` removed, `summary` calls `WeaponComparison`); tests `test/…/equipment/WeaponComparisonTest.kt` (6, iOS names), `CompareWeaponsModelTest.kt` (4 iOS names + `theSessionRestoresPicksTypeAndSearch`), `EquipmentRowsTest.kt` (+1 drop-rule case).
+Files: `…/equipment/WeaponComparison.kt` (new, 86 lines), `…/equipment/CompareWeaponsModel.kt` (new, 192), `…/equipment/EquipmentCatalog.kt` (`damageText` now delegates to `WeaponComparison`); tests `test/…/equipment/WeaponComparisonTest.kt` (6, iOS names), `CompareWeaponsModelTest.kt` (4 iOS names + `theFrozenStringsAreTheIosOnes`, `theSessionRestoresPicksTypeAndSearch`), `EquipmentRowsTest.kt` (+1 drop-rule case).
 
 - `WeaponComparisonTest`: the six iOS cases by name, plus equal min/max ("25") and a whole percent ("2%").
 - `CompareWeaponsModelTest.testComparisonPicksAndFiltersWriteNothing`: after picks, every Type choice, `menu.reload()` and a search, `tracker_progress.allRows(farm)` is empty, no owned id, the menu `isSessionOnly`, no preference written.

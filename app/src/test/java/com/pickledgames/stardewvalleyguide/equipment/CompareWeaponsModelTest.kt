@@ -121,8 +121,9 @@ class CompareWeaponsModelTest {
     }
 
     /**
-     * R21 (gate G4): picks, unpicks, the Type filter and the search are not check-offs and write nothing: no
-     * `tracker_progress` row of any kind, and the menu is session only (no list id, as Schedule's).
+     * R21 (gate G4): picks, unpicks, the Type filter and the search are not check-offs and write nothing. The model is
+     * built from the catalog alone (no store, no farm, no preferences), so the store-and-preferences checks below hold
+     * by construction; what can actually fail here is the menu: it must be session only (no list id, as Schedule's).
      */
     @Test
     fun testComparisonPicksAndFiltersWriteNothing() = runBlocking {
@@ -144,13 +145,23 @@ class CompareWeaponsModelTest {
         assertEquals("a comparison choice was saved", emptyMap<String, Any?>(), prefs.all)
     }
 
+    /** Frozen strings (R24, iOS SVG-538/R51): the picker's placeholder, the root key and the Type key. */
+    @Test
+    fun theFrozenStringsAreTheIosOnes() {
+        assertEquals("Search weapons", CompareWeaponsModel.PLACEHOLDER)
+        assertEquals("Compare weapons", CompareWeaponsModel.KEY)
+        assertEquals("Type", CompareWeaponsModel.TYPE_SECTION_KEY)
+        assertEquals("Pick two or three weapons to compare them side by side.", CompareWeaponsModel.PROMPT)
+    }
+
     /** The screen saves [CompareWeaponsModel.session] and restores it: an unknown id is dropped, at most three kept. */
     @Test
     fun theSessionRestoresPicksTypeAndSearch() {
         val compare = comparison()
         compare.restore(
-            CompareWeaponsSession(listOf("rusty-sword", "nope", "galaxy-sword", "carving-knife", "slingshot"), WeaponKind.SWORD, "sw"),
+            CompareWeaponsSession(listOf("rusty-sword", "galaxy-sword", "carving-knife", "slingshot", "nope"), WeaponKind.SWORD, "sw"),
         )
+        // The unknown id is last: without the filter it would survive `takeLast(3)`.
         assertEquals(listOf("galaxy-sword", "carving-knife", "slingshot"), compare.picks)
         assertEquals(WeaponKind.SWORD, compare.type)
         assertEquals("sw", compare.search)
