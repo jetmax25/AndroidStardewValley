@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-215 (shared `MuseumRoutes.kt`; also needs ASV-205) |
+| done | ui | ASV-215 (shared `MuseumRoutes.kt`; also needs ASV-205) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Museum
 **iOS reference (at `034ccf35`):** `Packages/MuseumFeature/Sources/MuseumFeature/MuseumDetailViewController.swift:1-168` (framed header with sprite, name and "Mineral · 200g"; a Locations plank over a centred row per place, "—" with none; a Description plank; "Mark Donated" / "Mark Not Donated" at the foot, state read afresh); `MuseumFeature.swift:45-58` (`makeDetail`); `AppShellCoordinator.swift:2246-2254` (search: a museum result with no item is a lost book, opens this), `:2396-2398` (item detail "Museum details").

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-242 (shared catalog files only) |
+| done | ui | ASV-242 (shared catalog files only) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crafting; Quests; Secret notes; Raccoon requests, books, fish ponds (shared components)
 **iOS reference (at `034ccf35`):** fact cards `Packages/QuestsFeature/Sources/QuestsFeature/QuestsViews.swift:16-35` (lines + spoken label), `CraftingViews.swift:16-29`, `SecretNotesViews.swift:16-30`, `ExtrasViews.swift:10-24`; stepper `Packages/ExtrasFeature/Sources/ExtrasFeature/ExtrasViews.swift:345-376` (`PondCapacityCard`), `Packages/CoreUI/Sources/CoreUI/Foundation/StardewTheme+SwiftUI.swift:308` (`stardewStepperTint`).

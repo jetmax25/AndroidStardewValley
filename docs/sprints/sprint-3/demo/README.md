@@ -14,7 +14,7 @@ Fresh install (`adb uninstall` first). Screens were driven with `adb shell input
 
 ## Fresh farm
 
-The fresh install's database had **no `Farm` row** after opening the old app (it opened on Friendships) and the new shell: the shell showed its fallback name "Unnamed Farm" and Spring 1, and "Gave as gift today" was disabled (`VillagerDetailScreen` enables it only with a farm), with nothing written. Opening the old app's **Checklists** tab created the default farm (row `1|Unnamed|Standard|1|spring|1|communityCenter`, nothing ticked, no spouse). The demo then ran on that farm, from step 2. This is the old app's first-launch path (Sprint 2 ASV-103), not a Sprint 3 screen; the new shell's own farm creation is Sprint 6 (Farms list) and the S9 cut-over, so it is a backlog row (10.1.7), not a fix ticket.
+The fresh install's database had **no `Farm` row** after opening the old app (it opened on Friendships) and the new shell: the shell showed its fallback name "Unnamed Farm" and Spring 1, and "Gave as gift today" was disabled (`VillagerDetailScreen` enables it only with a farm), with nothing written. Opening the old app's **Checklists** tab created the default farm (row `1|Unnamed|Standard|1|spring|1|communityCenter`, nothing ticked, no spouse). The demo then ran on that farm, from step 2. This is the old app's first-launch path (Sprint 2 ASV-103), not a Sprint 3 screen; Sprint 4's close-out recorded the same gap as BACKLOG 9.1.6 (S5), so it is a backlog row (10.1.7 → 9.1.6, S5), not a fix ticket.
 
 ## Steps
 

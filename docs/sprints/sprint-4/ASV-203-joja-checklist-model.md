@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Community Center (remixed, Joja, shopping list, slots)
 **iOS reference (at `034ccf35`):** `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/CommunityCenterJoja.swift:1-131` (`joja` domain, `CommunityCenterJojaKeys.project`, `CommunityCenterJojaViewModel`: `listID`, `isActive`, `allRows`, `rank`, `rows`, `goldStillNeeded`, `plank`, `details`, `toggle`, `emptyState`, `apply`, `gold`); tests `CommunityCenterJojaTests.swift`.

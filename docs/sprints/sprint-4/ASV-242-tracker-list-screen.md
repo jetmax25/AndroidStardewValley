@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-241, ASV-210 (shared `ANDROID.md` and catalog files only) |
+| done | ui | ASV-241, ASV-210 (shared `ANDROID.md` and catalog files only) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Quests + special orders; Secret notes + lost books; Raccoon requests, books, fish ponds (shared list pattern)
 **iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/Patterns/List/Tracker/TrackerListView.swift:26-234` (`TrackerListContent` 123-165, `TrackerRowView` 168-221, "Open <title>" action 197-198, 223-234); tests `Packages/CoreUI/Tests/CoreUITests/TrackerListViewTests.swift`.

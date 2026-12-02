@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crafting (+ craft-from-materials)
 **iOS reference (at `034ccf35`):** `Packages/CraftingFeature/Sources/CraftingFeature/CraftingProgress.swift:5-83`; `CraftingFeature.swift:66-84` (`IngredientChip`); `CraftingText.swift:5-29`; `CraftingViewModels.swift:10-214` (`CraftingRow` 10-17, list id/placeholder/section keys 36-48, `reload` 101-134, `hasMaterials` 137-139, `toggleCrafted` 142-145, filter sections 167-198, `resolve` 201-213); tests `CraftingListViewModelTests.swift`, `MaterialsFilterTests.swift`.

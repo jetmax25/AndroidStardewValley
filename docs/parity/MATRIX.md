@@ -13,7 +13,7 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Farm model, per-farm trackers, migration | `Packages/FarmStorage` | Room v4 `Farm` | S1 | ASV-008, ASV-006 | [x] |
 | 5-tab shell behind debug switch | `Packages/AppShell` | 4-tab fragnav | S1 | ASV-007 | [x] |
 | **Shell content (S2)** | | | | | |
-| Today | `TodayFeature` | — | S2 | ASV-121, ASV-122, ASV-123, ASV-124, ASV-125, ASV-126, ASV-127, ASV-128, ASV-134, ASV-135, ASV-136 (crops ready, special orders, to-dos and goals stay empty until S4/S6/S8 wire them) | [x] |
+| Today | `TodayFeature` | — | S2 | ASV-121, ASV-122, ASV-123, ASV-124, ASV-125, ASV-126, ASV-127, ASV-128, ASV-134, ASV-135, ASV-136 (crops ready, to-dos and goals stay empty until S6/S8 wire them; special orders under way were wired in S4 by ASV-251) | [x] |
 | Universal item detail + Report incorrect info | `ItemDetailFeature` | — | S2 | ASV-120, ASV-129, ASV-130, ASV-131, ASV-132, ASV-133 | [x] |
 | Global search | `SearchFeature` | per-screen search | S2 | ASV-137, ASV-138, ASV-139, ASV-140, ASV-141, ASV-142, ASV-143 | [x] |
 | **Villagers (S3)** | | | | | |
@@ -23,15 +23,15 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Heart events | `EventsFeature` | data only | S3 | ASV-162, ASV-173 (search results open the event page; Report incorrect info → BACKLOG 10.1.2) | [x] |
 | Schedules | `ScheduleFeature` | — | S3 | ASV-163, ASV-174 (Report incorrect info → BACKLOG 10.1.2) | [x] |
 | Friendship tracker | `FriendshipFeature` | tab name only (`FriendshipsFragment.kt` hosts villagers/gifts/birthdays) | S3 | ASV-161, ASV-175, ASV-176 | [x] |
-| **Checklists (S4–S5)** | | | | | |
-| Community Center (remixed, Joja, shopping list, slots) | `CommunityCenterFeature` | basic | S4 | | [ ] |
-| Museum | `MuseumFeature` | basic | S4 | | [ ] |
-| Fishing | `FishingFeature` | basic | S4 | | [ ] |
-| Cooking | `CookingFeature` | — | S4 | | [ ] |
-| Crafting (+ craft-from-materials) | `CraftingFeature` | — | S4 | | [ ] |
-| Quests + special orders | `QuestsFeature` | — | S4 | | [ ] |
-| Secret notes + lost books | `SecretNotesFeature` | lost books only | S4 | | [ ] |
-| Raccoon requests, books, fish ponds | `ExtrasFeature` | — | S4 | | [ ] |
+| **Checklists (S4–S5)** (S4 rows share: Checklists nav graph and routes ASV-200, ASV-240; sort menu, menu button, stats block ASV-208 to 210; tracker list, fact and stepper cards ASV-241 to 243; test infrastructure ASV-262, 263, 266. Deferred on every S4 screen, as the tickets say: the co-op player chip and co-op scoping (S6), "Add to to-do" (S6 Notes & to-dos), save-import writes (S6), check-off sound, review prompt and ad quiet period (S8), two-column / beside-the-list layouts on wide screens (S9)) | | | | | |
+| Community Center (remixed, Joja, shopping list, slots) | `CommunityCenterFeature` | basic | S4 | ASV-201, ASV-202, ASV-203, ASV-204, ASV-209, ASV-211, ASV-212, ASV-213, ASV-214, ASV-264, ASV-265 (switching a farm to the Joja route is Farm settings, S6) | [x] |
+| Museum | `MuseumFeature` | basic | S4 | ASV-205, ASV-215, ASV-216 | [x] |
+| Fishing | `FishingFeature` | basic | S4 | ASV-206, ASV-210, ASV-217, ASV-218 | [x] |
+| Cooking | `CookingFeature` | — | S4 | ASV-207, ASV-208, ASV-219, ASV-220 | [x] |
+| Crafting (+ craft-from-materials) | `CraftingFeature` | — | S4 | ASV-244, ASV-245, ASV-246, ASV-247 | [x] |
+| Quests + special orders | `QuestsFeature` | — | S4 | ASV-248, ASV-249, ASV-250, ASV-251 (Today's "special orders under way"), ASV-252, ASV-253 | [x] |
+| Secret notes + lost books | `SecretNotesFeature` | lost books only | S4 | ASV-254, ASV-255 | [x] |
+| Raccoon requests, books, fish ponds | `ExtrasFeature` | — | S4 | ASV-256, ASV-257, ASV-258, ASV-259, ASV-260, ASV-261 (the raccoon gate "any player did The Giant Stump" is S6 co-op) | [x] |
 | Monsters + eradication | `MonstersFeature` | — | S5 | | [ ] |
 | Perfection calculator | `PerfectionFeature` | — | S5 | | [ ] |
 | Skills, professions, mastery | `SkillsFeature` | — | S5 | | [ ] |

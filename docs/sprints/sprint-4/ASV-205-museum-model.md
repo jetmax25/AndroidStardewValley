@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Museum
 **iOS reference (at `034ccf35`):** `Packages/MuseumFeature/Sources/MuseumFeature/MuseumItem.swift:7-99` (categories in order mineral, lostBook, artifact; `sectionTitle`; `plankIconName` `Diamond`/`Artifact`/`Lost Book`); `MuseumViewModel.swift:6-95` (kind filter not stored, `items(in:)`, `summary`, `plank`, `emptyState`, `current`, `toggle`); `MuseumListViewController.swift:20-48` (`listID = "museum"`, `kindSectionTitle = "Kind"`, pill rows Completed then Kind), `:97-110` (Kind choices "All" first); tests `MuseumFeatureTests.swift`, `MuseumDisplayOptionsTests.swift`.

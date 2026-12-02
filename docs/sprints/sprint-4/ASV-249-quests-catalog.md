@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-248 |
+| done | logic | ASV-248 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Quests + special orders
 **iOS reference (at `034ccf35`):** `Packages/QuestsFeature/Sources/QuestsFeature/QuestsRows.swift:8-48` (`QuestsRow`, `QuestItemRow`, `ActiveOrderCard`), 52-229 (`QuestsCatalog`: quest relevance 78-89, toggleable 92-99, board open 105-112, offer season 115-117, order relevance 124-126, `canStart` 129-132, order toggleable 135-142, `start` 144-147, requirement/reward rows 156-171, reward lines 174-183, `activeCards` 188-203, `questRows` 207-213, `orderRows` 215-228); tests `QuestsRelevanceTests.swift`.

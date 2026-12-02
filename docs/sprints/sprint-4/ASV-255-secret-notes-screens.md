@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-240, ASV-242, ASV-243, ASV-254 |
+| done | ui | ASV-240, ASV-242, ASV-243, ASV-254 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Secret notes + lost books
 **iOS reference (at `034ccf35`):** `Packages/SecretNotesFeature/Sources/SecretNotesFeature/SecretNotesViews.swift:34-71` (list, Lost Books header), 89-146 (note page); `SecretNotesFeature.swift:118-170`; `AppShellCoordinator.swift:867-870` (Museum row pushes the Museum on the same stack), 2198-2203 (search: unknown id → the list); tests `SecretNotesScreenTests.swift`.

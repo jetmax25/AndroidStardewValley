@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-243, ASV-245, ASV-246 (`CraftingRoutes.kt`) |
+| done | ui | ASV-243, ASV-245, ASV-246 (`CraftingRoutes.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crafting (+ craft-from-materials)
 **iOS reference (at `034ccf35`):** `Packages/CraftingFeature/Sources/CraftingFeature/CraftingViews.swift:85-126` (picker), 129-165 (its own search field), 169-223 (detail); `CraftingFeature.swift:163-208` (bar titles, re-read on appear); `AppShellCoordinator.swift:1075-1078` (friendship unlock → villager on the same stack), 2180-2185 (search: unknown id falls back to the list).

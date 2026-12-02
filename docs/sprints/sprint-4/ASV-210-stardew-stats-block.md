@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-209 (shared catalog files and `ANDROID.md`; file order only) |
+| done | ui | ASV-209 (shared catalog files and `ANDROID.md`; file order only) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Fishing, Cooking (fish and dish details)
 **iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/Components/StardewStats.swift:14-40` (the card plate), `:41-235` (`StardewStatsView`, `Quality`, `Row`, `StardewStatsRowView`: a quality star image handed in by the caller, then gold, health, energy each beside its icon; a missing value shows "—" and is not spoken; each row one accessibility element "Gold quality: 1125 gold, 15 energy, 35 health"; values stack under the star at accessibility sizes), `:522-597` (SwiftUI `StardewStatsBlock`, same rules); users `FishDetailViewController.swift:131-140`, `CookingDetailViewController.swift:88-90`.

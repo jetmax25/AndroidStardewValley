@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-207, ASV-210, ASV-219 (shared `CookingRoutes.kt`) |
+| done | ui | ASV-207, ASV-210, ASV-219 (shared `CookingRoutes.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Cooking
 **iOS reference (at `034ccf35`):** `Packages/CookingFeature/Sources/CookingFeature/CookingDetailViewController.swift:1-200` (header with sprite and name; the stats block with one row, no star; a "Recipe" plank over the ingredients as framed tiles, an ingredient with an item opens it, the generic "Fish" is an inert tile; a "How To Get" plank over a row per source, "—" with none; "Mark Complete" / "Mark Incomplete" at the foot); `CookingFeature.swift:49-61`; `AppShellCoordinator.swift:2392-2394` (item detail "Cooking details").

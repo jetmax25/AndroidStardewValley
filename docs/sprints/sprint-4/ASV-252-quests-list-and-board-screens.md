@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-240, ASV-242, ASV-243, ASV-250 |
+| done | ui | ASV-240, ASV-242, ASV-243, ASV-250 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Quests + special orders
 **iOS reference (at `034ccf35`):** `Packages/QuestsFeature/Sources/QuestsFeature/QuestsViews.swift:38-104` (`QuestsButton`, `QuestItemRows`, `ActiveOrdersSection`), 108-150 (`QuestsListView`, `QuestsListHeader`), 154-185 (board list); `QuestsFeature.swift:113-175` (bar titles with farm, re-read on appear); tests `QuestsScreenTests.swift`.

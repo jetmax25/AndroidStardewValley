@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-248 |
+| done | logic | ASV-248 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Quests + special orders (Today section; Today row already ticked for its other sections)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellTodayDataSource.swift:140-147` (`activeSpecialOrders(on:)`); `Packages/TodayFeature/Sources/TodayFeature/TodayAggregator.swift:70`.

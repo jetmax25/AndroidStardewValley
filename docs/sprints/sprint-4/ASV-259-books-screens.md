@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-240, ASV-242, ASV-243, ASV-257 |
+| done | ui | ASV-240, ASV-242, ASV-243, ASV-257 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Raccoon requests, books, fish ponds
 **iOS reference (at `034ccf35`):** `Packages/ExtrasFeature/Sources/ExtrasFeature/ExtrasViews.swift:85-143` (books list, book page), 46-81 (page title, column); `ExtrasFeature.swift:72-92`; `AppShellCoordinator.swift:2406-2411` (item detail "Books details" → the book page); tests `ExtrasScreenTests.swift` (books).

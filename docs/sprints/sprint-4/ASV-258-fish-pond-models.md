@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-241, ASV-256 |
+| done | logic | ASV-241, ASV-256 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Raccoon requests, books, fish ponds
 **iOS reference (at `034ccf35`):** `Packages/ExtrasFeature/Sources/ExtrasFeature/ExtrasRows.swift:200-323` (`FishPondRow`, `MyPondRow`, `FishPondCatalog`: capacities 254-256, starting capacity 259-261, snap 264-266, open gate 269-271, option texts 274-287, gates line 289-295, fish rows 297-304, my pond rows 307-318); `ExtrasViewModels.swift:335-376` (root), 387-438 (lists `extras.fishPonds` / `extras.myPonds`), 444-542 (pond page); tests `ExtrasViewModelTests.swift` (pond cases).

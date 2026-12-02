@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-252 (`QuestsRoutes.kt`, `ActiveOrdersSection.kt`) |
+| done | ui | ASV-252 (`QuestsRoutes.kt`, `ActiveOrdersSection.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Quests + special orders
 **iOS reference (at `034ccf35`):** `Packages/QuestsFeature/Sources/QuestsFeature/QuestsViews.swift:189-254` (`QuestDetailView`, `QuestDetailContent`); `QuestsFeature.swift:177-197`; `AppShellCoordinator.swift:2192-2197` (search: unknown id → the Quests list).

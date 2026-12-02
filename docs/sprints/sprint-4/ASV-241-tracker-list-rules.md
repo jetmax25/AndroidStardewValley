@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Quests + special orders; Secret notes + lost books; Raccoon requests, books, fish ponds (shared list pattern)
 **iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/Patterns/List/Tracker/TrackerRow.swift:14-45`; `TrackerListState.swift:13-194` (`visibleRows` 74-89, `sections` 99-111, `emptyState` 116-127, `progress` 131-133, `offersRelevantNow` 136-138, `makeMenu` 150-180); `TrackerListView.swift:93-105` (`resolve`); tests `Packages/CoreUI/Tests/CoreUITests/TrackerListStateTests.swift`.
