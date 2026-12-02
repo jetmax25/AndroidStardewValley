@@ -40,6 +40,10 @@ import org.robolectric.annotation.Config
  * keystroke pays for it; the cold build is measured by `SearchPerformanceTest.coldBuild`.
  *
  * A `*PerformanceTest`, so it runs alone in the `performanceTest` task (ASV-109), held to iOS's [BUDGET_MS].
+ *
+ * Deviation from iOS (ASV-335, backlog 9.2.8): iOS holds the single worst keystroke to the budget. Here each keystroke
+ * is timed over [TIMED_PASSES] passes after the warm-up, and its median is held to the budget, so one stall of a loaded
+ * CI runner (a GC pause, another JVM's burst) does not fail the test, while a keystroke that is slow every time still does.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w402dp-h874dp")
@@ -79,26 +83,34 @@ class SearchKeystrokePerformanceTest {
             return (System.nanoTime() - start) / 1e6
         }
 
-        fun pass(timed: Boolean): Pair<String, Double> {
-            var worst = "" to 0.0
+        /** One pass over the queries: each keystroke's time, by its text ("a", "a ", "a  ", ...). */
+        fun pass(): Map<String, Double> {
+            val times = LinkedHashMap<String, Double>()
             for (query in QUERIES) {
                 for (pass in 0 until 3) {
-                    val time = type(query + " ".repeat(pass))
+                    val text = query + " ".repeat(pass)
+                    times[text] = type(text)
                     // Inline, so the search is done when the frame is: the state is already this query's.
                     assertEquals(SearchTestContent.state(query), viewModel.state.value)
-                    if (timed) println("PERF keystroke query=$query pass=$pass ms=$time")
-                    if (time > worst.second) worst = query to time
                 }
                 type("")
                 assertEquals(SearchState.Prompt, viewModel.state.value)
             }
-            return worst
+            return times
         }
 
-        pass(timed = false)
-        val (query, time) = pass(timed = true)
-        println("PERF keystroke to rows query=$query ms=$time")
-        assertTrue("keystroke to rows for \"$query\" took $time ms", time < BUDGET_MS)
+        pass() // Warm-up, untimed.
+        val passes = List(TIMED_PASSES) { pass() }
+        val medians = passes.first().keys.associateWith { text -> median(passes.map { it.getValue(text) }) }
+        medians.forEach { (text, ms) -> println("PERF keystroke text=\"$text\" median ms=$ms") }
+        val (text, time) = medians.maxBy { it.value }.toPair()
+        println("PERF keystroke to rows text=\"$text\" median ms=$time worst single ms=${passes.maxOf { it.values.max() }}")
+        assertTrue("keystroke to rows for \"$text\" took a median $time ms", time < BUDGET_MS)
+    }
+
+    private fun median(values: List<Double>): Double = values.sorted().let { sorted ->
+        val mid = sorted.size / 2
+        if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2
     }
 
     private companion object {
@@ -107,5 +119,8 @@ class SearchKeystrokePerformanceTest {
 
         /** iOS `SearchPerformanceTests.budget` (P1-4). */
         const val BUDGET_MS = 100.0
+
+        /** Timed passes per keystroke after the warm-up; odd, so the median is one measured time. */
+        const val TIMED_PASSES = 5
     }
 }
