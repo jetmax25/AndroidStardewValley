@@ -30,7 +30,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -41,6 +40,7 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -68,9 +68,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.concurrent.Executor
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * ASV-173: the Heart Events list ([HeartEventsScreen]) over the shipped `Villagers.json` and a Room in-memory farm, with
@@ -92,7 +89,9 @@ class HeartEventsScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val room = HeartEventsTestRoom("heart-events-screen-test")
+    @get:Rule(order = RoomTestDb.ORDER)
+    val roomDb = RoomTestDb()
+    private val room = HeartEventsTestRoom(roomDb, "heart-events-screen-test")
     private var farmId = 0L
 
     /** The list's villager (null: everyone), the open event (null: the list), and a counter that re-creates both. */
@@ -604,22 +603,15 @@ internal object ListDisplayOptionsSectionTitles {
 }
 
 /**
- * The Room farm both Heart Events test classes run on: the test owns Room's executor so teardown can drain it
- * ([close]), the store writes on the caller's thread, and the list options are the app's own file, cleared.
+ * The Room farm both Heart Events test classes run on: the database is [room]'s (A15: the test's outermost
+ * [RoomTestDb] rule drains Room's thread and closes it after [close] has taken the screen away), the store writes on
+ * the caller's thread, and the list options are the app's own file, cleared.
  */
-internal class HeartEventsTestRoom(preferencesName: String) {
+internal class HeartEventsTestRoom(room: RoomTestDb, preferencesName: String) {
     val context: Context = ApplicationProvider.getApplicationContext()
     val guideData = GuideDataTestFiles.guideData()
 
-    /** Room's queries and writes run here, one at a time, so teardown can wait for the last one (see [close]). */
-    private val roomThread = Executors.newSingleThreadExecutor()
-    private val roomTasks = AtomicInteger(0)
-    private val roomExecutor = Executor { task -> roomTasks.incrementAndGet(); roomThread.execute(task) }
-    val db: StardewDatabase = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
-        .allowMainThreadQueries()
-        .setQueryExecutor(roomExecutor)
-        .setTransactionExecutor(roomExecutor)
-        .build()
+    val db: StardewDatabase = room.db
     val trackerDao = db.getTrackerProgressDao()
     val store = FarmStore(
         db.getFarmDao(),
@@ -667,31 +659,20 @@ internal class HeartEventsTestRoom(preferencesName: String) {
         compose.setContent { if (composed) content() }
 
     /**
-     * The ASV-172 / ASV-178 teardown: waits for the art (only when it was idle as the test began, and only a
-     * [ComposeTimeoutException] is let go: a load that never ends must not fail the class), disposes the screen (its
-     * collectors stop), drains Room's thread until the UI hands it nothing more, and closes the database in a
-     * `finally`, so a failure on the way still closes it.
+     * The ASV-172 / ASV-178 teardown, before [RoomTestDb] drains Room's thread and closes the database: waits for the
+     * art (only when it was idle as the test began, and only a [ComposeTimeoutException] is let go: a load that never
+     * ends must not fail the class), then disposes the screen (its collectors stop).
      */
     fun close(compose: ComposeContentTestRule) {
-        try {
-            if (artIdleAtStart) {
-                try {
-                    compose.waitUntil(ART_WAIT_MS) { StardewArtCache.isIdle }
-                } catch (_: ComposeTimeoutException) {
-                    // A load that never ends: go on and close the screen.
-                }
+        if (artIdleAtStart) {
+            try {
+                compose.waitUntil(ART_WAIT_MS) { StardewArtCache.isIdle }
+            } catch (_: ComposeTimeoutException) {
+                // A load that never ends: go on and close the screen.
             }
-            compose.runOnIdle { composed = false }
-            compose.waitForIdle()
-            do {
-                val handed = roomTasks.get()
-                roomThread.submit {}.get()
-                compose.waitForIdle()
-            } while (roomTasks.get() != handed)
-        } finally {
-            db.close()
-            roomThread.shutdown()
         }
+        compose.runOnIdle { composed = false }
+        compose.waitForIdle()
     }
 
     private companion object {

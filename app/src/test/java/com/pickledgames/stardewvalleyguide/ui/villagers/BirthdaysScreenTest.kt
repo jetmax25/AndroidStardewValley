@@ -22,15 +22,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
@@ -65,7 +64,10 @@ class BirthdaysScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val guideData = GuideDataTestFiles.guideData()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val farmStore = FarmStore(
         db.getFarmDao(),
         db.getTrackerProgressDao(),
@@ -75,7 +77,7 @@ class BirthdaysScreenTest {
     private lateinit var listOptions: ListDisplayOptionsStore
     private val opened = mutableListOf<String>()
 
-    /** Whether the screen is composed; [closeDatabase] takes it away first. */
+    /** Whether the screen is composed; [closeScreen] takes it away first. */
     private var composed by mutableStateOf(true)
 
     @Before
@@ -87,16 +89,16 @@ class BirthdaysScreenTest {
     }
 
     /**
-     * Waits for the art to finish decoding, then disposes the screen (and its `FarmStore` collectors) before the database
-     * closes, as ASV-170's tests do. A face still decoding when the screen goes away leaves [StardewArtCache] busy for
-     * the rest of the JVM, and every later screenshot test that waits on it times out (`AppNotIdleException`).
+     * Waits for the art to finish decoding, then disposes the screen (and its `FarmStore` collectors) before [RoomTestDb]
+     * drains Room's thread and closes the database (A15). A face still decoding when the screen goes away leaves
+     * [StardewArtCache] busy for the rest of the JVM, and every later screenshot test that waits on it times out
+     * (`AppNotIdleException`).
      */
     @After
-    fun closeDatabase() {
+    fun closeScreen() {
         compose.waitUntil(ART_TIMEOUT_MS) { StardewArtCache.isIdle }
         compose.runOnIdle { composed = false }
         compose.waitForIdle()
-        db.close()
     }
 
     private fun setScreen(content: @Composable () -> Unit) = compose.setContent { if (composed) content() }

@@ -27,15 +27,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -55,9 +54,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.concurrent.Executor
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * ASV-174: the Schedule screen over the shipped `Schedules.json` and a Room in-memory farm. Ports iOS `ScheduleScreenTests`
@@ -78,15 +74,10 @@ class ScheduleScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val guideData = GuideDataTestFiles.guideData()
-    /** Room's queries and writes run here, one at a time, so teardown can wait for the last one (see [closeDatabase]). */
-    private val roomThread = Executors.newSingleThreadExecutor()
-    private val roomTasks = AtomicInteger(0)
-    private val roomExecutor = Executor { task -> roomTasks.incrementAndGet(); roomThread.execute(task) }
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
-        .allowMainThreadQueries()
-        .setQueryExecutor(roomExecutor)
-        .setTransactionExecutor(roomExecutor)
-        .build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val store = FarmStore(
         db.getFarmDao(),
         db.getTrackerProgressDao(),
@@ -94,37 +85,24 @@ class ScheduleScreenTest {
         Dispatchers.Unconfined,
     )
 
-    /** Whether the screen is composed; [closeDatabase] takes it away first, and a test takes it away to leave the screen. */
+    /** Whether the screen is composed; [closeScreen] takes it away first, and a test takes it away to leave the screen. */
     private var composed by mutableStateOf(true)
 
     private fun setScreen(content: @Composable () -> Unit) = compose.setContent { if (composed) content() }
 
     /**
-     * `VillagerDetailScreenTest`'s teardown: a best-effort wait for the art (only its timeout is ignored), then the
-     * screen is disposed (cancelling the farm-line collector), Room's thread drained, and the database and thread
-     * released in a `finally` even when a wait fails.
+     * Before [RoomTestDb] drains and closes the database (A15): a best-effort wait for the art (only its timeout is
+     * ignored), then the screen is disposed, cancelling the farm-line collector.
      */
     @After
-    fun closeDatabase() {
+    fun closeScreen() {
         try {
-            try {
-                compose.waitUntil(WAIT_MS) { StardewArtCache.isIdle }
-            } catch (_: ComposeTimeoutException) {
-                // A load that never ends: go on and close the screen.
-            }
-            compose.runOnIdle { composed = false }
-            compose.waitForIdle()
-            var passes = 0
-            do {
-                check(++passes <= MAX_DRAIN_PASSES) { "Room was still being handed work after $MAX_DRAIN_PASSES drains" }
-                val handed = roomTasks.get()
-                roomThread.submit {}.get()
-                compose.waitForIdle()
-            } while (roomTasks.get() != handed)
-        } finally {
-            db.close()
-            roomThread.shutdown()
+            compose.waitUntil(WAIT_MS) { StardewArtCache.isIdle }
+        } catch (_: ComposeTimeoutException) {
+            // A load that never ends: go on and close the screen.
         }
+        compose.runOnIdle { composed = false }
+        compose.waitForIdle()
     }
 
     // Harness
@@ -357,7 +335,6 @@ class ScheduleScreenTest {
 
     private companion object {
         const val WAIT_MS = 10_000L
-        const val MAX_DRAIN_PASSES = 50
         const val CARD_PREFIX = "schedule.variant."
         const val WEDNESDAYS = "abigail-wednesdays-in-spring-summer-winter"
         const val FRIDAYS = "abigail-fridays"
