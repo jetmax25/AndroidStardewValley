@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailStrings
@@ -26,29 +25,44 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.fishingTabDesti
 import com.pickledgames.stardewvalleyguide.ui.checklists.museum.MuseumRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.museum.museumDestinations
 import com.pickledgames.stardewvalleyguide.ui.checklists.museum.museumTabDestinations
+import com.pickledgames.stardewvalleyguide.search.providers.AchievementsSearchProvider
 import com.pickledgames.stardewvalleyguide.search.providers.CraftingSearchProvider
+import com.pickledgames.stardewvalleyguide.search.providers.MonsterSearchProvider
 import com.pickledgames.stardewvalleyguide.search.providers.QuestsSearchProvider
 import com.pickledgames.stardewvalleyguide.search.providers.SecretNotesSearchProvider
+import com.pickledgames.stardewvalleyguide.search.providers.SkillsSearchProvider
+import com.pickledgames.stardewvalleyguide.ui.achievements.AchievementsRoutes
+import com.pickledgames.stardewvalleyguide.ui.achievements.achievementsDestinations
+import com.pickledgames.stardewvalleyguide.ui.achievements.achievementsTabDestinations
 import com.pickledgames.stardewvalleyguide.ui.crafting.CraftingRoutes
 import com.pickledgames.stardewvalleyguide.ui.crafting.craftingDestinations
 import com.pickledgames.stardewvalleyguide.ui.crafting.craftingTabDestinations
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.equipment.EquipmentRoutes
+import com.pickledgames.stardewvalleyguide.ui.equipment.equipmentDestinations
+import com.pickledgames.stardewvalleyguide.ui.equipment.equipmentTabDestinations
 import com.pickledgames.stardewvalleyguide.ui.extras.ExtrasRoutes
 import com.pickledgames.stardewvalleyguide.ui.extras.FishPondsRoutes
 import com.pickledgames.stardewvalleyguide.ui.extras.extrasDestinations
 import com.pickledgames.stardewvalleyguide.ui.extras.extrasTabDestinations
 import com.pickledgames.stardewvalleyguide.ui.extras.fishPondsDestinations
+import com.pickledgames.stardewvalleyguide.ui.monsters.MonstersRoutes
+import com.pickledgames.stardewvalleyguide.ui.monsters.monstersDestinations
+import com.pickledgames.stardewvalleyguide.ui.monsters.monstersTabDestinations
+import com.pickledgames.stardewvalleyguide.ui.perfection.perfectionTabDestinations
 import com.pickledgames.stardewvalleyguide.ui.quests.QuestsRoutes
 import com.pickledgames.stardewvalleyguide.ui.quests.questsDestinations
 import com.pickledgames.stardewvalleyguide.ui.quests.questsTabDestinations
 import com.pickledgames.stardewvalleyguide.ui.secretnotes.SecretNotesRoutes
 import com.pickledgames.stardewvalleyguide.ui.secretnotes.secretNotesDestinations
 import com.pickledgames.stardewvalleyguide.ui.secretnotes.secretNotesTabDestinations
-import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellHubs
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.skills.SkillsRoutes
+import com.pickledgames.stardewvalleyguide.ui.skills.skillsDestinations
+import com.pickledgames.stardewvalleyguide.ui.skills.skillsTabDestinations
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 
 /*
@@ -59,8 +73,9 @@ import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
  * and a search result go; after this ticket no Checklists ticket edits the shell. Each feature's
  * routes live in its own file (`communitycenter/`, `museum/`, `fishing/`, `cooking/`; part B's,
  * ASV-240: `ui/crafting/`, `ui/quests/`, `ui/secretnotes/`, `ui/extras/` for Books, Raccoon Requests
- * and Fish Ponds), so the features build in parallel. Until its ticket lands, each route shows the
- * shell's [ComingSoonScreen] naming its feature. Every argument is URL-encoded ([Uri.encode]).
+ * and Fish Ponds; ASV-300: `ui/monsters/`, `ui/perfection/`, `ui/skills/`, `ui/achievements/`,
+ * `ui/equipment/`), so the features build in parallel. Until its ticket lands, each route shows the
+ * shell's Coming soon screen naming its feature. Every argument is URL-encoded ([Uri.encode]).
  */
 
 /**
@@ -147,7 +162,9 @@ fun checklistsHubRowRoute(row: Int): String? = ChecklistsHubRoute.entries.getOrN
  * Notes, Raccoon Requests, Crafting and Books (ASV-240) are registered by their feature's route file,
  * with that feature's Checklists-only pages (the shopping list, a special orders board, a raccoon
  * request, the crafting materials); Books and Raccoon Requests share `ui/extras/ExtrasRoutes.kt`, which
- * registers both rows once. The other five are Coming soon naming the row.
+ * registers both rows once. ASV-300: Monsters, Perfection, Skills, Achievements and Equipment, likewise with
+ * their Checklists-only pages (Kill goals and the monster list, the Stardrops and Shipping lists, Mastery,
+ * an equipment collection, row and the weapon comparison). Exhaustive: a new row does not compile unrouted.
  */
 fun NavGraphBuilder.checklistsTabDestinations(deps: ChecklistsDependenciesProvider) {
     ChecklistsHubRoute.entries.forEach { row ->
@@ -161,7 +178,11 @@ fun NavGraphBuilder.checklistsTabDestinations(deps: ChecklistsDependenciesProvid
             ChecklistsHubRoute.Crafting -> craftingTabDestinations(deps)
             ChecklistsHubRoute.Books -> extrasTabDestinations(deps)
             ChecklistsHubRoute.Raccoon -> Unit // registered with Books by extrasTabDestinations
-            else -> composable(row.route) { ComingSoonScreen(feature = row.title) }
+            ChecklistsHubRoute.Monsters -> monstersTabDestinations(deps)
+            ChecklistsHubRoute.Perfection -> perfectionTabDestinations(deps)
+            ChecklistsHubRoute.Skills -> skillsTabDestinations(deps)
+            ChecklistsHubRoute.Achievements -> achievementsTabDestinations(deps)
+            ChecklistsHubRoute.Equipment -> equipmentTabDestinations(deps)
         }
     }
 }
@@ -179,6 +200,9 @@ fun NavGraphBuilder.checklistsTabDestinations(deps: ChecklistsDependenciesProvid
  *   `secretNote/{id}` ([secretNotesDestinations]), `book/{id}` ([extrasDestinations]), and
  *   `fishPonds`, `fishPonds/list/{kind}`, `fishPonds/pond/{id}` ([fishPondsDestinations]; `fishPonds`
  *   is the Farm hub row's destination). None equals a Checklists hub row's route.
+ * - ASV-300: `monster/{id}` ([monstersDestinations]), `skill/{id}` ([skillsDestinations]),
+ *   `achievement/{id}` ([achievementsDestinations]), `equipment/item/{itemId}` ([equipmentDestinations]).
+ *   Perfection has no every-tab page.
  */
 fun NavGraphBuilder.checklistDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
     communityCenterDestinations(tab, deps)
@@ -190,6 +214,10 @@ fun NavGraphBuilder.checklistDestinations(tab: ShellTab, deps: ChecklistsDepende
     secretNotesDestinations(tab, deps)
     extrasDestinations(tab, deps)
     fishPondsDestinations(tab, deps)
+    monstersDestinations(tab, deps)
+    skillsDestinations(tab, deps)
+    achievementsDestinations(tab, deps)
+    equipmentDestinations(tab, deps)
 }
 
 /** Where the shell's links into the Checklists features go. */
@@ -205,8 +233,9 @@ object ChecklistsRoutes {
      * `Fish.json` id equals its item id), Cooking `dish/{itemId}` (a `Recipes.json` id equals its item
      * id), Museum `museum/{itemId}` (the museum detail resolves an item id to its first `Museum.json`
      * row, iOS `2397`), Books `book/{Books.json id}` for the book whose `itemId` is the item
-     * ([ExtrasRoutes.bookId], iOS `2406-2411`). Null for any other domain, or an item that is no
-     * book's, which opens Coming soon until its sprint.
+     * ([ExtrasRoutes.bookId], iOS `2406-2411`). Equipment (ASV-300) `equipment/item/{itemId}`, whose page
+     * resolves the item to its row (iOS `2400-2405`, `rowID(forItem:)`). Null for any other domain, or
+     * an item that is no book's, which opens Coming soon until its sprint.
      */
     fun domainRoute(tab: ShellTab, title: String, itemId: String): String? =
         when (title.removeSuffix(ItemDetailStrings.domainDetails(""))) {
@@ -214,6 +243,7 @@ object ChecklistsRoutes {
             ItemDetailStrings.DOMAIN_COOKING -> CookingRoutes.dish(tab, itemId)
             ItemDetailStrings.DOMAIN_MUSEUM -> MuseumRoutes.museum(tab, itemId)
             ItemDetailStrings.DOMAIN_BOOKS -> ExtrasRoutes.bookId(itemId)?.let { ExtrasRoutes.book(tab, it) }
+            ItemDetailStrings.DOMAIN_EQUIPMENT -> EquipmentRoutes.item(tab, itemId)
             else -> null
         }
 
@@ -222,9 +252,17 @@ object ChecklistsRoutes {
      * `AppShellCoordinator.swift:2150-2154`): a bundle its page by name, a museum entry (a lost book)
      * its page by its `Museum.json` row id (the entity id `museum:<rowId>`). ASV-240 (iOS
      * `2180-2203`): a crafting recipe its detail, a quest or special order its page, a secret note its
-     * page, each by the id its search provider put in the entity id. Null for every other kind.
+     * page, each by the id its search provider put in the entity id. ASV-300 (iOS `2155-2160`,
+     * `2204-2222`): a monster, a skill or a profession, an achievement its page, by the entity id's tail
+     * as is (a profession's `profession.<id>`, which the skill page resolves to its skill); an id without
+     * its kind's prefix goes to the page whole, and the every-tab page shows its own empty state for an
+     * id the tables do not hold (iOS falls back to the root, which is a Checklists-only route here).
+     * Null for every other kind.
      */
     fun searchRoute(entity: SearchEntity, tab: ShellTab): String? = when (entity.kind) {
+        // BUNDLE, MUSEUM (with no item id; one with an item id opens the item before this is asked), MONSTER,
+        // SKILL and ACHIEVEMENT must never return null: `SearchRouting.comingSoonFeature` is null for them, so a
+        // null here would crash `SearchRouting.destination`'s checkNotNull.
         // ASV-265: the standard record on any farm, as iOS `makeBundleDetail(name:)`.
         SearchKind.BUNDLE -> CommunityCenterRoutes.standardBundle(tab, entity.title)
         SearchKind.MUSEUM -> if (entity.itemId == null) {
@@ -235,6 +273,10 @@ object ChecklistsRoutes {
         SearchKind.CRAFTING -> CraftingSearchProvider.recipeId(entity.id)?.let { CraftingRoutes.recipe(tab, it) }
         SearchKind.QUEST -> QuestsSearchProvider.questId(entity.id)?.let { QuestsRoutes.quest(tab, it) }
         SearchKind.SECRET_NOTE -> SecretNotesSearchProvider.noteId(entity.id)?.let { SecretNotesRoutes.note(tab, it) }
+        SearchKind.MONSTER -> MonstersRoutes.monster(tab, entity.id.removePrefix(MonsterSearchProvider.ID_PREFIX))
+        SearchKind.SKILL -> SkillsRoutes.skill(tab, entity.id.removePrefix(SkillsSearchProvider.ID_PREFIX))
+        SearchKind.ACHIEVEMENT ->
+            AchievementsRoutes.achievement(tab, entity.id.removePrefix(AchievementsSearchProvider.ID_PREFIX))
         else -> null
     }
 }
