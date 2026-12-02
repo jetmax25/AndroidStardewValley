@@ -316,8 +316,8 @@ class RaccoonListModel(
 }
 
 /**
- * One item line on a request's page (iOS `ExtrasItemLine`): a name, maybe a note, and the item it opens. ASV-258's
- * `FishPondLine` is the pond page's equivalent; unifying the two is a follow-up.
+ * One item line on a request's or a fish pond's page (iOS `ExtrasItemLine`): a name, maybe a note, and the item it
+ * opens. ASV-261 folded ASV-258's pond-only `FishPondLine` into it, so both pages draw through `ExtrasItemGroupView`.
  */
 data class ExtrasItemLine(
     val id: String,
@@ -327,7 +327,7 @@ data class ExtrasItemLine(
     val itemId: String?,
 )
 
-/** A titled block of item lines: a request's slot or its rewards (iOS `ExtrasItemGroup`). */
+/** A titled block of item lines: a request's slot or rewards, a pond's quest or produce (iOS `ExtrasItemGroup`). */
 data class ExtrasItemGroup(
     val id: String,
     val title: String,

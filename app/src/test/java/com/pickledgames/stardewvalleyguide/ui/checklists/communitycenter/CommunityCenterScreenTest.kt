@@ -31,12 +31,10 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcBundle
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterListModel
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterRooms
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.CommunityCenterSlots
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
@@ -49,6 +47,7 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
@@ -69,7 +68,6 @@ import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.villagers.displayName
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -97,11 +95,15 @@ class CommunityCenterScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val guideData = GuideDataTestFiles.guideData()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val farmStore = FarmStore(
         db.getFarmDao(),
         db.getTrackerProgressDao(),
         context.getSharedPreferences("cc-screen-test", Context.MODE_PRIVATE),
+        room.io,
     )
     private val cc = CommunityCenterRooms(farmStore, guideData)
     private val composer = FeedbackComposer(
@@ -123,9 +125,6 @@ class CommunityCenterScreenTest {
         listOptions = ListDisplayOptionsStore(preferences)
         farmId = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
     }
-
-    @After
-    fun closeDatabase() = db.close()
 
     // Hosts
 
