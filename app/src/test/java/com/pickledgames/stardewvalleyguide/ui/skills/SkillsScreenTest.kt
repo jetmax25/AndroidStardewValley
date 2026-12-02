@@ -257,15 +257,45 @@ class SkillsScreenTest {
         waitForRoute("tab/Checklists/skills/mastery")
     }
 
+    /**
+     * An id the tables do not name shows the bar "Skills" alone. The test first waits for the page's own source (no
+     * group on Explore) to have read the tables, so the missing level card means "no page", not "still loading"; the
+     * same wait on `farming` draws the card (the other tests).
+     */
     @Test
     fun anUnknownSkillId_showsTheBarAlone() {
         showShell()
         tab(ShellTab.Explore).performClick()
         compose.runOnUiThread { ShellNavigator(nav).push(SkillsRoutes.skill(ShellTab.Explore, "not-a-skill")) }
         waitForRoute("tab/Explore/skill/not-a-skill")
+        compose.waitUntil(TIMEOUT) { compose.runOnIdle { holderIn(nav.currentBackStackEntry!!)?.source?.value } != null }
         compose.waitForIdle()
+        assertFalse(hasTag(SkillPageTags.LEVEL))
         assertFalse(hasTag(SkillPageTags.SCREEN))
+        assertFalse(hasTag(SkillPageTags.LOCKED))
         assertTrue(hasBar("Skills"))
+    }
+
+    /**
+     * Review of #180: two stepper taps before the page redraws move two levels. Both Increase actions run in one main
+     * thread turn, so no recomposition falls between them: a step computed from the drawn level would write 5 twice.
+     * [com.pickledgames.stardewvalleyguide.skills.SkillPageModel.step] reads the level under its lock and ends at 6.
+     */
+    @Test
+    fun twoQuickStepsFrom4_endAt6() {
+        runBlocking { progress().setLevel("farming", 4) }
+        openFromTheChecklistsHub()
+        compose.onNodeWithTag(SkillsRootTags.row("farming")).performClick()
+        waitForTag(SkillPageTags.LEVEL)
+        compose.waitUntil(TIMEOUT) { levelValue() == "4" }
+        val increase = compose.onNodeWithTag(SkillPageTags.LEVEL).fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions].single { it.label == StardewStepperCard.INCREASE }
+        compose.runOnUiThread {
+            increase.action()
+            increase.action()
+        }
+        compose.waitUntil(TIMEOUT) { levelValue() == "6" }
+        assertEquals(6, runBlocking { progress().level("farming").first() })
     }
 
     @Test

@@ -21,7 +21,6 @@ import com.pickledgames.stardewvalleyguide.skills.SkillsSource
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
-import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +30,8 @@ import kotlinx.coroutines.flow.stateIn
 /*
  * Skills' routes (ASV-300; iOS the Checklists hub's "Skills" row `AppShellCoordinator.swift:237`, its builders
  * `917-938`, `openSearchResult`'s skill case `2204-2210`). ASV-307 puts the root ([SkillsRootScreen]) on the hub row
- * and a skill's page ([SkillPageScreen]) on `skill/{id}`; the Mastery list (ASV-308) still shows Coming soon "Skills".
+ * and a skill's page ([SkillPageScreen]) on `skill/{id}`; ASV-308 puts the Mastery list ([MasteryListScreen]) on
+ * `skills/mastery`.
  */
 
 /** Skills' routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -64,13 +64,14 @@ object SkillsRoutes {
 
 /**
  * Skills' routes on the Checklists tab only, in the nested graph [SkillsRoutes.group]: the hub row's root
- * ([SkillsRootScreen]) and the Mastery list (Coming soon "Skills" until ASV-308). A skill's page pushed from the root
- * (`skill/{id}`, registered by [skillsDestinations]) reads the same group's source.
+ * ([SkillsRootScreen]) and the Mastery list ([MasteryListScreen]), which share the group's one source (A14), so a claim
+ * on the list shows on the root's Mastery row after Back. A skill's page pushed from the root (`skill/{id}`,
+ * registered by [skillsDestinations]) reads the same group's source.
  */
 fun NavGraphBuilder.skillsTabDestinations(deps: ChecklistsDependenciesProvider) {
     navigation(route = SkillsRoutes.group, startDestination = SkillsRoutes.hub) {
         composable(SkillsRoutes.hub) { SkillsRootScreen(deps(ShellTab.Checklists)) }
-        composable(SkillsRoutes.mastery) { ComingSoonScreen(feature = ChecklistsHubRoute.Skills.title) }
+        composable(SkillsRoutes.mastery) { MasteryListScreen(deps(ShellTab.Checklists)) }
     }
 }
 
