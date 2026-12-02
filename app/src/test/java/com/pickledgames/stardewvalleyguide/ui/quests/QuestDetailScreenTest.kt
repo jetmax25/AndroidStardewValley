@@ -15,6 +15,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -32,6 +34,7 @@ import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchKind
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
@@ -42,6 +45,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -217,7 +221,9 @@ class QuestDetailScreenTest {
 
     /**
      * Opened from the story list, the page reads the group's source; popping the whole group while the page is on top
-     * (the tab's root) clears the group without the page reading the destroyed entry's ViewModels (review note on #135).
+     * (the tab's root) leaves the tab on its root with no quests group. A smoke test of the pop in the real shell: it
+     * does not force the fading page to redraw, so it does not tell the #135 fix from the code before it. The fix
+     * itself is pinned by [aPageRedrawn_afterItsGroupEntryIsDestroyed_neverReadsThatEntryAgain].
      */
     @Test
     fun openedFromTheList_thenTheGroupPopped_theHolderIsNotReadAgain() {
@@ -236,6 +242,55 @@ class QuestDetailScreenTest {
         compose.waitForIdle()
         assertEquals(ShellTab.Checklists.rootRoute, route())
         assertNull(compose.runOnIdle { navigator().backStackEntry(QuestsRoutes.group) })
+    }
+
+    /**
+     * The #135 fix itself, pinned without Navigation's timing (as `BooksScreenTest`, `RaccoonScreenTest`,
+     * `FishPondsScreenTest`): the page reads its group's ViewModel store once, on first composition, and never again
+     * however often it redraws, so a group entry destroyed under a fading page (whose store Navigation then refuses
+     * with a throw) is never touched. Each tick of the Completed box redraws the page.
+     */
+    @Test
+    fun aPageRedrawn_afterItsGroupEntryIsDestroyed_neverReadsThatEntryAgain() {
+        setDate(12, Season.WINTER)
+        val group = DestroyableOwner()
+        val deps = ChecklistsDependencies(
+            farmStore = store,
+            guideData = guideData,
+            listDisplayOptions = ListDisplayOptionsStore.create(context),
+            sprite = { SpriteResolver.resolve(context, it) },
+            openItem = {},
+            push = {},
+            backStackEntry = { route -> if (route == QuestsRoutes.group) group else null },
+        )
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") { QuestDetailScreen(deps, ShellTab.Checklists, DARK_REAGENT) }
+        }
+        compose.waitUntil(TIMEOUT) { hasTag(QuestDetailMetric.DONE) }
+        assertEquals(1, group.reads)
+        group.destroyed = true
+
+        compose.onNodeWithTag(QuestDetailMetric.DONE).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { runBlocking { progress().isQuestDone(DARK_REAGENT) } }
+        compose.waitForIdle()
+        compose.onNodeWithTag(QuestDetailMetric.DONE).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { runBlocking { !progress().isQuestDone(DARK_REAGENT) } }
+        compose.waitForIdle()
+
+        assertEquals(1, group.reads)
+    }
+
+    /** A group entry stand-in: counts reads of its store and, once [destroyed], throws as Navigation does. */
+    private class DestroyableOwner : ViewModelStoreOwner {
+        private val store = ViewModelStore()
+        var reads = 0
+        var destroyed = false
+        override val viewModelStore: ViewModelStore
+            get() {
+                check(!destroyed) { "You cannot access the NavBackStackEntry's ViewModels after it is destroyed" }
+                reads += 1
+                return store
+            }
     }
 
     private companion object {
