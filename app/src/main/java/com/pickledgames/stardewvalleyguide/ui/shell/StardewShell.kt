@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
@@ -469,6 +470,14 @@ class ShellNavigator(private val navController: NavHostController) {
      * files), so a feature adds destinations without another method here. The route names its tab.
      */
     fun push(route: String) = navController.navigate(route)
+
+    /**
+     * The entry of [route] on the back stack (a destination or a nested graph, ASV-252), or null when it is not on
+     * it: a feature keeps state shared by a group of screens in its graph's entry, which is cleared when the group's
+     * last screen leaves.
+     */
+    fun backStackEntry(route: String): NavBackStackEntry? =
+        runCatching { navController.getBackStackEntry(route) }.getOrNull()
 
     /** Coming soon naming [feature], pushed on [tab]. */
     fun openComingSoon(tab: ShellTab, feature: String) = navController.navigate(ShellRoutes.comingSoon(tab, feature))

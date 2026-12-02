@@ -37,7 +37,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRowStat
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
-import kotlinx.coroutines.launch
+import com.pickledgames.stardewvalleyguide.ui.villagers.launchEdit
 
 /**
  * The Cooking list (ASV-219), iOS `CookingListViewController` (`Packages/CookingFeature/Sources/CookingFeature/
@@ -76,7 +76,8 @@ fun CookingScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
         menu = model.menu,
         farmName = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) },
         sprite = { dish -> CookingListMetric.sprite(dish, loaded?.graph) },
-        onToggle = { dish -> current?.let { scope.launch { model.toggle(it, dish) } } },
+        // An edit leaving the page cannot cancel ([launchEdit]).
+        onToggle = { dish -> current?.let { farm -> scope.launchEdit { model.toggle(farm, dish) } } },
         onOpen = { dish -> deps.openItem(dish.itemId) },
         modifier = modifier,
     )
@@ -163,10 +164,10 @@ object CookingListMetric {
     /** The coin beside the price. iOS host's `StardewArt.gold` (`UIImage(named: "Gold")`). */
     const val GOLD_ART: String = "Gold"
 
-    /** The heart beside the health. iOS host's `StardewArt.health` (`UIImage(named: "Health")`). */
+    /** The red cross beside the health. iOS host's `StardewArt.health` (`UIImage(named: "Health")`). */
     const val HEALTH_ART: String = "Health"
 
-    /** The bolt beside the energy. iOS host's `StardewArt.energy` (`UIImage(named: "Energy")`). */
+    /** The green cross beside the energy. iOS host's `StardewArt.energy` (`UIImage(named: "Energy")`). */
     const val ENERGY_ART: String = "Energy"
 
     /**
@@ -179,6 +180,17 @@ object CookingListMetric {
         StardewRowStat(ENERGY_ART, dish.energy.toString(), CookingStrings.energy(dish.energy)),
     )
 
-    /** A row's sprite (iOS host's `deps.sprite(itemID, name)`): its item's `Items.json` `spriteKey`, else its name. */
-    fun sprite(dish: Dish, graph: ItemGraph?): String = graph?.item(dish.itemId)?.spriteKey ?: dish.name
+    /**
+     * A row's sprite (iOS host's `deps.sprite(itemID, name)`, `ItemSpriteLookup` in `AppShellDependencies.swift`): its
+     * item's `Items.json` `spriteKey`; null (a blank, as iOS draws nothing) when the item has none or the graph is not
+     * read. The name is a sprite key only for a row with no item id, which no dish is.
+     */
+    fun sprite(dish: Dish, graph: ItemGraph?): String? = itemSprite(dish.itemId, dish.name, graph)
+
+    /**
+     * iOS `ItemSpriteLookup.sprite(id:name:)`: an item's `spriteKey` (null when it has none or [graph] is null); with no
+     * item id ([itemId] null, the generic "Fish"), the name itself.
+     */
+    fun itemSprite(itemId: String?, name: String, graph: ItemGraph?): String? =
+        if (itemId == null) name else graph?.item(itemId)?.spriteKey
 }
