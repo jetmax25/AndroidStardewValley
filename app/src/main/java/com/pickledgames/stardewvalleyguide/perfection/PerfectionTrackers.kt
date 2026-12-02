@@ -7,6 +7,7 @@ import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.FestivalRow
+import com.pickledgames.stardewvalleyguide.guidedata.FishRow
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -38,7 +39,7 @@ object PerfectionTrackers {
 
 /**
  * What the farm can do today (iOS `PerfectionDoableNow`, `PerfectionTrackers.swift:22-100`): the one doable-now rule for
- * the stardrop and shipping rows. Every threshold is the row's data (the Fair's date from [festivals], Krobus's
+ * the stardrop, shipping and fish rows. Every threshold is the row's data (the Fair's date from [festivals], Krobus's
  * donations from the row's [StardropRow.museumDonations]).
  *
  * - [spouseId]: the farm's spouse or roommate ([FriendshipProgress.spouseId]).
@@ -78,8 +79,39 @@ data class PerfectionDoableNow(
         (!row.islandOnly || context.gingerIslandUnlocked) &&
             (row.seasons.isEmpty() || context.clamped().season in row.seasons)
 
+    /**
+     * A fish is doable in its seasons; an island-only fish ([isIslandOnly]: Stingray, Blue Discus, Lionfish) also needs
+     * Ginger Island (iOS gate N1, `PerfectionTrackers.swift:77-82`; ASV-353, for the next best step's fish candidate).
+     */
+    fun isDoable(fish: FishRow): Boolean {
+        if (fish.seasons.none { it == context.season.raw }) return false
+        return !isIslandOnly(fish) || context.gingerIslandUnlocked
+    }
+
     /** Golden Walnuts are on Ginger Island. */
     val walnutsDoable: Boolean get() = context.gingerIslandUnlocked
+
+    companion object {
+        /** Ginger Island's fishing spots, as `Fish.json`'s `locations` name them (iOS `islandFishLocations`). */
+        val ISLAND_FISH_LOCATIONS: List<String> = listOf("Ginger Island", "Pirate Cove")
+
+        /**
+         * Island-only fish whose `locations` also list a mainland spot (`Fish.json` gives Lionfish "Ocean" beside "Ginger
+         * Island Ocean"; the game has it on the island only). iOS `islandOnlyFishDespiteLocations`: remove once the
+         * data is corrected.
+         */
+        val ISLAND_ONLY_FISH_DESPITE_LOCATIONS: Set<String> = setOf("Lionfish")
+
+        /**
+         * Every location on Ginger Island (a location starting with one of [ISLAND_FISH_LOCATIONS]), or one of
+         * [ISLAND_ONLY_FISH_DESPITE_LOCATIONS] (iOS `isIslandOnly`, `PerfectionTrackers.swift:84-89`).
+         */
+        fun isIslandOnly(fish: FishRow): Boolean {
+            if (fish.name in ISLAND_ONLY_FISH_DESPITE_LOCATIONS) return true
+            return fish.locations.isNotEmpty() &&
+                fish.locations.all { location -> ISLAND_FISH_LOCATIONS.any { location.startsWith(it) } }
+        }
+    }
 }
 
 /** One stardrop's state (iOS `StardropProgress.isManual` / `isComputed` / `isDone`). */
