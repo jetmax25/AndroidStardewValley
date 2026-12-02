@@ -193,7 +193,7 @@ fun NavGraphBuilder.checklistsTabDestinations(deps: ChecklistsDependenciesProvid
  * navigation stack. Each route is registered once per graph and must stay so: Navigation 2.10.2
  * keeps the **last** registration of a duplicate route.
  *
- * - `bundle/{name}` ([communityCenterDestinations]), `museum/{id}` ([museumDestinations]),
+ * - `bundle/{name}` and `bundle-record/{name}` ([communityCenterDestinations]), `museum/{id}` ([museumDestinations]),
  *   `fish/{id}` and, on every tab but Checklists (whose hub row owns that route), the Fishing list
  *   `fishing` ([fishingDestinations], ASV-217), `dish/{id}` ([cookingDestinations]).
  * - ASV-240: `crafting/{id}` ([craftingDestinations]), `quest/{id}` ([questsDestinations]),
@@ -253,14 +253,16 @@ object ChecklistsRoutes {
 
     /**
      * Where a search result with no item id opens on [tab] (iOS `openSearchResult(_:on:)`,
-     * `AppShellCoordinator.swift:2150-2154`): a bundle its page by name, a museum entry (a lost book)
+     * `AppShellCoordinator.swift:2150-2154`): a bundle its standard record by name (`bundle-record/{name}`,
+     * ASV-265, on any farm), a museum entry (a lost book)
      * its page by its `Museum.json` row id (the entity id `museum:<rowId>`). ASV-240 (iOS
      * `2180-2203`): a crafting recipe its detail, a quest or special order its page, a secret note its
      * page, each by the id its search provider put in the entity id. ASV-300 (iOS `2155-2160`,
      * `2204-2222`): a monster, a skill or a profession, an achievement its page, by the entity id's tail
      * as is (a profession's `profession.<id>`, which the skill page resolves to its skill); an id without
-     * its kind's prefix goes to the page whole, and the every-tab page shows its own empty state for an
-     * id the tables do not hold (iOS falls back to the root, which is a Checklists-only route here).
+     * its kind's prefix goes to the page whole. For an id the tables do not hold, iOS falls back to the
+     * feature's root: the every-tab achievement page draws the Achievements list on [tab] (ASV-311), and
+     * the monster and skill pages show their own empty state (their roots are Checklists-only routes here).
      * Null for every other kind.
      */
     fun searchRoute(entity: SearchEntity, tab: ShellTab): String? = when (entity.kind) {

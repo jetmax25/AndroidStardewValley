@@ -241,7 +241,7 @@ data class RaccoonListState(
 class RaccoonListModel(
     private val source: RaccoonSource,
     displayOptions: ListDisplayOptionsStore,
-    /** The screen group's scope, shared with [source]'s: the state is collected there. */
+    /** The page's own scope (its `rememberCoroutineScope()`), not [source]'s: the state is collected there. */
     scope: CoroutineScope,
 ) {
     /** The search field's text ([PLACEHOLDER]). */
@@ -359,7 +359,7 @@ class RaccoonRequestDetailModel private constructor(
     val slots: List<ExtrasItemGroup>,
     val rewards: ExtrasItemGroup?,
     private val source: RaccoonSource,
-    /** The screen group's scope, shared with [source]'s: the state is collected there. */
+    /** The page's own scope (its `rememberCoroutineScope()`), not [source]'s: the state is collected there. */
     scope: CoroutineScope,
 ) {
     private val reads = MutableStateFlow(0)

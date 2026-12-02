@@ -38,8 +38,10 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The Monsters root and Kill goals goldens (ASV-303, decision A4) on farm "Test": the root light; the goals light and
  * dark with Slimes at 120 of 1000, Void Spirits claimed at its target and Bats ready (the bar empty, part-filled and
- * full; an item reward chip); the Set kills prompt light over the goals (drawn in the screen's window). No sprite is
- * scaled: the only art is the box's. Goldens live in `app/src/test/screenshots/`;
+ * full; an item reward chip); the Set kills prompt light over the goals (drawn in the screen's window). ASV-304: the
+ * monster list light and dark on the fresh farm (no `mines` row: Mines-only monsters say "Not reached yet") and Green
+ * Slime's page light (its goal line "Slimes: 120 / 1000 kills"). No sprite is scaled: the only art is the box's and the
+ * planks'. Goldens live in `app/src/test/screenshots/`;
  * `./gradlew recordRoborazziDebug` rewrites them.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -102,6 +104,18 @@ class MonstersScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/monsters_set_kills_light.png")
     }
 
+    @Test fun monsterList_light() = capture("monster_list_light", dark = false, hasTestTag(GREEN_SLIME_ROW)) {
+        MonsterListScreen(deps)
+    }
+
+    @Test fun monsterList_dark() = capture("monster_list_dark", dark = true, hasTestTag(GREEN_SLIME_ROW)) {
+        MonsterListScreen(deps)
+    }
+
+    @Test fun monsterDetail_light() = capture("monster_detail_light", dark = false, hasTestTag(MonsterDetailTags.GOAL)) {
+        MonsterDetailScreen(deps, "green-slime")
+    }
+
     private fun show(dark: Boolean, waitFor: SemanticsMatcher, content: @Composable () -> Unit) {
         // The box art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
@@ -123,6 +137,9 @@ class MonstersScreenshotTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        /** Green Slime's row under The Mines: the monster list has read the farm. */
+        const val GREEN_SLIME_ROW = "monsters.all.mines.green-slime"
 
         /** Farm "Test"'s bar line. */
         const val FARM_LINE = "Test Farm"

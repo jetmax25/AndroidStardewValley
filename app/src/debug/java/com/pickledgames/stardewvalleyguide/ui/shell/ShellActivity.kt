@@ -24,8 +24,18 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The new Compose app (ASV-007), reachable only in debug builds (decision D11): this file and its
@@ -37,14 +47,20 @@ import kotlinx.coroutines.launch
  * ([StardewBackdropBlur.prewarm], ASV-136), so Today, the first screen, finds it made, makes the first farm on a
  * farmless database ([FarmStore.ensureFirstFarm], ASV-333), and binds the current farm from [FarmStore] (the old
  * screens' `SELECTED_FARM_ID`, ASV-006). It provides the shell's
- * [ShellEnvironment] (ASV-131): the app's [GuideData], the [FarmStore] and a feedback composer over
- * this activity.
+ * [ShellEnvironment] (ASV-131): the app's [GuideData], the [FarmStore], a feedback composer over
+ * this activity and the shell's farm name (ASV-346), read once before the first frame ([firstFarmName]) and then
+ * followed, so Today and every pushed screen that reads [rememberShellFarmName] draws the farm line in its first frame.
  */
 class ShellActivity : ComponentActivity() {
 
     /** The shell's navigator, once the content is set. For tests: opens the shared destinations. */
     @VisibleForTesting
     var navigator: ShellNavigator? = null
+        private set
+
+    /** The shell's farm name as [ShellEnvironment.farmName] carries it, set in `onCreate` before `setContent`. For tests. */
+    @VisibleForTesting
+    var shellFarmName: StateFlow<String?>? = null
         private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,14 +71,18 @@ class ShellActivity : ComponentActivity() {
         enableEdgeToEdge()
         val store = farmStoreProvider(applicationContext)
         // ASV-333: a farmless database gets its first farm before the shell reads the current farm (iOS
-        // AppLaunchCoordinator calls ensureDefaultFarm at launch); the farm reads below follow it when it lands.
-        lifecycleScope.launch { store.ensureFirstFarm() }
+        // AppLaunchCoordinator calls ensureDefaultFarm at launch). It runs on every create, a re-created activity too: an
+        // activity destroyed before its step finished may have left the database farmless, and with a farm it is one count.
+        // ASV-346: both run in one step off the main thread, which waits for its name at most FIRST_FARM_TIMEOUT_MS
+        // before setContent; past that the step finishes in the background and the collection below brings the name.
+        val farmNames = MutableStateFlow(firstFarmName(store))
+        shellFarmName = farmNames
+        lifecycleScope.launch { store.currentFarm().map { it?.displayName }.collect { farmNames.value = it } }
         val guideData = guideDataProvider(applicationContext)
         setContent {
-            val farmNames = remember(store) { store.currentFarm().map { it?.displayName } }
-            val farmName by farmNames.collectAsState(initial = null)
+            val farmName by farmNames.collectAsState()
             val feedback = rememberFeedbackComposer()
-            val environment = remember(feedback) { ShellEnvironment(guideData, store, feedback) }
+            val environment = remember(feedback) { ShellEnvironment(guideData, store, feedback, farmNames) }
             val navController = rememberNavController()
             val shellNavigator = remember(navController) { ShellNavigator(navController) }
             SideEffect { navigator = shellNavigator }
@@ -72,6 +92,30 @@ class ShellActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * ASV-346: the current farm's display name for the shell's first frame. One step on [Dispatchers.IO] in
+     * [lifecycleScope] makes the first farm ([FarmStore.ensureFirstFarm], run [NonCancellable] so an insert that started
+     * commits even when the activity is destroyed first; the next create runs it again anyway) and reads the name;
+     * the main thread waits for its result at most [FIRST_FARM_TIMEOUT_MS]. The wait gives up at the bound even when
+     * the step cannot be interrupted (a slow first database open or migration): the step goes on in the background,
+     * and the farm and its name still land. Nothing in the step resumes on the main thread, so waiting for it there
+     * cannot deadlock (unlike `runBlocking { job.join() }` on a job that finishes on the main thread, ASV-333 review).
+     * A failure (caught, like the prewarm) or a miss of the bound gives null: no farm line until the collection lands.
+     */
+    private fun firstFarmName(store: FarmStore): String? {
+        val step = lifecycleScope.async(Dispatchers.IO) {
+            try {
+                withContext(NonCancellable) { store.ensureFirstFarm() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Best effort: the shell starts anyway, and the name is still read.
+            }
+            store.currentFarm().first()?.displayName
+        }
+        return runCatching { runBlocking { withTimeoutOrNull(FIRST_FARM_TIMEOUT_MS) { step.await() } } }.getOrNull()
     }
 
     /** The window's size in pixels: what the backdrop fills before the tab strip takes its share. */
@@ -87,6 +131,13 @@ class ShellActivity : ComponentActivity() {
         resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     companion object {
+        /**
+         * How long start-up waits for [firstFarmName]'s step (ASV-346): far below Android's 5 s input-dispatch ANR; a
+         * warm local Room read takes milliseconds. Past it the main thread stops waiting (the step finishes in the
+         * background) and the first frame has no farm line, which is the pre-ASV-346 behaviour.
+         */
+        private const val FIRST_FARM_TIMEOUT_MS = 1_000L
+
         /** Seam for tests: what start-up calls to start the backdrop for the window (size in pixels, dark). */
         @VisibleForTesting
         var backdropPrewarm: (Context, IntSize, Boolean) -> Unit = { context, size, dark ->

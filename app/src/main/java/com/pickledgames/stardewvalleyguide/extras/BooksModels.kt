@@ -227,7 +227,7 @@ data class BooksListState(
 class BooksListModel(
     private val source: BooksSource,
     displayOptions: ListDisplayOptionsStore,
-    /** The screen group's scope, shared with [source]'s: the state is collected there. */
+    /** The page's own scope (its `rememberCoroutineScope()`), not [source]'s: the state is collected there. */
     scope: CoroutineScope,
 ) {
     /** The search field's text ([PLACEHOLDER]). */
@@ -360,7 +360,7 @@ class BookDetailModel private constructor(
     val sources: List<String>,
     val isSoldByBookseller: Boolean,
     private val source: BooksSource,
-    /** The screen group's scope, shared with [source]'s: the state is collected there. */
+    /** The page's own scope (its `rememberCoroutineScope()`), not [source]'s: the state is collected there. */
     scope: CoroutineScope,
 ) {
     private val reads = MutableStateFlow(0)
