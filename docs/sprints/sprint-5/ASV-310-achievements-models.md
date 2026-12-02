@@ -11,9 +11,9 @@
 
 Under `…/achievements/` (new package):
 
-- `AchievementsRows.kt`: `AchievementRow` (id, name, inGameOrder, platform, requirement, rewardHatItemIds, metric {kind, threshold}) via `typedTable("Achievements", …)`; unknown platform or kind drops the row.
+- `AchievementsRows.kt`: `AchievementRow` (id, name, inGameOrder, platform, requirement, rewardHatItemIds, metric {kind, threshold}) via `typedTable("Achievements", …)`; unknown platform or kind drops the row; every kind iOS decodes is kept, `skillsMaxed` included (no bundled row uses it, but a future one must not be dropped where iOS keeps it).
 - `AchievementsProgress.kt`: `DOMAIN = "achievement"` (per-player; test on `ProgressScope.of`); toggle = `FarmStore.toggleCompleted` (a check-off).
-- `AchievementCounter.kt`: for a metric kind, the count from `PerfectionCounting` (ASV-309): fish species, dishes cooked, museum donations, crafted recipes (`completedIds(crafting).count`, iOS counts every ticked id); every other kind → null.
+- `AchievementCounter.kt`: for a metric kind, the count from `PerfectionCounting` (ASV-309): fish species, dishes cooked, museum donations, crafted recipes (`completedIds(crafting).count`, iOS counts every ticked id); skills maxed = skills whose `skillLevel` is 10 (the raw domain, `AchievementProgressProvider.swift:39-40`; this ticket does not import `skills/`); every other kind → null.
 - `AchievementsModels.kt`: `AchievementsSource` (A14), list model (tracker rows in `inGameOrder`: title, subtitle = requirement, trailing "24 / 30" only with a count, badge "Computed" once reached, box always enabled; list id, placeholder, plank), page model (as above); `null` for an unknown id.
 
 ## Out of scope

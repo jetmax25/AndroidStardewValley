@@ -20,7 +20,7 @@
 ## Acceptance criteria
 
 - [ ] `SearchTextTest`: new cases for ẞ, dotless ı and iota subscript; every existing case unchanged.
-- [ ] `grep -rn "^data class .*SearchRow\|^class .*SearchRow" app/src/main` shows only `internal` declarations.
+- [ ] Every row class in `search/providers/ProgressSearchRows.kt` and `search/providers/WorldSearchRows.kt` (the `…SearchRow`s and `MonsterRow`, `MachineRow`, `AnimalRow` … at `WorldSearchRows.kt:22-108`) is `internal`: `grep -nE "^(data )?class " app/src/main/java/com/pickledgames/stardewvalleyguide/search/providers/*Rows.kt` shows none without `internal`.
 - [ ] Validate command green (search order and timing tests untouched).
 
 ## Decisions taken by agents

@@ -4,7 +4,7 @@
 |--------|-------|------------|
 | todo | logic | ASV-344 (`ui/villagers` lane order) |
 
-**Backlog:** `docs/sprints/BACKLOG.md` 10.2.1, 10.2.5 (deleted from the backlog by the sprint-5 plan).
+**Backlog:** `docs/sprints/BACKLOG.md` 10.2.1 and the heart-events half of 10.2.5 (deleted from the backlog by the sprint-5 plan); the friendship models' per-villager flows (10.2.5's other half) stay in BACKLOG as 10.2.8.
 **Parity row:** — (performance on ticked Villagers rows)
 **iOS reference (at `034ccf35`):** none needed (no behaviour change).
 

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | infra | ASV-335 (`PROCESS.md`; file order only. Sprint 3 is merged; its close-out #153 edits docs only) |
+| todo | ui | ASV-335 (`PROCESS.md`; file order only. Sprint 3 is merged; its close-out #153 edits docs only) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 9.2.2, 9.2.3, 10.3.2, 10.3.3 (= 9.2.2) (deleted from the backlog by the sprint-5 plan). `ui/villagers/**` is free: sprint 3 closed (#153 merged).
 **Parity row:** — (test infrastructure; DECISIONS A12, A15)
@@ -12,7 +12,7 @@
 
 - 9.2.2: the nine sprint-3 villager tests onto `testing/RoomTestDb.kt` (A15): `test/…/ui/villagers/{HeartEventsScreenTest,ScheduleScreenTest,VillagerDetailScreenTest,VillagerRelationshipCardTest}` (drain Room's thread by hand today) and `{BirthdaysScreenTest:99,VillagerDetailNavTest:95,ChildrenScreenTest:80,VillagerDetailScreenshotTest:122,VillagersNavGraphTest:135}` (close without draining). No test closes the database by hand.
 - 9.2.3: `ui/villagers/HeartEventScreen.kt:110-112`: replace the page's own once-per-visit guard with `rememberToggleThenGoBack` (`ui/design/StardewEdits.kt:40`); A12's list of callers gains the heart event page (as iOS pops after Mark Seen).
-- `docs/parity/DECISIONS.md` A15's "Left out on purpose" drops "the sprint-3 villager tests"; PROCESS's known-flake row for `RoomTestDb` names no villager test.
+- `docs/parity/DECISIONS.md`: A15's "Left out on purpose" drops "the sprint-3 villager tests"; A12's caller list ("Only those three S4 screens call the helper") adds the heart event page. `docs/parity/PROCESS.md`: this ticket is the fix of the `RoomTestDb` known-flake row (BACKLOG 9.2.2), so it removes that row.
 
 ## Out of scope
 
@@ -32,4 +32,4 @@
 
 ## Close-out
 
-(Implementer fills.) Files: the nine tests, `…/ui/villagers/HeartEventScreen.kt`, `docs/parity/DECISIONS.md` (A15 line), `docs/parity/PROCESS.md` (flake row). About 300 lines changed.
+(Implementer fills.) Files: the nine tests, `…/ui/villagers/HeartEventScreen.kt`, `docs/parity/DECISIONS.md` (A12 and A15 lines), `docs/parity/PROCESS.md` (the `RoomTestDb` flake row removed). About 300 lines changed.

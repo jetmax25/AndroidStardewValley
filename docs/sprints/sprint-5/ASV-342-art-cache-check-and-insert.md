@@ -10,7 +10,7 @@
 
 ## Scope
 
-- `ui/design/StardewArt.kt` `StardewArtCache.request` (`:230-238`): the cache check at `:235` (`bitmaps.get(key)?.let { return … }`) and the in-flight lookup at `:237` (`inFlight.computeIfAbsent(key) { decodeJob(…) }`) are two steps. A decode that finishes between them (it puts its bitmap at `:246`, then leaves `inFlight` at `:248`) lets a second caller miss both and start a second decode, so `StardewArtCacheTest.kt:143` (`loadsOfOneDrawableAtOnceShareOneDecodeAndAllEndIdle`, `assertEquals(1, decodes)`) can fail at random.
+- `ui/design/StardewArt.kt` `StardewArtCache.request` (`:230-238`): the cache check at `:235` (`bitmaps.get(key)?.let { return … }`) and the in-flight lookup at `:237` (`inFlight.computeIfAbsent(key) { decodeJob(…) }`) are two steps. A decode that finishes between them (it puts its bitmap at `:245`, then leaves `inFlight` at `:247`) lets a second caller miss both and start a second decode, so `StardewArtCacheTest.kt:143` (`loadsOfOneDrawableAtOnceShareOneDecodeAndAllEndIdle`, `assertEquals(1, decodes)`) can fail at random.
 - Make the check and the insert atomic: e.g. re-check `bitmaps` inside the `computeIfAbsent` mapping (return a completed `Deferred` with the bitmap when present), or remove from `inFlight` only after the bitmap is visible under the same lock; pick the smallest change and record it.
 - A test seam if needed (a hook between check and insert, test-only, like the existing `decoder` seam) so the race can be forced.
 - `docs/parity/PROCESS.md` "Known CI flakes": the row for `StardewArtCacheTest.loadsOfOneDrawableAtOnceShareOneDecodeAndAllEndIdle` (added by the sprint-5 plan, owned by this ticket) is removed in this PR.

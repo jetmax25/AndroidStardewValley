@@ -11,7 +11,7 @@
 
 Under `…/perfection/`:
 
-- `PerfectionListModels.kt`: `StardropsListModel` and `ShippingListModel` over ASV-241's tracker-list rules (`ui/design/TrackerList.kt`), each with its list id, placeholder, plank, rows, Relevant now (= doable now), toggleable rules and item links; toggles through ASV-317's trackers (check-offs); computed stardrops from ASV-309's counts.
+- `PerfectionListModels.kt`: `StardropsListModel` and `ShippingListModel` over ASV-241's tracker-list rules (`ui/design/TrackerList.kt`), each with its list id, placeholder, plank, rows, Relevant now (= doable now), toggleable rules and item links; toggles (check-offs) through a trackers parameter of ASV-317's type, never a source of their own: ASV-321 passes the group's `PerfectionSource` (ASV-318), so the lists and the Perfection screen share one source (A14); computed stardrops from ASV-309's counts.
 
 ## Out of scope
 

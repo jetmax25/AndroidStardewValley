@@ -19,8 +19,7 @@
 
 ## Acceptance criteria
 
-- [ ] Robolectric test at `sdk = 35`: on Edit Farms the first farm row's top is at or below the action bar's bottom and a click on it opens the edit dialog; the Checklists header's top is below the bar.
-- [ ] Emulator evidence (PROCESS emulator lock, A4's exit-demo-only rule: the orchestrator takes it at the sprint exit demo, step 8): screenshot of Edit Farms on API 35.
+- [ ] Robolectric test at `sdk = 35` with system-bar insets injected (Robolectric's default insets are zero, so without them the test passes on the old code): on Edit Farms the first farm row's top is at or below the action bar's bottom and a click on it opens the edit dialog; the Checklists header's top is below the bar. It fails on the old code (record how). The emulator screenshot is the orchestrator's, at the exit demo (step 9), not this ticket's.
 - [ ] Validate command green; no new-shell golden changes.
 
 ## Decisions taken by agents

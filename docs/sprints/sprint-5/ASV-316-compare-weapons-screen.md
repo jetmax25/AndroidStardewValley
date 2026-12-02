@@ -19,7 +19,7 @@
 
 ## Acceptance criteria
 
-- [ ] `CompareWeaponsScreenTest`: the prompt shows with no picks; picking Galaxy Sword and Lava Katana draws two columns in pick order and marks "Best" on the higher damage; a fourth pick drops the first; Type = Slingshot narrows the list and the open sheet shows the new Type at once; Back to the root and return keeps nothing (session state ends with the screen, iOS) while a rotation keeps the picks; no `tracker_progress` row is written.
+- [ ] `CompareWeaponsScreenTest` (`RoomTestDb`: the screen opens the database through the shell): the prompt shows with no picks; picking Galaxy Sword and Lava Katana draws two columns in pick order and marks "Best" on the higher damage; a fourth pick drops the first; Type = Slingshot narrows the list and the open sheet shows the new Type at once; Back to the root and return keeps nothing (session state ends with the screen, iOS) while a rotation keeps the picks; no `tracker_progress` row is written.
 - [ ] Goldens `compare_weapons_prompt_light`, `compare_weapons_table_{light,dark}` (three picks, one tie).
 - [ ] Validate command green.
 

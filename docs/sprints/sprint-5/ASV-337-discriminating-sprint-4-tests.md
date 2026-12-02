@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | infra | ASV-334 (Community Center screen and its tests; file order only) |
+| todo | ui | ASV-334 (Community Center screen and its tests; file order only) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 9.2.4, 9.2.5, 9.2.7 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** — (tests on ticked rows)

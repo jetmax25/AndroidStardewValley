@@ -1,33 +1,37 @@
-# ASV-346: Draw the bar's farm line in the first frame
+# ASV-346: Give pushed screens the shell's farm name so the bar's farm line draws in the first frame, starting with Today
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | — |
+| todo | ui | ASV-333 (`ShellActivity.kt`, file order) |
 
-**Backlog:** `docs/sprints/BACKLOG.md` 10.1.6 (deleted from the backlog by the sprint-5 plan).
+**Backlog:** `docs/sprints/BACKLOG.md` 10.1.6 (deleted from the backlog by the sprint-5 plan); moving the other screens onto the mechanism stays as BACKLOG 10.1.8.
 **Parity row:** — (shared bar; every new screen)
-**iOS reference (at `034ccf35`):** the navigation bar's two-line title is set before the screen appears (`Packages/CoreUI/Sources/CoreUI/` bar title, grep `farm`).
+**iOS reference (at `034ccf35`):** the navigation bar's two-line title (`Packages/CoreUI/Sources/CoreUI/Components/StardewBarTitle.swift`) is set before the screen appears.
 
 ## Scope
 
-- The two-line bar title (`chrome.barTitle`, `ui/design/StardewChrome.kt:12`) reads the farm name from a flow that starts empty, so the farm line appears one frame late on every new screen and on Today (#90). Give the shell's current-farm state an initial value read before the first composition (the shell already loads the farm for its environment) or hold the bar's farm line in the shell's state so a pushed screen starts with it. Pick the smallest change and record it.
+Today each new screen starts its farm line at null in its own `produceState(null) { deps.farmStore.currentFarm().collect … }` (about 28 screens, e.g. `ui/checklists/cooking/CookingScreen.kt:61-63`, `FishingScreen.kt:68`, `CraftingListScreen.kt:68`, `VillagersGridScreen.kt:75-77`), so the line appears one frame late. The shell already collects the farm name (`app/src/debug/…/ui/shell/ShellActivity.kt:56-57`).
+
+- Mechanism: `ui/shell/ShellEnvironment.kt` carries the shell's farm name as a `StateFlow<String?>` seeded from that collection; a helper `rememberShellFarmName()` (new file `ui/shell/ShellFarmName.kt`) reads it with `collectAsState(initial = flow.value)`, so a pushed screen's first frame already has the name. `ShellActivity.kt` passes it in.
+- Adopted here by **Today only** (`ui/today/TodayScreen.kt` / `TodayRoute.kt`), the screen the backlog row names besides the lists.
+- Not here: the other screens (files owned by lanes B2, L, V and ASV-348): BACKLOG 10.1.8 moves them, in one later ticket, once those lanes are done. S5's own screen tickets keep the existing pattern (their deps carry the store) unless this ticket has merged before they start, in which case they use the helper (no ordering imposed).
 
 ## Out of scope
 
-- The farmless database (ASV-333).
+- The farmless database (ASV-333). The ~27 other screens (10.1.8).
 
 ## Acceptance criteria
 
-- [ ] `StardewBarTitleTest` (or a shell case): the first composed frame of a pushed Checklists screen and of Today already shows the farm line (`mainClock.autoAdvance = false`, one frame); it fails on the old code.
-- [ ] No golden changes.
-- [ ] Validate command green.
+- [ ] `ShellFarmNameTest`: with the shell's farm loaded, a newly pushed composable reading `rememberShellFarmName()` shows the name in its first composed frame (`mainClock.autoAdvance = false`); a `produceState(null)` control in the same test shows null (so the test can fail).
+- [ ] `TodayScreenTest` (one added case): Today's bar shows the farm line in its first frame after a tab switch.
+- [ ] No golden changes; validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
-| | |
+| Descoped to the mechanism plus Today; the rest is BACKLOG 10.1.8. | Every list screen belongs to another lane; changing them here would serialise the sprint (plan review of #154, finding 4). |
 
 ## Close-out
 
-(Implementer fills.) Files: the bar title / shell state files changed; a test. About 150 lines.
+(Implementer fills.) Files: `…/ui/shell/ShellEnvironment.kt`, new `…/ui/shell/ShellFarmName.kt`, `app/src/debug/…/ui/shell/ShellActivity.kt`, `…/ui/today/TodayScreen.kt` (or `TodayRoute.kt`); tests. About 150 lines.

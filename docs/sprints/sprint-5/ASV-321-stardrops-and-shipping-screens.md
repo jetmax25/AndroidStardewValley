@@ -10,7 +10,7 @@
 ## Scope
 
 - `ui/perfection/StardropsListScreen.kt` and `ui/perfection/ShippingListScreen.kt`: `StardewTrackerList` with bar title + farm line, plank, search, Relevant now; a computed stardrop shows "Computed" and trailing "Done" with no box; a box → `launchEdit { toggle }` (stays); a shipping row with a held item opens it (`deps.openItem`), else no action.
-- `ui/perfection/PerfectionRoutes.kt`: `perfection/stardrops` and `perfection/shipping` render these inside a Perfection group whose holder keeps one `PerfectionSource` (A14), so Back to the Perfection screen shows the new counts.
+- `ui/perfection/PerfectionRoutes.kt`: `perfection/stardrops` and `perfection/shipping` render these inside ASV-320's Perfection group, handing ASV-319's models the trackers of the group's one `PerfectionSource` (A14), so a tick writes through the same source and Back to the Perfection screen shows the new counts.
 
 ## Out of scope
 
