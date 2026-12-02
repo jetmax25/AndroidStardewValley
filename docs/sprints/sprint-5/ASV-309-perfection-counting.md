@@ -22,7 +22,7 @@ New `…/perfection/PerfectionCounting.kt`:
 ## Acceptance criteria
 
 - [x] `PerfectionCountingTest` (`RoomTestDb`, bundled tables): a fresh farm reads fish 0 / 72, dishes 0 / 81, museum 0 / 95, crafted 0 / 149; catching Son of Crimsonfish changes nothing, catching Pufferfish gives 1 / 72; a Lost Book donation does not count; `counted(0, 0)` is null; `wholePercent` of 0.29999999999 is 30 (epsilon).
-- [ ] Validate command green.
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
