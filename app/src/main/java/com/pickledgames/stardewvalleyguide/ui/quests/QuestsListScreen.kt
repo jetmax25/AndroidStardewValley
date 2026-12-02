@@ -91,7 +91,7 @@ private fun QuestsList(source: QuestsSource, deps: ChecklistsDependencies, tab: 
                 complete = { id -> scope.launchEdit { model.complete(id) } },
                 remove = { id -> scope.launchEdit { model.remove(id) } },
                 openItem = { row -> row.itemId?.let(deps.openItem) },
-                openBoard = { board -> deps.push(QuestsRoutes.orders(board.board.raw)) },
+                openBoard = { board -> deps.push(QuestsRoutes.orders(tab, board.board.raw)) },
             )
         },
     )
