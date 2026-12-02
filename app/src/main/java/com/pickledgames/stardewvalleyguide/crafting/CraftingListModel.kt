@@ -156,8 +156,10 @@ class CraftingListModel(
     fun setCategory(value: String?) = filtered { it.copy(category = value) }
     fun setUnlockKind(value: CraftingUnlockKind?) = filtered { it.copy(unlockKind = value) }
 
+    /** Changes the session filters, then tells the menu's drawers (the open sheet) that its sections changed. */
     private fun filtered(change: (CraftingFilters) -> CraftingFilters) {
         filters.value = change(filters.value)
+        menu.refresh()
     }
 
     /** The empty-state row's way out: show the crafted recipes, or clear the search and every filter. */
@@ -165,7 +167,7 @@ class CraftingListModel(
         when (emptyState) {
             ListEmptyState.AllDone -> menu.update { it.copy(showCompleted = true) }
             ListEmptyState.NoMatches -> {
-                filters.value = CraftingFilters()
+                filtered { CraftingFilters() }
                 search.value = ""
             }
         }
