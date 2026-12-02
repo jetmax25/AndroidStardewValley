@@ -43,7 +43,14 @@ object QuestsRoutes {
     val hub: String get() = ChecklistsHubRoute.Quests.route
 
     /** A special orders board's list ([board]: `town` or `qi`), on the Checklists tab. */
-    fun orders(board: String): String = "${ChecklistsHubRoute.Quests.route}/orders/${Uri.encode(board)}"
+    fun orders(board: String): String = orders(ShellTab.Checklists, board)
+
+    /**
+     * A special orders board's list on [tab] (ASV-330): the Quests list pushes it on its own tab, as iOS pushes on the
+     * opener's stack, and that list shows on any tab as an unknown quest id's fallback. On Checklists it is [orders].
+     */
+    fun orders(tab: ShellTab, board: String): String =
+        "${tab.route}/${ChecklistsHubRoute.Quests.slug}/orders/${Uri.encode(board)}"
 
     /** The page of the quest or special order [id] (`a-dark-reagent`), on [tab]. */
     fun quest(tab: ShellTab, id: String): String = "${tab.route}/quest/${Uri.encode(id)}"
@@ -51,7 +58,14 @@ object QuestsRoutes {
     /** The nested graph holding the hub's screen and the boards' lists ([questsTabDestinations]). */
     internal val group: String get() = "${ChecklistsHubRoute.Quests.route}/group"
 
-    internal val ordersPattern: String get() = "${ChecklistsHubRoute.Quests.route}/orders/{$BOARD}"
+    internal val ordersPattern: String get() = ordersPattern(ShellTab.Checklists)
+    private fun ordersPattern(tab: ShellTab): String = "${tab.route}/${ChecklistsHubRoute.Quests.slug}/orders/{$BOARD}"
+
+    /**
+     * The board route [questsDestinations] registers on [tab]: on every tab but Checklists, and null there, where the
+     * nested graph [group] already registers it (decision A11: one registration per route and graph).
+     */
+    internal fun perTabOrdersPattern(tab: ShellTab): String? = ordersPattern(tab).takeIf { tab != ShellTab.Checklists }
     internal fun questPattern(tab: ShellTab): String = "${tab.route}/quest/{$ID}"
 }
 
@@ -73,14 +87,18 @@ fun NavGraphBuilder.questsTabDestinations(deps: ChecklistsDependenciesProvider) 
         composable(
             QuestsRoutes.ordersPattern,
             arguments = listOf(navArgument(QuestsRoutes.BOARD) { type = NavType.StringType }),
-        ) { entry ->
-            val board = entry.arguments?.getString(QuestsRoutes.BOARD)?.let(SpecialOrderBoard::fromRaw)
-            if (board == null) {
-                ComingSoonScreen(feature = QuestsScreenStrings.TITLE)
-            } else {
-                SpecialOrdersListScreen(deps(ShellTab.Checklists), ShellTab.Checklists, board)
-            }
-        }
+        ) { entry -> SpecialOrdersBoard(deps, ShellTab.Checklists, entry.arguments?.getString(QuestsRoutes.BOARD)) }
+    }
+}
+
+/** A board's special orders on [tab], or Coming soon "Quests" for a board [raw] that is neither `town` nor `qi`. */
+@Composable
+private fun SpecialOrdersBoard(deps: ChecklistsDependenciesProvider, tab: ShellTab, raw: String?) {
+    val board = raw?.let(SpecialOrderBoard::fromRaw)
+    if (board == null) {
+        ComingSoonScreen(feature = QuestsScreenStrings.TITLE)
+    } else {
+        SpecialOrdersListScreen(deps(tab), tab, board)
     }
 }
 
@@ -88,9 +106,16 @@ fun NavGraphBuilder.questsTabDestinations(deps: ChecklistsDependenciesProvider) 
  * Quests' routes on every tab: `quest/{id}`, the page of a quest or special order ([QuestDetailScreen], ASV-253) on
  * [tab]. It stays outside the nested graph [QuestsRoutes.group] (decision A11's one owner per route), so a search
  * result or an item's link opens it on any tab; an id neither table holds shows the Quests list on [tab] instead (iOS
- * `openSearchResult`'s quest case, `AppShellCoordinator.swift:2192-2197`).
+ * `openSearchResult`'s quest case, `AppShellCoordinator.swift:2192-2197`). ASV-330: that list's board rows push
+ * `quests/orders/{board}` on [tab], registered here on every tab but Checklists ([QuestsRoutes.perTabOrdersPattern]).
+ * Off Checklists the board reads its own source (no group entry is on that tab's stack), as the quest page does there.
  */
 fun NavGraphBuilder.questsDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
+    QuestsRoutes.perTabOrdersPattern(tab)?.let { pattern ->
+        composable(pattern, arguments = listOf(navArgument(QuestsRoutes.BOARD) { type = NavType.StringType })) { entry ->
+            SpecialOrdersBoard(deps, tab, entry.arguments?.getString(QuestsRoutes.BOARD))
+        }
+    }
     composable(
         QuestsRoutes.questPattern(tab),
         arguments = listOf(navArgument(QuestsRoutes.ID) { type = NavType.StringType }),

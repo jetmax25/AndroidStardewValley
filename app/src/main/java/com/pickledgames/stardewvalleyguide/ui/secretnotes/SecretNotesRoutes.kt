@@ -47,6 +47,12 @@ object SecretNotesRoutes {
     /** The lost books row's Museum screen (iOS `openMuseum`, `AppShellCoordinator.swift:867-870`), on the Checklists tab. */
     val museum: String get() = MuseumRoutes.hub
 
+    /**
+     * The lost books row's Museum screen on [tab] (ASV-330, iOS `AppShellCoordinator.swift:867-870`): the notes list
+     * shows on any tab as an unknown note id's fallback and pushes the Museum list on its own tab.
+     */
+    fun museum(tab: ShellTab): String = MuseumRoutes.list(tab)
+
     /** The nested graph holding the hub row's screen ([secretNotesTabDestinations]). */
     internal val group: String get() = "${ChecklistsHubRoute.SecretNotes.route}/group"
 
