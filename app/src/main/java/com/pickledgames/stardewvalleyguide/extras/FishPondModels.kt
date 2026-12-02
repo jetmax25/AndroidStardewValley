@@ -68,15 +68,6 @@ data class MyPondRow(
     override val isToggleable: Boolean get() = false
 }
 
-/**
- * One item line on the pond page (iOS `ExtrasItemLine`, `ExtrasViewModels.swift:227-233`): a gate option or a produce
- * line, opening [itemId]. Pond-only name so it never clashes with ASV-257's shared extras line.
- */
-data class FishPondLine(val id: String, val title: String, val subtitle: String?, val itemId: String?)
-
-/** A titled group of [FishPondLine]s (iOS `ExtrasItemGroup`, `ExtrasViewModels.swift:235-240`). */
-data class FishPondLineGroup(val id: String, val title: String, val lines: List<FishPondLine>)
-
 // MARK: - Catalog
 
 /**
@@ -175,6 +166,13 @@ class FishPondCatalog(
  * What the pond models read: the table, the current farm's [ExtrasProgress] and the item graph. Every model reads
  * [catalogs]; every write goes through [write]: one lock, the same [ExtrasProgress] the models observe, and a fresh
  * read of it to guard the write, so a fast double tap never acts on a read the first tap made stale.
+ *
+ * **Scope.** [scope] keeps [progress] shared (eagerly, replaying the latest farm) for as long as it lives, and the lock
+ * guards only writes through this one instance. So one source serves one Fish Ponds screen group: the root, both lists
+ * and every pond page opened above them read and write through it (ASV-261 keeps it in the group's nested-graph entry,
+ * `rememberFishPondSource`, whose holder's `viewModelScope` is [scope]). Two sources over the same farm would each have
+ * their own lock and could interleave a step. Cancelling [scope] stops [progress]; the source is then not used again.
+ * The models' own scopes (a page's, a list's) only collect from it and may be shorter.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FishPondSource(
@@ -393,7 +391,7 @@ data class FishPondDetailState(
     /** Null: the farm has no pond of this fish. */
     val capacity: Int? = null,
     /** The quest open at [capacity] ("Quest at this capacity: one of"); null when none or no pond. */
-    val openQuest: FishPondLineGroup? = null,
+    val openQuest: ExtrasItemGroup? = null,
 ) {
     /** "Capacity 5"; empty with no pond. */
     val capacityText: String get() = capacity?.let(FishPondCatalog::capacityText) ?: ""
@@ -413,9 +411,9 @@ class FishPondDetailModel private constructor(
     private val pond: FishPondRow,
     val title: String,
     /** Every quest, "At N fish: one of", by population. */
-    val gates: List<FishPondLineGroup>,
+    val gates: List<ExtrasItemGroup>,
     /** "Produce"; null when the fish has none. */
-    val produce: FishPondLineGroup?,
+    val produce: ExtrasItemGroup?,
     private val names: FishPondCatalog,
     private val source: FishPondSource,
     scope: CoroutineScope,
@@ -454,7 +452,7 @@ class FishPondDetailModel private constructor(
         if (catalog.capacity(pond.id) != null) progress.setCapacity(pond.id, null)
     }
 
-    fun open(line: FishPondLine) {
+    fun open(line: ExtrasItemLine) {
         line.itemId?.let { openItem?.invoke(it) }
     }
 
@@ -490,12 +488,12 @@ class FishPondDetailModel private constructor(
                 "From ${produce.minPopulation} fish"
             }
 
-        internal fun group(gate: FishPondGate, title: String, names: FishPondCatalog): FishPondLineGroup =
-            FishPondLineGroup(
+        internal fun group(gate: FishPondGate, title: String, names: FishPondCatalog): ExtrasItemGroup =
+            ExtrasItemGroup(
                 id = "gate.${gate.population}",
                 title = title,
                 lines = gate.options.map { option ->
-                    FishPondLine("gate.${gate.population}.${option.itemId}", names.optionText(option), null, option.itemId)
+                    ExtrasItemLine("gate.${gate.population}.${option.itemId}", names.optionText(option), null, option.itemId)
                 },
             )
 
@@ -505,7 +503,7 @@ class FishPondDetailModel private constructor(
             // Names only: a catalog over the table answers them whatever the farm's ponds.
             val names = FishPondCatalog(source.ponds, emptyMap(), source.items)
             val produceLines = pond.produce.mapIndexed { index, produce ->
-                FishPondLine(
+                ExtrasItemLine(
                     id = "produce.$index.${produce.itemId}",
                     title = ExtrasStrings.quantity(names.itemName(produce.itemId), produce.minQuantity, produce.maxQuantity),
                     subtitle = produceNote(produce),
@@ -516,7 +514,7 @@ class FishPondDetailModel private constructor(
                 pond = pond,
                 title = names.name(pond),
                 gates = pond.gates.map { group(it, gateTitle(it.population), names) },
-                produce = produceLines.takeIf { it.isNotEmpty() }?.let { FishPondLineGroup("produce", PRODUCE_TITLE, it) },
+                produce = produceLines.takeIf { it.isNotEmpty() }?.let { ExtrasItemGroup("produce", PRODUCE_TITLE, it) },
                 names = names,
                 source = source,
                 scope = scope,

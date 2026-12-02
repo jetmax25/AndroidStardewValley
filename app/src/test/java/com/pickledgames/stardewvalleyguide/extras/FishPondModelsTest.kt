@@ -406,6 +406,43 @@ class FishPondModelsTest {
         assertTrue("the second remove wrote back a row", pondRows().isEmpty())
     }
 
+    /**
+     * ASV-261 (from the ASV-258 review): two steps up racing on one source both land, 3 → 5 → 7. Each step reads the
+     * pond from Room (a suspension), so without [FishPondSource.write]'s lock both would read 3 and both write 5.
+     */
+    @Test
+    fun twoConcurrentStepsUpOnOneSourceMoveThreeToSeven() = runBlocking {
+        val source = source()
+        val page = page("goby", source)
+        val other = page("goby", source)
+        page.addPond()
+        assertEquals(3, capacityOf("goby"))
+        listOf(async { page.step(up = true) }, async { other.step(up = true) }).awaitAll()
+        assertEquals(7, capacityOf("goby"))
+        assertEquals(7, page.awaitState { it.capacity == 7 }.capacity)
+    }
+
+    /**
+     * ASV-261 (from the ASV-258 review): after the selected farm changes, a page made on farm A writes to farm B, the
+     * farm now current, and leaves A's pond as it was.
+     */
+    @Test
+    fun aWriteAfterAFarmSwitchLandsOnTheNewFarm() = runBlocking {
+        val source = source()
+        val page = page("goby", source)
+        page.addPond()
+        assertEquals(3, capacityOf("goby"))
+        selectFarm(farmB)
+        assertNull(page.awaitState { it.capacity == null }.capacity)
+        page.addPond()
+        page.step(up = true)
+        assertEquals(5, ExtrasProgress(store, farmB).capacity("goby").first())
+        assertEquals(3, capacityOf("goby"))
+        page.removePond()
+        assertNull(ExtrasProgress(store, farmB).capacity("goby").first())
+        assertEquals(3, capacityOf("goby"))
+    }
+
     @Test
     fun myPondsShowsTheNoteWhenEmptyAndShowAllBringsAFullPondBack() = runBlocking {
         val source = source(listOf(gatedPond))
