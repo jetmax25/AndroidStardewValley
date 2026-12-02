@@ -1,14 +1,14 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.Composable
 import android.app.Application
 import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -21,14 +21,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.shell.COMING_SOON_TAG
@@ -62,11 +61,15 @@ class VillagerDetailNavTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val guideData = GuideDataTestFiles.guideData()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val store = FarmStore(
         db.getFarmDao(),
         db.getTrackerProgressDao(),
         context.getSharedPreferences("villager-detail-nav-test", Context.MODE_PRIVATE),
+        room.io,
     )
     private val composer = FeedbackComposer(
         object : FeedbackEnvironment {
@@ -77,22 +80,21 @@ class VillagerDetailNavTest {
     private val environment = ShellEnvironment(guideData, store, composer)
     private lateinit var nav: NavHostController
 
-    /** Whether the screen is composed; [closeDatabase] takes it away first. */
+    /** Whether the screen is composed; [closeScreen] takes it away first. */
     private var composed by mutableStateOf(true)
 
     /** Hosts [content] while [composed], so teardown can dispose it (and its store collectors) before the database closes. */
     private fun setScreen(content: @Composable () -> Unit) = compose.setContent { if (composed) content() }
 
     /**
-     * Disposes the screen, which cancels its `FriendshipProgress` / `FarmStore` collectors, waits for the UI to settle,
-     * then closes the database: closing it under a live collector failed a run with "connection pool has been closed"
-     * (the ASV-169 flake, fixed in ASV-170).
+     * Disposes the screen, which cancels its `FriendshipProgress` / `FarmStore` collectors, and waits for the UI to
+     * settle; [RoomTestDb] then drains Room's thread and closes the database (A15): closing it under a live collector
+     * failed a run with "connection pool has been closed" (the ASV-169 flake).
      */
     @After
-    fun closeDatabase() {
+    fun closeScreen() {
         compose.runOnIdle { composed = false }
         compose.waitForIdle()
-        db.close()
     }
 
     private fun showShell() {

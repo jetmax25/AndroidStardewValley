@@ -33,9 +33,7 @@ Implementers and reviewers are subagents, not sidebar sessions: the app does not
 
 **Known CI flakes (re-run once, sprint 4).** A failed CI run is re-run once, and only once, when its log matches one of these; any other failure is real and goes back to the implementer. Each entry is a test bug with a backlog row, not an accepted state: remove it when its fix merges.
 
-| Signature in the log | Cause | Backlog |
-|---|---|---|
-| `UncaughtExceptionsBeforeTest`, or a `RoomDatabase` "closed" / `IllegalStateException` from `RoomDatabase.kt` in a later test | A test closed its database while a screen still collected (ASV-263/266 moved every non-villager test onto `RoomTestDb`) | 9.2.2 (villager tests) |
+None at present: ASV-336 fixed the last one (backlog 9.2.2, the villager tests onto `RoomTestDb`). A new entry is a row of signature in the log, cause, and backlog row.
 
 **Before reporting, check CI.** An implementer or fixer reports "done" or "fixes pushed" only after `gh pr checks <n>` shows the run for its head commit finished; it quotes the state (pass, or fail with the failing test and whether it is a known flake). A golden that passes on the Mac and fails on Linux CI is a real failure (sprint 4, #116: scaled sprites must draw with `FilterQuality.None` or an exact size so both render the same pixels).
 

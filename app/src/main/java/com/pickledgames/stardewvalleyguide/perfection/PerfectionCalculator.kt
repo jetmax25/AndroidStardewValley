@@ -1,0 +1,279 @@
+package com.pickledgames.stardewvalleyguide.perfection
+
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterRooms
+import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumModel
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.farm.StoredFarm
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.monsters.EradicationGoalRow
+import com.pickledgames.stardewvalleyguide.monsters.EradicationProgress
+import com.pickledgames.stardewvalleyguide.monsters.MonstersTables
+import com.pickledgames.stardewvalleyguide.secretnotes.LostBooks
+import com.pickledgames.stardewvalleyguide.skills.SkillRow
+import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
+import com.pickledgames.stardewvalleyguide.skills.SkillsTables
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+// ASV-318: the Perfection calculator, a port of iOS `PerfectionCategory`, `PerfectionCategoryProgress`,
+// `ChecklistGoalProgress`, `PerfectionSummary` and `PerfectionProgressCalculator`
+// (`Packages/PerfectionFeature/Sources/PerfectionFeature/PerfectionProgress.swift:18-124, 186-246`), the production
+// providers (`PerfectionFeature.swift:131-134, 163-196`) and the host's counts
+// (`Packages/AppShell/Sources/AppShell/PerfectionCounts.swift:20-57`), at `034ccf35`.
+
+/**
+ * The kinds the game's `percentGameComplete` scores all-or-nothing (iOS `PerfectionCategory.allOrNothingKinds`, G7):
+ * the full weight once every unit is done, nothing before. Obelisks score per obelisk, every other kind per unit.
+ */
+val ALL_OR_NOTHING_KINDS: Set<PerfectionCategoryKind> = setOf(
+    PerfectionCategoryKind.STARDROPS, PerfectionCategoryKind.MONSTER_SLAYER, PerfectionCategoryKind.GOLDEN_CLOCK,
+)
+
+/** One category with this farm's count (iOS `PerfectionCategoryProgress`). */
+data class PerfectionCategoryProgress(
+    val category: PerfectionCategoryRow,
+    /** null when the category has no count ("Unavailable"); left out of the overall percent. */
+    val count: ProgressCount?,
+) {
+    val isTracked: Boolean get() = count != null
+
+    val isAllOrNothing: Boolean get() = category.kind in ALL_OR_NOTHING_KINDS
+
+    /**
+     * The share of the category's weight [count] earns in the game's score (iOS `scoredFraction`): n / total per unit,
+     * or 1 / 0 for an all-or-nothing kind; 0 with no count.
+     */
+    val scoredFraction: Double
+        get() = count?.let { if (isAllOrNothing) (if (it.isComplete) 1.0 else 0.0) else it.fraction } ?: 0.0
+
+    /** "3 / 7 · 42%", or "Unavailable" (iOS `PerfectionViewController.swift:126-130`). */
+    val valueText: String get() = PerfectionText.count(count)
+
+    /** "10% of Perfection" (iOS `PerfectionViewController.swift:260`). */
+    val weightCaption: String get() = PerfectionText.weight(category.weight)
+}
+
+/** A checklist the app tracks that is not a Perfection category (iOS `ChecklistGoalProgress`). */
+data class ChecklistGoalProgress(val title: String, val count: ProgressCount) {
+    val valueText: String get() = PerfectionText.count(count)
+}
+
+/** The Perfection screen's figures (iOS `PerfectionSummary`). */
+data class PerfectionSummary(
+    /** By `inGameOrder`. */
+    val categories: List<PerfectionCategoryProgress>,
+    /** Community Center Bundles, Museum Donations, Lost Books. */
+    val otherGoals: List<ChecklistGoalProgress>,
+) {
+    val trackedCategories: List<PerfectionCategoryProgress> get() = categories.filter { it.isTracked }
+
+    /** The row for [kind], or null when the categories table has none. */
+    fun progress(kind: PerfectionCategoryKind): PerfectionCategoryProgress? = categories.firstOrNull { it.category.kind == kind }
+
+    /** The other checklist titled [title]. */
+    fun goal(title: String): ChecklistGoalProgress? = otherGoals.firstOrNull { it.title == title }
+
+    /** Sum of the weights of the categories with a count (100 when every category has one). */
+    val trackedWeight: Int get() = trackedCategories.sumOf { it.category.weight }
+
+    /**
+     * Weighted average over the categories with a count, with the game's scoring ([PerfectionCategoryProgress.scoredFraction]);
+     * null when nothing is tracked, so no made-up 0 % is ever shown.
+     */
+    val overallTrackedFraction: Double?
+        get() {
+            val weight = trackedWeight
+            if (weight <= 0) return null
+            return trackedCategories.sumOf { it.category.weight * it.scoredFraction } / weight
+        }
+
+    /** [overallTrackedFraction] rounded down with the epsilon ([ProgressCount.wholePercent]). */
+    val overallTrackedWholePercent: Int? get() = overallTrackedFraction?.let(ProgressCount::wholePercent)
+
+    /** "8 of 11 categories tracked in this app" (iOS `PerfectionViewController.swift:424`). */
+    val trackedCaption: String get() = PerfectionText.tracked(trackedCategories.size, categories.size)
+
+    companion object {
+        /**
+         * iOS `PerfectionProgressCalculator.summary()`: [categories] in `inGameOrder`, each with its count from
+         * [counts] re-read through [ProgressCount.counted] (a total of 0 is "Unavailable", never 0 %, G3); a kind
+         * missing from [counts] is "Unavailable" too.
+         */
+        fun of(
+            categories: List<PerfectionCategoryRow>,
+            counts: Map<PerfectionCategoryKind, ProgressCount?>,
+            otherGoals: List<ChecklistGoalProgress>,
+        ): PerfectionSummary = PerfectionSummary(
+            categories = categories.sortedBy { it.inGameOrder }.map { row ->
+                PerfectionCategoryProgress(row, counts[row.kind]?.let { ProgressCount.counted(it.completed, it.total) })
+            },
+            otherGoals = otherGoals,
+        )
+    }
+}
+
+/** The Perfection screen's app-written words, English (iOS `Localizable.xcstrings` of PerfectionFeature). */
+object PerfectionText {
+    const val UNAVAILABLE = "Unavailable"
+    const val COMMUNITY_CENTER_BUNDLES = "Community Center Bundles"
+    const val MUSEUM_DONATIONS = "Museum Donations"
+    const val LOST_BOOKS = "Lost Books"
+
+    /** "3 / 7 · 42%", or [UNAVAILABLE] for no count. */
+    fun count(count: ProgressCount?): String =
+        count?.let { "${it.completed} / ${it.total} · ${it.wholePercent}%" } ?: UNAVAILABLE
+
+    fun weight(weight: Int): String = "$weight% of Perfection"
+
+    fun tracked(tracked: Int, categories: Int): String = "$tracked of $categories categories tracked in this app"
+}
+
+/** The tables the calculator counts over, read once (iOS `PerfectionFeatureDependencies` and the host's tables). */
+data class PerfectionData(
+    val categories: List<PerfectionCategoryRow>,
+    val stardrops: List<StardropRow>,
+    val shipping: List<ShippingRow>,
+    val friendship: List<PerfectionFriendshipRow>,
+    /** Monster Slayer Hero's goals. */
+    val eradicationGoals: List<EradicationGoalRow>,
+    /** The skills the farmer level sums. */
+    val skills: List<SkillRow>,
+) {
+    companion object {
+        /** The bundled tables. Throws when one fails to load. */
+        suspend fun load(guideData: GuideData): PerfectionData {
+            val perfection = PerfectionTables(guideData)
+            return PerfectionData(
+                categories = perfection.categories(),
+                stardrops = perfection.stardrops(),
+                shipping = perfection.shippingCollection(),
+                friendship = perfection.friendship(),
+                eradicationGoals = MonstersTables(guideData).eradicationGoals(),
+                skills = SkillsTables(guideData).skills(),
+            )
+        }
+    }
+}
+
+/**
+ * The Perfection summary of a farm as [playerId] sees it (iOS `PerfectionProgressCalculator` with the production
+ * providers). Reads only. Every count re-emits on a write to its domain.
+ *
+ * One count per category kind, each through [ProgressCount.counted]:
+ * - Produce & Forage Shipped: [ShippedProgress] over [PerfectionData.shipping] (ASV-317).
+ * - Obelisks, Golden Clock: [PerfectionBuildings.count] over [PerfectionBuildings.NOT_TRACKED] (no `building` writer
+ *   until S6), so null. Golden Walnuts: null (no walnut tracker until S7). README "Deferred": a deferral, not parity.
+ * - Monster Slayer Hero: the goals whose kills ([EradicationProgress.kills]) reach their `killTarget`; a claimed
+ *   reward plays no part (iOS `PerfectionCounts.swift:34-38`).
+ * - Great Friends: [greatFriendsCount] (ASV-317).
+ * - Farmer Level: [SkillsProgress.farmerLevel] over the stored levels, of every skill at its maximum (25).
+ * - Stardrops: [StardropProgress.status] done = hand-ticked or computed from the museum and fish counts (ASV-317).
+ * - Cooking, crafting, fish: [PerfectionCounting] (ASV-309).
+ *
+ * Other checklists (iOS `otherGoals()`): Community Center Bundles over the farm's own bundle set
+ * ([CommunityCenterRooms.rooms]: the remixed set on a remixed farm), Museum Donations
+ * ([PerfectionCounting.museumDonations]) and Lost Books ([LostBooks]).
+ */
+class PerfectionCalculator(
+    private val store: FarmStore,
+    private val guideData: GuideData,
+    val data: PerfectionData,
+    private val playerId: String = ProgressScope.HOST,
+) {
+    private val counting = PerfectionCounting(store, guideData, playerId)
+    private val communityCenter = CommunityCenterRooms(store, guideData)
+    private val museum = MuseumModel(store, guideData)
+
+    /**
+     * [farm]'s summary, re-emitted when any domain it reads changes. The Community Center set follows the Remixed
+     * Bundles setting of the [farm] passed in (a settings snapshot, as [CommunityCenterRooms.rooms]).
+     */
+    fun summary(farm: StoredFarm): Flow<PerfectionSummary> = combine(
+        fishMuseumStardrops(farm.id),
+        perUnitCounts(farm.id),
+        hostCounts(farm.id),
+        communityCenter.rooms(farm).map { rooms -> rooms.flatMap { it.bundles } }.distinctUntilChanged(),
+        LostBooks.observe(museum, farm),
+    ) { fishMuseum, perUnit, host, bundles, lostBooks ->
+        val counts = buildMap {
+            put(PerfectionCategoryKind.FISH_CAUGHT, fishMuseum.fish)
+            put(PerfectionCategoryKind.STARDROPS, fishMuseum.stardrops)
+            putAll(perUnit)
+            putAll(host)
+            put(PerfectionCategoryKind.OBELISKS, buildingCount(PerfectionBuildings.OBELISK_IDS))
+            put(PerfectionCategoryKind.GOLDEN_CLOCK, buildingCount(listOf(PerfectionBuildings.GOLD_CLOCK_ID)))
+            put(PerfectionCategoryKind.GOLDEN_WALNUTS, null)
+        }
+        val goals = listOf(
+            ChecklistGoalProgress(
+                PerfectionText.COMMUNITY_CENTER_BUNDLES, ProgressCount(bundles.count { it.isCompleted }, bundles.size),
+            ),
+            ChecklistGoalProgress(PerfectionText.MUSEUM_DONATIONS, fishMuseum.museum ?: ProgressCount(0, 0)),
+            ChecklistGoalProgress(PerfectionText.LOST_BOOKS, ProgressCount(lostBooks.found, lostBooks.total)),
+        )
+        PerfectionSummary.of(data.categories, counts, goals)
+    }.distinctUntilChanged()
+
+    /** Every stardrop's status on farm [farmId] (ASV-317's rule over ASV-309's museum and fish counts), by id. */
+    fun stardropStatuses(farmId: Long): Flow<Map<String, StardropStatus>> = combine(
+        StardropProgress(store, farmId, playerId).handTickedIds(),
+        counting.museumDonations(farmId),
+        counting.fishCaught(farmId),
+    ) { ticked, museum, fish -> statuses(ticked, museum, fish) }.distinctUntilChanged()
+
+    private class FishMuseumStardrops(val fish: ProgressCount?, val museum: ProgressCount?, val stardrops: ProgressCount?)
+
+    /** Fish and museum are read once and shared with the stardrops they prove (museum collection, Master Angler). */
+    private fun fishMuseumStardrops(farmId: Long): Flow<FishMuseumStardrops> = combine(
+        counting.fishCaught(farmId),
+        counting.museumDonations(farmId),
+        StardropProgress(store, farmId, playerId).handTickedIds(),
+    ) { fish, museum, ticked ->
+        val done = statuses(ticked, museum, fish).values.count { it.done }
+        FishMuseumStardrops(fish, museum, ProgressCount.counted(done, data.stardrops.size))
+    }
+
+    private fun statuses(ticked: Set<String>, museum: ProgressCount?, fish: ProgressCount?): Map<String, StardropStatus> =
+        data.stardrops.associate {
+            it.id to StardropProgress.status(it, ticked, museum?.completed ?: 0, museum?.total ?: 0, fish?.isComplete == true)
+        }
+
+    /** Shipping, Great Friends, cooking and crafting. */
+    private fun perUnitCounts(farmId: Long): Flow<Map<PerfectionCategoryKind, ProgressCount?>> = combine(
+        ShippedProgress(store, farmId, playerId).shippedCount(data.shipping),
+        greatFriendsCount(store, farmId, data.friendship, playerId),
+        counting.dishesCooked(farmId),
+        counting.craftedRecipes(farmId),
+    ) { shipped, friends, dishes, crafted ->
+        mapOf(
+            PerfectionCategoryKind.PRODUCE_SHIPPED to ProgressCount.counted(shipped, data.shipping.size),
+            PerfectionCategoryKind.GREAT_FRIENDS to ProgressCount.counted(friends, data.friendship.size),
+            PerfectionCategoryKind.COOKING_RECIPES to dishes,
+            PerfectionCategoryKind.CRAFTING_RECIPES to crafted,
+        )
+    }
+
+    /** The counts iOS's host hands in (`AppShellPerfectionCounts`): Monster Slayer Hero and the farmer level. */
+    private fun hostCounts(farmId: Long): Flow<Map<PerfectionCategoryKind, ProgressCount?>> = combine(
+        EradicationProgress(store, farmId, playerId).kills(),
+        SkillsProgress(store, farmId, emptyList(), playerId).levels(),
+    ) { kills, levels ->
+        val goals = data.eradicationGoals
+        val skills = data.skills
+        mapOf(
+            PerfectionCategoryKind.MONSTER_SLAYER to
+                ProgressCount.counted(goals.count { (kills[it.id] ?: 0) >= it.killTarget }, goals.size),
+            PerfectionCategoryKind.FARMER_LEVEL to ProgressCount.counted(
+                SkillsProgress.farmerLevel(skills.map { levels[it.id] ?: 0 }),
+                SkillsProgress.farmerLevel(skills.map { SkillsProgress.MAX_LEVEL }),
+            ),
+        )
+    }
+
+    /** Built of present over [ids]; null until S6 writes the `building` flags ([PerfectionBuildings.NOT_TRACKED]). */
+    private fun buildingCount(ids: List<String>): ProgressCount? =
+        PerfectionBuildings.count(ids, PerfectionBuildings.NOT_TRACKED).let { (built, present) -> ProgressCount.counted(built, present) }
+}

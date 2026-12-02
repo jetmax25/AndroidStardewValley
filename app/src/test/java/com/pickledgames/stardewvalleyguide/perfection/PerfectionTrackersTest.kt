@@ -168,15 +168,15 @@ class PerfectionTrackersTest {
     fun greatFriendsThreshold() = runBlocking {
         val rows = listOf(PerfectionFriendshipRow("Abigail", 8), PerfectionFriendshipRow("Krobus", 10))
         val friendship = FriendshipProgress(store, farmA)
-        assertEquals("nothing stored counts as 0", 0, greatFriendsCount(friendship, rows).first())
+        assertEquals("nothing stored counts as 0", 0, greatFriendsCount(store, farmA, rows).first())
         friendship.setHearts(7, "Abigail")
-        assertEquals("one heart short must not count", 0, greatFriendsCount(friendship, rows).first())
+        assertEquals("one heart short must not count", 0, greatFriendsCount(store, farmA, rows).first())
         friendship.setHearts(8, "Abigail")
-        assertEquals(1, greatFriendsCount(friendship, rows).first())
+        assertEquals(1, greatFriendsCount(store, farmA, rows).first())
         store.setValue(farmA, TrackerDomains.FRIENDSHIP_HEARTS, "Krobus", 10)
-        assertEquals(2, greatFriendsCount(friendship, rows).first())
-        assertEquals("farm A's hearts counted on farm B", 0, greatFriendsCount(FriendshipProgress(store, farmB), rows).first())
-        assertEquals("an empty table counts nothing", 0, greatFriendsCount(friendship, emptyList()).first())
+        assertEquals(2, greatFriendsCount(store, farmA, rows).first())
+        assertEquals("farm A's hearts counted on farm B", 0, greatFriendsCount(store, farmB, rows).first())
+        assertEquals("an empty table counts nothing", 0, greatFriendsCount(store, farmA, emptyList()).first())
     }
 
     // MARK: Obelisks, Gold Clock (Unavailable until S6)

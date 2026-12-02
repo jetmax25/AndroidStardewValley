@@ -125,8 +125,16 @@ class CompareWeaponsModel(private val catalog: EquipmentCatalog) {
         if (StardewListSearch(session.search).isActive) setSearch("") else setType(null)
     }
 
+    /**
+     * Takes [session] when it differs. A Type change also calls [ListDisplayOptionsMenu.refresh] (iOS `setType`,
+     * `EquipmentViewModels.swift:246-249`): the Type lives outside the menu's options, so an open filter sheet redraws
+     * on that signal and shows the new Type at once (ASV-316).
+     */
     private fun set(session: CompareWeaponsSession) {
-        if (session != _state.value.session) _state.value = build(session)
+        val previous = _state.value.session
+        if (session == previous) return
+        _state.value = build(session)
+        if (session.type != previous.type) menu.refresh()
     }
 
     private fun build(session: CompareWeaponsSession): CompareWeaponsState {
