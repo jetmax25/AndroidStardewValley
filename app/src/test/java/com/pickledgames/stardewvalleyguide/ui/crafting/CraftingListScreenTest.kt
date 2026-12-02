@@ -27,11 +27,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.crafting.CraftingProgress
 import com.pickledgames.stardewvalleyguide.crafting.CraftingStrings
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
@@ -41,6 +39,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.CraftingRecipeRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.search.providers.craftingRecipeRows
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -56,7 +55,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -83,11 +81,19 @@ class CraftingListScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val guideData = GuideDataTestFiles.guideData()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+
+    /** A second, farmless database for [withNoFarm_theScreenShowsItsBarAndNoList]. */
+    @get:Rule(order = RoomTestDb.ORDER)
+    val emptyRoom = RoomTestDb()
+    private val db = room.db
     private val farmStore = FarmStore(
         db.getFarmDao(),
         db.getTrackerProgressDao(),
         context.getSharedPreferences("crafting-screen-test", Context.MODE_PRIVATE),
+        room.io,
     )
     private val composer = FeedbackComposer(
         object : FeedbackEnvironment {
@@ -109,9 +115,6 @@ class CraftingListScreenTest {
         listOptions = ListDisplayOptionsStore(preferences)
         farmId = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
     }
-
-    @After
-    fun closeDatabase() = db.close()
 
     // Hosts
 
@@ -317,11 +320,12 @@ class CraftingListScreenTest {
 
     @Test
     fun withNoFarm_theScreenShowsItsBarAndNoList() {
-        val empty = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+        val empty = emptyRoom.db
         val noFarms = FarmStore(
             empty.getFarmDao(),
             empty.getTrackerProgressDao(),
             context.getSharedPreferences("crafting-screen-test-empty", Context.MODE_PRIVATE),
+            emptyRoom.io,
         )
         val deps = ChecklistsDependencies(noFarms, guideData, listOptions, { 0 }, {}, { pushed += it })
         compose.setContent { StardewTheme(darkTheme = false, language = "en") { CraftingListScreen(deps) } }
@@ -330,7 +334,6 @@ class CraftingListScreenTest {
         compose.onNodeWithContentDescription(CraftingStrings.TITLE, substring = true).assertExists()
         assertFalse(compose.onAllNodesWithTag(CraftingListMetric.COUNT_TAG).fetchSemanticsNodes().isNotEmpty())
         assertTrue(compose.onAllNodesWithTag(CraftingListMetric.ROW_TAG).fetchSemanticsNodes().isEmpty())
-        empty.close()
     }
 
     private companion object {

@@ -23,9 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
@@ -35,6 +33,7 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
 import com.pickledgames.stardewvalleyguide.itemdetail.TablePrice
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
@@ -47,7 +46,6 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.models.Farm
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -79,7 +77,10 @@ class ItemDetailScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val guideData = GuideDataTestFiles.guideData()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val farm = MutableStateFlow(FarmContext(season = Season.SUMMER))
     private val started = mutableListOf<Intent>()
     private val composer = FeedbackComposer(
@@ -91,9 +92,6 @@ class ItemDetailScreenTest {
             override fun copyToClipboard(text: String) = Unit
         },
     ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
-
-    @After
-    fun closeDatabase() = db.close()
 
     private fun viewModel(id: String) = ItemDetailViewModel(
         id,
@@ -117,7 +115,6 @@ class ItemDetailScreenTest {
         (text != null && compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()) ||
             (description != null && compose.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty())
     }
-
 
     @Test
     fun outOfSeason_showsTheMessageAndTheSwitch_andTogglingListsEverySource() {
@@ -185,7 +182,7 @@ class ItemDetailScreenTest {
 
     @Test
     fun aLinkedSource_opensThatItemOnTheSameTab_andBackReturns() {
-        val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), context.getSharedPreferences("item-detail-test", Context.MODE_PRIVATE))
+        val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), context.getSharedPreferences("item-detail-test", Context.MODE_PRIVATE), room.io)
         val environment = ShellEnvironment(guideData, store, composer)
         lateinit var nav: NavHostController
         compose.setContent {
@@ -264,7 +261,7 @@ class ItemDetailScreenTest {
 
     @Test
     fun aLovedByTile_opensTheVillagerOnTheSameTab() {
-        val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), context.getSharedPreferences("item-loved-by-test", Context.MODE_PRIVATE))
+        val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), context.getSharedPreferences("item-loved-by-test", Context.MODE_PRIVATE), room.io)
         val environment = ShellEnvironment(guideData, store, composer)
         lateinit var nav: NavHostController
         compose.setContent {
@@ -290,7 +287,7 @@ class ItemDetailScreenTest {
 
     @Test
     fun aStatusRow_togglesItsCheckOff_andTheDomainButton_opensItsDomainRoute() {
-        val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), context.getSharedPreferences("item-status-ui-test", Context.MODE_PRIVATE))
+        val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), context.getSharedPreferences("item-status-ui-test", Context.MODE_PRIVATE), room.io)
         val farmId = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
         val environment = ShellEnvironment(guideData, store, composer)
         lateinit var nav: NavHostController
