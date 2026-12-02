@@ -268,18 +268,8 @@ class EquipmentCatalog(
         fun summary(weapon: WeaponRow): String {
             val parts = mutableListOf(title(weapon.kind))
             weapon.level?.let { parts += "Level $it" }
-            if (weapon.damageMin != null) parts += "${damageText(weapon)} damage"
+            if (weapon.damageMin != null) parts += "${WeaponComparison.text(WeaponComparison.Stat.DAMAGE, weapon)} damage"
             return parts.joinToString(" · ")
-        }
-
-        /**
-         * "60–80", or one number when min and max are equal; "—" when the weapon states none (iOS
-         * `WeaponComparison.text(.damage, of:)`, `WeaponComparison.swift:62-66`; ASV-314 ports the rest of that file).
-         */
-        fun damageText(weapon: WeaponRow): String {
-            val low = weapon.damageMin ?: return "—"
-            val high = weapon.damageMax ?: return "—"
-            return if (low == high) "$low" else "$low–$high"
         }
 
         /** Reads the five tables, the item graph's names and the achievements' hat rewards. */

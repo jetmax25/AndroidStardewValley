@@ -202,8 +202,8 @@ class EquipmentModelsTest {
         assertEquals(listOf("Re-forging changes: Level", "Best: 5"), page("fairy-box").facts)
         assertEquals(listOf("Re-forging changes: Color"), page("frog-egg").facts)
         assertEquals(emptyList<String>(), page("official-cap").facts)
-        assertEquals("2.5%", EquipmentPageModel.percent(0.025))
-        assertEquals("-1", EquipmentPageModel.signed(-1))
+        assertEquals("2.5%", WeaponComparison.percent(0.025))
+        assertEquals("-1", WeaponComparison.signed(-1))
     }
 
     /** The item page's "Equipment details" (`equipment/item/<itemId>`): the row whose item it is; null for none. */
@@ -401,6 +401,6 @@ class EquipmentModelsTest {
             listOf("Weapons", "Rings", "Boots", "Hats", "Trinkets"),
             EquipmentCollection.entries.map { it.key },
         )
-        assertEquals("Compare weapons", EquipmentRootModel.COMPARE_KEY)
+        assertEquals("Compare weapons", CompareWeaponsModel.KEY)
     }
 }
