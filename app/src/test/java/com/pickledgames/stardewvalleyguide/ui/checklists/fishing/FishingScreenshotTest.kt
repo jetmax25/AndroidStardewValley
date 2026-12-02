@@ -98,7 +98,16 @@ class FishingScreenshotTest {
 
     @Test fun detail_dark() = captureDetail("fish_detail_dark", PUFFERFISH, dark = true)
 
-    @Test fun detail_legendary_light() = captureDetail("fish_detail_legendary_light", ANGLER, dark = false, toPictures = true)
+    /**
+     * 400 dp at xhdpi is 800 px, the Angler close-up's own width (800 x 400), so the picture draws 1:1 and Linux CI
+     * samples the same pixels as the Mac (ASV-335, backlog 9.2.6). At the class's 410 dp it drew 820 wide, a
+     * non-integer scale that needed a 0.6% threshold for this shot. Both pictures now match Linux CI exactly; the only
+     * pixels CI draws differently are the stats block's small scaled sprites (183 px on the first run), so the shot is
+     * held to the same [SPRITES] threshold as the other detail shots.
+     */
+    @Test
+    @Config(qualifiers = "w400dp-h1000dp-xhdpi")
+    fun detail_legendary_light() = captureDetail("fish_detail_legendary_light", ANGLER, dark = false, toPictures = true)
 
     private fun captureDetail(name: String, id: String, dark: Boolean, toPictures: Boolean = false) {
         compose.registerIdlingResource(artIdle)
@@ -115,8 +124,7 @@ class FishingScreenshotTest {
                 .performScrollToNode(hasTestTag(FishDetailMetric.PICTURE_TAG))
         }
         compose.waitForIdle()
-        val options = if (toPictures) LOCATION_PICTURES else SPRITES
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = SPRITES)
     }
 
     private fun capture(name: String, dark: Boolean) {
@@ -145,12 +153,6 @@ class FishingScreenshotTest {
         /** As `TodayScreenshotTest.SPRITES`: nearest-neighbour sprites may sample differently on Linux CI (70 px seen). */
         val SPRITES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0005f))
 
-        /**
-         * The Angler's close-up (800 x 400 art drawn 820 wide) is scaled by a non-integer factor, nearest-neighbour, and
-         * Linux CI picks other source rows: 0.46% of the shot differed on the first CI run, all inside that picture.
-         * This threshold applies to this one shot only.
-         */
-        val LOCATION_PICTURES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.006f))
         const val ANGLER = "(O)160"
 
         val artIdle = object : IdlingResource {

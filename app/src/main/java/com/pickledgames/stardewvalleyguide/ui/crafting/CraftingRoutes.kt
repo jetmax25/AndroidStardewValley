@@ -25,7 +25,13 @@ object CraftingRoutes {
     val hub: String get() = ChecklistsHubRoute.Crafting.route
 
     /** The "Ingredients I have" picker (the ingredients the farm has chosen), on the Checklists tab. */
-    val materials: String get() = "${ChecklistsHubRoute.Crafting.route}/materials"
+    val materials: String get() = materials(ShellTab.Checklists)
+
+    /**
+     * The "Ingredients I have" picker on [tab] (ASV-330): the recipe list pushes it on its own tab, as iOS pushes on the
+     * opener's stack (`craftingDeps`), and that list shows on any tab as an unknown recipe id's fallback.
+     */
+    fun materials(tab: ShellTab): String = "${tab.route}/${ChecklistsHubRoute.Crafting.slug}/materials"
 
     /** The recipe detail for [id] (a `CraftingRecipes.json` id: `(BC)10`), on [tab]. */
     fun recipe(tab: ShellTab, id: String): String = "${tab.route}/crafting/${Uri.encode(id)}"
@@ -34,6 +40,12 @@ object CraftingRoutes {
     fun villager(tab: ShellTab, name: String): String = ShellRoutes.villager(tab, name)
 
     internal fun recipePattern(tab: ShellTab): String = "${tab.route}/crafting/{$ID}"
+
+    /**
+     * The picker route [craftingDestinations] registers on [tab]: [materials] on every tab but Checklists, and null
+     * there, where [craftingTabDestinations] already registers it (decision A11: one registration per route and graph).
+     */
+    internal fun perTabMaterials(tab: ShellTab): String? = materials(tab).takeIf { tab != ShellTab.Checklists }
 }
 
 /**
@@ -48,9 +60,12 @@ fun NavGraphBuilder.craftingTabDestinations(deps: ChecklistsDependenciesProvider
 
 /**
  * Crafting's routes on every tab: `crafting/{id}`, the recipe's page ([CraftingDetailScreen], ASV-247); an id the
- * table does not hold shows the recipe list on that tab. Registered once per graph.
+ * table does not hold shows the recipe list on that tab. ASV-330: that list's "Ingredients I have" row pushes
+ * `crafting/materials` on the same tab, registered here on every tab but Checklists ([CraftingRoutes.perTabMaterials]);
+ * as on Checklists, the literal route wins over `crafting/{id}`. Each registered once per graph.
  */
 fun NavGraphBuilder.craftingDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
+    CraftingRoutes.perTabMaterials(tab)?.let { route -> composable(route) { MaterialsPickerScreen(deps(tab)) } }
     composable(
         CraftingRoutes.recipePattern(tab),
         arguments = listOf(navArgument(CraftingRoutes.ID) { type = NavType.StringType }),
