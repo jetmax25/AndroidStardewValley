@@ -62,7 +62,7 @@ import org.robolectric.annotation.Config
  * ASV-167: the Villagers tab's routes ([villagersTabDestinations]) and the villager pages on every
  * tab ([villagerDestinations]), each a Coming soon placeholder until its Sprint 3 screen lands; ASV-168
  * put the grid on the Villagers row, ASV-169 the villager's page on `villager/{name}`, ASV-170 the Children screen on `children`,
- * ASV-172 Birthdays on the Birthdays row.
+ * ASV-172 Birthdays on the Birthdays row, ASV-173 Heart Events on its row, `villager/{name}/events` and `event/{id}`.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h1500dp")
@@ -160,6 +160,11 @@ class VillagersNavGraphTest {
     private fun waitForText(text: String) =
         compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
+    /** Waits for the bar whose heading reads [description] ("Heart Events, Unnamed Farm"). */
+    private fun waitForHeading(description: String) = compose.waitUntil(5_000) {
+        compose.onAllNodes(hasContentDescription(description) and isHeading()).fetchSemanticsNodes().isNotEmpty()
+    }
+
     /** Coming soon naming [feature], with [subtitle] (the villager) under the bar title when given. */
     private fun assertComingSoon(feature: String, subtitle: String? = null) {
         compose.onNodeWithText(ShellStrings.comingSoon(feature)).assertIsDisplayed()
@@ -221,6 +226,31 @@ class VillagersNavGraphTest {
         assertEquals(ShellRoutes.birthdays(ShellTab.Villagers) to ShellTab.Villagers.route, current())
     }
 
+    /**
+     * ASV-173: the Heart Events row opens the list (with no farm, its header only); `event/{id}` from it is the event's
+     * page on the Villagers tab, and back returns to the list.
+     */
+    @Test
+    fun theHeartEventsRow_opensHeartEvents_andAnEventPagePushesOnTheVillagersTab() {
+        showShell()
+        tab(ShellTab.Villagers).performClick()
+        compose.onNode(
+            hasContentDescription("Heart Events") and hasClickAction() and
+                hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Villagers))),
+        ).performClick()
+        waitForHeading("Heart Events, Unnamed Farm")
+        assertEquals(ShellRoutes.events(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+        compose.onNodeWithContentDescription(HeartEventsStrings.SEARCH_PLACEHOLDER).assertIsDisplayed()
+
+        compose.runOnUiThread { navigator().openEvent(ShellTab.Villagers, "154") }
+        waitForHeading("Abigail — 14♥, Unnamed Farm")
+        assertEquals(ShellRoutes.eventPattern(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+        tab(ShellTab.Villagers).assertIsSelected()
+        back()
+        waitForHeading("Heart Events, Unnamed Farm")
+        assertEquals(ShellRoutes.events(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+    }
+
     @Test
     fun eachOtherVillagersHubRow_opensItsRoute_namingTheRowsFeature_andBackReturnsToTheHub() {
         showShell()
@@ -231,7 +261,6 @@ class VillagersNavGraphTest {
         )
         val expected = listOf(
             "Gifts" to ShellRoutes.gifts(ShellTab.Villagers),
-            "Heart Events" to ShellRoutes.events(ShellTab.Villagers),
             "Friendship" to ShellRoutes.friendshipList(ShellTab.Villagers),
         )
         for ((title, route) in expected) {
@@ -284,14 +313,15 @@ class VillagersNavGraphTest {
             assertComingSoon(ShellStrings.SCHEDULE, "Abigail")
             assertEquals(ShellRoutes.villagerSchedulePattern(shellTab) to shellTab.route, current())
 
+            // ASV-173: the villager's Heart Events, then an event's page.
             compose.runOnUiThread { navigator().openVillagerEvents(shellTab, "Abigail") }
-            assertComingSoon(VillagersStrings.HEART_EVENTS, "Abigail")
+            waitForHeading("Abigail's Events, Unnamed Farm")
             assertEquals(ShellRoutes.villagerEventsPattern(shellTab) to shellTab.route, current())
 
-            compose.runOnUiThread { navigator().openEvent(shellTab, "2") }
-            assertComingSoon(VillagersStrings.HEART_EVENTS)
+            compose.runOnUiThread { navigator().openEvent(shellTab, "134") }
+            waitForHeading("Abigail — 4♥, Unnamed Farm")
             assertEquals(ShellRoutes.eventPattern(shellTab) to shellTab.route, current())
-            assertEquals("2", argument(ShellRoutes.ID))
+            assertEquals("134", argument(ShellRoutes.ID))
 
             compose.runOnUiThread { navigator().openChildren(shellTab) }
             // The Children screen (ASV-170): its bar, then the wait and the stages.

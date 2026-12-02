@@ -76,9 +76,6 @@ typealias VillagersDependenciesProvider = @Composable (ShellTab) -> VillagersDep
 
 /** The words this graph's placeholders say. English only until the languages ticket (S9, decision D9). */
 object VillagersStrings {
-    /** The heart events pages' placeholder title (`villager/{name}/events`, `event/{id}`). */
-    const val HEART_EVENTS: String = "Heart Events"
-
     /** The friendship editor's placeholder title. */
     const val FRIENDSHIP: String = "Friendship"
 }
@@ -106,8 +103,9 @@ fun villagersHubRowRoute(row: Int): String? =
  * The Villagers tab's own destinations, on that tab's graph only: the five hub rows ([VillagersHubRoute])
  * and the friendship editor `friendship/{name}`. The Villagers row is the grid ([VillagersGridScreen],
  * ASV-168), whose tiles push `villager/{name}` on this tab; the Birthdays row is [BirthdaysScreen] (ASV-172), whose
- * faces and rows push `villager/{name}` on this tab too; the others are Coming soon until ASV-171 (Gifts),
- * ASV-173 (Heart Events) and ASV-176 (Friendship, its editor) replace them.
+ * faces and rows push `villager/{name}` on this tab too; the Heart Events row is [HeartEventsScreen] (ASV-173), whose
+ * rows push `event/{id}` on this tab; the others are Coming soon until ASV-171 (Gifts) and ASV-176 (Friendship, its
+ * editor) replace them.
  */
 fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: VillagersDependenciesProvider) {
     val tab = ShellTab.Villagers
@@ -118,6 +116,8 @@ fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: Vi
                     VillagersGridScreen(deps(tab), onOpenVillager = { name -> navigator.openVillager(tab, name) })
                 VillagersHubRoute.Birthdays ->
                     BirthdaysScreen(deps(tab), onOpenVillager = { name -> navigator.openVillager(tab, name) })
+                VillagersHubRoute.HeartEvents ->
+                    HeartEventsScreen(deps(tab), onOpenEvent = { id -> navigator.openEvent(tab, "$id") })
                 else -> ComingSoonScreen(feature = row.title)
             }
         }
@@ -142,8 +142,10 @@ fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: Vi
  *   the two routes below on the same tab, its gift tiles and marriage item rows the item detail
  *   ([VillagersDependencies.openItem]), its Children row `children` on the same tab (ASV-170).
  * - `villager/{name}/schedule`: Coming soon "Schedule" naming the villager, until ASV-174.
- * - `villager/{name}/events`: Coming soon "Heart Events" naming the villager, until ASV-173.
- * - `event/{id}`: Coming soon "Heart Events", until ASV-173's event page.
+ * - `villager/{name}/events`: that villager's Heart Events ([HeartEventsScreen], ASV-173), "Abigail's Events" with
+ *   the hearts line; a row pushes `event/{id}` on the same tab.
+ * - `event/{id}`: the heart event's page ([HeartEventScreen], ASV-173), also a `heartEvent` search result's
+ *   destination; an id no villager lists shows the whole Heart Events list.
  * - `children`: the Children screen ([ChildrenScreen], ASV-170), "Children" over the farm line.
  */
 fun NavGraphBuilder.villagerDestinations(tab: ShellTab, navigator: ShellNavigator, deps: VillagersDependenciesProvider) {
@@ -162,13 +164,21 @@ fun NavGraphBuilder.villagerDestinations(tab: ShellTab, navigator: ShellNavigato
         ComingSoonScreen(feature = ShellStrings.SCHEDULE, farmName = entry.arguments?.getString(ShellRoutes.NAME))
     }
     composable(ShellRoutes.villagerEventsPattern(tab), arguments = name) { entry ->
-        ComingSoonScreen(feature = VillagersStrings.HEART_EVENTS, farmName = entry.arguments?.getString(ShellRoutes.NAME))
+        HeartEventsScreen(
+            deps(tab),
+            onOpenEvent = { id -> navigator.openEvent(tab, "$id") },
+            villagerName = entry.arguments?.getString(ShellRoutes.NAME).orEmpty(),
+        )
     }
     composable(
         ShellRoutes.eventPattern(tab),
         arguments = listOf(navArgument(ShellRoutes.ID) { type = NavType.StringType }),
-    ) {
-        ComingSoonScreen(feature = VillagersStrings.HEART_EVENTS)
+    ) { entry ->
+        HeartEventScreen(
+            id = entry.arguments?.getString(ShellRoutes.ID).orEmpty(),
+            deps = deps(tab),
+            onOpenEvent = { id -> navigator.openEvent(tab, "$id") },
+        )
     }
     composable(ShellRoutes.children(tab)) { ChildrenScreen(deps(tab)) }
 }
