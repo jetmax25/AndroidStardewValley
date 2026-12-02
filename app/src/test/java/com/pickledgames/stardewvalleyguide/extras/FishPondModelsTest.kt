@@ -2,9 +2,7 @@ package com.pickledgames.stardewvalleyguide.extras
 
 import android.app.Application
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -12,16 +10,14 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -35,6 +31,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -54,7 +51,10 @@ import java.io.IOException
 class FishPondModelsTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val farmDao = db.getFarmDao()
     private val trackerDao = db.getTrackerProgressDao()
     private val preferences = context.getSharedPreferences("fish-pond-models-test", Context.MODE_PRIVATE)
@@ -63,7 +63,7 @@ class FishPondModelsTest {
     private val displayOptions = ListDisplayOptionsStore(optionsPreferences)
     private val farmA = farmDao.insertFarm(Farm("A", FarmType.Standard))
     private val farmB = farmDao.insertFarm(Farm("B", FarmType.Standard))
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    private val scope = room.scope()
 
     private val guideData = GuideDataTestFiles.guideData()
     private val bundled = runBlocking { ExtrasTables(guideData).fishPonds() }
@@ -91,8 +91,6 @@ class FishPondModelsTest {
 
     @After
     fun close() {
-        scope.cancel()
-        db.close()
         preferences.edit().clear().commit()
         optionsPreferences.edit().clear().commit()
     }

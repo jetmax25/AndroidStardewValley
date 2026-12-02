@@ -12,9 +12,7 @@ import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -28,13 +26,13 @@ import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDomain
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemStatus
 import com.pickledgames.stardewvalleyguide.itemdetail.TablePrice
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,15 +59,15 @@ class ItemDetailScreenshotTest {
 
     private val guideData = GuideDataTestFiles.guideData()
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val store = FarmStore(
         db.getFarmDao(), db.getTrackerProgressDao(),
         context.getSharedPreferences("item-detail-shots", Context.MODE_PRIVATE), Dispatchers.Unconfined,
     )
     private val itemStatus = ItemStatus(store, guideData)
-
-    @After
-    fun closeDatabase() = db.close()
 
     @Test fun parsnip_light() = capture("item_parsnip_light", "(O)24", "Parsnip", dark = false)
     @Test fun parsnip_dark() = capture("item_parsnip_dark", "(O)24", "Parsnip", dark = true)

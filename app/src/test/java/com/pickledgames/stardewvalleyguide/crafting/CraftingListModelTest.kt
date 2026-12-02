@@ -2,9 +2,7 @@ package com.pickledgames.stardewvalleyguide.crafting
 
 import android.app.Application
 import android.content.Context
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.CraftingIngredient
@@ -13,14 +11,12 @@ import com.pickledgames.stardewvalleyguide.guidedata.CraftingUnlock
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -33,6 +29,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -125,7 +122,10 @@ object CraftingFixtures {
 class CraftingListModelTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val farmDao = db.getFarmDao()
     private val trackerDao = db.getTrackerProgressDao()
     private val preferences = context.getSharedPreferences("crafting-list-test", Context.MODE_PRIVATE)
@@ -134,7 +134,7 @@ class CraftingListModelTest {
     private val displayOptions = ListDisplayOptionsStore(optionsPreferences)
     private val farmA = farmDao.insertFarm(Farm("A", FarmType.Standard))
     private val farmB = farmDao.insertFarm(Farm("B", FarmType.Standard))
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    private val scope = room.scope()
 
     init {
         selectFarm(farmA)
@@ -142,8 +142,6 @@ class CraftingListModelTest {
 
     @After
     fun close() {
-        scope.cancel()
-        db.close()
         optionsPreferences.edit().clear().commit()
         preferences.edit().clear().commit()
     }
