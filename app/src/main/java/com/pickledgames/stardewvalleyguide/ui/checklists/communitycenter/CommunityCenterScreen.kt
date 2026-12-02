@@ -300,25 +300,16 @@ object CommunityCenterListMetric {
     /** A money slot ("2,500g"): legacy's rows drew the gold coin for it. iOS `BundleItem.isMoney`. */
     fun isMoney(item: CcItem): Boolean = MONEY.matches(item.name)
 
-    private val QUALITY = Regex("""\s+\(?(High|Silver|Gold|Gold or iridium) Quality\)?$""")
-
-    /**
-     * "Wine Silver Quality" → "Wine", "Ancient Fruit (Gold Quality)" → "Ancient Fruit"; null for a name with no quality
-     * qualifier. iOS `AppShellCoordinator.baseName(ofQualityRow:)`.
-     */
-    fun baseName(qualityRow: String): String? =
-        QUALITY.find(qualityRow)?.let { qualityRow.substring(0, it.range.first) }
-
     /**
      * A row's sprite (iOS `BundleItem.sprite(_:)` through the host's `deps.sprite(id, name)` and
-     * `bundleItemIDForName`): a money slot draws [GOLD_ART]; otherwise the id is the row's own, else its base item's
-     * for a quality row ("Ancient Fruit (Gold Quality)" draws Ancient Fruit). With an id, the item's `Items.json`
-     * `spriteKey` through [graph], null (the blank frame) when the graph has no such item or it has no `spriteKey`, or
-     * while [graph] is loading; with none, the row's name.
+     * `bundleItemIDForName`): a money slot draws [GOLD_ART]; otherwise the row's [CcItem.itemId], its base item's for a
+     * quality row ("Ancient Fruit (Gold Quality)" draws Ancient Fruit; resolved once by `BundleItemNames.itemId`, ASV-264).
+     * With an id, the item's `Items.json` `spriteKey` through [graph], null (the blank frame) when the graph has no such
+     * item or it has no `spriteKey`, or while [graph] is loading; with none, the row's name.
      */
     fun sprite(item: CcItem, graph: ItemGraph?): String? {
         if (isMoney(item)) return GOLD_ART
-        val itemId = item.itemId ?: baseName(item.name)?.let { graph?.itemNamed(it)?.id }
+        val itemId = item.itemId
         if (itemId == null) return if (graph == null) null else item.name
         return graph?.item(itemId)?.spriteKey
     }

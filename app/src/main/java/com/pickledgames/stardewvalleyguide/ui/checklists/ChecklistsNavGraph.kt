@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -67,7 +68,9 @@ import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
  * `fishingDeps` / `cookingDeps`: the farms and their progress ([farmStore]), the game tables
  * ([guideData]), each list's saved Sort & filter choices ([listDisplayOptions]), the drawable for an
  * iOS imageset name ([sprite]), the item detail pushed on the opener's tab ([openItem]), and any
- * other route pushed on the shell ([push]: a route built by a feature's route file).
+ * other route pushed on the shell ([push]: a route built by a feature's route file), and the back-stack
+ * entry of a route or nested graph ([backStackEntry], ASV-252: where a group of screens keeps what it
+ * shares; null when the route is not on the back stack, or outside the shell).
  */
 @Immutable
 class ChecklistsDependencies(
@@ -77,6 +80,7 @@ class ChecklistsDependencies(
     val sprite: (iosName: String?) -> Int,
     val openItem: (id: String) -> Unit,
     val push: (route: String) -> Unit,
+    val backStackEntry: (route: String) -> ViewModelStoreOwner? = { null },
 )
 
 /**
@@ -97,6 +101,7 @@ fun rememberChecklistsDependencies(tab: ShellTab, navigator: ShellNavigator): Ch
             sprite = spriteLookup(context),
             openItem = { id -> navigator.openItem(tab, id) },
             push = navigator::push,
+            backStackEntry = navigator::backStackEntry,
         )
     }
 }
