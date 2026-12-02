@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter
 
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterJoja
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterListModel
 
 /** The words the Community Center screens say. English only until the languages ticket (S9, decision D9). */
@@ -33,4 +34,7 @@ object CommunityCenterStrings {
 
     /** The Traveling Cart tag's TalkBack name (iOS `ItemInfoDetailViewController.tags(for:)`). */
     const val TRAVELING_MERCHANT: String = "Traveling Merchant"
+
+    /** The Joja state's search field (ASV-213). iOS `CommunityCenterJojaViewModel.placeholder`. */
+    const val JOJA_SEARCH_PLACEHOLDER: String = CommunityCenterJoja.SEARCH_PLACEHOLDER
 }
