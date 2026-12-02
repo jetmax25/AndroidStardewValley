@@ -193,7 +193,7 @@ fun NavGraphBuilder.checklistsTabDestinations(deps: ChecklistsDependenciesProvid
  * navigation stack. Each route is registered once per graph and must stay so: Navigation 2.10.2
  * keeps the **last** registration of a duplicate route.
  *
- * - `bundle/{name}` ([communityCenterDestinations]), `museum/{id}` ([museumDestinations]),
+ * - `bundle/{name}` and `bundle-record/{name}` ([communityCenterDestinations]), `museum/{id}` ([museumDestinations]),
  *   `fish/{id}` and, on every tab but Checklists (whose hub row owns that route), the Fishing list
  *   `fishing` ([fishingDestinations], ASV-217), `dish/{id}` ([cookingDestinations]).
  * - ASV-240: `crafting/{id}` ([craftingDestinations]), `quest/{id}` ([questsDestinations]),
@@ -253,7 +253,8 @@ object ChecklistsRoutes {
 
     /**
      * Where a search result with no item id opens on [tab] (iOS `openSearchResult(_:on:)`,
-     * `AppShellCoordinator.swift:2150-2154`): a bundle its page by name, a museum entry (a lost book)
+     * `AppShellCoordinator.swift:2150-2154`): a bundle its standard record by name (`bundle-record/{name}`,
+     * ASV-265, on any farm), a museum entry (a lost book)
      * its page by its `Museum.json` row id (the entity id `museum:<rowId>`). ASV-240 (iOS
      * `2180-2203`): a crafting recipe its detail, a quest or special order its page, a secret note its
      * page, each by the id its search provider put in the entity id. ASV-300 (iOS `2155-2160`,

@@ -15,11 +15,11 @@ object CommunityCenterStrings {
     /** The leading line while the farm shows the Remixed set. iOS `CommunityCenterListViewController.remixedLine`. */
     const val REMIXED_LINE: String = "Remixed bundles — change in Farm Settings"
 
-    /** The row over the controls that opens the shopping list: that screen's name. iOS `shoppingRowTitle`. */
-    const val SHOPPING_ROW: String = "What can I fill this season"
-
     /** The shopping list's bar title (ASV-214). iOS `CommunityCenterShoppingViewModel.title`. */
     const val SHOPPING_TITLE: String = BundleShoppingList.TITLE
+
+    /** The row over the controls that opens the shopping list: that screen's name. iOS `shoppingRowTitle`. */
+    const val SHOPPING_ROW: String = SHOPPING_TITLE
 
     /** The shopping list's search field. iOS `CommunityCenterShoppingViewModel.placeholder`. */
     const val SHOPPING_SEARCH_PLACEHOLDER: String = BundleShoppingList.PLACEHOLDER
