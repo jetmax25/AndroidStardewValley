@@ -8,11 +8,16 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -237,6 +242,35 @@ class FishPondsScreenTest {
         assertEquals("tab/Farm/fishPonds/pond/goby", route())
     }
 
+    /** The + end (backlog 9.2.4): at the fish's max the + button is dimmed and a further step up writes nothing. */
+    @Test
+    fun theCapacityStopsAtItsPlusEnd() {
+        openFromTheFarmHub()
+        compose.runOnUiThread { ShellNavigator(nav).push(FishPondsRoutes.pond(ShellTab.Farm, "goby")) }
+        waitForTag(FishPondTags.ADD)
+        compose.onNodeWithTag(FishPondTags.ADD).performClick()
+        compose.waitUntil(TIMEOUT) { hasTag(FishPondTags.CAPACITY) && capacityValue() == "3" }
+        // Goby: 1, 3, 5, 7 and its max 10.
+        for (next in listOf("5", "7", "10")) {
+            plus().assertIsEnabled()
+            compose.onNodeWithTag(FishPondTags.CAPACITY).performCustomAccessibilityActionWithLabel(StardewStepperCard.INCREASE)
+            compose.waitUntil(TIMEOUT) { capacityValue() == next }
+        }
+        assertEquals(10, capacityOf("goby"))
+        // No quest is open at the max.
+        waitForTag(FishPondTags.NO_QUEST)
+        plus().assertIsNotEnabled()
+
+        compose.onNodeWithTag(FishPondTags.CAPACITY).performCustomAccessibilityActionWithLabel(StardewStepperCard.INCREASE)
+        plus().performClick()
+        compose.waitForIdle()
+        assertEquals("10", capacityValue())
+        assertEquals(10, capacityOf("goby"))
+    }
+
+    /** The card's + button (hidden from TalkBack, so found in the unmerged tree). */
+    private fun plus() = compose.onNodeWithTag(StardewStepperCard.PLUS_TAG, useUnmergedTree = true)
+
     @Test
     fun theRootAListAndAPondPage_shareTheGroupsOneHolder() {
         openFromTheFarmHub()
@@ -291,12 +325,28 @@ class FishPondsScreenTest {
         compose.runOnUiThread { ShellNavigator(nav).push(FishPondsRoutes.list(ShellTab.Farm, "all")) }
         waitForRoute("tab/Farm/fishPonds/list/all")
         compose.waitForIdle()
+        // The bar ("Fish Ponds") alone: no list of either kind, so no search field, no row and no empty note.
+        assertTrue(shows(FishPondsStrings.TITLE))
         assertFalse(hasTag(PondListTags.EMPTY_NOTE))
+        assertFalse(compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty())
+        assertFalse(compose.onAllNodes(isTrackerRow).fetchSemanticsNodes().isNotEmpty())
         compose.runOnUiThread { ShellNavigator(nav).push(FishPondsRoutes.pond(ShellTab.Farm, "not-a-fish")) }
         waitForRoute("tab/Farm/fishPonds/pond/not-a-fish")
         compose.waitForIdle()
+        assertTrue(shows(FishPondsStrings.TITLE))
         assertFalse(hasTag(FishPondTags.SCREEN))
+        assertFalse(hasTag(FishPondTags.ADD))
     }
+
+    /** Any tracker list row (`tracker.<listId>.<rowId>`). */
+    private val isTrackerRow = SemanticsMatcher("a tracker row") { node ->
+        node.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("tracker.") == true
+    }
+
+    /** Some node on screen reads [text], as text or as its TalkBack label. */
+    private fun shows(text: String): Boolean =
+        compose.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() ||
+            compose.onAllNodes(hasContentDescription(text), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
     /** A group entry stand-in: counts reads of its store and, once [destroyed], throws as Navigation does. */
     private class DestroyableOwner : ViewModelStoreOwner {

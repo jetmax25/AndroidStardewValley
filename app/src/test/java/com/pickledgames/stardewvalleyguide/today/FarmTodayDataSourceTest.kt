@@ -215,6 +215,33 @@ class FarmTodayDataSourceTest {
         assertEquals(emptyList<TodaySpecialOrder>(), snapshot(date, farm = farm).specialOrders)
     }
 
+    /**
+     * Two orders under way keep the loader's order (board, then in-game order: Island Ingredients is the town board's
+     * 1st, A Curious Substance its 17th), not the store's (by id), the order they were started in or their due days.
+     */
+    @Test
+    fun twoOrdersKeepTheLoadersOrder() = runBlocking {
+        val farm = farm()
+        val fall2 = day(Season.FALL, 2)
+        store.setValue(farm.id, QuestsDomains.ACTIVE_SPECIAL_ORDER, "a-curious-substance", 60)
+        store.setValue(farm.id, QuestsDomains.ACTIVE_SPECIAL_ORDER, "island-ingredients", 70)
+        val expected = guideData.specialOrderRows().map { it.id }.filter { it == "a-curious-substance" || it == "island-ingredients" }
+        assertEquals("the loader's own order", listOf("island-ingredients", "a-curious-substance"), expected)
+
+        assertEquals(expected, source(farm).activeSpecialOrders(fall2).map { it.id })
+        assertEquals(expected, snapshot(fall2, farm = farm).specialOrders.map { it.id })
+    }
+
+    @Test
+    fun aFailingStoreGivesNoOrders() = runBlocking {
+        val farm = farm()
+        store.setValue(farm.id, QuestsDomains.ACTIVE_SPECIAL_ORDER, "a-curious-substance", 63)
+        val source = FarmTodayDataSource(store, guideData, farm)
+        db.close()
+        assertEquals(emptyList<TodaySpecialOrder>(), source.activeSpecialOrders(day(Season.FALL, 2)))
+        assertEquals(emptyList<TodaySpecialOrder>(), source.day(day(Season.FALL, 2)).snapshot(900).specialOrders)
+    }
+
     // Stores that ship later
 
     @Test
