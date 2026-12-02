@@ -17,13 +17,12 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerRow
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -39,9 +38,9 @@ import org.robolectric.annotation.Config
 /**
  * [StardropsListModel] and [ShippingListModel] (ASV-319) over a Room in-memory [FarmStore] and the bundled tables:
  * the model cases of iOS `PerfectionScreenTests` (`Packages/PerfectionFeature/Tests/PerfectionFeatureTests/` at
- * `034ccf35`), ported by name. The trackers are a stand-in for the screen group's `PerfectionSource` (ASV-318), built
- * the way ASV-321 adapts it: [PerfectionListSnapshot.forCurrentFarm] for reads and ASV-317's trackers under one lock
- * for writes. iOS's museum and fish fakes are the bundled tables' rows ticked in the store.
+ * `034ccf35`), ported by name. The trackers adapt the merged `PerfectionSource` (ASV-318) the way ASV-321 will:
+ * its toggles 1:1 (it has no lock; the models' [PerfectionListModels.toggleLock] guards the box) and
+ * [PerfectionListSnapshot.forCurrentFarm] for reads. iOS's museum and fish fakes are the bundled tables' rows ticked in the store.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -73,17 +72,27 @@ class PerfectionListModelsTest {
         optionsPreferences.edit().clear().commit()
     }
 
-    /** The group's source as ASV-321 hands it in: one read flow, writes on the current farm under one lock. */
-    private val trackers = object : PerfectionListTrackers {
-        private val lock = Mutex()
+    /** Every write that reached the trackers (iOS `WriteCountingTracker`). */
+    private val writes = mutableListOf<String>()
 
+    /**
+     * The group's trackers as ASV-321 adapts `PerfectionSource`: the toggles delegate 1:1 to the merged source (no lock of
+     * its own); reads are [PerfectionListSnapshot.forCurrentFarm].
+     */
+    private val source = PerfectionSource.forCurrentFarm(runBlocking { PerfectionData.load(guideData) }, store, guideData, scope)
+    private val trackers = object : PerfectionListTrackers {
         override fun snapshots(): Flow<PerfectionListSnapshot> = PerfectionListSnapshot.forCurrentFarm(store, guideData)
 
-        override suspend fun write(action: suspend (StardropProgress, ShippedProgress, PerfectionListSnapshot) -> Unit) {
-            lock.withLock {
-                val farmId = store.currentFarm().map { it?.id }.first() ?: return
-                action(StardropProgress(store, farmId), ShippedProgress(store, farmId), snapshots().first())
-            }
+        override suspend fun snapshot(): PerfectionListSnapshot = snapshots().first()
+
+        override suspend fun toggleStardrop(id: String) {
+            writes += "stardrop/$id"
+            source.toggleStardrop(id)
+        }
+
+        override suspend fun toggleShipped(id: String) {
+            writes += "shipped/$id"
+            source.toggleShipped(id)
         }
     }
 
@@ -291,6 +300,60 @@ class PerfectionListModelsTest {
         state = list.state.await { s -> s.rows.all { it.relevantNow } }
         assertEquals(listOf(true, true), state.rows.map { it.relevantNow })
         assertEquals("Summer", state.rows.first().subtitle)
+    }
+
+    // MARK: the box's lock
+
+    /**
+     * A hand-ticked Fair stardrop on Spring 1 has a box only because it is ticked. Two taps at once (`launchEdit` runs
+     * each on its own) untick it once: the second tap's guard, inside [PerfectionListModels.toggleLock], reads the
+     * first one's write and finds no box. Without the lock both guards read "ticked" and the second re-ticks it.
+     */
+    @Test
+    fun aDoubleTapOnATickedFairStardropBeforeTheFairUnticksItOnce() = runBlocking {
+        store.setCompleted(farmA, PerfectionTrackers.STARDROP, "stardew-valley-fair", true)
+        val list = stardropsList()
+        list.row("stardew-valley-fair") { it.isCompleted && it.isToggleable }
+        coroutineScope {
+            launch { list.toggle("stardew-valley-fair") }
+            launch { list.toggle("stardew-valley-fair") }
+        }
+        assertFalse("the second tap re-ticked a box-less row", isTicked(PerfectionTrackers.STARDROP, "stardew-valley-fair"))
+        assertEquals(listOf("stardrop/stardew-valley-fair"), writes)
+        val row = list.row("stardew-valley-fair") { !it.isCompleted }
+        assertFalse(row.isToggleable)
+    }
+
+    /** The same for a shipped island-only row on a farm without Ginger Island (its box is `done ∨ …`). */
+    @Test
+    fun aDoubleTapOnAShippedIslandOnlyRowWithoutTheIslandUnshipsItOnce() = runBlocking {
+        store.setCompleted(farmA, PerfectionTrackers.SHIPPED, "mango", true)
+        val list = shippingList(bundled.copy(shipping = listOf(shipping("mango", 1, islandOnly = true))))
+        val shipped = list.state.await { it.rows.single().isCompleted }.rows.single()
+        assertTrue("a shipped row keeps its box", shipped.isToggleable)
+        assertTrue("a shipped row is relevant", shipped.relevantNow)
+        coroutineScope {
+            launch { list.toggle("mango") }
+            launch { list.toggle("mango") }
+        }
+        assertFalse("the second tap re-shipped a box-less row", isTicked(PerfectionTrackers.SHIPPED, "mango"))
+        assertEquals(listOf("shipped/mango"), writes)
+        assertFalse(list.state.await { !it.rows.single().isCompleted }.rows.single().isToggleable)
+    }
+
+    /** iOS `testReadingWritesNothing`, the lists' half: building and reading both lists writes nothing; a box is the one write. */
+    @Test
+    fun testReadingWritesNothing() = runBlocking {
+        donate(95)
+        val stardrops = stardropsList()
+        val shipping = shippingList()
+        stardrops.row("museum-collection") { it.isCompleted }
+        shipping.state.await()
+        stardrops.toggle("museum-collection")
+        assertEquals(emptyList<String>(), writes)
+        assertTrue(trackerDao.allRows(farmA).none { it.domain == PerfectionTrackers.STARDROP || it.domain == PerfectionTrackers.SHIPPED })
+        stardrops.toggle("mines-floor-100")
+        assertEquals("a box is the one write", listOf("stardrop/mines-floor-100"), writes)
     }
 
     // MARK: lists: ids, links
