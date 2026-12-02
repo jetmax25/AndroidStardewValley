@@ -2,7 +2,7 @@ package com.pickledgames.stardewvalleyguide.checklists.communitycenter
 
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
-import com.pickledgames.stardewvalleyguide.villagers.sortedInGameOrder
+import com.pickledgames.stardewvalleyguide.guidedata.sortedInGameOrder
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

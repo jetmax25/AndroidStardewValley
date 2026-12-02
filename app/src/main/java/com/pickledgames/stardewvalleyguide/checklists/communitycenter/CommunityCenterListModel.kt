@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.checklists.communitycenter
 
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.guidedata.sortedInGameOrder
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -9,7 +10,6 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
 import com.pickledgames.stardewvalleyguide.villagers.displayName
-import com.pickledgames.stardewvalleyguide.villagers.sortedInGameOrder
 
 /**
  * One bundle of the Community Center list with the rows it shows now. [rows] is never empty in
