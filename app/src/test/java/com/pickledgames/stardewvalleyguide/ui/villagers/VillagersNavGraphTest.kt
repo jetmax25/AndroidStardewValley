@@ -62,7 +62,8 @@ import org.robolectric.annotation.Config
  * ASV-167: the Villagers tab's routes ([villagersTabDestinations]) and the villager pages on every
  * tab ([villagerDestinations]), each a Coming soon placeholder until its Sprint 3 screen lands; ASV-168
  * put the grid on the Villagers row, ASV-169 the villager's page on `villager/{name}`, ASV-170 the Children screen on `children`,
- * ASV-172 Birthdays on the Birthdays row, ASV-173 Heart Events on its row, `villager/{name}/events` and `event/{id}`.
+ * ASV-172 Birthdays on the Birthdays row, ASV-173 Heart Events on its row, `villager/{name}/events` and `event/{id}`,
+ * ASV-174 the Schedule on `villager/{name}/schedule`.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h1500dp")
@@ -309,8 +310,9 @@ class VillagersNavGraphTest {
             assertEquals(ShellRoutes.villagerPattern(shellTab) to shellTab.route, current())
             tab(shellTab).assertIsSelected()
 
+            // ASV-174: the villager's Schedule.
             compose.runOnUiThread { navigator().openVillagerSchedule(shellTab, "Abigail") }
-            assertComingSoon(ShellStrings.SCHEDULE, "Abigail")
+            waitForHeading("Abigail — Schedule, Unnamed Farm")
             assertEquals(ShellRoutes.villagerSchedulePattern(shellTab) to shellTab.route, current())
 
             // ASV-173: the villager's Heart Events, then an event's page.
@@ -335,6 +337,26 @@ class VillagersNavGraphTest {
             assertEquals(ShellRoutes.villagerPattern(shellTab) to shellTab.route, current())
             tab(shellTab).performClick()
         }
+    }
+
+    /**
+     * ASV-174: `villager/Abigail/schedule` opened on the Today tab is the Schedule screen ("Abigail — Schedule" over the
+     * farm line, a new farm's Spring 1 card), not the Coming soon placeholder it replaced.
+     */
+    @Test
+    fun villagerSchedule_fromToday_showsTheScheduleScreen_notComingSoon() {
+        showShell()
+        tab(ShellTab.Today).performClick()
+        compose.runOnUiThread { nav.navigate(ShellRoutes.villagerSchedule(ShellTab.Today, "Abigail")) }
+        waitForHeading("Abigail — Schedule, Unnamed Farm")
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag(ScheduleMetric.cardTag("abigail-any-other-day")).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(ShellRoutes.villagerSchedulePattern(ShellTab.Today) to ShellTab.Today.route, current())
+        assertEquals("Abigail", argument(ShellRoutes.NAME))
+        assertEquals(0, compose.onAllNodesWithTag(COMING_SOON_TAG).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText(ShellStrings.comingSoon(ShellStrings.SCHEDULE)).fetchSemanticsNodes().size)
+        tab(ShellTab.Today).assertIsSelected()
     }
 
     @Test
