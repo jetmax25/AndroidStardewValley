@@ -5,10 +5,12 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -22,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.navigation.NavHostController
@@ -265,6 +268,43 @@ class KillGoalsScreenTest {
         val label = spoken(SLIMES).first.orEmpty()
         assertTrue(label, label.startsWith("Slimes, 9 / 1000 kills, Reward: "))
         assertEquals(9, storedKills(SLIMES))
+    }
+
+    /**
+     * ASV-304, amendment (c): iOS's swipe up / down on the card (`accessibilityAdjustableAction`) adds or subtracts one
+     * kill, through TalkBack's slider gestures (`SetProgress`), as `StardewStepperCard`. At 0 it cannot step down.
+     */
+    @Test
+    fun theCardAdjustsByOneKill_withTalkBacksSliderGestures() {
+        openTheGoals()
+        fun place(): Float = compose.onNodeWithTag(KillGoalsTags.goal(SLIMES)).fetchSemanticsNode()
+            .config[SemanticsProperties.ProgressBarRangeInfo].current
+        fun slide(to: Float): Boolean = compose.runOnIdle {
+            compose.onNodeWithTag(KillGoalsTags.goal(SLIMES)).fetchSemanticsNode()
+                .config[SemanticsActions.SetProgress].action?.invoke(to) ?: false
+        }
+        assertFalse("0 kills cannot step down", slide(place() - 1f))
+        assertTrue(slide(place() + 1f))
+        waitForCard(SLIMES, "1 / 1000", "999 to go")
+        assertTrue(slide(place() + 1f))
+        waitForCard(SLIMES, "2 / 1000", "998 to go")
+        assertTrue(slide(place() - 1f))
+        waitForCard(SLIMES, "1 / 1000", "999 to go")
+        compose.waitForIdle()
+        assertEquals(1, storedKills(SLIMES))
+    }
+
+    /** ASV-304, amendment (c): the Set kills scrim takes a tap but is never a TalkBack stop. */
+    @Test
+    fun theSetKillsScrim_isNoTalkBackStop() {
+        openTheGoals()
+        compose.onNodeWithTag(KillGoalsTags.goal(SLIMES)).performCustomAccessibilityActionWithLabel(KillGoalsModel.SET_KILLS_TITLE)
+        waitForTag(KillGoalsTags.SCRIM)
+        val scrim = compose.onNodeWithTag(KillGoalsTags.SCRIM).fetchSemanticsNode().config
+        assertFalse("the scrim's tap is in TalkBack's tree", SemanticsActions.OnClick in scrim)
+        // A tap on the scrim, away from the prompt's card, still cancels.
+        compose.onNodeWithTag(KillGoalsTags.SCRIM).performTouchInput { click(Offset(width / 2f, 8f)) }
+        compose.waitUntil(TIMEOUT) { !hasTag(KillGoalsTags.PROMPT) }
     }
 
     @Test

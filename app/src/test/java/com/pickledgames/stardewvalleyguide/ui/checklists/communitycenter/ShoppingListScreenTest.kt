@@ -27,6 +27,11 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.BundleShoppingList
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.BundleShoppingListBuilder
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterRooms
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.ShoppingLine
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.ShoppingList
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.ShoppingSourceGroup
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -48,6 +53,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -317,6 +323,81 @@ class ShoppingListScreenTest {
             "Parsnip, For Spring Crops Bundle\nNext in Spring\n${BundleShoppingList.TRAVELING_CART_LINE}",
             label("Parsnip"),
         )
+    }
+
+    // The note header and the collapsed row (backlog 9.2.5): a farm with nothing left in season
+
+    /** A new Spring farm's real list with every in-season line filled: only the out-of-season lines are left. */
+    private fun nothingInSeason(): ShoppingList = runBlocking {
+        val farm = farmStore.farms().first().single { it.id == farmId }
+        val rooms = CommunityCenterRooms(farmStore, guideData).rooms(farm).first()
+        BundleShoppingListBuilder.of(guideData).build(rooms, Season.SPRING).copy(inSeason = emptyList())
+    }
+
+    /** [ShoppingListContent] over [list], with no farm line and no sprites. */
+    private fun showContent(list: ShoppingList) {
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                ShoppingListContent(list = list, store = listOptions, farmName = null, sprite = { null }, onOpen = {})
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    /** The note header's words (its text, merged), or null when no note is drawn. */
+    private fun noteText(): String? =
+        compose.onAllNodesWithTag(ShoppingListMetric.NOTE_TAG).fetchSemanticsNodes().singleOrNull()?.let { node ->
+            node.config.getOrNull(SemanticsProperties.Text)?.joinToString()
+                ?: node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+        }
+
+    @Test
+    fun nothingLeftInSeason_showsTheNoteHeader_andTheCollapsedShowRow() {
+        val list = nothingInSeason()
+        val count = list.outOfSeason.size
+        assertTrue(count > 1)
+        showContent(list)
+
+        assertEquals(BundleShoppingList.NOTHING_THIS_SEASON, noteText())
+        assertEquals("Show $count out-of-season items", toggleLabel())
+        assertTrue(drawn().toString(), "# ${BundleShoppingList.OUT_OF_SEASON_TITLE}" in drawn())
+        assertTrue("collapsed: no line drawn", lines().isEmpty())
+
+        toggle().performClick()
+        compose.waitUntil(TIMEOUT) { toggleLabel() == "Hide $count out-of-season items" }
+        assertTrue(lines().isNotEmpty())
+    }
+
+    @Test
+    fun everyBundleFilled_showsTheOtherNote_andNoShowRow() {
+        showContent(ShoppingList(inSeason = emptyList(), outOfSeason = emptyList()))
+
+        assertEquals(BundleShoppingList.NOTHING_AT_ALL, noteText())
+        assertTrue(compose.onAllNodesWithTag(ShoppingListMetric.TOGGLE_TAG).fetchSemanticsNodes().isEmpty())
+        assertTrue(lines().isEmpty())
+    }
+
+    @Test
+    fun aSearch_showsNoNote() {
+        showContent(nothingInSeason())
+        compose.onNode(hasSetTextAction()).performTextInput("summer")
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithTag(ShoppingListMetric.NOTE_TAG).fetchSemanticsNodes().isEmpty())
+        assertTrue(toggleLabel().startsWith("Show "))
+    }
+
+    // The sprite (ASV-338 review): a money line draws the gold coin, with or without the item graph.
+
+    @Test
+    fun aMoneyLine_drawsTheGoldCoin() {
+        val money = ShoppingLine(
+            id = "2,500g|any", name = "2,500g", itemId = null, quantity = 1, minQuality = null,
+            bundles = listOf("2,500g Bundle"), seasons = emptyList(), travelingMerchant = false,
+            group = ShoppingSourceGroup.OTHER, isInSeason = true, nextSeason = null,
+        )
+        val graph = runBlocking { guideData.itemGraph() }
+        assertEquals(CommunityCenterListMetric.GOLD_ART, ShoppingListMetric.sprite(money, graph))
+        assertEquals(CommunityCenterListMetric.GOLD_ART, ShoppingListMetric.sprite(money, null))
     }
 
     private companion object {
