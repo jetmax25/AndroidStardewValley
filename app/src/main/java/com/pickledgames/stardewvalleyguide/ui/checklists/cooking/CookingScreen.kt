@@ -35,9 +35,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewListScreen
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowStat
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
+import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
-import com.pickledgames.stardewvalleyguide.ui.villagers.launchEdit
 
 /**
  * The Cooking list (ASV-219), iOS `CookingListViewController` (`Packages/CookingFeature/Sources/CookingFeature/
