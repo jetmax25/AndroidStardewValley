@@ -1,19 +1,37 @@
 package com.pickledgames.stardewvalleyguide.ui.skills
 
 import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.skills.SkillsSource
+import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
 
 /*
  * Skills' routes (ASV-300; iOS the Checklists hub's "Skills" row `AppShellCoordinator.swift:237`, its builders
- * `917-938`, `openSearchResult`'s skill case `2204-2210`). The Skills screen tickets (ASV-307, ASV-308) edit only this
- * file to put their screens on these routes; until then each shows Coming soon "Skills".
+ * `917-938`, `openSearchResult`'s skill case `2204-2210`). ASV-307 puts the root ([SkillsRootScreen]) on the hub row
+ * and a skill's page ([SkillPageScreen]) on `skill/{id}`; the Mastery list (ASV-308) still shows Coming soon "Skills".
  */
 
 /** Skills' routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -34,23 +52,72 @@ object SkillsRoutes {
      */
     fun skill(tab: ShellTab, id: String): String = "${tab.route}/skill/${Uri.encode(id)}"
 
+    /**
+     * The nested graph holding the root and the Mastery list on the Checklists tab; its entry holds the group's one
+     * [SkillsSource] ([rememberSkillsSource]). `skillsGroup`, a sibling of `skills`: no `skill/{id}` or `skills/…`
+     * pattern can match it.
+     */
+    internal val group: String get() = "${ChecklistsHubRoute.Skills.route}Group"
+
     internal fun skillPattern(tab: ShellTab): String = "${tab.route}/skill/{$ID}"
 }
 
-/** Skills' routes on the Checklists tab only: its hub row and the Mastery list. */
-@Suppress("UNUSED_PARAMETER")
+/**
+ * Skills' routes on the Checklists tab only, in the nested graph [SkillsRoutes.group]: the hub row's root
+ * ([SkillsRootScreen]) and the Mastery list (Coming soon "Skills" until ASV-308). A skill's page pushed from the root
+ * (`skill/{id}`, registered by [skillsDestinations]) reads the same group's source.
+ */
 fun NavGraphBuilder.skillsTabDestinations(deps: ChecklistsDependenciesProvider) {
-    composable(SkillsRoutes.hub) { ComingSoonScreen(feature = ChecklistsHubRoute.Skills.title) }
-    composable(SkillsRoutes.mastery) { ComingSoonScreen(feature = ChecklistsHubRoute.Skills.title) }
+    navigation(route = SkillsRoutes.group, startDestination = SkillsRoutes.hub) {
+        composable(SkillsRoutes.hub) { SkillsRootScreen(deps(ShellTab.Checklists)) }
+        composable(SkillsRoutes.mastery) { ComingSoonScreen(feature = ChecklistsHubRoute.Skills.title) }
+    }
 }
 
-/** Skills' routes on every tab: `skill/{id}`, Coming soon "Skills". Registered once per graph. */
-@Suppress("UNUSED_PARAMETER")
+/** Skills' routes on every tab: `skill/{id}`, the skill's page ([SkillPageScreen]). Registered once per graph. */
 fun NavGraphBuilder.skillsDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
     composable(
         SkillsRoutes.skillPattern(tab),
         arguments = listOf(navArgument(SkillsRoutes.ID) { type = NavType.StringType }),
-    ) {
-        ComingSoonScreen(feature = ChecklistsHubRoute.Skills.title)
+    ) { entry ->
+        SkillPageScreen(deps(tab), tab, entry.arguments?.getString(SkillsRoutes.ID).orEmpty())
     }
+}
+
+/**
+ * Where a Skills screen group keeps its one [SkillsSource]: a [ViewModel] whose [viewModelScope] is the source's scope,
+ * so the source's shared progress (one `SkillsProgress` per farm id) stops when the holder is cleared.
+ */
+internal class SkillsSourceHolder(guideData: GuideData, store: FarmStore) : ViewModel() {
+    /** Null until the tables are read. */
+    val source: StateFlow<SkillsSource?> =
+        flow { emit(SkillsSource.load(guideData, store, viewModelScope)) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    companion object {
+        /** The holder's key in its owner's ViewModel store. */
+        const val KEY: String = "skills/source"
+    }
+}
+
+/**
+ * The Skills screen group's one shared [SkillsSource] (null while it loads), as `rememberBooksSource` (DECISIONS A14).
+ * On the Checklists tab the holder lives in the entry of the nested graph [SkillsRoutes.group], so the root and a
+ * skill's page pushed above it read and write through the same source (one profession lock, one progress instance per
+ * farm id), Back reuses it, and popping the root clears the holder. A skill's page on another [tab] (a search result),
+ * or a screen hosted alone in a test, keeps its own source in its own entry. The source follows the current farm
+ * itself: a farm switch re-reads the new farm's levels and choices.
+ *
+ * The **holder itself** is remembered, once per screen: the group's entry is looked up only on first composition, so a
+ * screen still recomposing while it fades out after its group's entry was popped never reads that destroyed entry.
+ */
+@Composable
+internal fun rememberSkillsSource(deps: ChecklistsDependencies, tab: ShellTab): SkillsSource? {
+    val local = checkNotNull(LocalViewModelStoreOwner.current) { "A Skills screen needs a ViewModelStoreOwner" }
+    val holder = remember(deps, tab, local) {
+        val group = if (tab == ShellTab.Checklists) deps.backStackEntry(SkillsRoutes.group) else null
+        val factory = viewModelFactory { initializer { SkillsSourceHolder(deps.guideData, deps.farmStore) } }
+        ViewModelProvider.create(group ?: local, factory)[SkillsSourceHolder.KEY, SkillsSourceHolder::class]
+    }
+    return holder.source.collectAsState().value
 }

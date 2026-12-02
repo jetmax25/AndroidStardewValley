@@ -186,11 +186,14 @@ class KillGoalsModel(
 
         /**
          * iOS `Int(text.trimmingCharacters(in: .whitespaces))`: tabs and space separators trimmed (not line breaks),
-         * then an optional sign and digits in range. Null otherwise.
+         * then an optional sign and digits within iOS's 64-bit `Int`. Null otherwise. A number past [Int.MAX_VALUE]
+         * (which iOS stores) is clamped to it, the most a kill count holds here (ASV-303, carry-over from the #168
+         * review); one past the 64-bit range is no number on iOS either.
          */
         fun parseKills(text: String): Int? =
             text.trim { it == '\t' || Character.getType(it) == Character.SPACE_SEPARATOR.toInt() }
-                .takeIf { it.matches(WHOLE_NUMBER) }?.toIntOrNull()
+                .takeIf { it.matches(WHOLE_NUMBER) }?.toLongOrNull()
+                ?.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())?.toInt()
 
         private val WHOLE_NUMBER = Regex("[+-]?[0-9]+")
 
