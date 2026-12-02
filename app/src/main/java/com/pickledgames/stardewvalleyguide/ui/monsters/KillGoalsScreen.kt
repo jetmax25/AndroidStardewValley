@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -54,9 +55,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -76,6 +79,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewListScreen
 import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRadius
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
+import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
@@ -102,6 +106,9 @@ object KillGoalsTags {
 
     /** The Set kills prompt's card. */
     const val PROMPT: String = "monsters.setKills"
+
+    /** The scrim behind the Set kills prompt (a tap cancels; never a TalkBack stop). */
+    const val SCRIM: String = "monsters.setKills.scrim"
 
     /** The Set kills prompt's number field. */
     const val KILLS_FIELD: String = "monsters.setKills.field"
@@ -276,6 +283,23 @@ private fun KillGoalCard(
                 role = Role.Button
                 if (row.isClaimed) selected = true
                 onClick { onToggle(); true }
+                // iOS `accessibilityAdjustableAction`: TalkBack's slider gestures add or subtract one kill, as
+                // `StardewStepperCard` (ASV-304, amendment (c)). Kills never go below 0, so at 0 only up steps.
+                val place = StardewStepperCard.place(canDecrement = row.kills > 0, canIncrement = true)
+                progressBarRangeInfo = ProgressBarRangeInfo(current = place, range = 0f..2f, steps = 1)
+                setProgress { target ->
+                    when {
+                        target > place -> {
+                            onAction(KillGoalAction.Add(1))
+                            true
+                        }
+                        target < place && row.kills > 0 -> {
+                            onAction(KillGoalAction.Add(-1))
+                            true
+                        }
+                        else -> false
+                    }
+                }
                 val mark = if (row.isClaimed) StardewComponentStrings.MARK_NOT_DONE else StardewComponentStrings.MARK_DONE
                 customActions = listOf(CustomAccessibilityAction(mark) { onToggle(); true }) +
                     row.actions.map { (name, action) -> CustomAccessibilityAction(name) { onAction(action); true } }
@@ -342,10 +366,11 @@ private fun KillGoalControls(row: KillGoalRow, onAction: (KillGoalAction) -> Uni
 /**
  * A chip (iOS `MonstersChip`): the `.stardew` button's look, as wide as its words (wrapping at its line's width), never
  * under 44 dp either way. Hidden from TalkBack: its card names its action. Feature-local (README decisions); ASV-304's
- * monster page reuses it.
+ * monster page reuses it for the drops, whose conditional ones carry a [note] under the title in `body` (iOS
+ * `MonstersChip.note`, SVG-494).
  */
 @Composable
-internal fun MonstersChip(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun MonstersChip(title: String, modifier: Modifier = Modifier, note: String? = null, onClick: () -> Unit) {
     val colors = StardewTheme.colors
     Box(
         contentAlignment = Alignment.Center,
@@ -361,7 +386,12 @@ internal fun MonstersChip(title: String, modifier: Modifier = Modifier, onClick:
             )
             .padding(horizontal = KillGoalsMetric.chipPaddingHorizontal, vertical = KillGoalsMetric.chipPaddingVertical),
     ) {
-        Text(title, style = StardewTheme.textStyle(StardewTextRole.RowTitle).copy(color = colors.textOnFill))
+        Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.hairline)) {
+            Text(title, style = StardewTheme.textStyle(StardewTextRole.RowTitle).copy(color = colors.textOnFill))
+            if (note != null) {
+                Text(note, style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = colors.textOnFill))
+            }
+        }
     }
 }
 
@@ -407,9 +437,11 @@ private fun SetKillsPrompt(
         Box(
             Modifier
                 .matchParentSize()
+                .testTag(KillGoalsTags.SCRIM)
                 .background(KillGoalsMetric.scrim)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCancel)
-                .clearAndSetSemantics {},
+                // Cleared before the tap, so the tap's semantics are cleared too (ASV-304, amendment (c)).
+                .clearAndSetSemantics {}
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCancel),
         )
         Column(
             verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
