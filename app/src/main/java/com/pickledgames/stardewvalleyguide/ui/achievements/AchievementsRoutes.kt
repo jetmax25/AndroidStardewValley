@@ -44,15 +44,14 @@ object AchievementsRoutes {
     /**
      * The page of the achievement [id] (an `Achievements.json` id: `greenhorn`), on [tab]. An id the table does not
      * hold shows the Achievements list there, on [tab]: only search pushes such an id (iOS `openSearchResult` falls
-     * back to `makeAchievementsScreen`, `2217-2222`). Every other opener checks the id first and pushes nothing for an
-     * unknown one ([page]).
+     * back to `makeAchievementsScreen`, `2217-2222`). The list's row checks the id first and pushes nothing for an
+     * unknown one ([page]); Equipment's "Reward for" pushes this route directly, with ids read from the same table.
      */
     fun achievement(tab: ShellTab, id: String): String = "${tab.route}/achievement/${Uri.encode(id)}"
 
     /**
-     * Where the list's row (and Equipment's "Reward for") opens [id] on [tab]: its page, or null, pushing nothing, for
-     * an id [source]'s table does not hold (iOS `AchievementsFeature.swift:63-66` and `AppShellCoordinator.swift:
-     * 1005-1009`: `makeDetail` returns nil and nothing is pushed).
+     * Where the list's row opens [id] on [tab]: its page, or null, pushing nothing, for an id [source]'s table does not
+     * hold (iOS `AchievementsFeature.swift:63-66`: `makeDetail` returns nil and nothing is pushed).
      */
     fun page(tab: ShellTab, id: String, source: AchievementsSource): String? =
         source.achievement(id)?.let { achievement(tab, id) }

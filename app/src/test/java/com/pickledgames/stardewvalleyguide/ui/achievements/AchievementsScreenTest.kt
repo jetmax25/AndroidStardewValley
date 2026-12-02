@@ -279,11 +279,11 @@ class AchievementsScreenTest {
     }
 
     /**
-     * Amendment (ASV-300/310 reviews): the list's row and Equipment's "Reward for" push nothing for an id the table
-     * does not hold (iOS `AchievementsFeature.swift:63-66`, `AppShellCoordinator.swift:1005-1009`).
+     * Amendment (ASV-300/310 reviews): the list's row pushes nothing for an id the table does not hold (iOS
+     * `AchievementsFeature.swift:63-66`).
      */
     @Test
-    fun anUnknownIdFromTheListOrEquipment_pushesNothing() = runBlocking {
+    fun anUnknownIdFromTheList_pushesNothing() = runBlocking {
         val scope = room.scope()
         val source = AchievementsSource.load(guideData, store, scope)
         assertNull(AchievementsRoutes.page(ShellTab.Checklists, "nope", source))

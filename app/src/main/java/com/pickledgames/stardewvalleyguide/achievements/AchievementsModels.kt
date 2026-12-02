@@ -211,7 +211,7 @@ data class AchievementsListState(
 class AchievementsListModel(
     private val source: AchievementsSource,
     displayOptions: ListDisplayOptionsStore,
-    /** The screen group's scope, shared with [source]'s: the state is collected there. */
+    /** The scope the state is collected in: the list screen's own (ASV-311), not the source's. */
     scope: CoroutineScope,
 ) {
     /** The search field's text ([PLACEHOLDER]); never saved. */
