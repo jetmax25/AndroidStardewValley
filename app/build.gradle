@@ -91,8 +91,10 @@ roborazzi {
 // dependency (so they live in the Gradle cache that setup-gradle saves in CI),
 // copies them into one folder, and every unit-test JVM runs Robolectric with
 // robolectric.offline=true reading that folder. A test on an SDK level missing
-// here fails with "unable to find" instead of downloading: add its jar to
-// gradle/libs.versions.toml and the robolectricRuntime dependencies.
+// here fails instead of downloading, with "Path is not a file:
+// …/android-all-instrumented-<version>.jar" (stdout: "Unable to locate
+// dependency"): add its jar to gradle/libs.versions.toml and the
+// robolectricRuntime dependencies.
 configurations {
     robolectricRuntime {
         canBeConsumed = false
