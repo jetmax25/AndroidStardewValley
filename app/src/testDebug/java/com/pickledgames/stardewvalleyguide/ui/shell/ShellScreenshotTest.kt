@@ -9,17 +9,16 @@ import androidx.compose.ui.test.onRoot
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.today.TodayUiState
 import com.pickledgames.stardewvalleyguide.today.TodayViewModel
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
@@ -67,6 +66,10 @@ class ShellScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
+    /** Today's farm ([settledToday]); closed only after Room's thread has drained the cleared model's last queries. */
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+
     @Test fun today_light() = capture(ShellTab.Today, dark = false)
     @Test fun today_dark() = capture(ShellTab.Today, dark = true)
     @Test fun villagers_light() = capture(ShellTab.Villagers, dark = false)
@@ -102,7 +105,7 @@ class ShellScreenshotTest {
     /** Today's settled state on Sunny, Summer 13 Year 1, and the host's sprite over the shipped item graph. */
     private fun settledToday(): Pair<TodayUiState, TodaySprite> {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+        val db = room.db
         val preferences = context.getSharedPreferences("shell-screenshot-today", Context.MODE_PRIVATE)
         preferences.edit().clear().commit()
         val guide = GuideDataTestFiles.guideData()
@@ -127,7 +130,6 @@ class ShellScreenshotTest {
         } finally {
             owner.clear()
             Dispatchers.resetMain()
-            db.close()
         }
     }
 
