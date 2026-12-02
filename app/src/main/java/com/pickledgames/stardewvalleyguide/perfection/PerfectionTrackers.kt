@@ -1,0 +1,200 @@
+package com.pickledgames.stardewvalleyguide.perfection
+
+import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.farm.FarmDate
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.guidedata.FestivalRow
+import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+
+// ASV-317: Perfection's own trackers and its doable-now rule, ports of iOS
+// `Packages/PerfectionFeature/Sources/PerfectionFeature/PerfectionTrackers.swift` and the Great Friends and building
+// counts of `PerfectionFeature.swift:131-134, 163-175, 181-182` at `034ccf35`. Counts are plain (completed, total)
+// numbers here: ASV-318 turns them into `ProgressCount.counted`, which reads a total of 0 as "Unavailable".
+
+/** Perfection's tracker domains (iOS `TrackerDomain.stardrop` / `.shipped`, `PerfectionTrackers.swift:11, 19`). */
+object PerfectionTrackers {
+    /**
+     * The stardrops a farm has found: a completion flag per [StardropRow.id], the row's own slug (`mines-floor-100`).
+     * Per-player (`ProgressScope.swift:64`). Raw value persisted in `tracker_progress.domain`: never change it.
+     */
+    const val STARDROP = "stardrop"
+
+    /**
+     * The shipping-collection slots a farm has shipped: a completion flag per [ShippingRow.id], the row's own slug
+     * (`brown-egg`). Per-player (`ProgressScope.swift:61`). The save import (S6) will also write it. Raw value
+     * persisted: never change it.
+     */
+    const val SHIPPED = "shipped"
+}
+
+/**
+ * What the farm can do today (iOS `PerfectionDoableNow`, `PerfectionTrackers.swift:22-100`): the one doable-now rule for
+ * the stardrop and shipping rows. Every threshold is the row's data (the Fair's date from [festivals], Krobus's
+ * donations from the row's [StardropRow.museumDonations]).
+ *
+ * - [spouseId]: the farm's spouse or roommate ([FriendshipProgress.spouseId]).
+ * - [museumDonations]: museum donations on this farm (ASV-309's `PerfectionCounting.museumDonations`, passed in).
+ */
+data class PerfectionDoableNow(
+    val context: FarmContext,
+    val spouseId: String?,
+    val museumDonations: Int,
+    val festivals: List<FestivalRow>,
+) {
+
+    /**
+     * - [StardropGate.NONE]: always.
+     * - [StardropGate.FAIR_FALL_16]: from the row's festival's first day in year 1 on; never when the festival is
+     *   missing from the table.
+     * - [StardropGate.SPOUSE_OR_ROOMMATE]: once the farm has a spouse or roommate.
+     * - [StardropGate.MUSEUM_DONATIONS_60]: once the donations reach the row's `museumDonations` (60, the Rusty Key).
+     * - [StardropGate.GINGER_ISLAND]: once the farm has Ginger Island.
+     */
+    fun isDoable(stardrop: StardropRow): Boolean = when (stardrop.gate) {
+        StardropGate.NONE -> true
+        StardropGate.FAIR_FALL_16 -> {
+            val festival = festivals.firstOrNull { it.id == stardrop.festivalId }
+            val season = festival?.let { f -> Season.entries.firstOrNull { it.raw == f.season } }
+            val day = festival?.days?.minOrNull()
+            season != null && day != null && day in 1..FarmDate.DAYS_PER_SEASON &&
+                FarmDate.of(context) >= FarmDate(day = day, season = season, year = 1)
+        }
+        StardropGate.SPOUSE_OR_ROOMMATE -> spouseId != null
+        StardropGate.MUSEUM_DONATIONS_60 -> stardrop.museumDonations?.let { museumDonations >= it } ?: false
+        StardropGate.GINGER_ISLAND -> context.gingerIslandUnlocked
+    }
+
+    /** Island-only rows need Ginger Island; a row with seasons needs the farm's season (no seasons: any day). */
+    fun isDoable(row: ShippingRow): Boolean =
+        (!row.islandOnly || context.gingerIslandUnlocked) &&
+            (row.seasons.isEmpty() || context.clamped().season in row.seasons)
+
+    /** Golden Walnuts are on Ginger Island. */
+    val walnutsDoable: Boolean get() = context.gingerIslandUnlocked
+}
+
+/** One stardrop's state (iOS `StardropProgress.isManual` / `isComputed` / `isDone`). */
+data class StardropStatus(
+    /** Ticked by the user (domain [PerfectionTrackers.STARDROP]). */
+    val handTicked: Boolean,
+    /** Proven by the farm's other progress; writes nothing. */
+    val computed: Boolean,
+) {
+    val done: Boolean get() = handTicked || computed
+}
+
+/**
+ * The farm's stardrops (iOS `StardropProgress`, `PerfectionTrackers.swift:102-153`) for farm [farmId] as [playerId]
+ * sees it: the hand-ticked flag, what the farm's progress already proves, and done = either. The museum and fish
+ * counts are ASV-309's, passed in as plain values.
+ */
+class StardropProgress(
+    private val store: FarmStore,
+    private val farmId: Long,
+    private val playerId: String = ProgressScope.HOST,
+) {
+    /** The ids the user ticked. */
+    fun handTickedIds(): Flow<Set<String>> = store.completedIds(farmId, PerfectionTrackers.STARDROP, playerId)
+
+    /** Every row's status, by id. */
+    fun statuses(
+        rows: List<StardropRow>, museumDonated: Int, museumTotal: Int, allFishCaught: Boolean,
+    ): Flow<Map<String, StardropStatus>> = handTickedIds().map { ticked ->
+        rows.associate { it.id to status(it, ticked, museumDonated, museumTotal, allFishCaught) }
+    }.distinctUntilChanged()
+
+    /** How many of [rows] are done (iOS `count(of:)`'s completed; its total is `rows.size`). */
+    fun doneCount(rows: List<StardropRow>, museumDonated: Int, museumTotal: Int, allFishCaught: Boolean): Flow<Int> =
+        statuses(rows, museumDonated, museumTotal, allFishCaught).map { all -> all.values.count { it.done } }
+            .distinctUntilChanged()
+
+    /** The row's box: a check-off. */
+    suspend fun toggle(id: String) = store.toggleCompleted(farmId, PerfectionTrackers.STARDROP, id, playerId)
+
+    companion object {
+        /** The Master Angler row's `achievementId` (iOS `isComputed`, `PerfectionTrackers.swift:134`). */
+        const val MASTER_ANGLER_ACHIEVEMENT_ID = "master-angler"
+
+        /**
+         * Proven by the farm's other progress (iOS `isComputed`):
+         * - a row with `museumDonations` and no Krobus gate (the museum collection) once the donations reach both that
+         *   number and the whole collection ([museumTotal] > 0);
+         * - the Master Angler row once every counted fish is caught.
+         * Krobus (gate [StardropGate.MUSEUM_DONATIONS_60]) is never computed: its 60 is a gate.
+         */
+        fun isComputed(row: StardropRow, museumDonated: Int, museumTotal: Int, allFishCaught: Boolean): Boolean {
+            val needed = row.museumDonations
+            if (row.gate != StardropGate.MUSEUM_DONATIONS_60 && needed != null) {
+                return museumTotal > 0 && museumDonated >= maxOf(needed, museumTotal)
+            }
+            return row.achievementId == MASTER_ANGLER_ACHIEVEMENT_ID && allFishCaught
+        }
+
+        fun status(
+            row: StardropRow, handTicked: Set<String>, museumDonated: Int, museumTotal: Int, allFishCaught: Boolean,
+        ): StardropStatus = StardropStatus(row.id in handTicked, isComputed(row, museumDonated, museumTotal, allFishCaught))
+    }
+}
+
+/** The farm's shipping collection (iOS `ShippedProgress`, `PerfectionTrackers.swift:155-178`), domain `shipped`. */
+class ShippedProgress(
+    private val store: FarmStore,
+    private val farmId: Long,
+    private val playerId: String = ProgressScope.HOST,
+) {
+    fun shippedIds(): Flow<Set<String>> = store.completedIds(farmId, PerfectionTrackers.SHIPPED, playerId)
+
+    fun isShipped(id: String): Flow<Boolean> = shippedIds().map { id in it }.distinctUntilChanged()
+
+    /** Shipped ∩ [rows] (a stored id no row has is not counted); the total is `rows.size`. */
+    fun shippedCount(rows: List<ShippingRow>): Flow<Int> =
+        shippedIds().map { shipped -> rows.count { it.id in shipped } }.distinctUntilChanged()
+
+    /** The row's box: a check-off. */
+    suspend fun toggle(id: String) = store.toggleCompleted(farmId, PerfectionTrackers.SHIPPED, id, playerId)
+}
+
+/**
+ * Great Friends (iOS `greatFriendsCount`, `PerfectionFeature.swift:163-169`): the villagers of [rows] whose stored
+ * hearts ([FriendshipProgress.storedHearts]) reach the row's hearts; nothing stored counts as 0. The total is
+ * `rows.size`.
+ */
+fun greatFriendsCount(friendship: FriendshipProgress, rows: List<PerfectionFriendshipRow>): Flow<Int> {
+    if (rows.isEmpty()) return flowOf(0)
+    return combine(rows.map { row -> friendship.storedHearts(row.villagerId).map { (it ?: 0) >= row.hearts } }) { met ->
+        met.count { it }
+    }.distinctUntilChanged()
+}
+
+/**
+ * Obelisks and the Gold Clock count `Buildings` ids (iOS `PerfectionProviders`, `PerfectionFeature.swift:131-134,
+ * 171-175, 181-182`). Buildings' `building` tracker is S6's; until then [NOT_TRACKED] answers null for every id, so
+ * both categories have a total of 0 and show "Unavailable", as iOS does for a category with no count. Golden Walnuts
+ * (S7's `IslandCounter`) have no count at all until then: ASV-318 gives that category none.
+ */
+object PerfectionBuildings {
+    /** The four obelisks' Buildings ids. */
+    val OBELISK_IDS = listOf("earthObelisk", "waterObelisk", "desertObelisk", "islandObelisk")
+
+    /** The Gold Clock's Buildings id. */
+    const val GOLD_CLOCK_ID = "goldClock"
+
+    /** No Buildings tracker yet (S6): every id is absent. */
+    val NOT_TRACKED: (String) -> Boolean? = { null }
+
+    /**
+     * (built, present) over [ids] (iOS `buildingCount`): [isBuilt] answers null for an id the Buildings table lacks,
+     * and such an id is left out of both numbers.
+     */
+    fun count(ids: List<String>, isBuilt: (String) -> Boolean?): Pair<Int, Int> {
+        val present = ids.mapNotNull(isBuilt)
+        return present.count { it } to present.size
+    }
+}
