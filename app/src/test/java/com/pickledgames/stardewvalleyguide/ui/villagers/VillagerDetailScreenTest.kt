@@ -45,13 +45,18 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTileForm
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
+import com.pickledgames.stardewvalleyguide.villagers.Gift
 import com.pickledgames.stardewvalleyguide.villagers.GiftsModel
 import com.pickledgames.stardewvalleyguide.villagers.Reaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -387,6 +392,23 @@ class VillagerDetailScreenTest {
         compose.onNodeWithText("Fall 13").assertExists()
         assertEquals(emptyList<String>(), enabledGiftTiles())
         compose.onNode(hasContentDescription("Abigail, Unnamed Farm") and isHeading()).assertExists()
+    }
+
+    /**
+     * ASV-171 review: a gift tile draws its item's `Items.json` `spriteKey`, as the item detail does (iOS
+     * `ItemSpriteLookup.sprite(id:name:)`), never its name: "Coffee Bean" by name resolves to another picture.
+     */
+    @Test
+    fun aGiftTile_drawsItsItemsSpriteKey_notItsName() {
+        val graph = runBlocking { guideData.itemGraph() }
+        val key = graph.item("(O)433")?.spriteKey
+        assertNotNull(key)
+        val gift = Gift("Abigail.Coffee Bean", "Coffee Bean", "Seed", Reaction.DISLIKE, "Abigail")
+
+        val tile = giftTile(gift, { graph.itemNamed(it)?.id }, graph, openItem = {}, enabled = false, logGift = {})
+
+        assertEquals(StardewTileForm.Name("Coffee Bean", sprite = key), tile.form)
+        assertNotEquals(SpriteResolver.find(context, "Coffee Bean"), SpriteResolver.find(context, key))
     }
 
     @Test

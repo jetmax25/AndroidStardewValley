@@ -15,6 +15,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -22,8 +23,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.room.Room
@@ -66,7 +67,7 @@ import org.robolectric.annotation.Config
  * put the grid on the Villagers row, ASV-169 the villager's page on `villager/{name}`, ASV-170 the Children screen on `children`,
  * ASV-172 Birthdays on the Birthdays row, ASV-173 Heart Events on its row, `villager/{name}/events` and `event/{id}`,
  * ASV-174 the Schedule on `villager/{name}/schedule`, ASV-176 the Friendship tracker on its row and the villager's Friendship page
- * on `friendship/{name}`.
+ * on `friendship/{name}`, ASV-171 the Gifts list on its row.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h1500dp")
@@ -167,16 +168,6 @@ class VillagersNavGraphTest {
     /** Waits for the bar whose heading reads [description] ("Heart Events, Unnamed Farm"). */
     private fun waitForHeading(description: String) = compose.waitUntil(5_000) {
         compose.onAllNodes(hasContentDescription(description) and isHeading()).fetchSemanticsNodes().isNotEmpty()
-    }
-
-    /** Coming soon naming [feature], with [subtitle] (the villager) under the bar title when given. */
-    private fun assertComingSoon(feature: String, subtitle: String? = null) {
-        compose.onNodeWithText(ShellStrings.comingSoon(feature)).assertIsDisplayed()
-        // Inside the placeholder: the tab strip's Villagers tab has the same name.
-        compose.onNode(
-            hasContentDescription(if (subtitle == null) feature else "$feature, $subtitle") and
-                hasAnyAncestor(hasTestTag(COMING_SOON_TAG)),
-        ).assertIsDisplayed()
     }
 
     /** ASV-168: the Villagers row opens the grid; a tile pushes that villager's page on the Villagers tab. */
@@ -293,29 +284,41 @@ class VillagersNavGraphTest {
         assertEquals(ShellRoutes.friendshipList(ShellTab.Villagers) to ShellTab.Villagers.route, current())
     }
 
+    /**
+     * ASV-171: the Gifts row opens the Gifts list ("Gifts" over the farm line), not Coming soon; tapping Amethyst pushes
+     * the item detail `item/{id}` for its id on the Villagers tab, and back returns to the list. Every hub row now has
+     * its screen.
+     */
     @Test
-    fun eachOtherVillagersHubRow_opensItsRoute_namingTheRowsFeature_andBackReturnsToTheHub() {
+    fun theGiftsRow_opensTheGiftsList_andAmethystOpensItsItemDetail_andBackReturnsToTheList() {
         showShell()
         tab(ShellTab.Villagers).performClick()
         assertEquals(
             listOf("Villagers", "Gifts", "Birthdays", "Heart Events", "Friendship"),
             VillagersHubRoute.entries.map { it.title },
         )
-        val expected = listOf(
-            "Gifts" to ShellRoutes.gifts(ShellTab.Villagers),
-        )
-        for ((title, route) in expected) {
-            compose.onNodeWithTag(hubTestTag(ShellTab.Villagers)).assertIsDisplayed()
-            compose.onNode(
-                hasContentDescription(title) and hasClickAction() and
-                    hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Villagers))),
-            ).performClick()
-            assertComingSoon(title)
-            assertEquals(route to ShellTab.Villagers.route, current())
-            tab(ShellTab.Villagers).assertIsSelected()
-            back()
-            compose.onNodeWithTag(hubTestTag(ShellTab.Villagers)).assertIsDisplayed()
-        }
+        compose.onNode(
+            hasContentDescription(GiftsListStrings.TITLE) and hasClickAction() and
+                hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Villagers))),
+        ).performClick()
+        waitForHeading("${GiftsListStrings.TITLE}, Unnamed Farm")
+        val amethyst = hasContentDescription("Amethyst") and hasClickAction() and hasAnyAncestor(hasTestTag(GiftsListMetric.LIST_TAG))
+        compose.waitUntil(10_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(ShellRoutes.gifts(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+        assertEquals(0, compose.onAllNodesWithTag(COMING_SOON_TAG).fetchSemanticsNodes().size)
+
+        // Amethyst is a Mineral, further down the list: search for it.
+        compose.onNode(hasSetTextAction()).performTextInput("Amethyst")
+        compose.waitUntil(10_000) { compose.onAllNodes(amethyst).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(amethyst).performClick()
+
+        compose.waitUntil(5_000) { current().first == ShellRoutes.itemPattern(ShellTab.Villagers) }
+        assertEquals(ShellRoutes.itemPattern(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+        assertEquals("(O)66", argument(ShellRoutes.ID))
+        tab(ShellTab.Villagers).assertIsSelected()
+        back()
+        waitForHeading("${GiftsListStrings.TITLE}, Unnamed Farm")
+        assertEquals(ShellRoutes.gifts(ShellTab.Villagers) to ShellTab.Villagers.route, current())
     }
 
     @Test
