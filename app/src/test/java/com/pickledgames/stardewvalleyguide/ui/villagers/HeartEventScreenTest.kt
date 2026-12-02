@@ -17,6 +17,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import com.pickledgames.stardewvalleyguide.villagers.HeartEventProgress
@@ -49,7 +50,9 @@ class HeartEventScreenTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val room = HeartEventsTestRoom("heart-event-screen-test")
+    @get:Rule(order = RoomTestDb.ORDER)
+    val roomDb = RoomTestDb()
+    private val room = HeartEventsTestRoom(roomDb, "heart-event-screen-test")
     private var done = 0
 
     @Before
@@ -181,9 +184,11 @@ class HeartEventScreenTest {
     }
 
     /**
-     * PR #134 review (ASV-218's rule): the toggle acts once per visit. In a nav host with the clock paused, a second
-     * tap 200 ms into the exit fade (the popped page still takes taps) neither undoes the write nor pops past the
-     * opener. Model: `FishDetailScreenTest.twoQuickTaps_storeOneRow_andLandOnTheOpener`.
+     * PR #134 review (ASV-218's rule), through `rememberToggleThenGoBack` since ASV-336 (A12): the toggle acts once
+     * per visit. In a nav host with the clock paused, a second tap 200 ms into the exit fade (the popped page still
+     * takes taps) neither undoes the write nor pops past the opener. A root screen sits under the opener, so a second
+     * go-back would land there and the check can fail. Model:
+     * `FishDetailScreenTest.twoQuickTaps_storeOneRow_andLandOnTheOpener`.
      */
     @Test
     fun twoQuickTaps_storeOneRow_andLandOnTheOpener() {
@@ -193,12 +198,14 @@ class HeartEventScreenTest {
         room.setScreen(compose) {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                NavHost(nav, startDestination = OPENER) {
+                NavHost(nav, startDestination = ROOT) {
+                    composable(ROOT) { Text(ROOT) }
                     composable(OPENER) { Text(OPENER) }
                     composable(EVENT_ROUTE) { HeartEventScreen("134", deps, onOpenEvent = {}) }
                 }
             }
         }
+        compose.runOnIdle { nav.navigate(OPENER) }
         compose.runOnIdle { nav.navigate(EVENT_ROUTE) }
         assertToggle(HeartEventStrings.MARK_SEEN)
 
@@ -279,6 +286,7 @@ class HeartEventScreenTest {
 
     private companion object {
         const val TIMEOUT = 5_000L
+        const val ROOT = "root"
         const val OPENER = "opener"
         const val EVENT_ROUTE = "event"
     }
