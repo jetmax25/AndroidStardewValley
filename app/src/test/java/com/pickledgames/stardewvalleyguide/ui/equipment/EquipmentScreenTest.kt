@@ -1,0 +1,383 @@
+package com.pickledgames.stardewvalleyguide.ui.equipment
+
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.equipment.EquipmentCollection
+import com.pickledgames.stardewvalleyguide.equipment.EquipmentPageModel
+import com.pickledgames.stardewvalleyguide.equipment.EquipmentProgress
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerListMetric
+import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
+import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
+import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.reflect.KClass
+
+/**
+ * ASV-315: the Equipment root ([EquipmentRootScreen]), a collection's list ([EquipmentListScreen]) and a row's page
+ * ([EquipmentPageScreen]) in the shell, opened from the Checklists hub, over the bundled tables and an in-memory Room.
+ * Ports iOS `EquipmentScreenTests.swift` (root rows push, root draws counts, rendered collection acts, hat page reward
+ * rows route, trinket page says why it has no box) and AppShell `EquipmentWiringTests.swift:20-110` (`034ccf35`).
+ * Routes are asserted with [ShellNavigator.currentRoute]; a box's state by what TalkBack reads.
+ */
+@OptIn(ExperimentalTestApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h4000dp")
+class EquipmentScreenTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val guideData = GuideDataTestFiles.guideData()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
+    private val store = FarmStore(
+        db.getFarmDao(),
+        db.getTrackerProgressDao(),
+        context.getSharedPreferences("equipment-screen-test", Context.MODE_PRIVATE),
+        room.io,
+    )
+    private val composer = FeedbackComposer(
+        object : FeedbackEnvironment {
+            override fun startActivity(intent: Intent) = Unit
+            override fun copyToClipboard(text: String) = Unit
+        },
+    ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
+    private lateinit var nav: NavHostController
+    private var farmId: Long = 0
+
+    @Before
+    fun setUp() {
+        context.getSharedPreferences(ListDisplayOptionsStore.PREFERENCES_NAME, Context.MODE_PRIVATE).edit().clear().commit()
+        farmId = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
+    }
+
+    // Hosts
+
+    /** The shell on the Checklists tab, the hub's "Equipment" row tapped, the root's rows drawn. */
+    private fun openFromTheHub() {
+        compose.setContent {
+            nav = rememberNavController()
+            StardewTheme(darkTheme = false, language = "en") {
+                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, store, composer)) {
+                    StardewShell(farmName = null, navController = nav)
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Checklists.key)).performClick()
+        compose.onNode(
+            hasContentDescription(ChecklistsHubRoute.Equipment.title) and hasClickAction() and
+                hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Checklists))),
+        ).performScrollTo().performClick()
+        waitForTag(ROOT_WEAPONS)
+    }
+
+    // Reading the screen
+
+    private fun route(): String? = compose.runOnIdle { ShellNavigator(nav).currentRoute() }
+
+    private fun push(route: String) = compose.runOnUiThread { ShellNavigator(nav).push(route) }
+
+    private fun back() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+
+    private fun shows(label: String): Boolean =
+        compose.onAllNodes(hasContentDescription(label)).fetchSemanticsNodes().isNotEmpty()
+
+    /** The bar reads "<screen>, <farm>". */
+    private fun barSays(screen: String): Boolean =
+        compose.onAllNodes(hasContentDescription("$screen, ", substring = true)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun hasTag(tag: String): Boolean = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitFor(label: String) = compose.waitUntil(TIMEOUT) { shows(label) }
+
+    private fun waitForTag(tag: String) = compose.waitUntil(TIMEOUT) { hasTag(tag) }
+
+    private fun waitForRoute(expected: String) = compose.waitUntil(TIMEOUT) { route() == expected }
+
+    /** Scrolls the list on screen to the row [tag] (a lazy list composes only what is near the screen). */
+    private fun scrollTo(tag: String) {
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasTestTag(tag))
+    }
+
+    /** A box's state as TalkBack reads it: "Done" or "Not done". */
+    private fun state(tag: String): String? =
+        compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+
+    private fun owned(): Set<String> = runBlocking { EquipmentProgress(store, farmId).ownedIds().first() }
+
+    private fun rowTag(collection: EquipmentCollection, id: String) =
+        StardewTrackerListMetric.rowTag(collection.listId, id)
+
+    // Criteria
+
+    /** iOS `testRootRowsPush` / AppShell `testTheEquipmentHubRowOpensTheRootAndItsRowsPushTheirScreens`. */
+    @Test
+    fun eachRootRow_pushesItsScreen() {
+        openFromTheHub()
+        assertEquals("tab/Checklists/equipment", route())
+        val expected = listOf(
+            "Weapons" to "tab/Checklists/equipment/list/weapons",
+            "Rings" to "tab/Checklists/equipment/list/rings",
+            "Boots" to "tab/Checklists/equipment/list/boots",
+            "Hats" to "tab/Checklists/equipment/list/hats",
+            "Trinkets" to "tab/Checklists/equipment/list/trinkets",
+            "Compare weapons" to "tab/Checklists/equipment/compare",
+        )
+        for ((key, target) in expected) {
+            compose.onNodeWithTag("equipment.root.$key").performClick()
+            waitForRoute(target)
+            back()
+            waitForRoute("tab/Checklists/equipment")
+            waitForTag("equipment.root.$key")
+        }
+        assertTrue(shows("Weapons, 0 / 62 owned"))
+        assertTrue(shows("Compare weapons"))
+    }
+
+    /**
+     * iOS `testRootDrawsCounts` and `testRenderedCollectionActs`, then AppShell
+     * `testAWeaponRowOpensItsItemDetailWithEquipmentDetails`: Galaxy Sword's box ticks it and the list stays; Back shows
+     * the root "1 / 62 owned"; the row opens `item/(W)4`, whose "Equipment details" opens the page with Owned ticked.
+     */
+    @Test
+    fun tickingGalaxySword_countsOnTheRoot_andItsItemsEquipmentDetailsShowItOwned() {
+        openFromTheHub()
+        compose.onNodeWithTag(ROOT_WEAPONS).performClick()
+        waitForRoute("tab/Checklists/equipment/list/weapons")
+        waitFor("Weapons, 0 of 62")
+        val sword = rowTag(EquipmentCollection.WEAPONS, GALAXY_SWORD)
+        scrollTo(sword)
+        assertEquals(NOT_DONE, state(sword))
+
+        // The box: a check-off; the list stays.
+        compose.onNodeWithTag(sword).performCustomAccessibilityActionWithLabel(StardewComponentStrings.MARK_DONE)
+        compose.waitUntil(TIMEOUT) { GALAXY_SWORD in owned() }
+        compose.waitUntil(TIMEOUT) { state(sword) == DONE }
+        assertEquals("tab/Checklists/equipment/list/weapons", route())
+
+        back()
+        waitForRoute("tab/Checklists/equipment")
+        waitFor("Weapons, 1 / 62 owned")
+
+        compose.onNodeWithTag(ROOT_WEAPONS).performClick()
+        waitForRoute("tab/Checklists/equipment/list/weapons")
+        scrollTo(sword)
+        compose.onNodeWithTag(sword).performClick()
+        waitForRoute("tab/Checklists/item/(W)4")
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText(EQUIPMENT_DETAILS).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(EQUIPMENT_DETAILS).performScrollTo().performClick()
+        waitForRoute("tab/Checklists/equipment/item/(W)4")
+        waitForTag(EquipmentPageTags.OWNED)
+        assertEquals(DONE, state(EquipmentPageTags.OWNED))
+        assertTrue(barSays("Galaxy Sword"))
+
+        // Owned toggles in place (iOS reloads; no go-back).
+        compose.onNodeWithTag(EquipmentPageTags.OWNED).performClick()
+        compose.waitUntil(TIMEOUT) { GALAXY_SWORD !in owned() }
+        compose.waitUntil(TIMEOUT) { state(EquipmentPageTags.OWNED) == NOT_DONE }
+        assertEquals("tab/Checklists/equipment/item/(W)4", route())
+    }
+
+    /**
+     * iOS `testHatPageRewardRowsRoute` / AppShell `testARewardForRowPushesTheAchievementsPage`: Official Cap's
+     * "Reward for: Ol' Mariner" pushes `achievement/ol-mariner` on the page's own tab, on the Checklists tab (a row
+     * page) and on Explore (an item's equipment page): never a Checklists-only route from an every-tab page.
+     */
+    @Test
+    fun aHatPagesRewardRow_pushesTheAchievementOnTheSameTab() {
+        openFromTheHub()
+        push(EquipmentRoutes.row(OFFICIAL_CAP))
+        waitForRoute("tab/Checklists/equipment/row/$OFFICIAL_CAP")
+        waitForTag(EquipmentPageTags.reward(OL_MARINER))
+        assertTrue(shows("Reward for: Ol' Mariner"))
+        compose.onNodeWithTag(EquipmentPageTags.reward(OL_MARINER)).performScrollTo().performClick()
+        waitForRoute("tab/Checklists/achievement/$OL_MARINER")
+
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Explore.key)).performClick()
+        push(EquipmentRoutes.item(ShellTab.Explore, OFFICIAL_CAP_ITEM))
+        waitForRoute("tab/Explore/equipment/item/$OFFICIAL_CAP_ITEM")
+        waitForTag(EquipmentPageTags.reward(OL_MARINER))
+        assertFalse("a hat states no stats", hasTag(EquipmentPageTags.STATS))
+        compose.onNodeWithTag(EquipmentPageTags.reward(OL_MARINER)).performScrollTo().performClick()
+        waitForRoute("tab/Explore/achievement/$OL_MARINER")
+    }
+
+    /** iOS `testTrinketPageSaysWhyItHasNoBox`: without Combat Mastery, the card and no box; with it, the box. */
+    @Test
+    fun aTrinketPageWithoutCombatMastery_saysWhyAndHasNoBox() {
+        openFromTheHub()
+        push(EquipmentRoutes.row(FAIRY_BOX))
+        waitForRoute("tab/Checklists/equipment/row/$FAIRY_BOX")
+        waitForTag(EquipmentPageTags.WAIT)
+        assertTrue(shows(EquipmentPageModel.MASTERY_NOTE))
+        assertEquals("Trinkets drop once the Combat Mastery perk is claimed.", EquipmentPageModel.MASTERY_NOTE)
+        assertFalse("a trinket page had a box", hasTag(EquipmentPageTags.OWNED))
+
+        runBlocking {
+            store.setCompleted(farmId, EquipmentProgress.MASTERY_DOMAIN, EquipmentProgress.COMBAT_MASTERY_ID, true)
+        }
+        waitForTag(EquipmentPageTags.OWNED)
+        assertFalse(hasTag(EquipmentPageTags.WAIT))
+    }
+
+    /** A row with no item (a party hat: three hats share the name) pushes its own page, `equipment/row/<slug>`. */
+    @Test
+    fun aPartyHatRow_pushesItsRowPage() {
+        openFromTheHub()
+        compose.onNodeWithTag("equipment.root.Hats").performClick()
+        waitForRoute("tab/Checklists/equipment/list/hats")
+        val partyHat = rowTag(EquipmentCollection.HATS, PARTY_HAT_RED)
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() }
+        scrollTo(partyHat)
+        compose.onNodeWithTag(partyHat).performClick()
+        waitForRoute("tab/Checklists/equipment/row/$PARTY_HAT_RED")
+        waitForTag(EquipmentPageTags.OWNED)
+        assertTrue(barSays("Party Hat"))
+    }
+
+    /**
+     * Review of #166: a fresh farm's Trinkets list with no search shows "Nothing matches" ("Relevant now" hides every
+     * trinket until Combat Mastery); its tap turns "Relevant now" off ("Show all") and the rows show, nothing written.
+     */
+    @Test
+    fun aFreshFarmsTrinkets_showNothingMatches_andShowAllResolvesIt() {
+        openFromTheHub()
+        compose.onNodeWithTag("equipment.root.Trinkets").performClick()
+        waitForRoute("tab/Checklists/equipment/list/trinkets")
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(hasText(StardewComponentStrings.NO_MATCHES)).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertFalse(hasTag(rowTag(EquipmentCollection.TRINKETS, FAIRY_BOX)))
+
+        compose.onNode(hasText(StardewComponentStrings.NO_MATCHES)).performClick()
+        waitForTag(rowTag(EquipmentCollection.TRINKETS, FAIRY_BOX))
+        assertTrue(compose.onAllNodes(hasText(StardewComponentStrings.NO_MATCHES)).fetchSemanticsNodes().isEmpty())
+        assertEquals(emptySet<String>(), owned())
+    }
+
+    /** An unknown id shows its own empty page (the bar "Equipment" alone), on any tab; an unknown collection likewise. */
+    @Test
+    fun anUnknownIdOrCollection_showsTheBarAlone() {
+        openFromTheHub()
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Explore.key)).performClick()
+        push(EquipmentRoutes.item(ShellTab.Explore, "(O)128"))
+        waitForRoute("tab/Explore/equipment/item/(O)128")
+        compose.waitForIdle()
+        assertFalse(hasTag(EquipmentPageTags.SCREEN))
+        assertTrue(barSays(EquipmentScreenStrings.TITLE))
+
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Checklists.key)).performClick()
+        push(EquipmentRoutes.list("cloaks"))
+        waitForRoute("tab/Checklists/equipment/list/cloaks")
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().none())
+    }
+
+    /** DECISIONS A14: the root, a list and a page above them read the group's one holder; the page makes none. */
+    @Test
+    fun theRootAListAndAPage_shareTheGroupsOneHolder() {
+        openFromTheHub()
+        val group = compose.runOnIdle { nav.getBackStackEntry(EquipmentRoutes.group) }
+        val rootHolder = compose.runOnIdle { holderIn(group) }
+        assertNotNull(rootHolder)
+        compose.onNodeWithTag(ROOT_WEAPONS).performClick()
+        waitForRoute("tab/Checklists/equipment/list/weapons")
+        waitFor("Weapons, 0 of 62")
+        push(EquipmentRoutes.item(ShellTab.Checklists, GALAXY_SWORD_ITEM))
+        waitForRoute("tab/Checklists/equipment/item/$GALAXY_SWORD_ITEM")
+        waitForTag(EquipmentPageTags.OWNED)
+        assertSame(rootHolder, compose.runOnIdle { holderIn(nav.getBackStackEntry(EquipmentRoutes.group)) })
+        assertNull(compose.runOnIdle { holderIn(nav.currentBackStackEntry!!) })
+    }
+
+    /** The equipment holder already in [owner]'s ViewModel store, or null: never creates one. */
+    private fun holderIn(owner: ViewModelStoreOwner): EquipmentSourceHolder? =
+        runCatching {
+            ViewModelProvider.create(owner.viewModelStore, NoNewHolder)[
+                EquipmentSourceHolder.KEY,
+                EquipmentSourceHolder::class,
+            ]
+        }.getOrNull()
+
+    /** A factory that refuses to create: reading through it finds only a holder already stored. */
+    private object NoNewHolder : ViewModelProvider.Factory {
+        override fun <T : ViewModel> create(modelClass: KClass<T>, extras: CreationExtras): T =
+            throw IllegalStateException("no equipment holder in this store")
+    }
+
+    private companion object {
+        const val TIMEOUT = 10_000L
+        const val ROOT_WEAPONS = "equipment.root.Weapons"
+        const val GALAXY_SWORD = "galaxy-sword"
+        const val GALAXY_SWORD_ITEM = "(W)4"
+        const val OFFICIAL_CAP = "official-cap"
+        const val OFFICIAL_CAP_ITEM = "(H)5"
+        const val OL_MARINER = "ol-mariner"
+        const val FAIRY_BOX = "fairy-box"
+        const val PARTY_HAT_RED = "party-hat-red"
+        const val EQUIPMENT_DETAILS = "Equipment details"
+        const val DONE = "Done"
+        const val NOT_DONE = "Not done"
+    }
+}
