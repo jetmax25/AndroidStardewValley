@@ -24,7 +24,6 @@ import com.pickledgames.stardewvalleyguide.monsters.MonstersSource
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
-import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,7 +34,8 @@ import kotlinx.coroutines.flow.stateIn
  * Monsters' routes (ASV-300; iOS the Checklists hub's "Monsters" row `AppShellCoordinator.swift:230`, its builders
  * `546-569`, `openSearchResult`'s monster case `2155-2160`). ASV-303 puts the root ([MonstersRootScreen]) and the Kill
  * goals ([KillGoalsScreen]) on `monsters` and `monsters/goals`, in one nested graph whose entry holds the group's one
- * [MonstersSource]; the monster list and the monster page stay Coming soon "Monsters" until ASV-304.
+ * [MonstersSource]; ASV-304 puts the monster list ([MonsterListScreen]) on `monsters/list`, in that graph, and the
+ * monster page ([MonsterDetailScreen]) on `monster/{id}` on every tab.
  */
 
 /** Monsters' routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -69,25 +69,27 @@ object MonstersRoutes {
 
 /**
  * Monsters' routes on the Checklists tab only, in the nested graph [MonstersRoutes.group]: its hub row's root
- * ([MonstersRootScreen]), the Kill goals ([KillGoalsScreen]) and the monster list (Coming soon until ASV-304). Each
+ * ([MonstersRootScreen]), the Kill goals ([KillGoalsScreen]) and the monster list ([MonsterListScreen], ASV-304). Each
  * screen reads the group's one [MonstersSource].
  */
 fun NavGraphBuilder.monstersTabDestinations(deps: ChecklistsDependenciesProvider) {
     navigation(route = MonstersRoutes.group, startDestination = MonstersRoutes.hub) {
         composable(MonstersRoutes.hub) { MonstersRootScreen(deps(ShellTab.Checklists)) }
         composable(MonstersRoutes.goals) { KillGoalsScreen(deps(ShellTab.Checklists)) }
-        composable(MonstersRoutes.list) { ComingSoonScreen(feature = ChecklistsHubRoute.Monsters.title) }
+        composable(MonstersRoutes.list) { MonsterListScreen(deps(ShellTab.Checklists)) }
     }
 }
 
-/** Monsters' routes on every tab: `monster/{id}`, Coming soon "Monsters" until ASV-304. Registered once per graph. */
-@Suppress("UNUSED_PARAMETER")
+/**
+ * Monsters' routes on every tab: `monster/{id}`, the monster's page ([MonsterDetailScreen], ASV-304). Registered once
+ * per graph. Above the monster list it reads the Monsters group's source; on any other tab (search) its own.
+ */
 fun NavGraphBuilder.monstersDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
     composable(
         MonstersRoutes.monsterPattern(tab),
         arguments = listOf(navArgument(MonstersRoutes.ID) { type = NavType.StringType }),
-    ) {
-        ComingSoonScreen(feature = ChecklistsHubRoute.Monsters.title)
+    ) { entry ->
+        MonsterDetailScreen(deps(tab), entry.arguments?.getString(MonstersRoutes.ID).orEmpty())
     }
 }
 
