@@ -84,7 +84,8 @@ data class ScheduleScreenState(
  * (ASV-174) collects [state] and draws [menu]'s sections; nothing here is Compose or Android UI.
  *
  * - The filters are session state (G4): [menu] is ASV-165's [ListDisplayOptionsMenu.sessionOnly], with no sort or
- *   completed section; every section is this model's, and each choice sets this model's state. Nothing is written.
+ *   completed section; every section is this model's, and each choice sets this model's state, then calls
+ *   [ListDisplayOptionsMenu.refresh] so an open sheet redraws (ASV-331, ASV-344). Nothing is written.
  * - Season and Weekday are the pill rows; Weather, Variants and one "No / Yes" section per world fact present in this
  *   villager's variants are in the sheet.
  * - One card per variant; an alternative group shows its first member, then "or (game picks)", then the others.
@@ -152,6 +153,23 @@ class ScheduleScreenModel(
     fun setShowAll(showAll: Boolean) = change { it.copy(showAll = showAll) }
     fun setFlag(flag: ScheduleFlag, isOn: Boolean) = change { it.copy(flags = if (isOn) it.flags + flag else it.flags - flag) }
 
+    /**
+     * Puts back the choices the screen kept across a tab switch or a rotation (ASV-344, A13) over this load's farm date
+     * and spouse: one rebuild, then the sheet's signal.
+     */
+    fun restore(
+        season: Season,
+        weekday: FarmWeekday,
+        rain: Boolean,
+        showAll: Boolean,
+        flags: Set<ScheduleFlag>,
+        search: String,
+    ) {
+        val filters = _state.value.filters.copy(season = season, weekday = weekday, rain = rain, showAll = showAll, flags = flags)
+        _state.value = build(filters, search)
+        menu.refresh()
+    }
+
     /** The search field's text: only the places in the list are searched. */
     fun setSearch(text: String) {
         if (text == _state.value.search) return
@@ -162,8 +180,10 @@ class ScheduleScreenModel(
     @Suppress("UNUSED_PARAMETER")
     fun resolve(state: ListEmptyState) = setSearch("")
 
+    /** A filter choice: the new cards, then [ListDisplayOptionsMenu.refresh], as the sections read [filters]. */
     private fun change(edit: (ScheduleFilters) -> ScheduleFilters) {
         _state.value = build(edit(_state.value.filters), _state.value.search)
+        menu.refresh()
     }
 
     // Cards

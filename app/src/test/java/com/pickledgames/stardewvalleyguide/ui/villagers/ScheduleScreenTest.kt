@@ -2,7 +2,9 @@ package com.pickledgames.stardewvalleyguide.ui.villagers
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -20,6 +22,7 @@ import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
@@ -27,11 +30,16 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -40,6 +48,13 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
+import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import com.pickledgames.stardewvalleyguide.villagers.HeartEventProgress
 import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleScreenModel
@@ -62,7 +77,9 @@ import org.robolectric.annotation.GraphicsMode
  * then the ticket's cases on the composed screen: the farm's season and weekday, Rain (Abigail's
  * `abigail-rainy-days-option-1` / `-option-2` pair), leaving and returning resetting the filters, and "Married to
  * Abigail" starting on (iOS `ScheduleMarriedTests.testTheSpouseStartsWithMarriedOn`), plus the hearts and heart events
- * the farm feeds the resolver, the search, and "No schedule".
+ * the farm feeds the resolver, the search, and "No schedule". ASV-344: the choices survive a tab switch and a
+ * recreated activity (A13), and the open sheet redraws on a choice in the frame that draws it (the session-filter
+ * signal, ASV-331, in place of the old options mirror).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -155,6 +172,63 @@ class ScheduleScreenTest {
         compose.onNode(hasContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true) and hasClickAction())
             .performClick()
         compose.waitUntil(WAIT_MS) { compose.onAllNodesWithTag(StardewFilterSheetMetric.TEST_TAG).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /**
+     * The shell on its first tab with [name]'s schedule pushed on Explore, waited for until [firstCard] is drawn. The
+     * shell's tab switch saves Explore's stack (Navigation `saveState` / `restoreState`).
+     */
+    private fun showInShell(name: String, firstCard: String): NavHostController {
+        lateinit var nav: NavHostController
+        val environment = ShellEnvironment(guideData, store, composer)
+        setScreen {
+            nav = rememberNavController()
+            StardewTheme(darkTheme = false, language = "en") {
+                CompositionLocalProvider(LocalShellEnvironment provides environment) {
+                    StardewShell(farmName = null, navController = nav)
+                }
+            }
+        }
+        compose.waitForIdle()
+        selectTab(ShellTab.Explore)
+        compose.runOnUiThread { ShellNavigator(nav).push(ShellRoutes.villagerSchedule(ShellTab.Explore, name)) }
+        waitForCards { firstCard in it }
+        return nav
+    }
+
+    private val composer = FeedbackComposer(
+        object : FeedbackEnvironment {
+            override fun startActivity(intent: Intent) = Unit
+            override fun copyToClipboard(text: String) = Unit
+        },
+    ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
+
+    private fun selectTab(tab: ShellTab) {
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(tab.key)).performClick()
+        compose.waitForIdle()
+    }
+
+    /** Fall (pill), Tue (pill), then Rain in the sheet, left open; waits for Abigail's rain pair. */
+    private fun pickFallTuesdayRain() {
+        pill("Fall").performClick()
+        pill("Tue").performClick()
+        openSheet()
+        sheetPills(ScheduleScreenModel.RAIN_TITLE).onFirst().performClick()
+        waitForCards { it == listOf(RAIN_1, RAIN_2) }
+        assertEquals(listOf(RAIN_1, RAIN_2), cards())
+    }
+
+    /** Fall, Tue and Rain are on (Rain read in the sheet, which the screen keeps open), and the rows are the rain pair. */
+    private fun assertFallTuesdayRain() {
+        waitForCards { it == listOf(RAIN_1, RAIN_2) }
+        assertEquals(listOf(RAIN_1, RAIN_2), cards())
+        pill("Fall").assertIsSelected()
+        pill("Tue").assertIsSelected()
+        pill("Summer").assertIsNotSelected()
+        pill("Wed").assertIsNotSelected()
+        compose.waitUntil(WAIT_MS) { sheetPills(ScheduleScreenModel.RAIN_TITLE).fetchSemanticsNodes().isNotEmpty() }
+        sheetPills(ScheduleScreenModel.RAIN_TITLE).onFirst().assertIsSelected()
+        sheetPills(ScheduleScreenModel.DRY_TITLE).onFirst().assertIsNotSelected()
     }
 
     // iOS ScheduleScreenTests
@@ -257,6 +331,60 @@ class ScheduleScreenTest {
         assertEquals(listOf(WEDNESDAYS), cards())
         pill("Wed").assertIsSelected()
         pill("Fri").assertIsNotSelected()
+    }
+
+    // ASV-344: the choices are kept while the screen is on the stack, and the sheet redraws at once
+
+    /** Fall, Tuesday, Rain on Explore's schedule; Today and back to Explore: the same filters and rows (A13). */
+    @Test
+    fun aTabSwitchKeepsTheFiltersAndRows() {
+        farm(FarmContext(season = Season.SUMMER, day = 3))
+        val nav = showInShell("Abigail", WEDNESDAYS)
+        pickFallTuesdayRain()
+
+        selectTab(ShellTab.Today)
+        compose.waitUntil(WAIT_MS) { cards().isEmpty() }
+        selectTab(ShellTab.Explore)
+        assertEquals(ShellRoutes.villagerSchedule(ShellTab.Explore, "Abigail"), compose.runOnIdle { ShellNavigator(nav).currentRoute() })
+        assertFallTuesdayRain()
+    }
+
+    /** Fall, Tuesday, Rain; the activity is recreated (saved instance state restored): the same filters and rows. */
+    @Test
+    fun aRecreatedActivityKeepsTheFiltersAndRows() {
+        farm(FarmContext(season = Season.SUMMER, day = 3))
+        val deps = deps()
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            if (composed) StardewTheme(darkTheme = false, language = "en") { ScheduleScreen("Abigail", deps) }
+        }
+        waitForHeading("Abigail — Schedule, Test Farm")
+        waitForCards { WEDNESDAYS in it }
+        pickFallTuesdayRain()
+
+        restoration.emulateSavedInstanceStateRestore()
+        assertFallTuesdayRain()
+    }
+
+    /**
+     * With the sheet open, a choice shows in the sheet in the very next frame: the model bumps the menu's session-filter
+     * signal itself. The old mirror copied the filters into the options from an effect, so the sheet lagged a frame.
+     */
+    @Test
+    fun theOpenSheetShowsAFilterChangeAtOnce() {
+        farm(FarmContext(season = Season.SUMMER, day = 3))
+        show("Abigail", "Abigail — Schedule, Test Farm", WEDNESDAYS)
+        openSheet()
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        try {
+            sheetPills(ScheduleScreenModel.RAIN_TITLE).onFirst().performClick()
+            compose.mainClock.advanceTimeByFrame()
+            sheetPills(ScheduleScreenModel.RAIN_TITLE).onFirst().assertIsSelected()
+            sheetPills(ScheduleScreenModel.DRY_TITLE).onFirst().assertIsNotSelected()
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
     }
 
     /** iOS `ScheduleMarriedTests.testTheSpouseStartsWithMarriedOn` on the screen: Spring 1 (a Monday), spouse Abigail. */

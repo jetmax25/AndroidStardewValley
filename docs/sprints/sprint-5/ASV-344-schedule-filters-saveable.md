@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-331 (the session-filter signal), ASV-336 (`ui/villagers` lane order) |
+| in-review | ui | ASV-331 (the session-filter signal), ASV-336 (`ui/villagers` lane order) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.4, 10.2.4 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Schedules (ticked; parity fix)
@@ -19,16 +19,27 @@
 
 ## Acceptance criteria
 
-- [ ] `ScheduleScreenTest`: pick Fall, Tuesday, Rain; switch to Today and back: the same filters and rows show; recreate the activity: the same; the open sheet shows a filter change at once. Each fails on the old code.
-- [ ] `grep -n FILTERS_EXTRA app/src/main` finds nothing; `schedule_*` goldens unchanged.
-- [ ] Validate command green.
+- [x] `ScheduleScreenTest`: pick Fall, Tuesday, Rain; switch to Today and back: the same filters and rows show; recreate the activity: the same; the open sheet shows a filter change at once. Each fails on the old code.
+- [x] `grep -n FILTERS_EXTRA app/src/main` finds nothing; `schedule_*` goldens unchanged.
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
-| | |
+| Keep every choice the person makes (season, weekday, weather, Variants, world facts, search) in one `rememberSaveable` `ScheduleChoices`, not only season, weekday and weather. | iOS keeps its whole view model while the screen is on the stack; A13 names search text as screen-held state too. Leaving the screen (Back) still starts again from the farm. |
+| The kept choices are put back over a fresh load (`ScheduleScreenModel.restore`), never the farm's date or spouse. | A day change during a tab switch is read again (A13: loads follow the farm); only what the person picked is theirs. |
+| The model, not the screen, calls `menu.refresh()` on each filter choice (and on `restore`); the search does not. | Same place as Crafting's session filters (ASV-331); the sheet redraws in the frame that draws the choice. |
+| "At once" is tested with the frame clock paused: one frame after the tap the sheet shows Rain on. | The old mirror also redrew the sheet, a frame later (an effect wrote the options); one frame is what tells them apart. |
+| ASV-331 carry-overs skipped: the `refresh()` never-calls-`onChange` test and the `StardewTrackerList` KDoc warning. | This ticket calls the menu but edits neither `ListDisplayOptionsMenu.kt` nor `StardewTrackerList.kt`; both stay for a ticket that owns those files. |
+| Model tests added in `test/…/villagers/schedule/ScheduleScreenModelTest.kt` (every choice bumps `revision`; `restore`). | The refresh lives in `villagers/schedule/ScheduleScreenModel.kt`, which the Files line allows. |
 
 ## Close-out
 
-(Implementer fills.) Files: `…/ui/villagers/ScheduleScreen.kt` (and `villagers/schedule/*` if the metric lives there); `test/…/ui/villagers/ScheduleScreenTest.kt`. About 150 lines.
+- `…/ui/villagers/ScheduleScreen.kt`: `ScheduleChoices` (+ its `Saver`) held in `rememberSaveable` keyed on the villager, restored onto each load and updated from the model's state; the `FILTERS_EXTRA` mirror and its `LaunchedEffect` are gone.
+- `…/villagers/schedule/ScheduleScreenModel.kt`: each filter choice calls `menu.refresh()`; new `restore(…)`.
+- `test/…/ui/villagers/ScheduleScreenTest.kt`: `aTabSwitchKeepsTheFiltersAndRows` (shell, Explore → Today → Explore), `aRecreatedActivityKeepsTheFiltersAndRows` (`StateRestorationTester`), `theOpenSheetShowsAFilterChangeAtOnce` (paused clock, one frame). All three fail on `origin/master`'s screen (rows reset to Wednesday; Rain not selected after one frame) and pass now; `leavingTheScreenAndReturningResetsTheFilters` still passes.
+- `test/…/villagers/schedule/ScheduleScreenModelTest.kt`: `everyFilterChoiceRefreshesTheMenu`, `restorePutsBackTheChoicesOverTheFarmsDate`.
+- `grep -n FILTERS_EXTRA app/src/main`: no match. `schedule_*` goldens unchanged (no PNG in the diff; `verifyRoborazziDebug` green).
+
+Planned files: `…/ui/villagers/ScheduleScreen.kt` (and `villagers/schedule/*` if the metric lives there); `test/…/ui/villagers/ScheduleScreenTest.kt`. About 150 lines.

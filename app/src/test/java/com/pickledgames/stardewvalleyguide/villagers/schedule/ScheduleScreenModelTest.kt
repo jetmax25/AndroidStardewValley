@@ -251,6 +251,47 @@ class ScheduleScreenModelTest {
         assertEquals("Rainy days (option 2), 2:00 PM — Stardrop Saloon", state.cards.first().accessibilityLabel)
     }
 
+    // ASV-344: the sheet's signal and the kept choices
+
+    /** Every filter choice bumps the menu's session-filter signal once, so an open sheet redraws; the search does not. */
+    @Test
+    fun everyFilterChoiceRefreshesTheMenu() {
+        val abigail = model("Abigail")
+        val revision = { abigail.menu.revision.value }
+        val steps = listOf<Pair<String, () -> Unit>>(
+            "season" to { abigail.setSeason(Season.FALL) },
+            "weekday" to { abigail.setWeekday(FarmWeekday.TUESDAY) },
+            "rain" to { abigail.setRain(true) },
+            "show all" to { abigail.setShowAll(true) },
+            "fact" to { abigail.setFlag(ScheduleFlag.BUS_RESTORED, true) },
+        )
+        for ((name, step) in steps) {
+            val before = revision()
+            step()
+            assertEquals("$name did not refresh the menu", before + 1, revision())
+        }
+        val before = revision()
+        abigail.setSearch("saloon")
+        assertEquals(before, revision())
+    }
+
+    /** [ScheduleScreenModel.restore] takes the kept choices over this load's farm date, rebuilds and refreshes once. */
+    @Test
+    fun restorePutsBackTheChoicesOverTheFarmsDate() {
+        val abigail = model("Abigail", season = Season.SUMMER, day = 3)
+        val before = abigail.menu.revision.value
+        abigail.restore(Season.FALL, FarmWeekday.TUESDAY, rain = true, showAll = false, flags = emptySet(), search = "")
+        assertEquals(before + 1, abigail.menu.revision.value)
+        val filters = abigail.filters
+        assertEquals(Season.FALL, filters.season)
+        assertEquals(FarmWeekday.TUESDAY, filters.weekday)
+        assertTrue(filters.rain)
+        assertEquals(Season.SUMMER, filters.farmSeason)
+        assertEquals(3, filters.farmDay)
+        assertEquals(listOf("Rainy days (option 1)", "Rainy days (option 2)"), abigail.cards.map { it.title })
+        assertEquals(abigail.menu.fallback, abigail.menu.options.value)
+    }
+
     companion object {
         private val guideData = GuideDataTestFiles.guideData()
         val SCHEDULES: List<ScheduleRow> by lazy { runBlocking { VillagerTables(guideData).schedules() } }
