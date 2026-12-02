@@ -4,6 +4,8 @@ import android.content.SharedPreferences
 import com.pickledgames.stardewvalleyguide.database.Converters
 import com.pickledgames.stardewvalleyguide.database.FarmDao
 import com.pickledgames.stardewvalleyguide.database.TrackerProgressDao
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +50,17 @@ class FarmStore(
     fun currentFarm(): Flow<StoredFarm?> = combine(farms(), selectedFarmId()) { list, id ->
         list.firstOrNull { it.id == id } ?: list.firstOrNull()
     }.distinctUntilChanged()
+
+    /**
+     * Makes the first farm when there is none (ASV-333; iOS `SDFarmService.ensureDefaultFarm`, called at launch): the
+     * old app's default, "Unnamed" and [FarmType.Standard], inserted by [FarmDao.insertFirstFarmIfEmpty] (one
+     * transaction, so the old screens' first load cannot make a second), then made the current farm. A database that
+     * already holds a farm is left unchanged.
+     */
+    suspend fun ensureFirstFarm() {
+        val id = withContext(io) { farmDao.insertFirstFarmIfEmpty(Farm(FIRST_FARM_NAME, FarmType.Standard)) } ?: return
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).apply()
+    }
 
     /** Saves [context] (clamped) on farm [farmId]. Name and checklists are untouched. */
     suspend fun updateContext(farmId: Long, context: FarmContext) {
@@ -120,4 +133,9 @@ class FarmStore(
         preferences.registerOnSharedPreferenceChangeListener(listener)
         awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
+
+    companion object {
+        /** The stored name of the first farm, as the old screens' first load names it ("Unnamed Farm" on screen). */
+        const val FIRST_FARM_NAME = "Unnamed"
+    }
 }

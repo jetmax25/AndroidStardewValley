@@ -30,7 +30,19 @@ object MuseumRoutes {
      */
     fun museum(tab: ShellTab, id: String): String = "${tab.route}/museum/${Uri.encode(id)}"
 
+    /**
+     * The Museum list on [tab] (ASV-330): Secret Notes' "Museum" row pushes it on its own tab, as iOS pushes on the
+     * opener's stack (`secretNotesDeps`' `openMuseum`, `AppShellCoordinator.swift:867-870`). On Checklists it is [hub].
+     */
+    fun list(tab: ShellTab): String = "${tab.route}/${ChecklistsHubRoute.Museum.slug}"
+
     internal fun museumPattern(tab: ShellTab): String = "${tab.route}/museum/{$ID}"
+
+    /**
+     * The list route [museumDestinations] registers on [tab]: [list] on every tab but Checklists, and null there, where
+     * the hub row ([museumTabDestinations]) already registers it (decision A11: one registration per route and graph).
+     */
+    internal fun perTabList(tab: ShellTab): String? = list(tab).takeIf { tab != ShellTab.Checklists }
 }
 
 /** The Museum's routes on the Checklists tab only: its hub row, the Museum list (ASV-215). */
@@ -40,10 +52,12 @@ fun NavGraphBuilder.museumTabDestinations(deps: ChecklistsDependenciesProvider) 
 
 /**
  * The Museum's routes on every tab: `museum/{id}`, the museum detail ([MuseumDetailScreen]) for a row id or an item
- * id, the Museum list on [tab] for an id with no row. Registered once per graph (decision A11: the last registration
- * of a route wins).
+ * id, the Museum list on [tab] for an id with no row; and (ASV-330) `museum`, the Museum list, on every tab but
+ * Checklists ([MuseumRoutes.perTabList]). Registered once per graph (decision A11: the last registration of a route
+ * wins).
  */
 fun NavGraphBuilder.museumDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
+    MuseumRoutes.perTabList(tab)?.let { route -> composable(route) { MuseumScreen(deps(tab), tab) } }
     composable(
         MuseumRoutes.museumPattern(tab),
         arguments = listOf(navArgument(MuseumRoutes.ID) { type = NavType.StringType }),
