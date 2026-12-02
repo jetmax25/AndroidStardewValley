@@ -12,7 +12,6 @@ import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
-import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellHubs
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
@@ -25,8 +24,9 @@ import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
  * Villagers hub (`makeRootTabBarController`, lines 207–214) and `villagerDeps(on:)` (~2567). Every
  * Sprint 3 screen ticket edits only this file to put its screen on its route; the shell
  * (`ui/shell/`) calls [villagersTabDestinations] for the Villagers tab and [villagerDestinations]
- * for every tab. Until its ticket lands, each route shows the shell's [ComingSoonScreen] naming its
- * feature. Routes are built only through [ShellRoutes], which URL-encodes every name and id.
+ * for every tab. Each route showed the shell's `ComingSoonScreen` naming its feature until its ticket
+ * landed; since ASV-171 every row has its screen. Routes are built only through [ShellRoutes],
+ * which URL-encodes every name and id.
  */
 
 /**
@@ -99,7 +99,8 @@ fun villagersHubRowRoute(row: Int): String? =
  * faces and rows push `villager/{name}` on this tab too; the Heart Events row is [HeartEventsScreen] (ASV-173), whose
  * rows push `event/{id}` on this tab; the Friendship row is the tracker ([FriendshipScreen], ASV-176), whose rows push
  * the villager's page `friendship/{name}` ([FriendshipEditorScreen]) on this tab, its **Gifts** row pushing
- * `villager/{name}` there. Gifts is Coming soon until ASV-171 replaces it.
+ * `villager/{name}` there; the Gifts row is the item-keyed list ([GiftsListScreen], ASV-171), whose tiles push the item
+ * detail `item/{id}` on this tab ([VillagersDependencies.openItem]).
  */
 fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: VillagersDependenciesProvider) {
     val tab = ShellTab.Villagers
@@ -112,9 +113,9 @@ fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: Vi
                     BirthdaysScreen(deps(tab), onOpenVillager = { name -> navigator.openVillager(tab, name) })
                 VillagersHubRoute.HeartEvents ->
                     HeartEventsScreen(deps(tab), onOpenEvent = { id -> navigator.openEvent(tab, "$id") })
+                VillagersHubRoute.Gifts -> GiftsListScreen(deps(tab))
                 VillagersHubRoute.Friendship ->
                     FriendshipScreen(deps(tab), onOpenVillager = { name -> navigator.openFriendship(name) })
-                else -> ComingSoonScreen(feature = row.title)
             }
         }
     }
