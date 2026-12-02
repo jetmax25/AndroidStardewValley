@@ -50,7 +50,7 @@
   - `VillagersNavGraphTest`: a new Friendship hub-row test (tracker → Lewis's page → Gifts → `villager/Lewis`, back twice); the Coming soon asserts for `friendship` and `friendship/{name}` replaced.
 - Goldens (exact, no tolerance; xxxhdpi, faces 192 px, Kent to Gus only, all tie-free): `friendship_{light,dark}.png` 1568 × 2960, `friendship_editor_{light,dark}.png` 1568 × 2960.
 - Repeats: `--tests '*.ui.villagers.Friendship*' '*VillagersNavGraphTest' --rerun`, 10 runs one after another: 10 × (31 tests, 0 failures, 0 errors).
-- Validate command: VALIDATE_RESULT
+- Validate command, after merging `origin/master` (ASV-213, ASV-253, ASV-255): `BUILD SUCCESSFUL in 3m 4s` (1675 unit tests, 0 failed), then "Reference data ok. 830 image names checked, 38 use the placeholder…", "missing 0", "guidedata check ok: 79 files match MANIFEST.json", "v4 id map and seed databases up to date"; exit 0. No `SearchKeystrokePerformanceTest` timing failure this time.
 
 ## Follow-ups
 
