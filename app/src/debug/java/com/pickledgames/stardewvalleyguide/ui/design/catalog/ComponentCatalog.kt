@@ -89,6 +89,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.trackerMenu
 // ASV-243
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFactCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
+// ASV-265
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRowControl
 
 /**
  * One catalog section per ASV-009 component, each with sample content. The screenshot tests
@@ -135,6 +137,9 @@ internal val componentSections: List<Pair<String, @Composable () -> Unit>> = lis
     // ASV-243
     "Fact card" to { FactCardSection() },
     "Stepper card" to { StepperCardSection() },
+    // ASV-265
+    "Row, control" to { RowControlSection() },
+    "Row, control, large text" to { RowControlSection(largeText = true) },
 )
 
 /** The iOS tab keys, in the shell's order. */
@@ -706,5 +711,50 @@ internal fun StepperCardSection() {
             canIncrement = index < samplePondCapacities.lastIndex,
             onStep = { up -> index = (index + if (up) 1 else -1).coerceIn(0, samplePondCapacities.lastIndex) },
         )
+    }
+}
+
+// ASV-265: a row's control inside its glass (iOS `StardewRowCell.accessory`): the bundle screen's check-off rows with
+// the plain "Details" button at their trailing end, then, at an accessibility text size, a title-only row with the
+// button on its own line under the title (no art, so the large-text golden compares exactly).
+
+/** Body at 34 sp-equivalent: past iOS's first accessibility size (AX1, 28). */
+private const val ROW_CONTROL_LARGE_TEXT_SCALE = 2f
+
+@Composable
+internal fun RowControlSection(largeText: Boolean = false) {
+    CatalogSection(if (largeText) "Row, control, large text" else "Row, control") {
+        if (largeText) {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = ROW_CONTROL_LARGE_TEXT_SCALE)) {
+                StardewRow(
+                    "Parsnip",
+                    accessory = StardewRowAccessory.InPlace,
+                    onOpen = {},
+                    control = StardewRowControl.button("Details") {},
+                )
+            }
+        } else {
+            Column {
+                StardewRow(
+                    "Parsnip",
+                    sprite = "Parsnip",
+                    isChecked = true,
+                    accessory = StardewRowAccessory.InPlace,
+                    onToggle = {},
+                    onOpen = {},
+                    control = StardewRowControl.button("Details") {},
+                )
+                StardewRow(
+                    "Pumpkin",
+                    sprite = "Pumpkin",
+                    isChecked = false,
+                    accessory = StardewRowAccessory.InPlace,
+                    onToggle = {},
+                    onOpen = {},
+                    control = StardewRowControl.button("Details") {},
+                )
+            }
+        }
     }
 }

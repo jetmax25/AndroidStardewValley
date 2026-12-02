@@ -161,6 +161,7 @@ class ChecklistsNavGraphTest {
             val cases = listOf(
                 CommunityCenterRoutes.bundle(shellTab, "Spring Crops Bundle") to "tab/$key/bundle/Spring Crops Bundle",
                 CommunityCenterRoutes.bundle(shellTab, "Chef's Bundle") to "tab/$key/bundle/Chef's Bundle",
+                CommunityCenterRoutes.standardBundle(shellTab, "Chef's Bundle") to "tab/$key/bundle-record/Chef's Bundle",
                 MuseumRoutes.museum(shellTab, "lostbook:1") to "tab/$key/museum/lostbook:1",
                 FishingRoutes.fish(shellTab, "(O)128") to "tab/$key/fish/(O)128",
                 CookingRoutes.dish(shellTab, "(O)194") to "tab/$key/dish/(O)194",

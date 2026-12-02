@@ -225,7 +225,8 @@ object ChecklistsRoutes {
      * page, each by the id its search provider put in the entity id. Null for every other kind.
      */
     fun searchRoute(entity: SearchEntity, tab: ShellTab): String? = when (entity.kind) {
-        SearchKind.BUNDLE -> CommunityCenterRoutes.bundle(tab, entity.title)
+        // ASV-265: the standard record on any farm, as iOS `makeBundleDetail(name:)`.
+        SearchKind.BUNDLE -> CommunityCenterRoutes.standardBundle(tab, entity.title)
         SearchKind.MUSEUM -> if (entity.itemId == null) {
             MuseumRoutes.museum(tab, entity.id.removePrefix("${SearchKind.MUSEUM.rawValue}:"))
         } else {
