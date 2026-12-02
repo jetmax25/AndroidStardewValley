@@ -29,11 +29,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
+import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
@@ -63,7 +65,8 @@ import org.robolectric.annotation.Config
  * tab ([villagerDestinations]), each a Coming soon placeholder until its Sprint 3 screen lands; ASV-168
  * put the grid on the Villagers row, ASV-169 the villager's page on `villager/{name}`, ASV-170 the Children screen on `children`,
  * ASV-172 Birthdays on the Birthdays row, ASV-173 Heart Events on its row, `villager/{name}/events` and `event/{id}`,
- * ASV-174 the Schedule on `villager/{name}/schedule`.
+ * ASV-174 the Schedule on `villager/{name}/schedule`, ASV-176 the Friendship tracker on its row and the villager's Friendship page
+ * on `friendship/{name}`.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h1500dp")
@@ -252,6 +255,44 @@ class VillagersNavGraphTest {
         assertEquals(ShellRoutes.events(ShellTab.Villagers) to ShellTab.Villagers.route, current())
     }
 
+    /**
+     * ASV-176: the Friendship row opens the tracker ("Friendship" over the farm line); a row pushes the villager's page
+     * `friendship/{name}` on the Villagers tab, whose "Gifts" row pushes `villager/{name}` there; back walks down again.
+     */
+    @Test
+    fun theFriendshipRow_opensTheTracker_aRowOpensTheVillagersPage_andGiftsOpensTheVillager() {
+        db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
+        showShell()
+        tab(ShellTab.Villagers).performClick()
+        compose.onNode(
+            hasContentDescription(FriendshipStrings.TITLE) and hasClickAction() and
+                hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Villagers))),
+        ).performClick()
+        waitForHeading("${FriendshipStrings.TITLE}, Test Farm")
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(FriendshipMetric.rowTag("Lewis")).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(ShellRoutes.friendshipList(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+        assertEquals(0, compose.onAllNodesWithTag(COMING_SOON_TAG).fetchSemanticsNodes().size)
+
+        compose.onNodeWithTag(FriendshipMetric.rowTag("Lewis")).performClick()
+        waitForHeading("Lewis, Test Farm")
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(FriendshipEditorMetric.GIFTS_TAG).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(ShellRoutes.friendshipPattern(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+        assertEquals("Lewis", argument(ShellRoutes.NAME))
+
+        compose.onNodeWithTag(FriendshipEditorMetric.GIFTS_TAG).performClick()
+        waitForText("Spring 7")
+        assertEquals(ShellRoutes.villagerPattern(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+        assertEquals("Lewis", argument(ShellRoutes.NAME))
+        tab(ShellTab.Villagers).assertIsSelected()
+
+        back()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(FriendshipEditorMetric.GIFTS_TAG).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(ShellRoutes.friendshipPattern(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+        back()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(FriendshipMetric.rowTag("Lewis")).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(ShellRoutes.friendshipList(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+    }
+
     @Test
     fun eachOtherVillagersHubRow_opensItsRoute_namingTheRowsFeature_andBackReturnsToTheHub() {
         showShell()
@@ -262,7 +303,6 @@ class VillagersNavGraphTest {
         )
         val expected = listOf(
             "Gifts" to ShellRoutes.gifts(ShellTab.Villagers),
-            "Friendship" to ShellRoutes.friendshipList(ShellTab.Villagers),
         )
         for ((title, route) in expected) {
             compose.onNodeWithTag(hubTestTag(ShellTab.Villagers)).assertIsDisplayed()
@@ -289,7 +329,12 @@ class VillagersNavGraphTest {
             }
             assertEquals(name, argument(ShellRoutes.NAME))
             compose.runOnUiThread { navigator().openFriendship(name) }
-            assertComingSoon(VillagersStrings.FRIENDSHIP, name)
+            // ASV-176: the villager's Friendship page, which says the table has no such villager.
+            compose.waitUntil(5_000) {
+                nav.currentBackStackEntry?.destination?.route == ShellRoutes.friendshipPattern(ShellTab.Villagers) &&
+                    compose.onAllNodes(hasContentDescription(VillagerDetailStrings.notFound(name))).fetchSemanticsNodes().isNotEmpty()
+            }
+            assertEquals(0, compose.onAllNodesWithTag(COMING_SOON_TAG).fetchSemanticsNodes().size)
             assertEquals(ShellRoutes.friendshipPattern(ShellTab.Villagers) to ShellTab.Villagers.route, current())
             assertEquals(name, argument(ShellRoutes.NAME))
             back()

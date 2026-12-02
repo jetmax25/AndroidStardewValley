@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter
 
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.BundleShoppingList
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterJoja
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterListModel
 
@@ -17,6 +18,12 @@ object CommunityCenterStrings {
     /** The row over the controls that opens the shopping list: that screen's name. iOS `shoppingRowTitle`. */
     const val SHOPPING_ROW: String = "What can I fill this season"
 
+    /** The shopping list's bar title (ASV-214). iOS `CommunityCenterShoppingViewModel.title`. */
+    const val SHOPPING_TITLE: String = BundleShoppingList.TITLE
+
+    /** The shopping list's search field. iOS `CommunityCenterShoppingViewModel.placeholder`. */
+    const val SHOPPING_SEARCH_PLACEHOLDER: String = BundleShoppingList.PLACEHOLDER
+
     /** A Remixed slot's button under its plank. iOS `CommunityCenterSlotHeader.changeTitle`. */
     const val CHANGE: String = "Change"
 
@@ -28,9 +35,6 @@ object CommunityCenterStrings {
 
     /** A bundle row's button and its TalkBack custom action (iOS `ItemInfoDetailViewController.detailsButton`). */
     const val DETAILS: String = "Details"
-
-    /** The "Details" button's TalkBack name (iOS catalog key "Details for %@"). */
-    fun detailsFor(name: String): String = "Details for $name"
 
     /** The Traveling Cart tag's TalkBack name (iOS `ItemInfoDetailViewController.tags(for:)`). */
     const val TRAVELING_MERCHANT: String = "Traveling Merchant"

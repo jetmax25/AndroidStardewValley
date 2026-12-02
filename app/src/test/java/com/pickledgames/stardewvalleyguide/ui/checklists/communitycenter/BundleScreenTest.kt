@@ -49,6 +49,7 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
+import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -74,7 +75,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * ASV-212: the bundle screen ([BundleScreen]) over the real `Bundles.json` / `BundleSlots.json`, the item graph and an
+ * ASV-212 (and ASV-265: Details inside the row, the standard record from search): the bundle screen ([BundleScreen]) over the real `Bundles.json` / `BundleSlots.json`, the item graph and an
  * in-memory Room: the ticket's criteria in the shell where a route is asserted (with [ShellNavigator.currentRoute]),
  * the rest on the screen alone with its item opens recorded.
  */
@@ -175,7 +176,31 @@ class BundleScreenTest {
     private fun row(label: String): SemanticsNodeInteraction =
         compose.onNode(hasTestTag(BundleScreenMetric.ROW_TAG) and labelStartsWith(label))
 
-    private fun details(name: String) = compose.onNodeWithContentDescription(CommunityCenterStrings.detailsFor(name))
+    /** The row's TalkBack custom actions' names, in order. */
+    private fun actions(label: String): List<String> =
+        row(label).fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty().map { it.label }
+
+    /** Runs the row's TalkBack custom action "Details". */
+    private fun detailsAction(label: String) {
+        compose.runOnIdle {
+            row(label).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+                .single { it.label == CommunityCenterStrings.DETAILS }.action()
+        }
+    }
+
+    /**
+     * Taps the row's "Details" button: inside the glass at the trailing end (ASV-265), at least 44 dp wide, after the
+     * row's padding. The button has no node of its own (the row is the one stop), so the tap is by position.
+     */
+    private fun tapDetails(label: String) {
+        row(label).performTouchInput {
+            click(Offset(width - (StardewRowMetric.paddingHorizontal + StardewRowMetric.minimumSide / 2).toPx(), centerY))
+        }
+    }
+
+    private fun rowsWithDetails(): Int = compose.onAllNodesWithTag(BundleScreenMetric.ROW_TAG).fetchSemanticsNodes().count { node ->
+        node.config.getOrNull(SemanticsActions.CustomActions).orEmpty().any { it.label == CommunityCenterStrings.DETAILS }
+    }
 
     /** Taps a row's box, at its leading end (its padding, then the 44 dp box). */
     private fun tapBox(label: String) {
@@ -210,8 +235,8 @@ class BundleScreenTest {
         assertEquals("Parsnip, Spring, Traveling Merchant", rows().first())
         compose.onNodeWithContentDescription("$SPRING_CROPS, Test Farm").assertExists()
         compose.onNodeWithContentDescription("$SPRING_CROPS, 0 of 4").assertExists()
-        // Every Spring Crops row has an item: four Details buttons.
-        assertEquals(4, compose.onAllNodesWithTag(BundleScreenMetric.DETAILS_TAG).fetchSemanticsNodes().size)
+        // Every Spring Crops row has an item: four rows with Details.
+        assertEquals(4, rowsWithDetails())
     }
 
     @Test
@@ -254,7 +279,7 @@ class BundleScreenTest {
         waitForRows()
         assertEquals("tab/Checklists/bundle/$SPRING_CROPS", route())
 
-        details("Parsnip").performClick()
+        tapDetails("Parsnip")
 
         compose.waitUntil(TIMEOUT) { route() == "tab/Checklists/item/(O)24" }
         assertFalse(parsnipStored())
@@ -265,8 +290,8 @@ class BundleScreenTest {
         show("2,500 Bundle")
 
         assertEquals(listOf("2,500g, Spring, Summer, Fall, Winter"), rows())
-        compose.onAllNodesWithTag(BundleScreenMetric.DETAILS_TAG).fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
-        compose.onAllNodesWithText(CommunityCenterStrings.DETAILS).fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
+        assertEquals(0, rowsWithDetails())
+        assertEquals(listOf(StardewComponentStrings.MARK_DONE), actions("2,500g"))
     }
 
     @Test
@@ -281,12 +306,15 @@ class BundleScreenTest {
         compose.runOnUiThread { SearchRouting.open(entity, ShellTab.Explore, navigator()) }
         waitForRows()
 
-        // The route's argument, decoded; the pushed route is URL-encoded.
-        assertEquals("tab/Explore/bundle/$SPRING_CROPS", route())
-        assertEquals("tab/Explore/bundle/Spring%20Crops%20Bundle", CommunityCenterRoutes.bundle(ShellTab.Explore, SPRING_CROPS))
+        // The route's argument, decoded; the pushed route is URL-encoded. ASV-265: the standard record's route.
+        assertEquals("tab/Explore/bundle-record/$SPRING_CROPS", route())
+        assertEquals(
+            "tab/Explore/bundle-record/Spring%20Crops%20Bundle",
+            CommunityCenterRoutes.standardBundle(ShellTab.Explore, SPRING_CROPS),
+        )
         compose.onNodeWithContentDescription("$SPRING_CROPS, 0 of 4").assertExists()
         // Details stays on Explore.
-        details("Parsnip").performClick()
+        tapDetails("Parsnip")
         compose.waitUntil(TIMEOUT) { route() == "tab/Explore/item/(O)24" }
     }
 
@@ -309,7 +337,7 @@ class BundleScreenTest {
     fun aQualityRow_opensItsBaseItem_butChecksOffItsOwnSlot() {
         show("Quality Crops Bundle")
 
-        details("Parsnip High Quality").performClick()
+        tapDetails("Parsnip High Quality ×5")
         assertEquals(listOf("(O)24"), opened)
 
         row("Parsnip High Quality ×5").performClick()
@@ -395,6 +423,61 @@ class BundleScreenTest {
         assertEquals(6, rows().size)
         assertTrue(hasText(CommunityCenterStrings.pickNote(4)))
         compose.onNodeWithContentDescription("$SPRING_CROPS, 0 of 4").assertExists()
+    }
+
+    // ASV-265: Details inside the row's glass
+
+    @Test
+    fun aRow_isOneTalkBackStop_withMarkDoneThenDetails_andNoDetailsNodeOfItsOwn() {
+        show()
+
+        assertEquals(listOf(StardewComponentStrings.MARK_DONE, CommunityCenterStrings.DETAILS), actions("Parsnip"))
+        assertEquals("Parsnip, Spring, Traveling Merchant", rows().first())
+        // The button is drawn inside the row, which clears its children's semantics: the row has no child node, and no
+        // node says "Details" (the old "Details for Parsnip" stop is gone).
+        assertTrue(row("Parsnip").fetchSemanticsNode().children.isEmpty())
+        assertTrue(compose.onAllNodesWithText(CommunityCenterStrings.DETAILS).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodes(hasContentDescription("Details for Parsnip")).fetchSemanticsNodes().isEmpty())
+        assertEquals(4, compose.onAllNodesWithTag(BundleScreenMetric.ROW_TAG).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun theDetailsAction_andTheDetailsTap_openTheItem_withoutCheckingItOff() {
+        show()
+
+        detailsAction("Parsnip")
+        assertEquals(listOf("(O)24"), opened)
+
+        tapDetails("Green Bean")
+        compose.waitForIdle()
+        assertEquals(listOf("(O)24", "(O)188"), opened)
+        assertTrue(db.getTrackerProgressDao().allRows(farmId).isEmpty())
+        assertFalse(isChecked("Green Bean"))
+    }
+
+    @Test
+    fun onARemixedFarm_theSearchResult_opensTheStandardRecord_whileTheListsRouteOpensTheRemixedBundle() {
+        runBlocking { farmStore.updateContext(farmId, FarmContext(remixedBundles = true)) }
+        val entity = runBlocking {
+            SearchProviders.all(guideData).flatMap { it.searchEntities() }.single { it.id == "bundle:spring-crops-bundle" }
+        }
+        showShell(ShellTab.Checklists)
+
+        compose.runOnUiThread { SearchRouting.open(entity, ShellTab.Checklists, navigator()) }
+        waitForRows()
+
+        // iOS `makeBundleDetail(name:)`: the service's record, four items, no pick note.
+        assertEquals("tab/Checklists/bundle-record/$SPRING_CROPS", route())
+        assertEquals(listOf("Parsnip", "Green Bean", "Cauliflower", "Potato"), rows().map { it.substringBefore(", ") })
+        assertFalse(hasText(CommunityCenterStrings.pickNote(4)))
+        row("Parsnip").performClick()
+        compose.waitUntil(TIMEOUT) { parsnipStored() }
+
+        // The list's route on the same farm: the remixed Spring Crops, six items.
+        compose.runOnUiThread { navigator().push(CommunityCenterRoutes.bundle(ShellTab.Checklists, SPRING_CROPS)) }
+        compose.waitUntil(TIMEOUT) { route() == "tab/Checklists/bundle/$SPRING_CROPS" }
+        compose.waitUntil(TIMEOUT) { rows().size == 6 }
+        assertTrue(hasText(CommunityCenterStrings.pickNote(4)))
     }
 
     @Test
