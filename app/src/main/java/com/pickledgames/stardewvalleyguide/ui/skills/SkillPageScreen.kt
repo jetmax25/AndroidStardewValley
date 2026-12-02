@@ -54,9 +54,10 @@ object SkillPageTags {
  * over its card.
  *
  * Every write stays on the page, as iOS (each reloads in place, no pop): a step and a card's tap are edits a quick Back
- * press cannot cancel ([launchEdit]). A card's tap hands its id to [SkillPageModel.toggle], which alone decides choose
- * or un-choose. The source is the Skills group's when the page is pushed from the root, else this page's own
- * ([rememberSkillsSource]); the model is this page's. The route id is a skill id or a search result's
+ * press cannot cancel ([launchEdit]). A step hands only its direction to [SkillPageModel.step], which reads the level
+ * under its lock, so two quick taps move two levels. A card's tap hands its id to [SkillPageModel.toggle], which
+ * alone decides choose or un-choose. The source is the Skills group's when the page is pushed from the root, else
+ * this page's own ([rememberSkillsSource]); the model is this page's. The route id is a skill id or a search result's
  * `profession.<id>`; an id the tables name neither way shows the bar "Skills" over the backdrop alone.
  */
 @Composable
@@ -78,7 +79,7 @@ fun SkillPageScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, mod
                     SkillPageContent(
                         model = model,
                         state = state,
-                        onStep = { up -> scope.launchEdit { model.setLevel(state.level + if (up) 1 else -1) } },
+                        onStep = { up -> scope.launchEdit { model.step(up) } },
                         onToggle = { professionId -> scope.launchEdit { model.toggle(professionId) } },
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     )
