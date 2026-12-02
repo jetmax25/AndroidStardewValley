@@ -6,9 +6,11 @@ import com.pickledgames.stardewvalleyguide.search.SearchKind
 import com.pickledgames.stardewvalleyguide.search.providers.SearchProviders
 import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.CommunityCenterRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.museum.MuseumRoutes
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,6 +21,7 @@ import org.robolectric.annotation.Config
  * Where each search result opens (ASV-143), as iOS `AppShellCoordinator.openSearchResult(_:on:)` at `034ccf35`:
  * an item id opens the item, a villager its page, every other kind Coming soon naming its list's hub row until that
  * list is built. ASV-200: a bundle or a lost book opens its Checklists route, built with `Uri.encode` (hence Robolectric).
+ * ASV-173: a heart event opens its page, `event/{id}`, on the searched tab.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -45,7 +48,7 @@ class SearchRoutingTest {
         SearchKind.SKILL to SearchDestination.ComingSoon("Skills"),
         SearchKind.SHOP to SearchDestination.ComingSoon("Shops"),
         SearchKind.ACHIEVEMENT to SearchDestination.ComingSoon("Achievements"),
-        SearchKind.HEART_EVENT to SearchDestination.ComingSoon("Heart Events"),
+        SearchKind.HEART_EVENT to SearchDestination.Route("tab/Checklists/event/1"),
     )
 
     @Test
@@ -83,6 +86,24 @@ class SearchRoutingTest {
         }
         assertEquals("tab/Explore/bundle/Spring%20Crops%20Bundle", CommunityCenterRoutes.bundle(ShellTab.Explore, "Spring Crops Bundle"))
         assertEquals("tab/Today/museum/lostbook%3A1", MuseumRoutes.museum(ShellTab.Today, "lostbook:1"))
+    }
+
+    /**
+     * ASV-173 (iOS `openSearchResult` `.heartEvent`): `heartEvent:<id>`, as `HeartEventsSearchProvider` writes it, opens
+     * `event/<id>` on the searched tab; an id that does not parse goes to the page as it is, which shows the whole
+     * Heart Events list for an id no villager lists (`HeartEventScreenTest`).
+     */
+    @Test
+    fun aHeartEvent_opensItsPageOnTheSearchedTab_andAnUnparsedIdFallsBackThroughThePage() {
+        val abigail = SearchEntity("heartEvent:154", SearchKind.HEART_EVENT, "Abigail: 14 hearts", null, emptyList(), null)
+        val broken = SearchEntity("heartEvent:abc", SearchKind.HEART_EVENT, "Abigail: 14 hearts", null, emptyList(), null)
+        for (tab in ShellTab.entries) {
+            assertEquals(SearchDestination.Route(ShellRoutes.event(tab, "154")), SearchRouting.destination(abigail, tab))
+            assertEquals(SearchDestination.Route(ShellRoutes.event(tab, "heartEvent:abc")), SearchRouting.destination(broken, tab))
+        }
+        assertEquals("tab/Today/event/154", ShellRoutes.event(ShellTab.Today, "154"))
+        assertEquals("tab/Explore/event/heartEvent%3Aabc", ShellRoutes.event(ShellTab.Explore, "heartEvent:abc"))
+        assertNull(SearchRouting.comingSoonFeature(SearchKind.HEART_EVENT))
     }
 
     @Test
