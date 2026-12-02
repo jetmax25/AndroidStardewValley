@@ -4,11 +4,22 @@ import android.app.Application
 import android.os.Looper
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.CoroutineContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotSame
@@ -33,7 +44,7 @@ class GiftsModelTest {
     private val mainThread: Thread = Looper.getMainLooper().thread
 
     @Test
-    fun loadCalledOnTheMainThreadMapsOffIt() = runBlocking {
+    fun loadCalledOnTheMainThreadMapsOffIt() = timed {
         assertSame("the test calls load on the main looper's thread", mainThread, Thread.currentThread())
         val mappedOn = Collections.synchronizedList(mutableListOf<Thread>())
         val model = GiftsModel.load(GuideDataTestFiles.guideData(), Dispatchers.Default) { data ->
@@ -46,7 +57,7 @@ class GiftsModelTest {
     }
 
     @Test
-    fun theDefaultLoadKeepsItsModel() = runBlocking {
+    fun theDefaultLoadKeepsItsModel() = timed {
         val guideData = GuideDataTestFiles.guideData()
         val model = GiftsModel.load(guideData)
         assertSame(model, GiftsModel.load(guideData))
@@ -54,7 +65,7 @@ class GiftsModelTest {
     }
 
     @Test
-    fun aSecondVisitReusesTheModel() = runBlocking {
+    fun aSecondVisitReusesTheModel() = timed {
         val guideData = GuideDataTestFiles.guideData()
         val builds = AtomicInteger()
         val build: suspend (GuideData) -> GiftsModel = { builds.incrementAndGet(); GiftsModel.build(it) }
@@ -65,19 +76,19 @@ class GiftsModelTest {
     }
 
     @Test
-    fun anotherGuideDataGetsItsOwnModel() = runBlocking {
+    fun anotherGuideDataGetsItsOwnModel() = timed {
         assertNotSame(GiftsModel.load(GuideDataTestFiles.guideData()), GiftsModel.load(GuideDataTestFiles.guideData()))
     }
 
     /**
-     * The load lock: two first visits that start together build the model once and share it. Without the lock both
-     * miss the cache before either has built (each waits on the one mapping thread), so both build.
+     * Two first visits that start together build the model once and share it: the load is kept before it builds.
+     * Keeping only the finished model let both miss the cache (each waiting on the one mapping thread), so both built.
      */
     @Test
     fun twoFirstVisitsAtOnceBuildTheModelOnce() {
         val mapping = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
         try {
-            runBlocking {
+            timed {
                 val guideData = GuideDataTestFiles.guideData()
                 val builds = AtomicInteger()
                 val build: suspend (GuideData) -> GiftsModel = { builds.incrementAndGet(); GiftsModel.build(it) }
@@ -88,5 +99,60 @@ class GiftsModelTest {
         } finally {
             mapping.close()
         }
+    }
+
+    /**
+     * The `synchronized(loaded)` lock: first visits from [THREADS] threads at once, released together, build once.
+     * Without the lock two threads read the empty map together and both start a build.
+     */
+    @Test
+    fun firstVisitsFromManyThreadsAtOnceBuildTheModelOnce() {
+        val pool = Executors.newFixedThreadPool(THREADS)
+        try {
+            repeat(ROUNDS) { round ->
+                val guideData = GuideDataTestFiles.guideData()
+                val builds = AtomicInteger()
+                val build: suspend (GuideData) -> GiftsModel = { builds.incrementAndGet(); GiftsModel.build(it) }
+                val gate = CyclicBarrier(THREADS)
+                val models = (1..THREADS).map {
+                    pool.submit<GiftsModel> {
+                        gate.await()
+                        runBlocking { GiftsModel.load(guideData, Dispatchers.Default, build) }
+                    }
+                }.map { it.get(30, TimeUnit.SECONDS) }
+                assertEquals("round $round: one model", 1, models.toSet().size)
+                assertEquals("round $round: one build", 1, builds.get())
+            }
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    /**
+     * A page that leaves mid-load, its dispatcher never running again (a disposed screen's main looper), does not hold
+     * up the next page: the build runs in the loader's scope and nothing waits on the caller. A lock held across the
+     * caller's own dispatcher stayed held for good, and every later load hung (CI run 46974050106).
+     */
+    @Test
+    fun aCallerThatNeverResumesDoesNotBlockTheNextLoad() = timed {
+        val guideData = GuideDataTestFiles.guideData()
+        val stalled = Job()
+        CoroutineScope(stalled + NeverRuns).launch(start = CoroutineStart.UNDISPATCHED) { GiftsModel.load(guideData) }
+        stalled.cancel()
+        val model = withContext(Dispatchers.Default) { GiftsModel.load(guideData) }
+        assertTrue(model.uniqueItems.isNotEmpty())
+    }
+
+    /** A test body with a deadline, so a load that never returns fails the test instead of hanging the run. */
+    private fun timed(block: suspend CoroutineScope.() -> Unit) = runBlocking { withTimeout(60_000, block) }
+
+    /** A dispatcher that drops every task: a coroutine resumed on it never runs again. */
+    private object NeverRuns : CoroutineDispatcher() {
+        override fun dispatch(context: CoroutineContext, block: Runnable) = Unit
+    }
+
+    private companion object {
+        const val THREADS = 8
+        const val ROUNDS = 10
     }
 }
