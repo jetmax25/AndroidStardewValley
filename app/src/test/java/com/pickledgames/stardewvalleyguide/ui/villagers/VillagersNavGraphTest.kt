@@ -27,9 +27,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
@@ -37,6 +35,7 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
@@ -78,11 +77,15 @@ class VillagersNavGraphTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val guideData = GuideDataTestFiles.guideData()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val store = FarmStore(
         db.getFarmDao(),
         db.getTrackerProgressDao(),
         context.getSharedPreferences("villagers-nav-graph-test", Context.MODE_PRIVATE),
+        room.io,
     )
     private val composer = FeedbackComposer(
         object : FeedbackEnvironment {
@@ -93,7 +96,7 @@ class VillagersNavGraphTest {
     private val environment = ShellEnvironment(guideData, store, composer)
     private lateinit var nav: NavHostController
 
-    /** Whether [StardewArtCache] was idle when the test began; [closeDatabase] only waits for the art then. */
+    /** Whether [StardewArtCache] was idle when the test began; [closeScreen] only waits for the art then. */
     private var artIdleAtStart = true
 
     @Before
@@ -101,39 +104,35 @@ class VillagersNavGraphTest {
         artIdleAtStart = StardewArtCache.isIdle
     }
 
-    /** Whether the content is composed; [closeDatabase] takes it away first. */
+    /** Whether the content is composed; [closeScreen] takes it away first. */
     private var composed by mutableStateOf(true)
 
     /** Hosts [content] while [composed], so teardown can dispose it (and its store collectors) before the database closes. */
     private fun setScreen(content: @Composable () -> Unit) = compose.setContent { if (composed) content() }
 
     /**
-     * Disposes the content, which cancels the screens' `FarmStore` collectors, waits for the UI to settle, then closes
-     * the database: closing it under a live collector failed runs with "connection pool has been closed" (ASV-172, as
-     * ASV-170 fixed the villager detail tests). It first gives the art up to 10 s to finish decoding, so a face still
+     * Disposes the content, which cancels the screens' `FarmStore` collectors, and waits for the UI to settle; [RoomTestDb]
+     * then drains Room's thread and closes the database (A15): closing it under a live collector failed runs with
+     * "connection pool has been closed" (ASV-172). It first gives the art up to 10 s to finish decoding, so a face still
      * decoding when the content goes away does not leave [StardewArtCache] busy for later screenshot tests.
      *
      * The wait is best effort, and only when the cache was idle as this test began: in a full run the shell sometimes
      * leaves a load counted that never ends (seen locally: 2 to 82 of them, no decode running, nothing in flight), and a
      * hard wait failed every test of the class (`ComposeTimeoutException`, CI run 46438438293). Only that timeout is
-     * ignored: any other failure (a composition crash `waitUntil` re-throws) still fails the test, and the database is
-     * closed either way.
+     * ignored: any other failure (a composition crash `waitUntil` re-throws) still fails the test, and the rule closes
+     * the database either way.
      */
     @After
-    fun closeDatabase() {
-        try {
-            if (artIdleAtStart) {
-                try {
-                    compose.waitUntil(ART_WAIT_MS) { StardewArtCache.isIdle }
-                } catch (_: ComposeTimeoutException) {
-                    // A load that never ends (see above): go on and close the screen.
-                }
+    fun closeScreen() {
+        if (artIdleAtStart) {
+            try {
+                compose.waitUntil(ART_WAIT_MS) { StardewArtCache.isIdle }
+            } catch (_: ComposeTimeoutException) {
+                // A load that never ends (see above): go on and close the screen.
             }
-            compose.runOnIdle { composed = false }
-            compose.waitForIdle()
-        } finally {
-            db.close()
         }
+        compose.runOnIdle { composed = false }
+        compose.waitForIdle()
     }
 
     private fun showShell() {
