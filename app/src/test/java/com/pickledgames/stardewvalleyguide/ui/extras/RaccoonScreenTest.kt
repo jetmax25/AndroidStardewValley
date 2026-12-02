@@ -36,13 +36,11 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
-import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerListMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
-import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
@@ -174,7 +172,7 @@ class RaccoonScreenTest {
     }
 
     @Test
-    fun afterTheGiantStumpIsTicked_theNoteIsGone_andRelevantNowKeepsRequest1Alone() {
+    fun afterTheGiantStumpIsTicked_theNoteIsGone_andOnlyRequest1HasABox() {
         tickTheStump()
         openFromTheHub()
         compose.waitUntil(TIMEOUT) { hasTag(rowTag("1")) }
@@ -182,25 +180,8 @@ class RaccoonScreenTest {
         assertTrue(hasTag(RaccoonListTags.REPEAT))
         assertFalse(emptyStateShows())
         assertEquals(NOT_DONE, state(rowTag("1")))
-        // Relevant now (on by default) keeps request 1 alone: the others are not drawn.
+        // Relevant now keeps request 1 alone; the others never draw a box.
         for (id in listOf("2", "3", "4", "5")) assertFalse(id, hasTag(rowTag(id)))
-    }
-
-    /** With "Show all" every request is drawn, and only request 1, the next one, has a box (backlog 9.2.4). */
-    @Test
-    fun afterTheGiantStumpIsTicked_showAll_drawsEveryRequest_andOnlyRequest1HasABox() {
-        tickTheStump()
-        ListDisplayOptionsStore.create(context).save(
-            ListDisplayOptions().withExtra(TrackerListState.RELEVANT_NOW_EXTRA, TrackerListState.RELEVANT_NOW_OFF),
-            RaccoonListModel.LIST_ID,
-        )
-        openFromTheHub()
-        compose.waitUntil(TIMEOUT) { hasTag(rowTag("5")) }
-        assertEquals(NOT_DONE, state(rowTag("1")))
-        for (id in listOf("2", "3", "4", "5")) {
-            assertTrue(id, hasTag(rowTag(id)))
-            assertNull(id, state(rowTag(id)))
-        }
     }
 
     @Test

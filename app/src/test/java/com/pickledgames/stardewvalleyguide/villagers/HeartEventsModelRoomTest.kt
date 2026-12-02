@@ -1,0 +1,196 @@
+package com.pickledgames.stardewvalleyguide.villagers
+
+import android.app.Application
+import android.content.Context
+import androidx.room.InvalidationTracker
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * ASV-347: [HeartEventsModel.forFarm] over a Room in-memory [FarmStore]. The Heart Events list holds one Room observer
+ * of `tracker_progress` (counted through Room's [InvalidationTracker]), not one per villager; its states are the ones
+ * the per-villager reads gave; and a tick (from the model or [HeartEventProgress]) reads the seen flag inside its write,
+ * so two quick taps leave the event as it was.
+ *
+ * Kept apart from [HeartEventsModelTest], which runs on plain JUnit with fake flows: these need Robolectric and Room.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+class HeartEventsModelRoomTest {
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
+    private val preferences = context.getSharedPreferences("heart-events-room-test", Context.MODE_PRIVATE)
+    private val farmId = db.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+    private val guideData = GuideDataTestFiles.guideData()
+
+    /** Writes run on Room's one thread ([RoomTestDb.io]), so two writes handed to it queue in order. */
+    private val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, room.io)
+
+    @After
+    fun clear() {
+        preferences.edit().clear().commit()
+    }
+
+    @Test
+    fun theHeartEventsListHoldsOneProgressObserver() {
+        open(HeartEventsModel.forFarm(guideData, store, farmId))
+        assertEquals("tracker_progress observers", 1L, observers("tracker_progress"))
+        assertEquals("Farm observers (Ginger Island)", 1L, observers("Farm"))
+    }
+
+    @Test
+    fun oneVillagersHeartEventsListHoldsOneProgressObserver() {
+        open(HeartEventsModel.forFarm(guideData, store, farmId, villagerName = "Abigail"))
+        assertEquals("tracker_progress observers", 1L, observers("tracker_progress"))
+        assertEquals("Farm observers (Ginger Island)", 1L, observers("Farm"))
+    }
+
+    /** The control: the per-villager reads [HeartEventsModel.forFarm] made before ASV-347 held one per villager. */
+    @Test
+    fun thePerVillagerReadsHeldMoreThanOneObserverPerVillager() {
+        open(perVillagerModel(null))
+        val withEvents = runBlocking { guideData.villagers().rows.count { it.events.isNotEmpty() } }
+        assertTrue(observers("tracker_progress") > withEvents)
+    }
+
+    @Test
+    fun theOneReadGivesTheSameStatesAsThePerVillagerReads() = runBlocking {
+        val friendship = FriendshipProgress(store, farmId)
+        friendship.setSpouse("Abigail")
+        friendship.setHearts(14, "Abigail")
+        friendship.setHearts(4, "Sam")
+        friendship.setHearts(7, "Krobus")
+        // A value above the cap (stored while someone else was the spouse): read clamped to 10 by both.
+        store.setValue(farmId, TrackerDomains.FRIENDSHIP_HEARTS, "Sebastian", 13)
+        val events = HeartEventProgress(store, farmId)
+        events.setSeen(133, true)
+        events.setSeen(18, true)
+        store.setCompleted(farmId, TrackerDomains.VILLAGER_EVENT_IDS, "legacy-key", true) // not a number: ignored
+        HeartEventProgress(store, farmId, "p2").setSeen(16, true) // a farmhand's: not the host's
+        FriendshipProgress(store, farmId, "p2").setHearts(9, "Alex")
+
+        for (villager in listOf(null, "Abigail", "Sebastian", "Alex")) {
+            val now = HeartEventsModel.forFarm(guideData, store, farmId, villagerName = villager)
+            val before = perVillagerModel(villager)
+            for (only in listOf(false, true)) for (relevant in listOf(true, false)) {
+                listOf(now, before).forEach { it.showOnlyIncomplete.value = only; it.relevantNow.value = relevant }
+                assertEquals("list $villager, missing $only, relevant $relevant", before.state.first(), now.state.first())
+            }
+        }
+        assertEquals(mapOf("Abigail" to 14, "Sam" to 4, "Krobus" to 7, "Sebastian" to 10),
+                HeartEventsModel.forFarm(guideData, store, farmId).state.first().storedHearts)
+    }
+
+    /**
+     * The model's tick reads the seen flag inside its write: two taps on the same row, both started before either
+     * wrote, flip it twice. Deciding from the row as drawn (or from a read made before the write) wrote "seen" twice.
+     */
+    @Test
+    fun aDoubleTapOnTheListFlipsTheEventTwice() = runBlocking {
+        val model = HeartEventsModel.forFarm(guideData, store, farmId)
+        val event = model.state.first().villagers.flatMap { it.events }.first { it.id == 133 }
+        repeat(ROUNDS) { round ->
+            val taps = List(2) { async { model.toggle(event) } }.awaitAll()
+            assertEquals(listOf(true, true), taps)
+            assertFalse("round $round", HeartEventProgress(store, farmId).isSeen(133).first())
+        }
+        assertEquals(emptyList<Any>(), db.getTrackerProgressDao().allRows(farmId))
+    }
+
+    /** A double tap on a locked event (Leo, island locked) writes nothing, the gate read with the flag. */
+    @Test
+    fun aLockedEventStaysUnseenUnderADoubleTap() = runBlocking {
+        val model = HeartEventsModel.forFarm(guideData, store, farmId)
+        val leo = guideData.villagers().rows.first { it.id == HeartEventsModel.ISLAND_VILLAGER_ID }.events.first()
+        val row = HeartEventRow.of(leo, guideData.villagers().rows.first { it.id == "Leo" }, isSeen = false)
+        val taps = List(2) { async { model.toggle(row) } }.awaitAll()
+        assertEquals(listOf(false, false), taps)
+        assertEquals(emptyList<Any>(), db.getTrackerProgressDao().allRows(farmId))
+    }
+
+    /**
+     * [HeartEventProgress.toggle]'s lock: the read and the write are one transaction ([FarmStore.toggleCompletedIf]).
+     * Two toggles handed to Room's thread together each read what the other wrote, so the event ends where it began.
+     * A read in one call and a write in the next (no lock) let both read "unseen" and both write "seen".
+     */
+    @Test
+    fun twoConcurrentTogglesEndWhereTheyBegan() = runBlocking {
+        val events = HeartEventProgress(store, farmId)
+        repeat(ROUNDS) { round ->
+            val results = List(2) { async { events.toggle(133) } }.awaitAll()
+            assertEquals("round $round", setOf(true, false), results.toSet())
+            assertFalse("round $round", events.isSeen(133).first())
+        }
+        assertEquals(emptyList<Any>(), db.getTrackerProgressDao().allRows(farmId))
+    }
+
+    /** Collects [model]'s state, as the open list does, until its first state. */
+    private fun open(model: HeartEventsModel) {
+        val latest = MutableStateFlow<HeartEventsState?>(null)
+        room.scope().launch { model.state.collect { latest.value = it } }
+        runBlocking { withTimeout(10_000) { latest.filterNotNull().first() } }
+    }
+
+    /** The model as [HeartEventsModel.forFarm] built it before ASV-347: one stored-hearts read per villager. */
+    private fun perVillagerModel(villager: String?): HeartEventsModel {
+        val events = HeartEventProgress(store, farmId)
+        val friendship = FriendshipProgress(store, farmId)
+        val rows: List<VillagerRow> = runBlocking { guideData.villagers().rows }
+        val ids = rows.filter { it.events.isNotEmpty() }.map { it.id }
+        val hearts: Flow<Map<String, Int>> = combine(ids.map { id -> friendship.storedHearts(id).map { id to it } }) { pairs ->
+            pairs.mapNotNull { (id, h) -> h?.let { id to it } }.toMap()
+        }
+        val island = store.farms().map { farms -> farms.firstOrNull { it.id == farmId }?.context?.gingerIslandUnlocked == true }
+        return HeartEventsModel(flowOf(rows), events.seenIds(), friendship.spouseId(), hearts, island, events::setSeen, villager)
+    }
+
+    /** Room's live observer count for [table], read from its [InvalidationTracker] (no public accessor). */
+    private fun observers(table: String): Long {
+        val tracker = db.invalidationTracker
+        val implementation = field(InvalidationTracker::class.java, "implementation").get(tracker)!!
+        val states = field(implementation.javaClass, "observedTableStates").get(implementation)!!
+        val counts = field(states.javaClass, "tableObserversCount").get(states) as LongArray
+
+        @Suppress("UNCHECKED_CAST")
+        val ids = field(implementation.javaClass, "tableIdLookup").get(implementation) as Map<String, Int>
+        return synchronized(counts) { counts[ids.getValue(table.lowercase())] }
+    }
+
+    private fun field(type: Class<*>, name: String) = type.getDeclaredField(name).apply { isAccessible = true }
+
+    private companion object {
+        const val ROUNDS = 5
+    }
+}

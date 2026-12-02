@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-344 (`ui/villagers` lane order) |
+| in-review | logic | ASV-344 (`ui/villagers` lane order) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 10.2.1 and the heart-events half of 10.2.5 (deleted from the backlog by the sprint-5 plan); the friendship models' per-villager flows (10.2.5's other half) stay in BACKLOG as 10.2.8.
 **Parity row:** — (performance on ticked Villagers rows)
@@ -19,16 +19,28 @@
 
 ## Acceptance criteria
 
-- [ ] `GiftsModelTest`: `load` called on `Dispatchers.Main` (Robolectric main looper) does its mapping off it (assert the thread inside the mapping seam); a second visit reuses the model.
-- [ ] `HeartEventsModelTest`: opening the Heart Events list registers one Room observer (count through `InvalidationTracker`), not one per villager; results unchanged.
-- [ ] Validate command green; no golden changes.
+- [x] `GiftsModelTest`: `load` called on `Dispatchers.Main` (Robolectric main looper) does its mapping off it (assert the thread inside the mapping seam); a second visit reuses the model.
+- [x] `HeartEventsModelTest`: opening the Heart Events list registers one Room observer (count through `InvalidationTracker`), not one per villager; results unchanged.
+- [x] Validate command green; no golden changes.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
-| | |
+| The Room-backed criteria live in new `test/…/villagers/HeartEventsModelRoomTest.kt` and `test/…/villagers/GiftsModelTest.kt`, not in `HeartEventsModelTest` / `GiftModelsTest`. | Those two run on plain JUnit with fakes; the new cases need Robolectric (main looper) and `RoomTestDb`, and moving 35 plain tests onto Robolectric only slows them. |
+| "One Room observer" is counted per table through `InvalidationTracker`'s observed-table counts (reflection: Room 2.8.5 has no public count): one on `tracker_progress`, plus one on `Farm` for Ginger Island. A control test shows the old per-villager wiring held more observers than there are villagers with events. | The island lives on the farm row, another table; folding it into the tracker query would join two tables for no gain. Hearts, spouse and seen events, the per-villager part, are the one query. |
+| Files outside the Files line: `database/TrackerProgressDao.kt` (`observeDomains`, one `IN` query, no schema change) and `farm/FarmStore.kt` (`progressByDomain`, `toggleCompletedIf`). | One query for three domains needs a DAO query and a store method; the conditional toggle reads, checks and writes in one transaction. LANES gave `FarmStore.kt` to ASV-333, merged as `6d0a2276`. |
+| `HeartEventProgress.toggle` drops its `Mutex` for `FarmStore.toggleCompletedIf` (the Room transaction is the lock); new `toggleIf(eventId, allow)`. | Ticket's option; the lock test still fails without it (two toggles handed to Room's one thread together, read in one call and written in the next, both write "seen"). |
+| `HeartEventsModel.toggle` checks the gate on the seen flag read inside the write (`toggleIf`'s `allow`), the spouse and island from a fresh `state.first()`; the old 7-argument constructor stays as the test seam (it reads `seenIds` afresh, then `setSeen`). | "A double tap acts on a fresh read": two taps begun before either wrote now flip the event twice; deciding from the drawn row wrote "seen" twice. Keeping the constructor leaves every villager test unchanged. |
+| `GiftsModel.load` keeps one model per `GuideData` in a `WeakHashMap` behind a `Mutex`, built on `Dispatchers.Default`; an `internal` overload takes the dispatcher and the mapping as seams. | `GuideData`'s own cache is private; a weak key lets a test's `GuideData` go. The lock makes two first visits build once; its test fails without it. |
+| `VillagerDetailScreen.kt` is not edited. | Its `produceState` keeps calling `GiftsModel.load`, which now moves the mapping off the main thread itself and returns the kept model on later visits. |
 
 ## Close-out
 
-(Implementer fills.) Files: `…/villagers/{GiftModels,HeartEventsModel,HeartEventProgress}.kt`, `…/ui/villagers/VillagerDetailScreen.kt`; tests. About 250 lines.
+- `…/villagers/GiftModels.kt`: `GiftsModel.load` builds on `Dispatchers.Default` and keeps the model per `GuideData` (`WeakHashMap` + `Mutex`); `build` is the mapping seam.
+- `…/villagers/HeartEventsModel.kt`: `forFarm` reads seen events, hearts and the spouse with one `FarmStore.progressByDomain` query (hearts clamped as `FriendshipProgress.storedHearts` does); a tick goes through `HeartEventProgress.toggleIf`, the gate checked on the flag read inside the write.
+- `…/villagers/HeartEventProgress.kt`: `toggle` / new `toggleIf` through `FarmStore.toggleCompletedIf`; the companion `Mutex` is gone; `seenIds(slots)` helper.
+- `…/farm/FarmStore.kt`: `progressByDomain`, `toggleCompletedIf`. `…/database/TrackerProgressDao.kt`: `observeDomains`.
+- Tests: `GiftsModelTest` (5: mapping thread is not the main looper's when called on it; second visit reuses, one build; another `GuideData` gets its own; two first visits at once build once). `HeartEventsModelRoomTest` (7: whole list and one villager's list each hold 1 `tracker_progress` observer and 1 `Farm` observer; control: the old per-villager wiring held more than one per villager; the one read gives the same states as the per-villager reads for 4 lists × Missing/All × Relevant now on/off, with an over-cap value, a farmhand's rows and a non-numeric id; a double tap flips twice, 5 rounds; a locked event stays unseen under a double tap; two concurrent `HeartEventProgress.toggle`s end where they began, 5 rounds).
+- Lock proofs (each mutation run, then reverted): `toggleIf` as read-then-`setSeen` with no lock → `twoConcurrentTogglesEndWhereTheyBegan` fails (`expected [true, false] but was [true]`) and `aDoubleTapOnTheListFlipsTheEventTwice` fails; `forFarm`'s tick reading `seenIds()` before the write → `aDoubleTapOnTheListFlipsTheEventTwice` fails (round 0); `GiftsModel.load` without `loadLock` → `twoFirstVisitsAtOnceBuildTheModelOnce` fails (two instances).
+- Every existing villager test unchanged and green; no golden in the diff.

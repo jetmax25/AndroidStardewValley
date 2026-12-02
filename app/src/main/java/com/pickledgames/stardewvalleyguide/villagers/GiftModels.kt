@@ -5,7 +5,13 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.guidedata.sortedInGameOrder
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.Locale
+import java.util.WeakHashMap
 
 /**
  * A villager's reaction to a gift: iOS GiftsFeature `Reaction` over GuideData `GDReaction`
@@ -164,8 +170,30 @@ class GiftsModel(
     }
 
     companion object {
-        /** The model over the bundled tables, with the item graph's name lookup as [itemIdForName]. */
-        suspend fun load(guideData: GuideData): GiftsModel {
+        /** The model loaded for each [GuideData], kept while that [GuideData] lives. Guarded by [loadLock]. */
+        private val loaded = WeakHashMap<GuideData, GiftsModel>()
+
+        /** One load at a time, so two first visits build the model once and share it. */
+        private val loadLock = Mutex()
+
+        /**
+         * The model over the bundled tables, with the item graph's name lookup as [itemIdForName]. Built once per
+         * [guideData] on [Dispatchers.Default], whatever the caller's dispatcher (about 16k gift rows to map: ASV-347),
+         * and kept, so the next villager page reuses it.
+         */
+        suspend fun load(guideData: GuideData): GiftsModel = load(guideData, Dispatchers.Default, ::build)
+
+        /** [load] with its dispatcher and its mapping as seams, for the tests. */
+        internal suspend fun load(
+            guideData: GuideData,
+            dispatcher: CoroutineDispatcher,
+            build: suspend (GuideData) -> GiftsModel,
+        ): GiftsModel = loadLock.withLock {
+            loaded[guideData] ?: withContext(dispatcher) { build(guideData) }.also { loaded[guideData] = it }
+        }
+
+        /** Maps the gift tastes to the model: the work [load] keeps off the caller's thread. */
+        internal suspend fun build(guideData: GuideData): GiftsModel {
             val graph = guideData.itemGraph()
             val reactions = GiftReaction.of(guideData.giftTastes().rows, guideData.villagers().rows, graph)
             return GiftsModel(reactions) { name -> graph.itemNamed(name)?.id }
