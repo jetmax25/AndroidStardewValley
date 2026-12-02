@@ -31,7 +31,8 @@ object MonstersRoutes {
 
     /**
      * The page of the monster [id] (a `Monsters.json` id: `green-slime`), on [tab]. An id the table does not hold
-     * shows the Monsters root there, as iOS falls back to `makeMonstersScreen`.
+     * shows the page's own empty state (the bar "Monsters" over the backdrop), never the root: iOS falls back to
+     * `makeMonstersScreen`, but the root and its pages are Checklists-only routes (ASV-304).
      */
     fun monster(tab: ShellTab, id: String): String = "${tab.route}/monster/${Uri.encode(id)}"
 

@@ -255,10 +255,14 @@ object ChecklistsRoutes {
      * page, each by the id its search provider put in the entity id. ASV-300 (iOS `2155-2160`,
      * `2204-2222`): a monster, a skill or a profession, an achievement its page, by the entity id's tail
      * as is (a profession's `profession.<id>`, which the skill page resolves to its skill); an id without
-     * its kind's prefix goes to the page whole, and the page shows its feature's root for an id the
-     * tables do not hold, as iOS falls back to the root. Null for every other kind.
+     * its kind's prefix goes to the page whole, and the every-tab page shows its own empty state for an
+     * id the tables do not hold (iOS falls back to the root, which is a Checklists-only route here).
+     * Null for every other kind.
      */
     fun searchRoute(entity: SearchEntity, tab: ShellTab): String? = when (entity.kind) {
+        // BUNDLE, MUSEUM (with no item id; one with an item id opens the item before this is asked), MONSTER,
+        // SKILL and ACHIEVEMENT must never return null: `SearchRouting.comingSoonFeature` is null for them, so a
+        // null here would crash `SearchRouting.destination`'s checkNotNull.
         // ASV-265: the standard record on any farm, as iOS `makeBundleDetail(name:)`.
         SearchKind.BUNDLE -> CommunityCenterRoutes.standardBundle(tab, entity.title)
         SearchKind.MUSEUM -> if (entity.itemId == null) {

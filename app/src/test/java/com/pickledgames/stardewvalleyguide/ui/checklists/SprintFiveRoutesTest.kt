@@ -129,6 +129,7 @@ class SprintFiveRoutesTest {
             compose.onNodeWithTag(hubTestTag(ShellTab.Checklists)).assertIsDisplayed()
             hubRow(ShellTab.Checklists, title).performScrollTo().performClick()
             assertEquals(title, expected, route())
+            assertEquals(title, expected, pattern())
             tab(ShellTab.Checklists).assertIsSelected()
             back()
             assertEquals(ShellTab.Checklists.rootRoute, route())
@@ -144,21 +145,25 @@ class SprintFiveRoutesTest {
     fun sprintFivesChecklistsOnlyPages_openOnTheChecklistsTab() {
         showShell()
         tab(ShellTab.Checklists).performClick()
+        val c = "tab/Checklists"
         val cases = listOf(
-            MonstersRoutes.goals to "tab/Checklists/monsters/goals",
-            MonstersRoutes.list to "tab/Checklists/monsters/list",
-            SkillsRoutes.mastery to "tab/Checklists/skills/mastery",
-            EquipmentRoutes.list("weapons") to "tab/Checklists/equipment/list/weapons",
-            EquipmentRoutes.row("galaxy-sword") to "tab/Checklists/equipment/row/galaxy-sword",
-            EquipmentRoutes.compare to "tab/Checklists/equipment/compare",
-            PerfectionRoutes.stardrops to "tab/Checklists/perfection/stardrops",
-            PerfectionRoutes.shipping to "tab/Checklists/perfection/shipping",
-            MonstersRoutes.monster(ShellTab.Checklists, "green-slime") to "tab/Checklists/monster/green-slime",
-            EquipmentRoutes.item(ShellTab.Checklists, "(W)4") to "tab/Checklists/equipment/item/(W)4",
+            Triple(MonstersRoutes.goals, "$c/monsters/goals", "$c/monsters/goals"),
+            Triple(MonstersRoutes.list, "$c/monsters/list", "$c/monsters/list"),
+            Triple(SkillsRoutes.mastery, "$c/skills/mastery", "$c/skills/mastery"),
+            Triple(EquipmentRoutes.list("weapons"), "$c/equipment/list/weapons", "$c/equipment/list/{collection}"),
+            Triple(EquipmentRoutes.row("galaxy-sword"), "$c/equipment/row/galaxy-sword", "$c/equipment/row/{rowId}"),
+            Triple(EquipmentRoutes.compare, "$c/equipment/compare", "$c/equipment/compare"),
+            Triple(PerfectionRoutes.stardrops, "$c/perfection/stardrops", "$c/perfection/stardrops"),
+            Triple(PerfectionRoutes.shipping, "$c/perfection/shipping", "$c/perfection/shipping"),
+            Triple(MonstersRoutes.monster(ShellTab.Checklists, "green-slime"), "$c/monster/green-slime", "$c/monster/{id}"),
+            Triple(SkillsRoutes.skill(ShellTab.Checklists, "farming"), "$c/skill/farming", "$c/skill/{id}"),
+            Triple(AchievementsRoutes.achievement(ShellTab.Checklists, "greenhorn"), "$c/achievement/greenhorn", "$c/achievement/{id}"),
+            Triple(EquipmentRoutes.item(ShellTab.Checklists, "(W)4"), "$c/equipment/item/(W)4", "$c/equipment/item/{itemId}"),
         )
-        for ((pushed, expected) in cases) {
+        for ((pushed, expected, destination) in cases) {
             push(pushed)
             assertEquals(expected, route())
+            assertEquals(expected, destination, pattern())
             tab(ShellTab.Checklists).assertIsSelected()
         }
     }
@@ -208,14 +213,42 @@ class SprintFiveRoutesTest {
             SearchEntity("achievement:greenhorn", SearchKind.ACHIEVEMENT, "Greenhorn", null, emptyList(), null) to
                 "achievement/greenhorn",
         )
+        val patterns = mapOf(
+            SearchKind.MONSTER to "monster/{id}",
+            SearchKind.SKILL to "skill/{id}",
+            SearchKind.ACHIEVEMENT to "achievement/{id}",
+        )
         for (shellTab in listOf(ShellTab.Today, ShellTab.Explore, ShellTab.Farm)) {
             tab(shellTab).performClick()
             for ((entity, expected) in results) {
                 compose.runOnUiThread { SearchRouting.open(entity, shellTab, navigator()) }
                 assertEquals(entity.id, "tab/${shellTab.key}/$expected", route())
+                assertEquals(entity.id, "tab/${shellTab.key}/${patterns.getValue(entity.kind)}", pattern())
                 tab(shellTab).assertIsSelected()
             }
             tab(shellTab).performClick()
+        }
+    }
+
+    /**
+     * An entity id without its kind's prefix goes to the page whole (never Coming soon, whose feature is null for these
+     * kinds); the every-tab page shows its own empty state for an id the tables do not hold.
+     */
+    @Test
+    fun aSearchIdWithoutItsKindsPrefix_opensThePageWithTheIdWhole() {
+        showShell()
+        val results = listOf(
+            SearchEntity("green-slime", SearchKind.MONSTER, "Green Slime", null, emptyList(), null) to
+                ("monster/green-slime" to "monster/{id}"),
+            SearchEntity("farming", SearchKind.SKILL, "Farming", null, emptyList(), null) to ("skill/farming" to "skill/{id}"),
+            SearchEntity("greenhorn", SearchKind.ACHIEVEMENT, "Greenhorn", null, emptyList(), null) to
+                ("achievement/greenhorn" to "achievement/{id}"),
+        )
+        tab(ShellTab.Explore).performClick()
+        for ((entity, expected) in results) {
+            compose.runOnUiThread { SearchRouting.open(entity, ShellTab.Explore, navigator()) }
+            assertEquals(entity.id, "tab/Explore/${expected.first}", route())
+            assertEquals(entity.id, "tab/Explore/${expected.second}", pattern())
         }
     }
 

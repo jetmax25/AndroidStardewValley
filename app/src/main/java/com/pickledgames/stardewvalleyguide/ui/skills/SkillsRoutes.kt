@@ -29,7 +29,8 @@ object SkillsRoutes {
     /**
      * The page of the skill [id], on [tab]: a skill id (`farming`) or a search result's profession, `profession.<id>`
      * (`profession.tiller`), which the page resolves to its skill (iOS opens the profession's skill page,
-     * `AppShellCoordinator.swift:2204-2210`). An id the tables do not hold shows the Skills root there.
+     * `AppShellCoordinator.swift:2204-2210`). An id the tables do not hold shows the page's own empty state,
+     * never the root: iOS falls back to `makeSkillsScreen`, but the root is a Checklists-only route.
      */
     fun skill(tab: ShellTab, id: String): String = "${tab.route}/skill/${Uri.encode(id)}"
 
