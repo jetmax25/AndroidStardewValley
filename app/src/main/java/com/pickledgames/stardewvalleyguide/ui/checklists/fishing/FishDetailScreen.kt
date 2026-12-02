@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -39,7 +40,6 @@ import com.pickledgames.stardewvalleyguide.checklists.fishing.FishStatRow
 import com.pickledgames.stardewvalleyguide.checklists.fishing.FishingModel
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.FishRow
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
@@ -67,7 +67,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 /**
  * A fish's own detail (ASV-218), iOS `FishDetailViewController` (`Packages/FishingFeature/Sources/FishingFeature/
  * FishDetailViewController.swift:1-352` at `034ccf35`) over ASV-206's [FishingModel.detail]: under the bar (the fish's
- * name over the farm line), the Detail header (sprite, name, the seasons in words), the weather it bites in (`Sunny`,
+ * name alone, no farm line, as iOS sets only `title`), the Detail header (sprite, name, the seasons in words), the weather it bites in (`Sunny`,
  * `Rainy`, one TalkBack stop "Weather: Sunny, Rainy") beside the stats block (the qualities with a price, energy and
  * health), the catch windows on one centred row (a line each, read "Time: 6:00 AM to 11:00 AM"), the "Locations" plank
  * over a row per place and, for a legendary fish, its map and close-up full width at their own aspect (each one image
@@ -120,11 +120,8 @@ fun FishDetailScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, mo
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             val name = detail?.fish?.name ?: loaded.rows.first { it.id == id || it.itemId == id }.name
-            StardewBarTitle(
-                name,
-                Modifier.padding(vertical = StardewSpace.s),
-                farm = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) },
-            )
+            // The bar is the fish's name alone, no farm line (iOS sets only `title`, ASV-334).
+            StardewBarTitle(name, Modifier.padding(vertical = StardewSpace.s))
             if (detail != null && farm != null) {
                 FishDetailBody(
                     detail = detail,
@@ -175,7 +172,8 @@ private fun FishDetailBody(detail: FishDetail, sprite: String?, onToggle: () -> 
             }
         }
         item(key = "locations") { StardewPlank(StardewPlankForm.Plain(FishingModel.LOCATIONS_TITLE)) }
-        items(detail.locations, key = { "location.$it" }) { place ->
+        // Keyed by index and place, so a place the table repeats never collides (ASV-334).
+        itemsIndexed(detail.locations, key = { index, place -> "location.$index.$place" }) { _, place ->
             StardewCenteredRow(place, Modifier.stardewRowInset().testTag(FishDetailMetric.LOCATION_TAG))
         }
         items(detail.pictures, key = { "picture.${it.asset}" }) { picture -> LocationPicture(picture) }

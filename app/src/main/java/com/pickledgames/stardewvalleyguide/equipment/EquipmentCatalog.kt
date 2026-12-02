@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.equipment
 
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.ui.design.TrackerRow
 
 // ASV-312: iOS `EquipmentRows.swift` (`Packages/EquipmentFeature/Sources/EquipmentFeature/EquipmentRows.swift` at
 // `034ccf35`) and `EquipmentFeature.rowID(forItem:)` (`EquipmentFeature.swift:127-134`). English constants for now: S9
@@ -24,8 +25,18 @@ enum class EquipmentCollection(
     /** Frozen once shipped (R24): `equipment.<raw>`. */
     val listId: String get() = "equipment.$raw"
 
-    /** The stable English name a root row's test tag is built from (iOS `key`): never localized. */
-    val key: String get() = title
+    /**
+     * The stable English name a root row's test tag is built from (iOS `key`, `EquipmentRows.swift:26-36`): its own
+     * literals, never [title], so it stays English when S9 translates the titles (SVG-538, R51).
+     */
+    val key: String
+        get() = when (this) {
+            WEAPONS -> "Weapons"
+            RINGS -> "Rings"
+            BOOTS -> "Boots"
+            HATS -> "Hats"
+            TRINKETS -> "Trinkets"
+        }
 
     companion object {
         fun fromRaw(raw: String): EquipmentCollection? = entries.firstOrNull { it.raw == raw }
@@ -60,24 +71,24 @@ data class EquipmentFarmState(
 )
 
 /**
- * One row of a collection as the tracker list draws it (iOS `EquipmentRow`): the name, its summary under it, the place
- * it waits for as a [badge] while the farm cannot have it yet.
+ * One row of a collection as the tracker list draws it (iOS `EquipmentRow: TrackerRow`): the name, its summary under
+ * it, the place it waits for as a [badge] while the farm cannot have it yet.
  */
 data class EquipmentRow(
     /** [EquipmentEntry.id]. */
-    val id: String,
-    val title: String,
-    val subtitle: String?,
+    override val id: String,
+    override val title: String,
+    override val subtitle: String?,
     /** Owned on this farm ([EquipmentProgress.DOMAIN]). */
-    val isCompleted: Boolean,
-    val inGameOrder: Int,
-    val sectionTitle: String?,
+    override val isCompleted: Boolean,
+    override val inGameOrder: Int,
+    override val sectionTitle: String?,
     /** Gate G2 / R28: null for a row no class gates; else doable now or already owned. */
-    val relevantNow: Boolean?,
+    override val relevantNow: Boolean?,
     /** A row the farm cannot have yet draws no box, unless it is already owned (so it can be unticked). */
-    val isToggleable: Boolean,
-    val badge: String?,
-)
+    override val isToggleable: Boolean,
+    override val badge: String?,
+) : TrackerRow
 
 /** An achievement whose `rewardHatItemIds` names a hat: one "Reward for" row each. */
 data class HatReward(val achievementId: String, val name: String)
@@ -113,6 +124,9 @@ class EquipmentCatalog(
 
     /** The entry with row slug [id] in any collection; null for an id no table holds. */
     fun entry(id: String): EquipmentEntry? = entriesById[id]
+
+    /** Whether an Items row has [itemId]: a list row opens its item only then (iOS `items.item(itemID) != nil`). */
+    fun hasItem(itemId: String): Boolean = itemName(itemId) != null
 
     /** The Items row's name; a row with no item (a name several items share) shows its wiki name. */
     fun name(row: EquipmentTableRow): String = row.itemId?.let(itemName) ?: row.unresolvedName ?: row.id
