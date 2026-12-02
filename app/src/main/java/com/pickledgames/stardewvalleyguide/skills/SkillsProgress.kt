@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The skills tracker domains (ASV-305): iOS `TrackerDomain.skillLevel`, `.professionToggles`, `.mastery`
@@ -42,9 +43,10 @@ object SkillsDomains {
  * - Un-choosing a level-5 profession clears its children; un-choosing a level-10 one leaves its parent.
  * Lowering a level never clears a profession (iOS decision D3).
  *
- * A choice writes several rows. [choose] and [unchoose] each read the stored toggles and write what changes under one
- * [Mutex], so two quick opposite choices run one after the other and never leave two branches chosen. A screen group
- * shares one instance (DECISIONS A14), so its writes share the lock.
+ * A choice writes several rows. [choose], [unchoose] and [toggle] each read the stored toggles and write what changes
+ * under one [Mutex], so two quick opposite choices run one after the other and never leave two branches chosen. The
+ * lock belongs to the farm and player, not to the instance ([lockFor], ASV-306): a screen group that builds a new
+ * instance on a farm-flow emission (a day change) still has one lock for its farm and player.
  */
 class SkillsProgress(
     private val store: FarmStore,
@@ -52,11 +54,15 @@ class SkillsProgress(
     private val professions: List<ProfessionRow>,
     private val playerId: String = ProgressScope.HOST,
 ) {
-    private val writes = Mutex()
+    /** Shared by every instance on this farm and player ([lockFor]). */
+    private val writes: Mutex = lockFor(farmId, playerId)
 
     // Levels
 
-    /** Every stored level by skill id, clamped; a skill at level 0 is absent. */
+    /**
+     * Every stored level by skill id, clamped to 0…10. A skill with no stored value is absent; a stored 0 or negative
+     * value (another writer's: [setLevel] never stores one) appears as 0.
+     */
     fun levels(): Flow<Map<String, Int>> =
         store.progress(farmId, SkillsDomains.SKILL_LEVEL, playerId)
             .map { slots -> slots.mapNotNull { (id, s) -> s.intValue?.let { id to clamp(it) } }.toMap() }
@@ -82,18 +88,29 @@ class SkillsProgress(
     fun isChosen(professionId: String): Flow<Boolean> = chosenIds().map { professionId in it }.distinctUntilChanged()
 
     /** Chooses [professionId] with the parent rules; nothing for an id outside [professions]. An edit. */
-    suspend fun choose(professionId: String) = apply(choosePlan(professions, professionId))
+    suspend fun choose(professionId: String) = writePlan { choosePlan(professions, professionId) }
 
     /** Un-chooses [professionId] (a level-5 one with its children); nothing for an unknown id. An edit. */
-    suspend fun unchoose(professionId: String) = apply(unchoosePlan(professions, professionId))
+    suspend fun unchoose(professionId: String) = writePlan { unchoosePlan(professions, professionId) }
 
-    /** Under the lock: a fresh read, then only the toggles whose stored text differs from the plan. */
-    private suspend fun apply(plan: List<Pair<ProfessionToggle, Boolean>>) {
-        if (plan.isEmpty()) return
+    /**
+     * A card's tap (iOS `SkillDetailViewModel.toggle`, `SkillsViewModels.swift:162-167`): un-chooses [professionId]
+     * when the farm has it, else chooses it. The check is made under the lock on a fresh read, so a quick double tap
+     * chooses then un-chooses; a screen calls this and never checks [isChosen] itself. An edit.
+     */
+    suspend fun toggle(professionId: String) = writePlan { chosen ->
+        if (professionId in chosen) unchoosePlan(professions, professionId) else choosePlan(professions, professionId)
+    }
+
+    /**
+     * Under the lock: a fresh read, [plan] made from the chosen ids it holds, then only the toggles whose stored text
+     * differs from the plan.
+     */
+    private suspend fun writePlan(plan: (chosen: Set<String>) -> List<Pair<ProfessionToggle, Boolean>>) {
         writes.withLock {
             val stored = store.progress(farmId, SkillsDomains.PROFESSION_TOGGLES, playerId).first()
                 .mapValues { it.value.textValue }
-            for ((toggle, target) in finalState(plan)) {
+            for ((toggle, target) in finalState(plan(chosen(stored)))) {
                 val text = if (target) ProfessionToggle.ON_VALUE else null
                 if (stored[toggle.raw] != text) {
                     store.setText(farmId, SkillsDomains.PROFESSION_TOGGLES, toggle.raw, text, playerId)
@@ -119,6 +136,12 @@ class SkillsProgress(
         const val MAX_LEVEL = 10
 
         fun clamp(level: Int): Int = level.coerceIn(0, MAX_LEVEL)
+
+        /** One lock per farm and player, kept for the process (as `FriendshipProgress.giftLock`; a farm is a few bytes). */
+        private val locks = ConcurrentHashMap<Pair<Long, String>, Mutex>()
+
+        /** The lock every [SkillsProgress] on farm [farmId] for [playerId] writes its professions under. */
+        internal fun lockFor(farmId: Long, playerId: String): Mutex = locks.computeIfAbsent(farmId to playerId) { Mutex() }
 
         /** iOS `farmerLevel(levels:)`: (the sum of the clamped levels + Luck, always 0) / 2, rounded down. */
         fun farmerLevel(levels: List<Int>): Int {
