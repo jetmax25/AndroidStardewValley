@@ -1,6 +1,9 @@
 package com.pickledgames.stardewvalleyguide.ui.today
 
 import android.app.Application
+import android.content.Context
+import android.content.Intent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -19,6 +22,21 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.Season
@@ -42,6 +60,10 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h2000dp")
 class TodayScreenTest {
+
+    /** Outermost, for the one case that builds Today over a database (ASV-346); the others never open it. */
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
 
     @get:Rule
     val compose = createComposeRule()
@@ -199,6 +221,40 @@ class TodayScreenTest {
         show(loaded())
         compose.onNodeWithContentDescription("${TodayStrings.CROPS}, 8").assertExists()
         compose.onNodeWithTag(TodayTags.FORAGE).assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("${TodayStrings.FORAGE}, 2")))
+    }
+
+    /**
+     * ASV-346: the shell's first open. Today's view model is built in that first composition and its farm has not
+     * emitted yet (its state's name is blank), but the shell read the farm name before its first frame, so Today's bar
+     * shows the farm line in its first composed frame. On the old code (TodayRoute not passing the shell's name) the
+     * bar reads just "Today" in that frame and the line appears a frame later.
+     */
+    @Test
+    fun onTheShellsFirstOpen_theBarShowsTheFarmLine_inItsFirstFrame() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val preferences = context.getSharedPreferences("today-screen-test", Context.MODE_PRIVATE)
+        val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
+        val sunny = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, sunny).commit()
+        todayPreferences(context).edit().clear().commit()
+        val composer = FeedbackComposer(
+            object : FeedbackEnvironment {
+                override fun startActivity(intent: Intent) = Unit
+                override fun copyToClipboard(text: String) = Unit
+            },
+        ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
+        val environment = ShellEnvironment(GuideDataTestFiles.guideData(), store, composer, MutableStateFlow("Sunny Farm"))
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val navigator = ShellNavigator(rememberNavController())
+            StardewTheme(darkTheme = false, language = "en") {
+                CompositionLocalProvider(LocalShellEnvironment provides environment) {
+                    TodayRoute(navigator)
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("${TodayStrings.TODAY}, Sunny Farm").assertExists()
+        compose.onNodeWithContentDescription(TodayStrings.TODAY).assertDoesNotExist()
     }
 
     private fun loaded(): TodayUiState {

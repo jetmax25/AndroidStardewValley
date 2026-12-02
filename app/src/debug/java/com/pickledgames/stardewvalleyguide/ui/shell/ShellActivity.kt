@@ -24,8 +24,14 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The new Compose app (ASV-007), reachable only in debug builds (decision D11): this file and its
@@ -37,8 +43,9 @@ import kotlinx.coroutines.launch
  * ([StardewBackdropBlur.prewarm], ASV-136), so Today, the first screen, finds it made, makes the first farm on a
  * farmless database ([FarmStore.ensureFirstFarm], ASV-333), and binds the current farm from [FarmStore] (the old
  * screens' `SELECTED_FARM_ID`, ASV-006). It provides the shell's
- * [ShellEnvironment] (ASV-131): the app's [GuideData], the [FarmStore] and a feedback composer over
- * this activity.
+ * [ShellEnvironment] (ASV-131): the app's [GuideData], the [FarmStore], a feedback composer over
+ * this activity and the shell's farm name (ASV-346), read once before the first frame ([firstFarmName]) and then
+ * followed, so Today and every pushed screen that reads [rememberShellFarmName] draws the farm line in its first frame.
  */
 class ShellActivity : ComponentActivity() {
 
@@ -55,14 +62,17 @@ class ShellActivity : ComponentActivity() {
         enableEdgeToEdge()
         val store = farmStoreProvider(applicationContext)
         // ASV-333: a farmless database gets its first farm before the shell reads the current farm (iOS
-        // AppLaunchCoordinator calls ensureDefaultFarm at launch); the farm reads below follow it when it lands.
-        lifecycleScope.launch { store.ensureFirstFarm() }
+        // AppLaunchCoordinator calls ensureDefaultFarm at launch). ASV-346: both run in one bounded step off the main
+        // thread, so the farm name is known before setContent; past the bound, the shell carries on as before.
+        val first = firstFarmName(store)
+        if (!first.ensured) lifecycleScope.launch { runCatching { store.ensureFirstFarm() } }
+        val farmNames = MutableStateFlow(first.name)
+        lifecycleScope.launch { store.currentFarm().map { it?.displayName }.collect { farmNames.value = it } }
         val guideData = guideDataProvider(applicationContext)
         setContent {
-            val farmNames = remember(store) { store.currentFarm().map { it?.displayName } }
-            val farmName by farmNames.collectAsState(initial = null)
+            val farmName by farmNames.collectAsState()
             val feedback = rememberFeedbackComposer()
-            val environment = remember(feedback) { ShellEnvironment(guideData, store, feedback) }
+            val environment = remember(feedback) { ShellEnvironment(guideData, store, feedback, farmNames) }
             val navController = rememberNavController()
             val shellNavigator = remember(navController) { ShellNavigator(navController) }
             SideEffect { navigator = shellNavigator }
@@ -72,6 +82,36 @@ class ShellActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** What [firstFarmName] read: the farm's display name (null with none, or past the bound) and whether the first farm was ensured. */
+    private class FirstFarm(val name: String?, val ensured: Boolean)
+
+    /**
+     * ASV-346: makes the first farm ([FarmStore.ensureFirstFarm]) and reads the current farm's display name, in one
+     * blocking step on [Dispatchers.IO] bounded by [FIRST_FARM_TIMEOUT_MS], so the shell's first frame has the farm
+     * line. The main thread only waits: nothing in the step needs it (never `runBlocking { job.join() }` on a job that
+     * finishes on the main thread, which would deadlock). A failure or a miss of the bound gives no name (the line
+     * appears when the collection lands, as before); a failed or unfinished ensure is retried in the background.
+     */
+    private fun firstFarmName(store: FarmStore): FirstFarm {
+        var ensured = false
+        val name = runCatching {
+            runBlocking(Dispatchers.IO) {
+                withTimeoutOrNull(FIRST_FARM_TIMEOUT_MS) {
+                    try {
+                        store.ensureFirstFarm()
+                        ensured = true
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        // Best effort, like the prewarm: retried below, and the name is still read.
+                    }
+                    store.currentFarm().first()?.displayName
+                }
+            }
+        }.getOrNull()
+        return FirstFarm(name, ensured)
     }
 
     /** The window's size in pixels: what the backdrop fills before the tab strip takes its share. */
@@ -87,6 +127,12 @@ class ShellActivity : ComponentActivity() {
         resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     companion object {
+        /**
+         * How long start-up waits for [firstFarmName] (ASV-346): far below Android's 5 s input-dispatch ANR; a local
+         * Room read takes milliseconds. Past it the first frame has no farm line, which is the pre-ASV-346 behaviour.
+         */
+        private const val FIRST_FARM_TIMEOUT_MS = 1_000L
+
         /** Seam for tests: what start-up calls to start the backdrop for the window (size in pixels, dark). */
         @VisibleForTesting
         var backdropPrewarm: (Context, IntSize, Boolean) -> Unit = { context, size, dark ->

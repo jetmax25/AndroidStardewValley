@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-333 (`ShellActivity.kt`, file order) |
+| in-review | ui | ASV-333 (`ShellActivity.kt`, file order) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.6 (deleted from the backlog by the sprint-5 plan); moving the other screens onto the mechanism stays as BACKLOG 10.1.8.
 **Parity row:** — (shared bar; every new screen)
@@ -22,16 +22,29 @@ Today each new screen starts its farm line at null in its own `produceState(null
 
 ## Acceptance criteria
 
-- [ ] `ShellFarmNameTest`: with the shell's farm loaded, a newly pushed composable reading `rememberShellFarmName()` shows the name in its first composed frame (`mainClock.autoAdvance = false`); a `produceState(null)` control in the same test shows null (so the test can fail).
-- [ ] `TodayScreenTest` (one added case): Today's bar shows the farm line in its first composed frame on the shell's first open (Today's name comes from its view model, `TodayScreen.kt:111-114`, `TodayRoute.kt:123`, so the case is chosen where the old code shows null); it fails on the old code (record how).
-- [ ] No golden changes; validate command green.
+- [x] `ShellFarmNameTest`: with the shell's farm loaded, a newly pushed composable reading `rememberShellFarmName()` shows the name in its first composed frame (`mainClock.autoAdvance = false`); a `produceState(null)` control in the same test shows null (so the test can fail).
+- [x] `TodayScreenTest` (one added case): Today's bar shows the farm line in its first composed frame on the shell's first open (Today's name comes from its view model, `TodayScreen.kt:111-114`, `TodayRoute.kt:123`, so the case is chosen where the old code shows null); it fails on the old code (record how).
+- [x] No golden changes; validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
 | Descoped to the mechanism plus Today; the rest is BACKLOG 10.1.8. | Every list screen belongs to another lane; changing them here would serialise the sprint (plan review of #154, finding 4). |
+| The shell reads the farm name before `setContent` (binding, planning review and ASV-333 review). | Today is the shell's first screen: only a name known before the first frame can draw in it. |
+| No `runBlocking { job.join() }` on the main thread for the `ensureFirstFarm` job (binding). `ensureFirstFarm()` and the first `currentFarm().first()` run inside one `runBlocking(Dispatchers.IO) { withTimeoutOrNull(1 000 ms) { … } }` step (`ShellActivity.firstFarmName`). | The old job finishes on the main thread, so joining it there deadlocks; in the new step nothing needs the main thread, which only waits, and the wait is bounded. |
+| `ensureFirstFarm()` failures are caught (binding: like the prewarm's `runCatching`); a failure or a miss of the bound retries it once in the background under `runCatching`, and the name is still read. | A failure must not crash the shell at launch; a miss must not leave a farmless database without its first farm (ASV-333). |
+| `rememberShellFarmName` uses `StateFlow.collectAsState()` instead of the ticket's `collectAsState(initial = flow.value)`. | Same first value (the overload starts from the flow's `value`); lint's `StateFlowValueCalledInComposition` fails the validate command on the literal form. |
+| Bound is 1 000 ms; past it the first frame has no farm line (the pre-ASV-346 behaviour) and the line lands with the collection. | Far below Android's 5 s ANR; a local Room read takes milliseconds. Decided by the implementer (engineering tunable). |
+| After the first read the shell follows the farm with a `lifecycleScope` collection into the same `MutableStateFlow` that `ShellEnvironment.farmName` carries; `StardewShell`'s own `farmName` comes from that flow too. | One source for the hubs' and the pushed screens' farm line. |
+| Today keeps its view model's name once it has one; the shell's name only fills the line before the view model's first emission (`TodayContent`'s new `shellFarmName`, defaulted, so every existing caller and golden is unchanged). | The view model stays the owner of Today's state; no golden or existing test changes. |
+| No new `ShellActivityTest` case (binding: a new test must fail without the fix). The activity rule draws frames before the test body, so the activity's first frame cannot be observed there, and the bar wait at `:507` passes either way. The first frame is covered where it can fail: `ShellFarmNameTest` and the `TodayScreenTest` case. The existing farmless `ShellActivityTest` case still passes with `ensureFirstFarm` moved into the bounded step. | A test that passes with or without the fix proves nothing. |
 
 ## Close-out
 
-(Implementer fills.) Files: `…/ui/shell/ShellEnvironment.kt`, new `…/ui/shell/ShellFarmName.kt`, `app/src/debug/…/ui/shell/ShellActivity.kt`, `…/ui/today/TodayScreen.kt` (or `TodayRoute.kt`); tests. About 150 lines.
+Files: `app/src/main/…/ui/shell/ShellEnvironment.kt` (new `farmName: StateFlow<String?> = MutableStateFlow(null)`), new `app/src/main/…/ui/shell/ShellFarmName.kt` (`rememberShellFarmName()`), `app/src/debug/…/ui/shell/ShellActivity.kt` (bounded first read before `setContent`, then a collection into the flow it passes in), `app/src/main/…/ui/today/TodayScreen.kt` and `TodayRoute.kt` (Today passes the shell's name as the fallback farm line); tests: new `app/src/test/…/ui/shell/ShellFarmNameTest.kt` (3 cases), one case added to `app/src/test/…/ui/today/TodayScreenTest.kt`. No file outside the ticket's Files line.
+
+Evidence:
+- `ShellFarmNameTest.aPushedScreen_hasTheShellsFarmName_inItsFirstFrame` (`mainClock.autoAdvance = false`, push, one frame): the helper's first frame holds "Sunny Farm", the `produceState(null)` control's holds null. With `rememberShellFarmName` collecting with `initial = null` it fails: `expected:<Sunny Farm> but was:<null>`.
+- `TodayScreenTest.onTheShellsFirstOpen_theBarShowsTheFarmLine_inItsFirstFrame`: `TodayRoute` over a Room farm "Sunny" and the shell's name, `autoAdvance = false`; the bar reads "Today, Sunny Farm" in the first frame. On the old code (`TodayRoute` without `farmName = rememberShellFarmName()`) it fails: `Expected exactly '1' node but could not find any node that satisfies: (ContentDescription = 'Today, Sunny Farm')`.
+- Validate command green (`BUILD SUCCESSFUL in 5m 8s`, then `Reference data ok.`, `guidedata check ok: 79 files match MANIFEST.json`, `v4 id map and seed databases up to date`); `verifyRoborazziDebug` passed with no golden changed. `ShellActivityTest` (incl. the farmless case) passes with `ensureFirstFarm` in the bounded step.
