@@ -17,26 +17,26 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Universal item detail + Report incorrect info | `ItemDetailFeature` | — | S2 | ASV-120, ASV-129, ASV-130, ASV-131, ASV-132, ASV-133 | [x] |
 | Global search | `SearchFeature` | per-screen search | S2 | ASV-137, ASV-138, ASV-139, ASV-140, ASV-141, ASV-142, ASV-143 | [x] |
 | **Villagers (S3)** | | | | | |
-| Villagers grid + detail (marriage, children) | `VillagersFeature` | basic | S3 | ASV-160, ASV-161, ASV-164, ASV-165, ASV-166, ASV-167, ASV-168, ASV-169, ASV-170, ASV-175, ASV-177, ASV-178, ASV-179 ("show on map" moved to the S7 Map + pins row; Report incorrect info → BACKLOG 10.1.2) | [x] |
+| Villagers grid + detail (marriage, children) | `VillagersFeature` | basic | S3 | ASV-160, ASV-161, ASV-164, ASV-165, ASV-166, ASV-167, ASV-168, ASV-169, ASV-170, ASV-175, ASV-177, ASV-178, ASV-179 ("show on map" moved to the S7 Map + pins row; Report incorrect info → S5 ASV-351) | [x] |
 | Gifts (+ gave today) | `GiftsFeature` | basic | S3 | ASV-161, ASV-164, ASV-169, ASV-171 | [x] |
 | Birthdays | `BirthdaysFeature` | basic | S3 | ASV-164, ASV-172 | [x] |
-| Heart events | `EventsFeature` | data only | S3 | ASV-162, ASV-173 (search results open the event page; Report incorrect info → BACKLOG 10.1.2) | [x] |
-| Schedules | `ScheduleFeature` | — | S3 | ASV-163, ASV-174 (Report incorrect info → BACKLOG 10.1.2) | [x] |
+| Heart events | `EventsFeature` | data only | S3 | ASV-162, ASV-173 (search results open the event page; Report incorrect info → S5 ASV-351) | [x] |
+| Schedules | `ScheduleFeature` | — | S3 | ASV-163, ASV-174 (Report incorrect info → S5 ASV-351) | [x] |
 | Friendship tracker | `FriendshipFeature` | tab name only (`FriendshipsFragment.kt` hosts villagers/gifts/birthdays) | S3 | ASV-161, ASV-175, ASV-176 | [x] |
 | **Checklists (S4–S5)** (S4 rows share: Checklists nav graph and routes ASV-200, ASV-240; sort menu, menu button, stats block ASV-208 to 210; tracker list, fact and stepper cards ASV-241 to 243; test infrastructure ASV-262, 263, 266. Deferred on every S4 screen, as the tickets say: the co-op player chip and co-op scoping (S6), "Add to to-do" (S6 Notes & to-dos), save-import writes (S6), check-off sound, review prompt and ad quiet period (S8), two-column / beside-the-list layouts on wide screens (S9)) | | | | | |
-| Community Center (remixed, Joja, shopping list, slots) | `CommunityCenterFeature` | basic | S4 | ASV-201, ASV-202, ASV-203, ASV-204, ASV-209, ASV-211, ASV-212, ASV-213, ASV-214, ASV-264, ASV-265 (switching a farm to the Joja route is Farm settings, S6) | [x] |
-| Museum | `MuseumFeature` | basic | S4 | ASV-205, ASV-215, ASV-216 | [x] |
-| Fishing | `FishingFeature` | basic | S4 | ASV-206, ASV-210, ASV-217, ASV-218 | [x] |
-| Cooking | `CookingFeature` | — | S4 | ASV-207, ASV-208, ASV-219, ASV-220 | [x] |
+| Community Center (remixed, Joja, shopping list, slots) | `CommunityCenterFeature` | basic | S4 | ASV-201, ASV-202, ASV-203, ASV-204, ASV-209, ASV-211, ASV-212, ASV-213, ASV-214, ASV-264, ASV-265 (switching a farm to the Joja route is Farm settings, S6; Report incorrect info on the detail page → S5 ASV-352) | [x] |
+| Museum | `MuseumFeature` | basic | S4 | ASV-205, ASV-215, ASV-216 (Report incorrect info on the detail page → S5 ASV-352) | [x] |
+| Fishing | `FishingFeature` | basic | S4 | ASV-206, ASV-210, ASV-217, ASV-218 (Report incorrect info on the detail page → S5 ASV-352) | [x] |
+| Cooking | `CookingFeature` | — | S4 | ASV-207, ASV-208, ASV-219, ASV-220 (Report incorrect info on the detail page → S5 ASV-352) | [x] |
 | Crafting (+ craft-from-materials) | `CraftingFeature` | — | S4 | ASV-244, ASV-245, ASV-246, ASV-247 | [x] |
 | Quests + special orders | `QuestsFeature` | — | S4 | ASV-248, ASV-249, ASV-250, ASV-251 (Today's "special orders under way"), ASV-252, ASV-253 | [x] |
 | Secret notes + lost books | `SecretNotesFeature` | lost books only | S4 | ASV-254, ASV-255 | [x] |
 | Raccoon requests, books, fish ponds | `ExtrasFeature` | — | S4 | ASV-256, ASV-257, ASV-258, ASV-259, ASV-260, ASV-261 (the raccoon gate "any player did The Giant Stump" is S6 co-op) | [x] |
-| Monsters + eradication | `MonstersFeature` | — | S5 | | [ ] |
-| Perfection calculator | `PerfectionFeature` | — | S5 | | [ ] |
-| Skills, professions, mastery | `SkillsFeature` | — | S5 | | [ ] |
-| Achievements | `AchievementsFeature` | — | S5 | | [ ] |
-| Equipment (+ compare weapons) | `EquipmentFeature` | — | S5 | | [ ] |
+| Monsters + eradication | `MonstersFeature` | — | S5 | ASV-300, ASV-301, ASV-302, ASV-303, ASV-304 (the monster page's Mines rows open the Cave Guide floor in S7, with the Cave guide row) | [ ] |
+| Perfection calculator | `PerfectionFeature` | — | S5 | ASV-300, ASV-309, ASV-317, ASV-318, ASV-319, ASV-320, ASV-321, ASV-353 (Obelisks and Golden Clock counted with S6 Buildings, Golden Walnuts with S7 Ginger Island: "Unavailable" until then, a deferral through iOS's nil-count mechanism; co-op "highest player" S6; widget, milestones and Goal Planner S8) | [ ] |
+| Skills, professions, mastery | `SkillsFeature` | — | S5 | ASV-300, ASV-305, ASV-306, ASV-307, ASV-308 | [ ] |
+| Achievements | `AchievementsFeature` | — | S5 | ASV-300, ASV-309, ASV-310, ASV-311 | [ ] |
+| Equipment (+ compare weapons) | `EquipmentFeature` | — | S5 | ASV-300, ASV-312, ASV-313, ASV-314, ASV-315, ASV-316 | [ ] |
 | **Farm (S6)** | | | | | |
 | Farms list, farm settings (date, type, route, remixed, island, players, packs) | `FarmCreationFeature` | edit farms | S6 | | [ ] |
 | Co-op players, per-player/shared progress | `FarmStorage/CoopPlayers.swift`, `ProgressScope.swift` | — | S6 | | [ ] |
@@ -45,12 +45,12 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Crops (profit, my plantings, fruit trees, best use) | `CropsFeature`, `FarmCalc` | basic | S6 | | [ ] |
 | Machines / artisan | `ArtisanFeature` | — | S6 | | [ ] |
 | Animals + chores | `AnimalsFeature` | — | S6 | | [ ] |
-| Buildings, tools, renovations | `BuildingsFeature` | — | S6 | | [ ] |
+| Buildings, tools, renovations (+ Perfection's Obelisks and Golden Clock counts and their "Buildings" route, deferred by S5 ASV-318 / ASV-320) | `BuildingsFeature` | — | S6 | | [ ] |
 | Notes & to-dos | `NotesFeature` | — | S6 | | [ ] |
 | **Explore (S7)** | | | | | |
 | Map + pins (+ "Show on map" on the villager detail, moved from the Villagers row at Sprint 3 close; BACKLOG 5.11) | `MapFeature`, `AppShellCoordinator.swift` `villagerMapFocus` | — | S7 | | [ ] |
-| Ginger Island | `IslandFeature` | — | S7 | | [ ] |
-| Cave guide | `CaveGuideFeature` | — | S7 | | [ ] |
+| Ginger Island (+ Perfection's Golden Walnuts count and its "Ginger Island" route, deferred by S5 ASV-318 / ASV-320) | `IslandFeature` | — | S7 | | [ ] |
+| Cave guide (+ the monster page's Mines rows open their floor, and the `mines`/`deepestFloor` writer, deferred by S5 ASV-304) | `CaveGuideFeature` | — | S7 | | [ ] |
 | Calendar + festivals | `CalendarFeature` | — | S7 | | [ ] |
 | Shops | `ShopsFeature` | — | S7 | | [ ] |
 | More (feedback, privacy, sound, about/credits) | `MoreFeature` | — | S7 | | [ ] |
