@@ -16,12 +16,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.extras.BooksSource
+import com.pickledgames.stardewvalleyguide.extras.RaccoonSource
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
-import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,8 +32,8 @@ import kotlinx.coroutines.flow.stateIn
  * Books' and Raccoon Requests' routes (ASV-240; iOS `makeBooksScreen`, `makeRaccoonScreen`, `extrasDeps`
  * `AppShellCoordinator.swift:962-979`, `domainDetail`'s Books case `2406-2411`). The Books and Raccoon Requests
  * screen tickets edit only this file to put their screens on these routes: the Books row shows the books checklist
- * and `book/{id}` the book's page (ASV-259); the Raccoon Requests routes show Coming soon until ASV-260. Fish Ponds,
- * the third Extras feature, has its own file ([FishPondsRoutes]).
+ * and `book/{id}` the book's page (ASV-259); the Raccoon Requests row shows the requests checklist and `raccoon/{id}`
+ * a request's page (ASV-260). Fish Ponds, the third Extras feature, has its own file ([FishPondsRoutes]).
  */
 
 /** Books' and Raccoon Requests' routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -78,6 +78,12 @@ object ExtrasRoutes {
     /** The nested graph holding the Books row's screen ([extrasTabDestinations]); its entry holds the books source. */
     internal val booksGroup: String get() = "${ChecklistsHubRoute.Books.route}/group"
 
+    /**
+     * The nested graph holding the Raccoon Requests list and a request's page ([extrasTabDestinations]); its entry
+     * holds the raccoon source. Not `raccoon/group`, which the pattern `raccoon/{id}` would also match.
+     */
+    internal val raccoonGroup: String get() = "${ChecklistsHubRoute.Raccoon.route}Group"
+
     internal fun bookPattern(tab: ShellTab): String = "${tab.route}/book/{$ID}"
     internal val raccoonRequestPattern: String get() = "${ChecklistsHubRoute.Raccoon.route}/{$ID}"
 
@@ -98,18 +104,22 @@ object ExtrasScreenStrings {
  * Books' and Raccoon Requests' routes on the Checklists tab only: their hub rows and a raccoon request's page. The Books
  * row's screen ([BooksListScreen]) sits in the nested graph [ExtrasRoutes.booksGroup], whose back-stack entry holds the
  * group's one [BooksSource] ([rememberBooksSource]); a book's page opened above it (row, item, "Books details") reads
- * the same source.
+ * the same source. The Raccoon Requests list ([RaccoonListScreen]) and a request's page ([RaccoonRequestScreen], only
+ * on this tab) sit in the nested graph [ExtrasRoutes.raccoonGroup], whose entry holds their one [RaccoonSource]
+ * ([rememberRaccoonSource]).
  */
 fun NavGraphBuilder.extrasTabDestinations(deps: ChecklistsDependenciesProvider) {
     navigation(route = ExtrasRoutes.booksGroup, startDestination = ExtrasRoutes.books) {
         composable(ExtrasRoutes.books) { BooksListScreen(deps(ShellTab.Checklists)) }
     }
-    composable(ExtrasRoutes.raccoon) { ComingSoonScreen(feature = ExtrasScreenStrings.RACCOON) }
-    composable(
-        ExtrasRoutes.raccoonRequestPattern,
-        arguments = listOf(navArgument(ExtrasRoutes.ID) { type = NavType.StringType }),
-    ) {
-        ComingSoonScreen(feature = ExtrasScreenStrings.RACCOON)
+    navigation(route = ExtrasRoutes.raccoonGroup, startDestination = ExtrasRoutes.raccoon) {
+        composable(ExtrasRoutes.raccoon) { RaccoonListScreen(deps(ShellTab.Checklists)) }
+        composable(
+            ExtrasRoutes.raccoonRequestPattern,
+            arguments = listOf(navArgument(ExtrasRoutes.ID) { type = NavType.StringType }),
+        ) { entry ->
+            RaccoonRequestScreen(deps(ShellTab.Checklists), entry.arguments?.getString(ExtrasRoutes.ID).orEmpty())
+        }
     }
 }
 
@@ -162,6 +172,43 @@ internal fun rememberBooksSource(deps: ChecklistsDependencies): BooksSource? {
             BooksSourceHolder.KEY,
             BooksSourceHolder::class,
         ]
+    }
+    return holder.source.collectAsState().value
+}
+
+/**
+ * Where the raccoon screen group keeps its one [RaccoonSource]: a [ViewModel] whose [viewModelScope] is the source's
+ * scope, so the source's shared progress stops when the holder is cleared.
+ */
+internal class RaccoonSourceHolder(guideData: GuideData, store: FarmStore) : ViewModel() {
+    /** Null until the table and the item graph are read. */
+    val source: StateFlow<RaccoonSource?> =
+        flow { emit(RaccoonSource.load(guideData, store, viewModelScope)) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    companion object {
+        /** The holder's key in its owner's ViewModel store. */
+        const val KEY: String = "extras/raccoon/source"
+    }
+}
+
+/**
+ * The raccoon screen group's one shared [RaccoonSource] (null while it loads), as [rememberBooksSource]. The holder
+ * lives in the back-stack entry of the nested graph [ExtrasRoutes.raccoonGroup], so the list and a request's page read
+ * and write through the same source (one lock, one progress instance), Back reuses it, and popping the group clears the
+ * holder and cancels the source's scope. A screen hosted alone (a test) keeps it in its own entry. The source follows
+ * the current farm itself: a farm switch re-reads its flags.
+ *
+ * The **holder itself** is remembered, once per screen: the group's entry is looked up only on first composition, so a
+ * screen still recomposing while it fades out after its group's entry was popped never reads that destroyed entry.
+ */
+@Composable
+internal fun rememberRaccoonSource(deps: ChecklistsDependencies): RaccoonSource? {
+    val local = checkNotNull(LocalViewModelStoreOwner.current) { "A raccoon screen needs a ViewModelStoreOwner" }
+    val holder = remember(deps, local) {
+        val owner = deps.backStackEntry(ExtrasRoutes.raccoonGroup) ?: local
+        val factory = viewModelFactory { initializer { RaccoonSourceHolder(deps.guideData, deps.farmStore) } }
+        ViewModelProvider.create(owner, factory)[RaccoonSourceHolder.KEY, RaccoonSourceHolder::class]
     }
     return holder.source.collectAsState().value
 }
