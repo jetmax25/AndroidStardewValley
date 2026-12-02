@@ -38,6 +38,8 @@
 | Removed `VillagersStrings.HEART_EVENTS` (the placeholder title) | No route uses it any more; `HeartEventsStrings.TITLE` holds the words |
 | List goldens at xxxhdpi with a 0.00003 threshold for Abigail's one tied column; the whole-list farm has Abigail at 2 hearts so Relevant now leaves her one row | 64-tall faces are tie-free only at multiples of 64 px; Abigail (58 × 65) draws 171 × 192 there, one tie (column 85). Checked in `everySprite_isDrawnAtATieFreeSize` |
 | Event-page goldens at xhdpi, threshold 0.00005 for the season icon's one tied row | Same header and justification as `VillagerDetailScreenshotTest` (Abigail 148 × 166 tie-free; Fall 64 × 43, one tie) |
+| Mark Seen acts once per visit: a remembered `AtomicBoolean` plus a `RESUMED` lifecycle check, as `FishDetailScreen` (ASV-218 rule). Pinned by `HeartEventScreenTest.twoQuickTaps_storeOneRow_andLandOnTheOpener` (fails without the guard: the second tap undoes the write) | PR #134 review round 1, blocking: a second tap during the exit fade undid the write and popped past the opener. PR #122's `rememberToggleThenGoBack` is not merged |
+| No hearts line for a villager the guide lists no events for | iOS draws no section, so no header, there (review round 1, non-blocking) |
 | Not ported: `EventsDisplayOptionsTests.testAtTheLargestSizeEveryVillagerNameWrapsWholeInBothFonts` | It measures UIKit labels at AX5; the row is ASV-166's `StardewRow`, whose title wraps and never truncates |
 | `EventsFeatureTests`' screen halves were ported too (title, empty villager, detail toggle, header, planks, no-choices) | Listed by ASV-162 for this ticket; cheap with the same fixture |
 
@@ -59,6 +61,8 @@
   - `heart_event_detail_{light,dark}.png`: 820 × 1800, xhdpi, threshold 0.00005 for the season icon's one tied row, as `VillagerDetailScreenshotTest`.
 - Repeats: `--tests '*.ui.villagers.HeartEvent*' '*VillagersNavGraphTest' '*SearchRoutingTest' --rerun` ran 10 times in a row, 10 × (58 tests, 0 failures, 0 errors).
 - Validate command, after merging `origin/master` (ASV-179 included): `BUILD SUCCESSFUL in 6m 19s` (1533 unit tests, 0 failed). Then "Reference data ok. 830 image names checked, 38 use the placeholder…", "missing 0", "guidedata check ok: 79 files match MANIFEST.json" and "v4 id map and seed databases up to date"; exit 0. The run before the merge failed only on `SearchKeystrokePerformanceTest.keystrokeToRowsOnScreen`, a timing test, under load; it passed alone.
+
+- Review round 1 (PR #134): Mark Seen guarded once per visit; `markSeen_writesTheEventAndGoesBack_andMarkNotSeenUndoesIt` split into `markSeen_writesTheEvent_andGoesBack` and `markNotSeen_onASeenEvent_unticksIt_andGoesBack` (one action per page) plus the new `twoQuickTaps_storeOneRow_andLandOnTheOpener`; `aRow_isTheHeartsRow_withItsBox` renamed `aRow_readsNameAndHearts_withItsBoxStateAndAction` (the face is pinned by the goldens); the no-events villager asserts no hearts line. Evidence: see the PR thread.
 
 ## Follow-ups
 

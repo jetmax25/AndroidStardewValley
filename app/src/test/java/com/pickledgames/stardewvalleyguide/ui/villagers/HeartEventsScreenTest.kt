@@ -420,9 +420,12 @@ class HeartEventsScreenTest {
         assertEquals(listOf("Heart Events, Test Farm"), headings)
     }
 
-    /** iOS `testARowIsTheHeartsRowWithTheVillagersFace`: one stop reading name and hearts, its box's state, the box's action. */
+    /**
+     * iOS `testARowIsTheHeartsRowWithTheVillagersFace`, its TalkBack half: one stop reading name and hearts, its box's
+     * state, the box's action. The face and the hearts art are pinned by the goldens (`HeartEventsScreenshotTest`).
+     */
     @Test
-    fun aRow_isTheHeartsRow_withItsBox() {
+    fun aRow_readsNameAndHearts_withItsBoxStateAndAction() {
         runBlocking { HeartEventProgress(room.store, farmId).setSeen(133, true) }
         show("Abigail")
         assertRows(abigail)
@@ -576,6 +579,7 @@ class HeartEventsScreenTest {
         show("Marlon")
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription(HeartEventsStrings.NO_EVENTS)).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(emptyList<String>(), spoken())
+        assertNull("iOS draws no hearts line without a section", heartsLine())
     }
 
     /** iOS `testListShowsAChangedStoreOnItsNextAppearance`: a tick made elsewhere reaches the rows (here at once, a Flow). */

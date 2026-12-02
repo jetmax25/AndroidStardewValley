@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
 import android.app.Application
+import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.hasContentDescription
@@ -11,6 +12,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import com.pickledgames.stardewvalleyguide.villagers.HeartEventProgress
@@ -151,19 +157,65 @@ class HeartEventScreenTest {
         assertToggle(HeartEventStrings.MARK_NOT_SEEN)
     }
 
-    /** iOS `EventDetailViewController`'s toggle: Mark Seen writes the event and goes back; Mark Not Seen undoes it. */
+    /** iOS `EventDetailViewController`'s toggle: Mark Seen writes the event and goes back. */
     @Test
-    fun markSeen_writesTheEventAndGoesBack_andMarkNotSeenUndoesIt() {
+    fun markSeen_writesTheEvent_andGoesBack() {
         val farmId = room.farm()
         show("134")
         assertToggle(HeartEventStrings.MARK_SEEN)
         compose.onNodeWithTag(HeartEventMetric.TOGGLE_TAG).performClick()
         compose.waitUntil(TIMEOUT) { runBlocking { room.seen(farmId) } == setOf(134) }
         assertEquals(1, done)
+    }
+
+    /** A seen event's page says Mark Not Seen; its tap unticks the event and goes back. */
+    @Test
+    fun markNotSeen_onASeenEvent_unticksIt_andGoesBack() {
+        val farmId = room.farm()
+        runBlocking { HeartEventProgress(room.store, farmId).setSeen(134, true) }
+        show("134")
         assertToggle(HeartEventStrings.MARK_NOT_SEEN)
         compose.onNodeWithTag(HeartEventMetric.TOGGLE_TAG).performClick()
         compose.waitUntil(TIMEOUT) { runBlocking { room.seen(farmId) }.isEmpty() }
-        assertEquals(2, done)
+        assertEquals(1, done)
+    }
+
+    /**
+     * PR #134 review (ASV-218's rule): the toggle acts once per visit. In a nav host with the clock paused, a second
+     * tap 200 ms into the exit fade (the popped page still takes taps) neither undoes the write nor pops past the
+     * opener. Model: `FishDetailScreenTest.twoQuickTaps_storeOneRow_andLandOnTheOpener`.
+     */
+    @Test
+    fun twoQuickTaps_storeOneRow_andLandOnTheOpener() {
+        val farmId = room.farm()
+        val deps = room.deps()
+        lateinit var nav: NavHostController
+        room.setScreen(compose) {
+            nav = rememberNavController()
+            StardewTheme(darkTheme = false, language = "en") {
+                NavHost(nav, startDestination = OPENER) {
+                    composable(OPENER) { Text(OPENER) }
+                    composable(EVENT_ROUTE) { HeartEventScreen("134", deps, onOpenEvent = {}) }
+                }
+            }
+        }
+        compose.runOnIdle { nav.navigate(EVENT_ROUTE) }
+        assertToggle(HeartEventStrings.MARK_SEEN)
+
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag(HeartEventMetric.TOGGLE_TAG).performClick()
+        compose.mainClock.advanceTimeBy(200)
+        compose.onNodeWithTag(HeartEventMetric.TOGGLE_TAG).performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(TIMEOUT) { runBlocking { room.seen(farmId) }.isNotEmpty() }
+        compose.waitForIdle()
+
+        val stored = room.trackerDao.allRows(farmId).single()
+        assertEquals(TrackerDomains.VILLAGER_EVENT_IDS, stored.domain)
+        assertEquals("134", stored.entityId)
+        assertTrue(stored.completed)
+        assertEquals(OPENER, compose.runOnIdle { nav.currentBackStackEntry?.destination?.route })
     }
 
     /** iOS `testTheDetailOpensOnThePortraitAndTheBirthday`: the header names Abigail over "Fall 13". */
@@ -227,5 +279,7 @@ class HeartEventScreenTest {
 
     private companion object {
         const val TIMEOUT = 5_000L
+        const val OPENER = "opener"
+        const val EVENT_ROUTE = "event"
     }
 }

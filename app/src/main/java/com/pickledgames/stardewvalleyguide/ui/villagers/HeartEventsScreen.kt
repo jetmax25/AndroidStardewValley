@@ -177,7 +177,8 @@ internal fun HeartEventsList(
                 },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                val heartsLine = state?.heartsLine
+                // None for a villager the guide lists no events for, as iOS draws no section there.
+                val heartsLine = state?.takeIf { it.villagers.isNotEmpty() }?.heartsLine
                 if (heartsLine != null) {
                     // One villager's list says the hearts "Relevant now" reads: text over the rows, not a plank.
                     item(key = HeartEventsMetric.HEARTS_LINE_KEY) {
