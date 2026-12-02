@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-162, ASV-163, ASV-169, ASV-177 |
+| in-review | ui | ASV-162, ASV-163, ASV-169, ASV-177 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Schedules
 **iOS reference (at `034ccf35`):** `Packages/ScheduleFeature/Sources/ScheduleFeature/ScheduleViews.swift`, `ScheduleFeature.swift`, `ScheduleViewModel.swift` (sections); `AppShellCoordinator.swift` `scheduleDeps` / `scheduleProgress` (~2632–2660); tests `ScheduleScreenTests.swift`
@@ -22,7 +22,7 @@
 - [x] `ScheduleScreenTest` ports `ScheduleScreenTests` cases (names cited): opens on the farm's season and weekday; switching to Rain changes the shown cards for a villager with a rain variant (villager and variant ids from `Schedules.json` cited); leaving the screen and returning resets the filters; with Abigail as spouse, "Married to Abigail" starts on.
 - [x] `villager/Abigail/schedule` opened from the Today tab shows this Schedule screen (not Coming soon).
 - [x] Goldens: `schedule_{light,dark}`, `schedule_sheet_light`, `schedule_alternatives_light`.
-- [ ] Validate command green. (Blocked: `ShellActivityTest`, not a claimed file, still asserts the Coming soon "Schedule"; see Close-out.)
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
@@ -33,6 +33,7 @@
 | The filters are copied into the session-only menu's options as extra `scheduleFilters`. The menu still writes nothing. | `StardewFilterSheet` redraws only when `menu.options` changes, but the model's choices change the model's state. Without the copy, a tap in the open sheet would not move its selection. The copy is confined to `ScheduleScreen.kt`. |
 | The villager id is the `Villagers.json` row's `id` for the route's name; the name itself is used when no row matches. | The route carries the name (A11); `Schedules.json` is keyed by id. Today every id equals its name. |
 | Cards are drawn in one column. | iOS `StardewAdaptiveColumns` adds columns only at iPad widths; tablet layout is S9 (D5). |
+| `ShellActivityTest` (testDebug) is edited outside the original Files line: its two schedule-placeholder waits (lines 232 and 317) now wait for the heading "<Name> — Schedule, " through a new `waitForSchedule` helper, and for "No schedule" for Mr. Qi. The orchestrator added the file to ASV-174's claim. | Those tests expected the ASV-131 Coming soon "Schedule" that this ticket replaces; without the change the validate command fails 2 tests. |
 | The "leaving and returning" test disposes the screen and composes it again; the shell route is tested in `VillagersNavGraphTest`. | This waits on the exact condition being asserted, without depending on back-stack timing. |
 
 ## Close-out
@@ -59,14 +60,11 @@
   - `ScheduleScreenshotTest` (4 tests): the screen draws no sprite (its pills have no art), so every golden compares exactly, with no tolerance.
 - Goldens (820 × 2000, xhdpi): `schedule_light.png`, `schedule_dark.png`, `schedule_sheet_light.png` (`captureScreenRoboImage`) and `schedule_alternatives_light.png`.
 - Repeats: `--tests '*ScheduleScreenTest' '*ScheduleScreenshotTest' '*VillagersNavGraphTest' --rerun` ran 10 times in a row; all 10 exited 0.
-- Validate command: `1591 tests completed, 2 failed`, `BUILD FAILED in 2m 13s`. Both failures are in `app/src/testDebug/.../ui/shell/ShellActivityTest.kt` (not claimed):
-  - `villagerRoutes_roundTripANameWithASpaceAndADot_onEveryTab` (line 232) asserts "Schedule, Mr. Qi" and the Coming soon text.
-  - `today_villagerScheduleSectionAndInSeasonRowsOpenTheirRoutesOnTheTodayTab` (line 317) waits for "Schedule, Pierre".
-  - The fix is to wait for the heading "<Name> — Schedule, " (substring) and, for Mr. Qi, "No schedule". It awaits the orchestrator's claim of that file.
+- `ShellActivityTest` (testDebug): the schedule waits now use `waitForSchedule` (see Decisions). Before that edit, the validate command failed exactly those 2 tests (`1591 tests completed, 2 failed`).
+- Validate command, after merging `origin/master` (ASV-263 included): `BUILD SUCCESSFUL in 2m 49s` (1591 unit tests, 0 failed). Then "Reference data ok. 830 image names checked, 38 use the placeholder…", "missing 0", "guidedata check ok: 79 files match MANIFEST.json" and "v4 id map and seed databases up to date"; exit 0.
 
 ## Follow-ups
 
-- `ShellActivityTest` (testDebug) still expects the ASV-131 Schedule placeholder. It needs the two-line update above, in this PR once the file is claimed, or in a follow-up.
 - `StardewFilterSheet` / `StardewSortAndFilterButton` could redraw on a feature's own state, not only on `menu.options`. That would remove Schedule's `scheduleFilters` mirror.
 - `docs/design-system/ANDROID.md`'s screenshot list does not name the `schedule_*` goldens. That file is not claimed.
 - iPad-width adaptive card columns (iOS `StardewAdaptiveColumns`) belong with the S9 tablet layout.
