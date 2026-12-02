@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- fitsSystemWindows (ASV-341): on API 35 the window is edge to edge and AppCompat's action bar hands this
+     root insets that include itself; the padding keeps every old screen below the bar and above the
+     navigation bar. Below API 35 the window consumes the insets first, so nothing changes there. -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
     tools:context=".activities.MainActivity">
 
     <FrameLayout
