@@ -27,6 +27,13 @@ abstract class TrackerProgressDao {
     @Query("SELECT * FROM tracker_progress WHERE farmId = :farmId AND domain = :domain AND playerId = :playerId ORDER BY entityId")
     abstract fun observeDomain(farmId: Long, domain: String, playerId: String): Flow<List<TrackerProgressEntry>>
 
+    /**
+     * Every row of [domains] on farm [farmId] whose player is one of [playerIds], in one query: one Room observer for
+     * several domains (ASV-347). The caller keeps each domain's own stored player.
+     */
+    @Query("SELECT * FROM tracker_progress WHERE farmId = :farmId AND domain IN (:domains) AND playerId IN (:playerIds) ORDER BY domain, entityId")
+    abstract fun observeDomains(farmId: Long, domains: List<String>, playerIds: List<String>): Flow<List<TrackerProgressEntry>>
+
     @Query("SELECT * FROM tracker_progress WHERE farmId = :farmId ORDER BY domain, entityId, playerId")
     abstract fun allRows(farmId: Long): List<TrackerProgressEntry>
 

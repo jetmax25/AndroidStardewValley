@@ -90,6 +90,25 @@ class FarmStore(
                 rows.associate { it.entityId to TrackerSlots(it.completed, it.intValue, it.textValue) }
             }
 
+    /**
+     * Several domains of farm [farmId] read by one query, so one Room observer (ASV-347): by domain (every one of
+     * [domains], empty when it holds nothing), then by entity id, as [progress] reads each. Each domain keeps its
+     * [ProgressScope]: a shared one reads the host's rows.
+     */
+    fun progressByDomain(
+            farmId: Long, domains: Collection<String>, playerId: String = ProgressScope.HOST
+    ): Flow<Map<String, Map<String, TrackerSlots>>> {
+        val stored = domains.associateWith { ProgressScope.storedPlayerId(it, playerId) }
+        return trackerDao.observeDomains(farmId, stored.keys.toList(), stored.values.distinct()).map { rows ->
+            val byDomain = stored.keys.associateWith { LinkedHashMap<String, TrackerSlots>() }
+            for (row in rows) {
+                if (stored[row.domain] != row.playerId) continue
+                byDomain.getValue(row.domain)[row.entityId] = TrackerSlots(row.completed, row.intValue, row.textValue)
+            }
+            byDomain
+        }
+    }
+
     /** The completed entity ids of [domain] on farm [farmId]. */
     fun completedIds(farmId: Long, domain: String, playerId: String = ProgressScope.HOST): Flow<Set<String>> =
             progress(farmId, domain, playerId).map { slots -> slots.filterValues { it.completed }.keys }
@@ -106,6 +125,28 @@ class FarmStore(
     /** Flips the completion flag, the read and the write in one transaction; the other slots stay. */
     suspend fun toggleCompleted(farmId: Long, domain: String, entityId: String, playerId: String = ProgressScope.HOST) =
             write(farmId, domain, entityId, playerId) { it.copy(completed = !it.completed) }
+
+    /**
+     * Flips the completion flag only when [allow] passes for the flag as stored now: the read, the check and the write
+     * in one transaction, so two quick taps each act on what the other wrote (ASV-347). Returns the new flag, or null
+     * when [allow] refused and nothing was written. The other slots stay.
+     */
+    suspend fun toggleCompletedIf(
+            farmId: Long, domain: String, entityId: String, playerId: String = ProgressScope.HOST,
+            allow: (completed: Boolean) -> Boolean
+    ): Boolean? {
+        var result: Boolean? = null
+        write(farmId, domain, entityId, playerId) { slots ->
+            if (allow(slots.completed)) {
+                result = !slots.completed
+                slots.copy(completed = !slots.completed)
+            } else {
+                result = null
+                slots
+            }
+        }
+        return result
+    }
 
     /** `null` clears the value; the other slots stay. */
     suspend fun setValue(farmId: Long, domain: String, entityId: String, value: Int?, playerId: String = ProgressScope.HOST) =

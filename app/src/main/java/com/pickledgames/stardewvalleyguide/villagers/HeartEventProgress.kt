@@ -3,11 +3,10 @@ package com.pickledgames.stardewvalleyguide.villagers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.farm.TrackerSlots
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * The heart events farm [farmId] has seen, as [playerId] sees them: iOS `FarmProgressServiceProtocol`'s
@@ -34,17 +33,22 @@ class HeartEventProgress(
             store.setCompleted(farmId, TrackerDomains.VILLAGER_EVENT_IDS, entityId(eventId), seen, playerId)
 
     /** Flips [eventId]'s seen flag; returns the new state. */
-    suspend fun toggle(eventId: Int): Boolean = toggleLock.withLock {
-        val seen = !store.slots(farmId, TrackerDomains.VILLAGER_EVENT_IDS, entityId(eventId), playerId).completed
-        setSeen(eventId, seen)
-        seen
-    }
+    suspend fun toggle(eventId: Int): Boolean = checkNotNull(toggleIf(eventId) { true })
+
+    /**
+     * Flips [eventId]'s seen flag when [allow] passes for the flag as stored now; returns the new state, or null when
+     * [allow] refused. iOS toggles on the main actor; here the read, the check and the write are one transaction
+     * ([FarmStore.toggleCompletedIf], ASV-347), so a second tap reads what the first one wrote.
+     */
+    suspend fun toggleIf(eventId: Int, allow: (seen: Boolean) -> Boolean): Boolean? =
+            store.toggleCompletedIf(farmId, TrackerDomains.VILLAGER_EVENT_IDS, entityId(eventId), playerId, allow)
 
     companion object {
         /** The entity id an event is stored under. Persisted: never change it. */
         fun entityId(eventId: Int): String = eventId.toString()
 
-        /** iOS toggles on the main actor; this keeps the read-then-write from interleaving. */
-        private val toggleLock = Mutex()
+        /** The seen event ids in one read of the domain's slots (as [seenIds] reads them). */
+        fun seenIds(slots: Map<String, TrackerSlots>): Set<Int> =
+                slots.mapNotNullTo(HashSet()) { (id, slot) -> if (slot.completed) id.toIntOrNull() else null }
     }
 }

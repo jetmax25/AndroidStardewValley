@@ -1,22 +1,21 @@
 package com.pickledgames.stardewvalleyguide.villagers
 
+import androidx.annotation.VisibleForTesting
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.Birthday
 import com.pickledgames.stardewvalleyguide.guidedata.EventChoice
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.HeartEvent
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
@@ -141,18 +140,43 @@ data class HeartEventsState(
  * (`Packages/EventsFeature/Sources/EventsFeature/EventsViewModel.swift`) as a plain class fed by [Flow]s. Screens
  * (ASV-173) collect [state] and set the display choices; nothing here is Compose or Android UI.
  *
- * [villagerName] keeps the list to that one villager. [setSeen] writes a seen flag (normally [HeartEventProgress]).
- * Build it for a farm with [forFarm].
+ * [villagerName] keeps the list to that one villager. Build it for a farm with [forFarm], which reads the seen events,
+ * the spouse and every villager's hearts in one query and flips a seen flag in one transaction ([HeartEventProgress]).
  */
-class HeartEventsModel(
+class HeartEventsModel private constructor(
         villagers: Flow<List<VillagerRow>>,
-        seenIds: Flow<Set<Int>>,
-        spouseId: Flow<String?>,
-        storedHearts: Flow<Map<String, Int>>,
+        /** The seen events, the spouse and the stored hearts: one read of the farm (ASV-347). */
+        progress: Flow<FarmProgress>,
         gingerIslandUnlocked: Flow<Boolean>,
-        private val setSeen: suspend (eventId: Int, seen: Boolean) -> Unit,
-        val villagerName: String? = null
+        /**
+         * Flips an event's seen flag when `allow` passes for the flag as stored now, the check made on that read;
+         * returns whether it wrote.
+         */
+        private val toggleSeen: suspend (eventId: Int, allow: (seen: Boolean) -> Boolean) -> Boolean,
+        val villagerName: String?
 ) {
+    /**
+     * The model over separate flows, [setSeen] writing a seen flag: the seam the model tests use. A toggle reads
+     * [seenIds] afresh, then writes.
+     */
+    @VisibleForTesting
+    constructor(
+            villagers: Flow<List<VillagerRow>>,
+            seenIds: Flow<Set<Int>>,
+            spouseId: Flow<String?>,
+            storedHearts: Flow<Map<String, Int>>,
+            gingerIslandUnlocked: Flow<Boolean>,
+            setSeen: suspend (eventId: Int, seen: Boolean) -> Unit,
+            villagerName: String? = null
+    ) : this(
+            villagers, combine(seenIds, spouseId, storedHearts, ::FarmProgress), gingerIslandUnlocked,
+            { id, allow ->
+                val seen = id in seenIds.first()
+                allow(seen).also { if (it) setSeen(id, !seen) }
+            },
+            villagerName
+    )
+
     /**
      * The sort: [ListSort.IN_GAME] = "Hearts" (hearts, villager, id), [ListSort.ALPHABETICAL] = A–Z (villager, hearts,
      * id). A–Z until the saved choice says otherwise, as iOS `EventsViewModel.sort`.
@@ -165,8 +189,8 @@ class HeartEventsModel(
     /** "Relevant now | Show all" (gate G3): on until the list's `relevantNow` extra says `off`. */
     val relevantNow = MutableStateFlow(true)
 
-    private val facts: Flow<Facts> = combine(villagers, seenIds, spouseId, storedHearts, gingerIslandUnlocked) { rows, seen, spouse, hearts, island ->
-        Facts(eventVillagers(rows, seen, villagerName), spouse, hearts, island)
+    private val facts: Flow<Facts> = combine(villagers, progress, gingerIslandUnlocked) { rows, farm, island ->
+        Facts(eventVillagers(rows, farm.seenIds, villagerName), farm.spouseId, farm.storedHearts, island)
     }
 
     val state: Flow<HeartEventsState> =
@@ -182,16 +206,18 @@ class HeartEventsModel(
             }.distinctUntilChanged()
 
     /**
-     * Flips [event]'s seen flag when [HeartEventsState.canTick] allows it (read from the store as it is now);
-     * returns false and writes nothing when it is locked.
+     * Flips [event]'s seen flag when [HeartEventsState.canTick] allows it; returns false and writes nothing when it is
+     * locked. The spouse and the island are read from the store as it is now; the seen flag the gate and the flip use
+     * is read inside the write, never taken from the drawn row, so a quick second tap flips back what the first wrote.
      */
     suspend fun toggle(event: HeartEventRow): Boolean {
         val now = state.first()
         val current = now.current(event)
-        if (!now.canTick(current)) return false
-        setSeen(current.id, !current.isSeen)
-        return true
+        return toggleSeen(current.id) { seen -> now.canTick(current.copy(isSeen = seen)) }
     }
+
+    /** One read of the farm's heart-event facts: seen event ids, the spouse's id, stored hearts by villager id. */
+    private data class FarmProgress(val seenIds: Set<Int>, val spouseId: String?, val storedHearts: Map<String, Int>)
 
     private data class Facts(
             val villagers: List<EventVillager>,
@@ -231,11 +257,17 @@ class HeartEventsModel(
                 }
         )
 
+        /** The tracker domains [forFarm] reads in its one query: seen events, hearts and the spouse. */
+        private val FARM_DOMAINS = listOf(
+                TrackerDomains.VILLAGER_EVENT_IDS, TrackerDomains.FRIENDSHIP_HEARTS, TrackerDomains.SPOUSE
+        )
+
         /**
-         * The model for farm [farmId] as [playerId] sees it: villagers from [guideData], seen events from
-         * [HeartEventProgress], spouse and stored hearts from [FriendshipProgress], Ginger Island from the farm.
+         * The model for farm [farmId] as [playerId] sees it: villagers from [guideData]; seen events, the spouse and
+         * every villager's stored hearts (as [HeartEventProgress] and [FriendshipProgress] read them) from one query
+         * of the store, so the list holds one Room observer of the progress table, not one per villager (ASV-347);
+         * Ginger Island from the farm. A tick goes through [HeartEventProgress.toggleIf].
          */
-        @OptIn(ExperimentalCoroutinesApi::class)
         fun forFarm(
                 guideData: GuideData,
                 store: FarmStore,
@@ -244,19 +276,21 @@ class HeartEventsModel(
                 villagerName: String? = null
         ): HeartEventsModel {
             val events = HeartEventProgress(store, farmId, playerId)
-            val friendship = FriendshipProgress(store, farmId, playerId)
             val villagers = flow { emit(guideData.villagers().rows) }
-            val hearts = villagers.flatMapLatest { rows ->
-                val ids = rows.filter { it.events.isNotEmpty() }.map { it.id }
-                if (ids.isEmpty()) flowOf(emptyMap())
-                else combine(ids.map { id -> friendship.storedHearts(id).map { id to it } }) { pairs ->
-                    pairs.mapNotNull { (id, h) -> h?.let { id to it } }.toMap()
-                }
-            }
+            val progress = combine(villagers, store.progressByDomain(farmId, FARM_DOMAINS, playerId)) { rows, slots ->
+                val spouse = slots[TrackerDomains.SPOUSE]?.get(FriendshipProgress.SPOUSE_ENTRY_ID)?.textValue
+                val stored = slots[TrackerDomains.FRIENDSHIP_HEARTS].orEmpty()
+                val hearts = rows.filter { it.events.isNotEmpty() }.mapNotNull { row ->
+                    val cap = if (row.id == spouse) FriendshipProgress.MAX_PARTNER_HEARTS else FriendshipProgress.MAX_HEARTS
+                    stored[row.id]?.intValue?.let { row.id to it.coerceIn(0, cap) }
+                }.toMap()
+                FarmProgress(HeartEventProgress.seenIds(slots[TrackerDomains.VILLAGER_EVENT_IDS].orEmpty()), spouse, hearts)
+            }.distinctUntilChanged()
             val island = store.farms().map { farms -> farms.firstOrNull { it.id == farmId }?.context?.gingerIslandUnlocked == true }
             return HeartEventsModel(
-                    villagers, events.seenIds(), friendship.spouseId(), hearts, island.distinctUntilChanged(),
-                    events::setSeen, villagerName
+                    villagers, progress, island.distinctUntilChanged(),
+                    { id, allow -> events.toggleIf(id, allow) != null },
+                    villagerName
             )
         }
     }

@@ -5,7 +5,14 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.guidedata.sortedInGameOrder
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import java.util.Locale
+import java.util.WeakHashMap
 
 /**
  * A villager's reaction to a gift: iOS GiftsFeature `Reaction` over GuideData `GDReaction`
@@ -164,8 +171,40 @@ class GiftsModel(
     }
 
     companion object {
-        /** The model over the bundled tables, with the item graph's name lookup as [itemIdForName]. */
-        suspend fun load(guideData: GuideData): GiftsModel {
+        /**
+         * The load started for each [GuideData], kept while that [GuideData] lives. Read and written only under
+         * `synchronized(loaded)`: the lock that makes two first visits share one build.
+         */
+        private val loaded = WeakHashMap<GuideData, Deferred<GiftsModel>>()
+
+        /**
+         * Where the builds run: the loader's own scope, not the caller's, so a page that leaves mid-load neither
+         * cancels the build the next page will reuse nor holds anything the next page waits on.
+         */
+        private val loadScope = CoroutineScope(SupervisorJob())
+
+        /**
+         * The model over the bundled tables, with the item graph's name lookup as [itemIdForName]. Built once per
+         * [guideData] on [Dispatchers.Default], whatever the caller's dispatcher (about 16k gift rows to map: ASV-347),
+         * and kept, so the next villager page reuses it. A build that failed is started again on the next call.
+         */
+        suspend fun load(guideData: GuideData): GiftsModel = load(guideData, Dispatchers.Default, ::build)
+
+        /** [load] with its dispatcher and its mapping as seams, for the tests. */
+        internal suspend fun load(
+            guideData: GuideData,
+            dispatcher: CoroutineDispatcher,
+            build: suspend (GuideData) -> GiftsModel,
+        ): GiftsModel {
+            val started = synchronized(loaded) {
+                loaded[guideData]?.takeUnless { it.isCancelled }
+                    ?: loadScope.async(dispatcher) { build(guideData) }.also { loaded[guideData] = it }
+            }
+            return started.await()
+        }
+
+        /** Maps the gift tastes to the model: the work [load] keeps off the caller's thread. */
+        internal suspend fun build(guideData: GuideData): GiftsModel {
             val graph = guideData.itemGraph()
             val reactions = GiftReaction.of(guideData.giftTastes().rows, guideData.villagers().rows, graph)
             return GiftsModel(reactions) { name -> graph.itemNamed(name)?.id }
