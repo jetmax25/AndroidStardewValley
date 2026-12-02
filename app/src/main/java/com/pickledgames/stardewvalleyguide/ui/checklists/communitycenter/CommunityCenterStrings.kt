@@ -36,9 +36,6 @@ object CommunityCenterStrings {
     /** A bundle row's button and its TalkBack custom action (iOS `ItemInfoDetailViewController.detailsButton`). */
     const val DETAILS: String = "Details"
 
-    /** The "Details" button's TalkBack name (iOS catalog key "Details for %@"). */
-    fun detailsFor(name: String): String = "Details for $name"
-
     /** The Traveling Cart tag's TalkBack name (iOS `ItemInfoDetailViewController.tags(for:)`). */
     const val TRAVELING_MERCHANT: String = "Traveling Merchant"
 

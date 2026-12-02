@@ -50,6 +50,7 @@ Community Center (standard, remixed, Joja, shopping list), Museum, Fishing, Cook
 | ASV-262 | Keep the unit-test JVM's JIT away from the Compose method that crashes JDK 21.0.2 on Apple silicon | infra | — |
 | ASV-263 | Close the unit tests' in-memory database only after its collectors stop | infra | — |
 | ASV-264 | Make Community Center quality rows resolve to their base item | logic+ui | ASV-204, ASV-211 |
+| ASV-265 | Give the row a control slot inside its glass, and move the bundle screen's Details button into it | ui | ASV-212 |
 
 ## Exit demo (run by the orchestrator)
 

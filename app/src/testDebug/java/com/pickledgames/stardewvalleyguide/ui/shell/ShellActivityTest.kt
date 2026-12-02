@@ -456,10 +456,10 @@ class ShellActivityTest {
         compose.waitUntil(10_000) {
             compose.onAllNodes(hasClickAction() and descriptionContains(", Bundle")).fetchSemanticsNodes().isNotEmpty()
         }
-        // The shortest title first (SearchEngine), so "Dye Bundle"; ASV-200 opens its bundle route (the route only).
+        // The shortest title first (SearchEngine), so "Dye Bundle"; ASV-200 opens its bundle route (the route only), the standard record (ASV-265).
         compose.onAllNodes(hasClickAction() and descriptionContains(", Bundle")).onFirst().performClick()
-        compose.waitUntil(10_000) { navigator().currentRoute() == "tab/Checklists/bundle/Dye Bundle" }
-        assertEquals("tab/Checklists/bundle/Dye Bundle", navigator().currentRoute())
+        compose.waitUntil(10_000) { navigator().currentRoute() == "tab/Checklists/bundle-record/Dye Bundle" }
+        assertEquals("tab/Checklists/bundle-record/Dye Bundle", navigator().currentRoute())
     }
 
     private fun descriptionContains(text: String) = SemanticsMatcher("description contains $text") { node ->

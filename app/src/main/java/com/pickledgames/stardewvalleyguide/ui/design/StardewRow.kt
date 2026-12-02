@@ -125,6 +125,50 @@ data class StardewRowStat(
 )
 
 /**
+ * A control of the caller's own inside a [StardewRow]'s glass (ASV-265; iOS `StardewRowCell.accessory`, SVG-174):
+ * drawn by [content] at the trailing end, after any figure and before the mark, and on its own line under the title at
+ * the accessibility text sizes (iOS SVG-150), so the title keeps the row's width. The row stays the one TalkBack stop:
+ * the control is reached through the row's custom action [actionLabel], which runs [onAction] (iOS adds the same action,
+ * `ItemInfoDetailViewController.swift:220-231`). A touch on the control goes to the control, not the row.
+ *
+ * [button] is the titled plain button iOS puts there (the bundle screen's "Details").
+ */
+@Immutable
+class StardewRowControl(
+    val actionLabel: String,
+    val onAction: () -> Unit,
+    val content: @Composable () -> Unit,
+) {
+    companion object {
+        /**
+         * A titled plain button (iOS `UIButton.Configuration.plain()`, `ItemInfoDetailViewController.detailsButton`):
+         * [title] in `body` with no fill, at least 44 dp each way, its tap and the row's custom action both [onClick].
+         */
+        fun button(title: String, onClick: () -> Unit): StardewRowControl =
+            StardewRowControl(title, onClick) { StardewRowPlainButton(title, onClick) }
+    }
+}
+
+/** The plain button of [StardewRowControl.button]: no fill, `body` text, a 44 dp minimum target, `s` insets. */
+@Composable
+private fun StardewRowPlainButton(title: String, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = Modifier
+            .defaultMinSize(minWidth = StardewRowMetric.minimumSide, minHeight = StardewRowMetric.minimumSide)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(StardewSpace.s),
+    ) {
+        Text(title, style = StardewTheme.textStyle(StardewTextRole.Body))
+    }
+}
+
+/**
  * Legacy's Stardew box, drawn from `Check` / `Uncheck`: 44 dp at the default text size, growing
  * with `title2` to 64, never under 44. A tap calls [onToggle]; it holds no state, sound or progress
  * logic. Alone it is its own TalkBack stop, a checkbox named [label]; inside a [StardewRow] the row
@@ -192,6 +236,9 @@ fun StardewCheckbox(
  * - [actions]: further TalkBack custom actions, after the box's "Mark done" / "Mark not done" (the tracker list's
  *   "Open <title>", ASV-242). A modifier's own `customActions` would replace the box's action, as the row clears and
  *   sets its own semantics.
+ * - [control]: a control inside the glass (ASV-265, iOS `StardewRowCell.accessory`), trailing before the mark, under
+ *   the title at the accessibility sizes; its [StardewRowControl.actionLabel] is the row's last custom action. None by
+ *   default.
  * - [tags]: the `tags` variant (Friendship rows' badges, ASV-166): a line of [StardewRowStat]s under
  *   the title, left to right, a tag that does not fit starting the next line; one to a line at the
  *   accessibility sizes. TalkBack reads each tag's spoken label after the title.
@@ -216,6 +263,7 @@ fun StardewRow(
     heartIcon: String? = StardewHeartMeter.HEART_ICON,
     tags: List<StardewRowStat> = emptyList(),
     actions: List<CustomAccessibilityAction> = emptyList(),
+    control: StardewRowControl? = null,
 ) {
     val colors = StardewTheme.colors
     val spriteSide = scaledSize(StardewNamedSize.Row.spriteSide, maximum = StardewNamedSize.Row.spriteSide * StardewNamedSize.Row.MAXIMUM_GROWTH)
@@ -223,6 +271,7 @@ fun StardewRow(
     val spokenParts = listOfNotNull(hearts?.let { "$it hearts" }) + tags.map { it.spokenLabel ?: it.text }
     val spokenLabel = (listOfNotNull(title, subtitle) + spokenParts + listOfNotNull(detail)).joinToString(", ")
     val accessibilitySize = (hearts != null || tags.isNotEmpty()) && isAccessibilityTextSize()
+    val controlUnderTitle = control != null && isAccessibilityTextSize()
     val spokenValue = isChecked?.let { if (it) StardewComponentStrings.DONE else StardewComponentStrings.NOT_DONE }
         ?: (accessory as? StardewRowAccessory.Value)?.text
     val open = if (onOpen != null) {
@@ -262,7 +311,12 @@ fun StardewRow(
                 } else {
                     emptyList()
                 }
-                if (toggle.isNotEmpty() || actions.isNotEmpty()) customActions = toggle + actions
+                val controlAction = listOfNotNull(
+                    control?.let { c -> CustomAccessibilityAction(c.actionLabel) { c.onAction(); true } },
+                )
+                if (toggle.isNotEmpty() || actions.isNotEmpty() || controlAction.isNotEmpty()) {
+                    customActions = toggle + actions + controlAction
+                }
             }
             .padding(horizontal = StardewRowMetric.paddingHorizontal, vertical = StardewRowMetric.paddingVertical),
     ) {
@@ -285,11 +339,13 @@ fun StardewRow(
             }
             if (hearts != null && accessibilitySize) HeartsFigure(hearts, heartIcon)
             if (tags.isNotEmpty()) TagsLine(tags, oneToALine = accessibilitySize)
+            if (control != null && controlUnderTitle) control.content()
         }
         if (hearts != null && !accessibilitySize) HeartsFigure(hearts, heartIcon)
         listOfNotNull(detail, (accessory as? StardewRowAccessory.Value)?.text).forEach { trailing ->
             Text(trailing, style = StardewTheme.textStyle(StardewTextRole.RowTitleCompact), textAlign = TextAlign.End)
         }
+        if (control != null && !controlUnderTitle) control.content()
         when (accessory) {
             StardewRowAccessory.Opens -> StardewArtImage(
                 if (arrowPointsDown) StardewArt.DOWN else StardewArtTokens.ARROW,
