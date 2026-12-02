@@ -25,6 +25,21 @@ abstract class FarmDao {
             farm.copy(communityCenterItems = mutableSetOf(), fishes = mutableSetOf(), museumItems = mutableSetOf())
     )
 
+    /**
+     * The first farm (ASV-333, iOS `SDFarmService.ensureDefaultFarm`): inserts [farm] (as [insertFarm]) only when the
+     * table holds no farm, the read and the insert in one transaction, so two first-launch callers (the old screens'
+     * first load and the new shell) make one farm. Returns the new id, or null when a farm already exists.
+     */
+    @Transaction
+    open suspend fun insertFirstFarmIfEmpty(farm: Farm): Long? = if (countFarms() == 0) insertFarm(farm) else null
+
+    /**
+     * The number of farms. Suspending, so it runs on the transaction's connection inside [insertFirstFarmIfEmpty]
+     * (Room 2.8 runs an Rx `Single` read on another thread, which would wait for that transaction forever).
+     */
+    @Query("SELECT COUNT(*) FROM Farm")
+    protected abstract suspend fun countFarms(): Int
+
     /** Deletes the farm and every progress row it owns (`tracker_progress`, `legacy_unmapped`). */
     @Transaction
     open fun deleteFarm(farm: Farm) {

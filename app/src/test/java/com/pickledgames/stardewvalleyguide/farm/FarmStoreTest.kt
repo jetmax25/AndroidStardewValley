@@ -16,6 +16,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import com.pickledgames.stardewvalleyguide.database.FarmDao
+import com.pickledgames.stardewvalleyguide.migration.V4IdMap
+import io.reactivex.Single
+import kotlinx.coroutines.flow.Flow
+import org.junit.Assert.assertTrue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -135,5 +143,132 @@ class FarmStoreTest {
     @Test
     fun noFarmsMeansNoCurrentFarm() = runBlocking {
         assertNull(store.currentFarm().first())
+    }
+
+    // ASV-333: the first farm on a farmless database.
+
+    @Test
+    fun ensureFirstFarm_onAnEmptyDatabase_makesOneUnnamedFarmAndSelectsIt() = runBlocking {
+        store.ensureFirstFarm()
+
+        val rows = farmDao.getAllFarms().blockingGet()
+        assertEquals(listOf("Unnamed"), rows.map { it.name })
+        assertEquals(FarmType.Standard, rows.single().farmType)
+        assertEquals(rows.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(rows.single().id, store.currentFarm().first()?.id)
+        // A second call (the next launch) adds nothing.
+        store.ensureFirstFarm()
+        assertEquals(1, farmDao.getAllFarms().blockingGet().size)
+    }
+
+    @Test
+    fun ensureFirstFarm_withFarms_changesNothing() = runBlocking {
+        val a = newFarm("A")
+        val b = newFarm("B")
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, b).commit()
+
+        store.ensureFirstFarm()
+
+        assertEquals(listOf(a to "A", b to "B"), farmDao.getAllFarms().blockingGet().map { it.id to it.name })
+        assertEquals(b, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+    }
+
+    /**
+     * The new shell's [FarmStore.ensureFirstFarm] lands between the old screens' first-load read (empty) and its
+     * insert (two threads, a latch). The load's insert is the shared insert-if-empty, so it adds nothing and lists the
+     * stored farm. With the old read-then-insert restored in `FarmRepository.load`
+     * (`insert(Farm("Unnamed", FarmType.Standard))` in place of `insertFirstFarmIfEmpty`), this test finds two farms.
+     */
+    @Test
+    fun ensureFirstFarmAndTheOldFirstLoadAtOnce_leaveOneFarm() {
+        val read = CountDownLatch(1)
+        val shellDone = CountDownLatch(1)
+        // The old load's read: empty, then it waits for the shell's write before going on to its insert.
+        val dao = delegatingDao {
+            Single.fromCallable {
+                val rows = farmDao.getAllFarms().blockingGet()
+                read.countDown()
+                shellDone.await(5, TimeUnit.SECONDS)
+                rows
+            }
+        }
+        val map = V4IdMap.fromAssets(context)
+        val repository = FarmRepository(dao, preferences, LegacyChecklistAdapter(trackerDao, { map }))
+        val pool = Executors.newSingleThreadExecutor()
+        try {
+            val load = pool.submit<List<Farm>> { repository.getFarms().blockingGet().toList() }
+            assertTrue(read.await(5, TimeUnit.SECONDS))
+            runBlocking { store.ensureFirstFarm() }
+            shellDone.countDown()
+            val listed = load.get(10, TimeUnit.SECONDS)
+
+            val rows = farmDao.getAllFarms().blockingGet()
+            assertEquals(listOf("Unnamed"), rows.map { it.name })
+            assertEquals(listOf(rows.single().id), listed.map { it.id })
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    /**
+     * Two first-farm inserts at once: each read waits up to 1 s for the other (a direct query callback on Room's
+     * `SELECT COUNT(*) FROM Farm`). In one transaction the second waits for the first to commit, so one farm is
+     * made; without `@Transaction` on [FarmDao.insertFirstFarmIfEmpty] both read an empty table and this test finds
+     * two farms.
+     */
+    @Test
+    fun twoFirstFarmInsertsAtOnce_makeOneFarm() {
+        val reads = CountDownLatch(2)
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+                .setQueryCallback({ sql, _ ->
+                    if (sql == "SELECT COUNT(*) FROM Farm" && reads.count > 0) {
+                        reads.countDown()
+                        reads.await(1, TimeUnit.SECONDS)
+                    }
+                }, Runnable::run)
+                .build()
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val start = CountDownLatch(1)
+            val calls = List(2) {
+                pool.submit<Long?> {
+                    start.await()
+                    runBlocking { racing.getFarmDao().insertFirstFarmIfEmpty(Farm("Unnamed", FarmType.Standard)) }
+                }
+            }
+            start.countDown()
+            val ids = calls.map { it.get(10, TimeUnit.SECONDS) }
+
+            assertEquals(1, ids.filterNotNull().size)
+            assertEquals(1, racing.getFarmDao().getAllFarms().blockingGet().size)
+        } finally {
+            pool.shutdownNow()
+            racing.close()
+        }
+    }
+
+    /** A [FarmDao] that delegates to the Room DAO except for [getAll]. */
+    private fun delegatingDao(getAll: () -> Single<List<Farm>>) = object : FarmDao() {
+        override fun getAllFarms(): Single<List<Farm>> = getAll()
+        override fun observeFarms(): Flow<List<Farm>> = farmDao.observeFarms()
+        override fun insertFarm(farm: Farm): Long = farmDao.insertFarm(farm)
+        override suspend fun insertFirstFarmIfEmpty(farm: Farm): Long? = farmDao.insertFirstFarmIfEmpty(farm)
+        override fun deleteFarm(farm: Farm) = farmDao.deleteFarm(farm)
+        override fun updateFarm(farm: Farm): Int = farmDao.updateFarm(farm)
+        override fun updateNameAndType(id: Long, name: String, farmType: String): Int =
+                farmDao.updateNameAndType(id, name, farmType)
+
+        override fun updateContext(
+                id: Long, day: Int, season: String, year: Int, farmType: String, route: String,
+                remixedBundles: Boolean, gingerIslandUnlocked: Boolean, playerCount: Int, enabledPacks: String
+        ): Int = farmDao.updateContext(
+                id, day, season, year, farmType, route, remixedBundles, gingerIslandUnlocked, playerCount, enabledPacks
+        )
+
+        override suspend fun countFarms(): Int = error("unused: insertFirstFarmIfEmpty delegates")
+        override fun insertRow(farm: Farm): Long = error("unused: insertFarm delegates")
+        override fun deleteRow(farm: Farm) = error("unused: deleteFarm delegates")
+        override fun deleteTrackerRows(farmId: Long) = error("unused: deleteFarm delegates")
+        override fun deleteLegacyRows(farmId: Long) = error("unused: deleteFarm delegates")
     }
 }
