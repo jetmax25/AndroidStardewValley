@@ -48,6 +48,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.CommunityCenterStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import org.junit.Assert.assertEquals
@@ -56,6 +57,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
+import org.junit.runner.Description
+import org.junit.runners.model.Statement
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -82,19 +85,22 @@ class ShellActivityTest {
     private lateinit var sunny: Farm
     private lateinit var hilltop: Farm
 
-    /** Runs before the activity starts: two farms, Sunny chosen, and the seams pointed at them. */
+    /** Set for a test marked [FarmlessDatabase]: [seams] then stores no farm. */
+    private var farmless = false
+
+    /**
+     * Runs before the activity starts: two farms, Sunny chosen, and the seams pointed at them (no farm and no choice for
+     * a [FarmlessDatabase] test).
+     */
     private val seams = object : ExternalResource() {
+        override fun apply(base: Statement, description: Description): Statement {
+            farmless = description.getAnnotation(FarmlessDatabase::class.java) != null
+            return super.apply(base, description)
+        }
+
         override fun before() {
-            sunny = Farm("Sunny", FarmType.Standard).let { it.copy(id = db.getFarmDao().insertFarm(it)) }
-            hilltop = Farm("Hilltop Farm", FarmType.Standard).let { it.copy(id = db.getFarmDao().insertFarm(it)) }
-            preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, sunny.id).commit()
             store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, room.io)
-            // ASV-136: Sunny is on Alex's birthday, with a daily check-off that Next day clears.
-            runBlocking {
-                store.updateContext(sunny.id, FarmContext(day = 13, season = Season.SUMMER, year = 1))
-                store.setCompleted(sunny.id, DAILY_DOMAIN, "watered", true)
-            }
-            DailyDomains.register(DAILY_DOMAIN)
+            if (!farmless) storeFarms()
             todayPreferences(context).edit().clear().commit()
             ShellActivity.spriteWarmUp = { warmUps += it }
             // Records the call, then throws as the real prewarm may: the activity must start anyway.
@@ -104,6 +110,18 @@ class ShellActivityTest {
             }
             ShellActivity.farmStoreProvider = { store }
             ShellActivity.guideDataProvider = { GuideDataTestFiles.guideData() }
+        }
+
+        private fun storeFarms() {
+            sunny = Farm("Sunny", FarmType.Standard).let { it.copy(id = db.getFarmDao().insertFarm(it)) }
+            hilltop = Farm("Hilltop Farm", FarmType.Standard).let { it.copy(id = db.getFarmDao().insertFarm(it)) }
+            preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, sunny.id).commit()
+            // ASV-136: Sunny is on Alex's birthday, with a daily check-off that Next day clears.
+            runBlocking {
+                store.updateContext(sunny.id, FarmContext(day = 13, season = Season.SUMMER, year = 1))
+                store.setCompleted(sunny.id, DAILY_DOMAIN, "watered", true)
+            }
+            DailyDomains.register(DAILY_DOMAIN)
         }
 
         override fun after() {
@@ -476,6 +494,30 @@ class ShellActivityTest {
     private fun tagStartsWith(prefix: String) = SemanticsMatcher("tag starts with $prefix") { node ->
         node.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
     }
+
+    /**
+     * ASV-333 (BACKLOG 9.1.6): "Try the new app" on a fresh install, before the old screens ever loaded. The shell makes
+     * the first farm, so the Community Center list draws its bundles under "Unnamed Farm" (the S4 demo drew none).
+     */
+    @Test
+    @FarmlessDatabase
+    fun aFreshDatabase_getsItsFirstFarm_andCommunityCenterListsItsBundles() {
+        tab(ShellTab.Checklists).performClick()
+        compose.onNodeWithContentDescription(CommunityCenterStrings.TITLE).performClick()
+        waitForText("${CommunityCenterStrings.TITLE}, Unnamed Farm")
+        // Bundle planks ("The Missing Bundle, 0 of 5", …): the S4 demo's farmless list drew none.
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(descriptionContains(" Bundle, 0 of ")).fetchSemanticsNodes().isNotEmpty()
+        }
+        val rows = db.getFarmDao().getAllFarms().blockingGet()
+        assertEquals(listOf("Unnamed"), rows.map { it.name })
+        assertEquals(rows.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+    }
+
+    /** Marks a test whose database starts with no farm. */
+    @Retention(AnnotationRetention.RUNTIME)
+    @Target(AnnotationTarget.FUNCTION)
+    private annotation class FarmlessDatabase
 
     private companion object {
         /** A daily domain registered by this test: Next day clears it. */
