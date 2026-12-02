@@ -34,7 +34,7 @@ ASV-263 added `RoomTestDb` (an outermost JUnit rule that owns the in-memory data
 - [x] Every test in Scope uses `RoomTestDb`; no non-villager test outside the skipped files builds an in-memory database with a live screen or model collector and closes it by hand (`grep -rl "Room.inMemoryDatabaseBuilder" app/src/test app/src/testDebug` lists only villager, no-collector and skipped files).
 - [x] Touched classes' test counts and assertions unchanged.
 - [x] The full `testDebugUnitTest` run 3 times; failures and closed-database traces counted in Close-out.
-- [ ] CI green.
+- [x] CI green (PR #149, `build` pass 7m7s).
 - [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
