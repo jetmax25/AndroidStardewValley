@@ -17,6 +17,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -32,6 +37,7 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -44,9 +50,13 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -54,6 +64,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.reflect.KClass
 
 /**
  * ASV-259: the Books list ([BooksListScreen]) and a book's page ([BookDetailScreen]) in the shell, opened from the
@@ -189,12 +200,103 @@ class BooksScreenTest {
     }
 
     @Test
-    fun theListAndAPageAboveIt_shareTheGroupsOneSource() {
+    fun theListAndAPageAboveIt_shareTheGroupsOneHolder() {
         openFromTheHub()
         val group = compose.runOnIdle { nav.getBackStackEntry(ExtrasRoutes.booksGroup) }
+        val listHolder = compose.runOnIdle { holderIn(group) }
+        assertNotNull(listHolder)
         compose.runOnUiThread { ShellNavigator(nav).push(ExtrasRoutes.book(ShellTab.Checklists, PRICE_CATALOGUE)) }
         waitForRoute("tab/Checklists/book/price-catalogue")
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(BookDetailTags.READ)).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(group, compose.runOnIdle { nav.getBackStackEntry(ExtrasRoutes.booksGroup) })
+        // The page made no holder of its own: it reads the list's, the same instance.
+        assertSame(listHolder, compose.runOnIdle { holderIn(nav.getBackStackEntry(ExtrasRoutes.booksGroup)) })
+        assertNull(compose.runOnIdle { holderIn(nav.currentBackStackEntry!!) })
+    }
+
+    /**
+     * Opened above the list, the page reads the group's holder; popping the whole group while the page is on top (the
+     * tab's root), reselecting the tab mid-fade and redrawing the fading page (a read flag written mid-fade) ends on the
+     * root with the group gone, and nothing throws (as #140's quest-page test; review of PR #142).
+     */
+    @Test
+    fun openedFromTheList_thenTheGroupPopped_theHolderIsNotReadAgain() {
+        openFromTheHub()
+        compose.runOnUiThread { ShellNavigator(nav).push(ExtrasRoutes.book(ShellTab.Checklists, PRICE_CATALOGUE)) }
+        waitForRoute("tab/Checklists/book/price-catalogue")
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(BookDetailTags.READ)).fetchSemanticsNodes().isNotEmpty() }
+
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { nav.popBackStack(ShellTab.Checklists.rootRoute, inclusive = false) }
+        compose.mainClock.advanceTimeBy(FRAME)
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Checklists.key)).performClick()
+        compose.mainClock.advanceTimeBy(FRAME)
+        // A write while the page fades out: the page recomposes with its group's entry already popped.
+        runBlocking { ExtrasProgress(store, farmId).toggleRead(PRICE_CATALOGUE) }
+        compose.waitUntil(TIMEOUT) { isRead(PRICE_CATALOGUE) }
+        repeat(FADE_FRAMES) { compose.mainClock.advanceTimeBy(FRAME) }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+
+        assertEquals(ShellTab.Checklists.rootRoute, route())
+        assertNull(compose.runOnIdle { ShellNavigator(nav).backStackEntry(ExtrasRoutes.booksGroup) })
+    }
+
+    /**
+     * The fix itself, pinned without Navigation's timing: the page reads its group's ViewModel store once, on first
+     * composition, and never again however often it redraws, so a group entry destroyed under a fading page (whose
+     * store Navigation then refuses with a throw) is never touched. Here the "entry" throws on any later read.
+     */
+    @Test
+    fun aPageRedrawn_afterItsGroupEntryIsDestroyed_neverReadsThatEntryAgain() {
+        val group = DestroyableOwner()
+        val deps = ChecklistsDependencies(
+            farmStore = store,
+            guideData = guideData,
+            listDisplayOptions = ListDisplayOptionsStore.create(context),
+            sprite = { SpriteResolver.resolve(context, it) },
+            openItem = {},
+            push = {},
+            backStackEntry = { route -> if (route == ExtrasRoutes.booksGroup) group else null },
+        )
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") { BookDetailScreen(deps, PRICE_CATALOGUE) }
+        }
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(BookDetailTags.READ)).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(1, group.reads)
+        group.destroyed = true
+
+        compose.onNodeWithTag(BookDetailTags.READ).performClick()
+        compose.waitUntil(TIMEOUT) { state(BookDetailTags.READ) == DONE }
+        compose.onNodeWithTag(BookDetailTags.READ).performClick()
+        compose.waitUntil(TIMEOUT) { state(BookDetailTags.READ) == NOT_DONE }
+
+        assertEquals(1, group.reads)
+    }
+
+    /** A group entry stand-in: counts reads of its store and, once [destroyed], throws as Navigation does. */
+    private class DestroyableOwner : ViewModelStoreOwner {
+        private val store = ViewModelStore()
+        var reads = 0
+        var destroyed = false
+        override val viewModelStore: ViewModelStore
+            get() {
+                check(!destroyed) { "You cannot access the NavBackStackEntry's ViewModels after it is destroyed" }
+                reads += 1
+                return store
+            }
+    }
+
+    /** The books holder already in [owner]'s ViewModel store, or null: never creates one. */
+    private fun holderIn(owner: ViewModelStoreOwner): BooksSourceHolder? =
+        runCatching {
+            ViewModelProvider.create(owner.viewModelStore, NoNewHolder)[BooksSourceHolder.KEY, BooksSourceHolder::class]
+        }.getOrNull()
+
+    /** A factory that refuses to create: reading through it finds only a holder already stored. */
+    private object NoNewHolder : ViewModelProvider.Factory {
+        override fun <T : ViewModel> create(modelClass: KClass<T>, extras: CreationExtras): T =
+            throw IllegalStateException("no books holder in this store")
     }
 
     @Test
@@ -212,7 +314,7 @@ class BooksScreenTest {
     @Test
     fun aBookPage_onAnotherTab_readsAndWritesWithoutTheList() {
         openFromTheHub()
-        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Explore.key)).performClick()
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Checklists.key)).performClick()
         compose.runOnUiThread { ShellNavigator(nav).push(ExtrasRoutes.book(ShellTab.Explore, PRICE_CATALOGUE)) }
         waitForRoute("tab/Explore/book/price-catalogue")
         compose.waitUntil(TIMEOUT) {
@@ -227,6 +329,8 @@ class BooksScreenTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+        const val FRAME = 16L
+        const val FADE_FRAMES = 60
         const val PRICE_CATALOGUE = "price-catalogue"
         const val ALL_PLANK = "Books, 0 of 26"
         const val BOOKS_DETAILS = "Books details"

@@ -5,9 +5,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
@@ -130,6 +132,11 @@ internal class BooksSourceHolder(guideData: GuideData, store: FarmStore) : ViewM
     val source: StateFlow<BooksSource?> =
         flow { emit(BooksSource.load(guideData, store, viewModelScope)) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    companion object {
+        /** The holder's key in its owner's ViewModel store. */
+        const val KEY: String = "extras/books/source"
+    }
 }
 
 /**
@@ -138,17 +145,23 @@ internal class BooksSourceHolder(guideData: GuideData, store: FarmStore) : ViewM
  * opened above it on the Checklists tab read and write through the same source (one lock, one progress instance), Back
  * reuses it, and popping the list clears the holder and cancels the source's scope. Outside that graph (a book's page
  * opened on another tab, or a screen hosted alone in a test) it lives in the calling screen's own entry. The source
- * follows the current farm itself (a farm switch re-reads its flags and season); it is never rebuilt on recomposition.
+ * follows the current farm itself (a farm switch re-reads its flags and season).
+ *
+ * The **holder itself** is remembered, once per screen, not the owner it came from (as ASV-253's
+ * `rememberQuestsSource`): Navigation throws when a destroyed back-stack entry's ViewModels are read, and a screen
+ * still recomposes while it fades out after its group's entry was popped (a tab reselect or switch during the fade).
+ * So the entry is looked up and the holder fetched only on first composition; later recompositions read the
+ * remembered holder and never touch the entry again.
  */
 @Composable
 internal fun rememberBooksSource(deps: ChecklistsDependencies): BooksSource? {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A books screen needs a ViewModelStoreOwner" }
-    // Looked up once per screen: while the screen animates out, its group's entry may already be popped.
-    val owner = remember(deps, local) { deps.backStackEntry(ExtrasRoutes.booksGroup) ?: local }
-    val holder = viewModel(viewModelStoreOwner = owner, key = BOOKS_SOURCE_KEY) {
-        BooksSourceHolder(deps.guideData, deps.farmStore)
+    val holder = remember(deps, local) {
+        val owner = deps.backStackEntry(ExtrasRoutes.booksGroup) ?: local
+        ViewModelProvider.create(owner, viewModelFactory { initializer { BooksSourceHolder(deps.guideData, deps.farmStore) } })[
+            BooksSourceHolder.KEY,
+            BooksSourceHolder::class,
+        ]
     }
     return holder.source.collectAsState().value
 }
-
-private const val BOOKS_SOURCE_KEY = "extras/books/source"
