@@ -229,14 +229,23 @@ class ShellActivityTest {
             waitForVillagerPage(name)
             tab(shellTab).assertIsSelected()
             compose.runOnUiThread { navigator().openVillagerSchedule(shellTab, name) }
-            compose.onNodeWithContentDescription("Schedule, Mr. Qi").assertIsDisplayed()
-            compose.onNodeWithText(ShellStrings.comingSoon("Schedule")).assertIsDisplayed()
+            // ASV-174: the Schedule screen; the guide has no "Mr. Qi", so it says "No schedule".
+            waitForSchedule("Mr. Qi")
+            compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("No schedule").fetchSemanticsNodes().isNotEmpty() }
             // Back from the schedule lands on the villager, on the same tab.
             compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
             waitForVillagerPage(name)
             tab(shellTab).performClick()
         }
         assertEquals("tab/Explore/villager/Mr.%20Qi", ShellRoutes.villager(ShellTab.Explore, name))
+    }
+
+    /** The Schedule screen (ASV-174) for [name]: its bar heading "Pierre — Schedule", over the farm line. */
+    private fun waitForSchedule(name: String) = compose.waitUntil(5_000) {
+        compose.onAllNodes(
+            androidx.compose.ui.test.hasContentDescription("$name — Schedule, ", substring = true) and
+                androidx.compose.ui.test.isHeading(),
+        ).fetchSemanticsNodes().isNotEmpty()
     }
 
     /** The villager page (ASV-169) for [name], once it has read the tables. */
@@ -314,7 +323,7 @@ class ShellActivityTest {
         // A "Where is everyone" row: the villager's schedule.
         waitForTag(TodayTags.where("Pierre"))
         compose.onNodeWithTag(TodayTags.where("Pierre")).performScrollTo().performClick()
-        waitForText("Schedule, Pierre")
+        waitForSchedule("Pierre")
         tab(ShellTab.Today).assertIsSelected()
         backToToday()
 
