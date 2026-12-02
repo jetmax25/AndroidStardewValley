@@ -35,10 +35,9 @@ Implementers and reviewers are subagents, not sidebar sessions: the app does not
 
 | Signature in the log | Cause | Backlog |
 |---|---|---|
-| Robolectric `MavenArtifactFetcher` download failure | Fixed by ASV-109 (offline Robolectric); kept in case the jar cache misses | — |
 | `UncaughtExceptionsBeforeTest`, or a `RoomDatabase` "closed" / `IllegalStateException` from `RoomDatabase.kt` in a later test | A test closed its database while a screen still collected (ASV-263/266 moved every non-villager test onto `RoomTestDb`) | 9.2.2 (villager tests) |
-| `VillagerDetailScreenTest`, `VillagersGridScreenshotTest` `AppNotIdleException` | Sprint-3 villager tests | 9.2.2 |
 | `CookingScreenTest.tickingFriedEgg_storesEventIds28_andMissingHidesIt` (81 rows) | Waits on the database, not on the screen | 9.2.1 |
+| `SearchKeystrokePerformanceTest.keystrokeToRowsOnScreen` timing assertion (`SearchKeystrokePerformanceTest.kt:101`) | A timing limit on a loaded CI runner (`performanceTest`) | 9.2.8 |
 
 **Before reporting, check CI.** An implementer or fixer reports "done" or "fixes pushed" only after `gh pr checks <n>` shows the run for its head commit finished; it quotes the state (pass, or fail with the failing test and whether it is a known flake). A golden that passes on the Mac and fails on Linux CI is a real failure (sprint 4, #116: scaled sprites must draw with `FilterQuality.None` or an exact size so both render the same pixels).
 
@@ -49,7 +48,7 @@ Every `ui` dispatch carries this checklist (sprint 4 reviews; DECISIONS A12–A1
 - Writes go through `launchEdit` (`ui/design/StardewEdits.kt`); a detail page goes back after its tick only where iOS does, through `rememberToggleThenGoBack` (A12).
 - Screen-held UI state (search text, a kind, session filters) is `rememberSaveable`; loads are keyed on the farm id (A13); Back from a page keeps the list's state.
 - One source per screen group, held by a nested-graph holder `ViewModel`, with the holder itself remembered (A14). A source with a lock gets a test that fails without the lock.
-- Tests that open a database use `RoomTestDb` (A15); a UI test waits on what the screen shows, not on the database.
+- Tests that open a database use `RoomTestDb` (A15; its exceptions apply); a UI test waits on what the screen shows, not on the database.
 - Route tests assert `ShellNavigator.currentRoute()`; a route registered only on the Checklists tab is never pushed from a screen that can be shown on another tab (backlog 9.1.1).
 - Goldens render the same on the Mac and on Linux CI (no smoothed scaling of sprites).
 
