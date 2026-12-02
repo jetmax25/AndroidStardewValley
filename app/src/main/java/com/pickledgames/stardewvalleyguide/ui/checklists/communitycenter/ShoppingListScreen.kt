@@ -243,15 +243,13 @@ object ShoppingListMetric {
     /** The note header's test tag. */
     const val NOTE_TAG: String = "cc_shopping_note"
 
-    private val MONEY = Regex("^[0-9][0-9,]*g$")
-
     /**
      * A line's sprite (iOS `ShoppingLine.sprite(_:)`, as the bundle rows draw it): a money line ("2,500g") draws the
      * gold coin; a line with an item its `Items.json` `spriteKey` through [graph], null (the blank frame) when the item
      * has none or while [graph] is loading; with neither, the line's name.
      */
     fun sprite(line: ShoppingLine, graph: ItemGraph?): String? {
-        if (MONEY.matches(line.name)) return CommunityCenterListMetric.GOLD_ART
+        if (CommunityCenterListMetric.isMoneyName(line.name)) return CommunityCenterListMetric.GOLD_ART
         val itemId = line.itemId ?: return if (graph == null) null else line.name
         return graph?.item(itemId)?.spriteKey
     }

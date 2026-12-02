@@ -344,7 +344,13 @@ object CommunityCenterListMetric {
     fun changeTag(slotId: String): String = "cc_list_change.$slotId"
 
     /** A money slot ("2,500g"): legacy's rows drew the gold coin for it. iOS `BundleItem.isMoney`. */
-    fun isMoney(item: CcItem): Boolean = MONEY.matches(item.name)
+    fun isMoney(item: CcItem): Boolean = isMoneyName(item.name)
+
+    /**
+     * A money name ("2,500g"): the one pattern the bundle rows and the shopping list both test, as iOS's shopping
+     * line asks a `BundleItem` built from it (`CommunityCenterShoppingListViewController.swift:160`).
+     */
+    fun isMoneyName(name: String): Boolean = MONEY.matches(name)
 
     /**
      * A row's sprite (iOS `BundleItem.sprite(_:)` through the host's `deps.sprite(id, name)` and

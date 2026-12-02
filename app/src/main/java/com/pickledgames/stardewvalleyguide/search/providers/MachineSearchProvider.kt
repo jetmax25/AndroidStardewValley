@@ -18,7 +18,7 @@ class MachineSearchProvider(private val guideData: GuideData) : SearchEntityProv
     companion object {
         const val ID_PREFIX = "machine:"
 
-        fun entities(machines: List<MachineRow>): List<SearchEntity> = machines.map { machine ->
+        internal fun entities(machines: List<MachineRow>): List<SearchEntity> = machines.map { machine ->
             SearchEntity(ID_PREFIX + machine.id, SearchKind.MACHINE, machine.name, machine.source.text, listOf("Machine"), null)
         }
 

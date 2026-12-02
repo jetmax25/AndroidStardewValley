@@ -21,7 +21,7 @@ class QuestsSearchProvider(private val guideData: GuideData) : SearchEntityProvi
     companion object {
         const val ID_PREFIX = "quest:"
 
-        fun entities(quests: List<QuestSearchRow>, specialOrders: List<SpecialOrderSearchRow>): List<SearchEntity> =
+        internal fun entities(quests: List<QuestSearchRow>, specialOrders: List<SpecialOrderSearchRow>): List<SearchEntity> =
             quests.map { quest ->
                 SearchEntity(
                     ID_PREFIX + quest.id, SearchKind.QUEST, quest.name,
