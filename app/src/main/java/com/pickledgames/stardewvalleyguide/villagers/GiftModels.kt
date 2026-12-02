@@ -4,6 +4,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GiftTasteRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import com.pickledgames.stardewvalleyguide.guidedata.sortedInGameOrder
 import java.util.Locale
 
 /**

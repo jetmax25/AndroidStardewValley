@@ -6,9 +6,10 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 /**
- * The words the Monsters screens and the monster search results show: iOS `MonsterText`
+ * The words the Monsters screens show: iOS `MonsterText`
  * (`Packages/MonstersFeature/Sources/MonstersFeature/MonsterText.swift:4-53` at `034ccf35`). No raw value reaches the
- * screen. English constants for now: S9 moves them to string resources (decision D9).
+ * screen. Global search does not read these: `search.providers.MonsterSearchProvider` keeps its own area names
+ * (`MonsterSearchProvider.AREAS`). English constants for now: S9 moves them to string resources (decision D9).
  */
 object MonsterText {
 

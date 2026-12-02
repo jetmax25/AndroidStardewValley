@@ -85,6 +85,8 @@ class MonstersRowsTest {
         assertEquals("9.5%", MonsterText.chance(9.5))
         assertEquals("76%", MonsterText.chance(76.0))
         assertEquals("0.1%", MonsterText.chance(0.1))
+        // Purple slime drops (O)485 at 0.125: Foundation rounds half to even, so iOS shows "0.12%" (ASV-301 review (c)).
+        assertEquals("0.12%", MonsterText.chance(0.125))
         assertNull(MonsterText.chance(null))
     }
 

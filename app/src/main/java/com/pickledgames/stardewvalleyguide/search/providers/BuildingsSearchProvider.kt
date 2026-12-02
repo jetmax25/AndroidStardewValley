@@ -25,7 +25,7 @@ class BuildingsSearchProvider(private val guideData: GuideData) : SearchEntityPr
         const val TOOL_UPGRADE = "toolUpgrade"
         const val RENOVATION = "renovation"
 
-        fun entities(
+        internal fun entities(
             buildings: List<BuildingRow>,
             toolUpgrades: List<ToolUpgradeRow>,
             renovations: List<RenovationRow>,
