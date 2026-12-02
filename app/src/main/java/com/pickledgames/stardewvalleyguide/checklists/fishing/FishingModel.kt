@@ -270,7 +270,7 @@ class FishingModel(
     }
 
     /** The detail of [fishId] (a `Fish.json` id or its item id) with its catch per [caught]; null for no such fish. */
-    fun detail(fishId: String, caught: Set<String> = emptySet()): FishDetail? {
+    fun detail(fishId: String, caught: Set<String>): FishDetail? {
         val row = rows.firstOrNull { it.id == fishId } ?: rows.firstOrNull { it.itemId == fishId } ?: return null
         return detail(Fish.of(row, row.id in caught))
     }

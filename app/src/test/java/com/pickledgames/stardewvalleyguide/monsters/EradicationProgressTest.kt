@@ -1,0 +1,139 @@
+package com.pickledgames.stardewvalleyguide.monsters
+
+import android.app.Application
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * [EradicationProgress] over a Room in-memory [FarmStore] (ASV-301): ports of iOS `EradicationViewModelTests`
+ * (`Packages/MonstersFeature/Tests/MonstersFeatureTests/EradicationViewModelTests.swift` at `034ccf35`) at the progress
+ * level, plus the lock. The store writes on Room's one thread ([RoomTestDb.io]), so a read and a write are real
+ * suspensions where another step can run between them.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+class EradicationProgressTest {
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val trackerDao = room.db.getTrackerProgressDao()
+    private val farmDao = room.db.getFarmDao()
+    private val preferences = context.getSharedPreferences("eradication-progress-test", Context.MODE_PRIVATE)
+    private val store = FarmStore(farmDao, trackerDao, preferences, room.io)
+    private val farmA = farmDao.insertFarm(Farm("A", FarmType.Standard))
+    private val farmB = farmDao.insertFarm(Farm("B", FarmType.Standard))
+
+    /** iOS `testTheDomainAndIDsAreThePersistedOnes`. */
+    @Test
+    fun theDomainAndIdsAreThePersistedOnes() = runBlocking {
+        assertEquals("eradication", EradicationProgress.DOMAIN)
+        assertEquals(ProgressScope.PER_PLAYER, ProgressScope.of(EradicationProgress.DOMAIN))
+        assertTrue(ProgressScope.isClassified(EradicationProgress.DOMAIN))
+        assertEquals(ProgressScope.SHARED, ProgressScope.of(MonsterReach.MINES_DOMAIN))
+        val progress = EradicationProgress(store, farmA)
+        progress.setKills("slimes", 12)
+        progress.toggleClaimed("slimes")
+        val rows = trackerDao.allRows(farmA).associateBy { it.entityId }
+        assertEquals(setOf("slimes", "claimed.slimes"), rows.keys)
+        val kills = rows.getValue("slimes")
+        assertEquals("eradication", kills.domain)
+        assertEquals(12, kills.intValue)
+        assertFalse("kills are an edit, never a check-off", kills.completed)
+        val claimed = rows.getValue("claimed.slimes")
+        assertEquals("eradication", claimed.domain)
+        assertTrue(claimed.completed)
+        assertNull(claimed.intValue)
+        assertEquals(mapOf("slimes" to 12), progress.kills().first())
+        assertEquals(setOf("slimes"), progress.claimedGoalIds().first())
+    }
+
+    @Test
+    fun aFarmhandsKillsAreStoredUnderTheirPlayerIdAndTheHostDoesNotSeeThem() = runBlocking {
+        EradicationProgress(store, farmA, "p2").setKills("slimes", 3)
+        assertEquals("p2", trackerDao.allRows(farmA).single().playerId)
+        assertEquals(0, EradicationProgress(store, farmA).kills("slimes").first())
+    }
+
+    /** iOS `testTheKillCountPersistsPerFarm`. */
+    @Test
+    fun theKillCountPersistsPerFarm() = runBlocking {
+        val a = EradicationProgress(store, farmA)
+        a.step("slimes", 10)
+        a.step("slimes", 1)
+        assertEquals(11, a.kills("slimes").first())
+        assertEquals(11, trackerDao.allRows(farmA).single().intValue)
+
+        val b = EradicationProgress(store, farmB)
+        assertEquals("farm A's count shows on farm B", 0, b.kills("slimes").first())
+        b.step("slimes", 10)
+        assertEquals(10, b.kills("slimes").first())
+
+        assertEquals(11, a.kills("slimes").first())
+        assertEquals("a fresh source (a relaunch) reads the same", 11, EradicationProgress(store, farmA).currentKills("slimes"))
+    }
+
+    /** iOS `testTheKillCountClampsAtZero` (the text parsing is the goals model's, ASV-302). */
+    @Test
+    fun theKillCountClampsAtZeroAndSaturatesAtTheTop() = runBlocking {
+        val progress = EradicationProgress(store, farmA)
+        progress.step("bats", -1)
+        assertEquals(0, progress.kills("bats").first())
+        assertEquals("iOS stores 0, not nothing", 0, trackerDao.allRows(farmA).single().intValue)
+        progress.step("bats", 5)
+        progress.step("bats", -10)
+        assertEquals("5 − 10 went below 0", 0, progress.currentKills("bats"))
+        progress.setKills("bats", -3)
+        assertEquals("a negative number set below 0", 0, progress.currentKills("bats"))
+        progress.setKills("bats", 42)
+        assertEquals(42, progress.kills("bats").first())
+        store.setValue(farmA, EradicationProgress.DOMAIN, "bats", Int.MAX_VALUE)
+        progress.step("bats", 10)
+        assertEquals("adding past Int.MAX_VALUE wrapped", Int.MAX_VALUE, progress.currentKills("bats"))
+        store.setValue(farmA, EradicationProgress.DOMAIN, "bats", -7)
+        assertEquals("a negative stored count reads as 0", 0, progress.kills("bats").first())
+    }
+
+    /** iOS `testClaimedIsPerFarm`. */
+    @Test
+    fun claimedIsPerFarm() = runBlocking {
+        val a = EradicationProgress(store, farmA)
+        a.toggleClaimed("bats")
+        assertTrue(a.isClaimed("bats").first())
+        assertFalse("farm A's claim shows on farm B", EradicationProgress(store, farmB).isClaimed("bats").first())
+        assertTrue(a.isClaimed("bats").first())
+        a.toggleClaimed("bats")
+        assertFalse(a.isClaimed("bats").first())
+    }
+
+    /**
+     * DECISIONS A14: two `+1` steps started together give 2. Without the lock both read 0 before either writes (each
+     * read and write is a hop to Room's thread), so the count ends at 1: checked by removing `lock.withLock` from
+     * [EradicationProgress.step] (this test then fails with "expected:<2> but was:<1>").
+     */
+    @Test
+    fun twoConcurrentStepsBothCount() = runBlocking {
+        val progress = EradicationProgress(store, farmA)
+        listOf(launch { progress.step("slimes", 1) }, launch { progress.step("slimes", 1) }).joinAll()
+        assertEquals(2, progress.currentKills("slimes"))
+    }
+}

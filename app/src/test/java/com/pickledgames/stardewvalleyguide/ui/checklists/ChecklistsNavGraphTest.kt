@@ -221,7 +221,9 @@ class ChecklistsNavGraphTest {
         assertEquals(FishingRoutes.fish(ShellTab.Today, "(O)128"), ChecklistsRoutes.domainRoute(ShellTab.Today, "Fishing details", "(O)128"))
         assertEquals(CookingRoutes.dish(ShellTab.Farm, "(O)194"), ChecklistsRoutes.domainRoute(ShellTab.Farm, "Cooking", "(O)194"))
         assertEquals(MuseumRoutes.museum(ShellTab.Explore, "(O)96"), ChecklistsRoutes.domainRoute(ShellTab.Explore, "Museum details", "(O)96"))
-        for (other in listOf("Crops", "Crops details", "Equipment details", "Books details")) {
+        // ASV-300: "Equipment details" opens the item's equipment page, which resolves the item to its row.
+        assertEquals("tab/Explore/equipment/item/(O)24", ChecklistsRoutes.domainRoute(ShellTab.Explore, "Equipment details", "(O)24"))
+        for (other in listOf("Crops", "Crops details", "Books details")) {
             assertNull(other, ChecklistsRoutes.domainRoute(ShellTab.Explore, other, "(O)24"))
         }
     }
