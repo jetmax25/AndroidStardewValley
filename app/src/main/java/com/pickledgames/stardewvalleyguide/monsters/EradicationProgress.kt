@@ -1,0 +1,78 @@
+package com.pickledgames.stardewvalleyguide.monsters
+
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * One farm's eradication progress as [playerId] sees it (iOS `EradicationProgress`,
+ * `Packages/MonstersFeature/Sources/MonstersFeature/MonstersProgress.swift:10-50` at `034ccf35`), over [FarmStore].
+ *
+ * Storage shapes (persisted; never change them), all in domain [DOMAIN] (per-player, `ProgressScope.swift:49`):
+ * - kills: the int slot of entity id `<goalId>` (`"slimes"`); absent = 0; never below 0. An edit ([FarmStore.setValue]).
+ * - "Reward claimed": the completion flag of entity id `claimed.<goalId>`. A check-off ([FarmStore.toggleCompleted]).
+ *
+ * One [Mutex] per instance serializes [step]'s read-then-write and [toggleClaimed], so two quick `+1` taps never lose
+ * one (DECISIONS A14). Reading never writes.
+ */
+class EradicationProgress(
+    private val store: FarmStore,
+    private val farmId: Long,
+    private val playerId: String = ProgressScope.HOST,
+) {
+    private val lock = Mutex()
+
+    /** Every goal's kill count, by goal id; a goal with no stored count is absent (= 0). */
+    fun kills(): Flow<Map<String, Int>> =
+        store.progress(farmId, DOMAIN, playerId)
+            .map { slots ->
+                slots.mapNotNull { (id, slot) ->
+                    slot.intValue?.takeUnless { id.startsWith(CLAIMED_PREFIX) }?.let { id to maxOf(0, it) }
+                }.toMap()
+            }
+            .distinctUntilChanged()
+
+    fun kills(goalId: String): Flow<Int> = kills().map { it[goalId] ?: 0 }.distinctUntilChanged()
+
+    /** The goal ids whose reward is claimed (the `claimed.` prefix removed). */
+    fun claimedGoalIds(): Flow<Set<String>> =
+        store.completedIds(farmId, DOMAIN, playerId)
+            .map { ids -> ids.filter { it.startsWith(CLAIMED_PREFIX) }.map { it.removePrefix(CLAIMED_PREFIX) }.toSet() }
+            .distinctUntilChanged()
+
+    fun isClaimed(goalId: String): Flow<Boolean> = claimedGoalIds().map { goalId in it }.distinctUntilChanged()
+
+    /** [goalId]'s kill count as the store holds it now; never below 0. */
+    suspend fun currentKills(goalId: String): Int =
+        maxOf(0, store.slots(farmId, DOMAIN, goalId, playerId).intValue ?: 0)
+
+    /** Writes [kills], clamped at 0 (iOS `setKills`). */
+    suspend fun setKills(goalId: String, kills: Int) =
+        store.setValue(farmId, DOMAIN, goalId, maxOf(0, kills), playerId)
+
+    /**
+     * Adds [delta] (negative removes) to the count the store holds now, clamped at 0 and saturating at [Int.MAX_VALUE]
+     * (iOS `add`, `addingReportingOverflow`). Locked: the read and the write are one step.
+     */
+    suspend fun step(goalId: String, delta: Int) = lock.withLock {
+        val sum = currentKills(goalId).toLong() + delta
+        setKills(goalId, sum.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt())
+    }
+
+    /** Flips [goalId]'s "Reward claimed" flag: a check-off. */
+    suspend fun toggleClaimed(goalId: String) = lock.withLock {
+        store.toggleCompleted(farmId, DOMAIN, CLAIMED_PREFIX + goalId, playerId)
+    }
+
+    companion object {
+        /** iOS `TrackerDomain.eradication`. Raw value persisted in `tracker_progress.domain`: never change it. */
+        const val DOMAIN = "eradication"
+
+        /** iOS `EradicationProgress.claimedPrefix`. */
+        const val CLAIMED_PREFIX = "claimed."
+    }
+}
