@@ -127,7 +127,8 @@ private data class ArtKey(@DrawableRes val id: Int, val sampleSize: Int)
  */
 object StardewArtCache {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val inFlight = ConcurrentHashMap<ArtKey, Deferred<ImageBitmap?>>()
+    // The value type is nullable only so [request]'s mapping can return null ("map nothing"); the map never holds a null.
+    private val inFlight = ConcurrentHashMap<ArtKey, Deferred<ImageBitmap?>?>()
     private val bounds = ConcurrentHashMap<Int, IntSize>()
     private val pending = AtomicInteger(0)
 
@@ -143,6 +144,11 @@ object StardewArtCache {
     @Volatile
     internal var decoder: (Resources, Int, BitmapFactory.Options) -> Bitmap? =
         { resources, id, options -> BitmapFactory.decodeResource(resources, id, options) }
+
+    /** Runs between [request]'s cache check and its in-flight lookup; a test may swap it to finish a decode there. */
+    @VisibleForTesting
+    @Volatile
+    internal var betweenCheckAndInsert: suspend () -> Unit = {}
 
     /** True when no art is being decoded or handed to a composition. Tests wait on it before a screenshot. */
     val isIdle: Boolean get() = pending.get() == 0
@@ -233,8 +239,17 @@ object StardewArtCache {
             ?: return CompletableDeferred(null)
         val key = ArtKey(id, sampleSize(image, drawn))
         bitmaps.get(key)?.let { return CompletableDeferred(it) }
+        betweenCheckAndInsert()
+        // The cache is checked again inside the map's lock for [key] (ASV-342): a decode puts its
+        // bitmap before it leaves [inFlight] under that lock, so a decode that finished since the
+        // check above is found here and not started again. Null maps nothing, so the hit is returned.
+        var hit: ImageBitmap? = null
         // Started only once it is in the map, so its own removal can never run before it is there.
-        return inFlight.computeIfAbsent(key) { decodeJob(resources, it) }.also { it.start() }
+        val job = inFlight.computeIfAbsent(key) { k ->
+            hit = bitmaps.get(k)
+            if (hit == null) decodeJob(resources, k) else null
+        }
+        return job?.also { it.start() } ?: CompletableDeferred(hit)
     }
 
     /** The decode of [key], which leaves [inFlight] however it ends, so a failed decode is retried. */
