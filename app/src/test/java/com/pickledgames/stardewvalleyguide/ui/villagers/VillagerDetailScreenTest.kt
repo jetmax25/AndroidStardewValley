@@ -29,9 +29,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
@@ -40,6 +38,7 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -67,9 +66,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.util.concurrent.Executor
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * ASV-169: the villager page over the shipped tables and a Room in-memory farm. Abigail's header and Events count, the
@@ -87,15 +83,10 @@ class VillagerDetailScreenTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val guideData = GuideDataTestFiles.guideData()
-    /** Room's queries and writes run here, one at a time, so teardown can wait for the last one (see [closeDatabase]). */
-    private val roomThread = Executors.newSingleThreadExecutor()
-    private val roomTasks = AtomicInteger(0)
-    private val roomExecutor = Executor { task -> roomTasks.incrementAndGet(); roomThread.execute(task) }
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
-        .allowMainThreadQueries()
-        .setQueryExecutor(roomExecutor)
-        .setTransactionExecutor(roomExecutor)
-        .build()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
     private val store = FarmStore(
         db.getFarmDao(),
         db.getTrackerProgressDao(),
@@ -115,39 +106,23 @@ class VillagerDetailScreenTest {
         listOptions = ListDisplayOptionsStore(preferences)
     }
 
-    /** Whether the screen is composed; [closeDatabase] takes it away first. */
+    /** Whether the screen is composed; [closeScreen] takes it away first. */
     private var composed by mutableStateOf(true)
 
     /** Hosts [content] while [composed], so teardown can dispose it (and its store collectors) before the database closes. */
     private fun setScreen(content: @Composable () -> Unit) = compose.setContent { if (composed) content() }
 
     /**
-     * Disposes the screen, which cancels its `FriendshipProgress` / `FarmStore` collectors, waits for the UI to settle,
-     * then closes the database: closing it under a live collector failed a run with "connection pool has been closed"
-     * (the ASV-169 flake). Disposing alone was not enough (ASV-178, the ASV-172 fix for `VillagerRelationshipCardTest`):
-     * a query or the gift write (`launchEdit` runs to the end) could still be on Room's thread when the database closed,
-     * and a face still decoding would leave [StardewArtCache] busy for later tests. So it first waits for the art, and
-     * after disposing it waits until Room's thread has run everything handed to it and the UI has nothing left to hand it.
-     * The drain is capped at [MAX_DRAIN_PASSES] so a screen that keeps handing Room work fails the test instead of hanging
-     * the job, and the database and its thread are released even when a wait fails.
+     * Disposes the screen, which cancels its `FriendshipProgress` / `FarmStore` collectors, after waiting for the art
+     * (a face still decoding would leave [StardewArtCache] busy for later tests). [RoomTestDb] then drains Room's
+     * thread and closes the database (A15): closing it under a live collector or a pending gift write failed a run with
+     * "connection pool has been closed" (the ASV-169 and ASV-178 flakes).
      */
     @After
-    fun closeDatabase() {
-        try {
-            compose.waitUntil(WAIT_MS) { StardewArtCache.isIdle }
-            compose.runOnIdle { composed = false }
-            compose.waitForIdle()
-            var passes = 0
-            do {
-                check(++passes <= MAX_DRAIN_PASSES) { "Room was still being handed work after $MAX_DRAIN_PASSES drains" }
-                val handed = roomTasks.get()
-                roomThread.submit {}.get()
-                compose.waitForIdle()
-            } while (roomTasks.get() != handed)
-        } finally {
-            db.close()
-            roomThread.shutdown()
-        }
+    fun closeScreen() {
+        compose.waitUntil(WAIT_MS) { StardewArtCache.isIdle }
+        compose.runOnIdle { composed = false }
+        compose.waitForIdle()
     }
 
     /** Whether the test made a farm, so [show] knows the Friendship card is coming. */
@@ -264,9 +239,6 @@ class VillagerDetailScreenTest {
     private fun loves(name: String): List<String> = gifts.gifts(name)[Reaction.LOVE].orEmpty().map { it.itemName }
 
     private companion object {
-        /** Teardown drains Room's thread at most this many times before failing ([closeDatabase]). */
-        const val MAX_DRAIN_PASSES = 50
-
         /**
          * Every wait's wall-clock limit. `waitUntil` returns as soon as its condition holds, so this only bounds a failure;
          * 5 s was too short on a shared machine at load average ~150, where reading the tables alone took longer.

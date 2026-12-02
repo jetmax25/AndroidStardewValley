@@ -1,19 +1,41 @@
 package com.pickledgames.stardewvalleyguide.ui.monsters
 
 import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.monsters.MonstersSource
+import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
 
 /*
  * Monsters' routes (ASV-300; iOS the Checklists hub's "Monsters" row `AppShellCoordinator.swift:230`, its builders
- * `546-569`, `openSearchResult`'s monster case `2155-2160`). The Monsters screen tickets (ASV-303, ASV-304) edit only
- * this file to put their screens on these routes; until then each shows Coming soon "Monsters".
+ * `546-569`, `openSearchResult`'s monster case `2155-2160`). ASV-303 puts the root ([MonstersRootScreen]) and the Kill
+ * goals ([KillGoalsScreen]) on `monsters` and `monsters/goals`, in one nested graph whose entry holds the group's one
+ * [MonstersSource]; the monster list and the monster page stay Coming soon "Monsters" until ASV-304.
  */
 
 /** Monsters' routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -37,17 +59,28 @@ object MonstersRoutes {
     fun monster(tab: ShellTab, id: String): String = "${tab.route}/monster/${Uri.encode(id)}"
 
     internal fun monsterPattern(tab: ShellTab): String = "${tab.route}/monster/{$ID}"
+
+    /**
+     * The nested graph holding the root and its two lists; its entry holds their one source ([rememberMonstersSource]).
+     * `monstersGroup`, a sibling of `monsters`, never a child of it, and no `monster/{id}` pattern can match it.
+     */
+    internal val group: String get() = "${ChecklistsHubRoute.Monsters.route}Group"
 }
 
-/** Monsters' routes on the Checklists tab only: its hub row, the Kill goals and the monster list. */
-@Suppress("UNUSED_PARAMETER")
+/**
+ * Monsters' routes on the Checklists tab only, in the nested graph [MonstersRoutes.group]: its hub row's root
+ * ([MonstersRootScreen]), the Kill goals ([KillGoalsScreen]) and the monster list (Coming soon until ASV-304). Each
+ * screen reads the group's one [MonstersSource].
+ */
 fun NavGraphBuilder.monstersTabDestinations(deps: ChecklistsDependenciesProvider) {
-    composable(MonstersRoutes.hub) { ComingSoonScreen(feature = ChecklistsHubRoute.Monsters.title) }
-    composable(MonstersRoutes.goals) { ComingSoonScreen(feature = ChecklistsHubRoute.Monsters.title) }
-    composable(MonstersRoutes.list) { ComingSoonScreen(feature = ChecklistsHubRoute.Monsters.title) }
+    navigation(route = MonstersRoutes.group, startDestination = MonstersRoutes.hub) {
+        composable(MonstersRoutes.hub) { MonstersRootScreen(deps(ShellTab.Checklists)) }
+        composable(MonstersRoutes.goals) { KillGoalsScreen(deps(ShellTab.Checklists)) }
+        composable(MonstersRoutes.list) { ComingSoonScreen(feature = ChecklistsHubRoute.Monsters.title) }
+    }
 }
 
-/** Monsters' routes on every tab: `monster/{id}`, Coming soon "Monsters". Registered once per graph. */
+/** Monsters' routes on every tab: `monster/{id}`, Coming soon "Monsters" until ASV-304. Registered once per graph. */
 @Suppress("UNUSED_PARAMETER")
 fun NavGraphBuilder.monstersDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
     composable(
@@ -57,3 +90,66 @@ fun NavGraphBuilder.monstersDestinations(tab: ShellTab, deps: ChecklistsDependen
         ComingSoonScreen(feature = ChecklistsHubRoute.Monsters.title)
     }
 }
+
+/** The words the Monsters screens say beyond their models'. English only until the languages ticket (S9, D9). */
+object MonstersStrings {
+    /** The hub row's title and the root's bar title (iOS `MonstersFeatureFactory.title`). */
+    val TITLE: String get() = ChecklistsHubRoute.Monsters.title
+
+    /** The Set kills dialog's field label (iOS "Kills"). */
+    const val KILLS: String = "Kills"
+
+    /** The Set kills dialog's confirm button (iOS "Set"). */
+    const val SET: String = "Set"
+
+    /** The Set kills dialog's cancel button (iOS "Cancel"). */
+    const val CANCEL: String = "Cancel"
+
+    /** The item reward's lead-in before its chip (iOS "Reward:"). */
+    const val REWARD: String = "Reward:"
+}
+
+/**
+ * Where a Monsters screen group keeps its one [MonstersSource]: a [ViewModel] whose [viewModelScope] is the source's
+ * scope, so the source's shared progress stops when the holder is cleared.
+ */
+internal class MonstersSourceHolder(guideData: GuideData, store: FarmStore) : ViewModel() {
+    /** Null until the tables and the item graph are read. */
+    val source: StateFlow<MonstersSource?> =
+        flow { emit(MonstersSource.load(guideData, store, viewModelScope)) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    companion object {
+        /** The holder's key in its owner's ViewModel store. */
+        const val KEY: String = "monsters/source"
+    }
+}
+
+/**
+ * The Monsters screen group's one shared [MonstersSource] (null while it loads), as `rememberQuestsSource`
+ * (DECISIONS A14). The holder lives in the back-stack
+ * entry of the nested graph [MonstersRoutes.group], so the root and its lists read and write through the same source
+ * (one lock, one progress instance per farm), Back reuses it, and popping the group clears the holder and cancels the
+ * source's scope. A screen outside the group (a test hosting it alone) keeps it in its own entry. The source follows the
+ * current farm itself.
+ *
+ * The **holder itself** is remembered, once per screen: the group's entry is looked up only on first composition, so a
+ * screen still recomposing while it fades out after its group's entry was popped never reads that destroyed entry.
+ */
+@Composable
+internal fun rememberMonstersSource(deps: ChecklistsDependencies): MonstersSource? {
+    val local = checkNotNull(LocalViewModelStoreOwner.current) { "A Monsters screen needs a ViewModelStoreOwner" }
+    val holder = remember(deps, local) {
+        val owner = deps.backStackEntry(MonstersRoutes.group) ?: local
+        val factory = viewModelFactory { initializer { MonstersSourceHolder(deps.guideData, deps.farmStore) } }
+        ViewModelProvider.create(owner, factory)[MonstersSourceHolder.KEY, MonstersSourceHolder::class]
+    }
+    return holder.source.collectAsState().value
+}
+
+/** The bar's farm line: blank until the store's first emission, as every list's (iOS `setStardewBarTitle`). */
+@Composable
+internal fun rememberMonstersFarmName(deps: ChecklistsDependencies): State<String?> =
+    produceState<String?>(null, deps.farmStore) {
+        deps.farmStore.currentFarm().collect { value = farmDisplayName(it?.name.orEmpty()) }
+    }
