@@ -143,6 +143,20 @@ class GiftsModelTest {
         assertTrue(model.uniqueItems.isNotEmpty())
     }
 
+    /** A build that failed is not kept: the next visit builds again and gets the model. */
+    @Test
+    fun aFailedBuildIsStartedAgainOnTheNextVisit() = timed {
+        val guideData = GuideDataTestFiles.guideData()
+        val failure = runCatching {
+            GiftsModel.load(guideData, Dispatchers.Default) { throw IllegalStateException("tables unreadable") }
+        }.exceptionOrNull()
+        assertEquals("tables unreadable", failure?.message)
+        val builds = AtomicInteger()
+        val model = GiftsModel.load(guideData, Dispatchers.Default) { builds.incrementAndGet(); GiftsModel.build(it) }
+        assertEquals(1, builds.get())
+        assertSame(model, GiftsModel.load(guideData))
+    }
+
     /** A test body with a deadline, so a load that never returns fails the test instead of hanging the run. */
     private fun timed(block: suspend CoroutineScope.() -> Unit) = runBlocking { withTimeout(60_000, block) }
 

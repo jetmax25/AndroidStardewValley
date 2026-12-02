@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.villagers
 
+import androidx.annotation.VisibleForTesting
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
@@ -158,6 +159,7 @@ class HeartEventsModel private constructor(
      * The model over separate flows, [setSeen] writing a seen flag: the seam the model tests use. A toggle reads
      * [seenIds] afresh, then writes.
      */
+    @VisibleForTesting
     constructor(
             villagers: Flow<List<VillagerRow>>,
             seenIds: Flow<Set<Int>>,

@@ -3,6 +3,12 @@ package com.pickledgames.stardewvalleyguide.villagers
 import android.app.Application
 import android.content.Context
 import androidx.room.InvalidationTracker
+import androidx.room.Room
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
+import kotlinx.coroutines.asCoroutineDispatcher
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -156,6 +162,55 @@ class HeartEventsModelRoomTest {
         assertEquals(emptyList<Any>(), db.getTrackerProgressDao().allRows(farmId))
     }
 
+    /**
+     * The lock under [FarmStore.toggleCompletedIf]: `@Transaction` on `TrackerProgressDao.writeSlots`. Two toggles on
+     * two threads, a query callback holding each row read until both have started (as ASV-333's
+     * `twoFirstFarmInsertsAtOnce_makeOneFarm`): in one transaction the second read waits for the first write, so the
+     * event is flipped twice and ends unseen. Without `@Transaction` both read no row and both insert one, and the
+     * second insert breaks the table's unique index.
+     *
+     * Its own database (two threads, a query callback), not [RoomTestDb]: nothing collects from it, and it is closed
+     * after both calls have returned (A15's no-live-collector case).
+     */
+    @Test
+    fun twoTogglesOnTwoThreadsEndWhereTheyBegan() {
+        val reads = CountDownLatch(2)
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+            .allowMainThreadQueries()
+            .setQueryCallback({ sql, _ ->
+                if (sql.startsWith(ROW_READ) && reads.count > 0) {
+                    reads.countDown()
+                    reads.await(1, TimeUnit.SECONDS)
+                }
+            }, Runnable::run)
+            .build()
+        val pool = Executors.newFixedThreadPool(2)
+        val io = Executors.newFixedThreadPool(2)
+        try {
+            val farm = racing.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            val racingStore = FarmStore(
+                racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, io.asCoroutineDispatcher(),
+            )
+            val events = HeartEventProgress(racingStore, farm)
+            val start = CountDownLatch(1)
+            val calls = List(2) {
+                pool.submit<Boolean> {
+                    start.await()
+                    runBlocking { events.toggle(133) }
+                }
+            }
+            start.countDown()
+            val results = calls.map { it.get(10, TimeUnit.SECONDS) }
+
+            assertEquals(setOf(true, false), results.toSet())
+            assertEquals(emptyList<Any>(), racing.getTrackerProgressDao().allRows(farm))
+        } finally {
+            pool.shutdownNow()
+            io.shutdownNow()
+            racing.close()
+        }
+    }
+
     /** Collects [model]'s state, as the open list does, until its first state. */
     private fun open(model: HeartEventsModel) {
         val latest = MutableStateFlow<HeartEventsState?>(null)
@@ -192,5 +247,8 @@ class HeartEventsModelRoomTest {
 
     private companion object {
         const val ROUNDS = 5
+
+        /** `TrackerProgressDao.find`, the row read inside `writeSlots`. */
+        const val ROW_READ = "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? AND entityId = ?"
     }
 }
