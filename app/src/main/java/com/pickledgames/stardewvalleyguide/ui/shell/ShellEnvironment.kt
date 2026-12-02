@@ -5,11 +5,18 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * What the shell's screens share (ASV-131), as iOS's `AppShellCoordinator` hands each feature its
  * dependencies: the game tables ([guideData], the app's one `GuideData`), the farms and their
  * progress ([farmStore]) and the feedback email ([feedback], "Report incorrect info").
+ *
+ * [farmName] is the shell's own farm line (ASV-346): the current farm's display name as the shell holds it, read
+ * before the shell's first frame. A pushed screen reads it with [rememberShellFarmName], so its bar's farm line
+ * draws in its first frame instead of one frame late (iOS sets the bar's two-line title before the screen appears).
+ * It defaults to a flow holding null, for hosts that have no shell (tests).
  *
  * The activity provides it through [LocalShellEnvironment]; a screen that needs it reads it there.
  * Navigation is not in here: each tab's screens get their `openItem` / `openVillager` callbacks
@@ -20,6 +27,7 @@ class ShellEnvironment(
     val guideData: GuideData,
     val farmStore: FarmStore,
     val feedback: FeedbackComposer,
+    val farmName: StateFlow<String?> = MutableStateFlow(null),
 )
 
 /** The [ShellEnvironment] of the shell being drawn. Reading it with none provided is a wiring bug. */

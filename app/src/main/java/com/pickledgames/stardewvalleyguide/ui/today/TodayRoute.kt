@@ -27,6 +27,7 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.FishingRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
@@ -47,7 +48,8 @@ object TodayRouteStrings {
 /**
  * The Today tab's root (ASV-136): [TodayScreen] over a [TodayViewModel] built from the
  * [LocalShellEnvironment] ([todayDependencies]), its rows pushing on the Today tab through
- * [navigator]. iOS: `AppShellCoordinator.makeTodayScreen(on:)` (`AppShellCoordinator.swift:627-680`
+ * [navigator], and its bar's farm line from the shell's farm name ([rememberShellFarmName], ASV-346) until the view
+ * model has its own. iOS: `AppShellCoordinator.makeTodayScreen(on:)` (`AppShellCoordinator.swift:627-680`
  * at `034ccf35`).
  *
  * The view model lives in the Today root's back stack entry, so it outlives an activity re-creation
@@ -75,7 +77,12 @@ fun TodayRoute(navigator: ShellNavigator, modifier: Modifier = Modifier) {
             ),
         )
     }
-    TodayScreen(viewModel, modifier, sprite = rememberTodaySprite(environment.guideData))
+    TodayScreen(
+        viewModel,
+        modifier,
+        sprite = rememberTodaySprite(environment.guideData),
+        farmName = rememberShellFarmName(),
+    )
 }
 
 /** Where the Today route's navigator is kept, beside the view model, so its callbacks follow a re-created shell. */
