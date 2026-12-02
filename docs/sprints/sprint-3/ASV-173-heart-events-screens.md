@@ -43,3 +43,27 @@
 
 ## Close-out
 
+- `ui/villagers/HeartEventsScreen.kt` (new): `HeartEventsScreen(deps, onOpenEvent, villagerName)` over ASV-162's `HeartEventsModel.forFarm` and `HeartEventsList(...)`. It has the bar (farm line), then one `LazyColumn` (`StardewListScreen`). That holds the header "Search by villager", Sort & filter on list `events` (`ListDisplayOptionsMenu.saved`, `InGameSort.HEARTS`, A–Z unsaved, the `relevantNow` extra) and the pill rows "Missing | All" and "Relevant now | Show all", with the sort in `StardewFilterSheet`. Then the optional hearts line and `StardewRow(hearts = n)` rows. A locked row has no box. The box toggles through `launchEdit`, and the row opens `event/{id}`. The empty states come from iOS `emptyState`; a villager with no events gets "No heart events listed in the guide yet."
+- `ui/villagers/HeartEventScreen.kt` (new): `HeartEventScreen(id, deps, onOpenEvent, onDone)` and `HeartEventPage(...)`. The page has the bar "Abigail — 4♥", the portrait header with "Fall 13", the Trigger and Description planks over centred rows, and the "Option | Friendship" plank over a `Value` row per choice. Then **Mark Seen** / **Mark Not Seen**, or the lock reason, disabled. An unknown id shows the whole list.
+- `VillagersNavGraph.kt`: the `events` hub route, `villager/{name}/events` and `event/{id}` now show these screens.
+- `ui/search/SearchRouting.kt`: `heartEvent` results go to `Route(ShellRoutes.event(tab, id))`, with the id parsed by `HeartEventsSearchProvider.eventId`. `comingSoonFeature(HEART_EVENT)` is null.
+- Tests:
+  - `HeartEventsScreenTest` (26): the ticket criteria, then the screen halves of `HeartEventGatingTests`, `EventsDisplayOptionsTests` and the list halves of `EventsFeatureTests`, each named after its iOS case. It also holds the shared fixture `HeartEventsTestRoom`, which does the teardown: the test owns Room's executor, waits for the art (catching only `ComposeTimeoutException`), disposes, drains Room, and closes in a `finally`.
+  - `HeartEventScreenTest` (10): the choices of event 135 checked against `Villagers.json`, the B1 spouse button, Leo's island lock, the toggle following the store, Mark Seen writing and going back, the header, planks, no choices, the unknown-id fallback, and no farm.
+  - `SearchRoutingTest` (7): a new heart-event row for parsed and unparsed ids.
+  - `VillagersNavGraphTest` (8): a new Heart Events hub-row test, and the `villager/{name}/events` and `event/{id}` placeholder asserts replaced.
+  - Screenshot tests: `HeartEventsScreenshotTest` (4) and `HeartEventScreenshotTest` (3), each with a tie check.
+- Goldens:
+  - `heart_events_{light,dark}.png`: 1568 × 4160, xxxhdpi, threshold 0.00003 for Abigail's one tied column.
+  - `heart_events_one_villager_light.png`: Alex at 5 hearts, exact.
+  - `heart_event_detail_{light,dark}.png`: 820 × 1800, xhdpi, threshold 0.00005 for the season icon's one tied row, as `VillagerDetailScreenshotTest`.
+- Repeats: `--tests '*.ui.villagers.HeartEvent*' '*VillagersNavGraphTest' '*SearchRoutingTest' --rerun` ran 10 times in a row, 10 × (58 tests, 0 failures, 0 errors).
+- Validate command, after merging `origin/master` (ASV-179 included): `BUILD SUCCESSFUL in 6m 19s` (1533 unit tests, 0 failed). Then "Reference data ok. 830 image names checked, 38 use the placeholder…", "missing 0", "guidedata check ok: 79 files match MANIFEST.json" and "v4 id map and seed databases up to date"; exit 0. The run before the merge failed only on `SearchKeystrokePerformanceTest.keystrokeToRowsOnScreen`, a timing test, under load; it passed alone.
+
+## Follow-ups
+
+- Move `launchEdit` to `ui/design/StardewEdits.kt` and use `rememberToggleThenGoBack` for Mark Seen once Sprint 4's PR #122 merges. That PR was still open here.
+- The event page's "♥" in the bar comes from the fallback font, not Pixellari. iOS shows the same character in its system fallback.
+- TalkBack: iOS exposes Mark Seen's toggle state ("Seen", on/off, via `exposeToggleState`). Android's `StardewButton` reads only its title.
+- `docs/design-system/ANDROID.md`'s screenshot list does not name the `heart_event*` goldens. That file is not claimed by this ticket.
+
