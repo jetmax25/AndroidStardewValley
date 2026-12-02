@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.pickledgames.stardewvalleyguide.crafting.CraftingStrings
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
@@ -14,7 +15,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 /*
  * Crafting's routes (ASV-240; iOS `makeCraftingScreen`, `craftingDeps` `AppShellCoordinator.swift:1066-1080`,
  * `openSearchResult`'s crafting case). The Crafting screen tickets edit only this file to put their screens on
- * these routes; until then each shows Coming soon "Crafting".
+ * these routes: the hub row shows the recipe list (ASV-246); the materials list and `crafting/{id}` show Coming
+ * soon "Crafting" until ASV-247.
  */
 
 /** Crafting's routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -36,15 +38,9 @@ object CraftingRoutes {
     internal fun recipePattern(tab: ShellTab): String = "${tab.route}/crafting/{$ID}"
 }
 
-/** The words this feature's placeholders say. English only until the languages ticket (S9, decision D9). */
-object CraftingStrings {
-    const val TITLE: String = "Crafting"
-}
-
-/** Crafting's routes on the Checklists tab only: its hub row and the materials list. */
-@Suppress("UNUSED_PARAMETER")
+/** Crafting's routes on the Checklists tab only: its hub row (the recipe list, ASV-246) and the materials list. */
 fun NavGraphBuilder.craftingTabDestinations(deps: ChecklistsDependenciesProvider) {
-    composable(CraftingRoutes.hub) { ComingSoonScreen(feature = CraftingStrings.TITLE) }
+    composable(CraftingRoutes.hub) { CraftingListScreen(deps(ShellTab.Checklists)) }
     composable(CraftingRoutes.materials) { ComingSoonScreen(feature = CraftingStrings.TITLE) }
 }
 
