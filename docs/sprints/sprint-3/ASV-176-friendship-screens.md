@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-166, ASV-167, ASV-169, ASV-175, ASV-177, S2 ASV-127 |
+| done | ui | ASV-166, ASV-167, ASV-169, ASV-175, ASV-177, S2 ASV-127 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Friendship tracker
 **iOS reference (at `034ccf35`):** `Packages/FriendshipFeature/Sources/FriendshipFeature/FriendshipViews.swift`, `FriendshipFeature.swift`; tests `FriendshipScreenTests.swift`

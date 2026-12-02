@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-165, S2 ASV-131 |
+| done | ui | ASV-165, S2 ASV-131 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Villagers (S3) rows (routing seam for all of them)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift` (Villagers hub rows 207–214; `villagerDeps`, `pushSchedule`, `showEvents`, `showChildren`, ~2566–2660)

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-161 |
+| done | logic | ASV-161 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Heart events
 **iOS reference (at `034ccf35`):** `Packages/EventsFeature/Sources/EventsFeature/EventsViewModel.swift`, `EventsModels.swift`; `Packages/FarmStorage/Sources/FarmStorage/ProgressScope.swift` (`FarmProgressColumn.villagerEventIds`); tests `Packages/EventsFeature/Tests/EventsFeatureTests/EventsFeatureTests.swift`, `HeartEventGatingTests.swift`, `EventsDisplayOptionsTests.swift`

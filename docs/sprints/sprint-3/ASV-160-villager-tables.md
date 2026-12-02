@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | data | S2 ASV-120 |
+| done | data | S2 ASV-120 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Villagers grid + detail (marriage, children, show on map)
 **iOS reference (at `034ccf35`):** `Packages/GuideData/Sources/GuideData/` (`GDMarriage`, `GDChildStage`, `GDVillager`, `GDScheduleFlag`, `GDWeekday` in `GDCalendar.swift`, `PipelineRows.swift`), `PipelineGuideDataLoader` (`marriages()`, `childStages()`, `schedule(villagerID:)`, `giftReactions()`)

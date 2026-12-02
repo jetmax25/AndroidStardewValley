@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-160 |
+| done | logic | ASV-160 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Villagers grid + detail; Gifts (+ gave today); Birthdays
 **iOS reference (at `034ccf35`):** `Packages/VillagersFeature/Sources/VillagersFeature/VillagersViewModel.swift`, `VillagersModels.swift`; `Packages/GiftsFeature/Sources/GiftsFeature/GiftsViewModel.swift`, `GiftsModels.swift`; `Packages/BirthdaysFeature/Sources/BirthdaysFeature/BirthdaysViewModel.swift`, `BirthdaysModels.swift`; GuideData `sortedByCalendar` (`Packages/GuideData/Sources/GuideData/Primitives.swift:104`) and `sortedInGameOrder` (`ItemGraph.swift:36`); tests in each package's `Tests/` (`VillagersFeatureTests`, `VillagersDisplayOptionsTests`, `GiftsFeatureTests`, `GiftsDisplayOptionsTests`, `BirthdaysFeatureTests`, `BirthdaysCalendarTests`, `BirthdaysDisplayOptionsTests`)
