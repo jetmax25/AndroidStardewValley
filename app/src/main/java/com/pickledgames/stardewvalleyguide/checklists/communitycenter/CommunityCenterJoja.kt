@@ -37,12 +37,21 @@ data class JojaProjectRow(
     companion object {
         /** `JojaProjects.json`'s `kind` for the JojaMart membership (iOS `GDJojaProject.Kind.membership`). */
         const val MEMBERSHIP_KIND: String = "membership"
+
+        /** `JojaProjects.json`'s `kind` for a community development (iOS `GDJojaProject.Kind.project`). */
+        const val PROJECT_KIND: String = "project"
+
+        /** The kinds iOS's `GDJojaProject.Kind` decodes; a row of any other kind is dropped. */
+        val KNOWN_KINDS: Set<String> = setOf(MEMBERSHIP_KIND, PROJECT_KIND)
     }
 }
 
-/** Every Joja project, in table order (iOS `PipelineGuideDataLoader.jojaProjects()`). */
+/**
+ * Every Joja project, in table order (iOS `PipelineGuideDataLoader.jojaProjects()`), less a row whose `kind` is not
+ * [JojaProjectRow.KNOWN_KINDS] (iOS drops a row its `Kind` enum cannot decode).
+ */
 suspend fun GuideData.jojaProjects(): List<JojaProjectRow> =
-    typedTable("JojaProjects", JojaProjectRow::class.java).rows
+    typedTable("JojaProjects", JojaProjectRow::class.java).rows.filter { it.kind in JojaProjectRow.KNOWN_KINDS }
 
 /** A project as the checklist shows it, with this farm's check. iOS `CommunityCenterJojaViewModel.Row`. */
 data class JojaRow(val project: JojaProjectRow, val isChecked: Boolean)

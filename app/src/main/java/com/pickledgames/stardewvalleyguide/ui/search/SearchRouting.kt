@@ -31,7 +31,8 @@ sealed interface SearchDestination {
  * - an item or recipe without one opens the item detail for its title, as iOS opens `GDItemID(entity.title)`;
  * - a villager opens the villager detail;
  * - a bundle, or a museum entry with no item (a lost book), opens its Checklists route on [destination]'s tab
- *   ([ChecklistsRoutes.searchRoute], ASV-200);
+ *   ([ChecklistsRoutes.searchRoute], ASV-200); so do a crafting recipe, a quest, a secret note (ASV-240), a monster,
+ *   a skill and an achievement (ASV-300);
  * - a heart event opens its page, `event/{id}` on the searched tab (ASV-173, iOS `.heartEvent`), the id read as
  *   [HeartEventsSearchProvider] writes it ([heartEventRoute]);
  * - every other kind would open its own detail, falling back to the list that holds it. None of those screens is
@@ -57,14 +58,13 @@ object SearchRouting {
 
     /**
      * The hub row (its title in `ShellHubs`) whose screen a [kind] with no item id falls back to on iOS, or null for
-     * a kind that never opens Coming soon (an item, a recipe, a villager, a heart event). Exhaustive, so a new [SearchKind] does not
-     * compile until it is routed.
+     * a kind that never opens Coming soon (an item, a recipe, a villager, a heart event, and the kinds
+     * [ChecklistsRoutes.searchRoute] always routes: a bundle, a museum entry, a monster, a skill, an achievement,
+     * ASV-300). Exhaustive, so a new [SearchKind] does not compile until it is routed.
      */
     fun comingSoonFeature(kind: SearchKind): String? = when (kind) {
-        SearchKind.ITEM, SearchKind.RECIPE, SearchKind.VILLAGER, SearchKind.HEART_EVENT -> null
-        SearchKind.BUNDLE -> "Community Center"
-        SearchKind.MUSEUM -> "Museum"
-        SearchKind.MONSTER -> "Monsters"
+        SearchKind.ITEM, SearchKind.RECIPE, SearchKind.VILLAGER, SearchKind.HEART_EVENT,
+        SearchKind.BUNDLE, SearchKind.MUSEUM, SearchKind.MONSTER, SearchKind.SKILL, SearchKind.ACHIEVEMENT -> null
         SearchKind.FESTIVAL -> "Calendar"
         SearchKind.MACHINE -> "Machines"
         SearchKind.ANIMAL -> "Animals"
@@ -72,9 +72,7 @@ object SearchRouting {
         SearchKind.UPGRADE -> "Buildings"
         SearchKind.QUEST -> "Quests"
         SearchKind.SECRET_NOTE -> "Secret Notes"
-        SearchKind.SKILL -> "Skills"
         SearchKind.SHOP -> "Shops"
-        SearchKind.ACHIEVEMENT -> "Achievements"
     }
 
     /**
