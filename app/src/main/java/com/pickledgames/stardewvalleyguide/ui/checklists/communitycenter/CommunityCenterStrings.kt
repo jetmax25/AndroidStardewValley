@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter
 
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.BundleShoppingList
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterJoja
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterListModel
 
@@ -16,6 +17,12 @@ object CommunityCenterStrings {
 
     /** The row over the controls that opens the shopping list: that screen's name. iOS `shoppingRowTitle`. */
     const val SHOPPING_ROW: String = "What can I fill this season"
+
+    /** The shopping list's bar title (ASV-214). iOS `CommunityCenterShoppingViewModel.title`. */
+    const val SHOPPING_TITLE: String = BundleShoppingList.TITLE
+
+    /** The shopping list's search field. iOS `CommunityCenterShoppingViewModel.placeholder`. */
+    const val SHOPPING_SEARCH_PLACEHOLDER: String = BundleShoppingList.PLACEHOLDER
 
     /** A Remixed slot's button under its plank. iOS `CommunityCenterSlotHeader.changeTitle`. */
     const val CHANGE: String = "Change"

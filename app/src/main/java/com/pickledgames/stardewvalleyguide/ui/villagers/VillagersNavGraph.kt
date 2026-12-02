@@ -73,12 +73,6 @@ private fun spriteLookup(context: Context): (String?) -> Int = { name -> SpriteR
 /** How a Villagers screen gets its [VillagersDependencies]: called inside the screen's destination. */
 typealias VillagersDependenciesProvider = @Composable (ShellTab) -> VillagersDependencies
 
-/** The words this graph's placeholders say. English only until the languages ticket (S9, decision D9). */
-object VillagersStrings {
-    /** The friendship editor's placeholder title. */
-    const val FRIENDSHIP: String = "Friendship"
-}
-
 /**
  * The Villagers hub's rows, in iOS order (`ShellHubs.villagers`, iOS lines 208–213), each with the
  * route it opens on the Villagers tab.
@@ -103,8 +97,9 @@ fun villagersHubRowRoute(row: Int): String? =
  * and the friendship editor `friendship/{name}`. The Villagers row is the grid ([VillagersGridScreen],
  * ASV-168), whose tiles push `villager/{name}` on this tab; the Birthdays row is [BirthdaysScreen] (ASV-172), whose
  * faces and rows push `villager/{name}` on this tab too; the Heart Events row is [HeartEventsScreen] (ASV-173), whose
- * rows push `event/{id}` on this tab; the others are Coming soon until ASV-171 (Gifts) and ASV-176 (Friendship, its
- * editor) replace them.
+ * rows push `event/{id}` on this tab; the Friendship row is the tracker ([FriendshipScreen], ASV-176), whose rows push
+ * the villager's page `friendship/{name}` ([FriendshipEditorScreen]) on this tab, its **Gifts** row pushing
+ * `villager/{name}` there. Gifts is Coming soon until ASV-171 replaces it.
  */
 fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: VillagersDependenciesProvider) {
     val tab = ShellTab.Villagers
@@ -117,6 +112,8 @@ fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: Vi
                     BirthdaysScreen(deps(tab), onOpenVillager = { name -> navigator.openVillager(tab, name) })
                 VillagersHubRoute.HeartEvents ->
                     HeartEventsScreen(deps(tab), onOpenEvent = { id -> navigator.openEvent(tab, "$id") })
+                VillagersHubRoute.Friendship ->
+                    FriendshipScreen(deps(tab), onOpenVillager = { name -> navigator.openFriendship(name) })
                 else -> ComingSoonScreen(feature = row.title)
             }
         }
@@ -125,7 +122,11 @@ fun NavGraphBuilder.villagersTabDestinations(navigator: ShellNavigator, deps: Vi
         ShellRoutes.friendshipPattern(tab),
         arguments = listOf(navArgument(ShellRoutes.NAME) { type = NavType.StringType }),
     ) { entry ->
-        ComingSoonScreen(feature = VillagersStrings.FRIENDSHIP, farmName = entry.arguments?.getString(ShellRoutes.NAME))
+        FriendshipEditorScreen(
+            name = entry.arguments?.getString(ShellRoutes.NAME).orEmpty(),
+            deps = deps(tab),
+            onOpenVillager = { name -> navigator.openVillager(tab, name) },
+        )
     }
 }
 

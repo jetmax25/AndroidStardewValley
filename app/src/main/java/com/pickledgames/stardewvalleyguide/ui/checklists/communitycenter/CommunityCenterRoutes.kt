@@ -7,14 +7,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
-import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 
 /*
  * The Community Center's routes (ASV-200; iOS `makeCommunityCenterScreen`, `communityCenterDeps`,
  * `makeBundleScreen`). The Community Center screen tickets edit only this file to put their screens
  * on these routes: the hub row shows the Community Center list (ASV-211); `bundle/{name}` the bundle screen
- * (ASV-212); the shopping list shows Coming soon "Community Center" until ASV-214.
+ * (ASV-212); `communityCenter/shopping` the shopping list (ASV-214).
  */
 
 /** The Community Center's routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -44,11 +43,11 @@ object CommunityCenterRoutes {
 
 /**
  * The Community Center's routes on the Checklists tab only: its hub row, the Community Center list (ASV-211), and the
- * shopping list (Coming soon until ASV-214).
+ * shopping list ([ShoppingListScreen], ASV-214). Registered once, on the Checklists graph.
  */
 fun NavGraphBuilder.communityCenterTabDestinations(deps: ChecklistsDependenciesProvider) {
     composable(CommunityCenterRoutes.hub) { CommunityCenterScreen(deps(ShellTab.Checklists), ShellTab.Checklists) }
-    composable(CommunityCenterRoutes.shopping) { ComingSoonScreen(feature = CommunityCenterStrings.TITLE) }
+    composable(CommunityCenterRoutes.shopping) { ShoppingListScreen(deps(ShellTab.Checklists)) }
 }
 
 /**
