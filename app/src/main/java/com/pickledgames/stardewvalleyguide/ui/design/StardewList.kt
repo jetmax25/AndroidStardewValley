@@ -30,6 +30,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import android.graphics.BitmapFactory
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -250,6 +255,21 @@ fun StardewSortAndFilterButton(changedCount: Int, onClick: () -> Unit, modifier:
 @Immutable
 data class StardewPillChoice(val title: String, val isOn: Boolean, val icon: String? = null)
 
+/**
+ * The width over the height of [iosName]'s art, read from the file's header (no pixels are decoded), or null when the
+ * name has no art. For art drawn at its own aspect: a pill's icon, a legendary fish's location pictures.
+ */
+@Composable
+internal fun rememberStardewArtAspect(iosName: String?): Float? {
+    val context = LocalContext.current
+    return remember(iosName) {
+        val id = iosName?.let { SpriteResolver.find(context, it) } ?: return@remember null
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeResource(context.resources, id, options)
+        if (options.outWidth > 0 && options.outHeight > 0) options.outWidth.toFloat() / options.outHeight else null
+    }
+}
+
 /** One inline pill row (a list display option, such as Season or Missing | All). */
 @Immutable
 data class StardewPillSection(val title: String, val choices: List<StardewPillChoice>)
@@ -298,8 +318,14 @@ fun StardewPill(choice: StardewPillChoice, onSelect: () -> Unit, modifier: Modif
             .padding(horizontal = StardewSpace.m, vertical = StardewSpace.xs),
     ) {
         if (choice.icon != null) {
-            // A square the height of the words, the art fitted in it: a height alone left the box 0 wide, so no icon drew.
-            StardewArtImage(choice.icon, Modifier.size(scaledSize(StardewTextStyle.Body.defaultSize.dp, StardewTextStyle.Body)))
+            // iOS draws the art as tall as a line of the words at its own aspect (`.frame(height: font.lineHeight)`,
+            // `.aspectRatio(.fit)`): Sunny's 42 × 30 art is about 22 × 15 pt there. A height alone left the box 0 wide,
+            // so the width is set from the art's aspect (a square until the art is found).
+            val lineHeight = with(LocalDensity.current) {
+                rememberTextMeasurer().measure(choice.title, style, maxLines = 1).let { it.getLineBottom(0) - it.getLineTop(0) }.toDp()
+            }
+            val aspect = rememberStardewArtAspect(choice.icon) ?: 1f
+            StardewArtImage(choice.icon, Modifier.size(width = lineHeight * aspect, height = lineHeight))
         }
         Text(choice.title, style = style, textAlign = TextAlign.Center)
     }
