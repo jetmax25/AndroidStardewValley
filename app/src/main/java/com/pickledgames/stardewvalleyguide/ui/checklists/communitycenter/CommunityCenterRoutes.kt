@@ -13,7 +13,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 /*
  * The Community Center's routes (ASV-200; iOS `makeCommunityCenterScreen`, `communityCenterDeps`,
  * `makeBundleScreen`). The Community Center screen tickets edit only this file to put their screens
- * on these routes; until then each shows Coming soon "Community Center".
+ * on these routes: the hub row shows the Community Center list (ASV-211); the shopping list and
+ * `bundle/{name}` show Coming soon "Community Center" until ASV-214 and ASV-212.
  */
 
 /** The Community Center's routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -32,15 +33,12 @@ object CommunityCenterRoutes {
     internal fun bundlePattern(tab: ShellTab): String = "${tab.route}/bundle/{$NAME}"
 }
 
-/** The words this feature's placeholders say. English only until the languages ticket (S9, decision D9). */
-object CommunityCenterStrings {
-    const val TITLE: String = "Community Center"
-}
-
-/** The Community Center's routes on the Checklists tab only: its hub row and the shopping list. */
-@Suppress("UNUSED_PARAMETER")
+/**
+ * The Community Center's routes on the Checklists tab only: its hub row, the Community Center list (ASV-211), and the
+ * shopping list (Coming soon until ASV-214).
+ */
 fun NavGraphBuilder.communityCenterTabDestinations(deps: ChecklistsDependenciesProvider) {
-    composable(CommunityCenterRoutes.hub) { ComingSoonScreen(feature = CommunityCenterStrings.TITLE) }
+    composable(CommunityCenterRoutes.hub) { CommunityCenterScreen(deps(ShellTab.Checklists), ShellTab.Checklists) }
     composable(CommunityCenterRoutes.shopping) { ComingSoonScreen(feature = CommunityCenterStrings.TITLE) }
 }
 

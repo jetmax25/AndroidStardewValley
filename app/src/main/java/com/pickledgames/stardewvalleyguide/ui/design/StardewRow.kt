@@ -189,6 +189,9 @@ fun StardewCheckbox(
  * - [hearts]: the `hearts` variant (Heart Events rows, ASV-166): heart, the number, heart
  *   ([heartIcon]) at the trailing end, before the mark; under the title at the accessibility
  *   sizes. TalkBack reads "4 hearts" after the title.
+ * - [actions]: further TalkBack custom actions, after the box's "Mark done" / "Mark not done" (the tracker list's
+ *   "Open <title>", ASV-242). A modifier's own `customActions` would replace the box's action, as the row clears and
+ *   sets its own semantics.
  * - [tags]: the `tags` variant (Friendship rows' badges, ASV-166): a line of [StardewRowStat]s under
  *   the title, left to right, a tag that does not fit starting the next line; one to a line at the
  *   accessibility sizes. TalkBack reads each tag's spoken label after the title.
@@ -212,6 +215,7 @@ fun StardewRow(
     hearts: Int? = null,
     heartIcon: String? = StardewHeartMeter.HEART_ICON,
     tags: List<StardewRowStat> = emptyList(),
+    actions: List<CustomAccessibilityAction> = emptyList(),
 ) {
     val colors = StardewTheme.colors
     val spriteSide = scaledSize(StardewNamedSize.Row.spriteSide, maximum = StardewNamedSize.Row.spriteSide * StardewNamedSize.Row.MAXIMUM_GROWTH)
@@ -249,13 +253,16 @@ fun StardewRow(
                 if (isChecked == true) selected = true
                 if (accessory.isAction) role = Role.Button
                 if (onOpen != null) onClick { onOpen(); true }
-                if (isChecked != null && onToggle != null) {
-                    customActions = listOf(
+                val toggle = if (isChecked != null && onToggle != null) {
+                    listOf(
                         CustomAccessibilityAction(
                             if (isChecked) StardewComponentStrings.MARK_NOT_DONE else StardewComponentStrings.MARK_DONE,
                         ) { onToggle(); true },
                     )
+                } else {
+                    emptyList()
                 }
+                if (toggle.isNotEmpty() || actions.isNotEmpty()) customActions = toggle + actions
             }
             .padding(horizontal = StardewRowMetric.paddingHorizontal, vertical = StardewRowMetric.paddingVertical),
     ) {

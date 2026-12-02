@@ -73,7 +73,9 @@ data class ListDisplayOptions(
  * A saved entry's keys this build does not know are kept when it is saved again, so a newer build's field survives an
  * older build's save.
  *
- * Saved list ids (sprint 3): `villagers`, `gifts`, `gifts.villager`, `events`, `birthdays`, `friendship`.
+ * Saved list ids: `villagers`, `gifts`, `gifts.villager`, `events`, `birthdays`, `friendship` (sprint 3); `museum`,
+ * `cooking`, `crafting`, `communityCenter.items`, `communityCenter.shopping`, `fishing`, `quests`, `quests.townOrders`, `quests.qiOrders`,
+ * `secretNotes`, `extras.fishPonds`, `extras.myPonds`, `extras.books`, `extras.raccoon` (sprint 4). Each is its model's `LIST_ID` (or `listId(…)`); a new list adds its id here.
  */
 class ListDisplayOptionsStore(private val preferences: SharedPreferences) {
 
@@ -150,7 +152,11 @@ class ListDisplayOptionsStore(private val preferences: SharedPreferences) {
 /**
  * The tracker lists' "Relevant now" choice, stored as an extra of the list's one [ListDisplayOptions] entry: iOS
  * `TrackerListState` (`Patterns/List/Tracker/TrackerListState.swift`). The extra is [RELEVANT_NOW_OFF] when off and
- * absent when on (the default). Only these constants are ported here; the tracker list pattern is later.
+ * absent when on (the default). The rest of iOS `TrackerListState` is ported beside it: the rows half is
+ * [TrackerListRules], the menu [trackerMenu] and the empty state's way out [trackerResolve] (ASV-241, `TrackerList.kt`);
+ * the screen is [StardewTrackerList] (ASV-242). The trackers that can save this extra today (rows with a relevance) are
+ * `quests`, `quests.townOrders`, `quests.qiOrders`, `secretNotes`, `extras.myPonds`, `extras.books` and `extras.raccoon`;
+ * `extras.fishPonds` is on [trackerMenu] too, but its rows have no relevance, so it never offers the section.
  */
 object TrackerListState {
     /** The `extras` key for "Relevant now". Persisted: never change it. iOS `relevantNowExtra`. */
