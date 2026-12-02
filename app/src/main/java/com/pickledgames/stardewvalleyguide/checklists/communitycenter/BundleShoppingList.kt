@@ -155,26 +155,16 @@ class BundleShoppingListBuilder(
     companion object {
         /**
          * The builder over the shipped `Bundles.json` and the item graph: a row's item by its name, else by its quality
-         * row's base name (iOS `bundleItemIDForName`), and the item's source kinds.
+         * row's base name ([BundleItemNames.itemId], iOS `bundleItemIDForName`), and the item's source kinds.
          */
         suspend fun of(guideData: GuideData): BundleShoppingListBuilder {
             val graph = guideData.itemGraph()
             return BundleShoppingListBuilder(
                 table = guideData.bundles().rows,
-                itemIdForName = { name -> (graph.itemNamed(name) ?: baseName(name)?.let(graph::itemNamed))?.id },
+                itemIdForName = { name -> BundleItemNames.itemId(name, graph) },
                 sourceKinds = { id -> graph.item(id)?.sources.orEmpty().map { it.kind } },
             )
         }
-
-        /** iOS `baseName(ofQualityRow:)`'s pattern. Spelled out, so a new qualifier stays unmatched until decided. */
-        private val QUALITY_QUALIFIER = Regex("""\s+\(?(High|Silver|Gold|Gold or iridium) Quality\)?$""")
-
-        /**
-         * "Wine Silver Quality" → "Wine", "Ancient Fruit (Gold Quality)" → "Ancient Fruit"; null for a name with no
-         * quality qualifier. iOS `AppShellCoordinator.baseName(ofQualityRow:)`.
-         */
-        fun baseName(qualityRow: String): String? =
-            QUALITY_QUALIFIER.find(qualityRow)?.let { qualityRow.substring(0, it.range.first) }
 
         /** [seasons] (raw values) hold [season], or are empty: a row the table cannot judge is in every season. */
         fun isInSeason(seasons: List<String>, season: Season): Boolean = seasons.isEmpty() || season.raw in seasons

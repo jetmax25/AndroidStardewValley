@@ -384,12 +384,9 @@ class CommunityCenterScreenTest {
         assertNull(CommunityCenterListMetric.sprite(parsnip, null))
         // A quality row draws its base item (iOS `bundleItemIDForName`).
         val ancient = bundle("the-missing-bundle").items.single { it.name == "Ancient Fruit (Gold Quality)" }
-        assertNull(ancient.itemId)
+        // ASV-264: the row carries its base item, resolved once by the rooms.
+        assertEquals("(O)454", ancient.itemId)
         assertEquals(graph.itemNamed("Ancient Fruit")!!.spriteKey, CommunityCenterListMetric.sprite(ancient, graph))
-        assertEquals("Wine", CommunityCenterListMetric.baseName("Wine Silver Quality"))
-        assertEquals("Void Salmon", CommunityCenterListMetric.baseName("Void Salmon (Gold or iridium Quality)"))
-        assertEquals("Parsnip", CommunityCenterListMetric.baseName("Parsnip High Quality"))
-        assertNull(CommunityCenterListMetric.baseName("Parsnip"))
     }
 
     @Test
