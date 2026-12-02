@@ -17,6 +17,7 @@ import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import io.reactivex.subjects.PublishSubject
+import kotlinx.coroutines.runBlocking
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -250,8 +251,10 @@ class FarmRepository(
     }
 
     /** Inserts [farm]'s row and tracks its (empty) checklists; returns it with its id. Blocking. */
-    private fun insert(farm: Farm): Farm {
-        val id = farmDao.insertFarm(farm)
+    private fun insert(farm: Farm): Farm = tracked(farm, farmDao.insertFarm(farm))
+
+    /** [farm] with its new row [id], its (empty) checklists tracked. */
+    private fun tracked(farm: Farm, id: Long): Farm {
         val farmWithId = Farm(farm.name, farm.farmType, farm.communityCenterItems, farm.fishes, farm.museumItems, id)
         checklists.track(farmWithId)
         return farmWithId
@@ -260,7 +263,8 @@ class FarmRepository(
     /**
      * The cached farms. The first call loads them once per repository (ASV-103): concurrent first callers (the
      * checklists view pager creates two tabs at once, each loading on `Schedulers.io()`) wait on [loadLock] and share
-     * that one load, and the default "Unnamed" farm is inserted only when that load reads no farm. A load that fails
+     * that one load, and the default "Unnamed" farm is inserted only when that load reads no farm (and, in the same
+     * transaction as the insert, the table is still empty: ASV-333). A load that fails
      * leaves the cache empty, so the next caller retries; a
      * load whose caller disposed mid-way (an interrupted io thread) is dropped quietly, not reported to `RxJavaPlugins`. Later calls return the cache without touching the database.
      */
@@ -294,9 +298,19 @@ class FarmRepository(
         farms.addAll(saved)
         if (farms.isEmpty()) {
             // Not addFarm: its cache update would wait for the main thread, which may be blocked on this load.
-            val farm = insert(Farm("Unnamed", FarmType.Standard))
-            farms.add(farm)
-            select(farm, farms.size - 1)
+            // ASV-333: the read and the insert are one transaction, shared with the new shell's FarmStore.ensureFirstFarm.
+            val default = Farm("Unnamed", FarmType.Standard)
+            val id = runBlocking { farmDao.insertFirstFarmIfEmpty(default) }
+            if (id != null) {
+                val farm = tracked(default, id)
+                farms.add(farm)
+                select(farm, farms.size - 1)
+            } else {
+                // Another writer (the new shell) made the first farm after our read: use the stored one.
+                val stored = farmDao.getAllFarms().blockingGet()
+                stored.forEach(checklists::load)
+                farms.addAll(stored)
+            }
         }
 
         for (i in farms.indices) {

@@ -14,7 +14,8 @@ robolectric = "4.16"
 # uses @Config(sdk = [35])). Gradle fetches it so tests run offline (ASV-109).
 # Must match what this Robolectric version expects: its DefaultSdkProvider
 # names the build (13954326) and the "-i7" instrumentation version. A
-# Robolectric upgrade must update it, or tests fail with "unable to find".
+# Robolectric upgrade must update it, or tests fail with "Path is not a file:
+# …/android-all-instrumented-<version>.jar" (stdout: "Unable to locate dependency").
 robolectricAndroidAll35 = "15-robolectric-13954326-i7"
 
 [libraries]

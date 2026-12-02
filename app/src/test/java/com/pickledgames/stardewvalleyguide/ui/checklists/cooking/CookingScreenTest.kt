@@ -152,6 +152,15 @@ class CookingScreenTest {
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithTag(CookingListMetric.ROW_TAG).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /**
+     * Waits until the rows on screen satisfy [condition] (ASV-335, backlog 9.2.1). A menu, pill, search or tick re-runs
+     * `CookingModel.state`, which reads the dishes through `GuideData.cached` on `Dispatchers.IO` and the cooked set
+     * through a Room invalidation; `waitForIdle` tracks neither, so a read right after it can still see the old list.
+     */
+    private fun waitForRows(condition: (List<String>) -> Boolean) {
+        compose.waitUntil(TIMEOUT) { condition(rows()) }
+    }
+
     // Reading the screen
 
     private fun route(): String? = compose.runOnIdle { ShellNavigator(nav).currentRoute() }
@@ -223,7 +232,7 @@ class CookingScreenTest {
         sheetPill(CookingModel.PRICE_TITLE).performScrollTo().performClick()
         compose.waitForIdle()
         sheetPill(ListDisplayOptionsMenu.HIGH_TO_LOW_TITLE).performScrollTo().performClick()
-        compose.waitForIdle()
+        waitForRows { it.firstOrNull() == expectedFirst }
 
         assertEquals(expectedFirst, rows().first())
         val prices = rows().map { name -> dishes.single { it.name == name }.stats.price!! }
@@ -246,7 +255,8 @@ class CookingScreenTest {
         assertEquals("tab/Checklists/cooking", route())
 
         pill(ListDisplayOptionsMenu.COMPLETED_TITLE, ListDisplayOptionsMenu.MISSING_PILL_TITLE).performClick()
-        compose.waitForIdle()
+        // On the screen, not the database: the cooked set reaches the list through a Room invalidation.
+        waitForRows { it.size == 80 && "Fried Egg" !in it }
 
         pill(ListDisplayOptionsMenu.COMPLETED_TITLE, ListDisplayOptionsMenu.MISSING_PILL_TITLE).assertIsSelected()
         assertTrue("Fried Egg" !in rows())
@@ -269,11 +279,11 @@ class CookingScreenTest {
     fun aSearchThatLeavesNothing_drawsNoMatches_andItsTapClearsTheSearch() {
         show()
         compose.onNode(hasSetTextAction()).performTextInput("zzzz")
-        compose.waitForIdle()
+        waitForRows { it.isEmpty() }
 
         assertEquals(emptyList<String>(), rows())
         compose.onNodeWithText(StardewComponentStrings.NO_MATCHES).performClick()
-        compose.waitForIdle()
+        waitForRows { it.size == 81 }
         assertEquals(81, rows().size)
         assertEquals(emptyList<String>(), openedItems)
     }
@@ -287,7 +297,7 @@ class CookingScreenTest {
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText(StardewComponentStrings.ALL_DONE)).fetchSemanticsNodes().isNotEmpty() }
 
         compose.onNodeWithText(StardewComponentStrings.ALL_DONE).performClick()
-        waitForRows()
+        waitForRows { it.size == 81 }
 
         assertEquals(81, rows().size)
         assertTrue(listOptions.options(CookingModel.LIST_ID).showCompleted)

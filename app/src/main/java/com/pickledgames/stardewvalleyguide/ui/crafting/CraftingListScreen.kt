@@ -76,7 +76,7 @@ fun CraftingListScreen(deps: ChecklistsDependencies, tab: ShellTab = ShellTab.Ch
             model.search.value = savedSearch
             CraftingListMetric.restore(model, savedFilters)
             model.openRecipe = { id -> deps.push(CraftingRoutes.recipe(tab, id)) }
-            model.openMaterials = { deps.push(CraftingRoutes.materials) }
+            model.openMaterials = { deps.push(CraftingRoutes.materials(tab)) }
         }
     }
     LaunchedEffect(model) { model.search.collect { savedSearch = it } }

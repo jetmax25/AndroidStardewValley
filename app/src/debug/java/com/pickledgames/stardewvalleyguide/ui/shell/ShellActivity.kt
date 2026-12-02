@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -24,6 +25,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /**
  * The new Compose app (ASV-007), reachable only in debug builds (decision D11): this file and its
@@ -32,8 +34,9 @@ import kotlinx.coroutines.flow.map
  *
  * On start it warms the sprite manifest off the main thread ([SpriteResolver.warmUp]), so the
  * hubs' first icons do not parse it on the main thread, starts the Stardew backdrop for the window
- * ([StardewBackdropBlur.prewarm], ASV-136), so Today, the first screen, finds it made, and binds the current farm from
- * [FarmStore] (the old screens' `SELECTED_FARM_ID`, ASV-006). It provides the shell's
+ * ([StardewBackdropBlur.prewarm], ASV-136), so Today, the first screen, finds it made, makes the first farm on a
+ * farmless database ([FarmStore.ensureFirstFarm], ASV-333), and binds the current farm from [FarmStore] (the old
+ * screens' `SELECTED_FARM_ID`, ASV-006). It provides the shell's
  * [ShellEnvironment] (ASV-131): the app's [GuideData], the [FarmStore] and a feedback composer over
  * this activity.
  */
@@ -51,6 +54,9 @@ class ShellActivity : ComponentActivity() {
         runCatching { backdropPrewarm(applicationContext, windowSizePx(), isDarkAppearance()) }
         enableEdgeToEdge()
         val store = farmStoreProvider(applicationContext)
+        // ASV-333: a farmless database gets its first farm before the shell reads the current farm (iOS
+        // AppLaunchCoordinator calls ensureDefaultFarm at launch); the farm reads below follow it when it lands.
+        lifecycleScope.launch { store.ensureFirstFarm() }
         val guideData = guideDataProvider(applicationContext)
         setContent {
             val farmNames = remember(store) { store.currentFarm().map { it?.displayName } }

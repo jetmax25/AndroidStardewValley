@@ -406,6 +406,7 @@ class FarmRepositoryRefreshTest {
                     remixedBundles: Boolean, gingerIslandUnlocked: Boolean, playerCount: Int,
                     enabledPacks: String): Int = farmDao.updateContext(id, day, season, year, farmType, route,
                     remixedBundles, gingerIslandUnlocked, playerCount, enabledPacks)
+            override suspend fun countFarms(): Int = error("unused")
             override fun insertRow(farm: Farm): Long = error("unused")
             override fun deleteRow(farm: Farm) = error("unused")
             override fun deleteTrackerRows(farmId: Long) = error("unused")
