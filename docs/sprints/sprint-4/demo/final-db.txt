@@ -1,0 +1,16 @@
+== Farm (id|name|farmType|day|season|year|route)
+1|Unnamed|Standard|2|fall|1|communityCenter
+== tracker_progress (farmId|domain|entityId|completed|intValue|textValue|playerId)
+1|activeSpecialOrder|a-curious-substance|0|63||
+1|bookRead|price-catalogue|1|||
+1|ccStandard|spring-crops-bundle.(O)188|1|||
+1|ccStandard|spring-crops-bundle.(O)24|1|||
+1|crafting|(BC)10|1|||
+1|crafting|materials|0||["(O)335","(O)382","(O)388","(O)724"]|
+1|eventIds|28|1|||
+1|fish|(O)129|1|||
+1|fishPond|goby|0|5||
+1|museum|mineral:emerald|1|||
+1|quest|the-giant-stump|1|||
+1|raccoonRequest|1|1|||
+1|secretNote|note-1|1|||

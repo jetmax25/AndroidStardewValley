@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-241 |
+| done | logic | ASV-241 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Secret notes + lost books
 **iOS reference (at `034ccf35`):** `Packages/SecretNotesFeature/Sources/SecretNotesFeature/SecretNotesProgress.swift:4-46`; `SecretNotesRows.swift:7-60` (relevance 42-45, rows 48-54); `SecretNotesText.swift:4-13`; `SecretNotesFeature.swift:15-23` (`SecretNotesLostBooks`); `SecretNotesViewModels.swift:24-122` (list: id 26, `spoilers.showAll` 29-30, planks 32-41, `reload` 72-77, "Solutions" section 112-121), 133-232 (detail and spoiler guard 199-208); `AppShellCoordinator.swift:863-866` (Lost Books = the Museum's lost-book records); tests `SecretNotesListViewModelTests.swift`, `SecretNoteDetailViewModelTests.swift`.

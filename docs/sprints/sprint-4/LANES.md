@@ -2,6 +2,13 @@
 
 Part A (ASV-200–220) and part B (ASV-240–261). Part B depends on ASV-200 for the Checklists nav graph and on ASV-208–210 for shared components.
 
+**As built (sprint close, 2026-12-02).** The plan below is kept as written; where the merged code differs, the row says "As built". In short:
+
+- Tickets added during the sprint: ASV-262 (test-JVM JIT exclude, `app/build.gradle`), ASV-263 and ASV-266 (`RoomTestDb`, every non-villager test that opens a database), ASV-264 (Community Center quality rows by base item, CC logic and screens lanes), ASV-265 (`StardewRow` control slot and the bundle screen's Details, edits `ui/design/StardewRow.kt`, the catalog and `ChecklistsNavGraph.kt`).
+- Shared edit helpers live in `ui/design/StardewEdits.kt` (`launchEdit`, `rememberToggleThenGoBack`; moved from `ui/villagers` by ASV-216), imported by every S4 screen that writes (DECISIONS A12, A13).
+- Part-B screen groups keep one source in a nested-graph holder `ViewModel` (`QuestsSourceHolder`, `SecretNotesSourceHolder`, `BooksSourceHolder`, `RaccoonSourceHolder`, `FishPondSourceHolder`), found through `ShellNavigator.backStackEntry`, which ASV-252 added to `ui/shell/StardewShell.kt` (DECISIONS A14).
+- `ui/extras/ExtrasItemGroup.kt` (ASV-259) holds the composable `ExtrasItemGroupView`, named apart from the model's `extras.ExtrasItemGroup`; the raccoon request page (ASV-260) and the pond page (ASV-261) draw their item groups with it, so no `FishPondLineGroup` view was built.
+
 ## Part A — Sprint 4, part A: lanes (Community Center, Museum, Fishing, Cooking)
 
 Replaces four "Coming soon" rows of the Checklists hub (`ui/shell/ShellHubs.kt` `ShellHubs.checklists`: Community Center, Museum, Fishing, Cooking) with iOS `CommunityCenterFeature`, `MuseumFeature`, `FishingFeature`, `CookingFeature` at `034ccf35`. Tickets ASV-200…220; part B (another planner) uses ASV-240+. A ticket starts only when every `Depends on` is merged; two tickets that edit one file never run at once (PROCESS "Parallelism").
@@ -64,13 +71,13 @@ Critical path: 200 → 211 → 212 → 213 → 214 (Community Center, serial on 
 
 Start set: 200, 201, 208 (then 203, 205, 206 as slots free; 202 and 204 after 201; 207 after 208). M, F and K screens can run in parallel with each other and with CC screens once 200 is merged: each edits only its own feature's route file.
 
-**Routing tests are not edited by screen tickets.** `ChecklistsNavGraphTest.kt` (ASV-200) and `PartBChecklistsRoutesTest.kt` (ASV-240) assert each row and detail route by the back-stack route and its arguments (`ShellNavigator.currentRoute()`), never by "Coming soon" text, so replacing a stub with a screen leaves them green. The same holds for the two existing tests ASV-200 updates: its cases in `ShellActivityTest.kt` (bundle search result) and `ItemDetailScreenTest.kt` ("Fishing details") assert the route only. No screen ticket (ASV-211…220, ASV-246…261) edits any of these four files; each adds its own test files.
+**Routing tests are not edited by screen tickets.** `ChecklistsNavGraphTest.kt` (ASV-200) and `PartBChecklistsRoutesTest.kt` (ASV-240) assert each row and detail route by the back-stack route and its arguments (`ShellNavigator.currentRoute()`), never by "Coming soon" text, so replacing a stub with a screen leaves them green. The same holds for the two existing tests ASV-200 updates: its cases in `ShellActivityTest.kt` (bundle search result) and `ItemDetailScreenTest.kt` ("Fishing details") assert the route only. No screen ticket (ASV-211…220, ASV-246…261) edits any of these four files; each adds its own test files. **As built:** ASV-263 (teardown) and ASV-265 (bundle search opens the standard record) also edited `ChecklistsNavGraphTest.kt`, ASV-263 `PartBChecklistsRoutesTest.kt` and `ItemDetailScreenTest.kt`, ASV-265 and ASV-266 `ShellActivityTest.kt` (construction, teardown or one added route case).
 
 ## Single-writer hotspots
 
 | File | Edited by | Edit |
 |---|---|---|
-| `ui/shell/StardewShell.kt` | **ASV-200 only** | Checklists graph calls `checklistsTabDestinations`; every graph calls `checklistDestinations`; `onOpenDomain` asks `ChecklistsRoutes.domainRoute` first; `ShellNavigator.push(route)` |
+| `ui/shell/StardewShell.kt` | **ASV-200 only** | Checklists graph calls `checklistsTabDestinations`; every graph calls `checklistDestinations`; `onOpenDomain` asks `ChecklistsRoutes.domainRoute` first; `ShellNavigator.push(route)` **As built:** ASV-252 also edited it (`ShellNavigator.backStackEntry`, for the quests group holder, DECISIONS A14). |
 | `ui/shell/ShellHubs.kt` | **ASV-200 only** | `hubRowRoute` sends Checklists rows to `checklistsHubRowRoute` and the Farm hub's "Fish Ponds" row to `tab/Farm/fishPonds` (ASV-200 registers a Coming soon placeholder there) |
 | `ui/search/SearchRouting.kt` | ASV-200 in S4 (shared with S3-173: "Files both sprints edit") | `SearchDestination.Route`; ask `ChecklistsRoutes.searchRoute` before Coming soon |
 | `app/build.gradle`, `gradle/libs.versions.toml`, `AndroidManifest.xml`, `StardewDatabase.kt` (Room) | **none** | No new dependency, permission, table or schema change: every tracker is a `tracker_progress` row through `FarmStore` |
@@ -93,8 +100,8 @@ Coordinate through `file-claims.md`; order is fixed here.
 
 | File | Order |
 |---|---|
-| `ui/shell/**` | ASV-200 only; part B needs no shell edit: it binds its five rows (Quests, Secret Notes, Raccoon Requests, Crafting, Books) and its search kinds (Crafting, Quest, Secret note) and the Books domain route in `ui/checklists/ChecklistsNavGraph.kt` (`checklistsTabDestinations`, `ChecklistsRoutes.searchRoute`, `domainRoute`) through ASV-240. Monster, Skill, Achievement and Equipment stay Coming soon until S5. If part B planned its own Checklists nav-graph ticket, it is dropped in favour of ASV-200 and its tickets depend on ASV-200. |
-| `ui/checklists/ChecklistsNavGraph.kt` | ASV-200 first; then ASV-240. No other S4 ticket edits it. |
+| `ui/shell/**` | ASV-200 only; part B needs no shell edit: it binds its five rows (Quests, Secret Notes, Raccoon Requests, Crafting, Books) and its search kinds (Crafting, Quest, Secret note) and the Books domain route in `ui/checklists/ChecklistsNavGraph.kt` (`checklistsTabDestinations`, `ChecklistsRoutes.searchRoute`, `domainRoute`) through ASV-240. Monster, Skill, Achievement and Equipment stay Coming soon until S5. If part B planned its own Checklists nav-graph ticket, it is dropped in favour of ASV-200 and its tickets depend on ASV-200. **As built:** ASV-252 added `backStackEntry` to `StardewShell.kt`; no other part-B shell edit. |
+| `ui/checklists/ChecklistsNavGraph.kt` | ASV-200 first; then ASV-240. No other S4 ticket edits it. **As built:** ASV-218 (a doc line on the Fishing list), ASV-252 (the quests group) and ASV-265 (a bundle search result opens the standard record) also edited it, one at a time through the claims list (the ASV-265 claim missed it; the #147 review noted the overlap with #146). |
 | `ui/search/SearchRoutingTest.kt` | ASV-200 then ASV-240 (240 depends on 200); S3-173 anywhere in claim order ("Files both sprints edit"). |
 | `farm/ProgressScope.kt` | ASV-207 and any part B ticket adding a `TrackerDomains` constant, one at a time in claim order. |
 | `itemdetail/ItemStatus.kt`, `ItemDetailStrings.kt` | ASV-207, then any part B ticket adding an item status row. |
@@ -189,7 +196,7 @@ Suggested order with 3 slots: (241, 244, 248) → (256, 245, 249) → (254, 250,
 |---|---|
 | `ui/shell/StardewShell.kt`, `ui/shell/ShellHubs.kt`, `ui/search/SearchRouting.kt` | **none** (A-200; `SearchRouting.kt` is shared with S3-173, see part A "Files both sprints edit") |
 | `ui/search/SearchRoutingTest.kt` | **ASV-240** (CRAFTING, QUEST, SECRET_NOTE rows), after A-200; claim-ordered with S3-173 |
-| `ui/checklists/ChecklistsNavGraph.kt` | **ASV-240 only**, after A-200; one at a time with any other S4 ticket that claims it |
+| `ui/checklists/ChecklistsNavGraph.kt` | **ASV-240 only**, after A-200; one at a time with any other S4 ticket that claims it **As built:** also ASV-252 (part B) and part-A ASV-218, ASV-265, see part A. |
 | `app/build.gradle`, `gradle/libs.versions.toml`, `AndroidManifest.xml`, `StardewDatabase.kt` | **none** (no dependency, no schema change: every domain is a row in `tracker_progress`) |
 | `farm/ProgressScope.kt` | **none**: all ten part-B domains are already in its table (`crafting`, `craftingLearned`, `quest`, `specialOrder`, `activeSpecialOrder`, `secretNote`, `secretNoteSolved`, `bookRead`, `raccoonRequest`, `fishPond`); their constants live in the feature files (`crafting/CraftingProgress.kt`, `quests/QuestsProgress.kt`, `secretnotes/SecretNotesProgress.kt`, `extras/ExtrasProgress.kt`), each test asserting the name and `ProgressScope.of`. No order with A-207 needed. |
 | `itemdetail/ItemStatus.kt`, `ItemDetailStrings.kt` | **none** (part B adds no item status row) |

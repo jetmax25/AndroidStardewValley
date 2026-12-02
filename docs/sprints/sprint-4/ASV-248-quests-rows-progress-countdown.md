@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | data | — |
+| done | data | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Quests + special orders
 **iOS reference (at `034ccf35`):** `Packages/QuestsFeature/Sources/QuestsFeature/QuestsProgress.swift:6-25` (domains), 30-63 (`SpecialOrderCountdown`), 68-115 (`QuestsProgress`); `QuestsText.swift:6-65`; `Packages/GuideData/Sources/GuideData/GDQuests.swift`, `PipelineRows.swift:1408-1499` (`QuestRow`, `SpecialOrderRow` `dto`), `PipelineGuideDataLoader.swift:263-272`; tests `QuestsProgressTests.swift`, `SpecialOrderCountdownTests.swift`.

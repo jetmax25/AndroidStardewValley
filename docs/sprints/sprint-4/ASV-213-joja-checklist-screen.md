@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-203, ASV-212 (file order in the CC screens lane; needs ASV-211) |
+| done | ui | ASV-203, ASV-212 (file order in the CC screens lane; needs ASV-211) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Community Center (remixed, Joja, shopping list, slots)
 **iOS reference (at `034ccf35`):** `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/CommunityCenterListViewController.swift:30-40` (SVG-207 decisions: the Joja checklist is this screen in another state; no shopping row), `:69-82, 131-150` (Joja menu, header with "Search projects", no season pills), `:317-356` (`jojaCell`: box, name, cost and what it unlocks; row and box both check; `toggleJoja`); `CommunityCenterJoja.swift:95-104` (plank, details).

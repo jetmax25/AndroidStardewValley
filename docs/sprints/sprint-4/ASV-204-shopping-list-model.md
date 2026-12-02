@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-201 |
+| done | logic | ASV-201 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Community Center (remixed, Joja, shopping list, slots)
 **iOS reference (at `034ccf35`):** `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/BundleShoppingListBuilder.swift:1-160` (`ShoppingSourceGroup.of`, `ShoppingLine`, `ShoppingList`, `build(rooms:season:)`, `isInSeason`, `nextSeason`); `CommunityCenterShoppingViewModel.swift:1-151` (`listID`, titles, `season`, `sections`, `outOfSeasonToggleTitle`, `matches`, `sorted`, `title(of:)`, `details(of:)`, `qualityName`); tests `CommunityCenterShoppingTests.swift`, `CommunityCenterShoppingScreenTests.swift` (model cases).

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Fishing
 **iOS reference (at `034ccf35`):** `Packages/FishingFeature/Sources/FishingFeature/FishFilters.swift:1-131` (`FishTimeOfDay` hours and overlap rule, pill words incl. "Midday"; `FishLocationFilter` keywords; `FishWeatherFilter` and icons `Sunny`/`Rainy`); `Fish.swift:7-105` (`bitesInSun`/`bitesInRain`, stats per quality); `FishingViewModel.swift:6-88` (season starts at the farm's and follows it only when the farm's changes, `filteredByChoice`, sort, `emptyState`, `toggleCompletion`); `FishingListViewController.swift:27-51` (`listID = "fishing"`, extras `timeOfDay`, `location`, `weather`, section keys, pill rows `[Season, Completed]`), `:139-200` (season not stored; sheet order Location, Weather, Time of day; each section's default; the no-matches way out clears search, then filters to All seasons); tests `FishingFeatureTests.swift`, `FishingDisplayOptionsTests.swift`, `FishingPills.swift`.

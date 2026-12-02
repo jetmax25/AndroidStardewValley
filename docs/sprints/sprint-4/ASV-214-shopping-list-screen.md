@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-204, ASV-213 (file order: shared `CommunityCenterRoutes.kt`, `CommunityCenterStrings.kt`; needs ASV-211) |
+| done | ui | ASV-204, ASV-213 (file order: shared `CommunityCenterRoutes.kt`, `CommunityCenterStrings.kt`; needs ASV-211) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Community Center (remixed, Joja, shopping list, slots)
 **iOS reference (at `034ccf35`):** `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/CommunityCenterShoppingListViewController.swift:1-163` (header "Search items" with Sort-only Sort & filter; a plank per in-season group; "Out of season" whose first row shows or hides its lines; line = sprite, "Name ×N", details lines; tap opens the item, money opens nothing; re-reads on return); `CommunityCenterListViewController.swift:152-159` (pushed with the list's farm line).

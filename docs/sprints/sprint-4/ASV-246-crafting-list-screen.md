@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-240, ASV-243, ASV-244 |
+| done | ui | ASV-240, ASV-243, ASV-244 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crafting (+ craft-from-materials)
 **iOS reference (at `034ccf35`):** `Packages/CraftingFeature/Sources/CraftingFeature/CraftingViews.swift:33-81` (`CraftingListView`, `CraftingListRows`: crafted card, "Ingredients I have" row, recipe rows); `CraftingFeature.swift:131-161` (bar title with farm, re-read on appear); tests `CraftingScreenTests.swift`.

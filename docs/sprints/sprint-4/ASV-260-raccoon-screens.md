@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-257, ASV-259 (`ExtrasRoutes.kt`) |
+| done | ui | ASV-257, ASV-259 (`ExtrasRoutes.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Raccoon requests, books, fish ponds
 **iOS reference (at `034ccf35`):** `Packages/ExtrasFeature/Sources/ExtrasFeature/ExtrasViews.swift:147-225` (list, pinned stump and repeat cards, request page), 27-43 (item group); `ExtrasFeature.swift:96-116`; tests `ExtrasScreenTests.swift` (raccoon).

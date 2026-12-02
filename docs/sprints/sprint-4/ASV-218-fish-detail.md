@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-206, ASV-210, ASV-217 (shared `FishingRoutes.kt`) |
+| done | ui | ASV-206, ASV-210, ASV-217 (shared `FishingRoutes.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Fishing
 **iOS reference (at `034ccf35`):** `Packages/FishingFeature/Sources/FishingFeature/FishDetailViewController.swift:1-306` (header with sprite, name and seasons in words; weather icons beside the stats block; catch windows on glass, one line each, spoken "Time: 6:00 AM to 11:00 AM"; Locations plank over a row per place; a legendary fish's `Map_<Name>` and `<Name>_Location` pictures; Fishing Level, Behavior, Difficulty, XP value rows; Description plank; "Mark Caught" / "Mark Not Caught"), `:308-352` (picture cell, one image element); `FishingFeature.swift:49-62`; `AppShellCoordinator.swift:2384-2386` (item detail "Fishing details").

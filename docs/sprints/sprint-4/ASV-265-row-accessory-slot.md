@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-212 |
+| done | ui | ASV-212 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Community Center (remixed, Joja, shopping list, slots)
 **iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/Components/StardewRow.swift:400-430` (`StardewRowCell.accessory`: a control inside the glass before the arrow, under the title at the accessibility sizes, SVG-174 / SVG-150; the row stays the one VoiceOver stop unless `accessoryIsTheStop`), `:807-818` (`placeAccessory`); `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/ItemInfoDetailViewController.swift:220-231` (Details in the slot, the row's custom action "Details"), `:270-282` (`detailsButton`: `.plain()`, `body`, 44 pt minimum); `CommunityCenterFeature.swift:84-93` (`makeBundleDetail(name:)` reads the service's records only: search opens the standard bundle); `CommunityCenterListViewController.swift:309` (the list pushes the bundle it shows).

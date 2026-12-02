@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-200, ASV-201, ASV-202, ASV-209 |
+| done | ui | ASV-200, ASV-201, ASV-202, ASV-209 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Community Center (remixed, Joja, shopping list, slots)
 **iOS reference (at `034ccf35`):** `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/CommunityCenterListViewController.swift:1-63` (layout and decisions SVG-174/206/207), `:64-68, 83-94` (Remixed line "Remixed bundles — change in Farm Settings"; the `.opens` row "What can I fill this season" over the controls row), `:113-170` (load, header, apply), `:172-261` (repaint, sections, plank header with "Change", "The game uses N of these" footer, `choose`), `:262-316` (row: box, sprite, `displayLabel`; box toggles; row opens its bundle), `:358-431` (`CommunityCenterOpensRow`; money rows draw the gold coin; sprite by resolved id); `CommunityCenterSlotHeader.swift:1-65`.

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-211 (shared `CommunityCenterRoutes.kt`; also needs ASV-201, ASV-202) |
+| done | ui | ASV-211 (shared `CommunityCenterRoutes.kt`; also needs ASV-201, ASV-202) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Community Center (remixed, Joja, shopping list, slots)
 **iOS reference (at `034ccf35`):** `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/ItemInfoDetailViewController.swift:1-46` (layout; row tap and box both check off; own list header, same list id), `:142-200` (apply, search, repaint from the store, plank header, pick-note footer), `:196-260` (row: box, sprite, `displayLabel`, tags = a season icon per season then `Traveling_Cart`, each named for TalkBack; Details button opens the item, none for money rows; a quality row opens its base item), `:262-293` (Details button: visible "Details", label "Details for <name>"); `CommunityCenterFeature.swift:83-93` (`makeBundleDetail(name:)`: by name in the farm's rooms); `AppShellCoordinator.swift:2236-2244` (unknown name → the Community Center screen).

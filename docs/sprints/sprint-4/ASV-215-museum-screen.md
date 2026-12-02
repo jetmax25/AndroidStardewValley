@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-200, ASV-205 |
+| done | ui | ASV-200, ASV-205 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Museum
 **iOS reference (at `034ccf35`):** `Packages/MuseumFeature/Sources/MuseumFeature/MuseumListViewController.swift:1-228` (a progress plank per kind with its icon and stacked count; rows = box, sprite, name, no price; pill rows Missing | All then Kind "All | Minerals | Lost Books | Artifacts"; box donates in place, row opens the museum detail, or the item screen with "Museum details" when the name has an item; a search that leaves nothing shows one no-matches row with no plank; lost books draw `Lost Book`).
