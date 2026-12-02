@@ -73,9 +73,16 @@ data class ListDisplayOptions(
  * A saved entry's keys this build does not know are kept when it is saved again, so a newer build's field survives an
  * older build's save.
  *
- * Saved list ids: `villagers`, `gifts`, `gifts.villager`, `events`, `birthdays`, `friendship` (sprint 3); `museum`,
- * `cooking`, `crafting`, `communityCenter.items`, `communityCenter.shopping`, `fishing`, `quests`, `quests.townOrders`, `quests.qiOrders`,
- * `secretNotes`, `extras.fishPonds`, `extras.myPonds`, `extras.books`, `extras.raccoon` (sprint 4); `skills.mastery` (sprint 5). Each is its model's `LIST_ID` (or `listId(…)`); a new list adds its id here.
+ * Saved list ids (device-wide, persisted: never rename one):
+ * - sprint 3: `villagers`, `gifts`, `gifts.villager`, `events`, `birthdays`, `friendship`;
+ * - sprint 4: `museum`, `cooking`, `crafting`, `communityCenter.items`, `communityCenter.shopping`,
+ *   `communityCenter.joja`, `fishing`, `quests`, `quests.townOrders`, `quests.qiOrders`, `secretNotes`,
+ *   `extras.fishPonds`, `extras.myPonds`, `extras.books`, `extras.raccoon`;
+ * - sprint 5: `monsters.goals`, `monsters.all`, `skills.mastery`, `achievements`, `equipment.weapons`,
+ *   `equipment.rings`, `equipment.boots`, `equipment.hats`, `equipment.trinkets` (`EquipmentCollection.listId`),
+ *   `perfection.stardrops`, `perfection.shipping`. Compare weapons saves none.
+ *
+ * Each is its model's `LIST_ID` (or `listId(…)`); a new list adds its id here.
  */
 class ListDisplayOptionsStore(private val preferences: SharedPreferences) {
 

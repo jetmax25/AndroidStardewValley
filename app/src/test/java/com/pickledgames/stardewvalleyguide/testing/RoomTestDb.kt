@@ -24,15 +24,15 @@ import kotlin.coroutines.CoroutineContext
 /**
  * ASV-263: a Room in-memory [StardewDatabase] for a Robolectric test, closed only after Room's thread has no work left.
  *
- * The rule stops what it owns: the Compose screen (disposed first) and the scopes from [scope]. A view model built
+ * The rule stops what it owns, the scopes from [scope]; the Compose rule disposes the screen first. A view model built
  * directly (not through a `ViewModelStore`) keeps its `viewModelScope`, so its collectors are still alive at teardown;
  * the drain is what makes that safe: every query they handed Room has run before the database closes, and a query
  * handed after the thread stops is dropped instead of reaching a closed database (ASV-266).
  *
  * Closing the database in `@After` while a collector still ran (a Compose screen, or a model's `stateIn` / `shareIn`
  * scope) failed a later test with "connection pool has been closed", "Database is closed" (from
- * `TrackerProgressDao.observeDomain`) or `UncaughtExceptionsBeforeTest`. So, as Sprint 3's `VillagerDetailScreenTest`
- * does by hand (ASV-169, ASV-178), Room's queries and transactions run on one thread this rule owns, and teardown is:
+ * `TrackerProgressDao.observeDomain`) or `UncaughtExceptionsBeforeTest`. So Room's queries and transactions run on one
+ * thread this rule owns (the villager tests drained their own by hand until ASV-336 moved them here), and teardown is:
  *
  * 1. the Compose rule disposes the screen (this rule is the outermost one, [ORDER], so it closes after that);
  * 2. every scope from [scope] is cancelled;

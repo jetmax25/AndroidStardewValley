@@ -51,7 +51,8 @@ import kotlinx.coroutines.withContext
  *   the location is null ("Not out yet").
  * - Hearts are [FriendshipProgress.storedHearts]; heart events seen are [HeartEventProgress.seenIds] (the resolver's
  *   string ids are the decimal event ids).
- * - Special orders under way are every `SpecialOrders.json` row with a due day in [QuestsProgress.dueDays].
+ * - Special orders under way are every special order row with a due day in [QuestsProgress.dueDays], in the loader's
+ *   order (`specialOrderRows`: by board, then `inGameOrder`).
  * - [day] reads the stores once ([gather], suspend), then [build]s the day on [buildDispatcher] (default
  *   [Dispatchers.Default]): seasons, "where is everyone" at all 121 slider times, the aggregator's rules.
  *
@@ -199,7 +200,8 @@ class FarmTodayDataSource(
     override suspend fun harvests(day: FarmDate): List<TodayHarvest> = emptyList()
 
     /**
-     * Every `SpecialOrders.json` row, in table order, with a due day stored on the farm (iOS `activeSpecialOrders(on:)`).
+     * Every special order with a due day stored on the farm, in [specialOrderRows]' order (the town board's, then
+     * Mr. Qi's, each by `inGameOrder`; iOS `activeSpecialOrders(on:)`).
      * Expired ones are kept here; the aggregator drops them. A failed table or store read gives none.
      */
     override suspend fun activeSpecialOrders(day: FarmDate): List<TodaySpecialOrder> = safely("special orders", emptyList()) {

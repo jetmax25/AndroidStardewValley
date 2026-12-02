@@ -81,8 +81,9 @@ fun ShoppingListScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifi
     }
     val current = farm?.farm
     val remixed = current?.context?.remixedBundles == true
-    // The rooms, the builder and the graph the sprites come from arrive together, keyed on the farm's id (a day or
-    // season change on the same farm keeps the screen; the season is applied below).
+    // The rooms, the builder and the graph the sprites come from arrive together, keyed on the farm's id and its
+    // Remixed setting (the rooms differ with it); a day or season change on the same farm keeps them (the season is
+    // applied below).
     val loaded by produceState<ShoppingLoaded?>(null, cc, current?.id, remixed) {
         value = null
         val shown = current ?: return@produceState

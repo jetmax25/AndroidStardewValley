@@ -164,7 +164,7 @@ private fun StardewRowPlainButton(title: String, onClick: () -> Unit) {
             )
             .padding(StardewSpace.s),
     ) {
-        Text(title, style = StardewTheme.textStyle(StardewTextRole.Body))
+        Text(title, style = StardewTheme.textStyle(StardewTextStyle.Body))
     }
 }
 

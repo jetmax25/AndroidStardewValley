@@ -48,7 +48,6 @@ object StardewNamedSize {
     /** `StatsMetric`'s art geometry. iOS GUIDELINES "Named sizes". */
     object Stats {
         val valueIcon: Dp = 18.dp
-        val qualityIcon: Dp = 18.dp
         val phaseImage: Dp = 40.dp
         val lineIcon: Dp = 32.dp
     }
