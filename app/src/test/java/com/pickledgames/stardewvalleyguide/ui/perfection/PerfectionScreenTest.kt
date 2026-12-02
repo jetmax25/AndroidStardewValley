@@ -1,0 +1,330 @@
+package com.pickledgames.stardewvalleyguide.ui.perfection
+
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.perfection.NextBestStepSuggestion
+import com.pickledgames.stardewvalleyguide.perfection.NextBestStepTarget
+import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind
+import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind.FARMER_LEVEL
+import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind.GOLDEN_CLOCK
+import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind.GOLDEN_WALNUTS
+import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind.GREAT_FRIENDS
+import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind.OBELISKS
+import com.pickledgames.stardewvalleyguide.perfection.PerfectionText
+import com.pickledgames.stardewvalleyguide.skills.SkillsData
+import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
+import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
+import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersGridMetric
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * ASV-320: the Perfection screen ([PerfectionScreen]) in the shell, opened from the Checklists hub, over the bundled
+ * tables and an in-memory Room ([RoomTestDb], A15). Ports iOS `PerfectionScreenTests` (11 rows in data order,
+ * Unavailable, the next step card, rows open their routes, no-route rows have no arrow, reading writes nothing).
+ * Routes are asserted with [ShellNavigator.currentRoute]; a row by what TalkBack reads.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h4000dp")
+class PerfectionScreenTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val guideData = GuideDataTestFiles.guideData()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
+    private val store = FarmStore(
+        db.getFarmDao(),
+        db.getTrackerProgressDao(),
+        context.getSharedPreferences("perfection-screen-test", Context.MODE_PRIVATE),
+        room.io,
+    )
+    private val composer = FeedbackComposer(
+        object : FeedbackEnvironment {
+            override fun startActivity(intent: Intent) = Unit
+            override fun copyToClipboard(text: String) = Unit
+        },
+    ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
+    private lateinit var nav: NavHostController
+    private var farmId: Long = 0
+
+    @Before
+    fun setUp() {
+        context.getSharedPreferences(ListDisplayOptionsStore.PREFERENCES_NAME, Context.MODE_PRIVATE).edit().clear().commit()
+        farmId = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
+    }
+
+    // Hosts
+
+    /** The shell on the Checklists tab, the hub's "Perfection" row tapped, the categories and the next step drawn. */
+    private fun openTheScreen() {
+        compose.setContent {
+            nav = rememberNavController()
+            StardewTheme(darkTheme = false, language = "en") {
+                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, store, composer)) {
+                    StardewShell(farmName = null, navController = nav)
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Checklists.key)).performClick()
+        compose.onNode(
+            hasContentDescription(PerfectionStrings.TITLE) and hasClickAction() and
+                hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Checklists))),
+        ).performScrollTo().performClick()
+        waitForTag(PerfectionTags.category(GOLDEN_WALNUTS))
+        waitForTag(PerfectionTags.NEXT_STEP)
+    }
+
+    // Reading the screen
+
+    private fun route(): String? = compose.runOnIdle { ShellNavigator(nav).currentRoute() }
+
+    private fun back() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+
+    private fun hasTag(tag: String): Boolean = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitForTag(tag: String) = compose.waitUntil(TIMEOUT) { hasTag(tag) }
+
+    private fun waitForRoute(expected: String) = compose.waitUntil(TIMEOUT) { route() == expected }
+
+    /** What TalkBack reads for the row tagged [tag]. */
+    private fun spoken(tag: String): String =
+        compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)
+            ?.joinToString().orEmpty()
+
+    private fun opens(tag: String): Boolean =
+        compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick) != null
+
+    private fun waitForSpoken(tag: String, part: String) = compose.waitUntil(TIMEOUT) { hasTag(tag) && spoken(tag).contains(part) }
+
+    private fun storedRows(): Int = db.getTrackerProgressDao().allRows(farmId).size
+
+    // Criteria
+
+    @Test
+    fun elevenCategoryRows_inTheTablesOrder() {
+        openTheScreen()
+        assertEquals("tab/Checklists/perfection", route())
+        val tops = PerfectionCategoryKind.entries.associateWith { kind ->
+            compose.onNodeWithTag(PerfectionTags.category(kind)).fetchSemanticsNode().boundsInRoot.top
+        }
+        val drawn = tops.entries.sortedBy { it.value }.map { it.key }
+        val expected = listOf(
+            PerfectionCategoryKind.PRODUCE_SHIPPED, OBELISKS, GOLDEN_CLOCK, PerfectionCategoryKind.MONSTER_SLAYER,
+            GREAT_FRIENDS, FARMER_LEVEL, PerfectionCategoryKind.STARDROPS, PerfectionCategoryKind.COOKING_RECIPES,
+            PerfectionCategoryKind.CRAFTING_RECIPES, PerfectionCategoryKind.FISH_CAUGHT, GOLDEN_WALNUTS,
+        )
+        assertEquals(expected, drawn)
+        assertTrue(spoken(PerfectionTags.category(PerfectionCategoryKind.PRODUCE_SHIPPED)).startsWith("Produce & Forage Shipped, 15% of Perfection, 0 / 154 · 0%"))
+        PerfectionText.run {
+            listOf(COMMUNITY_CENTER_BUNDLES, MUSEUM_DONATIONS, LOST_BOOKS).forEach { goal ->
+                assertTrue(goal, hasTag(PerfectionTags.goal(goal)))
+                assertFalse("an other checklist opens nothing", opens(PerfectionTags.goal(goal)))
+            }
+        }
+    }
+
+    @Test
+    fun obelisksClockAndWalnuts_readUnavailable_withNoClickAction() {
+        openTheScreen()
+        listOf(OBELISKS, GOLDEN_CLOCK, GOLDEN_WALNUTS).forEach { kind ->
+            val tag = PerfectionTags.category(kind)
+            assertTrue(spoken(tag), spoken(tag).endsWith(", ${PerfectionText.UNAVAILABLE}"))
+            assertFalse("$kind has no route", opens(tag))
+        }
+        val overall = spoken(PerfectionTags.OVERALL)
+        assertTrue(overall, overall.contains("8 of 11 categories tracked in this app"))
+        assertTrue(overall, overall.startsWith("Perfection, 0%, "))
+    }
+
+    @Test
+    fun farmingLevel10_makesFarmerLevelFiveOfTwentyFive() {
+        runBlocking { SkillsProgress(store, farmId, SkillsData.load(guideData).professions).setLevel("farming", 10) }
+        openTheScreen()
+        waitForSpoken(PerfectionTags.category(FARMER_LEVEL), "5 / 25 · 20%")
+    }
+
+    /** The hearts re-emit (review note): a heart set while the screen is open recounts Great Friends in place. */
+    @Test
+    fun heartsSetWhileOpen_recountGreatFriends() {
+        openTheScreen()
+        waitForSpoken(PerfectionTags.category(GREAT_FRIENDS), "0 / 34 · 0%")
+        runBlocking { store.setValue(farmId, TrackerDomains.FRIENDSHIP_HEARTS, "Abigail", 10) }
+        waitForSpoken(PerfectionTags.category(GREAT_FRIENDS), "1 / 34 · 2%")
+    }
+
+    @Test
+    fun eachRoutedRow_pushesItsRoute() {
+        openTheScreen()
+        val routes = mapOf(
+            PerfectionCategoryKind.PRODUCE_SHIPPED to "tab/Checklists/perfection/shipping",
+            PerfectionCategoryKind.MONSTER_SLAYER to "tab/Checklists/monsters",
+            GREAT_FRIENDS to "tab/Checklists/perfection/villagers",
+            FARMER_LEVEL to "tab/Checklists/skills",
+            PerfectionCategoryKind.STARDROPS to "tab/Checklists/perfection/stardrops",
+            PerfectionCategoryKind.COOKING_RECIPES to "tab/Checklists/cooking",
+            PerfectionCategoryKind.CRAFTING_RECIPES to "tab/Checklists/crafting",
+            PerfectionCategoryKind.FISH_CAUGHT to "tab/Checklists/fishing",
+        )
+        routes.forEach { (kind, expected) ->
+            compose.onNodeWithTag(PerfectionTags.category(kind)).performScrollTo().performClick()
+            waitForRoute(expected)
+            back()
+            waitForRoute(PerfectionRoutes.hub)
+            waitForTag(PerfectionTags.category(kind))
+        }
+    }
+
+    /** Great Friends draws the Villagers grid on the Checklists stack; a tile pushes the every-tab villager page there. */
+    @Test
+    fun greatFriends_villagerTile_pushesTheVillagerOnTheChecklistsTab() {
+        openTheScreen()
+        compose.onNodeWithTag(PerfectionTags.category(GREAT_FRIENDS)).performScrollTo().performClick()
+        waitForRoute("tab/Checklists/perfection/villagers")
+        waitForTag(VillagersGridMetric.TILE_TAG)
+        compose.onNode(hasTestTag(VillagersGridMetric.TILE_TAG) and hasContentDescription("Abigail")).performScrollTo().performClick()
+        waitForRoute("tab/Checklists/villager/Abigail")
+    }
+
+    /** A fresh farm's next step is Great Friends (11 % over 34, the highest per-unit gain), and it opens the grid. */
+    @Test
+    fun theNextStep_opensWhatItNames() {
+        openTheScreen()
+        val text = spoken(PerfectionTags.NEXT_STEP)
+        assertTrue(text, text.startsWith("Befriend another villager (+0.32%)"))
+        compose.onNodeWithTag(PerfectionTags.NEXT_STEP).performClick()
+        waitForRoute("tab/Checklists/perfection/villagers")
+    }
+
+    @Test
+    fun theNextStepsDestinations_followIOS() {
+        val held = setOf("(O)24")
+        fun step(kind: PerfectionCategoryKind, target: NextBestStepTarget) = NextBestStepSuggestion(kind, target, 0.1, "x")
+        val holds: (String) -> Boolean = { it in held }
+        assertEquals(
+            PerfectionDestination.Route(PerfectionRoutes.stardrops),
+            PerfectionDestinations.nextStep(step(PerfectionCategoryKind.STARDROPS, NextBestStepTarget.Stardrop("mines-floor-100")), holds),
+        )
+        assertEquals(
+            PerfectionDestination.Item("(O)24"),
+            PerfectionDestinations.nextStep(step(PerfectionCategoryKind.PRODUCE_SHIPPED, NextBestStepTarget.Shipped("parsnip", "(O)24")), holds),
+        )
+        assertEquals(
+            PerfectionDestination.Route(PerfectionRoutes.shipping),
+            PerfectionDestinations.nextStep(step(PerfectionCategoryKind.PRODUCE_SHIPPED, NextBestStepTarget.Shipped("x", "(UNSOURCED)")), holds),
+        )
+        assertEquals(
+            PerfectionDestination.Route("tab/Checklists/fishing"),
+            PerfectionDestinations.nextStep(step(PerfectionCategoryKind.FISH_CAUGHT, NextBestStepTarget.Fish("Sturgeon", null)), holds),
+        )
+        assertNull(PerfectionDestinations.nextStep(step(GOLDEN_WALNUTS, NextBestStepTarget.Category), holds))
+    }
+
+    @Test
+    fun openingTheScreen_writesNoRow() {
+        assertEquals(0, storedRows())
+        openTheScreen()
+        compose.waitForIdle()
+        assertEquals(0, storedRows())
+    }
+
+    /**
+     * As ASV-259's: the screen reads its group's ViewModel store once, on first composition, and never again however
+     * often it redraws, so a group entry destroyed under a fading screen (whose store Navigation then refuses with a
+     * throw) is never touched. Here the "entry" throws on any later read; a heart write makes the screen redraw.
+     */
+    @Test
+    fun aPageRedrawn_afterItsGroupEntryIsDestroyed_neverReadsThatEntryAgain() {
+        val group = DestroyableOwner()
+        val deps = ChecklistsDependencies(
+            farmStore = store,
+            guideData = guideData,
+            listDisplayOptions = ListDisplayOptionsStore.create(context),
+            sprite = { SpriteResolver.resolve(context, it) },
+            openItem = {},
+            push = {},
+            backStackEntry = { route -> if (route == PerfectionRoutes.group) group else null },
+        )
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") { PerfectionScreen(deps) }
+        }
+        waitForSpoken(PerfectionTags.category(GREAT_FRIENDS), "0 / 34")
+        assertEquals(1, group.reads)
+        group.destroyed = true
+
+        runBlocking { store.setValue(farmId, TrackerDomains.FRIENDSHIP_HEARTS, "Abigail", 10) }
+        waitForSpoken(PerfectionTags.category(GREAT_FRIENDS), "1 / 34")
+        compose.waitForIdle()
+
+        assertEquals(1, group.reads)
+    }
+
+    /** A group entry stand-in: counts reads of its store and, once [destroyed], throws as Navigation does. */
+    private class DestroyableOwner : ViewModelStoreOwner {
+        private val store = ViewModelStore()
+        var reads = 0
+        var destroyed = false
+        override val viewModelStore: ViewModelStore
+            get() {
+                check(!destroyed) { "You cannot access the NavBackStackEntry's ViewModels after it is destroyed" }
+                reads += 1
+                return store
+            }
+    }
+
+    private companion object {
+        const val TIMEOUT = 10_000L
+    }
+}
