@@ -173,6 +173,12 @@ class ComponentScreenshotTest {
     @Test fun trackerList_dark() = capture("component_tracker_list_dark", dark = true) { TrackerListSection() }
     @Test fun trackerListEmpty_light() = capture("tracker_list_empty_light", dark = false) { TrackerListSection(search = "zzz") }
 
+    // ASV-243: the fact card (three lines) and the stepper card (a capacity of 5, both buttons live).
+    @Test fun factCard_light() = capture("component_fact_card_light", dark = false) { FactCardSection() }
+    @Test fun factCard_dark() = capture("component_fact_card_dark", dark = true) { FactCardSection() }
+    @Test fun stepperCard_light() = capture("component_stepper_card_light", dark = false) { StepperCardSection() }
+    @Test fun stepperCard_dark() = capture("component_stepper_card_dark", dark = true) { StepperCardSection() }
+
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,
