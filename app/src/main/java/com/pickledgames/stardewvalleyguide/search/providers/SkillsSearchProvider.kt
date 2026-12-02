@@ -37,7 +37,7 @@ class SkillsSearchProvider(private val guideData: GuideData) : SearchEntityProvi
         const val PROFESSION_PREFIX = "profession."
         const val SKILL_SUBTITLE = "Skill"
 
-        fun entities(skills: List<SkillSearchRow>, professions: List<ProfessionSearchRow>): List<SearchEntity> {
+        internal fun entities(skills: List<SkillSearchRow>, professions: List<ProfessionSearchRow>): List<SearchEntity> {
             // First name per id wins, as iOS's `uniquingKeysWith: { first, _ in first }`.
             val names = HashMap<String, String>().apply { skills.forEach { putIfAbsent(it.id, it.name) } }
             val skillRows = skills.sortedBy { it.inGameOrder }.map { skill ->

@@ -20,7 +20,7 @@ class AnimalSearchProvider(private val guideData: GuideData) : SearchEntityProvi
         const val ID_PREFIX = "animal:"
 
         /** The subtitle is the building's name, or its raw id when no building has it (as iOS). */
-        fun entities(animals: List<AnimalRow>, buildings: List<AnimalBuildingRow>): List<SearchEntity> {
+        internal fun entities(animals: List<AnimalRow>, buildings: List<AnimalBuildingRow>): List<SearchEntity> {
             // The first building with an id wins (iOS `uniquingKeysWith: { first, _ in first }`).
             val names = HashMap<String, String>()
             for (building in buildings) names.putIfAbsent(building.id, building.name)

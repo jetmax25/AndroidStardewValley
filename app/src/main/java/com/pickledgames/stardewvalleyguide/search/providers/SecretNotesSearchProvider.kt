@@ -22,7 +22,7 @@ class SecretNotesSearchProvider(private val guideData: GuideData) : SearchEntity
         const val ID_PREFIX = "secretNote:"
         const val KEYWORD = "Secret note"
 
-        fun entities(notes: List<SecretNoteSearchRow>): List<SearchEntity> = notes.map { note ->
+        internal fun entities(notes: List<SecretNoteSearchRow>): List<SearchEntity> = notes.map { note ->
             SearchEntity(ID_PREFIX + note.id, SearchKind.SECRET_NOTE, note.title, note.hint, listOf(KEYWORD), null)
         }
 
