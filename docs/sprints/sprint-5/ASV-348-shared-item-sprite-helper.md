@@ -10,7 +10,7 @@
 
 ## Scope
 
-- One helper, `sprite(id, name) = if (id == null) name else graph?.item(id)?.spriteKey` (in `ui/design/ItemSprite.kt` or beside `rememberTodaySprite`; pick and record), replacing the three copies (`ui/checklists/cooking/CookingScreen.kt:185-195`, `ui/checklists/communitycenter/CommunityCenterScreen.kt:350-357`, `ui/villagers/GiftsListScreen.kt:195-201`, each "null, a blank as on iOS").
+- One helper, `sprite(id, name) = if (id == null) name else graph?.item(id)?.spriteKey` (in `ui/design/ItemSprite.kt` or beside `rememberTodaySprite`; pick and record), replacing the three copies (`ui/checklists/cooking/CookingScreen.kt:185-195`, `ui/checklists/communitycenter/CommunityCenterScreen.kt:350-357`, `ui/villagers/GiftsListScreen.kt:195-201`, each "null, a blank as on iOS"). The three old functions (`CookingListMetric.itemSprite`, `CommunityCenterListMetric.sprite`'s id branch, the Gifts one) stay as one-line delegates to the helper, so their other callers (`CookingDetailScreen.kt:122`, `BundleScreen.kt:109`, `VillagerDetailScreen.kt:361`, `CookingScreenTest.kt:312-313`, `CommunityCenterScreenTest.kt:379-398`) do not change; ASV-352, which edits two of those screens, runs after this.
 - `GiftsListContent`'s default `sprite` parameter (`GiftsListScreen.kt:77`, `sprite(null, id, name)`, used only by test fixtures) goes; callers pass the helper (the #150 review's fix).
 - Behaviour unchanged: an item with no `spriteKey` still draws blank (49 gift items do, as on iOS).
 

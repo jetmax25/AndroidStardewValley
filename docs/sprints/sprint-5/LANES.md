@@ -52,8 +52,8 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; tests 
 | ASV-348 | One item-sprite helper (10.2.2) | ui | 339, 351 | V |
 | ASV-349 | Villager tile form (10.2.6) | ui | 345 | V |
 | ASV-350 | Villager dead code, test gaps, golden list (10.2.7, 10.3.1, 10.3.4, 10.4.1) | ui | 349 | V |
-| ASV-351 | Bar Report button; villager, schedule, event, gift pages (10.1.2) | ui | 350 | V |
-| ASV-352 | Report button on fish, museum, dish, bundle pages (10.1.2) | ui | 335, 339, 351 | B2 |
+| ASV-351 | Bar Report button; villager, schedule, event pages (10.1.2) | ui | 350 | V |
+| ASV-352 | Report button on fish, museum, dish, bundle pages (10.1.2) | ui | 335, 339, 348, 351 | B2 |
 
 ## Dependency graph
 
@@ -68,7 +68,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; tests 
 331 ─► 332 ; 331 ─► 316
 342 ─► 335 (+334) ─► 336
 V: 336 ─► 344 (+331) ─► 347 ─► 345 ─► 349 ─► 350 ─► 351 ─► 348 (+339) ─► 343 (+342)
-351 + 335 + 339 ─► 352
+351 + 348 + 335 + 339 ─► 352
 340, 341 stand alone
 ```
 
@@ -88,12 +88,12 @@ Critical path: 301/305/309/317 → 318 → 353 → 320 → 321 (Perfection waits
 | B1 shell farm | 333 → 346 | 333: `farm/FarmStore.kt`, `database/FarmDao.kt` (a transactional insert-if-empty, no schema change), `repositories/FarmRepository.kt` (its first load uses it), `app/src/debug/…/ui/shell/ShellActivity.kt`, `test/…/farm/FarmStoreTest.kt`, `ShellActivityTest.kt` (one added case, after 300); 346: `ui/shell/ShellEnvironment.kt`, new `ui/shell/ShellFarmName.kt`, `ShellActivity.kt`, `ui/today/TodayScreen.kt` / `TodayRoute.kt` (no other screen: BACKLOG 10.1.8) |
 | B2 | 334 → (337 ∥ 338) → 339 → 352 | 334: `ui/checklists/fishing/FishDetailScreen.kt`, `checklists/fishing/FishingModel.kt`, `ui/checklists/communitycenter/CommunityCenterScreen.kt`, `ui/secretnotes/SecretNoteDetailScreen.kt`, `checklists/communitycenter/CommunityCenterJoja.kt`, their tests, the `fish_detail_*` goldens (before 335); 337: `QuestDetailScreenTest`, `RaccoonScreenTest`, `FishPondsScreenTest`, `FarmTodayDataSourceTest`, shopping-list tests, `docs/sprints/sprint-4/ASV-261-fish-ponds-screens.md`; 338: `MuseumModel.kt`, `FishingModel.kt`, `villagers/CalendarSort.kt`, `CommunityCenterScreen.kt`, `ShoppingListScreen.kt` + a new shared file; 339: `ui/design/StardewRow.kt`, `StardewNamedSizes.kt`, `ListDisplayOptions.kt`, KDoc lines in `ChecklistsNavGraph.kt`, `extras/BooksModels.kt`, `extras/RaccoonModels.kt`, `today/FarmTodayDataSource.kt`, `ShoppingListScreen.kt`, `CommunityCenterScreen.kt`, `CommunityCenterStrings.kt`, `RoomTestDb.kt`, `RaccoonScreenshotTest.kt`, re-recorded row goldens; 352: `FishDetailScreen.kt`, `ui/checklists/museum/MuseumDetailScreen.kt`, `ui/checklists/cooking/CookingDetailScreen.kt`, `ui/checklists/communitycenter/BundleScreen.kt`, their tests and goldens |
 | B3 | 335 (after 334, 342) | `test/…/ui/checklists/cooking/CookingScreenTest.kt`, `SearchKeystrokePerformanceTest.kt`, `FishingScreenshotTest.kt` + `fish_detail_legendary_light.png` (after 334's re-record), `app/build.gradle` and `gradle/libs.versions.toml` (comment lines only), `docs/parity/PROCESS.md` (known-flake rows) |
-| V villagers | 336 → 344 → 347 → 345 → 349 → 350 → 351 → 348 | `ui/villagers/**` and `villagers/**` (one ticket at a time: most touch `VillagerDetailScreen.kt` or `ScheduleScreen.kt`), the nine villager tests (336), `docs/parity/DECISIONS.md` A12 and A15 lines and PROCESS's `RoomTestDb` row (336); `ui/design/StardewDetailHeader.kt` (345), `ui/design/StardewTileGrid.kt` (349), `ui/design/StardewButton.kt` and one constant in `ui/shell/StardewShell.kt` (350), the Report button in `ui/design/` (`StardewHub.kt`'s `StardewBarTitle` or a new `StardewReportButton.kt`) and the villager, schedule, event and gift pages (351), `ComponentCatalog.kt`, `ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md` (345 → 349 → 350 → 351); 348: the item-sprite helper plus the Cooking, Community Center and Gifts screens (after 339) |
+| V villagers | 336 → 344 → 347 → 345 → 349 → 350 → 351 → 348 | `ui/villagers/**` and `villagers/**` (one ticket at a time: most touch `VillagerDetailScreen.kt` or `ScheduleScreen.kt`), the nine villager tests (336), `docs/parity/DECISIONS.md` A12 and A15 lines and PROCESS's `RoomTestDb` row (336); `ui/design/StardewDetailHeader.kt` (345), `ui/design/StardewTileGrid.kt` (349), `ui/design/StardewButton.kt` and one constant in `ui/shell/StardewShell.kt` (350), the Report button in `ui/design/` (`StardewHub.kt`'s `StardewBarTitle` or a new `StardewReportButton.kt`) and the villager, schedule and event pages (351), `ComponentCatalog.kt`, `ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md` (345 → 349 → 350 → 351); 348: the item-sprite helper plus the Cooking, Community Center and Gifts screens (after 339) |
 | B5 | 340 | `search/providers/**` (visibility), `search/SearchText.kt`, their tests |
 | B6 | 341 | old-screen layouts/fragments for the Checklists header and Edit Farms (`activities/MainActivity.kt`, `fragments/EditFarmsFragment.kt`, `fragments/ChecklistsFragment.kt`, `fragments/FriendshipsFragment.kt` or their layouts), an old-screen test |
-| AC art cache | 342 → 343 (after lane V's 348) | `ui/design/StardewArt.kt`, `test/…/ui/design/StardewArtCacheTest.kt`, `docs/parity/PROCESS.md` (342's own row); 343: the template call sites it lists and the goldens it re-records (gifts, villager detail: after lane V) |
+| AC art cache | 342 → 343 (after lane V's 348) | `ui/design/StardewArt.kt`, `test/…/ui/design/StardewArtCacheTest.kt`, `docs/parity/PROCESS.md` (342's own row); 343: the row-tag icon path in `ui/design/StardewRow.kt` and the `friendship*` goldens (after lane V) |
 
-**Routing tests.** `SprintFiveRoutesTest.kt` (ASV-300) asserts each row, page, search result and domain route by `ShellNavigator.currentRoute()`, never by screen text, so ASV-303…321 never edit it. ASV-300 also moves the three existing cases S5 would break off the features it ships: `ChecklistsNavGraphTest.kt:224-225` ("Equipment details" now has a route: asserted as `equipment/item/(O)24`), `SearchRoutingTest.kt:76-85` (the "a monster still opens Coming soon" case moves to SHOP "Shops", still Coming soon after S5, and is renamed), `ShellActivityTest.kt:152-157` (Checklists → Equipment asserts the route `tab/Checklists/equipment`, not the Coming soon text). After ASV-300 no screen ticket edits `ChecklistsNavGraphTest.kt`, `PartBChecklistsRoutesTest.kt`, `SearchRoutingTest.kt`, and `ShellActivityTest.kt` only through ASV-333 (one added case, after 300).
+**Routing tests.** `SprintFiveRoutesTest.kt` (ASV-300) asserts each row, page, search result and domain route by `ShellNavigator.currentRoute()`, never by screen text, so ASV-303…321 never edit it. ASV-300 also moves the three existing cases S5 would break off the features it ships: `ChecklistsNavGraphTest.kt:224-225` ("Equipment details" now has a route: asserted as `equipment/item/(O)24`), `SearchRoutingTest.kt:76-85` (the "a monster still opens Coming soon" case moves to SHOP "Shops", still Coming soon after S5, and is renamed), `ShellActivityTest.kt:152-157` (the hub-row Coming soon case uses the Farm hub's "Notes & To-dos", still Coming soon after S5). After ASV-300 no screen ticket edits `ChecklistsNavGraphTest.kt`, `PartBChecklistsRoutesTest.kt`, `SearchRoutingTest.kt`, and `ShellActivityTest.kt` only through ASV-333 (one added case, after 300).
 
 ## Single-writer hotspots
 
@@ -101,7 +101,7 @@ Critical path: 301/305/309/317 → 318 → 353 → 320 → 321 (Perfection waits
 |---|---|---|
 | `ui/checklists/ChecklistsNavGraph.kt` | **ASV-300**, then ASV-330, then ASV-339 (KDoc only) | 300: the five rows call their route files (`checklistsTabDestinations`), every-tab pages in `checklistDestinations`, `searchRoute` MONSTER / SKILL / ACHIEVEMENT, `domainRoute` Equipment. 330: per-tab registration of the three S4 pages (9.1.1). |
 | `ui/search/SearchRouting.kt` | **ASV-300 only** | `comingSoonFeature` returns null for BUNDLE, MUSEUM (9.1.5), MONSTER, SKILL and ACHIEVEMENT (all routed by `searchRoute` now) |
-| `app/src/testDebug/…/ui/shell/ShellActivityTest.kt` | ASV-300 → ASV-333 | 300: the Equipment case asserts its route; 333: one added farmless case |
+| `app/src/testDebug/…/ui/shell/ShellActivityTest.kt` | ASV-300 → ASV-333 | 300: the hub-row Coming soon case moves to "Notes & To-dos"; 333: one added farmless case |
 | `ui/shell/StardewShell.kt`, `ui/shell/ShellHubs.kt` | **none**, except ASV-350's removal of `ShellStrings.SCHEDULE` (one constant; `ShellHubs.kt` untouched) | The hub rows exist (`ShellHubs.kt:104-110`) and already route to `tab/Checklists/<slug>`. |
 | `app/src/debug/…/ui/shell/ShellActivity.kt` | ASV-333 → ASV-346 | 333: first farm before the first read; 346: the shell's farm name into `ShellEnvironment` |
 | `app/build.gradle`, `gradle/libs.versions.toml` | ASV-335 only (comment text, 8.7.4) | No new dependency. |
@@ -111,13 +111,13 @@ Critical path: 301/305/309/317 → 318 → 353 → 320 → 321 (Perfection waits
 | `guidedata/GuideData.kt`, `guidedata/Rows.kt` | **none** | S5 types its tables with `typedTable` in its own files. |
 | `ui/design/ListDisplayOptions.kt` | ASV-339 only | the saved-id record (all S5 ids at once) |
 | `docs/parity/PROCESS.md`, `docs/parity/DECISIONS.md` | ASV-342 → ASV-335 → ASV-336 | Each removes only its own known-flake row (342: `StardewArtCacheTest`, added by this plan; 335: Cooking and keystroke timing; 336: the `RoomTestDb` row, A15's villager exception and A12's caller list). Nothing else in S5 edits them. |
-| `ui/design/StardewRow.kt` | ASV-339 only | the "Details" text style; it re-records every golden that changes, S5 goldens merged before it included. |
+| `ui/design/StardewRow.kt` | ASV-339 → ASV-343 (ordered through 339 → 348 → 343) | 339: the "Details" text style (re-records every golden that changes, S5 goldens merged before it included); 343: the row tag's icon colour (`:410-430`, `friendship*` goldens). |
 | `ui/design/StardewTrackerList.kt` | ASV-331 → ASV-332 | S5 list screens use it unchanged; a screen ticket that finds it must change it records it and waits on the claim. |
 | `ui/crafting/CraftingListScreen.kt` | ASV-331 → ASV-330 | 331: `:132, :205`; 330: `:79` |
 | `fish_detail_legendary_light.png` (and every `fish_detail_*` golden) | ASV-334 → ASV-335 → ASV-352 | 334 re-records for the bar; 335 drops the threshold; 352 adds the Report button |
 | `ComponentCatalog.kt`, `ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md` | ASV-345 → ASV-349 → ASV-350 → ASV-351 (lane V) | S5's feature composables are feature-local (README decisions); only the villager backlog tickets touch the catalog. |
 | `ui/design/StardewArt.kt` | ASV-342 → ASV-343 | the race fix, then the per-place colour and job tidy |
-| Gifts, villager detail and Villagers grid goldens | lane V (344…348) → ASV-343 | 343 re-records only after lane V |
+| `friendship*` goldens | lane V (344…348) → ASV-343 | 343 re-records only after lane V |
 | `itemdetail/ItemStatus.kt`, `ItemDetailStrings.kt`, `itemdetail/ItemDomain.kt` | **none** | "Equipment" is already a domain (`ItemDomain.kt:30, 41`, `ItemDetailStrings.kt:76`); the item "Shipped" row stays "Not tracked yet" as on iOS. ASV-351 reuses `REPORT_INCORRECT_INFO` (`ItemDetailStrings.kt:53`) without editing the file. |
 
 ## Files shared with Sprint 3

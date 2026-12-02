@@ -18,7 +18,7 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Global search | `SearchFeature` | per-screen search | S2 | ASV-137, ASV-138, ASV-139, ASV-140, ASV-141, ASV-142, ASV-143 | [x] |
 | **Villagers (S3)** | | | | | |
 | Villagers grid + detail (marriage, children) | `VillagersFeature` | basic | S3 | ASV-160, ASV-161, ASV-164, ASV-165, ASV-166, ASV-167, ASV-168, ASV-169, ASV-170, ASV-175, ASV-177, ASV-178, ASV-179 ("show on map" moved to the S7 Map + pins row; Report incorrect info → S5 ASV-351) | [x] |
-| Gifts (+ gave today) | `GiftsFeature` | basic | S3 | ASV-161, ASV-164, ASV-169, ASV-171 (Report incorrect info on the gift page → S5 ASV-351) | [x] |
+| Gifts (+ gave today) | `GiftsFeature` | basic | S3 | ASV-161, ASV-164, ASV-169, ASV-171 | [x] |
 | Birthdays | `BirthdaysFeature` | basic | S3 | ASV-164, ASV-172 | [x] |
 | Heart events | `EventsFeature` | data only | S3 | ASV-162, ASV-173 (search results open the event page; Report incorrect info → S5 ASV-351) | [x] |
 | Schedules | `ScheduleFeature` | — | S3 | ASV-163, ASV-174 (Report incorrect info → S5 ASV-351) | [x] |

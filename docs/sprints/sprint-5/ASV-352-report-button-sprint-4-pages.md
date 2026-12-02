@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-351 (the button), ASV-335 (`fish_detail_*` goldens), ASV-339 (Community Center files) |
+| todo | ui | ASV-351 (the button), ASV-335 (`fish_detail_*` goldens), ASV-339 (Community Center files), ASV-348 (`CookingDetailScreen.kt`, `BundleScreen.kt`) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.2, widened to the S4 pages by the plan review of #154 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Fishing, Museum, Cooking, Community Center (ticked; parity gap)
@@ -11,6 +11,7 @@
 ## Scope
 
 - ASV-351's Report button on `ui/checklists/fishing/FishDetailScreen.kt`, `ui/checklists/museum/MuseumDetailScreen.kt`, `ui/checklists/cooking/CookingDetailScreen.kt`, `ui/checklists/communitycenter/BundleScreen.kt`, each with its iOS context.
+- Context form, as iOS's tests assert (`ReportAndReviewTests.swift:164-186`: "Community Center: Spring Crops", "Museum: Quartz", "Fish: Albacore"): the bundle context is "Community Center: " + the bundle's name **without** its trailing " Bundle" (Android's title is `Bundles.json`'s "Spring Crops Bundle"; iOS's `bundle.name` reads "Spring Crops"); the others use the row's name as shown.
 
 ## Out of scope
 
@@ -18,7 +19,7 @@
 
 ## Acceptance criteria
 
-- [ ] `ReportButtonS4Test`: each page's Report sends its context ("Fish: Pufferfish", "Museum: Amphibian Fossil", "Dish: Fried Egg", "Community Center: Spring Crops Bundle") to a fake composer.
+- [ ] `ReportButtonS4Test`: each page's Report sends its context ("Fish: Albacore", "Museum: Quartz", "Dish: Fried Egg", "Community Center: Spring Crops") to a fake composer.
 - [ ] Re-recorded goldens listed (`fish_detail_*`, museum detail, dish detail, bundle).
 - [ ] Validate command green.
 
