@@ -34,9 +34,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
+import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
-import com.pickledgames.stardewvalleyguide.ui.villagers.launchEdit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 

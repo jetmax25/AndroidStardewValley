@@ -39,10 +39,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListScreen
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
+import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
-import com.pickledgames.stardewvalleyguide.ui.villagers.launchEdit
 
 /**
  * The Crafting recipe list (ASV-246), iOS `CraftingListView` / `CraftingListRows` (`Packages/CraftingFeature/Sources/

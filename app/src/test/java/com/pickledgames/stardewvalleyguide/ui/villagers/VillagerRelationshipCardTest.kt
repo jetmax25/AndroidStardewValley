@@ -30,6 +30,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartsStepper
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import com.pickledgames.stardewvalleyguide.villagers.VillagerTables
 import kotlinx.coroutines.CompletableDeferred

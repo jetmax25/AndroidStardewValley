@@ -16,9 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,10 +45,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTileForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileItem
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileSection
 import com.pickledgames.stardewvalleyguide.ui.design.rememberStardewTileColumns
+import com.pickledgames.stardewvalleyguide.ui.design.rememberToggleThenGoBack
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.design.stardewTileItems
-import com.pickledgames.stardewvalleyguide.ui.villagers.launchEdit
 
 /**
  * The dish detail (ASV-220), iOS `CookingDetailViewController` (`Packages/CookingFeature/Sources/CookingFeature/
@@ -67,10 +64,11 @@ import com.pickledgames.stardewvalleyguide.ui.villagers.launchEdit
  *
  * An ingredient with an item id is a tile that opens its item screen ([ChecklistsDependencies.openItem]); the generic
  * "Fish" of Sashimi and Maki Roll has none and is an inert tile (iOS SVG-177). The toggle flips the dish's cooked flag
- * (`eventIds` / `legacyKey`, [CookingModel.toggle]) as an edit Back cannot cancel ([launchEdit]), then goes back
- * ([onBack]), as iOS calls `onToggle` and then `popViewController` (D1). It acts **once per visit**: a second tap
- * while the popped page fades out (it stays composed and on top for the NavHost's exit transition) is dropped, both
- * because the entry is no longer resumed ([dropUnlessResumed]) and by a remembered one-shot flag. Its title and
+ * (`eventIds` / `legacyKey`, [CookingModel.toggle]), then goes back ([onBack]), as iOS calls `onToggle` and then
+ * `popViewController` (D1), through the shared [rememberToggleThenGoBack] (ASV-216): Back cannot cancel the write, and
+ * it acts **once per visit**: a second tap while the popped page fades out (it stays composed and on top for the
+ * NavHost's exit transition) is dropped, both because the entry is no longer resumed and by a remembered one-shot
+ * flag. Its title and
  * TalkBack state ("Cooked, checked") follow the store, so reopening the page shows the new state (iOS `retitleToggle`
  * in `viewWillAppear`). [onBack] defaults to the activity's back dispatcher, which pops the shell's tab stack.
  *
@@ -115,22 +113,17 @@ fun CookingDetailScreen(
         }
     }
     val scope = rememberCoroutineScope()
-    // One toggle per visit: the popped page stays tappable through the exit fade (ASV-220 review).
-    var toggled by remember { mutableStateOf(false) }
+    // One toggle per visit, only while resumed: the popped page stays tappable through the exit fade (ASV-220 review).
+    val toggleThenGoBack = rememberToggleThenGoBack(scope, onBack)
     val shown = loaded
     CookingDetail(
         detail = shown?.detail,
         barTitle = found.name,
         sprite = { id, name -> CookingListMetric.itemSprite(id, name, shown?.graph) },
         onOpenItem = deps.openItem,
-        onToggle = dropUnlessResumed {
+        onToggle = {
             val detail = shown?.detail
-            if (!toggled && current != null && detail != null) {
-                toggled = true
-                // The write starts at once and survives the pop ([launchEdit]); then back to the opener (iOS pops).
-                scope.launchEdit { model.toggle(current, detail.dish) }
-                onBack()
-            }
+            if (current != null && detail != null) toggleThenGoBack { model.toggle(current, detail.dish) }
         },
         modifier = modifier,
     )
