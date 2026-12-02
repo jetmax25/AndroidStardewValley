@@ -88,7 +88,7 @@ fun StardewFilterSheet(
 /**
  * The sheet's sections without the sheet around them (iOS `StardewFilterSheetContent`): each section's title in the
  * body role as a heading, `space.s` above its pills; `space.xl` between sections; `space.l` around. Redrawn whenever
- * [menu]'s options change. Tagged [StardewFilterSheetMetric.TEST_TAG] (iOS `list_display_options_sheet`).
+ * [menu]'s options change or the feature calls [ListDisplayOptionsMenu.refresh] (a session filter changed). Tagged [StardewFilterSheetMetric.TEST_TAG] (iOS `list_display_options_sheet`).
  */
 @Composable
 fun StardewFilterSheetContent(
@@ -96,8 +96,10 @@ fun StardewFilterSheetContent(
     modifier: Modifier = Modifier,
     pills: List<String> = emptyList(),
 ) {
-    // Read so a choice redraws the sections; the layout reads the menu's current options.
+    // Read so a choice, or the feature's `menu.refresh()` after a session filter changes, redraws the sections; the
+    // layout reads the menu's current state.
     menu.options.collectAsState().value
+    menu.revision.collectAsState().value
     val sections = menu.layout(pills).sheet
     Column(
         verticalArrangement = Arrangement.spacedBy(StardewSpace.xl),
@@ -142,6 +144,7 @@ fun StardewSortAndFilterButton(
     pills: List<String> = emptyList(),
 ) {
     menu.options.collectAsState().value
+    menu.revision.collectAsState().value
     val layout = menu.layout(pills)
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     if (layout.showsSheetButton) {

@@ -2,7 +2,6 @@ package com.pickledgames.stardewvalleyguide.villagers
 
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.Birthday
-import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 
 /**
  * A list's order: [com.pickledgames.stardewvalleyguide.ui.design.ListSort], iOS `ListDisplayOptions.Sort`. Moved to the
@@ -43,21 +42,3 @@ fun <T> Iterable<T>.sortedByCalendar(date: (T) -> StardewDate?): List<T> =
     // `sortedBy` is stable, which is what iOS's offset tie-break buys.
     sortedBy { date(it)?.calendarOrder ?: Int.MAX_VALUE }
 
-/**
- * In-game order: ascending [ItemGraph.gameOrder], then the rows with none, A–Z among themselves. Rows sharing a
- * number stay A–Z too. A row with no id at all counts as no number. iOS `Sequence.sortedInGameOrder(id:name:)`
- * (`ItemGraph.swift:36`).
- */
-fun <T> Iterable<T>.sortedInGameOrder(id: (T) -> String?, name: (T) -> String): List<T> =
-    map { Triple(id(it)?.let(ItemGraph::gameOrder), name(it), it) }
-        .sortedWith { one, two ->
-            val a = one.first
-            val b = two.first
-            when {
-                a != null && b != null && a != b -> a.compareTo(b)
-                a != null && b == null -> -1
-                a == null && b != null -> 1
-                else -> one.second.compareTo(two.second)
-            }
-        }
-        .map { it.third }

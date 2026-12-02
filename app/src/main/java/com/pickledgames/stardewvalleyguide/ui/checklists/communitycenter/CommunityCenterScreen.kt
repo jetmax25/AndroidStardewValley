@@ -95,11 +95,14 @@ fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier:
         value = null
         val shown = current?.takeUnless { showsJoja } ?: return@produceState
         val graph = deps.guideData.itemGraph()
+        // Remixed needs the setting and a non-empty slot table: with no slots the rooms are the standard set (iOS
+        // `CommunityCenterFeature.swift:22-23`, ASV-334).
+        val remixedShown = shown.context.remixedBundles && deps.guideData.bundleSlots().rows.isNotEmpty()
         cc.rooms(shown).collect { rooms ->
             val changes = rooms.flatMap { it.bundles }.mapNotNull { bundle ->
                 bundle.slotId?.let { slot -> slot to cc.changeOptions(shown, slot) }
             }.toMap()
-            value = Loaded(rooms, changes, graph, shown.context.remixedBundles)
+            value = Loaded(rooms, changes, graph, remixedShown)
         }
     }
     // The Joja rows, keyed as the rooms are: on the farm's id and its route.
@@ -161,7 +164,7 @@ private class FarmState(val farm: StoredFarm?)
 
 /**
  * One read of the farm's rooms, with each slot's "Change" menu by slot id, the item graph the rows' sprites are looked
- * up in, and the Remixed setting the rooms were built for.
+ * up in, and whether the rooms were built as the Remixed set (the setting on and a non-empty slot table).
  */
 private class Loaded(
     val rooms: List<CcRoom>,
@@ -341,7 +344,13 @@ object CommunityCenterListMetric {
     fun changeTag(slotId: String): String = "cc_list_change.$slotId"
 
     /** A money slot ("2,500g"): legacy's rows drew the gold coin for it. iOS `BundleItem.isMoney`. */
-    fun isMoney(item: CcItem): Boolean = MONEY.matches(item.name)
+    fun isMoney(item: CcItem): Boolean = isMoneyName(item.name)
+
+    /**
+     * A money name ("2,500g"): the one pattern the bundle rows and the shopping list both test, as iOS's shopping
+     * line asks a `BundleItem` built from it (`CommunityCenterShoppingListViewController.swift:160`).
+     */
+    fun isMoneyName(name: String): Boolean = MONEY.matches(name)
 
     /**
      * A row's sprite (iOS `BundleItem.sprite(_:)` through the host's `deps.sprite(id, name)` and

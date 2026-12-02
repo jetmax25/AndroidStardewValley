@@ -30,12 +30,12 @@ class MonsterSearchProvider(private val guideData: GuideData) : SearchEntityProv
             "other" to "Elsewhere",
         )
 
-        fun entities(monsters: List<MonsterRow>): List<SearchEntity> = monsters.map { monster ->
+        internal fun entities(monsters: List<MonsterRow>): List<SearchEntity> = monsters.map { monster ->
             SearchEntity(ID_PREFIX + monster.id, SearchKind.MONSTER, monster.name, areas(monster), listOf("Monster"), null)
         }
 
         /** iOS `MonsterText.areas(of:)` (`MonsterText.swift:43-46`): each area once, in the areas' order. */
-        fun areas(monster: MonsterRow): String =
+        internal fun areas(monster: MonsterRow): String =
             AREAS.filterKeys { area -> monster.locations.any { it.area == area } }.values.joinToString(", ")
 
         /** The monster id a result's entity id names, or null for another kind's. */

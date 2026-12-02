@@ -19,7 +19,7 @@ internal val SEASONS = listOf("spring", "summer", "fall", "winter")
 internal val HOUSINGS = listOf("coop", "barn")
 
 /** A row of `Monsters.json` (iOS `MonsterRow`, `PipelineRows.swift:676-736`). */
-data class MonsterRow(
+internal data class MonsterRow(
     val id: String,
     val name: String,
     val inGameOrder: Int,
@@ -43,7 +43,7 @@ data class MonsterRow(
 }
 
 /** A row of `Machines.json` (iOS `MachineRow`, `PipelineRows.swift:260-276`). */
-data class MachineRow(
+internal data class MachineRow(
     val id: String,
     val name: String,
     val source: Source,
@@ -56,7 +56,7 @@ data class MachineRow(
 }
 
 /** A row of `Animals.json` (iOS `AnimalRow`, `PipelineRows.swift:1187-1215`). */
-data class AnimalRow(
+internal data class AnimalRow(
     val id: String,
     val name: String,
     val housing: String,
@@ -71,7 +71,7 @@ data class AnimalRow(
 }
 
 /** A row of `AnimalBuildings.json` (iOS `AnimalBuildingRow`, `PipelineRows.swift:1240-1251`). */
-data class AnimalBuildingRow(
+internal data class AnimalBuildingRow(
     val id: String,
     val name: String,
     val housing: String,
@@ -79,7 +79,7 @@ data class AnimalBuildingRow(
 )
 
 /** A row of `Buildings.json` (iOS `BuildingRow`, `PipelineRows.swift:1306-1338`). */
-data class BuildingRow(
+internal data class BuildingRow(
     val id: String,
     val name: String,
     val builder: String,
@@ -93,7 +93,7 @@ data class BuildingRow(
 }
 
 /** A row of `ToolUpgrades.json` (iOS `ToolUpgradeRow`, `PipelineRows.swift:1342-1358`). */
-data class ToolUpgradeRow(
+internal data class ToolUpgradeRow(
     val id: String,
     val name: String,
     val level: String,
@@ -105,7 +105,7 @@ data class ToolUpgradeRow(
 }
 
 /** A row of `Renovations.json` (iOS `RenovationRow`, `PipelineRows.swift:1362-1375`); iOS drops none. */
-data class RenovationRow(
+internal data class RenovationRow(
     val id: String,
     val name: String,
     val goldCost: Int,

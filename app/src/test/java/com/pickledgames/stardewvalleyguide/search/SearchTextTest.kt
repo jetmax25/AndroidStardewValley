@@ -118,6 +118,42 @@ class SearchTextTest {
         assertEquals(listOf("①"), words("①"))
     }
 
+    // Fold edge cases where casing alone differs from Foundation (ASV-340). Expected values
+    // are Swift's `folding([.diacriticInsensitive, .caseInsensitive, .widthInsensitive],
+    // en_US_POSIX).lowercased()` output, measured on macOS.
+
+    @Test
+    fun capitalSharpSFoldsToSs() {
+        assertEquals(listOf("ss"), words("ẞ"))
+        assertEquals(listOf("strasse"), words("STRAẞE"))
+        assertEquals(words("Straße"), words("STRAẞE"))
+    }
+
+    @Test
+    fun dotlessIStaysDotless() {
+        assertEquals(listOf("ı"), words("ı"))
+        assertEquals(listOf("iı"), words("Iı"))
+        assertEquals(listOf("kırmızı"), words("KIRMIZI".lowercase().replace('i', 'ı')))
+    }
+
+    @Test
+    fun iotaSubscriptDropsAfterABase() {
+        assertEquals(listOf("α"), words("ᾳ"))
+        assertEquals(listOf("α"), words("ᾼ"))
+        assertEquals(listOf("α"), words("ᾀ"))
+        assertEquals(listOf("ωδη"), words("ῳδή"))
+        assertEquals(listOf("α"), words("ᾳ"))
+        assertEquals(listOf("ι"), words("ͅ"))
+    }
+
+    @Test
+    fun aSliceScoresAsTheWholeWord() {
+        val term = FuzzyTerm.of("sandfish".toByteArray(Charsets.UTF_8)) ?: error("no term")
+        val packed = "xxsandfiskyy".toByteArray(Charsets.UTF_8)
+        assertEquals(term.distance("sandfisk".toByteArray(Charsets.UTF_8)), term.distance(packed, 2, 8))
+        assertEquals(1, term.distance(packed, 2, 8))
+    }
+
     // SearchFuzzyTests
 
     @Test
