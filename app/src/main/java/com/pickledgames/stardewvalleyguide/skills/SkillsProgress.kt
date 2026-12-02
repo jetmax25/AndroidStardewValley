@@ -1,0 +1,170 @@
+package com.pickledgames.stardewvalleyguide.skills
+
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/**
+ * The skills tracker domains (ASV-305): iOS `TrackerDomain.skillLevel`, `.professionToggles`, `.mastery`
+ * (`Packages/FarmStorage/Sources/FarmStorage/TrackerProgress.swift:28-44` at `034ccf35`). Raw values are persisted in
+ * `tracker_progress.domain`: never change one. [ProgressScope] already classifies all three per-player
+ * (`ProgressScope.swift:55-62`).
+ */
+object SkillsDomains {
+    /** An int 1…10 per skill id (`farming`…`combat`); no value is level 0. An edit, never a check-off. */
+    const val SKILL_LEVEL = "skillLevel"
+
+    /** Text [ProfessionToggle.ON_VALUE] per [ProfessionToggle] raw id when the farm has it; no text when not. An edit. */
+    const val PROFESSION_TOGGLES = "professionToggles"
+
+    /** A completion flag per mastery id (= its skill id): the perk is claimed. The Skills screens' one check-off. */
+    const val MASTERY = "mastery"
+}
+
+/**
+ * Levels, chosen professions and claimed masteries on farm [farmId], as [playerId] sees it (iOS `SkillsProgress`,
+ * `Packages/SkillsFeature/Sources/SkillsFeature/SkillsProgress.swift:9-92` at `034ccf35`), over [FarmStore].
+ *
+ * - A level is an int, clamped to 0…[MAX_LEVEL], 0 stored as no value: an edit.
+ * - A chosen profession is its [ProfessionToggle] text `on`: written with `setText`, never as a completion, so
+ *   choosing is an edit, not a check-off.
+ * - A claimed mastery is a completion flag: the only check-off here.
+ *
+ * Parent rules ([professions] is the tree), as the game's skill tree has them:
+ * - Choosing a level-5 profession clears the other level-5 one and that one's two level-10 children.
+ * - Choosing a level-10 profession also chooses its parent (and so clears the other level-5 branch) and clears its
+ *   sibling under the same parent.
+ * - Un-choosing a level-5 profession clears its children; un-choosing a level-10 one leaves its parent.
+ * Lowering a level never clears a profession (iOS decision D3).
+ *
+ * A choice writes several rows. [choose] and [unchoose] each read the stored toggles and write what changes under one
+ * [Mutex], so two quick opposite choices run one after the other and never leave two branches chosen. A screen group
+ * shares one instance (DECISIONS A14), so its writes share the lock.
+ */
+class SkillsProgress(
+    private val store: FarmStore,
+    private val farmId: Long,
+    private val professions: List<ProfessionRow>,
+    private val playerId: String = ProgressScope.HOST,
+) {
+    private val writes = Mutex()
+
+    // Levels
+
+    /** Every stored level by skill id, clamped; a skill at level 0 is absent. */
+    fun levels(): Flow<Map<String, Int>> =
+        store.progress(farmId, SkillsDomains.SKILL_LEVEL, playerId)
+            .map { slots -> slots.mapNotNull { (id, s) -> s.intValue?.let { id to clamp(it) } }.toMap() }
+            .distinctUntilChanged()
+
+    /** [skillId]'s level, 0…10. */
+    fun level(skillId: String): Flow<Int> = levels().map { it[skillId] ?: 0 }.distinctUntilChanged()
+
+    /** An edit: clamped to 0…10; 0 clears the value. */
+    suspend fun setLevel(skillId: String, level: Int) {
+        val clamped = clamp(level)
+        store.setValue(farmId, SkillsDomains.SKILL_LEVEL, skillId, clamped.takeIf { it > 0 }, playerId)
+    }
+
+    // Professions
+
+    /** Every chosen profession id: a [ProfessionToggle] id whose text is `on`. */
+    fun chosenIds(): Flow<Set<String>> =
+        store.progress(farmId, SkillsDomains.PROFESSION_TOGGLES, playerId)
+            .map { slots -> chosen(slots.mapValues { it.value.textValue }) }
+            .distinctUntilChanged()
+
+    fun isChosen(professionId: String): Flow<Boolean> = chosenIds().map { professionId in it }.distinctUntilChanged()
+
+    /** Chooses [professionId] with the parent rules; nothing for an id outside [professions]. An edit. */
+    suspend fun choose(professionId: String) = apply(choosePlan(professions, professionId))
+
+    /** Un-chooses [professionId] (a level-5 one with its children); nothing for an unknown id. An edit. */
+    suspend fun unchoose(professionId: String) = apply(unchoosePlan(professions, professionId))
+
+    /** Under the lock: a fresh read, then only the toggles whose stored text differs from the plan. */
+    private suspend fun apply(plan: List<Pair<ProfessionToggle, Boolean>>) {
+        if (plan.isEmpty()) return
+        writes.withLock {
+            val stored = store.progress(farmId, SkillsDomains.PROFESSION_TOGGLES, playerId).first()
+                .mapValues { it.value.textValue }
+            for ((toggle, target) in finalState(plan)) {
+                val text = if (target) ProfessionToggle.ON_VALUE else null
+                if (stored[toggle.raw] != text) {
+                    store.setText(farmId, SkillsDomains.PROFESSION_TOGGLES, toggle.raw, text, playerId)
+                }
+            }
+        }
+    }
+
+    // Mastery
+
+    /** Every claimed mastery id. */
+    fun masteredIds(): Flow<Set<String>> =
+        store.completedIds(farmId, SkillsDomains.MASTERY, playerId).distinctUntilChanged()
+
+    fun isMastered(masteryId: String): Flow<Boolean> = masteredIds().map { masteryId in it }.distinctUntilChanged()
+
+    /** The perk's box: a check-off. */
+    suspend fun toggleMastery(masteryId: String) =
+        store.toggleCompleted(farmId, SkillsDomains.MASTERY, masteryId, playerId)
+
+    companion object {
+        /** The highest level a skill reaches. */
+        const val MAX_LEVEL = 10
+
+        fun clamp(level: Int): Int = level.coerceIn(0, MAX_LEVEL)
+
+        /** iOS `farmerLevel(levels:)`: (the sum of the clamped levels + Luck, always 0) / 2, rounded down. */
+        fun farmerLevel(levels: List<Int>): Int {
+            val luck = 0
+            return (levels.sumOf(::clamp) + luck) / 2
+        }
+
+        /** The chosen ids in stored texts by entity id: known toggles whose text is `on`. */
+        fun chosen(texts: Map<String, String?>): Set<String> =
+            texts.filter { (id, text) -> text == ProfessionToggle.ON_VALUE && ProfessionToggle.fromRaw(id) != null }.keys
+
+        /**
+         * iOS `choose(_:)`'s writes, in its order (`SkillsProgress.swift:65-82`): a toggle and whether it ends on.
+         * Ids that are not toggles are skipped, as iOS's `set` does.
+         */
+        fun choosePlan(professions: List<ProfessionRow>, professionId: String): List<Pair<ProfessionToggle, Boolean>> {
+            val chosen = professions.firstOrNull { it.id == professionId } ?: return emptyList()
+            val plan = mutableListOf<Pair<String, Boolean>>()
+            val parentId = chosen.parentId
+            if (parentId != null) {
+                choosePlan(professions, parentId).forEach { (toggle, on) -> plan += toggle.raw to on }
+                children(professions, parentId).filter { it.id != chosen.id }.forEach { plan += it.id to false }
+            } else {
+                professions.filter { it.skillId == chosen.skillId && it.level == chosen.level && it.id != chosen.id }
+                    .forEach { other ->
+                        plan += other.id to false
+                        children(professions, other.id).forEach { plan += it.id to false }
+                    }
+            }
+            plan += chosen.id to true
+            return plan.mapNotNull { (id, on) -> ProfessionToggle.fromRaw(id)?.let { it to on } }
+        }
+
+        /** iOS `unchoose(_:)`'s writes (`SkillsProgress.swift:84-90`). */
+        fun unchoosePlan(professions: List<ProfessionRow>, professionId: String): List<Pair<ProfessionToggle, Boolean>> {
+            val profession = professions.firstOrNull { it.id == professionId } ?: return emptyList()
+            val plan = mutableListOf(profession.id to false)
+            if (profession.parentId == null) children(professions, profession.id).forEach { plan += it.id to false }
+            return plan.mapNotNull { (id, on) -> ProfessionToggle.fromRaw(id)?.let { it to on } }
+        }
+
+        /** The last write per toggle wins, as iOS's writes in order leave the store. */
+        private fun finalState(plan: List<Pair<ProfessionToggle, Boolean>>): Map<ProfessionToggle, Boolean> =
+            LinkedHashMap<ProfessionToggle, Boolean>().apply { plan.forEach { (toggle, on) -> this[toggle] = on } }
+
+        private fun children(professions: List<ProfessionRow>, parentId: String): List<ProfessionRow> =
+            professions.filter { it.parentId == parentId }.sortedBy { it.inGameOrder }
+    }
+}
