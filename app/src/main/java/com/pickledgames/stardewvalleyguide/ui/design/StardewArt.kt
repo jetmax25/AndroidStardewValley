@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -145,10 +146,23 @@ object StardewArtCache {
     internal var decoder: (Resources, Int, BitmapFactory.Options) -> Bitmap? =
         { resources, id, options -> BitmapFactory.decodeResource(resources, id, options) }
 
-    /** Runs between [request]'s cache check and its in-flight lookup; a test may swap it to finish a decode there. */
+    /**
+     * Runs between [request]'s cache check and its in-flight lookup; a test may swap it to finish a
+     * decode there. The re-check of the cache must stay inside the `computeIfAbsent` mapping, and
+     * nothing may run between this seam and that lookup: anything placed there could miss a decode
+     * that finished meanwhile (ASV-342, ASV-343).
+     */
     @VisibleForTesting
     @Volatile
     internal var betweenCheckAndInsert: suspend () -> Unit = {}
+
+    /**
+     * Runs as the last step of a load's job, after the job's own release and before its result is
+     * published to the caller's `await`; a test may swap it to check [isIdle] there (ASV-343).
+     */
+    @VisibleForTesting
+    @Volatile
+    internal var atLoadBodyEnd: () -> Unit = {}
 
     /** True when no art is being decoded or handed to a composition. Tests wait on it before a screenshot. */
     val isIdle: Boolean get() = pending.get() == 0
@@ -178,9 +192,12 @@ object StardewArtCache {
     /**
      * The bitmap for [id] at [drawn], decoded once on an IO thread and shared; null if the decode failed.
      * The load runs and is counted in the cache's own scope: cancelling the caller only stops its wait.
+     * The job holds only the application context, never the caller's (an activity may end first).
      */
-    suspend fun load(context: Context, @DrawableRes id: Int, drawn: IntSize? = null): ImageBitmap? =
-        counted { request(context, id, drawn).await() }.await()
+    suspend fun load(context: Context, @DrawableRes id: Int, drawn: IntSize? = null): ImageBitmap? {
+        val application = context.applicationContext
+        return counted { request(application, id, drawn).await() }.await()
+    }
 
     /**
      * Marks a composition's work as running until [block] (a load and the state write after it)
@@ -220,11 +237,24 @@ object StardewArtCache {
         }
     }
 
-    /** Runs [block] in the cache's scope, counted from now until the job completes, however it completes. */
+    /**
+     * Runs [block] in the cache's scope, counted from now until the job completes, however it
+     * completes. The body releases the count in its own `finally`, before the job's result is
+     * published, so [isIdle] is already true when an `await` returns (ASV-343: a completion handler
+     * runs after the result is visible, so a caller could see "busy" right after its load). The
+     * completion handler still releases a job whose body never ran.
+     */
     private fun <T> counted(block: suspend CoroutineScope.() -> T): Deferred<T> {
         val mark = Mark()
         val job = try {
-            scope.async(block = block)
+            scope.async {
+                try {
+                    block()
+                } finally {
+                    mark.release()
+                    atLoadBodyEnd()
+                }
+            }
         } catch (error: Throwable) {
             mark.release()
             throw error
@@ -233,8 +263,9 @@ object StardewArtCache {
         return job
     }
 
-    private suspend fun request(context: Context, @DrawableRes id: Int, drawn: IntSize?): Deferred<ImageBitmap?> {
-        val resources = context.applicationContext.resources
+    /** [application] is the application context ([load] passes it). */
+    private suspend fun request(application: Context, @DrawableRes id: Int, drawn: IntSize?): Deferred<ImageBitmap?> {
+        val resources = application.resources
         val image = bounds[id] ?: withContext(Dispatchers.IO) { decodeBounds(resources, id) }?.also { bounds[id] = it }
             ?: return CompletableDeferred(null)
         val key = ArtKey(id, sampleSize(image, drawn))
@@ -312,19 +343,23 @@ fun rememberStardewBitmap(iosName: String?, drawn: IntSize? = null): ImageBitmap
  * The art named [iosName], aspect-fit in [modifier]'s bounds ([StardewArtTokens.HubIcon.contentScale])
  * and scaled nearest-neighbour, hidden from accessibility (art is never a TalkBack stop). A missing
  * sprite draws an empty frame of the same size, so the text beside it still lines up. A template
- * image ([StardewArt.TEMPLATE_IMAGES]) draws as a silhouette in [StardewColors.tint], as on iOS.
+ * image ([StardewArt.TEMPLATE_IMAGES]) draws as a silhouette in [templateColor]: by default
+ * [StardewColors.tint] (white, iOS's window tint, which UIKit template images take); a place that
+ * iOS draws in SwiftUI's default `.primary` passes its own (a row tag's icon, ASV-343). Art that is
+ * not a template is never tinted.
  * The art is decoded once its size is known, downsampled when it is drawn far below its own size.
  */
 @Composable
 fun StardewArtImage(
     iosName: String?,
     modifier: Modifier = Modifier,
+    templateColor: Color = StardewTheme.colors.tint,
 ) {
     val context = LocalContext.current
     var drawn by remember { mutableStateOf<IntSize?>(null) }
     val bitmap = if (drawn != null) rememberStardewBitmap(iosName, drawn) else null
     val isTemplate = remember(iosName) { StardewArt.isTemplate(context, iosName) }
-    val tint = if (isTemplate) StardewTheme.colors.tint else null
+    val tint = if (isTemplate) templateColor else null
     val filter = remember(tint) { tint?.let { ColorFilter.tint(it, BlendMode.SrcIn) } }
     Box(
         modifier

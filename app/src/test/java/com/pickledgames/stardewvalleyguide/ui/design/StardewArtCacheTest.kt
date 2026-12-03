@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.ui.design
 
 import android.app.Application
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.res.Resources
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.AbstractApplier
@@ -18,6 +19,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -25,6 +27,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -67,6 +70,7 @@ class StardewArtCacheTest {
         awaitIdle()
         StardewArtCache.decoder = realDecoder
         StardewArtCache.betweenCheckAndInsert = {}
+        StardewArtCache.atLoadBodyEnd = {}
         StardewArtCache.clear()
     }
 
@@ -126,6 +130,11 @@ class StardewArtCacheTest {
         assertTrue(StardewArtCache.isIdle)
     }
 
+    /**
+     * ASV-343 strengthened: the decode is held until all three loads have missed the cache (each
+     * has reached the seam just before its in-flight lookup), so none can pass by finding the
+     * finished bitmap in the cache instead of joining the one decode; all three get that one bitmap.
+     */
     @Test
     fun loadsOfOneDrawableAtOnceShareOneDecodeAndAllEndIdle() {
         holdDecodes()
@@ -135,13 +144,72 @@ class StardewArtCacheTest {
             synchronized(this) { decodes++ }
             held(resources, drawable, options)
         }
-        val waits = (1..3).map { CoroutineScope(Dispatchers.IO).launch { StardewArtCache.load(context, id) } }
-        assertTrue(decoding.await(WAIT_SECONDS, TimeUnit.SECONDS))
+        val missed = CountDownLatch(LOADS)
+        StardewArtCache.betweenCheckAndInsert = { missed.countDown() }
+        val loads = (1..LOADS).map { CoroutineScope(Dispatchers.IO).async { StardewArtCache.load(context, id) } }
+        assertTrue("the first decode never started", decoding.await(WAIT_SECONDS, TimeUnit.SECONDS))
+        assertTrue("not every load missed the cache while the decode was held", missed.await(WAIT_SECONDS, TimeUnit.SECONDS))
+        assertFalse(StardewArtCache.isIdle)
         gate.countDown()
-        runBlocking { waits.forEach { it.join() } }
+        val bitmaps = runBlocking { loads.map { it.await() } }
 
         assertTrue(awaitIdle())
         assertEquals(1, decodes)
+        val first = requireNotNull(bitmaps.first()) { "the shared decode failed" }
+        bitmaps.forEach { assertSame("every load got the one decode's bitmap", first, it) }
+    }
+
+    /**
+     * ASV-343: the count is released inside the load's own job, before its result is published, so
+     * [StardewArtCache.isIdle] is true the moment `load` returns. Before, the release ran in a
+     * completion handler, after the job's result was already visible to a caller that reached
+     * `await` in that window (the flaky `isIdle` checks after a load). The window is too narrow to
+     * hit on demand, so the job's last step ([StardewArtCache.atLoadBodyEnd]) records the count:
+     * it must already be idle there, once for a decode and once for a cache hit.
+     */
+    @Test
+    fun isIdleIsTrueRightAfterALoadReturns() {
+        val idleAtBodyEnd = ConcurrentLinkedQueue<Boolean>()
+        StardewArtCache.atLoadBodyEnd = { idleAtBodyEnd.add(StardewArtCache.isIdle) }
+
+        assertNotNull(runBlocking { StardewArtCache.load(context, id) })
+        assertTrue("busy right after a decoding load returned", StardewArtCache.isIdle)
+        assertNotNull(runBlocking { StardewArtCache.load(context, id) })
+        assertTrue("busy right after a cached load returned", StardewArtCache.isIdle)
+
+        assertEquals("busy when the load's job ended", listOf(true, true), idleAtBodyEnd.toList())
+    }
+
+    /**
+     * ASV-343: the load's job holds the application context, never the caller's: the caller's
+     * context is asked for it once, on the caller's thread, and is never touched by the job.
+     */
+    @Test
+    fun theLoadsJobUsesTheApplicationContext() {
+        val caller = Thread.currentThread()
+        val touches = ConcurrentLinkedQueue<String>()
+        val callerContext = object : ContextWrapper(context) {
+            override fun getApplicationContext(): Context {
+                if (Thread.currentThread() !== caller) touches.add("applicationContext on ${Thread.currentThread().name}")
+                return super.getApplicationContext()
+            }
+
+            override fun getResources(): Resources {
+                touches.add("resources on ${Thread.currentThread().name}")
+                return super.getResources()
+            }
+        }
+        var decodedWith: Resources? = null
+        StardewArtCache.decoder = { resources, drawable, options ->
+            decodedWith = resources
+            realDecoder(resources, drawable, options)
+        }
+
+        assertNotNull(runBlocking { StardewArtCache.load(callerContext, id) })
+
+        assertEquals("the job touched the caller's context", emptyList<String>(), touches.toList())
+        assertSame(context.applicationContext.resources, decodedWith)
+        assertTrue(awaitIdle())
     }
 
     /**
@@ -217,5 +285,6 @@ class StardewArtCacheTest {
 
     private companion object {
         const val WAIT_SECONDS = 5L
+        const val LOADS = 3
     }
 }
