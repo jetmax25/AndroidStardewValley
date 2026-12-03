@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.search.providers
 
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchEntityProvider
@@ -10,6 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * The progress search providers (ASV-141) over the shipped tables. Counts are computed from the assets in the test;
@@ -156,6 +159,32 @@ class ProgressSearchProvidersTest {
         assertEquals("a-big-help", AchievementsSearchProvider.achievementId(bigHelp.id))
     }
 
+    /**
+     * ASV-447 (BACKLOG 11.5.1): a row the Achievements screens drop (`AchievementsTables`: an unknown metric kind, as
+     * iOS `dto`) is not a search result either, so no result opens an achievement with no list row; an unknown
+     * platform is dropped as before.
+     */
+    @Test
+    fun anAchievementWithAnUnknownMetricKind_isNotAResult() {
+        val achievements = entities(AchievementsSearchProvider(achievementsFixture(ACHIEVEMENTS_FIXTURE)))
+        assertEquals(listOf("achievement:summit", "achievement:fish"), achievements.map { it.id })
+        assertEquals("Catch.", achievements.byId("achievement:fish").subtitle)
+    }
+
+    private fun achievementsFixture(rows: String): GuideData {
+        val json = """{"table": "Achievements", "schemaVersion": 1, "contentVersion": 8, "gameVersion": "1.6.15",
+            "generatedBy": "fixture", "rows": $rows}"""
+        return GuideData(
+            GuideDataSource { path ->
+                if (path == "Achievements.json") {
+                    json.byteInputStream()
+                } else {
+                    File(GuideDataTestFiles.assetsDir, path).inputStream()
+                }
+            },
+        )
+    }
+
     // Heart events.
 
     @Test
@@ -179,5 +208,19 @@ class ProgressSearchProvidersTest {
         assertEquals("Enter Pierre's General Store when Abigail is there, any day except Saturday.", abigail.subtitle)
         assertEquals(listOf("Heart event", "Abigail"), abigail.keywords)
         assertEquals("Clint: 1 heart", events.byId("heartEvent:107").title)
+    }
+
+    private companion object {
+        /** Out of order; one unknown metric kind (`walnuts`), one unknown platform (`steam`). */
+        const val ACHIEVEMENTS_FIXTURE = """
+        [{"id": "fish", "name": "Fish", "inGameOrder": 3, "platform": "inGame", "requirement": "Catch.",
+          "rewardHatItemIds": [], "metric": {"kind": "fishSpecies", "threshold": 24}},
+         {"id": "walnuts", "name": "Walnuts", "inGameOrder": 2, "platform": "inGame", "requirement": "Find.",
+          "rewardHatItemIds": [], "metric": {"kind": "walnuts", "threshold": 130}},
+         {"id": "steam", "name": "Steam", "inGameOrder": 4, "platform": "steam", "requirement": "Play.",
+          "rewardHatItemIds": [], "metric": null},
+         {"id": "summit", "name": "Summit", "inGameOrder": 1, "platform": "inGame", "requirement": "Climb.",
+          "rewardHatItemIds": [], "metric": null}]
+        """
     }
 }
