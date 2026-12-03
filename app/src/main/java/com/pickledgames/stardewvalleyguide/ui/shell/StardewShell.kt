@@ -18,11 +18,13 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +52,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import kotlinx.coroutines.flow.drop
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.currentFarmId
 import com.pickledgames.stardewvalleyguide.search.SearchState
 import com.pickledgames.stardewvalleyguide.search.SearchViewModel
 import com.pickledgames.stardewvalleyguide.search.providers.SearchProviders
@@ -118,6 +123,13 @@ object ShellStrings {
  *
  * Each hub draws the backdrop and its own global search (ASV-143, [ShellTabRoot]); its results push on its tab.
  * The search reads the [LocalShellEnvironment] only once its field first takes focus.
+ *
+ * A farm switch (ASV-402, iOS `farmDidSwitch` → `popOtherTabsToRoot`): when the current farm's **id** changes
+ * (`FarmStore.currentFarmId()`, never on a day change or a rename), every tab but the selected one goes back to its root,
+ * so no tab shows a screen of the old farm (Schedule keys only on the villager). A tab not shown is not composed, so
+ * the pop is done when the tab is next selected: its saved screens are restored and popped to its root at once, before
+ * a frame draws them; the selected tab's stack is untouched. The watch starts with the first destination that reads
+ * the environment ([FarmSwitchWatch]).
  */
 @Composable
 fun StardewShell(
@@ -130,16 +142,29 @@ fun StardewShell(
     val navigator = remember(navController) { ShellNavigator(navController) }
     // Read only inside a villager destination once it is opened, so a shell drawn without a
     // ShellEnvironment (the hub screenshots) never builds one.
+    // ASV-402: each provider also hands the farm-switch watch the environment's store (the first one opened starts it).
+    val farmSwitch = remember { FarmSwitchWatch() }
     val villagersDependencies: VillagersDependenciesProvider =
-        remember(navigator) { { tab -> rememberVillagersDependencies(tab, navigator) } }
+        remember(navigator) { { tab -> farmSwitch.Attach(); rememberVillagersDependencies(tab, navigator) } }
     val checklistsDependencies: ChecklistsDependenciesProvider =
-        remember(navigator) { { tab -> rememberChecklistsDependencies(tab, navigator) } }
+        remember(navigator) { { tab -> farmSwitch.Attach(); rememberChecklistsDependencies(tab, navigator) } }
     val farmDependencies: FarmDependenciesProvider =
-        remember(navigator) { { tab -> rememberFarmDependencies(tab, navigator) } }
+        remember(navigator) { { tab -> farmSwitch.Attach(); rememberFarmDependencies(tab, navigator) } }
     val entry by navController.currentBackStackEntryAsState()
     val selected = entry?.destination?.hierarchy
         ?.firstNotNullOfOrNull { destination -> ShellTab.entries.firstOrNull { it.route == destination.route } }
         ?: startTab
+    // ASV-402 (iOS `popOtherTabsToRoot`, BACKLOG 11.1.2): the tabs a farm switch left on the old farm's screens, by key.
+    var staleTabs by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    val selectedNow by rememberUpdatedState(selected)
+    farmSwitch.store?.let { store ->
+        LaunchedEffect(store) {
+            // The first id is the farm already shown; each later one is a switch (never a day change or a rename).
+            store.currentFarmId().drop(1).collect {
+                staleTabs = (staleTabs + ShellTab.entries.filter { it != selectedNow }.map { it.key }).distinct()
+            }
+        }
+    }
     Column(
         modifier
             .fillMaxSize()
@@ -184,6 +209,8 @@ fun StardewShell(
             selectedIndex = selected.ordinal,
             onSelect = { index ->
                 val tab = ShellTab.entries[index]
+                val stale = tab.key in staleTabs
+                if (stale) staleTabs = staleTabs - tab.key
                 if (tab == selected) {
                     navController.popBackStack(tab.rootRoute, inclusive = false)
                 } else {
@@ -192,9 +219,29 @@ fun StardewShell(
                         launchSingleTop = true
                         restoreState = true
                     }
+                    // A tab a farm switch left behind comes back at its root: its saved screens showed the old farm.
+                    if (stale) navController.popBackStack(tab.rootRoute, inclusive = false)
                 }
             },
         )
+    }
+}
+
+/**
+ * The shell's view of the current farm for the farm-switch pop (ASV-402): [store] is the [LocalShellEnvironment]'s
+ * [FarmStore], set by the first destination that reads the environment through a dependencies provider ([Attach]), so a
+ * shell drawn without an environment (the hub goldens) never reads one. Every screen that can switch farms (Farms, Farm
+ * Settings, a save import) is such a destination, so the watch is running before any switch.
+ */
+@Stable
+private class FarmSwitchWatch {
+    var store: FarmStore? by mutableStateOf(null)
+        private set
+
+    @Composable
+    fun Attach() {
+        val environmentStore = LocalShellEnvironment.current.farmStore
+        SideEffect { if (store !== environmentStore) store = environmentStore }
     }
 }
 
