@@ -2,6 +2,9 @@ package com.pickledgames.stardewvalleyguide.guidedata
 
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -69,10 +72,17 @@ class ContentPackMergeTest {
         assertTrue(names.isNotEmpty())
         val villagers = loader.villagers().rows
         assertEquals(vanillaCount + names.size, villagers.size)
-        for (name in names) assertTrue(name, villagers.any { it.name == name })
-        // Display is by name: no `<pack>:` id reaches a gift row.
+        for (name in names) assertTrue(name, villagers.any { it.name == name && it.id == name })
+        // Display is by name: no `<pack>:` id reaches a villager or a gift row (gate G1, N4).
+        assertFalse(villagers.toString(), villagers.any { it.id.contains(":") || it.name.contains(":") })
         val gifts = loader.giftTastes().rows
         assertFalse(gifts.any { it.villagerId.contains(":") })
+        // The pack villager's id joins its own gift rows, as the readers that key on `VillagerRow.id` need.
+        for (name in names) {
+            val id = villagers.first { it.name == name }.id
+            assertTrue(name, gifts.any { it.villagerId == id })
+            assertTrue(name, loader.itemGraph().lovedGiftItems(id).isNotEmpty())
+        }
         // The pack's gift rows read under the villager's name.
         val packGifts = rows("Packs/test/GiftTastes.json")
         for (name in names) {
@@ -320,6 +330,37 @@ class ContentPackMergeTest {
         assertEquals(1, loader.packGeneration.value)
         assertTrue(loader.setActivePacks(emptyList()))
         assertEquals(2, loader.packGeneration.value)
+    }
+
+    /** iOS `envelope(_:as:in:label:)` logs a listed table with no file as `<label>: missing`; a table without `contentVersion` does not decode. */
+    @Test
+    fun aMissingOrIncompletePackTableIsLoggedAndNotMerged() = runBlocking {
+        writePack("gone", villagers = listOf(villager("gone:Rowan", "Rowan")))
+        File(temporary.root, "Packs/gone/Villagers.json").delete()
+        writePack("noversion", villagers = listOf(villager("noversion:Wren", "Wren")))
+        val table = File(temporary.root, "Packs/noversion/Villagers.json")
+        table.writeText(table.readText().replace("\"contentVersion\":1,", ""))
+        val loader = packLoader()
+        assertTrue(loader.setActivePacks(listOf("gone", "noversion")))
+        val names = loader.villagers().rows.map { it.name }
+        assertFalse(names.contains("Rowan"))
+        assertFalse(names.contains("Wren"))
+        val errors = loader.packLoadErrors()
+        assertTrue(errors.toString(), "Packs/gone/Villagers.json: missing" in errors)
+        assertTrue(errors.toString(), errors.any { it.startsWith("Packs/noversion/Villagers.json: unreadable") })
+    }
+
+    /** Readers that ask together after a change share one build: the merge's messages are logged once. */
+    @Test
+    fun concurrentReadersShareOneMergePerGeneration() = runBlocking {
+        writePack("dupe", villagers = listOf(villager("dupe:Abigail", "Abigail")))
+        val loader = packLoader()
+        loader.setActivePacks(listOf("dupe"))
+        val views = (1..8).map {
+            async(Dispatchers.IO) { loader.villagers() }
+        }.awaitAll()
+        assertTrue(views.all { it === views.first() })
+        assertEquals(1, loader.packLoadErrors().count { "already a villager" in it })
     }
 
     // Helpers

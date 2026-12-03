@@ -55,6 +55,13 @@ data class LoadedPack(
     val tooLarge: Boolean = false,
 )
 
+/**
+ * Swift's `trimmingCharacters(in: .whitespaces).isEmpty`: blank when only spaces and tabs, so a line break is not
+ * blank (Kotlin's `isBlank` would also trim it).
+ */
+internal fun String.isBlankAsSwift(): Boolean =
+    all { it == '\t' || Character.getType(it) == Character.SPACE_SEPARATOR.toInt() }
+
 /** Discovery and per-table loading over a [GuideDataSource] (iOS `ContentPacks.swift:204-277`). Errors go to [log]. */
 internal class ContentPacks(
     private val source: GuideDataSource,
@@ -91,7 +98,7 @@ internal class ContentPacks(
                 continue
             }
             val fields = listOf(manifest.id, manifest.name, manifest.version, manifest.attribution, manifest.gameVersion)
-            if (manifest.id != folder || fields.any { it.isBlank() }) {
+            if (manifest.id != folder || fields.any { it.isBlankAsSwift() }) {
                 log("$label: id must be the folder name and every field non-blank")
                 continue
             }
@@ -140,6 +147,7 @@ internal class ContentPacks(
             val reader = JsonReader.of(buffer)
             var table: String? = null
             var schemaVersion: Int? = null
+            var contentVersion: Int? = null
             val rows = ArrayList<R>()
             var dropped = 0
             reader.beginObject()
@@ -147,6 +155,7 @@ internal class ContentPacks(
                 when (reader.nextName()) {
                     "table" -> table = reader.nextString()
                     "schemaVersion" -> schemaVersion = reader.nextInt()
+                    "contentVersion" -> contentVersion = reader.nextInt()
                     "rows" -> {
                         reader.beginArray()
                         while (reader.hasNext()) {
@@ -168,13 +177,21 @@ internal class ContentPacks(
                 }
             }
             reader.endObject()
-            if (table != name || schemaVersion != GuideData.SCHEMA_VERSION) {
+            if (table == null || schemaVersion == null || contentVersion == null) {
+                // iOS `PackTable` does not decode without these keys; it logs the decoding error.
+                log("$label: unreadable (the envelope needs table, schemaVersion and contentVersion)")
+                null
+            } else if (table != name || schemaVersion != GuideData.SCHEMA_VERSION) {
                 log("$label: unexpected envelope (table $table, schema $schemaVersion)")
                 null
             } else {
                 PackTable(rows, dropped)
             }
         }
+    } catch (e: java.io.FileNotFoundException) {
+        // iOS `envelope(_:as:in:label:)`: a listed table with no file.
+        log("$label: missing")
+        null
     } catch (e: java.io.IOException) {
         log("$label: $e")
         null
@@ -245,7 +262,7 @@ object ContentPackMerge {
                     errors += "$prefix/Villagers.json:${row.id}: \"${row.name}\" is already a villager; dropped with its rows"
                     continue
                 }
-                if (row.name.isBlank()) {
+                if (row.name.isBlankAsSwift()) {
                     dropped += row.id
                     errors += "$prefix/Villagers.json:${row.id}: no name; dropped with its rows"
                     continue

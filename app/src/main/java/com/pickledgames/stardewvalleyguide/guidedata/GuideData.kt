@@ -10,6 +10,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okio.buffer
 import okio.source
@@ -83,6 +85,7 @@ class GuideData(
     /** The merged view of one generation; rebuilt when [packGeneration] moves. */
     @Volatile
     private var merged: MergedPackView? = null
+    private val mergeLock = Mutex()
 
     private class MergedPackView(
         val generation: Int,
@@ -172,11 +175,26 @@ class GuideData(
 
     private suspend fun discoveredPacks(): List<DiscoveredPack> = cached(PACKS) { packs.discover() }
 
-    /** The merged view for the active packs, or null while none is active. Built on [ioDispatcher]. */
+    /**
+     * The merged view for the active packs, or null while none is active. Built on [ioDispatcher], once per
+     * generation: readers that ask together wait on [mergeLock] for the one build (and its errors are logged once).
+     */
     private suspend fun mergedView(): MergedPackView? {
-        val (ids, gen) = synchronized(packLock) { activeIds to generation.value }
-        if (ids.isEmpty()) return null
-        merged?.let { if (it.generation == gen) return it }
+        current()?.let { return it }
+        return mergeLock.withLock {
+            val (ids, gen) = synchronized(packLock) { activeIds to generation.value }
+            if (ids.isEmpty()) return@withLock null
+            merged?.let { if (it.generation == gen) return@withLock it }
+            buildMergedView(ids, gen)
+        }
+    }
+
+    /** The cached view when it is the current generation's; null otherwise (or while no pack is active). */
+    private fun current(): MergedPackView? = synchronized(packLock) {
+        merged?.takeIf { activeIds.isNotEmpty() && it.generation == generation.value }
+    }
+
+    private suspend fun buildMergedView(ids: List<String>, gen: Int): MergedPackView {
         val villagers = vanillaVillagers()
         val giftTastes = vanillaGiftTastes()
         val items = items().rows
@@ -196,7 +214,12 @@ class GuideData(
                 bundles.filter { it.variant == STANDARD_BUNDLE_VARIANT }, recipes, museum,
             )
             val view = MergedPackView(
-                gen, villagers.copy(rows = result.villagers), giftTastes.copy(rows = result.giftTastes), graph,
+                gen,
+                // iOS `GDVillager.id` is the name (`GDVillager.swift:11`): a pack villager reads, joins its renamed
+                // gift rows and stores friendship under its name, never `<pack>:`. Vanilla rows already have id == name.
+                villagers.copy(rows = result.villagers.map { if (it.id == it.name) it else it.copy(id = it.name) }),
+                giftTastes.copy(rows = result.giftTastes),
+                graph,
             )
             synchronized(packLock) { if (generation.value == gen) merged = view }
             view
