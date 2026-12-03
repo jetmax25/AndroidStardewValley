@@ -20,6 +20,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -414,20 +415,30 @@ private fun HeartsFigure(count: Int, icon: String?) {
 }
 
 /**
+ * The colour a row tag's template icon (the Friendship list's `Gift_Icon`) draws in: black in
+ * Light, white in Dark. iOS's `tagsLine` styles only the tag's text (`StardewPalette.textColor`);
+ * its `artImage` sets no style, so a template icon takes SwiftUI's default `.primary`, the
+ * scheme's primary label colour, not the window tint (`StardewRow.swift:1035-1037, 1182-1188` at
+ * `034ccf35`, ASV-343). Chosen here, in the row-tag path only: no colour role stands for it.
+ */
+internal fun rowTagTemplateColor(isDark: Boolean): Color = if (isDark) Color.White else Color.Black
+
+/**
  * The `tags` variant's line: each tag's icon (none when null) and its figure in `body`, wrapping
  * onto more lines as needed, a tag never breaking; one to a line at the accessibility sizes (iOS
- * `tagsLine`, `StardewTagsFlowLayout`).
+ * `tagsLine`, `StardewTagsFlowLayout`). A template icon draws in [rowTagTemplateColor].
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TagsLine(tags: List<StardewRowStat>, oneToALine: Boolean) {
     val side = rowIconSide()
+    val iconColor = rowTagTemplateColor(StardewTheme.isDark)
     val tag: @Composable (StardewRowStat) -> Unit = { stat ->
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(StardewRowMetric.lineSpacing),
         ) {
-            if (stat.icon != null) StardewArtImage(stat.icon, Modifier.size(side))
+            if (stat.icon != null) StardewArtImage(stat.icon, Modifier.size(side), templateColor = iconColor)
             if (stat.text.isNotEmpty()) Text(stat.text, style = StardewTheme.textStyle(StardewTextRole.Body))
         }
     }
