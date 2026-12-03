@@ -1,7 +1,16 @@
 package com.pickledgames.stardewvalleyguide.crops
 
+import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.farmcalc.CropQuality
+import com.pickledgames.stardewvalleyguide.farmcalc.FarmLocation
+import com.pickledgames.stardewvalleyguide.farmcalc.ProcessingTime
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.sign
 
 /**
  * The Crops list's words: iOS `CropsListViewController` (`Packages/CropsFeature/Sources/CropsFeature/
@@ -82,4 +91,114 @@ object CropsText {
         if (!text.contains('.')) return text
         return text.trimEnd('0').removeSuffix(".")
     }
+
+    // The harvest calculator (iOS `HarvestCalculatorModel`, `HarvestCalculatorModel.swift` at `034ccf35`).
+
+    const val ADD_PLANTING_TITLE = "Add planting"
+    const val NO_FERTILIZER_TITLE = "No fertilizer"
+    const val BEST_USE_TITLE = "Best use"
+    const val SEE_ALL_TITLE = "See all"
+    const val SELL_RAW_TITLE = "Sell raw"
+
+    /** "—": a profit cell with no figure. */
+    const val NO_FIGURE = "—"
+
+    /** The profit table's columns, in [com.pickledgames.stardewvalleyguide.crops.HarvestCalculatorModel.PROCESSINGS] order. */
+    val PROCESSING_TITLES: List<String> = listOf("Raw", "Keg", "Jar")
+
+    fun qualityTitle(quality: CropQuality): String = when (quality) {
+        CropQuality.NORMAL -> "Normal"
+        CropQuality.SILVER -> "Silver"
+        CropQuality.GOLD -> "Gold"
+        CropQuality.IRIDIUM -> "Iridium"
+    }
+
+    /** "Ginger Island" is a game place name and stays English (iOS SVG-462 Q8). */
+    fun locationTitle(location: FarmLocation): String = when (location) {
+        FarmLocation.OUTDOOR -> "Outdoors"
+        FarmLocation.GREENHOUSE -> "Greenhouse"
+        FarmLocation.ISLAND -> "Ginger Island"
+    }
+
+    /** "Summer 3, year 1" (iOS `text(of: FarmDate)`). */
+    fun date(date: FarmDate): String = "${seasonTitle(date.season)} ${date.day}, year ${date.year}"
+
+    /** "Last safe planting day: Spring 15", or "…: none in Spring" when no day of the season is early enough. */
+    fun lastSafePlantingDay(season: Season, day: Int?): String =
+        if (day == null) "Last safe planting day: none in ${seasonTitle(season)}"
+        else "Last safe planting day: ${seasonTitle(season)} $day"
+
+    /** "12 days to grow · 1 harvest" / "· N harvests" (iOS's plural variation is on the harvests alone). */
+    fun harvestSummary(growthDays: Int, harvests: Int): String =
+        if (harvests <= 0) "No harvest before the crop dies"
+        else "$growthDays days to grow · $harvests ${if (harvests == 1) "harvest" else "harvests"}"
+
+    /** "Added 12 Cauliflower, planted Spring 1, year 1". */
+    fun added(quantity: Int, cropName: String, plantedOn: FarmDate): String =
+        "Added $quantity $cropName, planted ${date(plantedOn)}"
+
+    /** A chip's action words: "Open Cauliflower". */
+    fun open(name: String): String = "Open $name"
+
+    /** A seed chip's name when the crop row names no seed: "Cauliflower Seeds". */
+    fun seeds(cropName: String): String = "$cropName Seeds"
+
+    /**
+     * A profit, gold or best-use figure as iOS `text(of:)` writes it (`HarvestCalculatorModel.swift:147-151`):
+     * `String(format: "%.1f")` in `en_US_POSIX`, a trailing ".0" dropped, [NO_FIGURE] for none.
+     *
+     * `%.1f` is C printf on the exact binary value: a true tie rounds to even (2.25 → "2.2", -2.25 → "-2.2"), and 2.35,
+     * stored just above the tie, → "2.4". So this is `BigDecimal(value)` (exact) at scale 1, [RoundingMode.HALF_EVEN];
+     * never `String.format("%.1f")` (Java rounds HALF_UP) and never `kotlin.math.round`. printf keeps the sign of a
+     * negative value that rounds to zero (-0.03 → "-0.0", and -0.0 itself), which `BigDecimal` has no way to hold, so
+     * the sign is put back by hand: a loss under 0.05g reads "-0", as on iOS.
+     */
+    fun figure(value: Double?): String {
+        if (value == null) return NO_FIGURE
+        val text = when {
+            value.isNaN() -> "nan"
+            value.isInfinite() -> if (value > 0) "inf" else "-inf"
+            else -> {
+                val rounded = BigDecimal(value).setScale(1, RoundingMode.HALF_EVEN)
+                val negativeZero = rounded.signum() == 0 && (value < 0 || 1.0 / value < 0)
+                (if (negativeZero) "-" else "") + rounded.toPlainString()
+            }
+        }
+        return if (text.endsWith(".0")) text.dropLast(2) else text
+    }
+
+    /** "550g" (iOS `gold(_:)`). */
+    fun gold(value: Double): String = "${figure(value)}g"
+
+    /** "550g each": a raw Best use row. */
+    fun each(value: Double): String = "${gold(value)} each"
+
+    /** "Wine 1650g each · 6.3 days": a Best use machine line ([name] is "Cask: Wine" for a chain's last step). */
+    fun bestUseLine(name: String, value: Double, days: Double): String = "$name ${gold(value)} each · ${duration(days)}"
+
+    /** "→ Cask: Wine 3300g each · 62.3 days": a chain's line. */
+    fun chainLine(line: String): String = "→ $line"
+
+    /**
+     * A machine run (FarmCalc's days, minutes ÷ 1600) as iOS `duration(days:)` (`HarvestCalculatorModel.swift:299-310`):
+     * a day or more as "6.3 days" ("1 day" alone), the figure pre-rounded to tenths **half away from zero** (Swift
+     * `.rounded()`), so 6.25 → "6.3"; under a day in game hours and minutes ("3 hours 20 minutes", "50 minutes"), the
+     * minutes rounded half away from zero too.
+     */
+    fun duration(days: Double): String {
+        if (days >= 1) {
+            val shown = figure(roundedHalfAway(days * 10) / 10)
+            return if (shown == "1") "1 day" else "$shown days"
+        }
+        val minutes = roundedHalfAway(days * ProcessingTime.MINUTES_PER_DAY).toInt()
+        val hours = minutes / 60
+        val rest = minutes % 60
+        val parts = ArrayList<String>()
+        if (hours > 0) parts += if (hours == 1) "1 hour" else "$hours hours"
+        if (rest > 0 || hours == 0) parts += if (rest == 1) "1 minute" else "$rest minutes"
+        return parts.joinToString(" ")
+    }
+
+    /** Swift `.rounded()` (`toNearestOrAwayFromZero`): `sign(x) * floor(abs(x) + 0.5)`. */
+    fun roundedHalfAway(value: Double): Double = sign(value) * floor(abs(value) + 0.5)
 }
