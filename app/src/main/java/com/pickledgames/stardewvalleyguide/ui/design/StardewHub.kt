@@ -54,7 +54,9 @@ fun StardewBarTitle(screen: String, modifier: Modifier = Modifier, farm: String?
         val margin = button.width
         val titleWidth = (width - 2 * margin).coerceAtLeast(0)
         val title = measurables[0].measure(constraints.copy(minWidth = titleWidth, maxWidth = titleWidth, minHeight = 0))
-        val height = maxOf(title.height, button.height, constraints.minHeight)
+        // The bar keeps the title's height, as iOS's navigation bar does not grow for its button (ASV-352: a one-line
+        // title with no farm line is shorter than the 44 dp hit box, which then reaches into the bar's padding).
+        val height = maxOf(title.height, constraints.minHeight)
         layout(width, height) {
             title.place(margin, (height - title.height) / 2)
             button.place(width - button.width, (height - button.height) / 2)

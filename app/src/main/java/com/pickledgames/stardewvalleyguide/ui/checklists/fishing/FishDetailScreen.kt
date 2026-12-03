@@ -61,6 +61,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewStatsRow
 import com.pickledgames.stardewvalleyguide.ui.design.rememberStardewArtAspect
 import com.pickledgames.stardewvalleyguide.ui.design.rememberToggleThenGoBack
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewReport
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 
@@ -72,7 +73,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  * health), the catch windows on one centred row (a line each, read "Time: 6:00 AM to 11:00 AM"), the "Locations" plank
  * over a row per place and, for a legendary fish, its map and close-up full width at their own aspect (each one image
  * with its words), the four facts as value rows, the "Description" plank, and the toggle "Mark Caught" / "Mark Not
- * Caught".
+ * Caught". The bar carries the **Report** button (ASV-352), sending "Fish: <name>" through the shell's composer.
  *
  * - The toggle writes the viewing player's `fish` row ([FishingModel.toggle]) and then goes back, as iOS calls
  *   `onToggle` then `popViewController`, through the shared [rememberToggleThenGoBack] (ASV-216): leaving cannot cancel
@@ -117,11 +118,14 @@ fun FishDetailScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, mo
     // Once per visit, only while resumed: during the exit fade the popped page still takes taps (ASV-216 review).
     val toggleThenGoBack = rememberToggleThenGoBack(scope) { dispatcher?.onBackPressed() }
 
+    val name = detail?.fish?.name ?: loaded.rows.first { it.id == id || it.itemId == id }.name
+    // iOS `ReportableScreen`: "Fish: Albacore", read when tapped (ASV-352).
+    val report = stardewReport(deps.feedback) { FishDetailMetric.reportContext(name) }
+
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            val name = detail?.fish?.name ?: loaded.rows.first { it.id == id || it.itemId == id }.name
-            // The bar is the fish's name alone, no farm line (iOS sets only `title`, ASV-334).
-            StardewBarTitle(name, Modifier.padding(vertical = StardewSpace.s))
+            // The bar is the fish's name alone, no farm line (iOS sets only `title`, ASV-334), with its Report.
+            StardewBarTitle(name, Modifier.padding(vertical = StardewSpace.s), onReport = report)
             if (detail != null && farm != null) {
                 FishDetailBody(
                     detail = detail,
@@ -280,4 +284,7 @@ object FishDetailMetric {
     const val PICTURE_TAG: String = "fish_detail_picture"
     const val FACT_TAG: String = "fish_detail_fact"
     const val TOGGLE_TAG: String = "fish_detail_toggle"
+
+    /** The bar Report's context, "Fish: Albacore" (iOS `FishDetailViewController.reportContext`). */
+    fun reportContext(name: String): String = "Fish: $name"
 }

@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation.NavGraphBuilder
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailStrings
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
@@ -86,6 +87,10 @@ import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
  * other route pushed on the shell ([push]: a route built by a feature's route file), and the back-stack
  * entry of a route or nested graph ([backStackEntry], ASV-252: where a group of screens keeps what it
  * shares; null when the route is not on the back stack, or outside the shell).
+ *
+ * [feedback] is the shell's feedback composer (ASV-352, as ASV-351's villager pages): the fish, museum, dish and bundle
+ * pages send their bar's **Report** through it ("Fish: Albacore"). Null only in a host with no shell (most screen
+ * tests): those pages then draw no Report button.
  */
 @Immutable
 class ChecklistsDependencies(
@@ -96,6 +101,7 @@ class ChecklistsDependencies(
     val openItem: (id: String) -> Unit,
     val push: (route: String) -> Unit,
     val backStackEntry: (route: String) -> ViewModelStoreOwner? = { null },
+    val feedback: FeedbackComposer? = null,
 )
 
 /**
@@ -117,6 +123,7 @@ fun rememberChecklistsDependencies(tab: ShellTab, navigator: ShellNavigator): Ch
             openItem = { id -> navigator.openItem(tab, id) },
             push = navigator::push,
             backStackEntry = navigator::backStackEntry,
+            feedback = environment.feedback,
         )
     }
 }

@@ -46,6 +46,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRowStat
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewReport
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.villagers.displayName
@@ -58,7 +59,8 @@ import com.pickledgames.stardewvalleyguide.villagers.displayName
  * result, ASV-265) it is the standard record of that name on any farm, as iOS `makeBundleDetail(name:)` builds its view
  * model over the service's records only (`CommunityCenterFeature.swift:84-93`): a remixed-only name is then unknown.
  *
- * - The bar is the bundle's name with the farm line.
+ * - The bar is the bundle's name with the farm line, and the **Report** button (ASV-352) sending
+ *   "Community Center: <bundle name>" through the shell's composer.
  * - `Patterns/List`'s header ("Search bundle items", "Sort & filter", the Season and Missing | All pills), saved under
  *   the list's own id ([CommunityCenterListModel.LIST_ID]): a choice made here shows on the list and back.
  * - The bundle's progress plank, then its rows (box, sprite, `displayLabel`, a season icon per season in season order
@@ -101,8 +103,11 @@ fun BundleScreen(
         return
     }
     val scope = rememberCoroutineScope()
+    // iOS `ReportableScreen`: "Community Center: Spring Crops Bundle", the bundle's name as its bar shows it (ASV-352).
+    val report = stardewReport(deps.feedback) { BundleScreenMetric.reportContext(name) }
     BundleContent(
         name = name,
+        onReport = report,
         bundle = bundle,
         store = deps.listDisplayOptions,
         farmName = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) },
@@ -123,7 +128,7 @@ private class BundleLoaded(val rooms: List<CcRoom>, val graph: ItemGraph)
 /**
  * The bundle screen's drawing over [bundle] (null while it loads, or with no farm: the header without rows), under the
  * bar title [name] with [farmName] under it (null draws no farm line). Split from [BundleScreen] so its rules can be
- * driven without a shell.
+ * driven without a shell. [onReport] is the bar's Report ([StardewBarTitle]); null draws none.
  *
  * The search text and the sheet's state are held in the screen's saved state; the Season and Completed choices are
  * the list's saved options. The search keeps the rows whose name matches; when it alone leaves none, one centred row
@@ -141,6 +146,7 @@ internal fun BundleContent(
     onToggle: (CcItem) -> Unit,
     onDetails: (itemId: String) -> Unit,
     modifier: Modifier = Modifier,
+    onReport: (() -> Unit)? = null,
 ) {
     val model = remember { CommunityCenterListModel() }
     // A new screen reads the store again, so it shows what the list saved.
@@ -162,7 +168,7 @@ internal fun BundleContent(
 
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(name, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(name, Modifier.padding(vertical = StardewSpace.s), farm = farmName, onReport = onReport)
             StardewListScreen(
                 placeholder = CommunityCenterStrings.SEARCH_PLACEHOLDER,
                 search = search,
@@ -234,6 +240,13 @@ object BundleScreenMetric {
 
     /** The "No results for …" row's test tag. */
     const val NO_RESULTS_TAG: String = "cc_bundle_no_results"
+
+    /**
+     * The bar Report's context (iOS `ItemInfoDetailViewController.reportContext`, `"Community Center: \(bundle.name)"`):
+     * the bundle's name as its bar shows it, `Bundles.json`'s row name, as iOS seeds a farm's bundles
+     * (`ContentFarmSeeder`): "Community Center: Spring Crops Bundle", "Community Center: 2,500 Bundle".
+     */
+    fun reportContext(bundleName: String): String = "Community Center: $bundleName"
 
     /** The Traveling Merchant's cart. iOS `ItemInfoDetailViewController.travelingCartAsset`. */
     const val TRAVELING_CART_ART: String = "Traveling_Cart"

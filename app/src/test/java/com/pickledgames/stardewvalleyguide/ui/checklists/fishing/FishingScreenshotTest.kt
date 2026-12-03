@@ -21,7 +21,9 @@ import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -80,6 +82,8 @@ class FishingScreenshotTest {
             sprite = { SpriteResolver.resolve(context, it) },
             openItem = {},
             push = {},
+            // ASV-352: a composer, so the detail pages draw their bar Report as the shell's do.
+            feedback = FeedbackComposer(NoMail),
         )
     }
 
