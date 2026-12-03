@@ -29,7 +29,7 @@
 
 | Decision | Why |
 |---|---|
-| Item detail's portrait lookup is one call-site edit; it lands before ASV-430 edits `ItemDetailScreen.kt` (the orchestrator orders the two by claim). | Both edit the file; one owner per stage (LANES rule 1). |
+| Item detail's portrait lookup is one call-site edit; it lands **after** ASV-430's "Add to to-do" edit of `ItemDetailScreen.kt` (this ticket depends on ASV-430). | Both edit the file; one owner per stage (LANES rule 1). |
 
 ## Close-out
 

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-462, ASV-463 (`MachinesRoutes.kt`) |
+| todo | ui | ASV-462, ASV-463 (`MachinesRoutes.kt`), S6a-ASV-423 (the harvest calculator's "See all" that `seeAllFromTheHarvestCalculatorLandsHere` taps) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Machines / artisan
 **iOS reference (at `034ccf35`):** `Packages/ArtisanFeature/Sources/ArtisanFeature/ArtisanViews.swift:155-211` (the calculator: search field "Item to process…", results list, an input plank, a Quality menu card, an "Artisan" toggle row, the raw fact card "Sell raw: <g> each", the no-rows card, the rows; empty prompt "Search for an item to see what the machines make from it"); `ArtisanFeature.swift:86-89` (`makeCalculator(inputItemID:)`), `:210-233` (bar "Chain calculator" + farm line, re-read on appearance); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:730-735` (Crops' best use "See all" pushes the calculator preset to the crop's item); tests `ArtisanScreenTests.swift:44` `testAMachineRowPushesItsDetailAndTheCalculatorOpensPreset` (the calculator half), `:87` `testTheRenderedCalculatorShowsItsRowsAndTheArtisanToggleActs`; `MachinesWiringTests.swift:60` `testOwnedIsACheckOffAndTheCalculatorsControlsAreNot`, `:80` `testSeeAllPushesTheCalculatorPresetToTheCropsItem`.

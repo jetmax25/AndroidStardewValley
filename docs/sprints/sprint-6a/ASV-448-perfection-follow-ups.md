@@ -28,7 +28,7 @@
 
 - [ ] `PerfectionScreenTest.aLoadThatThrows_showsTheFailureNotABlankGroup` (a `GuideData` whose Perfection table throws): the failure shows; fails on the old holder (recorded).
 - [ ] `NextBestStepTest.readsItsDomainsInOneQuery` (a counting `TrackerProgressDao` or a spy on `observeDomains`): one observer per farm; the existing `NextBestStepTest` cases green and unchanged.
-- [ ] The 11.9.4 cases pass; each is shown to fail on a broken version (recorded per case).
+- [ ] The 11.9.4 cases pass; each is shown to fail on a broken version (recorded per case): `PerfectionCalculatorTest.completedItemsAreCountedPerCategory` (now cooks a dish, or its KDoc fixed, recorded); new `PerfectionSourceTest.aDayChange_doesNotRebuildTheSummary`; new `NextBestStepTest.aFarmSwitch_pairsEachSuggestionWithItsOwnFarm`, `NextBestStepTest.aDayChange_rePicksTheSuggestion`, `NextBestStepTest.theGainLabel_usesLocaleRoot_underACommaDecimalLocale`.
 - [ ] No golden changes. Validate command green.
 
 ## Decisions taken by agents

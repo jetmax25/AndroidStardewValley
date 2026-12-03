@@ -11,7 +11,7 @@
 
 - `ui/machines/MachinesRootScreen.kt` (new): bar "Machines" + the shell's farm line (`rememberShellFarmName()`); two rows, "Machine list" → `machines/list`, "Chain calculator" → `machines/calculator` (still S6a's Coming soon until ASV-464).
 - `ui/machines/MachineListScreen.kt` (new): `StardewTrackerList` over ASV-461's `MachineListModel` (sort / show-completed sheet, search "Search machines"), rows with the machine sprite at a tie-free size and the Owned box (`launchEdit`); while loading only the header draws (LANES rule 6).
-- `ui/machines/MachinePageScreen.kt` (new): the page as iOS; Owned through `launchEdit` (the page stays open: iOS reloads in place, A12); recipe rows open their output's item page on the same tab (`ShellNavigator.openItem`). No Report button (iOS's machine detail is not a `ReportableScreen`). An unknown id draws the bar "Machines" over the backdrop alone.
+- `ui/machines/MachinePageScreen.kt` (new): the page as iOS; Owned through `launchEdit` (the page stays open: iOS reloads in place, A12); recipe rows open their output's item page on the same tab (`ShellNavigator.openItem`). No Report button (iOS's machine detail is not a `ReportableScreen`). An unknown id falls back to the Machines root, drawn in place on that route (iOS `AppShellCoordinator.swift:2168-2173`: "an id the table no longer holds falls back to Machines"); the root is every-tab (S6a README decision 3), so it shows on any tab.
 - `ui/machines/MachinesRoutes.kt` (S6a-ASV-400's file): the root and list replace their placeholders; `machine/{id}` renders the page on every tab with its own per-entry source (A18); the group (root + list) shares one source through a remembered holder, keyed on the farm id (A14, LANES rule 3).
 
 ## Out of scope
@@ -22,7 +22,7 @@
 
 ## Acceptance criteria
 
-- [ ] `MachinesScreenTest` (`RoomTestDb`): `activatingEachRootRowPushesItsOwnScreen` (asserted by `ShellNavigator.currentRoute()`: `tab/Farm/machines/list`, `tab/Farm/machines/calculator`); `aMachineRowPushesItsPage` (`tab/Farm/machine/(BC)12`); `theRenderedMachineListComposesItsPartsAndItsRowsAct` (ticking Keg stores `machines/(BC)12` completed; Back keeps the list's scroll and filters); `theRenderedPageShowsOwnedAndTheRecipes` (Owned ticks the same flag the list shows; a recipe row opens its output's item route); `aMachineSearchResultOpensItsPageOnTheSearchedTab` (Explore); `anUnknownMachineIdShowsTheEmptyPage`.
+- [ ] `MachinesScreenTest` (`RoomTestDb`): `activatingEachRootRowPushesItsOwnScreen` (asserted by `ShellNavigator.currentRoute()`: `tab/Farm/machines/list`, `tab/Farm/machines/calculator`); `aMachineRowPushesItsPage` (`tab/Farm/machine/(BC)12`); `theRenderedMachineListComposesItsPartsAndItsRowsAct` (ticking Keg stores `machines/(BC)12` completed; Back keeps the list's scroll and filters); `theRenderedPageShowsOwnedAndTheRecipes` (Owned ticks the same flag the list shows; a recipe row opens its output's item route); `aMachineSearchResultOpensItsPageOnTheSearchedTab` (Explore); `anUnknownMachineIdShowsTheMachinesRoot` (`machine/(BC)999999` on Explore draws the root's "Machine list" and "Chain calculator" rows).
 - [ ] Same test: `theGroupSharesOneSource` (the list and the root read through one holder; the holder is not re-read from the entry on recomposition, A14).
 - [ ] Goldens above, exact on Linux (LANES rule 4).
 - [ ] Validate command green.

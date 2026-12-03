@@ -12,7 +12,7 @@
 
 ## Scope
 
-- New `…/guidedata/ContentPacks.kt`: `ContentPackManifest` (with optional `fixture`), discovery over `Packs/` (a `list(path)` added to `GuideDataSource`: `AssetManager.list` for assets, `File.list` for `FileGuideDataSource`), per-table loading with the drop and bound rules, and `ContentPackMerge.merge(villagers, giftTastes, items, packs)` — pure, every loop bounded as iOS.
+- New `…/guidedata/ContentPacks.kt`: `ContentPackManifest` (with optional `fixture`), discovery over `Packs/` (a `list(path): List<String>` added to `GuideDataSource` **with a default body returning an empty list**, so the interface stays a `fun interface` and the test files that pass it as a SAM lambda (`GuideDataSource { path -> … }`) compile unchanged; `AssetGuideDataSource` overrides it with `AssetManager.list`, `FileGuideDataSource` with `File.list`; review of #204), per-table loading with the drop and bound rules, and `ContentPackMerge.merge(villagers, giftTastes, items, packs)` — pure, every loop bounded as iOS.
 - `…/guidedata/GuideData.kt`:
   - constructor flag `includeFixturePacks: Boolean = false` (README decision 13; BACKLOG 5.6: fixtures never show to players);
   - `installedPacks()`, `setActivePacks(ids): Boolean`, `packGeneration: StateFlow<Int>` (bumps only when the set changes);
@@ -38,6 +38,8 @@
 | Decision | Why |
 |---|---|
 | Fixture packs shown only through a constructor flag tests pass. | README decision 13. |
+| `GuideDataSource.list` has a default body (empty). | `GuideDataSource` is a `fun interface` (`GuideData.kt` about line 19) built as a lambda in many test files in other lanes; an abstract second method would break them all. A source with no listing simply has no packs. |
+| iOS's two timing tests, `testTheMergeAtItsBoundsIsTimed` and `testTurningThePackOnRebuildsWithinTheMainThreadBudget`, are not ported. | They time iOS's main-thread budget; Android merges off the main thread (ASV-409 applies packs from a coroutine), and the bounds themselves are pinned by `testOnlyMaxPacksFoldersAreRead` and `testATableOverTheRowBoundIsNotMerged`. A wall-clock test would be the CI flake class PROCESS removes. |
 
 ## Close-out
 

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-400 (`ShellActivityTest.kt`) |
+| todo | logic | ASV-400 (`ShellActivityTest.kt`) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 11.9.5, 11.1.9, 11.9.7 and the list / filter / test / build-comment part of 11.10.2 (deleted from the backlog by the sprint-6a plan).
 **Parity row:** — (tests and docs on ticked rows)
@@ -41,6 +41,7 @@
 
 | Decision | Why |
 |---|---|
+| (Plan) Layer `logic`: tests and KDoc only; no golden and no new shot (the `ShellActivityTest` cases are Robolectric, not Roborazzi). | The `ui` layer check asks for a Roborazzi shot (`.claude/sprint-config.json`). |
 | (Plan) The `app/build.gradle` comment fix is this ticket's only edit of a single-writer hotspot; no other S6a ticket edits that file. | LANES hotspots. |
 
 ## Close-out

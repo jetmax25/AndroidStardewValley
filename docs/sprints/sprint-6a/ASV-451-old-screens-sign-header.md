@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | — |
+| todo | ui | ASV-450 (`.claude/sprint-config.json` `layers.ui` wording for old-View tickets) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 11.1.5 (deleted from the backlog by the sprint-6a plan).
 **Parity row:** — (old screens, D11: they ship until the S9 cut-over)

@@ -12,7 +12,7 @@
 
 ## Scope
 
-- **Viewed player** for the Monsters (`monsters/MonstersSource.kt`, `EradicationProgress.kt`), Skills (`skills/SkillsSource.kt`, after ASV-446's lock), Achievements, Equipment (`equipment/EquipmentScreenSource.kt`) and Perfection (`ui/perfection/PerfectionRoutes.kt` `PLAYER_ID = ProgressScope.HOST`, `:133`, becomes the viewed player; `PerfectionSource.load` / `PerfectionSourceListTrackers.create` take it, `:119, 125`) sources and their pushed pages. Each holder keys on `(farmId, playerId)` with `distinctUntilChanged` (LANES rule 3); writes re-read the player inside (LANES rule 2). The Perfection overall uses ASV-414's highest-player counts whoever is viewed.
+- **Viewed player** for the Monsters (`monsters/MonstersSource.kt`, `EradicationProgress.kt`), Skills (`skills/SkillsSource.kt`, after ASV-446's lock), Achievements, Equipment (`equipment/EquipmentScreenSource.kt`) and Perfection (`ui/perfection/PerfectionRoutes.kt` `PLAYER_ID = ProgressScope.HOST`, `:133`, becomes the viewed player; `PerfectionSource.load` / `PerfectionSourceListTrackers.create` take it, `:119, 125`) sources and their pushed pages. Each holder keys on `(farmId, playerId)` with `distinctUntilChanged` (LANES rule 3); a write goes to **the player whose source rendered the control**: each source captures its `playerId` when it is built for that player (iOS: a screen writes through the tracker it holds, pinned to one player; `AppShellCoop.swift:196-240` rebuilds the screen rather than retargeting it), so a tap delivered after a switch still lands on the player it was shown for. Inside the lock the write re-reads only the **value** (LANES rule 2), never the viewed player (review of #204, finding 6). The Perfection overall uses ASV-414's highest-player counts whoever is viewed.
 - **Chrome** on the five roots (Monsters, Skills, Achievements, Equipment, Perfection) through `rememberCoopChrome` (ASV-407).
 - **10.1.8**: `AchievementsListScreen.kt`, `SkillsRootScreen.kt`, `EquipmentRoutes.kt`, `MonstersRoutes.kt`, `PerfectionRoutes.kt` (Stardrops and Shipping, `:218-222`) and any other S5 screen still starting its farm line with `produceState(null)` read `rememberShellFarmName()`.
 - **11.1.4**: `MonsterDetailScreen.kt` (about `:91-93`) and `SkillPageScreen.kt` (about `:71-72`) draw their own title in the first frame (from the route argument / table row, not after the model loads), as the equipment page does.
@@ -21,13 +21,13 @@
 
 - The highest-player rule itself (ASV-414). Obelisks and Golden Clock (6b ASV-473). Monster, skills, equipment follow-ups (ASV-445–447, before this).
 
-**Files:** `…/ui/monsters/**`, `…/monsters/MonstersSource.kt`, `…/ui/skills/**`, `…/skills/SkillsSource.kt`, `…/ui/achievements/**`, `…/achievements/AchievementsModels.kt`, `…/ui/equipment/**`, `…/equipment/EquipmentScreenSource.kt`, `…/ui/perfection/{PerfectionRoutes,PerfectionScreen,StardropsListScreen,ShippingListScreen}.kt`, `…/perfection/PerfectionSource.kt`, their tests and the goldens that change. About 500 lines.
+**Files:** `…/ui/monsters/**`, `…/monsters/MonstersSource.kt`, `…/ui/skills/**`, `…/skills/SkillsSource.kt`, `…/ui/achievements/**`, `…/achievements/AchievementsModels.kt`, `…/ui/equipment/**`, `…/equipment/EquipmentScreenSource.kt`, `…/ui/perfection/{PerfectionRoutes,PerfectionScreen,StardropsListScreen,ShippingListScreen}.kt`, `…/perfection/PerfectionSource.kt`, their tests and the goldens that change. About 700 lines.
 
 ## Acceptance criteria
 
-- [ ] `CoopSprintFiveTest` (`RoomTestDb`, host + Sam): the five roots show the chip on a co-op farm and none on a host-only farm; Sam at Farming 10 is not the host's; a kill-goal step, an achievement tick and an owned weapon with Sam viewed land on Sam's rows; Perfection's Stardrops list follows the switch while Farmer Level shows the highest player's (ASV-414).
-- [ ] `aStepDuringASwitchLandsOnTheShownPlayer` (Skills stepper): two threads; fails with a captured id (record how).
-- [ ] 10.1.8 and 11.1.4: first-frame tests for the farm line and for "Green Slime" / "Farming" as the page title, each failing on the old code.
+- [ ] `CoopSprintFiveTest` (`RoomTestDb`, host + Sam): `theFiveRootsShowTheChipOnlyOnACoopFarm`; `samsFarmingLevelIsNotTheHosts`; `aKillStepAnAchievementTickAndAnOwnedWeaponWithSamViewedLandOnSamsRows`; `perfectionsStardropsFollowTheSwitchWhileFarmerLevelIsTheHighestPlayers` (ASV-414).
+- [ ] `aStepAfterASwitchLandsOnThePlayerItWasShownFor` (Skills stepper): deterministic, no thread timing. Render with Sam viewed and keep the control's click callback from Sam's render; switch to the host and wait until the screen shows the host's values; then invoke the kept callback; assert the write landed on Sam's row and the host's row is unchanged. It fails when the write re-reads the viewed player at write time (record the run).
+- [ ] `SprintFiveFirstFrameTest` (10.1.8, 11.1.4): `theFarmLineDrawsInTheFirstFrame_<root>` for the five roots and Stardrops / Shipping, `theMonsterPageTitleIsGreenSlimeInTheFirstFrame`, `theSkillPageTitleIsFarmingInTheFirstFrame`; each fails on the old code (record one run).
 - [ ] Every sprint-5 golden unchanged on a single-player farm.
 - [ ] Validate command green.
 

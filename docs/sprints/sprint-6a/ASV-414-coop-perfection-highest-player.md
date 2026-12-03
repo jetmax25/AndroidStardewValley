@@ -23,8 +23,8 @@
 ## Acceptance criteria
 
 - [ ] `CoopPerfectionTest` ports the four `CoopPerfectionTests` cases by name (bundled weights from `PerfectionCategories.json`; host Farming 10 and Sam Fishing 10 score each category at the higher; a single-player farm scores exactly as `PerfectionCalculatorTest`'s fixtures; a tie keeps the host, no counts → null).
-- [ ] `PerfectionCalculatorTest`: every existing case green and unchanged; a co-op farm whose farmhand completed Monster Slayer (all-or-nothing) scores it 1 while the host has 11 of 12 goals.
-- [ ] Removing a farmhand (ASV-405) drops its counts from the next emission.
+- [ ] `PerfectionCalculatorTest`: every existing case green and unchanged; new `aFarmhandsCompletedMonsterSlayerScoresOneWhileTheHostHasElevenOfTwelve` (all-or-nothing).
+- [ ] `CoopPerfectionTest.removingAFarmhandDropsItsCountsFromTheNextEmission` (ASV-405's remove).
 - [ ] Validate command green.
 
 ## Decisions taken by agents

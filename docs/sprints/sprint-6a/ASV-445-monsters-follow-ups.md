@@ -17,7 +17,7 @@
   - `test/…/ui/monsters/MonsterDetailScreenTest.kt` `anUnknownId_showsTheEmptyPage_andNeverTheRoot` (about lines 193–200) waits on the bar "Monsters", which also shows while loading: wait for the source to have loaded (the holder's source non-null, as `SkillsScreenTest` does) before asserting.
   - An A14 test that `monster/{id}` pushed on the Checklists tab reads the group's source (the same holder instance as the list beneath).
   - `test/…/ui/monsters/KillGoalsScreenTest.kt`: the card's custom actions in iOS order (`MonstersViewModels.swift:88` and around); a TalkBack double-tap (the node's click action) ticks the box; Back from the reward chip's item page (`theRewardChip_opensTheItemOnTheChecklistsTab`, about line 312) returns to Kill goals with the list intact.
-- **New (sprint-6 plan, LANES rule 2):** `monsters/EradicationProgress.kt` serialises `step` / `setKills` with a `Mutex` per instance (`private val lock = Mutex()`, about line 29; its KDoc says "Keep one instance per farm … the lock is the instance's"). A monster page on another tab (its own per-entry source, A18) or sprint 6b's save import makes a second instance, so a step can be lost. Move the lock to a process-wide map keyed by `farmId` and `playerId` (the `SkillsProgress.lockFor` shape), read the stored kills fresh inside it, and fix the KDoc.
+- **New (sprint-6 plan, LANES rule 2):** `monsters/EradicationProgress.kt` serialises `step` / `setKills` with a `Mutex` per instance (`private val lock = Mutex()`, about line 29; its KDoc says "Keep one instance per farm … the lock is the instance's"). A monster page on another tab (its own per-entry source, DECISIONS A18) makes a second instance with its own lock, so a step can be lost (LANES rule 2). (Sprint 6b's save import does not go through this lock: it writes kills inside its own transaction, 6b README decision 11.) Move the lock to a process-wide map keyed by `farmId` and `playerId` (the `SkillsProgress.lockFor` shape), read the stored kills fresh inside it, and fix the KDoc.
 
 ## Out of scope
 
@@ -28,9 +28,9 @@
 
 ## Acceptance criteria
 
-- [ ] A root case in `KillGoalsScreenTest` (the root's screen test home): the root bar has no farm line; `monsters_root_light.png` and `monsters_set_kills_light.png` re-recorded and listed in the PR; no other golden changes.
+- [ ] `KillGoalsScreenTest.theMonstersRoot_drawsNoFarmLine` (the root's screen test home): the root bar has no farm line; `monsters_root_light.png` and `monsters_set_kills_light.png` re-recorded and listed in the PR; no other golden changes.
 - [ ] `KillGoalsScreenTest.theSetKillsPrompt_coversTheTabStrip`: with the prompt open, a tap on another tab's label does not change `ShellNavigator.currentRoute()`; it fails on the old in-screen scrim (recorded).
-- [ ] The new and tightened monster tests pass; each is shown to fail on a deliberately broken model or screen (recorded per test).
+- [ ] The new and tightened monster tests pass; each is shown to fail on a deliberately broken model or screen (recorded per test): the tightened `MonsterDetailModelTest` and `KillGoalsModelTest` cases (names kept); `MonsterDetailScreenTest.anUnknownId_showsTheEmptyPage_andNeverTheRoot` (waits for the loaded source); new `MonsterDetailScreenTest.onTheChecklistsTab_thePageReadsTheGroupsSource`; new `KillGoalsScreenTest.theCardsCustomActions_areInIosOrder`, `KillGoalsScreenTest.aTalkBackDoubleTap_ticksTheBox`, `KillGoalsScreenTest.backFromTheRewardItem_returnsToKillGoalsWithTheListIntact`.
 - [ ] `EradicationProgressTest.twoInstancesSteppingOnTwoThreads_neverLoseAKill`: two `EradicationProgress` instances of one farm and player each step one goal +1 a hundred times on two real threads (`Dispatchers.IO`); the stored kills read 200. Run with the old per-instance lock it fails (record the count it read).
 - [ ] Validate command green.
 

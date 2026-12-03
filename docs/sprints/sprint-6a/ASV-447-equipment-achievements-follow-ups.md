@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | — |
+| todo | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 11.4.1, 11.5.1, 9.3.9, 11.9.3 (deleted from the backlog by the sprint-6a plan).
 **Parity row:** Equipment, Achievements (fixes on ticked rows)
@@ -34,13 +34,14 @@
 - [ ] `EquipmentScreenTest.aRewardForAnUnknownAchievement_pushesNothing` (an injected unknown id): the route stays the equipment page's; fails on the old push (recorded). The known "Reward for" still opens `…/achievement/<id>`.
 - [ ] `grep -n "AchievementJson" app/src/main/java/com/pickledgames/stardewvalleyguide/equipment/EquipmentCatalog.kt` finds nothing; `EquipmentModelsTest` rewards cases green.
 - [ ] `ProgressSearchProvidersTest.anAchievementWithAnUnknownMetricKind_isNotAResult` (fixture table); fails without the drop (recorded).
-- [ ] The four 11.9.3 tests pass and are each shown to fail on a broken screen or model (recorded).
+- [ ] The four 11.9.3 tests pass and are each shown to fail on a broken screen or model (recorded): `EquipmentScreenTest.aTrinketPage_showsItsStatsPlank`, `EquipmentModelsTest.theShippedCollectionTitles` (replacing the reflection case at about line 429), `EquipmentScreenTest.openedFromTheRoot_thenTheGroupPopped_theHolderIsNotReadAgain` (now counting holder reads after the pop), `CompareWeaponsScreenTest.aRecreation_keepsThePicksTheTypeAndTheSearch` (now typing a search before the recreation).
 - [ ] No golden changes. Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
+| (Plan) Layer `logic`: no golden changes and no new shot; the screen changes are one push guard, pinned by `EquipmentScreenTest`. | The `ui` layer check asks for a Roborazzi shot (`.claude/sprint-config.json`). |
 | (Plan) The host keeps `""`; 9.3.9's second half is a KDoc note, not a migration. | ASV-008 persisted format; DECISIONS D10 (never change a stored format); README decision 8 keeps the host's `playerId = ""`. |
 
 ## Close-out

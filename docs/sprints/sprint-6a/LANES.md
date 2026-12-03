@@ -20,9 +20,10 @@ Each implementer dispatch carries these, beside PROCESS "Screen rules (ui ticket
 7. **The Report button** is `StardewBarTitle(onReport = …)` / `StardewReportButton`. In sprint 6a only the crop page reports (`CropDetailViewController.swift:247-249`, "Crop: <name>"); no other S6 iOS screen is a `ReportableScreen`.
 8. **The merge-base diff rule (A19)** before every push, in the PR body and in every review.
 9. **Cite by content.** Ticket line numbers were read on `83825602` and go stale; the function, string or test named beside them is the reference. A ticket that finds the line moved uses the content and records it.
-10. **Persisted text is iOS's bytes.** JSON written to a `text` slot uses iOS's keys, sorted, with nil keys left out (Swift's synthesised `Codable` with `.sortedKeys`); a test pins the exact text of one stored row. New UUIDs are upper case, as `UUID().uuidString`.
+10. **Persisted text is iOS's bytes.** JSON written to a `text` slot uses iOS's keys, sorted, with nil keys left out, and `/` escaped as `\/` (Swift's `JSONEncoder` with `.sortedKeys` and its default slash escaping; Moshi does not escape it, so the encoder does); a test pins the exact text of one stored row. New UUIDs are upper case, as `UUID().uuidString`.
 11. Tests never read the iOS repo; fixtures a test needs are copied into `app/src/test/resources/` by the ticket.
 12. **Every S6 model takes the player.** A model or store that reads a per-player domain (`professionToggles`, `toolUpgrade`, `renovation`) takes `playerId` (default `ProgressScope.HOST`) and keys its source on it, so sprint 6b's ASV-481 mounts the switcher on Crops, Machines, Animals and Buildings by passing the viewed player, with no model edit.
+13. **One write path for the farm row.** Farm Settings, the co-op player count, Next day and the 6b import write the farm context only through ASV-401's `FarmStore.updateContext(farmId) { ctx -> … }`, deciding from the `ctx` it hands them (README decision 18).
 
 ## Tickets
 
@@ -39,8 +40,8 @@ Each implementer dispatch carries these, beside PROCESS "Screen rules (ui ticket
 | ASV-408 | Pack discovery and merge; fixtures hidden; standard bundles (5.6, 8.3.8) | logic | — | PK |
 | ASV-409 | Apply the farm's packs; calendar, birthdays, Today, search follow (8.2.5) | logic | 405, 408 | PK |
 | ASV-410 | Pack villager initials avatar | ui | 407, 409, 430 | PK |
-| ASV-411 | Switcher on Today + Villagers; farm line; friendship one read (10.1.8, 10.2.8) | ui | 407, 410, 429 | V |
-| ASV-412 | Switcher/badge on S4 Checklists; raccoon any player; farm line (10.1.8) | ui | 407, 431, 444 | CK4 |
+| ASV-411 | Switcher on Today + Villagers; farm line; friendship one read (10.1.8, 10.2.8) | ui | 407, 410, 429, 441 | V |
+| ASV-412 | Switcher/badge on S4 Checklists; raccoon any player; farm line (10.1.8) | ui | 407, 431, 441, 444 | CK4 |
 | ASV-413 | Switcher on S5 Checklists; farm line, first-frame title (10.1.8, 11.1.4) | ui | 407, 414, 445, 446, 447 | CK5 |
 | ASV-414 | Co-op Perfection: highest player | logic | 405, 441, 448 | CK5 |
 | ASV-415 | FarmCalc catalog, growth, harvest planner | logic | — | K |
@@ -50,7 +51,7 @@ Each implementer dispatch carries these, beside PROCESS "Screen rules (ui ticket
 | ASV-419 | Crops list model | logic | 415, 418 | K |
 | ASV-420 | Crops list | ui | 400, 419 | K |
 | ASV-421 | Crop page, fruit tree page, Crops details | ui | 420 | K |
-| ASV-422 | Harvest calculator model; Artisan/Tiller single writes | logic | 416, 417, 418, 446 | K |
+| ASV-422 | Harvest calculator model; Artisan/Tiller single writes | logic | 416, 417, 418, 419, 446 | K |
 | ASV-423 | Harvest calculator | ui | 421, 422 | K |
 | ASV-424 | My plantings | ui | 423 | K |
 | ASV-425 | To-do rules, tracker-domain index | logic | — | N |
@@ -60,18 +61,18 @@ Each implementer dispatch carries these, beside PROCESS "Screen rules (ui ticket
 | ASV-429 | To-dos on Today | ui | 418, 426, 428 | N |
 | ASV-430 | Add to to-do: item page | ui | 426 | N |
 | ASV-431 | Add to to-do: bundle and quest pages | ui | 426, 443, 444 | CK4 |
-| ASV-440 | Shell farmless tests; list and filter docs (11.9.5, 11.1.9, 11.9.7, 11.10.2 part) | ui | 400 | B1 |
+| ASV-440 | Shell farmless tests; list and filter docs (11.9.5, 11.1.9, 11.9.7, 11.10.2 part) | logic | 400 | B1 |
 | ASV-441 | Season name, museum filter, in-game order tests (11.1.8, 11.6.5, 11.9.11) | logic | 448 | CK5 |
-| ASV-442 | Item-sprite lookups through `ItemSprite` (11.8.1, 11.10.3) | ui | 411, 412 | CK4 |
+| ASV-442 | Item-sprite lookups through `ItemSprite`; `Season` importers (11.8.1, 11.10.3) | ui | 411, 412, 441 | CK4 |
 | ASV-443 | S4 page follow-ups (11.1.3, 11.8.9, 11.8.2, 11.10.5, 11.10.6, 11.10.2 part) | ui | — | CK4 |
-| ASV-444 | S4 screen tests that can fail (11.9.6, 11.9.10) | ui | 443 | CK4 |
+| ASV-444 | S4 screen tests that can fail (11.9.6, 11.9.10, 11.9.3 Books half) | logic | 443 | CK4 |
 | ASV-445 | Monsters follow-ups, kills lock (11.2.2, 11.2.1 first half, 11.9.1) | ui | — | CK5 |
 | ASV-446 | Skill stepper lock, skills tests (11.3.1, 11.9.2) | logic | — | CK5 |
-| ASV-447 | Equipment/achievements follow-ups (11.4.1, 11.5.1, 9.3.9, 11.9.3) | ui | — | CK5 |
+| ASV-447 | Equipment/achievements follow-ups (11.4.1, 11.5.1, 9.3.9, 11.9.3 equipment half) | logic | — | CK5 |
 | ASV-448 | Perfection follow-ups (11.6.1, 11.6.2 second half, 11.9.4, 11.10.2 part) | logic | — | CK5 |
 | ASV-449 | Design-system follow-ups (11.7.2, 11.8.7, 11.9.12, 11.10.1) | ui | — | D |
 | ASV-450 | Search tests that can fail; `ui` layer check (11.9.8, 11.10.4) | infra | — | B2 |
-| ASV-451 | Old screens' sign header (11.1.5) | ui | — | B3 |
+| ASV-451 | Old screens' sign header (11.1.5) | ui | 450 | B3 |
 
 ## Dependency graph
 
@@ -79,12 +80,12 @@ Each implementer dispatch carries these, beside PROCESS "Screen rules (ui ticket
 400 ─┬─► 402 ─► 407 ◄─ 405 ◄─ 404 (+401)    (F: 401 ─► 402 ; 402 + 408 ─► 403 ─► 406 ◄─ 405)
      ├─► 403                                 (D: 449 ─► 407)
      ├─► 420 ─► 421 ─► 423 ─► 424            (K: 415 ─► 416 ─► 417 ; 415 ─► 418 ─► 419 ─► 420 ;
-     ├─► 428 ─► 429                               416 + 417 + 418 + 446 ─► 422 ─► 423)
+     ├─► 428 ─► 429                               416 + 417 + 418 + 419 + 446 ─► 422 ─► 423)
      └─► 440                                 (N: 425 ─► 426 ─► 427 ─► 428 ; 426 ─► 430 ; 418 + 426 + 428 ─► 429)
-408 ─► 409 (+405) ─► 410 (+407, +430) ─► 411 (+407, +429) ─► 442
-CK4: 443 ─► 444 ─► 431 (+426) ─► 412 (+407) ─► 442
-CK5: 448 ─► 441 ─► 414 (+405) ─► 413 ◄─ 445, 446, 447 ; 413 needs 407 ; 446 ─► 422
-450, 451 stand alone
+408 ─► 409 (+405) ─► 410 (+407, +430) ─► 411 (+407, +429, +441) ─► 442
+CK4: 443 ─► 444 ─► 431 (+426) ─► 412 (+407, +441) ─► 442 (+441)
+CK5: 448 ─► 441 ─► 414 (+405) ─► 413 ◄─ 445, 446, 447 ; 413 needs 407 ; 446 ─► 422 ; 441 ─► 411, 412, 442
+450 ─► 451
 ```
 
 **Critical path:** 415 → 418 → 419 → 420 → 421 → 423 → 424 (seven in a row, Crops), and 425 → 426 → 427 → 428 → 429 → 411 → 442 (Notes into Today and the villager mount). The co-op mounts wait on 407, which waits on 400 + 401 → 402, 404 → 405 and 449. **Start set:** 400, 401, 404, 415, 425; then 408, 448, 449, 443, 446 as slots free; 445, 447, 450, 451 fill idle slots. Suggested order with 5 slots: (400, 401, 404, 415, 425) → (405, 416, 418, 426, 449) → (402, 408, 419, 427, 448) → (407, 417, 420, 428, 443) → features as they free, CK4 and CK5 backlog tickets filling idle slots; 411, 412, 413 and 442 go late.
@@ -94,11 +95,11 @@ CK5: 448 ─► 441 ─► 414 (+405) ─► 413 ◄─ 445, 446, 447 ; 413 need
 | Lane | Order | Files it owns |
 |---|---|---|
 | R routing | 400 | new `ui/farm/FarmNavGraph.kt` (`FarmDependencies`, `farmHubRowRoute`, `farmDestinations(tab, deps)`, `FarmRoutes` builders), new placeholder route files `ui/farm/FarmRoutes.kt`, `ui/crops/CropsRoutes.kt`, `ui/notes/NotesRoutes.kt`, `ui/saveimport/SaveImportRoutes.kt`, `ui/machines/MachinesRoutes.kt`, `ui/animals/AnimalsRoutes.kt`, `ui/buildings/BuildingsRoutes.kt`; `ui/shell/StardewShell.kt` (one call per tab graph), `ui/shell/ShellHubs.kt` (`hubRowRoute` for Farm), `ui/search/SearchRouting.kt` (`comingSoonFeature` null for MACHINE, ANIMAL, UPGRADE), `ui/checklists/ChecklistsNavGraph.kt` (`searchRoute` MACHINE / ANIMAL / UPGRADE, `domainRoute` Crops), `ui/today/TodayRoute.kt` (`openCrops`, `openTodo`), `ui/design/ListDisplayOptions.kt` (id record); tests: new `test/…/ui/farm/SprintSixRoutesTest.kt`, `ChecklistsNavGraphTest.kt`, `SearchRoutingTest.kt`, `ShellHubsTest.kt`, `app/src/testDebug/…/ui/shell/ShellActivityTest.kt` (see "Routing tests") |
-| F farms | 401 → 402 → 403 → 406 | 401: `farm/FarmStore.kt`, `database/FarmDao.kt`, their tests (`FarmStoreTest`, new `FarmStoreFarmsTest`, `FarmRepositoryFirstLoadTest` only if the DAO signature forces it; `FarmContext.kt` is unchanged: the weekday exists in `farm/FarmWeekday.kt` and the year range 1…99,999 is Farm Settings' stepper, ASV-403); 402: `ui/farm/FarmRoutes.kt` (Farms and editor), new `ui/farm/FarmsScreen.kt`, `FarmEditorScreen.kt`, `farm/FarmsListModel.kt`, `ui/shell/StardewShell.kt` (pop other tabs, after 400); 403: `ui/farm/FarmRoutes.kt` (settings), new `ui/farm/FarmSettingsScreen.kt`, `farm/FarmSettingsModel.kt`; 406: `FarmSettingsScreen.kt`, `FarmSettingsModel.kt` (Co-op section) |
-| C co-op | 404 → 405 → 407 | 404: new `farm/CoopRoster.kt`, `farm/PlayerRecord.kt`, `farm/CoopPlayerCount.kt`, `farm/ActivePlayerPreference.kt`; 405: new `farm/CoopPlayers.kt`, `database/TrackerProgressDao.kt` (delete one player's rows), `farm/FarmStore.kt` (after 401: `deletePlayerRows`), `ui/shell/ShellEnvironment.kt` (`viewedPlayer`), `app/src/debug/…/ui/shell/ShellActivity.kt`; 407: new `ui/design/StardewPlayerSwitcher.kt`, `ui/design/StardewSharedBadge.kt`, `ui/design/StardewInitialsAvatar.kt` (the chip draws it, `StardewPlayerSwitcherChip.swift:4`), new `ui/shell/CoopScreens.kt` (iOS `CoopScreen` table), `ui/design/StardewHub.kt` (`StardewBarTitle` co-op slot before Report), `ui/shell/StardewShell.kt` (pop on player switch, after 402), `app/src/debug/…/ui/design/catalog/ComponentCatalog.kt`, `app/src/testDebug/…/ui/design/catalog/ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md` (after 449) |
-| PK packs | 408 → 409 → 410 | 408: new `guidedata/ContentPacks.kt`, `guidedata/GuideData.kt`; 409: new `ui/shell/ContentPackApplier.kt`, `ShellActivity.kt` (after 405), `calendar/CalendarEngine.kt`, `villagers/BirthdayModels.kt`, `today/TodayViewModel.kt` (reload on `packGeneration`), `search/` index rebuild (`SearchViewModel.kt` or the engine holder); 410: the villager art lookup in `ui/villagers/` (`VillagersNavGraph.kt`, `VillagersGridScreen.kt`, `GiftsListScreen.kt`, `VillagerDetailScreen.kt`), `ui/search/SearchResults.kt`, the "Loved by" portrait in `ui/itemdetail/ItemDetailScreen.kt` (after 430, `AppShellCoordinator.swift:2441`), `docs/design-system/ANDROID.md` (after 407) |
+| F farms | 401 → 402 → 403 → 406 | 401: `farm/FarmStore.kt` (farm management and the atomic `updateContext(farmId) { ctx -> … }`, moving `advanceDay` onto it), `database/FarmDao.kt` (`updateContextAtomically`, a `@Transaction`), their tests (`FarmStoreTest`, new `FarmStoreFarmsTest`, new `FarmContextWriteTest`, `FarmRepositoryFirstLoadTest` only if the DAO signature forces it; `FarmContext.kt` is unchanged: the weekday exists in `farm/FarmWeekday.kt` and the year range 1…99,999 is Farm Settings' stepper, ASV-403); 402: `ui/farm/FarmRoutes.kt` (Farms and editor), new `ui/farm/FarmsScreen.kt`, `FarmEditorScreen.kt`, `farm/FarmsListModel.kt`, `ui/shell/StardewShell.kt` (pop other tabs, after 400); 403: `ui/farm/FarmRoutes.kt` (settings), new `ui/farm/FarmSettingsScreen.kt`, `farm/FarmSettingsModel.kt`; 406: `FarmSettingsScreen.kt`, `FarmSettingsModel.kt` (Co-op section) |
+| C co-op | 404 → 405 → 407 | 404: `farm/ProgressScope.kt` (the `TrackerDomains.COOP_PLAYER` KDoc only), new `farm/CoopRoster.kt`, `farm/PlayerRecord.kt`, `farm/CoopPlayerCount.kt`, `farm/ActivePlayerPreference.kt`; 405: new `farm/CoopPlayers.kt`, `database/TrackerProgressDao.kt` (delete one player's rows), `farm/FarmStore.kt` (after 401: `deletePlayerRows`, the tombstone guard in its write path), `ui/shell/ShellEnvironment.kt` (`viewedPlayer`), `app/src/debug/…/ui/shell/ShellActivity.kt`; 407: new `ui/design/StardewPlayerSwitcher.kt`, `ui/design/StardewSharedBadge.kt`, `ui/design/StardewInitialsAvatar.kt` (the chip draws it, `StardewPlayerSwitcherChip.swift:4`), new `ui/shell/CoopScreens.kt` (iOS `CoopScreen` table), `ui/design/StardewHub.kt` (`StardewBarTitle` co-op slot before Report), `ui/shell/StardewShell.kt` (pop on player switch, after 402), `app/src/debug/…/ui/design/catalog/ComponentCatalog.kt`, `app/src/testDebug/…/ui/design/catalog/ComponentScreenshotTest.kt`, `docs/design-system/ANDROID.md` (after 449) |
+| PK packs | 408 → 409 → 410 | 408: new `guidedata/ContentPacks.kt`, `guidedata/GuideData.kt`; 409: new `ui/shell/ContentPackApplier.kt`, `ShellActivity.kt` (after 405), `villagers/BirthdayModels.kt`, `today/TodayViewModel.kt` (reload on `packGeneration`), `search/` index rebuild (`SearchViewModel.kt` or the engine holder); 410: the villager art lookup in `ui/villagers/` (`VillagersNavGraph.kt`, `VillagersGridScreen.kt`, `GiftsListScreen.kt`, `VillagerDetailScreen.kt`), `ui/search/SearchResults.kt`, the "Loved by" portrait in `ui/itemdetail/ItemDetailScreen.kt` (after 430, `AppShellCoordinator.swift:2441`), `docs/design-system/ANDROID.md` (after 407) |
 | V villagers + Today | 411 | `ui/villagers/**` and `villagers/**` (after 410), `ui/today/TodayScreen.kt`, `today/TodayViewModel.kt` (after 409), `today/FarmTodayDataSource.kt` and `ui/today/TodayRoute.kt` (after 429) |
-| CK4 sprint-4 Checklists | 443 → 444 → 431 → 412 → 442 | `ui/checklists/**`, `checklists/**`, `ui/quests/**`, `quests/**`, `ui/crafting/**`, `ui/secretnotes/**`, `ui/extras/**`, `extras/**`, their tests and goldens, one ticket at a time; 442 also `ui/today/TodayRoute.kt` (after 411), `ui/checklists/communitycenter/ShoppingListScreen.kt`, `ui/checklists/museum/MuseumScreen.kt`, `ui/quests/QuestsListScreen.kt`, and the import lines of the eight `Season.displayName` importers ASV-441 names (it deletes the delegate in `villagers/CalendarSort.kt`) |
+| CK4 sprint-4 Checklists | 443 → 444 → 431 → 412 → 442 (412 and 442 after CK5's 441) | `ui/checklists/**` (444 also `test/…/ui/extras/BooksScreenTest.kt`, `test/…/ui/quests/QuestDetailScreenTest.kt`), `checklists/**`, `ui/quests/**`, `quests/**`, `ui/crafting/**`, `ui/secretnotes/**`, `ui/extras/**`, `extras/**`, their tests and goldens, one ticket at a time; 442 also `ui/today/TodayRoute.kt` (after 411), `ui/checklists/communitycenter/ShoppingListScreen.kt`, `ui/checklists/museum/MuseumScreen.kt`, `ui/quests/QuestsListScreen.kt`, and the import lines of the eight `Season.displayName` importers ASV-441 names (it deletes the delegate in `villagers/CalendarSort.kt`) |
 | CK5 sprint-5 Checklists | 448 → 441 → 414 → 413; 445, 446, 447 (any order, each before 413) | 448: `perfection/PerfectionSource.kt`, `perfection/NextBestStep.kt`, `ui/perfection/PerfectionRoutes.kt`, perfection tests; 441: `villagers/CalendarSort.kt` (the season name becomes a `Season` member; the old extension stays as a delegate until 442), `farm/FarmContext.kt`, `search/CoreSearchEntities.kt`, `perfection/PerfectionListModels.kt`, `perfection/PerfectionCounting.kt`, `checklists/museum/MuseumModel.kt`, `test/…/guidedata/InGameOrderTest.kt`, new `test/…/farm/SeasonTest.kt`, new `test/…/ui/checklists/communitycenter/ShoppingListMetricTest.kt`; 414: `perfection/PerfectionCalculator.kt`, `perfection/PerfectionCounting.kt`, new `perfection/CoopPerfection.kt`; 445: `ui/monsters/**`, `monsters/EradicationProgress.kt` (process-wide lock); 446: `skills/SkillsProgress.kt`, `skills/SkillPageModel.kt`, `skills/SkillsSource.kt`, skills tests; 447: `ui/equipment/**`, `equipment/EquipmentCatalog.kt`, `achievements/**` (decoder), `ui/achievements/AchievementsRoutes.kt` (the source-free page builder or its KDoc), `search/providers/ProgressSearchRows.kt`, their tests; 413: every S5 route file (`ui/monsters/MonstersRoutes.kt`, `ui/skills/SkillsRoutes.kt`, `ui/achievements/AchievementsRoutes.kt`, `ui/equipment/EquipmentRoutes.kt`, `ui/perfection/PerfectionRoutes.kt`) and their screens' bar lines |
 | K crops | 415 → 416 → 417; 415 → 418 → 419 → 420 → 421 → 423 → 424; 422 | new `farmcalc/**` (415: `FarmCalcCatalog.kt`, `GrowthCalculator.kt`, `HarvestPlanner.kt`; 416: `MachineRecipeRows.kt`, `ProfitCalculator.kt`; 417: `MachineChainCalculator.kt`, `BestUse.kt`), new `crops/**` (418: `Planting.kt`, `PlantingsStore.kt`, `PlantingHarvests.kt`; 419: `CropsRows.kt`, `CropsListModel.kt`, `CropsText.kt`; 422: `HarvestCalculatorModel.kt`, `CropsText.kt` (after 419); 424: `PlantingsModel.kt`), `ui/crops/GrowthStrip.kt` (421, feature-local), `today/FarmTodayDataSource.kt` (418, first), `skills/SkillsProgress.kt` (422, after 446: `setToggle`), `ui/crops/**` (`CropsRoutes.kt` 420 → 421 → 423 → 424), `crops_*`, `crop_*`, `fruit_tree_*`, `harvest_calculator_*`, `plantings_*` goldens |
 | N notes | 425 → 426 → 427 → 428 → 429; 426 → 430 | new `notes/**` (425 `TodoRules.kt`, `TrackerDomainIndex.kt`; 426 `TodoStore.kt`, `NotesStore.kt`, `TodoLink.kt`; 427 list and editor models), `ui/notes/**` (428), `today/FarmTodayDataSource.kt` and `ui/today/TodayRoute.kt` (429, after 418 and 400), `itemdetail/ItemDetailViewModel.kt` and `ui/itemdetail/ItemDetailScreen.kt` (430), `notes_*`, `todo_*` goldens |
@@ -125,11 +126,11 @@ After ASV-400 no screen ticket edits `ChecklistsNavGraphTest.kt`, `SearchRouting
 | `app/src/testDebug/…/ui/shell/ShellActivityTest.kt` | ASV-400 → ASV-440 | 400: the Coming soon case to "Goal Planner"; 440: two farmless cases (11.9.5) |
 | `ui/design/StardewHub.kt` | **ASV-407 only** | the co-op slot in `StardewBarTitle`, before the Report button |
 | `ComponentCatalog.kt`, `ComponentScreenshotTest.kt` (debug source sets), `docs/design-system/ANDROID.md` | ASV-449 → ASV-407 → ASV-410 (`ANDROID.md` only) | 449: tile grid, icon button, docs; 407: switcher, badge, initials avatar; 410: the pack-villager note |
-| `farm/FarmStore.kt` | ASV-401 → ASV-405 | farm create / update / delete / select; then delete one player's rows |
-| `database/FarmDao.kt` | ASV-401 only | create / update / delete queries; 11.1.6's suspend insert |
+| `farm/FarmStore.kt` | ASV-401 → ASV-405 (6b's ASV-478 follows) | 401: farm create / update / delete / select and the atomic `updateContext(farmId) { ctx -> … }`, the **one write path for the farm row** (README decision 18); 405: delete one player's rows, the tombstone guard |
+| `database/FarmDao.kt` | ASV-401 only | create / update / delete queries; `updateContextAtomically`; 11.1.6's suspend insert |
 | `database/TrackerProgressDao.kt` | ASV-405 only | delete by `farmId` + `playerId` |
 | `farm/FarmContext.kt` | ASV-441 only | `Season.displayName` beside `Season` |
-| `farm/ProgressScope.kt` | **none** | Every S6a domain is already classified (`coopPlayer`, `plantings`, `professionToggles`, `todo`, `note`); constants live in the feature files, each test asserting the name and `ProgressScope.of`. |
+| `farm/ProgressScope.kt` | ASV-404 only (the `TrackerDomains.COOP_PLAYER` KDoc: a renamed host's record is stored as `host-<farmId>`) | Every S6a domain is already classified (`coopPlayer`, `plantings`, `professionToggles`, `todo`, `note`); constants live in the feature files, each test asserting the name and `ProgressScope.of`. |
 | `guidedata/GuideData.kt` | ASV-408 only | active packs, merged villagers / gift tastes / item graph, `packGeneration` |
 | `guidedata/Rows.kt` | **none** | FarmCalc types its tables in `farmcalc/` with `typedTable`; `CropRow` is read as is (`regrowthDays > 0` means regrowing). |
 | `skills/SkillsProgress.kt` | ASV-446 → ASV-422 | 446: the stepper under `lockFor`; 422: `setToggle(toggle, on)` |

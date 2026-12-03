@@ -12,7 +12,7 @@ Replaces sprint 5's deferral (sprint-5 README "Deferred", row 1): Android shows 
 ## Scope
 
 - `…/perfection/PerfectionTrackers.kt` (`object PerfectionBuildings`, about lines 225-248): drop `NOT_TRACKED` (`val NOT_TRACKED: (String) -> Boolean? = { null }`) and its KDoc; `isBuilt` answers null for an id `BuildingsTables` (ASV-469) lacks, else the raw `building` completion flag (ASV-469's `BUILDING` constant), shared scope (host row). `count(ids, isBuilt)` stays.
-- `…/perfection/PerfectionCalculator.kt`: the doc bullet "Obelisks, Golden Clock: … NOT_TRACKED" (about line 167), the two `put(...)` lines (`OBELISKS`, `GOLDEN_CLOCK`, about 206-207) and `buildingCount` (about 276-278) read the `building` domain of the farm: add it to the domains the summary already observes (`progressByDomain`, one query; S6a-ASV-448 moved the reads there) so a tick on Buildings updates Perfection at once; `PerfectionData` (about 135) carries the building ids present in the table. On a co-op farm `building` is shared, so S6a-ASV-414's highest-player rule sees the same count for every player.
+- `…/perfection/PerfectionCalculator.kt`: the doc bullet "Obelisks, Golden Clock: … NOT_TRACKED" (about line 167), the two `put(...)` lines (`OBELISKS`, `GOLDEN_CLOCK`, about 206-207) and `buildingCount` (about 276-278) read the `building` domain of the farm: observe it so a tick on Buildings updates Perfection at once. `summary` (about line 194) is already a five-flow `combine` (`fishMuseumStardrops`, `perUnitCounts`, `hostCounts`, the Community Center bundles, `LostBooks`), the largest typed overload, and S6a-ASV-448 changed only `NextBestStep`'s reads, not this one: add the `building` completed ids **inside `hostCounts`** (about line 260; `building` is shared, so it is a host read like the others there), so `summary` keeps its five typed flows (recorded in Decisions); `PerfectionData` (about 135) carries the building ids present in the table. On a co-op farm `building` is shared, so S6a-ASV-414's highest-player rule sees the same count for every player.
 - `…/ui/perfection/PerfectionScreen.kt` `PerfectionDestinations.route` (about 83-92): `OBELISKS` and `GOLDEN_CLOCK` return the Buildings list route on the Checklists tab (the `BuildingsRoutes` builder S6a-ASV-400 defined, registered on every tab); `GOLDEN_WALNUTS` stays null (S7). The rows gain their arrow and tap.
 - `…/ui/perfection/PerfectionRoutes.kt`: only if the route call needs wiring there (after S6a-ASV-413).
 - `NextBestStep.kt` needs no change: its last-resort rule for the two kinds (about 86-90, labels 161-162) already holds; its tests now run with real counts.
@@ -36,6 +36,7 @@ Replaces sprint 5's deferral (sprint-5 README "Deferred", row 1): Android shows 
 
 | Decision | Why |
 |---|---|
+| (Plan, PR #204 review) The `building` flow joins `hostCounts`, not `summary`'s top-level `combine`. | `summary` already uses the five-flow typed `combine`, the largest typed overload; nesting it in `hostCounts` (a shared-domain host read, like `building`) keeps the typed form and needs no array `combine`. |
 | Perfection reads the raw `building` flag, not `BuildingsProgress.isBuilt` with tiers. | 6b README decision 9; `PerfectionCounts.swift:49-52`. |
 
 ## Close-out

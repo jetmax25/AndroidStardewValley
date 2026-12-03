@@ -9,7 +9,7 @@
 
 ## Scope
 
-- New `…/farm/FarmSettingsModel.kt`: reads the current farm's `FarmContext` (keyed on the farm id, LANES rule 3: a write's own context change does not rebuild the model); `set(change)` clamps to the iOS ranges, skips a no-op, writes through `FarmStore.updateContext` with `launchEdit` (A13); `setPack(id, on)` writes the sorted, deduplicated list; `farmRows` hides Players when `players > 1` (until ASV-406 the roster is the host alone: always shown). Installed packs come from ASV-408's `GuideData.installedPacks()` (fixtures hidden).
+- New `…/farm/FarmSettingsModel.kt`: reads the current farm's `FarmContext` (keyed on the farm id, LANES rule 3: a write's own context change does not rebuild the model); `set(change)` and `setPack(id, on)` write through ASV-401's atomic `FarmStore.updateContext(farmId) { ctx -> … }` with `launchEdit` (A13): each applies **its one field** to the fresh `ctx` the lambda is handed (a Day step is `ctx.day + 1` clamped, a pack switch edits `ctx.enabledPacks`, sorted and deduplicated), never to the context the screen drew, so two quick taps, or a tap racing the co-op player count (ASV-405), keep every value (review of #204, finding 3); clamps to the iOS ranges; a no-op change writes nothing; `farmRows` hides Players when `players > 1` (until ASV-406 the roster is the host alone: always shown). Installed packs come from ASV-408's `GuideData.installedPacks()` (fixtures hidden).
 - New `…/ui/farm/FarmSettingsScreen.kt`: bar "Farm Settings" + farm line; planks "Date", "Farm", "Content Packs" (absent with no visible pack) as above, built from the design system's stepper, menu-row and toggle-row components (`StardewToggleRow` lands here if still missing: record it). The route change takes effect on the Community Center screen (ASV-264's Joja branch reads the route).
 - `…/ui/farm/FarmRoutes.kt`: `farmSettings` renders it (after ASV-402).
 
@@ -23,6 +23,7 @@
 
 - [ ] `FarmSettingsModelTest` ports by name: `testSeasonAndDaySaveThroughTheService`, `testStepperRangesMatchTheRules`, `testOutOfRangeValuesCannotBeSaved`, `testNoChangeSavesNothing`, `testReloadPicksUpAnotherFarm`, `testAPackSwitchWritesTheFarmsSortedListAndClearsIt`, `testReloadShowsAnotherFarmsPacks`.
 - [ ] `FarmSettingsScreenTest` (`RoomTestDb`): `testTheScreenShowsOneSwitchPerPackShowingTheFarmsState` (with fixture packs included through ASV-408's test flag); with fixtures hidden the "Content Packs" plank is absent; Route → Joja, then Checklists → Community Center shows the Joja list; the hub's Farm Settings subtitle follows a rename.
+- [ ] `FarmSettingsModelTest.twoDayStepsOnTwoThreads_landTwoDaysLater` and `aPackSwitchRacingADayStep_keepsBoth` (two real threads on `Dispatchers.IO`, released together by a latch; `RoomTestDb`): each fails when the model writes from its held context (record how).
 - [ ] Goldens `farm_settings_light`, `farm_settings_dark`, `farm_settings_packs_light`.
 - [ ] Validate command green.
 

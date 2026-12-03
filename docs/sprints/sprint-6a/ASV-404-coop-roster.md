@@ -17,16 +17,17 @@ New, pure or over `FarmStore` reads (no screen):
 - `…/farm/ActivePlayerPreference.kt`: over `SharedPreferences`, key `coop.activePlayerId.<farmId>`; `activePlayerId(farmId, roster)`, `storedPlayerId`, `set(id?)` (null = host).
 - `progressPlayerId(viewedId, farmId)`: the host's record id maps to `ProgressScope.HOST` (`""`), every other id to itself — the one place that bridges iOS's host id and Android's `""` (README decision 8).
 - Constants in the feature file (`COOP_PLAYER` already in `TrackerDomains`); a test asserts `ProgressScope.of("coopPlayer") == SHARED`.
+- `…/farm/ProgressScope.kt`, **the `TrackerDomains.COOP_PLAYER` KDoc only** (review of #204, finding 8): today it says "one row per farmhand … The host is never stored: it is derived, and its rows use `playerId = \"\"`". After this ticket a renamed host is stored as a `host-<farmId>` row and read first (iOS `CoopRoster.players`, `CoopPlayers.swift:97-124`); the KDoc says so: the host is derived until renamed, then stored under `host-<farmId>`; its progress rows still use `playerId = ""`. No code line of the file changes.
 
 ## Out of scope
 
-- Writes, the viewed-player flow, row deletion (ASV-405). Screens (ASV-406, 407). `farm/ProgressScope.kt` (unchanged: the table is complete).
+- Writes, the viewed-player flow, row deletion (ASV-405). Screens (ASV-406, 407). `farm/ProgressScope.kt` beyond the one KDoc (the table is complete).
 
-**Files:** new `…/farm/{PlayerRecord,CoopRoster,CoopPlayerCount,ActivePlayerPreference}.kt`; tests new `test/…/farm/{CoopRosterTest,CoopPlayerCountTest,ActivePlayerPreferenceTest}.kt`. About 400 lines.
+**Files:** new `…/farm/{PlayerRecord,CoopRoster,CoopPlayerCount,ActivePlayerPreference}.kt`, `…/farm/ProgressScope.kt` (the `COOP_PLAYER` KDoc only); tests new `test/…/farm/{CoopRosterTest,CoopPlayerCountTest,ActivePlayerPreferenceTest}.kt`. About 400 lines.
 
 ## Acceptance criteria
 
-- [ ] `CoopRosterTest` ports by name: `testTheHostIDIsDerivedFromTheFarmUUID` (from the farm id), `testAnImportedFarmhandsIDIsDerivedFromItsMultiplayerID`, `testAFarmWithNoRosterRowsHasExactlyItsDerivedHost`, `testStoredHostAndFarmhandsReadHostFirstThenById`, `testARemovedFarmhandIsHiddenAndARemovedHostFallsBackToTheDerivedOne`, `testAFarmhandAloneStillReadsTheDerivedHostFirst`, `testAnUnreadableRowIsSkippedAndMissingKeysTakeDefaults`, `testTheRowTextIsSortedKeyJSONWithoutTheId` (exact text), `testTheReadIsBoundedByTheRowLimit`, `testTombstonesAndUnreadableRowsNeverUseUpTheCap`, `testTheStoredHostRowIsNeverDroppedByTheCap`, `testARowUnderTheHostIDReadsAsTheHost`, `testTheScanIsBoundedEvenWhenEveryRowIsATombstone`, `testTheWriteCheckForbidsASecondHostAndAFarmhandUnderTheHostID`, `testTheWriteCheckRefusesPastTheRowLimit`, `testNoWriteOrDailyResetClearsATombstone` (through `FarmStore.advanceDay`), `testTheActivePlayerIsDeviceLocalAndFallsBackToTheHost`, `testAnUnclassifiedDomainReadsSharedAndSaysSo`.
+- [ ] `CoopRosterTest` ports by name: `testTheHostIDIsDerivedFromTheFarmUUID` (from the farm id), `testAnImportedFarmhandsIDIsDerivedFromItsMultiplayerID`, `testAFarmWithNoRosterRowsHasExactlyItsDerivedHost`, `testStoredHostAndFarmhandsReadHostFirstThenById`, `testARemovedFarmhandIsHiddenAndARemovedHostFallsBackToTheDerivedOne`, `testAFarmhandAloneStillReadsTheDerivedHostFirst`, `testAnUnreadableRowIsSkippedAndMissingKeysTakeDefaults`, `testTheRowTextIsSortedKeyJSONWithoutTheId` (exact text), `testTheReadIsBoundedByTheRowLimit`, `testTombstonesAndUnreadableRowsNeverUseUpTheCap`, `testTheStoredHostRowIsNeverDroppedByTheCap`, `testARowUnderTheHostIDReadsAsTheHost`, `testTheScanIsBoundedEvenWhenEveryRowIsATombstone`, `testTheWriteCheckForbidsASecondHostAndAFarmhandUnderTheHostID`, `testTheWriteCheckRefusesPastTheRowLimit`, `testTheActivePlayerIsDeviceLocalAndFallsBackToTheHost`, `testAnUnclassifiedDomainReadsSharedAndSaysSo`; and, adapted to Android's domain names, `testTheFarmProgressColumnsArePerPlayer` and `testAFarmhandsColumnRowsArePerPlayerUnderTheColumnNames` (iOS's columns `fishNames`, `eventIds`, `villagerEventIds` are Android's `TrackerDomains.FISH`, `COOKED_DISHES`, `VILLAGER_EVENT_IDS`, ASV-008: each `ProgressScope.PER_PLAYER`; `coopPlayer` shared; `friendshipHearts` per-player). `testNoWriteOrDailyResetClearsATombstone` moves to ASV-405, which adds the store's write guard it tests.
 - [ ] `CoopPlayerCountTest`: `showsStepper`, `playerCount` (above one, back to one, single), `canAdd` at 8.
 - [ ] Validate command green.
 
@@ -35,6 +36,7 @@ New, pure or over `FarmStore` reads (no screen):
 | Decision | Why |
 |---|---|
 | Host record id `host-<farmId>`; host progress stays under `""`. | README decision 8. |
+| The two iOS column tests are ported with Android's domain names, not iOS's (`fishNames` → `fish`). | Android stores the host's columns as tracker domains under ASV-008's names (`ProgressScope.kt` KDoc); the rule tested (per-player) is the same. |
 
 ## Close-out
 

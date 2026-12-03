@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-407, ASV-431, ASV-444 (lane CK4 order) |
+| todo | ui | ASV-407, ASV-431, ASV-444 (lane CK4 order), ASV-441 (`checklists/museum/MuseumModel.kt` order) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Co-op players, per-player/shared progress (and the Checklists S4 note "co-op player chip and co-op scoping (S6)")
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.8 (the sprint-4 screens' part) (deleted from the backlog by the sprint-6 plan).
@@ -10,23 +10,23 @@
 
 ## Scope
 
-- **Viewed player** for every sprint-4 model that reads or writes a per-player domain, pushed pages included: Cooking (`checklists/cooking/CookingModel.kt`), Fishing (`checklists/fishing/FishingModel.kt`, "host until S6" note dropped), Crafting (`crafting/*`), Secret notes (`secretnotes/*`), Books (`extras/BooksModels.kt`), Quests and special orders (`quests/*`). Each group holder's source keys on `(farmId, playerId)` (`distinctUntilChanged`, LANES rule 3); a write re-reads the player inside it (LANES rule 2). Shared screens (Community Center, Museum, Fish ponds, Raccoon) keep the host row as today (`ProgressScope` already maps shared domains to `""`).
+- **Viewed player** for every sprint-4 model that reads or writes a per-player domain, pushed pages included: Cooking (`checklists/cooking/CookingModel.kt`), Fishing (`checklists/fishing/FishingModel.kt`, "host until S6" note dropped), Crafting (`crafting/*`), Secret notes (`secretnotes/*`), Books (`extras/BooksModels.kt`), Quests and special orders (`quests/*`). Each group holder's source keys on `(farmId, playerId)` (`distinctUntilChanged`, LANES rule 3); a write goes to **the player whose source rendered the control**: each source captures its `playerId` when it is built for that player (iOS: a screen writes through the tracker it holds, pinned to one player; `AppShellCoop.swift:196-240` rebuilds the screen rather than retargeting it), so a tap delivered after a switch still lands on the player it was shown for. Inside the lock the write re-reads only the **value** (LANES rule 2), never the viewed player (review of #204, finding 6). Shared screens (Community Center, Museum, Fish ponds, Raccoon) keep the host row as today (`ProgressScope` already maps shared domains to `""`).
 - **Raccoon gate.** `extras/RaccoonModels.kt` `doneQuestIds` (`:68`, the "co-op any player is S6's" note at `:62`) comes from `CoopPlayers.anyPlayerHasCompleted` for the stump quest; a single-player farm reads as before.
 - **Chrome** on the root screens only: switcher on Cooking, Fishing, Crafting, Secret Notes, Books, Quests; badge on Community Center, Museum, Raccoon Requests, Fish Ponds (`rememberCoopChrome`, ASV-407).
-- **10.1.8**: every sprint-4 screen that starts its farm line from `currentFarm()` (`CookingScreen.kt`, `CookingDetailScreen.kt`, `FishingScreen.kt`, `FishDetailScreen.kt`, `CommunityCenterScreen.kt`, `BundleScreen.kt`, `ShoppingListScreen.kt`, `MuseumScreen.kt`, `MuseumDetailScreen.kt`, `QuestsListScreen.kt`, `CraftingListScreen.kt`, `CraftingDetailScreen.kt`, `MaterialsPickerScreen.kt`, `SecretNotesListScreen.kt`, `BooksListScreen.kt`) reads `rememberShellFarmName()`.
+- **10.1.8**: every sprint-4 screen whose bar **draws a farm line** (passes `farm =` to `StardewBarTitle`; checked on `83825602`) and starts it from `currentFarm()` reads `rememberShellFarmName()`: `CookingScreen.kt`, `FishingScreen.kt`, `CommunityCenterScreen.kt` (and `JojaChecklist.kt`), `BundleScreen.kt`, `ShoppingListScreen.kt`, `MuseumScreen.kt`, `QuestsListScreen.kt`, `SpecialOrdersListScreen.kt`, `CraftingListScreen.kt`, `MaterialsPickerScreen.kt`, `SecretNotesListScreen.kt`, `BooksListScreen.kt`, `BookDetailScreen.kt`, `RaccoonListScreen.kt`, `RaccoonRequestScreen.kt`, `FishPondsRootScreen.kt`, `PondListScreen.kt`, `FishPondScreen.kt`. The detail pages that read `currentFarm()` only for the farm id and draw no farm line (`CookingDetailScreen.kt`, `FishDetailScreen.kt`, `MuseumDetailScreen.kt`, `CraftingDetailScreen.kt`) are unchanged by this bullet (review of #204). A screen in the list whose farm line does not start with `produceState(null)` is left as it is and recorded.
 
 ## Out of scope
 
 - The S5 screens (ASV-413). "Add to to-do" (ASV-431, before this). Item sprite helpers (ASV-442, after this).
 
-**Files:** `…/ui/checklists/**`, `…/checklists/**`, `…/ui/quests/**`, `…/quests/**`, `…/ui/crafting/**`, `…/crafting/**`, `…/ui/secretnotes/**`, `…/secretnotes/**`, `…/ui/extras/**`, `…/extras/**`, their tests and goldens that change. About 600 lines.
+**Files:** `…/ui/checklists/**`, `…/checklists/**`, `…/ui/quests/**`, `…/quests/**`, `…/ui/crafting/**`, `…/crafting/**`, `…/ui/secretnotes/**`, `…/secretnotes/**`, `…/ui/extras/**`, `…/extras/**`, their tests and goldens that change. About 1,000 lines (15 screens' bar lines, six models' player, ten chrome mounts and their tests; README / LANES note it as the largest S6a ticket, not split: every edit is the same mechanical change across lane CK4's files, one owner).
 
 ## Acceptance criteria
 
-- [ ] `CoopChecklistsTest` (`RoomTestDb`, host + Sam): each of the six switcher screens shows the chip and the four badge screens "Shared" (`testEachScreenShowsItsChromeOnlyOnACoopFarm`), none on a host-only farm; a fish caught with Sam viewed is Sam's only (`testAFarmhandFishListResolvesThePlayerOnce`); a museum donation shows for both.
+- [ ] `CoopChecklistsTest` (`RoomTestDb`, host + Sam): `testEachScreenShowsItsChromeOnlyOnACoopFarm` (each of the six switcher screens shows the chip and the four badge screens "Shared"; none on a host-only farm), `testAFarmhandFishListResolvesThePlayerOnce` (a fish caught with Sam viewed is Sam's only), `aMuseumDonationShowsForEveryPlayer`, `aCraftingTickAndAQuestTickWithSamViewedLandOnSamsRows`.
 - [ ] `RaccoonModelsTest`: `testTheGiantStumpGateIsDoneWhenAnyPlayerHasDoneIt`, `testTheGiantStumpGateOnASinglePlayerFarmReadsAsBefore`.
-- [ ] `aCheckOffDuringASwitchLandsOnTheShownPlayer` (Cooking): two threads; fails with a captured id (record how).
-- [ ] 10.1.8: a first-frame farm-line test per screen group (fails with `produceState(null)`).
+- [ ] `aCheckOffAfterASwitchLandsOnThePlayerItWasShownFor` (Cooking check-off): deterministic, no thread timing. Render with Sam viewed and keep the control's click callback from Sam's render; switch to the host and wait until the screen shows the host's values; then invoke the kept callback; assert the write landed on Sam's row and the host's row is unchanged. It fails when the write re-reads the viewed player at write time (record the run).
+- [ ] `CoopChecklistsFarmLineTest` (10.1.8): `theFarmLineDrawsInTheFirstFrame_<group>` for Cooking, Fishing, Community Center, Museum, Quests, Crafting, Secret notes, Books, Raccoon and Fish ponds: the first composed frame already shows the farm line; each fails with `produceState(null)` (record one run).
 - [ ] Every sprint-4 golden unchanged on a single-player farm.
 - [ ] Validate command green.
 

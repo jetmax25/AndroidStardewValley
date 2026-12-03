@@ -20,17 +20,24 @@
   - `suspend fun selectFarm(id)` — writes the selected id; `currentFarm()` already follows it (`selectedFarmId()`, `distinctUntilChanged`). Selecting the current farm writes nothing.
   - The old screens' `FarmRepository` cache must see these writes as it sees the old Edit Farms writes (D11): reuse its insert/delete bookkeeping where `ensureFirstFarm` (ASV-333) did, or record why not.
 - `…/database/FarmDao.kt` (11.1.6): `insertFirstFarmIfEmpty` (`:33-34`) calls a suspend insert, not the blocking `insertFarm` through Room's compatibility path; its KDoc (`:36-38`) states the WAL / transaction caveat. Add the queries the store needs (no schema change, no migration).
+- **One atomic farm-context write (review of #204, finding 3; LANES rule 2).** Today `FarmStore.updateContext(farmId, context)` (`FarmStore.kt` about line 66) writes every context column from a value the caller holds, and `advanceDay` (about lines 81–85) reads the farm, then writes; `launchEdit` starts each edit undispatched and hops to `io` (`StardewEdits.kt` about lines 23–24), so two taps can commit out of order. Add:
+  - `FarmDao`: `@Transaction open fun updateContextAtomically(farmId: Long, change: (FarmContext) -> FarmContext): FarmContext?` — reads the farm row inside the transaction, applies `change` to `FarmContext.of(farm)`, writes the clamped result with the existing `updateContext` query, returns it (null when the farm is gone). Same shape as `TrackerProgressDao.writeSlots` (a Room transaction: every `FarmStore` instance and every thread is serialised by Room's single writer).
+  - `FarmStore.updateContext(farmId) { ctx -> newCtx }` (suspend, on `io`) over it. The old `updateContext(farmId, context)` stays as a wrapper that replaces the whole context (its callers keep compiling) and is documented as "last write wins".
+  - `advanceDay` moves onto it: the daily reset, then `updateContext(farmId) { it.advancedOneDay() }` decided from the fresh row, never from the farm read before the reset.
+  - Every S6 writer of the farm row uses the lambda form and decides from the `ctx` it is handed: Farm Settings (ASV-403), the co-op player count (ASV-405), and sprint 6b's import apply and co-op farmhand apply. README / LANES record it as the one farm-row write path.
 - Every write runs on `io`; the read-modify-write of `deleteFarm` (is it current? which is first?) decides inside one `@Transaction` DAO call or under a process-wide farms `Mutex`, from a fresh read (LANES rule 2).
 
 ## Out of scope
 
 - Screens (ASV-402, ASV-403). Co-op (ASV-404/405). `FarmContext.kt`: unchanged (its weekday exists in `FarmWeekday.kt`; the year range 1…99,999 is Farm Settings' stepper range, `FarmSettingsViewModel.swift:14-16`, ASV-403).
 
-**Files:** `…/farm/FarmStore.kt`, `…/database/FarmDao.kt`; tests `test/…/farm/FarmStoreTest.kt`, new `test/…/farm/FarmStoreFarmsTest.kt`, `test/…/repositories/FarmRepositoryFirstLoadTest.kt` (only if the DAO signature forces its anonymous `FarmDao`). About 350 lines.
+**Files:** `…/farm/FarmStore.kt`, `…/database/FarmDao.kt`; tests `test/…/farm/FarmStoreTest.kt`, new `test/…/farm/FarmStoreFarmsTest.kt`, new `test/…/farm/FarmContextWriteTest.kt`, `test/…/repositories/FarmRepositoryFirstLoadTest.kt` (only if the DAO signature forces its anonymous `FarmDao`). About 500 lines.
 
 ## Acceptance criteria
 
 - [ ] `FarmStoreFarmsTest` (`RoomTestDb`): `createAddsAFarmAndDoesNotSwitch`; `updateChangesNameAndTypeOnly` (date kept); `thePrimaryFarmCannotBeDeleted`; `deletingAFarmDeletesItsTrackerRows`; `deletingTheCurrentFarmMakesTheFirstCurrent`; `deletingAnotherFarmKeepsTheCurrent`; `selectingTheCurrentFarmWritesNothing`; `farmsKeepIndependentDates` (iOS `testFarmsKeepIndependentDates`).
+- [ ] `FarmContextWriteTest` (`RoomTestDb`, two real threads on `Dispatchers.IO`, the writers released together by a `CountDownLatch`): `twoDayStepsOnTwoThreads_landTwoDaysLater` (each `updateContext(farmId) { it.copy(day = it.day + 1) }` from day 1 → day 3) and `aDayStepRacingAPlayerCountWrite_keepsBoth` (one thread steps the day, the other sets `playerCount = 3`: both values are stored). Each fails when the lambda is applied to a context read outside the transaction (record the run: which value was lost).
+- [ ] `FarmStoreTest`: `advanceDay` still clears the daily domains and moves one day; `advanceDayRacingADayEdit_keepsBoth` (two threads) fails on the old read-then-write.
 - [ ] `twoConcurrentDeletesOfTheCurrentFarmLeaveOneCurrent` (two threads, `Dispatchers.IO`): fails without the transaction / lock (record how).
 - [ ] `FarmStoreTest` and `FarmRepositoryFirstLoadTest` green; the first-farm test still makes exactly one farm on a farmless database.
 - [ ] Validate command green.
@@ -39,6 +46,7 @@
 
 | Decision | Why |
 |---|---|
+| The farm-context write is a Room `@Transaction` in `FarmDao` (a read and a write of the one row), not a `Mutex` in `FarmStore`. | Room serialises transactions on its single writer connection, so every `FarmStore` instance (the shell's, a test's, the old app's process) is covered; a `Mutex` would cover only callers in this process that go through `FarmStore`. The old screens' `FarmRepository.updateContext` still writes whole rows (D11, unchanged; it only runs while the old screens are open). |
 | Primary = lowest farm id. | README decision 7; Android has no `isPrimary` column and no schema change is wanted. |
 
 ## Close-out

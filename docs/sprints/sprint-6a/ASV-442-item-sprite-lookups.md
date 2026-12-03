@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-411 (`TodayRoute.kt`), ASV-412 (quests, museum, shopping-list screens) |
+| todo | ui | ASV-411 (`TodayRoute.kt`), ASV-412 (quests, museum, shopping-list screens), ASV-441 (`CalendarSort.kt` and the `Season` member it adds; `ShoppingListMetricTest`) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 11.8.1, 11.10.3 (deleted from the backlog by the sprint-6a plan).
 **Parity row:** Quests + special orders (a parity bug on a ticked row); otherwise tidy.
@@ -36,6 +36,7 @@
 
 | Decision | Why |
 |---|---|
+| (Plan) Layer stays `ui` with a stated exemption: the ticket changes screens, but its Roborazzi evidence is only a re-recorded quest golden if one draws an item with no `spriteKey`; when none does, `QuestsListScreenTest.anItemWithNoSpriteKey_drawsTheBlankFrame_notItsName` is the evidence and no shot is committed. | The `ui` layer check (`.claude/sprint-config.json`) assumes a new shot; this is a lookup fix behind existing goldens (review of #204, layers note). |
 | (Plan) Runs last in lane CK4, after ASV-411 and ASV-412. | It touches files of both lanes (`TodayRoute.kt`; the quests, museum and shopping-list screens). |
 
 ## Close-out

@@ -11,7 +11,7 @@
 
 - `ui/animals/AnimalPageScreen.kt` (new): over ASV-466's `AnimalDetailModel`; "Lives in" pushes the Buildings page of `building:<buildingId>` on the same tab (`BuildingsRoutes` builder from S6a-ASV-400; the real page is ASV-471); a product row opens its item; Artisan through `launchEdit`; "Edit" pushes the editor; "Remove animal" removes the entry and goes back once (`rememberToggleThenGoBack`-style single action: a second tap during the exit fade does nothing, A12's lesson). No Report button (not a `ReportableScreen` on iOS).
 - `ui/animals/AnimalEditorScreen.kt` (new): the form; field text, type and count are `rememberSaveable`; Save writes through the model and goes back once; controls at least 44 dp tall.
-- `ui/animals/AnimalsRoutes.kt`: `animal/{typeId}` (every tab, own per-entry source, A18), `animals/entry/{entryId}` and `animals/edit/{uuid}` (`new` = add) render these; an unknown id shows the bar "Animals" over the backdrop alone.
+- `ui/animals/AnimalsRoutes.kt`: `animal/{typeId}` (every tab, own per-entry source, A18), `animals/entry/{entryId}` and `animals/edit/{uuid}` (`new` = add) render these; an unknown `animal/{typeId}` (a search result) falls back to the Animals root (today's chores), drawn in place on that route (iOS `AppShellCoordinator.swift:2174-2179`); an unknown `animals/entry/{entryId}` (an entry removed on another tab) shows the same root, as the root is every-tab (S6a README decision 3).
 
 ## Out of scope
 
@@ -21,7 +21,7 @@
 
 ## Acceptance criteria
 
-- [ ] `AnimalPageScreenTest` (`RoomTestDb`): `theRenderedPageShowsTheBuildingTheProductsAndTheArtisanToggle` (Chicken: "Lives in: Coop", Egg rows for four qualities, Mayonnaise as best use; Artisan on raises it); `theBuildingLinkPushesTheBuildingsPage` (route `tab/Farm/upgrade/building:coop`, the builder S6a-ASV-400 defined; ports `testAnimalsBuildingLinkPushesTheBuildingsDetail`); `aPetHasNoProductsOrBuilding`; `anAnimalSearchResultOpensItsPageOnTheSearchedTab` (Explore, `animal:white-chicken`); `anUnknownAnimalIdShowsTheEmptyPage`.
+- [ ] `AnimalPageScreenTest` (`RoomTestDb`): `theRenderedPageShowsTheBuildingTheProductsAndTheArtisanToggle` (White Chicken, `white-chicken`: "Lives in: Coop", Egg rows for four qualities, Mayonnaise as best use; Artisan on raises it); `theBuildingLinkPushesTheBuildingsPage` (route `tab/Farm/upgrade/building:coop`, the builder S6a-ASV-400 defined; ports `testAnimalsBuildingLinkPushesTheBuildingsDetail`); `aPetHasNoProductsOrBuilding`; `anAnimalSearchResultOpensItsPageOnTheSearchedTab` (Explore, `animal:white-chicken`); `anUnknownAnimalIdShowsTheAnimalsRoot` (`animal/no-such-animal` on Explore draws the chores root).
 - [ ] Same test: `theRenderedFormSavesAndItsControlsAreAtLeast44dp` (add a named Hen → back on My animals with the row; edit renames in place); `removeGoesBackOnceAndASecondTapDoesNothing`.
 - [ ] Goldens above, exact on Linux.
 - [ ] Validate command green.

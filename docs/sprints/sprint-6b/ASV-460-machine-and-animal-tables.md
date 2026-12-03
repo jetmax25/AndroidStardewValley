@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| todo | logic | S6a-ASV-416 (`farmcalc/MachineRecipeRows.kt`: the Keg-recipe criterion reads it) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Machines / artisan; Animals + chores
 **iOS reference (at `034ccf35`):** `Packages/GuideData/Sources/GuideData/GDMachines.swift:9-39` (`GDMachine`, `Source.Kind` crafting / shop / other); `GDAnimals.swift:9-75` (`GDAnimal`: `Housing` coop / barn, `Tool` pail / shears / none, `Product` itemID, everyNDays, condition, tool; `purchasePrice`, `daysToMature`, `obtainText`), `:77-108` (`GDPet`, `Breed`), `:110-130` (`GDAnimalBuilding`); decoders `PipelineRows.swift` `struct MachineRow` (`:260`), `AnimalRow` (`:1187`), `PetRow` (`:1221`), `AnimalBuildingRow` (`:1240`) and the drop rules each `dto` applies; order `PipelineGuideDataLoader.swift:665-666` (machines by `inGameOrder`), `:671-672` (animals by `inGameOrder`), `:676-677` (pets by `inGameOrder`), `:678-683` (animal buildings by housing family coop, barn, then `capacity`); tests `MachineDetailAndSearchTests.swift` `testTheBundledMachinesHaveRealIdsAndAKegRecipe`, `AnimalsWiringTests.swift` / `MachinesWiringTests.swift` `testTheTablesComeFromTheTypedLoader` / `testTheMachinesComeFromTheTypedLoader`.
