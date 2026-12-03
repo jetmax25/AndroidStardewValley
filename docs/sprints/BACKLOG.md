@@ -12,6 +12,8 @@ Sources: sprint 1 close-out (PR reviews #36–#45 and the sprint 1 exit demo); s
 
 **Sprint 5 close (2026-12-02).** All 46 sprint-5 tickets merged (#155–#203; ASV-332, the last, as #203). Every row the sprint-5 plan pulled is done. Rows still marked **S2**, **S4** or **S6** carry to the S6 plan. Section 11 holds the sprint-5 follow-ups (58 rows, each checked against `master` `4de440f9`; 35 ledger notes found already fixed are listed in one line there), including one product question awaiting The Developer's decision (11.0.1).
 
+**Sprint 6 plan (2026-12-03).** Sprint 6 is split into 6a and 6b (`docs/sprints/sprint-6a/README.md`, decision 1). Every row marked **S6** is pulled into sprint-6a tickets and removed here: 5.6 and 8.3.8 (ASV-408), 8.2.5 (ASV-409), 9.3.9 (ASV-447), 10.1.8 (ASV-411, 412, 413, each for its screens; 11.1.4 with ASV-413), 10.2.8 (ASV-411), 11.1.2 (ASV-402), 11.1.3 (ASV-443), 11.1.5 (ASV-451), 11.1.6 (ASV-401), 11.1.8 (ASV-441, its importers ASV-442), 11.1.9 (ASV-440), the first half of 11.2.1 and 11.2.2 (ASV-445; the focus half of 11.2.1 stays for S9), 11.3.1 (ASV-446), 11.4.1 and 11.5.1 (ASV-447), 11.6.1 (ASV-448), the second half of 11.6.2 (ASV-448; the labels half stays for S9), 11.6.5 (ASV-441), 11.7.2 (ASV-449), 11.8.1 (ASV-442), 11.8.2 (ASV-443), 11.8.7 (ASV-449), 11.8.9 (ASV-443), 11.9.1 (ASV-445), 11.9.2 (ASV-446), 11.9.3 (ASV-447), 11.9.4 (ASV-448), 11.9.5 and 11.9.7 (ASV-440), 11.9.6 and 11.9.10 (ASV-444), 11.9.8 (ASV-450), 11.9.11 (ASV-441), 11.9.12 (ASV-449), 11.10.1 (ASV-449), 11.10.2 (ASV-440, 443, 448, each for its files), 11.10.3 (ASV-442), 11.10.4 (ASV-450), 11.10.5 and 11.10.6 (ASV-443). 11.0.1 stays: it awaits The Developer. Rows still marked **S2** or **S4** are not pulled and carry to the S7 plan. Section 12 holds one new row found while planning.
+
 ## 2. Components and art
 
 | # | Follow-up | Sprint | Why |
@@ -58,7 +60,6 @@ Sources: sprint 1 close-out (PR reviews #36–#45 and the sprint 1 exit demo); s
 | 5.3 | ASV-007: collect the farm feed with lifecycle awareness. | S2 | Avoids work while the shell is in the background. |
 | 5.4 | ASV-007: tighten the shell screenshot tolerance to 0.02 %. | S2 | The current tolerance can hide small regressions. |
 | 5.5 | ASV-007: fix the `SpriteResolver` comment about the warm-up owner. | S2 | Comment names the wrong caller. |
-| 5.6 | Content packs: hide `fixture: true` packs. | S6 | Test fixtures must never show to players. |
 | 5.7 | KDoc: `StatRow` energy can be negative. | S4 (Cooking; no S3 screen reads it) | Prevents a wrong clamp when Villagers/food use it. |
 | 5.8 | KDoc: `FestivalRow.endTime` wraps past midnight. | S7 | Prevents a wrong time comparison in Explore. |
 | 5.9 | S8 ads: put `initializeAds()` behind UMP consent and the Pro check. | S8 | D8: consent before ads; Pro shows none. |
@@ -93,7 +94,6 @@ From the sprint-2 PR reviews (PR number in brackets) and the exit demo. Already 
 | 8.2.2 | Tests: cards keyed by farm, in-season generation, `TodayScreen(viewModel)` wiring, name-to-face resolution for every villager, tapping a section row through the real view model, the farm-flow `inSeasonLoaded` catch (#75, #82, #88). | S4 | The screen is merged on screenshots and unit tests of parts; the wiring has no test. |
 | 8.2.3 | Data source degradation: a failed hearts or `eventSeen` read should fall back to null/false rather than drop the schedule resolver; an item-graph failure should blank only the Queen of Sauce recipe name; an unreadable recipe shows a "Rerun" row (#83, #91). | S4 | One bad table today blanks more of Today than it needs to. |
 | 8.2.4 | "Load failed" texts and the remaining Today strings into resources (#75). | S9 **(S1 2.11)** | Translation (D9). |
-| 8.2.5 | Content-pack birthdays in the calendar (#71). | S6 | Packs ship in S6. |
 | 8.2.6 | Calendar drop-rule tests (#71). | S4 | Pins the ported iOS rules. |
 | 8.2.7 | Exit demo: "Jack Be Nimble, Jack Be Thick" has no sprite on Today; "Prismatic Shard" is tagged "in season". Compare both with iOS. | S4 | Either a missing sprite mapping or a parity difference; not checked against iOS yet. |
 | 8.2.8 | Backdrop prewarm size should be the area above the tab strip (#91). | S4 | The first Today backdrop is made at the wrong size and re-made. |
@@ -110,7 +110,6 @@ From the sprint-2 PR reviews (PR number in brackets) and the exit demo. Already 
 | 8.3.5 | The item screen is blank until the first status emission (#81). | S4 | A visible empty frame on every item open. |
 | 8.3.6 | A check-off hook for S8 on the `ItemStatus.toggle` path; fix the ASV-133 ticket's reason text (`itemId` null) (#81). | S8 (hook), S4 (text) | The review prompt and widgets count check-offs. |
 | 8.3.7 | Item screenshot test: document the crop; Krobus and Dwarf portraits draw blank under a 14k px shot, caught only on CI (use a shorter shot) (#87). | S4 | A flaky or misleading golden. |
-| 8.3.8 | `ItemGraph` trusts callers to pass standard bundles only; the S6 merged content-pack graph must re-apply `STANDARD_BUNDLE_VARIANT` (#56). | S6 | S6 builds the merged pack graph; without the filter, remixed bundles would leak into "Needed for". |
 
 ### 8.4 Search
 
@@ -164,23 +163,10 @@ Already fixed by later sprint-4 merges, so not listed: the `StardewPill` icon wi
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
 | 9.3.8 | `QuestsStrings.daysLeft(1)` reads "1 days left" (`QuestsStrings.kt:20`); the quests strings and the other new screen strings are English constants (#102, #112). | S9 **(2.11)** | Plurals and translation (D9). |
-| 9.3.9 | `ProgressSearchRows` filters fewer rows than the screens' loaders; the host player id is stored as `""` where iOS uses nil (#102). | S6 (co-op, sync) | Matters once co-op players and backups read these rows. |
 
 ## 10. Sprint 3 follow-ups
 
 From the sprint-3 PR reviews (#59 to #150; PR number in brackets), the tickets' Follow-ups sections and the sprint-3 exit demo. Sprint 4 is closing at the same time, so near-term rows go to **S5**. Sprint 3 closed and removed: 2.3 (ASV-179, #131: `inFlight.remove` in a `finally`) and 8.4.2 (ASV-173, #134: heart-event results open `event/{id}`). 2.10 keeps no Sprint 3 part: Sprint 3 shipped none of its row variants (Birthdays draws a local `BirthdayRow`, row 10.5.3). Already fixed by later sprint-3 merges, so not listed: the `StardewShell.kt` KDoc on which duplicate route wins (DECISIONS A11), the "Gave as gift today" write a quick Back could cancel (ASV-170 `launchEdit`), the `VillagerDetailScreenTest` Kent flake (ASV-178), the art cache's stuck pending count (ASV-179). "Show on map" on the villager detail is 5.11 (S7), and now sits in the MATRIX "Map + pins" row.
-
-### 10.1 Player-visible
-
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 10.1.8 | Move the remaining new screens (about 27: every list and page that starts its farm line with `produceState(null) { currentFarm().collect … }`, e.g. `CookingScreen.kt:61-63`, `FishingScreen.kt:68`, `CraftingListScreen.kt:68`, `VillagersGridScreen.kt:75-77`, and S5's screens) onto ASV-346's `rememberShellFarmName()`, so their bar's farm line draws in the first frame (10.1.6's remainder, plan review of #154). | S6 (first sprint after S5's lanes free those files) | A one-frame flicker on every screen open; ASV-346 fixed Today and the mechanism only. |
-
-### 10.2 Code and performance
-
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 10.2.8 | Fold the friendship models' per-villager flows (`villagers/FriendshipListModel.kt`, `FriendshipProgress.kt`) into one read per screen (the second half of 10.2.5; ASV-347 takes the heart-events half) (#70, #79). | S6 | Observer count grows with villagers; one read is cheaper and atomic. |
 
 ### 10.5 Later sprints
 
@@ -207,21 +193,13 @@ Already fixed by later sprint-5 merges, so not listed (35 notes): every ASV-302 
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 11.1.2 | A farm switch does not pop the other tabs to their roots (iOS `popOtherTabsToRoot`): Schedule restores farm A's filters and date over farm B (`ui/villagers/ScheduleScreen.kt:77` keys only on the villager name; `StardewShell.kt:180` pops only on reselect) (#186). | S6 (farms list) | A stale screen from another farm. |
-| 11.1.3 | A fourth Checklists-only push (like 9.1.1): the bundle screen's unknown-bundle fallback hosts the Community Center list on any tab, and its shopping row pushes `tab/Checklists/communityCenter/shopping` (`CommunityCenterScreen.kt:148`, `CommunityCenterRoutes.kt:27, 50`, `BundleScreen.kt:102`) (#172). | S6 | A route not registered on that tab. |
-| 11.1.4 | Pushed pages show the group title until the model loads, then their own: `MonsterDetailScreen.kt:91-93`, `SkillPageScreen.kt:71-72` (#180, #189). Stardrops and Shipping start their farm line with `produceState` (`PerfectionRoutes.kt:218-222`; part of **10.1.8**) (#194). | S6 (with 10.1.8) | One-frame title / farm-line flash. |
-| 11.1.5 | Old screens: `views/SignTextView.kt:19-20` inflates with `attachToRoot = false` and never adds the view, so the sign header is empty in 8 old layouts (`information_museum_item`, `information_fish`, `fragment_crop`, `fragment_museum_item`, `fragment_edit_farms`, `fragment_community_center_item`, `information_crop`, `fragment_fish`) since `f366ee26` (February 2024, before the parity effort) (#163). | S6 (old-screen fix) | A pre-existing old-screen bug (since `f366ee26`), not a parity regression; the old screens still ship until S9 (D11). |
-| 11.1.6 | `database/FarmDao.kt:33-34`: the suspend `@Transaction insertFirstFarmIfEmpty` calls the blocking `insertFarm`, which works only through Room's compatibility mode; its doc (`:36-38`) has no WAL caveat (#173). | S6 | Breaks silently if Room drops the compat path. |
 | 11.1.7 | `search/SearchText.kt:83`: a lone U+0345 after only marks does not drop (`hasBase` is set only for non-mark scalars); KDoc `:69-71` and the "full case folding" wording at `:58` (#169). | S9 (D9) | Matters only for Greek input. |
-| 11.1.8 | Shared helpers: `Season.displayName` lives in `villagers/CalendarSort.kt:35`, not beside `Season` (`farm/FarmContext.kt:7`), and two places capitalise the season by hand (`CoreSearchEntities.kt:72`, `PerfectionListModels.kt:268`) (#171). | S6 | Copies of one rule drift. |
-| 11.1.9 | Scroll restore (ASV-332, #203 round-3 review): a finished list that draws only its header and later grows with no scroll can still jump to the restored row (`StardewList.kt:471` treats a header-only measure as still loading). No caller reaches it today: every loaded state draws something past the header. Fix the docs: add "and a loaded list never draws its header alone: with no rows it draws its empty-state row" to the KDoc rule at `StardewList.kt:448`; narrow "never jumps" in the ASV-332 ticket's Decisions row 4 to the two rule breaks it names; correct the `rowsArrive` KDoc at `ListScrollRestoreTest.kt:56` ("the header and the plank": `LateList` now draws the header alone while it loads). | S6 | A future caller that breaks the unwritten rule would jump; the rule must be in the KDoc. |
 
 ### 11.2 Monsters
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 11.2.1 | The Set kills prompt: the shell's tab strip stays live under it (the scrim covers only the screen, `KillGoalsScreen.kt:201-213`), and the field is not focused on open as on iOS (deferred as polish, ASV-303 Decisions; `:465-478`) (#178). | S6 (tab strip), S9 (focus) | A tab switch with the prompt open. |
-| 11.2.2 | The Monsters root draws a farm line iOS does not (`MonstersRootScreen.kt:50-53`; a spec error in ASV-303) (#178). | S6 | Parity (D1). |
+| 11.2.1 | The Set kills prompt's field is not focused on open as on iOS (deferred as polish, ASV-303 Decisions; `KillGoalsScreen.kt` about `:465-478`) (#178). (Its first half, the tab strip live under the prompt, is ASV-445.) | S9 (focus) | Polish. |
 | 11.2.3 | Pixellari has no U+2212: the "−10" / "−1" chips fall back to another font (`KillGoalsScreen.kt:117`; the font's cmap has U+002D only) (#178). | S9 | Mixed fonts in one chip. |
 | 11.2.4 | The Monster list has no gap between sections (`MonsterListScreen.kt:101-112`; iOS `StardewSpace.m`) (#189). | S9 | Layout. |
 | 11.2.5 | Kill goal card accessibility (**needs a TalkBack device check**): one node with a SeekBar role (`KillGoalsScreen.kt:283-301`; the trade-off is not recorded in ASV-304); the "Reward ready at the Guild" / "Reward claimed" line is only in `stateDescription` (`:281-282`; label `KillGoalsModel.kt:86`); the chips and box are custom actions only (deliberate, ASV-303 Decisions) (#189, exit demo). | S9 | Accessibility. |
@@ -230,7 +208,6 @@ Already fixed by later sprint-5 merges, so not listed (35 notes): every ASV-302 
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 11.3.1 | The skill stepper's read-then-write is serialised only per page model (`SkillPageModel.kt:102, 116-124`, its own `Mutex`), not by `SkillsProgress.lockFor`, so two pages (two tabs) can race; `setLevel` is still public (`:105`); `SkillsSource.kt:79-81` says the source has no read-then-write (#190). | S6 | A lost level step; the comment hides the race. |
 | 11.3.2 | Profession cards are forced to equal height (`ProfessionCard.kt:65-68`; iOS sizes each), and stack at font scale 1.3 (`:41`; iOS's mapping is about 1.65) (#180). | S9 | Layout. |
 | 11.3.3 | The skill page's level row reads "Farming level" without the number (`SkillPageModel.kt:90`; the number is only `stateDescription`, `StardewFactCard.kt:109-110`; **needs a TalkBack device check**) (exit demo). | S9 | Accessibility. |
 
@@ -238,7 +215,6 @@ Already fixed by later sprint-5 merges, so not listed (35 notes): every ASV-302 
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 11.4.1 | The equipment page's "Reward for" row pushes `AchievementsRoutes.achievement` (`EquipmentPageScreen.kt:96`), not `.page`, so an unknown id would push an empty page where iOS pushes nothing (no test); `EquipmentCatalog` decodes its own `AchievementJson` (`EquipmentCatalog.kt:237-238, 279`) instead of `AchievementsTables` (#184; ASV-311 deferred it here). | S6 | Two decoders of one table; differs from iOS. |
 | 11.4.2 | The fact card's line gap is 6 dp (`StardewFactCard.kt:46`, `StardewSpace.xs`), not iOS's (#177). | S9 | Layout. |
 | 11.4.3 | iOS data gap: the Galaxy Sword item page reads "Category not listed", "Sell price not listed", "No source listed in the guide yet": `Items.json` `(W)4` has `category`, `sellPrices` and `spriteKey` null and `sources` empty (A1 data; the code is right) (exit demo). | S9 (D1 catch-up) | Same family as 9.1.8. |
 
@@ -246,7 +222,6 @@ Already fixed by later sprint-5 merges, so not listed (35 notes): every ASV-302 
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 11.5.1 | Search keeps an achievement whose metric kind is unknown (`ProgressSearchRows.kt:66-72, 114-117`); the list drops it (`AchievementsRows.kt:68`), as iOS does (#175). | S6 | A search result with no list row. |
 | 11.5.2 | Parity note, not a defect: Craft Master reads x / 149 while `CraftingRecipes.json` has 150 recipes (Wedding Ring); `Achievements.json:152-160` sets 149 (iOS data). Do not change it in a parity ticket (D1) (#175). | — (iOS backlog) | Recorded so nobody "fixes" iOS data. |
 | 11.5.3 | iOS data gap: Greenhorn's reward "Good Ol' Cap" draws no sprite: `Items.json` `(H)18` has `spriteKey: null` (87 hat rows do) (exit demo). | S9 (D1 catch-up) | Same family as 9.1.8. |
 
@@ -254,58 +229,37 @@ Already fixed by later sprint-5 merges, so not listed (35 notes): every ASV-302 
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 11.6.1 | The Perfection holder's load has no `catch` (`PerfectionRoutes.kt:118-120`): a failed load ends the flow and the group shows nothing (#194). | S6 | A blank screen on any load error. |
-| 11.6.2 | Next best step: labels are inline literals (`NextBestStep.kt:147-167`), not in `PerfectionText`; the feed keeps 7 live queries (`:195-209`) (#183). | S9 (2.11) / S6 | Translation; cost per screen. |
+| 11.6.2 | Next best step: labels are inline literals (`NextBestStep.kt:147-167`), not in `PerfectionText` (#183). (Its second half, the 7 live queries, is ASV-448.) | S9 (2.11) | Translation. |
 | 11.6.3 | The overall card uses 24 / 17 type (`PerfectionScreen.kt:253, 272`), not iOS's 17 / 12 / 28 (#194). | S9 | Layout. |
 | 11.6.4 | Copy: the row "Golden Clock on Farm" (`PerfectionCategories.json:37`, iOS data) and the footnote "the Gold Clock" (`PerfectionScreen.kt:121-122`; also `Buildings.json:308`, `NextBestStep.kt:162`) (exit demo). | S9 (copy) | Two names for one building. |
-| 11.6.5 | `PerfectionCounting.kt:88-90` copies the Museum row filter instead of sharing it with `MuseumModel.kt:203` (#171). | S6 | Copies of one rule drift. |
 
 ### 11.7 Villagers
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
 | 11.7.1 | The detail header breaks a long name mid-word (Sebastian; iOS does the same) and has no long-name test (`StardewDetailHeader.kt:133-137`) (#195). | S9 | Polish. |
-| 11.7.2 | Tile grid: `VillagerComposite` has no aspect guard (`StardewTileGrid.kt:99-103`, used at `:403`); a taller row's slack goes above the art (`:402`), unlike iOS; lazy keys are by position (`:453`), not by tile (#196). | S6 | A zero aspect throws; position keys redraw on reorder. |
 
 ### 11.8 Design system
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 11.8.1 | Item-sprite lookups left outside `ItemSprite`: `TodayRoute.kt:170-172`, `ShoppingListScreen.kt:252-255`, `MuseumScreen.kt:194-198`, and `QuestsListScreen.kt:156-159`, which falls back to the name where iOS draws a blank (#199). | S6 | Parity bug (Quests); copies drift. |
-| 11.8.2 | `BooksModels.setKind` (`extras/BooksModels.kt:271-273`) does not call `menu.refresh()` (iOS `ExtrasViewModels.swift:85-88`; Crafting does, `CraftingListModel.kt:162`) (#162, #186). | S6 | The sheet can show the previous kind's choices. |
 | 11.8.3 | The hub's Cancel (`StardewShell.kt:305-323`) uses Body text with no 22 cap and no pressed alpha, unlike the Report button (`StardewReportButton.kt:61-63`) (#198). | S9 | Two bar buttons, two styles. |
 | 11.8.4 | `StardewReportButton.kt:23, 88` imports `itemdetail.ItemDetailStrings` (a feature inside `ui/design`); its only label is the full "Report incorrect info" (no short Voice Control label as on iOS) (#198). | S9 (2.11) | Layering; accessibility. |
 | 11.8.5 | `StardewHub`: `constraints.maxWidth` under an unbounded parent (`StardewHub.kt:51`); `place`, not `placeRelative` (`:61-62`, wrong side in RTL); the height rule relies on the caller's 8 dp padding, said only in an inline comment (`:57-59`), with no one-line, no-farm catalog case (#198, #200). | S9 (RTL, D9) | Wrong layout in RTL; fragile contract. |
 | 11.8.6 | The museum detail bar is about 60 dp, not 44 (`MuseumDetailScreen.kt:146-151`); a long bundle title wraps where iOS clips (`BundleScreen.kt:171`; `StardewHub.kt:79` sets no `maxLines`) (#200). | S9 | Layout. |
-| 11.8.7 | The `StardewButton` icon form (`StardewButton.kt:94-105`) has no catalog entry, golden or unit test (#197). | S6 | Untested component path. |
 | 11.8.8 | 24 of 25 `component_*` light / dark golden pairs are byte-identical (only the backdrop differs; `ComponentScreenshotTest.kt:40-41` says iOS keeps one palette), so the dark goldens add no coverage (#193). | S9 | Drop or justify the duplicates. |
-| 11.8.9 | The museum detail page has no bar title: iOS sets `title = item.name` (`MuseumDetailViewController.swift:65`); Android's bar holds only the Report button (`MuseumDetailScreen.kt:143-151`, its own comment says "no bar title yet"; ASV-352 ticket line 43) (#200). | S6 | Parity (D1). |
 
 ### 11.9 Tests
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 11.9.1 | Monsters: `MonsterDetailModelTest.kt:110-115` and `KillGoalsModelTest.kt:191-201, 220-221` are weak; the unknown-monster test waits on the bar, which also shows while loading (`MonsterDetailScreenTest.kt:193-200`); no A14 test that `monster/{id}` shares the group source; Kill goals has no custom-action order, TalkBack double-tap tick or real Back-from-reward-item test (`KillGoalsScreenTest.kt:249, 311-315`) (#168, #178, #189). | S6 | Tests that cannot fail. |
-| 11.9.2 | Skills: the unknown-skill test does not assert "not root" (`SkillsScreenTest.kt:266-277`); `MasteryListScreenTest` has no shared-source (`holderIn`) test; no stepper-at-ends (1, 10) tests (#190). | S6 | Gaps. |
-| 11.9.3 | Equipment: no trinket "Stats" label test; `EquipmentModelsTest.kt:429-450` sets `title` by reflection; the second holder test (`EquipmentScreenTest.kt:365`; Books has the same) never checks the holder is not read; the recreation test (`CompareWeaponsScreenTest.kt:275`) never types a search (#177, #185). | S6 | Vacuous or brittle tests. |
-| 11.9.4 | Perfection: `PerfectionCalculatorTest.kt:261-284` says "a dish" but cooks none; no day-change-no-rebuild test; Next best step has no farm-switch pairing, day-change re-pick or `Locale.ROOT` test (#176, #183). | S6 | Gaps. |
-| 11.9.5 | Shell: `ShellActivityTest` has no `create(Bundle())` case on a farmless database and no destroy-without-recreate case (`:503` is the only farmless case) (#182). | S6 | ASV-346's two paths unpinned. |
-| 11.9.6 | Sprint-4 tests: `SecretNoteDetailScreenTest.kt:32, 44, 53` test the sprite helper, not the screen, and the no-`spriteKey` case (`:44-50`) can return without testing (pin `(O)102`); `FishDetailScreenTest.kt:292` and `CommunityCenterScreenTest.kt:332` assertions can never fail (#164). | S6 | Tests that cannot fail. |
-| 11.9.7 | `ListDisplayOptionsMenuTest` has no `refresh()` test (no `onChange`, no write, as `ListDisplayOptionsMenu.kt:56-62` promises) (#162). | S6 | Unpinned contract. |
-| 11.9.8 | Search: `SearchTextTest.kt:150-155` `aSliceScoresAsTheWholeWord` compares a value with itself (#169); `SearchKeystrokePerformanceTest.kt:84` checks CPU time is supported, not enabled, with no median > 0 check and no wall-time backstop (`:115-122`) (#170). | S6 | A timing test that can pass on zero. |
 | 11.9.9 | `FishingScreenshotTest.kt:104-110, 158`: the stats block's small sprites still scale off whole numbers, so the 0.05 % threshold stays (#170). | S9 | Golden slack. |
-| 11.9.10 | `CookingScreenTest.kt:275` checks the store is empty right after the click, so a late write passes (#170). | S6 | Cannot catch the bug it names. |
-| 11.9.11 | In-game order tests are spread outside `InGameOrderTest` (`TrackerListRulesTest.kt:155, 165, 211, 232`, `QuestsCatalogTest.kt:259`, `AchievementsModelsTest.kt:201`); no `ShoppingListMetric` money-sprite test (#171). | S6 | One rule, one test file. |
-| 11.9.12 | Design-system tests: `StardewTileGridTest.kt:148` uses a plain Kotlin `assert` (off by default on the JVM); `StardewReportButtonTest.kt:39` says the font scale is linear, compares widths with each other (`:52-57`) and never with 22 dp, and has no `PRESSED_ALPHA` test; `ItemSpriteTest.kt:88` hard-codes 49 blanks (breaks at the S9 data catch-up) (#196, #198, #199). | S6 | Tests that cannot fail, or fail for the wrong reason. |
 | 11.9.13 | Two sprint-5 exit-demo checks need a human on a device (agents fenced them, not asked): step 4, no Compare weapons cell is marked by colour alone (the screenshot `equipment-3-compare-galaxy-vs-lava.png` already shows the word "Best" and an outline on each best cell); step 9, the old app's screens are unchanged overall (D11). Also: step 7 could not show `eradication`/`claimed.*` persisting, because step 5 unticks it before the restart; a later demo plan should restart before unticking. | S9 (manual release check) / next demo plan | Evidence an agent cannot give. |
 
-### 11.10 Docs
+## 12. Sprint 6 plan
+
+Found while planning sprint 6 (`grep "Mutex()" app/src/main/java` on `master` `83825602`).
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 11.10.1 | `docs/design-system/ANDROID.md:79` says template icons draw white (row tags now draw primary); `rowTagTemplateColor` (`StardewRow.kt:416-424`) has no warning for UIKit-style callers; the ASV-343 ticket (`:42`) says 7 tests where `StardewRowTagIconTest` has 6 (#201); `ANDROID.md:128` phrases the tile aspect loosely (#196). | S6 | Docs that disagree with the code. |
-| 11.10.2 | Stale KDoc and comments: `CraftingListScreen.kt:114-117` (the sheet redraws through `menu.refresh()`), `StardewFilterSheet.kt:90` (over-long line), `StardewTrackerList.kt:17-36` (no `refresh()` note) (#162, #186); `QuestsRoutes.kt:146-151` (#172); `FarmRepositoryRefreshTest.kt:378` (#173); `app/build.gradle:142-146` says the timing tests assert wall-clock (#170); `PerfectionSource.kt:22-25` (the lists go through `PerfectionSourceListTrackers`) (#194). | S6 | Comments that mislead the next ticket. |
-| 11.10.3 | The ASV-348 ticket's criterion 2 says its grep finds nothing; `TodayBirthdays.kt:62` and `TodaySections.kt:151` still match (a deviation noted at `:34`, box left ticked) (#199). | S6 | A ticked box that is not literally true. |
-| 11.10.4 | `.claude/sprint-config.json:23`: the `ui` layer check assumes a Compose screen with a Roborazzi shot, which does not fit old-View fixes such as ASV-341 (#163). | S6 (planning) | Old-screen tickets cannot meet their layer's check. |
-| 11.10.5 | Stale iOS citation: `CommunityCenterScreen.kt:99-100` cites `CommunityCenterFeature.swift:22-23` (a doc comment) for the remixed rule; the rule's code is `CommunityCenterViewModel.swift:48-51` (`isRemixed`), as `CommunityCenterRooms.kt:74` already cites (#164). | S6 | A citation that sends the next reader to a comment. |
-| 11.10.6 | Small comment and format nits: `FishDetailScreen.kt:71` is 145 columns (#164); `CookingScreen.kt:191` says `itemSprite` is "kept for the dish detail's callers", but the list's own `sprite(dish, graph)` at `:189` calls it too (#199). | S6 | Tidy. |
+| 12.1 | Write locks held per instance, not process-wide per farm and player (sprint-5 lesson): `quests/QuestsListModel.kt` (`writes`), `secretnotes/SecretNotesListModel.kt` (`writes`), `equipment/EquipmentScreenSource.kt` (`writes`), `extras/BooksModels.kt`, `extras/RaccoonModels.kt`, `extras/FishPondModels.kt` (`writes`), `perfection/PerfectionListModels.kt` (`toggleLock`), `ui/villagers/FriendshipEdits.kt` (two `lock`s). Move each onto a process-wide map keyed by farm id (and player id for a per-player domain), reading fresh inside it, with a two-thread test that fails without it. `monsters/EradicationProgress.kt` is ASV-445. | S7 | Two screens of one farm on two tabs (each its own per-entry source, DECISIONS A18) can each take their own lock and lose a write. |

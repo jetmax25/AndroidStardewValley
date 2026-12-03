@@ -1,0 +1,81 @@
+# Sprint 6b: Farm, part 2 (machines, animals, buildings, save import)
+
+The second half of MATRIX "Farm (S6)" (split: [../sprint-6a/README.md](../sprint-6a/README.md), decision 1). Ports iOS `ArtisanFeature`, `AnimalsFeature`, `BuildingsFeature` (with Perfection's Obelisks and Golden Clock counts, deferred by ASV-318 / ASV-320), `SaveImport`, `SaveImportFeature`, `AppShell/SaveImportMapping+Pipeline.swift` and `FarmStorage/SaveImportRecord.swift` at `034ccf35`, and mounts the co-op player switcher on the sprint-6 screens.
+
+Sprint 6b runs beside sprint 6a: a ticket starts as soon as every `Depends on` is merged, whichever sprint it is in (PROCESS "Sprints overlap"). Cross-sprint dependencies are written `S6a-4xx`. Every rule in [sprint 6a's LANES "Rules every sprint-6 ticket follows"](../sprint-6a/LANES.md) binds here too.
+
+Status lives in each ticket; this README is updated only by the orchestrator at sprint close. Binding: `docs/parity/DECISIONS.md` (A11–A19), `docs/parity/PROCESS.md`. Lanes, shared files and persisted names: [LANES.md](LANES.md). Path shorthands and "About N lines" as in sprint 6a.
+
+## Goal
+
+On the new shell, the Farm hub's Machines, Animals, Buildings and Import from Save rows open their iOS screens; global search opens machine, animal and building results on their pages; Perfection counts Obelisks and the Golden Clock from the Buildings checklist and opens Buildings from those rows; a Stardew Valley 1.5 or 1.6 save picked with the system picker previews its changes and applies them to the current farm or a new one, farmhands included; the Crops, Machines, Animals and Buildings screens carry the co-op player switcher.
+
+## Tickets
+
+| Ticket | Title | Layer | Depends on | Status | PR |
+|--------|-------|-------|------------|--------|----|
+| ASV-460 | Type the machine, animal, pet and animal-building tables | logic | — | todo | |
+| ASV-461 | Store owned machines, and port the Machine list and machine page models | logic | ASV-460 | todo | |
+| ASV-462 | Port the chain calculator model | logic | ASV-460, S6a-417, S6a-422 (`SkillsProgress.setToggle`) | todo | |
+| ASV-463 | Build the Machines root, the Machine list and the machine page | ui | ASV-461, S6a-400 | todo | |
+| ASV-464 | Build the chain calculator | ui | ASV-462, ASV-463 (`MachinesRoutes.kt`) | todo | |
+| ASV-465 | Store the animal roster and chores as iOS does, with chores cleared on Next day | logic | ASV-460 | todo | |
+| ASV-466 | Port the My animals, animal editor and animal page models | logic | ASV-465, S6a-417, S6a-422 | todo | |
+| ASV-467 | Build the Animals root (today's chores) and My animals | ui | ASV-466, S6a-400 | todo | |
+| ASV-468 | Build the animal page and the animal editor | ui | ASV-467 (`AnimalsRoutes.kt`), ASV-471 (the building page it links to) | todo | |
+| ASV-469 | Type the buildings, tool upgrade and renovation tables, and store builds, tool levels, renovations and plans | logic | — | todo | |
+| ASV-470 | Port the Buildings list model, the upgrade page facts and the upgrade planner | logic | ASV-469 | todo | |
+| ASV-471 | Build the Buildings list and the upgrade page | ui | ASV-470, S6a-400 | todo | |
+| ASV-472 | Build the upgrade planner | ui | ASV-471 (`BuildingsRoutes.kt`) | todo | |
+| ASV-473 | Count Perfection's Obelisks and Golden Clock, and open Buildings from them | ui | ASV-469, ASV-471, S6a-413, S6a-414 (perfection files) | todo | |
+| ASV-474 | Read a save's header: the XML reader, the version gate and the farm type | logic | — | todo | |
+| ASV-475 | Collect a save's progress into a snapshot, for the host and each farmhand | logic | ASV-474 | todo | |
+| ASV-476 | Port the import diff and the farmhand diff | logic | ASV-475 | todo | |
+| ASV-477 | Map a save onto Android's tracker ids, and read the farm's current state | logic | ASV-476 | todo | |
+| ASV-478 | Apply an import in one transaction, and record it | logic | ASV-477, S6a-401, S6a-405 | todo | |
+| ASV-479 | Build Import from Save | ui | ASV-478, S6a-400 | todo | |
+| ASV-480 | Import co-op farmhands | ui | ASV-479, S6a-405 | todo | |
+| ASV-481 | Put the player switcher on Crops, Machines, Animals and Buildings | ui | S6a-407, S6a-424, ASV-464, ASV-468, ASV-472 | todo | |
+
+22 tickets, all feature tickets (every BACKLOG row marked S6 is in sprint 6a).
+
+## Exit demo (run by the orchestrator, PROCESS "Sprint exit")
+
+On the emulator (`Medium_Phone_API_35`, PROCESS emulator lock; debug build, "Try the new app"), on the sprint-6a demo's database or a fresh install. Restart before any untick.
+
+1. **Machines** → Machine list → Keg → tick **Owned**; back: the row is ticked; **Chain calculator** → `Ancient Fruit` → Keg first, then "Keg → Cask"; turn **Artisan** on → the Wine value rises by 40 % (screenshot).
+2. **Animals** → **My animals** → **Add animal** → Chicken, name `Hen` → **Add**; back on today's chores: "Pet Hen" and "Collect Egg from Hen"; tick both → "All chores done today" (Winter adds "Feed Hen"); on the Today tab tap **Next day** → back on Animals the chores are open again; the Hen page shows "Lives in: Coop", which opens the Coop's Buildings page (screenshot).
+3. **Buildings** → tick **Coop** → "Big Coop" becomes relevant; Pickaxe Gold → Copper and Steel read done; Earth Obelisk → tick; **In upgrade plan** on Big Coop → **Upgrade planner** lists its gold and materials (screenshot).
+4. **Perfection**: Obelisks reads "1 / 4" (not "Unavailable"); tapping it opens Buildings; Golden Clock "0 / 1"; Golden Walnuts still "Unavailable" (S7) (screenshot).
+5. **Import from Save**: push the copied test fixture `pc16.farm.xml` and `pc16.SaveGameInfo.xml` (from `app/src/test/resources/saves/`) to the emulator's Downloads in a folder named like the farm file; **Choose Save Folder** → pick it → the preview shows "Summer 17, Year 3", Wilderness, a row per changed category; turn Museum off → **Apply to “…”** → "Imported into …"; Fishing and Villagers show the save's fish and hearts, the museum is unchanged; pick it again → "Already up to date" (screenshots).
+6. A co-op fixture (the ticket's generated co-op save) → **Create New Farm from Save** → the new farm is current and Farm Settings lists its farmhands; the switcher on Fishing shows each farmhand's own fish (screenshot).
+7. Global search: `keg` → the machine page; `chicken` → the animal page; `deluxe barn` → the Buildings page, each on the searched tab.
+8. Restart the app; every write above persisted; `sqlite3` lists the rows with the domains and ids in LANES "Persisted names" (query and output committed).
+9. Old app screens unchanged (D11) (screenshot).
+
+## Deferred
+
+| Item | Where | Why |
+|---|---|---|
+| Golden Walnuts count and its route | S7 Ginger Island | As sprint 5. |
+| Re-baselining Perfection milestones after an import (`AppShellCoordinator.swift:1464-1467`) | S8 | Milestones are S8. |
+| "Open with" (share-sheet) entry into Import from Save (`AppShellCoordinator.swift:1413-1427`) | — (not ported) | D5 names the file picker only; decision 2. |
+| Remixed Community Center bundles in an import ("Remixed bundles aren't imported yet") | — | iOS itself does not import them (`FarmImportDiff.swift:540-556`); the preview says so, as iOS. |
+| Layout, copy, accessibility polish | S9 | Alpha fence. |
+
+## Decisions taken by agents
+
+| Decision | Why |
+|---|---|
+| 1. Sprint 6b holds Machines, Animals, Buildings (with Perfection's two counts), save import and the switcher on S6 screens (sprint 6a decision 1). | Split for size; each lane here waits only on 6a logic it reads. |
+| 2. Save import reads through the system folder picker (`ACTION_OPEN_DOCUMENT_TREE`, the button iOS calls "Choose Save Folder"), streaming the farm file named like the folder and its `SaveGameInfo` through `ContentResolver`, as `SaveFolderReader.swift:38-48` reads a folder. No "Open with" intent filter. | D5: the file picker; the farm file has no extension, so a single-file `.xml` filter would hide it. iOS's share-sheet entry is not named by D5 and would need a manifest change (a single-writer hotspot) for no MATRIX row. |
+| 3. Fixtures are iOS's synthetic saves (`StardewValleyGuideTests/Fixtures/Saves/*`, 7 files, under 9 KB each), copied by ASV-474 into `app/src/test/resources/saves/`; the co-op save and the 10 MB timing file are generated in the tests, as iOS does. | Tests never read the iOS repo. iOS has not checked these against a real save either; matching iOS's evidence is parity. |
+| 4. The parser is the JDK/Android SAX parser (`javax.xml.parsers.SAXParserFactory`), one pass, local names, as `SaveXMLReader.swift:9-71`. | Same streaming shape as iOS; available on the JVM test runner and on Android with no new dependency. |
+| 5. The mapping writes **Android's** entity ids (ASV-008's: fish `(O)<id>`, museum row ids, Community Center slot keys through `CommunityCenterSlots`), not iOS's diff keys. | The persisted format on Android is ASV-008's; iOS's keys (`bundle|item`, fish names) are its own store's. The diff is the same "save is truth" rule. |
+| 6. The `saveImport` record (`uniqueMultiplayerId`, `lastImportedAt`) is written on every apply though nothing reads it yet. | Persisted parity (`SaveImportRecord.swift:11-21`); iOS keeps it for later use. |
+| 7. An import never touches `joja` or `ccRemixed` rows: it writes the route and `remixedBundles` in the farm context only, as iOS. | `SaveImportApplier.swift:107-110`; `testARemixedSaveWritesNoRemixTrackerRows`. |
+| 8. Rancher, Coopmaster and Shepherd are not applied to animal product prices; the page says "Raw prices are before the Rancher profession.", as iOS. Chores are not on Today, as iOS. | D1 (`AnimalDetailViewModels.swift:97-104`; `AppShellTodayDataSource.swift` has no chores). |
+| 9. Perfection reads the raw `building` flag of the four obelisks and `goldClock` (no tier logic), as iOS `PerfectionCounts.swift:49-52`. | D1; obelisks have no tiers. |
+| 10. The search-only rows in `search/providers/WorldSearchRows.kt` stay as they are; the new typed rows live in the feature packages. | The sprint-5 decision for search rows; no search file changes but routing (done in 6a ASV-400). |
+| 11. The import writes kills inside its one transaction, not through `EradicationProgress`'s lock (S6a-ASV-445 makes that lock process-wide); a kill step racing an import can lose the import's value. Recorded in ASV-478, not fixed: the window is one transaction, and the next import restores it (save is truth). | Engineering; no data the player entered is lost. |
+| 12. No question for The Developer. | PROCESS "Escalation": every fork is parity (D1), D5 or engineering. |
