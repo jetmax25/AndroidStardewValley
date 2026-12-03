@@ -32,8 +32,6 @@ import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackAlertHost
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
@@ -41,6 +39,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtImage
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
+import com.pickledgames.stardewvalleyguide.ui.design.stardewReport
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailArt
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailBadge
@@ -375,16 +374,13 @@ private fun VillagerScheduleButton(onClick: () -> Unit, modifier: Modifier = Mod
 }
 
 /**
- * The bar's Report action for a villager page (ASV-351): sends [context], read on each tap, as a data-issue email
- * through [deps]' composer, and hosts that composer's "Email Not Available" alert. Null when [deps] has no composer
- * (a host with no shell), so the bar draws no button. The villager, schedule and heart event pages share it.
+ * The bar's Report action for a villager page (ASV-351): the shared [stardewReport] (ASV-352) over [deps]' composer.
+ * Null when [deps] has no composer (a host with no shell), so the bar draws no button. The villager, schedule and heart
+ * event pages share it.
  */
 @Composable
-internal fun villagerReport(deps: VillagersDependencies, context: () -> String): (() -> Unit)? {
-    val feedback = deps.feedback ?: return null
-    FeedbackAlertHost(feedback)
-    return { feedback.present(FeedbackKind.DATA_ISSUE, context()) }
-}
+internal fun villagerReport(deps: VillagersDependencies, context: () -> String): (() -> Unit)? =
+    stardewReport(deps.feedback, context)
 
 /** The gift runs the page draws, pure so tests can read them (iOS `GiftTiles.reactionRuns`). */
 internal object VillagerDetailGifts {
