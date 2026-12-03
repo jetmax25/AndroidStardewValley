@@ -2,7 +2,9 @@ package com.pickledgames.stardewvalleyguide.ui.shell
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +30,14 @@ class ShellEnvironment(
     val farmStore: FarmStore,
     val feedback: FeedbackComposer,
     val farmName: StateFlow<String?> = MutableStateFlow(null),
+    /** The co-op players service (ASV-405); null in hosts that have no shell (tests). */
+    val coop: CoopPlayers? = null,
+    /**
+     * The current farm's viewed player as a progress `playerId` (ASV-405, [CoopPlayers.viewedPlayer]): the host is
+     * [ProgressScope.HOST]. A screen re-keys its source on it with `distinctUntilChanged`; a write never takes its value
+     * but asks [CoopPlayers.viewedPlayerId] at write time. Defaults to the host.
+     */
+    val viewedPlayer: StateFlow<String> = MutableStateFlow(ProgressScope.HOST),
 )
 
 /** The [ShellEnvironment] of the shell being drawn. Reading it with none provided is a wiring bug. */

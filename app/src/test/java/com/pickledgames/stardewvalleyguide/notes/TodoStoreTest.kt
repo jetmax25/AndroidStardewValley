@@ -355,6 +355,39 @@ class TodoStoreTest {
         assertEquals(12, value(task.id))
     }
 
+    /**
+     * ASV-427 (for ASV-429): iOS `NotesTodosCheckOffTests.testEveryRealBoxTapOfAReopenedTodoGivesTheSameFeedback`
+     * from the store's side. iOS's host reads each tap's feedback from the `setCompleted(done)` it writes; here
+     * [TodoStore.toggleDone] returns it. A daily to-do ticked on day 12 reopens on day 13 with its flag still set, and
+     * every real tick (13, 14) still reads [TodoToggle.TICKED]; the untick reads [TodoToggle.UNTICKED]; a tap on a
+     * gone, undecodable or index id writes nothing and reads [TodoToggle.NONE].
+     */
+    @Test
+    fun toggleDoneReturnsWhatEveryRealBoxTapDid() = runBlocking {
+        val todos = todos()
+        today = 12
+        val task = todos.add("Water crops", null, 12, TodoRepeat.DAILY)!!
+
+        val taps = mutableListOf(todos.toggleDone(task.id))
+        today = 13
+        assertTrue("the daily to-do did not reopen", todos.task(task.id)!!.state(today).isOpen)
+        assertTrue("the reopened flag is not still set", isCompleted(task.id))
+        taps += todos.toggleDone(task.id)
+        today = 14
+        taps += todos.toggleDone(task.id)
+        assertEquals(listOf(TodoToggle.TICKED, TodoToggle.TICKED, TodoToggle.TICKED), taps)
+
+        assertEquals("the untick", TodoToggle.UNTICKED, todos.toggleDone(task.id))
+        assertFalse(isCompleted(task.id))
+
+        store.setText(farm, TodoStore.DOMAIN, "broken", "{not json")
+        val noOps = flagged {
+            listOf(todos.toggleDone("missing"), todos.toggleDone("broken"), todos.toggleDone(TrackerDomainIndex.INDEX_ID))
+        }
+        assertEquals(List(3) { TodoToggle.NONE }, noOps)
+        assertEquals("a no-op tap wrote a flag", 0, flagWrites)
+    }
+
     // SVG-405 follow-ups
 
     /** An undecodable text stays in the index through an add and a remove; `all()` still skips it. */
@@ -478,6 +511,18 @@ class TodoStoreTest {
         assertFalse(slots.completed)
         assertNull(slots.intValue)
         assertTrue(runBlocking { todos.task(task.id)!!.state(5).isOpen })
+    }
+
+    /**
+     * The outcome is decided inside the lock (ASV-427): two box taps at once report one tick and one untick, as two
+     * sequential taps would; without the lock both read the task open and both report [TodoToggle.TICKED].
+     */
+    @Test
+    fun twoToggleDonesAtOnceReportOneTickAndOneUntick() = RacingDb(context).use { racing ->
+        val todos = TodoStore(racing.store, racing.farm, today = { 5 })
+        val task = runBlocking { todos.add("Water", null, 5, TodoRepeat.NONE)!! }
+        val outcomes = racing.race({ todos.toggleDone(task.id) }, { todos.toggleDone(task.id) })
+        assertEquals(setOf(TodoToggle.TICKED, TodoToggle.UNTICKED), outcomes.toSet())
     }
 
     /**

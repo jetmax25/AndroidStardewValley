@@ -2,13 +2,16 @@ package com.pickledgames.stardewvalleyguide.skills
 
 import android.app.Application
 import android.content.Context
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -22,11 +25,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * [SkillsProgress] over a Room in-memory [FarmStore] (ASV-305): a port of iOS `SkillsProgressTests`
  * (`SkillsFeatureTests/SkillsProgressTests.swift` at `034ccf35`), case by case, with the iOS fixture tree
- * ([SkillsFixtures]); plus the domains' scope and the choice lock.
+ * ([SkillsFixtures]); plus the domains' scope, the choice lock and the stepper (ASV-446).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -268,5 +276,123 @@ class SkillsProgressTest {
         assertEquals("a tap on a level-10 card chooses it with its parent", listOf("artisan", "tiller"), chosen())
         progress.toggle("tiller")
         assertEquals("a tap on a chosen level-5 card clears it and its children", emptyList<String>(), chosen())
+    }
+
+    // The stepper (ASV-446)
+
+    /** Writes through [countingStore]: [FarmStore] reads its clock once per write. */
+    private val writeCount = AtomicInteger(0)
+    private val countingStore = FarmStore(
+        db.getFarmDao(),
+        trackerDao,
+        context.getSharedPreferences("skills-progress-test", Context.MODE_PRIVATE),
+        room.io,
+        clock = { writeCount.incrementAndGet().toLong() },
+    )
+    private val counted = SkillsProgress(countingStore, farmA, SkillsFixtures.professions)
+
+    /** At level 10 "up" stays at 10 and writes nothing. */
+    @Test
+    fun steppingUpAt10_writesNothing() = runBlocking {
+        counted.setLevel("farming", 10)
+        val before = writeCount.get()
+        assertEquals(10, counted.step("farming", up = true))
+        assertEquals(10, storedLevel("farming"))
+        assertEquals("a write past the top", before, writeCount.get())
+    }
+
+    /** At level 1 "down" stores no value: level 0 is no row. */
+    @Test
+    fun steppingDownAt1_storesNoValue() = runBlocking {
+        counted.setLevel("farming", 1)
+        assertEquals(0, counted.step("farming", up = false))
+        assertNull(storedLevel("farming"))
+        assertTrue("level 0 leaves no row", trackerDao.allRows(farmA).isEmpty())
+        assertEquals(0, counted.level("farming").first())
+    }
+
+    /** At level 0 "down" stays at 0 and writes nothing. */
+    @Test
+    fun steppingDownAt0_writesNothing() = runBlocking {
+        assertEquals(0, counted.step("farming", up = false))
+        assertEquals("a write past the bottom", 0, writeCount.get())
+        assertTrue(trackerDao.allRows(farmA).isEmpty())
+    }
+
+    /** A step builds on the level stored now: one written from outside between two steps is the next step's start. */
+    @Test
+    fun aStepReadsTheLevelInsideTheLock() = runBlocking {
+        assertEquals(1, progress.step("farming", up = true))
+        SkillsProgress(store, farmA, SkillsFixtures.professions).setLevel("farming", 7)
+        assertEquals(8, progress.step("farming", up = true))
+        assertEquals(8, storedLevel("farming"))
+        SkillsProgress(store, farmA, SkillsFixtures.professions).setLevel("farming", 3)
+        assertEquals(2, progress.step("farming", up = false))
+        assertEquals(2, storedLevel("farming"))
+    }
+
+    /**
+     * BACKLOG 11.3.1, LANES rule 2: two pages of one skill (two tabs, each its own source, so two [SkillsProgress] of
+     * one farm and player) each step up 5 times from 0 on two real threads, and the level ends at 10. A query callback
+     * holds each round's first level read until both pages have read (as `HeartEventsModelRoomTest`
+     * `twoTogglesOnTwoThreadsEndWhereTheyBegan`), so without the shared lock both read 0 and both write 1: a lost step,
+     * the level ends at 9 or lower. Under [SkillsProgress.lockFor] the second page cannot read until the first has
+     * written, so the held read is let go at the gate's timeout and the second page then builds on the first's step.
+     *
+     * Its own database (not [RoomTestDb], whose one thread queues the second writer behind the first), with the store's
+     * writes on [Dispatchers.IO] and the pages on a two-thread pool; nothing collects from it, and it closes after both
+     * pages have returned.
+     */
+    @Test
+    fun twoPagesSteppingOnTwoThreads_neverLoseAStep() {
+        val gate = AtomicReference(CountDownLatch(0))
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+            .allowMainThreadQueries()
+            .setQueryCallback({ sql, args ->
+                val reads = gate.get()
+                if (sql.startsWith(LEVEL_READ) && SkillsDomains.SKILL_LEVEL in args && reads.count > 0) {
+                    reads.countDown()
+                    reads.await(GATE_MILLIS, TimeUnit.MILLISECONDS)
+                }
+            }, Runnable::run)
+            .build()
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val farm = racing.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            val racingStore = FarmStore(
+                racing.getFarmDao(),
+                racing.getTrackerProgressDao(),
+                context.getSharedPreferences("skills-progress-race-test", Context.MODE_PRIVATE),
+                Dispatchers.IO,
+            )
+            val pages = List(2) { SkillsProgress(racingStore, farm, SkillsFixtures.professions) }
+            repeat(RACE_ROUNDS) { round ->
+                runBlocking { pages[0].setLevel("farming", 0) }
+                gate.set(CountDownLatch(2))
+                val start = CountDownLatch(1)
+                val calls = pages.map { page ->
+                    pool.submit<Unit> {
+                        start.await()
+                        runBlocking { repeat(SkillsProgress.MAX_LEVEL / 2) { page.step("farming", up = true) } }
+                    }
+                }
+                start.countDown()
+                calls.forEach { it.get(30, TimeUnit.SECONDS) }
+                assertEquals("round $round: a step was lost", 10, runBlocking { pages[1].level("farming").first() })
+            }
+        } finally {
+            pool.shutdownNow()
+            racing.close()
+        }
+    }
+
+    private companion object {
+        /** `TrackerProgressDao.observeDomain`: the fresh level read [SkillsProgress.step] makes under the lock. */
+        const val LEVEL_READ = "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? AND playerId = ?"
+
+        /** How long the gate holds a read for the other page's (under the lock that read never comes in time). */
+        const val GATE_MILLIS = 500L
+
+        const val RACE_ROUNDS = 5
     }
 }
