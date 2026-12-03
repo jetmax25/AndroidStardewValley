@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.farm
 import android.app.Application
 import android.content.Context
 import androidx.room.Room
+import androidx.room.RoomDatabase
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -25,6 +26,7 @@ import org.junit.Assert.assertTrue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -265,21 +267,42 @@ class FarmStoreTest {
     }
 
     /**
-     * "Next day" racing a date edit on two threads (LANES rule 2). A query callback holds each farm-row read until both
-     * writers have read (as `HeartEventsModelRoomTest.twoTogglesOnTwoThreadsEndWhereTheyBegan`). Inside the transaction
-     * the second read waits for the first write, so both changes are kept: day 2 and year 5. With the old
-     * read-then-write `advanceDay` (the farm read before the reset, then `updateContext(farmId, read.advancedOneDay())`)
-     * both read day 1 year 1 and the day step writes year 1 back over the edit (or the edit writes day 1 back).
+     * "Next day" racing a date edit on two threads (LANES rule 2), each through the store built on a two-thread
+     * executor (never one thread, which would queue the second write). Two query-callback gates (as
+     * `HeartEventsModelRoomTest.twoTogglesOnTwoThreadsEndWhereTheyBegan`): each farm-row read waits until both writers
+     * have read, and the first context write waits until the daily reset has run; each wait gives up after 1 s. The
+     * database is a WAL file, so a read outside a transaction is not queued behind the other writer's transaction.
+     * Inside the transaction "Next day" reads after the reset and after (or before) the edit's commit, so both changes
+     * are kept: day 2 and year 5. With the old read-then-write `advanceDay` (the farm read before the reset, then
+     * `updateContext(farmId, read.advancedOneDay())`) it reads day 1 year 1, the edit commits year 5, and the day step
+     * writes year 1 back: this test then finds year 1.
      */
     @Test
     fun advanceDayRacingADayEdit_keepsBoth() {
+        DailyDomains.register(DAILY)
         val reads = CountDownLatch(2)
-        val racing = gatedDb(reads)
+        val reset = CountDownLatch(1)
+        val firstWrite = AtomicBoolean(true)
+        val name = "asv401-advance-day-race.db"
+        context.deleteDatabase(name)
+        val racing = Room.databaseBuilder(context, StardewDatabase::class.java, name)
+                .allowMainThreadQueries()
+                .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+                .setQueryCallback({ sql, _ ->
+                    when {
+                        sql.startsWith(FARM_ROW_READ) && reads.count > 0 -> {
+                            reads.countDown()
+                            reads.await(1, TimeUnit.SECONDS)
+                        }
+                        sql.startsWith(DAILY_RESET) -> reset.countDown()
+                        sql.startsWith(CONTEXT_WRITE) && firstWrite.getAndSet(false) -> reset.await(1, TimeUnit.SECONDS)
+                    }
+                }, Runnable::run)
+                .build()
         val pool = Executors.newFixedThreadPool(2)
         val io = Executors.newFixedThreadPool(2)
         try {
             val farm = racing.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
-            // Built on a two-thread executor, never on one thread, which would queue the second write (LANES rule 2).
             val racingStore = FarmStore(racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, io.asCoroutineDispatcher())
             val start = CountDownLatch(1)
             val calls = listOf(
@@ -296,26 +319,21 @@ class FarmStoreTest {
             pool.shutdownNow()
             io.shutdownNow()
             racing.close()
+            context.deleteDatabase(name)
         }
     }
-
-    /** A database whose farm-row reads ([FarmDao.farmById]) each wait up to 1 s until two have started. */
-    private fun gatedDb(reads: CountDownLatch): StardewDatabase =
-            Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
-                    .allowMainThreadQueries()
-                    .setQueryCallback({ sql, _ ->
-                        if (sql.startsWith(FARM_ROW_READ) && reads.count > 0) {
-                            reads.countDown()
-                            reads.await(1, TimeUnit.SECONDS)
-                        }
-                    }, Runnable::run)
-                    .build()
 
     private companion object {
         const val DAILY = "farmStoreTestDaily"
 
         /** [FarmDao.farmById]: the read inside `updateContextAtomically`. */
         const val FARM_ROW_READ = "SELECT * FROM Farm WHERE id = "
+
+        /** `FarmDao.updateContext`, the context write. */
+        const val CONTEXT_WRITE = "UPDATE Farm SET day = "
+
+        /** `TrackerProgressDao.resetDaily`'s first statement. */
+        const val DAILY_RESET = "DELETE FROM tracker_progress WHERE farmId = ? AND domain = ? AND completed = 1"
     }
 
     /** A [FarmDao] that delegates to the Room DAO except for [getAll]. */
