@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
@@ -25,6 +26,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -400,7 +410,9 @@ fun StardewListScreen(
     contentPadding: PaddingValues = PaddingValues(),
     rows: LazyListScope.() -> Unit,
 ) {
-    LazyColumn(modifier = modifier, contentPadding = contentPadding) {
+    val state = rememberSaveable(saver = StardewListScrollState.Saver) { StardewListScrollState() }
+    LaunchedEffect(state) { state.restoreWhenRowsArrive() }
+    LazyColumn(modifier = modifier, state = state.list, contentPadding = contentPadding) {
         item(key = "stardew.list.header") {
             StardewListHeader(
                 placeholder = placeholder,
@@ -419,6 +431,49 @@ fun StardewListScreen(
         } else {
             rows()
         }
+    }
+}
+
+/**
+ * A [StardewListScreen]'s scroll position, kept across a push and pop (iOS keeps a table's offset on Back; #113, note 3).
+ *
+ * A plain saved `LazyListState` loses its place when the list's rows arrive after the screen (a page popped back over a
+ * list that loads on composition): its first measure sees only the header, clamps the restored index to it, and saves
+ * that. So a restored position is also held here as [pending] until the list has an item at its index, then applied once
+ * ([restoreWhenRowsArrive]). A scroll by the player first drops it. While it is pending, a save keeps the held position,
+ * not the clamped one, so a page pushed before the rows arrive still comes back to it.
+ */
+@Stable
+internal class StardewListScrollState(index: Int = 0, offset: Int = 0) {
+    val list = LazyListState(index, offset)
+
+    /** The restored position still to apply: null on a new list, and once applied or given up. */
+    var pending: Position? by mutableStateOf(if (index > 0 || offset > 0) Position(index, offset) else null)
+        private set
+
+    @Immutable
+    data class Position(val index: Int, val offset: Int)
+
+    /** Waits for the list to hold an item at [pending]'s index, then scrolls there once; a player's scroll first cancels it. */
+    suspend fun restoreWhenRowsArrive() {
+        val target = pending ?: return
+        val ready = snapshotFlow { list.isScrollInProgress to list.layoutInfo.totalItemsCount }
+            .first { (scrolling, count) -> scrolling || count > target.index }
+        if (!ready.first && (list.firstVisibleItemIndex != target.index || list.firstVisibleItemScrollOffset != target.offset)) {
+            list.scrollToItem(target.index, target.offset)
+        }
+        pending = null
+    }
+
+    companion object {
+        val Saver: Saver<StardewListScrollState, *> = listSaver<StardewListScrollState, Int>(
+            save = { state ->
+                val held = state.pending
+                if (held != null) listOf(held.index, held.offset)
+                else listOf(state.list.firstVisibleItemIndex, state.list.firstVisibleItemScrollOffset)
+            },
+            restore = { StardewListScrollState(it[0], it[1]) },
+        )
     }
 }
 
