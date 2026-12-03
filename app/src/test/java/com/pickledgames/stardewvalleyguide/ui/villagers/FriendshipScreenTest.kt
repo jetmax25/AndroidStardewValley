@@ -31,6 +31,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.DailyDomainRegistrations
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -264,6 +265,27 @@ class FriendshipScreenTest {
         assertEquals(listOf("${TrackerDomains.FRIENDSHIP_TALKED}/Lewis true"), rows.map { "${it.domain}/${it.entityId} ${it.completed}" })
         assertEquals(StardewComponentStrings.DONE, boxState("Lewis"))
         assertTrue("the box opened the villager's page", opened.isEmpty())
+    }
+
+    /**
+     * "Next day" while the list is open (ASV-350, backlog 10.3.4, ASV-176): the day's talked-to box clears on the open
+     * screen, and the store holds no talked-to row.
+     */
+    @Test
+    fun nextDay_whileTheListIsOpen_clearsTheTalkedBoxes() {
+        // The test application is not `StardewApp`, which registers the daily domains at start.
+        DailyDomainRegistrations.registerAll()
+        val farmId = farm()
+        show()
+        waitForRows()
+        tapBox("Lewis")
+        compose.waitUntil(WAIT_MS) { talked(farmId, "Lewis") && boxState("Lewis") == StardewComponentStrings.DONE }
+
+        runBlocking { store.advanceDay(farmId) }
+
+        compose.waitUntil(WAIT_MS) { boxState("Lewis") == StardewComponentStrings.NOT_DONE }
+        assertFalse(talked(farmId, "Lewis"))
+        assertEquals(StardewComponentStrings.NOT_DONE, boxState("Lewis"))
     }
 
     /**

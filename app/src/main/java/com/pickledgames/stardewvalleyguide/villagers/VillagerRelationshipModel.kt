@@ -69,9 +69,6 @@ class VillagerRelationshipModel(
         val marriage: MarriageRow?,
         private val friendship: FriendshipProgress?
 ) {
-    /** Called after every write this model makes (the detail retitles "Events (n)"). */
-    var onChange: (() -> Unit)? = null
-
     val state: Flow<VillagerRelationshipState> = friendship?.let { progress ->
         combine(progress.storedHearts(villagerId), progress.cap(villagerId), progress.spouseId()) { hearts, cap, spouse ->
             VillagerRelationshipState(villagerId, villagerName, marriage, hearts, cap, spouse)
@@ -84,7 +81,6 @@ class VillagerRelationshipModel(
     suspend fun setStepper(value: Int) {
         val progress = friendship ?: return
         progress.setHearts(if (value <= NOT_SET) null else value, villagerId)
-        onChange?.invoke()
     }
 
     /**
@@ -96,7 +92,6 @@ class VillagerRelationshipModel(
         if (marriage == null) return
         val isPartner = progress.spouseId().first() == villagerId
         progress.setSpouse(if (isPartner) null else villagerId)
-        onChange?.invoke()
     }
 
     companion object {

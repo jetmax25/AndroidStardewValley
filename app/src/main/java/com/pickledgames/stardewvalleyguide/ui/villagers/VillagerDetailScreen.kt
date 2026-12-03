@@ -1,10 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,8 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,15 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
@@ -64,11 +49,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListHeader
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
 import com.pickledgames.stardewvalleyguide.ui.design.StardewMessage
-import com.pickledgames.stardewvalleyguide.ui.design.StardewMotion
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPillChoice
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPillSection
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
-import com.pickledgames.stardewvalleyguide.ui.design.StardewRadius
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -373,43 +356,16 @@ internal fun giftTile(
 }
 
 /**
- * Legacy's calendar (`calendar1`, 48 dp, growing with the button's words as iOS scales it by `rowTitle`'s style) over "Schedule", on the Stardew button's fill
- * (iOS `makeScheduleButton`). As wide as its content: the Events button takes the rest of the row. One TalkBack button.
- * CoreUI's button has no image, so this draws [StardewButton]'s look with one: a press dims it to 85%.
+ * Legacy's calendar (`calendar1`, 48 dp, growing with the button's words as iOS scales it by `rowTitle`'s style) over
+ * "Schedule": [StardewButton]'s icon form (iOS `makeScheduleButton`). As wide as its content: the Events button takes
+ * the rest of the row. One TalkBack button.
  */
 @Composable
 private fun VillagerScheduleButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = StardewTheme.colors
-    val reduceMotion = StardewMotion.rememberReduceMotion()
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val opacity by animateFloatAsState(
-        targetValue = if (pressed) VillagerDetailMetric.PRESSED_OPACITY else 1f,
-        animationSpec = StardewMotion.press.spec(reduceMotion),
-        label = "scheduleButtonPressed",
-    )
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(VillagerDetailMetric.calendarGap, Alignment.CenterVertically),
-        modifier = modifier
-            .alpha(opacity)
-            .background(colors.fillButton, RoundedCornerShape(StardewRadius.card))
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .clearAndSetSemantics {
-                contentDescription = VillagerDetailStrings.SCHEDULE
-                role = Role.Button
-                onClick { onClick(); true }
-            }
-            .padding(StardewSpace.s),
-    ) {
+    StardewButton(VillagerDetailStrings.SCHEDULE, onClick, modifier) {
         StardewArtImage(
             VillagerDetailMetric.CALENDAR_ART,
             Modifier.size(scaledSize(VillagerDetailMetric.calendarSide, StardewTextRole.RowTitle.textStyle)),
-        )
-        Text(
-            VillagerDetailStrings.SCHEDULE,
-            style = StardewTheme.textStyle(StardewTextRole.RowTitle).copy(color = colors.textOnFill),
-            textAlign = TextAlign.Center,
         )
     }
 }
@@ -451,15 +407,9 @@ object VillagerDetailMetric {
     /** The calendar's side at the default text size (iOS `calendarSize`). */
     val calendarSide = 48.dp
 
-    /** Between the calendar and its word (iOS `imagePadding`). */
-    val calendarGap = 4.dp
-
     /** The lazy list's keys of the Friendship and marriage cards (ASV-170). */
     const val FRIENDSHIP_KEY: String = "villager.friendship"
     const val MARRIAGE_KEY: String = "villager.marriage"
-
-    /** A pressed button's opacity, as [StardewButton]'s. */
-    const val PRESSED_OPACITY: Float = 0.85f
 }
 
 /** The words the page says. English only until the languages ticket (S9, decision D9). */

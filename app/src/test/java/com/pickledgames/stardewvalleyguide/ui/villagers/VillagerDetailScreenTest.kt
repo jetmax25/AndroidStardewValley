@@ -236,6 +236,17 @@ class VillagerDetailScreenTest {
         }
     }
 
+    /** Picks [reaction]'s pill and waits for its plank alone and one of its tiles on screen. */
+    private fun showOnly(reaction: Reaction) {
+        pill(VillagerDetailGifts.pillTitle(reaction)).performClick()
+        awaitPlanks(listOf(reaction.plankTitle))
+        val names = gifts.gifts("Abigail")[reaction].orEmpty().map { it.itemName }
+        assertTrue("$reaction", names.isNotEmpty())
+        val shown = { names.any { compose.onAllNodes(hasContentDescription(it)).fetchSemanticsNodes().isNotEmpty() } }
+        settle(shown)
+        assertTrue("$reaction", shown())
+    }
+
     private fun loves(name: String): List<String> = gifts.gifts(name)[Reaction.LOVE].orEmpty().map { it.itemName }
 
     private companion object {
@@ -339,6 +350,12 @@ class VillagerDetailScreenTest {
         val farmId = farm(context)
         val today = FarmDate.of(context).absoluteDay
         show("Abigail")
+        // Before the gift, every taste's tiles offer it (ASV-350: so the "none offers it" checks below are not empty
+        // by accident).
+        for (reaction in Reaction.entries) {
+            showOnly(reaction)
+            assertTrue("$reaction", awaitGiftTiles { it.isNotEmpty() }.isNotEmpty())
+        }
         pill("Loves").performClick()
         awaitPlanks(listOf("Loves +80"))
         assertEquals(loves("Abigail").size, awaitGiftTiles { it.size == loves("Abigail").size }.size)
@@ -358,6 +375,13 @@ class VillagerDetailScreenTest {
         menuEntry().assertIsNotEnabled().performClick()
         compose.waitForIdle()
         assertEquals("$today", runBlocking { store.slots(farmId, TrackerDomains.FRIENDSHIP_GIFTS, "Abigail").textValue })
+        awaitMenuClosed()
+
+        // ASV-350 (backlog 10.3.4, #92): every taste's tiles, not the Loves alone, stop offering it that day.
+        for (reaction in Reaction.entries) {
+            showOnly(reaction)
+            assertEquals("$reaction", emptyList<String>(), awaitGiftTiles { it.isEmpty() })
+        }
     }
 
     @Test
