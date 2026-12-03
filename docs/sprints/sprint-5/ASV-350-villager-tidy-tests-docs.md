@@ -36,6 +36,7 @@
 | `VillagersNavGraphTest` keeps its "no Coming soon: Schedule" check, now spelled with `VillagerDetailStrings.SCHEDULE`. | The placeholder string is gone; the words still name what must not appear. |
 | The Next-day test calls `DailyDomainRegistrations.registerAll()` itself. | The Robolectric test application is not `StardewApp`, which registers the daily domains at start. |
 | The disabled-tile test first checks that every taste's tiles offer the gift before it is logged. | So "no tile offers it" after the gift cannot pass on an empty screen. |
+| `test/…/villagers/VillagerRelationshipModelTest.kt` (outside the Files line): drops the `onChange` change count. | The removed property's only reader; needed for the removal to compile. Also in the PR body under "Out-of-ticket edits". |
 | Carry-over from the ASV-345 review: `everySmallSprite_isDrawnAtATieFreeSize` asserts the "Can be married" heart (30 × 30 art at 32 dp: 64 px, 32/15, tie-free). | Recorded as asked; the test already changes for 10.3.1. |
 
 ## Close-out

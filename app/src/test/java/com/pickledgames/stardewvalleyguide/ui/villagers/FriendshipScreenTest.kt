@@ -268,8 +268,8 @@ class FriendshipScreenTest {
     }
 
     /**
-     * "Next day" while the list is open (ASV-350, backlog 10.3.4, ASV-176): the day's talked-to boxes clear on screen,
-     * with no reload, and the store holds no talked-to row.
+     * "Next day" while the list is open (ASV-350, backlog 10.3.4, ASV-176): the day's talked-to box clears on the open
+     * screen, and the store holds no talked-to row.
      */
     @Test
     fun nextDay_whileTheListIsOpen_clearsTheTalkedBoxes() {

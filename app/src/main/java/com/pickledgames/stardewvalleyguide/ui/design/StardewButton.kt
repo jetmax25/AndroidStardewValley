@@ -22,9 +22,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -39,7 +36,8 @@ import androidx.compose.ui.unit.dp
  * With an [icon] (iOS `UIButton.stardew` with `configuration.image`, `imagePlacement = .top`, as the
  * villager page's Schedule button, `makeScheduleButton`): the icon over the title,
  * [StardewButtonMetric.iconGap] apart, [StardewButtonMetric.iconPadding] all round, as wide as its
- * content (the caller sizes it). The icon is art only: TalkBack reads the button by its title alone.
+ * content (the caller sizes it). Disabled, the icon dims as the title does. The icon is art only:
+ * TalkBack reads the button by its title alone.
  *
  * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/StardewButtonStyles.swift`
  * (`StardewButtonStyle`, `StardewButtonBody`) and `StardewButton.swift` (`StardewButtonMetric`).
@@ -97,14 +95,11 @@ fun StardewButton(
             verticalArrangement = Arrangement.spacedBy(StardewButtonMetric.iconGap, Alignment.CenterVertically),
             modifier = modifier
                 .then(look)
-                .clearAndSetSemantics {
-                    contentDescription = title
-                    role = Role.Button
-                    if (enabled) onClick { onClick(); true } else disabled()
-                }
+                // The clickable above gives the node its role, click and disabled state; this names it by the title alone.
+                .clearAndSetSemantics { contentDescription = title }
                 .padding(StardewButtonMetric.iconPadding),
         ) {
-            icon()
+            Box(Modifier.alpha(if (enabled) 1f else StardewNamedSize.Button.DISABLED_TEXT_ALPHA)) { icon() }
             text()
         }
     }
