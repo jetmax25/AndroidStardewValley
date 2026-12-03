@@ -20,13 +20,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 
 /**
- * The one source of the Perfection screen group (DECISIONS A14, ASV-318): the Perfection screen, the Stardrops and
- * Shipping lists and the pages over them read [summary], [nextBestStep] (ASV-353) and the tracker flows, and write
- * through [toggleStardrop] and [toggleShipped]. ASV-320's `PerfectionSourceHolder` keeps it; [scope] is the holder's `viewModelScope`.
+ * The one source of the Perfection screen group (DECISIONS A14, ASV-318): the Perfection screen reads [summary] and
+ * [nextBestStep] (ASV-353). The Stardrops and Shipping lists and the pages over them read and write through
+ * `PerfectionSourceListTrackers` (ASV-321, `ui/perfection/PerfectionRoutes.kt`), whose writes are this source's
+ * [toggleStardrop] and [toggleShipped]: no list calls them directly. ASV-320's `PerfectionSourceHolder` keeps it;
+ * [scope] is the holder's `viewModelScope`.
  *
- * It follows [FarmStore.currentFarm]: a farm switch reads the other farm. The summary is keyed on the farm id and the
- * one setting it snapshots (Remixed Bundles, for the Community Center row), so a day change does not rebuild it
- * (DECISIONS A13); it re-emits when any domain it reads changes.
+ * It follows [FarmStore.currentFarm]: a farm switch reads the other farm. The summary is keyed on the farm id alone
+ * (sprint-6a LANES rule 3), so a day change, a rename or a settings change does not rebuild it (DECISIONS A13); it
+ * re-emits when any domain it reads changes. (Remixed Bundles no longer keys it: the Community Center row counts the
+ * standard set on every farm, as iOS does; BACKLOG 11.0.1, ASV-448.)
  *
  * No lock: a stardrop or shipped toggle is one [FarmStore.toggleCompleted], whose read and write are one Room
  * transaction, and nothing here reads then writes (ASV-318 Decisions: "N/A — single-transaction writes").
@@ -44,8 +47,7 @@ class PerfectionSource(
     /** The current farm (null with no farm), every emission: the date and context the doable-now rule reads. */
     val farm: SharedFlow<StoredFarm?> = store.currentFarm().shareIn(scope, SharingStarted.Eagerly, replay = 1)
 
-    private val summaryKey: Flow<StoredFarm?> =
-        farm.distinctUntilChanged { old, new -> old?.id == new?.id && old?.context?.remixedBundles == new?.context?.remixedBundles }
+    private val summaryKey: Flow<StoredFarm?> = farm.distinctUntilChanged { old, new -> old?.id == new?.id }
 
     /** The current farm's summary with that farm's id, so [nextBestStep] never pairs one farm's summary with another's. */
     private val keyedSummary: SharedFlow<Pair<Long, PerfectionSummary>?> =

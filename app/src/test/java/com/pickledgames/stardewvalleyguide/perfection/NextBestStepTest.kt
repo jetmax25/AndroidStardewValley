@@ -2,17 +2,24 @@ package com.pickledgames.stardewvalleyguide.perfection
 
 import android.app.Application
 import android.content.Context
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.FishRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
+import com.pickledgames.stardewvalleyguide.skills.SkillsDomains
+import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -27,6 +34,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.Locale
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * ASV-353: ports of iOS `NextBestStepTests` (`Packages/PerfectionFeature/Tests/PerfectionFeatureTests/` at `034ccf35`)
@@ -255,5 +264,135 @@ class NextBestStepTest {
         assertFalse(name in PerfectionCounting.FISH_EXCLUDED_FROM_PERFECTION)
         assertEquals("Catch a $name", candidate.label)
         assertNotNull(target.itemId)
+    }
+
+    // MARK: ASV-448 (BACKLOG 11.6.2 second half, 11.9.4)
+
+    /**
+     * ASV-448: [NextBestStepFeed.state] reads its five domains through one [FarmStore.progressByDomain] query, so one
+     * Room observer per farm. Counted on a database of the test's own with a query callback: until the first state,
+     * every `tracker_progress` read is the one `domain IN (…)` query, run once; no single-domain `observeDomain` read.
+     * (The old feed combined seven single-domain flows: seven reads, none of them `IN`.)
+     */
+    @Test
+    fun readsItsDomainsInOneQuery() = runBlocking {
+        val reads = CopyOnWriteArrayList<String>()
+        val counted = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+            .allowMainThreadQueries()
+            .setQueryCallback({ sql, _ -> if (sql.contains("FROM tracker_progress")) reads += sql }, Runnable::run)
+            .build()
+        try {
+            val countedStore = FarmStore(counted.getFarmDao(), counted.getTrackerProgressDao(), preferences, Dispatchers.IO)
+            val id = counted.getFarmDao().insertFarm(Farm("Counted", FarmType.Standard))
+            countedStore.setCompleted(id, TrackerDomains.FISH, fish.first().id, true)
+            reads.clear()
+
+            val state = withTimeout(10_000) {
+                NextBestStepFeed(countedStore, guideData, PerfectionCalculator(countedStore, guideData, data)).state(id).first()
+            }
+
+            assertEquals(setOf(fish.first().id), state.caughtFish)
+            assertEquals("one tracker read: $reads", 1, reads.size)
+            assertTrue(reads.single(), reads.single().contains("domain IN ("))
+        } finally {
+            counted.close()
+        }
+    }
+
+    /** Every Great Friends villager at their hearts and every skill at 10, so fish leads ([fishFarm]). */
+    private suspend fun finishFriendsAndSkills(id: Long) {
+        data.friendship.forEach { store.setValue(id, TrackerDomains.FRIENDSHIP_HEARTS, it.villagerId, it.hearts) }
+        data.skills.forEach { store.setValue(id, SkillsDomains.SKILL_LEVEL, it.id, SkillsProgress.MAX_LEVEL) }
+    }
+
+    /**
+     * A second farm on which fish is the best step (Great Friends and the farmer level complete, so their zero gain
+     * drops them; fish 10 / 72 beats cooking 10 / 81), with the first fish [firstFish] the fresh farm would be told to
+     * catch already caught, so it is told a different fish.
+     */
+    private suspend fun fishFarm(firstFish: String): Long {
+        val id = farmDao.insertFarm(Farm("B", FarmType.Standard))
+        finishFriendsAndSkills(id)
+        store.setCompleted(id, TrackerDomains.FISH, fish.single { it.name == firstFish }.id, true)
+        return id
+    }
+
+    private fun select(id: Long) {
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+    }
+
+    /** The fish candidate's name on a farm with [caught] at [context]. */
+    private suspend fun fishCandidate(id: Long, context: FarmContext): String =
+        (NextBestStep.candidates(data, feed.state(id).first(), context)
+            .single { it.kind == PerfectionCategoryKind.FISH_CAUGHT }.target as NextBestStepTarget.Fish).name
+
+    /**
+     * ASV-448 (11.9.4): a farm switch pairs each suggestion with its own farm. Farm A (fresh) is told to befriend a
+     * villager; farm B (fish leads, A's first fish caught) to catch the next fish. Over A → B → A every emission is
+     * A's or B's own step, never B's summary with A's fish (which would read "Catch a <A's fish>").
+     */
+    @Test
+    fun aFarmSwitch_pairsEachSuggestionWithItsOwnFarm() = runBlocking {
+        val spring = date(Season.SPRING, 1)
+        val firstFish = fishCandidate(farm, spring)
+        val farmB = fishFarm(firstFish)
+        val secondFish = fishCandidate(farmB, spring)
+        assertNotEquals(firstFish, secondFish)
+        val onA = "Befriend another villager (+0.32%)"
+        val onB = "Catch a $secondFish (+0.14%)"
+
+        select(farm)
+        val source = PerfectionSource.load(guideData, store, room.scope())
+        val emitted = CopyOnWriteArrayList<String?>()
+        val watcher = room.scope().launch { source.nextBestStep.collect { emitted += it?.text } }
+        withTimeout(10_000) { source.nextBestStep.first { it?.text == onA } }
+        select(farmB)
+        withTimeout(10_000) { source.nextBestStep.first { it?.text == onB } }
+        select(farm)
+        withTimeout(10_000) { source.nextBestStep.first { it?.text == onA } }
+        watcher.cancel()
+
+        val mixed = "Catch a $firstFish (+0.14%)"
+        assertFalse("B's summary paired with A's trackers: $emitted", mixed in emitted)
+        assertEquals("only each farm's own step (or none while one loads): $emitted", emptyList<String?>(), emitted.filter { it != null && it != onA && it != onB })
+    }
+
+    /**
+     * ASV-448 (11.9.4): a day change re-picks the step without a reload. On the fish-led farm a season change
+     * (Spring → Summer, one write to the farm row) changes which fish is doable, and the step follows.
+     */
+    @Test
+    fun aDayChange_rePicksTheSuggestion() = runBlocking {
+        finishFriendsAndSkills(farm)
+        val springFish = fishCandidate(farm, date(Season.SPRING, 1))
+        val summerFish = fishCandidate(farm, date(Season.SUMMER, 1))
+        assertNotEquals(springFish, summerFish)
+
+        select(farm)
+        val source = PerfectionSource.load(guideData, store, room.scope())
+        withTimeout(10_000) { source.nextBestStep.first { it?.text == "Catch a $springFish (+0.14%)" } }
+        store.updateContext(farm) { it.copy(season = Season.SUMMER, day = 1) }
+        withTimeout(10_000) { source.nextBestStep.first { it?.text == "Catch a $summerFish (+0.14%)" } }
+        Unit
+    }
+
+    /**
+     * ASV-448 (11.9.4): the gain label formats with `Locale.ROOT` (`NextBestStep.suggest`), so a comma-decimal default
+     * locale (German) still reads "+0.32%", never "+0,32%".
+     */
+    @Test
+    fun theGainLabel_usesLocaleRoot_underACommaDecimalLocale() {
+        val saved = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.GERMANY)
+            assertEquals("0,50", String.format("%.2f", 0.5))
+            val step = NextBestStep.suggest(
+                summary(mapOf(PerfectionCategoryKind.GREAT_FRIENDS to ProgressCount(0, 34))),
+                listOf(candidate(PerfectionCategoryKind.GREAT_FRIENDS)),
+            )!!
+            assertEquals("Do ${PerfectionCategoryKind.GREAT_FRIENDS.raw} (+0.32%)", step.text)
+        } finally {
+            Locale.setDefault(saved)
+        }
     }
 }

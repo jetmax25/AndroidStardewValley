@@ -258,9 +258,10 @@ class SkillsScreenTest {
     }
 
     /**
-     * An id the tables do not name shows the bar "Skills" alone. The test first waits for the page's own source (no
-     * group on Explore) to have read the tables, so the missing level card means "no page", not "still loading"; the
-     * same wait on `farming` draws the card (the other tests).
+     * An id the tables do not name shows the bar "Skills" alone, and stays on its own route (ASV-446: never the root,
+     * a Checklists-only route). The test first waits for the page's own source (no group on Explore) to have read the
+     * tables, so the missing level card means "no page", not "still loading"; the same wait on `farming` draws the card
+     * (the other tests).
      */
     @Test
     fun anUnknownSkillId_showsTheBarAlone() {
@@ -274,12 +275,17 @@ class SkillsScreenTest {
         assertFalse(hasTag(SkillPageTags.SCREEN))
         assertFalse(hasTag(SkillPageTags.LOCKED))
         assertTrue(hasBar("Skills"))
+        // A second of the screen's clock later (an effect that would go back after the load has run by then).
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        assertEquals("the page's own route after the load, never the root", "tab/Explore/skill/not-a-skill", route())
     }
 
     /**
      * Review of #180: two stepper taps before the page redraws move two levels. Both Increase actions run in one main
      * thread turn, so no recomposition falls between them: a step computed from the drawn level would write 5 twice.
-     * [com.pickledgames.stardewvalleyguide.skills.SkillPageModel.step] reads the level under its lock and ends at 6.
+     * [com.pickledgames.stardewvalleyguide.skills.SkillsProgress.step] reads the level under the farm's and player's
+     * lock (`SkillsProgress.lockFor`, ASV-446) and ends at 6.
      */
     @Test
     fun twoQuickStepsFrom4_endAt6() {

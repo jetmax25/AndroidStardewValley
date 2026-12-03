@@ -27,6 +27,8 @@ import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.perfection.NextBestStepSuggestion
@@ -64,6 +66,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
+import java.io.IOException
 
 /**
  * ASV-320: the Perfection screen ([PerfectionScreen]) in the shell, opened from the Checklists hub, over the bundled
@@ -309,6 +313,34 @@ class PerfectionScreenTest {
         compose.waitForIdle()
 
         assertEquals(1, group.reads)
+    }
+
+    /**
+     * ASV-448 (BACKLOG 11.6.1): a load that throws (here `PerfectionCategories.json` cannot be opened) ends in the
+     * screen's failure row under the bar, not a blank group forever. On the old holder (no `catch`) the load's throw
+     * escaped the holder's scope and nothing but the bar was ever drawn.
+     */
+    @Test
+    fun aLoadThatThrows_showsTheFailureNotABlankGroup() {
+        val broken = GuideData(GuideDataSource { path ->
+            if (path.startsWith("PerfectionCategories")) throw IOException("unreadable: $path")
+            File(GuideDataTestFiles.assetsDir, path).inputStream()
+        })
+        val deps = ChecklistsDependencies(
+            farmStore = store,
+            guideData = broken,
+            listDisplayOptions = ListDisplayOptionsStore.create(context),
+            sprite = { SpriteResolver.resolve(context, it) },
+            openItem = {},
+            push = {},
+            backStackEntry = { null },
+        )
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") { PerfectionScreen(deps) }
+        }
+        waitForTag(PerfectionTags.LOAD_FAILED)
+        assertEquals(PerfectionStrings.LOAD_FAILED, spoken(PerfectionTags.LOAD_FAILED))
+        assertFalse("no section is drawn", hasTag(PerfectionTags.OVERALL))
     }
 
     /** A group entry stand-in: counts reads of its store and, once [destroyed], throws as Navigation does. */
