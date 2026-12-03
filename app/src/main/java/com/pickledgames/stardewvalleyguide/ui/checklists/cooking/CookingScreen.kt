@@ -27,6 +27,7 @@ import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -187,10 +188,6 @@ object CookingListMetric {
      */
     fun sprite(dish: Dish, graph: ItemGraph?): String? = itemSprite(dish.itemId, dish.name, graph)
 
-    /**
-     * iOS `ItemSpriteLookup.sprite(id:name:)`: an item's `spriteKey` (null when it has none or [graph] is null); with no
-     * item id ([itemId] null, the generic "Fish"), the name itself.
-     */
-    fun itemSprite(itemId: String?, name: String, graph: ItemGraph?): String? =
-        if (itemId == null) name else graph?.item(itemId)?.spriteKey
+    /** [ItemSprite.of] (iOS `ItemSpriteLookup.sprite(id:name:)`), kept for the dish detail's callers. */
+    fun itemSprite(itemId: String?, name: String, graph: ItemGraph?): String? = ItemSprite.of(graph, itemId, name)
 }

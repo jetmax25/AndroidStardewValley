@@ -29,6 +29,7 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
@@ -106,7 +107,7 @@ class GiftsListScreenTest {
             gift("Algae", "Fish", Reaction.HATE),
             gift("Carp", "Fish", Reaction.LOVE, villager = "Alex"),
         )
-        return GiftsListContent(GiftsModel(reactions) { SORT_IDS[it] }, itemIdForName = { SORT_IDS[it] })
+        return GiftsListContent(GiftsModel(reactions) { SORT_IDS[it] }, itemIdForName = { SORT_IDS[it] }, sprite = NO_GRAPH_SPRITE)
     }
 
     /** iOS `StubLoader.giftReactions`: one Mineral, one Crop, one Cooking item; only Amethyst has an item id. */
@@ -117,7 +118,7 @@ class GiftsListScreenTest {
             GiftReaction("Alex", "Salmon Dinner", "Cooking", Reaction.LOVE),
         )
         val ids: (String) -> String? = { if (it == "Amethyst") "(O)66" else null }
-        return GiftsListContent(GiftsModel(reactions, ids), ids)
+        return GiftsListContent(GiftsModel(reactions, ids), ids, NO_GRAPH_SPRITE)
     }
 
     // Driving
@@ -434,6 +435,9 @@ class GiftsListScreenTest {
 
     private companion object {
         const val PUMPKIN_ART = "pumpkin-art"
+
+        /** The shared item-sprite helper with no item graph: a tile with an id draws blank, one without its name. */
+        val NO_GRAPH_SPRITE: (String?, String) -> String? = { id, name -> ItemSprite.of(null, id, name) }
 
         val IN_GAME_TITLE: String = ListDisplayOptionsMenu.InGameSort.STANDARD.title
 

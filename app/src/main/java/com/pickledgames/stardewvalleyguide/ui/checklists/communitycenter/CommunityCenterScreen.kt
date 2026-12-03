@@ -34,6 +34,7 @@ import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -356,13 +357,13 @@ object CommunityCenterListMetric {
      * A row's sprite (iOS `BundleItem.sprite(_:)` through the host's `deps.sprite(id, name)` and
      * `bundleItemIDForName`): a money slot draws [GOLD_ART]; otherwise the row's [CcItem.itemId], its base item's for a
      * quality row ("Ancient Fruit (Gold Quality)" draws Ancient Fruit; resolved once by `BundleItemNames.itemId`, ASV-264).
-     * With an id, the item's `Items.json` `spriteKey` through [graph], null (the blank frame) when the graph has no such
-     * item or it has no `spriteKey`, or while [graph] is loading; with none, the row's name.
+     * With an id, [ItemSprite.of]: the item's `Items.json` `spriteKey` through [graph], null (the blank frame) when the
+     * graph has no such item or it has no `spriteKey`, or while [graph] is loading; with none, the row's name (null while
+     * [graph] is loading).
      */
     fun sprite(item: CcItem, graph: ItemGraph?): String? {
         if (isMoney(item)) return GOLD_ART
-        val itemId = item.itemId
-        if (itemId == null) return if (graph == null) null else item.name
-        return graph?.item(itemId)?.spriteKey
+        val itemId = item.itemId ?: return if (graph == null) null else item.name
+        return ItemSprite.of(graph, itemId, item.name)
     }
 }

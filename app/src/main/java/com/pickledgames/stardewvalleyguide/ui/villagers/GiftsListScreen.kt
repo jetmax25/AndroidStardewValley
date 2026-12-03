@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -74,7 +75,7 @@ fun GiftsListScreen(deps: VillagersDependencies, modifier: Modifier = Modifier) 
 class GiftsListContent(
     val model: GiftsModel,
     val itemIdForName: (String) -> String?,
-    val sprite: (id: String?, name: String) -> String? = { id, name -> GiftsListSections.sprite(null, id, name) },
+    val sprite: (id: String?, name: String) -> String?,
 ) {
     val measure: List<StardewTileForm> by lazy {
         model.uniqueItems.map { StardewTileForm.Name(it.name, sprite = null) }
@@ -91,7 +92,7 @@ class GiftsListContent(
                 val content = GiftsListContent(
                     model = GiftsModel.load(guideData),
                     itemIdForName = { name -> graph.itemNamed(name)?.id },
-                    sprite = { id, name -> GiftsListSections.sprite(graph, id, name) },
+                    sprite = { id, name -> ItemSprite.of(graph, id, name) },
                 )
                 content.measure
                 content
@@ -192,13 +193,11 @@ internal object GiftsListSections {
 }
 
 /**
- * A gift tile's art (iOS host's `ItemSpriteLookup.sprite(id:name:)`, as `CookingScreen`'s `itemSprite`): with an item
- * [id], that item's `Items.json` `spriteKey` (null, a blank as on iOS, when it has none or [graph] is null); with no id,
- * the [name] itself. Never the name when there is an id: for 7 gift items (Coffee Bean, Midnight Carp, ...) the name
- * resolves to another member of the sprite's collision group, and the item detail draws the `spriteKey`.
+ * A gift tile's art: [ItemSprite.of] (iOS host's `ItemSpriteLookup.sprite(id:name:)`), kept for the villager page's
+ * gift tiles. For 7 gift items (Coffee Bean, Midnight Carp, ...) the name resolves to another member of the sprite's
+ * collision group, so a tile with an id never draws its name.
  */
-internal fun GiftsListSections.sprite(graph: ItemGraph?, id: String?, name: String): String? =
-    if (id == null) name else graph?.item(id)?.spriteKey
+internal fun GiftsListSections.sprite(graph: ItemGraph?, id: String?, name: String): String? = ItemSprite.of(graph, id, name)
 
 /** The list's fixed values. */
 object GiftsListMetric {
