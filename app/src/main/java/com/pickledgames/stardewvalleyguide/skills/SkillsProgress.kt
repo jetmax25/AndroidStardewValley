@@ -45,8 +45,9 @@ object SkillsDomains {
  *
  * A choice writes several rows. [choose], [unchoose] and [toggle] each read the stored toggles and write what changes
  * under one [Mutex], so two quick opposite choices run one after the other and never leave two branches chosen. The
- * lock belongs to the farm and player, not to the instance ([lockFor], ASV-306): a screen group that builds a new
- * instance on a farm-flow emission (a day change) still has one lock for its farm and player.
+ * stepper's read-then-write ([step]) runs under the same lock (ASV-446). The lock belongs to the farm and player, not
+ * to the instance ([lockFor], ASV-306): a screen group that builds a new instance on a farm-flow emission (a day
+ * change), or two pages on two tabs with a source each, still have one lock for their farm and player.
  */
 class SkillsProgress(
     private val store: FarmStore,
@@ -75,6 +76,20 @@ class SkillsProgress(
     suspend fun setLevel(skillId: String, level: Int) {
         val clamped = clamp(level)
         store.setValue(farmId, SkillsDomains.SKILL_LEVEL, skillId, clamped.takeIf { it > 0 }, playerId)
+    }
+
+    /**
+     * The stepper's tap (iOS's stepper writes `setLevel(level ± 1)` on the main actor, where taps never overlap): one
+     * level up or down from the level a fresh read holds, clamped to 0…10, 0 stored as no value; nothing is written
+     * past either end. The read and the write run under the farm's and player's lock ([lockFor], ASV-446), so two
+     * pages of one skill (two tabs, each its own source, DECISIONS A18) stepping at once each build on the other's
+     * write: two quick taps from level 4 end at 6, never at 5. An edit. Returns the level now stored.
+     */
+    suspend fun step(skillId: String, up: Boolean): Int = writes.withLock {
+        val current = levels().first()[skillId] ?: 0
+        val next = clamp(current + if (up) 1 else -1)
+        if (next != current) setLevel(skillId, next)
+        next
     }
 
     // Professions
@@ -145,7 +160,7 @@ class SkillsProgress(
          */
         private val locks = ConcurrentHashMap<Pair<Long, String>, Mutex>()
 
-        /** The lock every [SkillsProgress] on farm [farmId] for [playerId] writes its professions under. */
+        /** The lock every [SkillsProgress] on farm [farmId] for [playerId] writes its professions and steps under. */
         internal fun lockFor(farmId: Long, playerId: String): Mutex = locks.computeIfAbsent(farmId to playerId) { Mutex() }
 
         /** iOS `farmerLevel(levels:)`: (the sum of the clamped levels + Luck, always 0) / 2, rounded down. */

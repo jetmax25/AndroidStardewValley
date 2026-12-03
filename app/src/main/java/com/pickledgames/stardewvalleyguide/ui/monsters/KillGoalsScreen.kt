@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -30,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +44,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -64,6 +65,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.pickledgames.stardewvalleyguide.monsters.KillGoalAction
 import com.pickledgames.stardewvalleyguide.monsters.KillGoalReward
 import com.pickledgames.stardewvalleyguide.monsters.KillGoalRow
@@ -154,7 +158,7 @@ private fun KillGoalsBar(farmName: String?) {
 
 /** The bar and the list over the backdrop, and the Set kills prompt over both while it is open. */
 @Composable
-private fun BoxScope.KillGoalsList(source: MonstersSource, deps: ChecklistsDependencies, farmName: String?) {
+private fun KillGoalsList(source: MonstersSource, deps: ChecklistsDependencies, farmName: String?) {
     val scope = rememberCoroutineScope()
     var savedSearch by rememberSaveable { mutableStateOf("") }
     val model = remember(source, deps) {
@@ -209,7 +213,6 @@ private fun BoxScope.KillGoalsList(source: MonstersSource, deps: ChecklistsDepen
                 scope.launchEdit { model.setKills(asking.id, text) }
             },
             onCancel = { askingGoal = null },
-            modifier = Modifier.matchParentSize(),
         )
     }
 }
@@ -412,13 +415,43 @@ private fun KillGoalBar(fraction: Float) {
  * and **Cancel**. Set writes what the field parses ([KillGoalsModel.setKills]); text that is no whole number writes
  * nothing, as iOS's `Int(text)`. A tap on the scrim or Back cancels.
  *
- * Drawn in the screen's own window over a scrim (an opaque `surfaceOnArt` card at `radius.card`, the tint's buttons,
- * as the feedback alert's), not a platform dialog: a text field inside a Compose `AlertDialog` window never let Robolectric's Compose
- * test go idle, so neither the screen test nor the golden could open it. The list under it is cleared from TalkBack
- * while it is open, as iOS's alert is modal.
+ * A window-level modal (ASV-445, backlog 11.2.1's first half), as iOS's `.alert` is modal over the whole window, tab
+ * bar included (`MonstersViews.swift:156-159`): a full-window Compose [Dialog] holding the scrim (an opaque
+ * `surfaceOnArt` card at `radius.card` over it, the tint's buttons, as the feedback alert's), so the shell's tab strip
+ * under it takes no tap while it is open. Until ASV-445 the scrim was drawn inside the screen, and a tab switch could
+ * happen with the prompt open. A plain `Dialog` with the screen's own card, not Material's `AlertDialog` (whose text
+ * field never let Robolectric's Compose test go idle, ASV-303). The list under it is cleared from TalkBack while it is
+ * open, as iOS's alert is modal.
  */
 @Composable
 private fun SetKillsPrompt(
+    goalName: String,
+    text: String,
+    onTextChange: (String) -> Unit,
+    onSet: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    // Back handed to the activity (not the dialog's window) cancels too, never the screen under the prompt.
+    BackHandler(onBack = onCancel)
+    Dialog(
+        onDismissRequest = onCancel,
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        // The prompt draws its own scrim: the window's dim would darken twice.
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { window?.setDimAmount(0f) }
+        SetKillsPromptContent(goalName, text, onTextChange, onSet, onCancel, Modifier.fillMaxSize())
+    }
+}
+
+/** The prompt's scrim and card, filling the dialog's window. */
+@Composable
+private fun SetKillsPromptContent(
     goalName: String,
     text: String,
     onTextChange: (String) -> Unit,
@@ -431,7 +464,6 @@ private fun SetKillsPrompt(
     val buttonColors = ButtonDefaults.textButtonColors(contentColor = colors.tint)
     val buttonStyle = body.copy(color = colors.tint, shadow = null)
     val fieldStyle = body.copy(color = colors.textOnFill)
-    BackHandler(onBack = onCancel)
     Box(contentAlignment = Alignment.Center, modifier = modifier) {
         // The scrim: a tap on it cancels; TalkBack never stops on it.
         Box(

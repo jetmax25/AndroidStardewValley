@@ -331,6 +331,29 @@ class BundleScreenTest {
         assertTrue(compose.onAllNodesWithTag(BundleScreenMetric.ROW_TAG).fetchSemanticsNodes().isEmpty())
     }
 
+    @Test
+    fun anUnknownBundleOnExplore_shoppingRowOpensTheShoppingListOnExplore() {
+        // ASV-443 (BACKLOG 11.1.3): the fallback list hosted on Explore pushes the shopping list on Explore, as iOS
+        // pushes on the stack the page was opened from (`AppShellCoordinator.swift:3017-3022`).
+        showShell(ShellTab.Explore)
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Explore.key)).performClick()
+        compose.runOnUiThread { navigator().push(CommunityCenterRoutes.bundle(ShellTab.Explore, "Nope")) }
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodesWithTag(CommunityCenterListMetric.SHOPPING_TAG).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals("tab/Explore/bundle/Nope", route())
+
+        compose.onNodeWithTag(CommunityCenterListMetric.SHOPPING_TAG).performClick()
+
+        assertEquals("tab/Explore/communityCenter/shopping", route())
+        assertEquals("tab/Explore/communityCenter/shopping", CommunityCenterRoutes.shopping(ShellTab.Explore))
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodesWithTag(ShoppingListMetric.LINE_TAG).fetchSemanticsNodes().isNotEmpty()
+        }
+        // The Checklists hub keeps its own path.
+        assertEquals(CommunityCenterRoutes.shopping, CommunityCenterRoutes.shopping(ShellTab.Checklists))
+    }
+
     // The rest
 
     @Test

@@ -76,7 +76,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  *
  * Until the farm store first answers, the screen draws only its bar (the route decides which header follows). With no
  * farm yet the screen shows its header and no rows: there is nowhere to store a check-off. The shopping row opens
- * [ShoppingListScreen] (ASV-214).
+ * [ShoppingListScreen] (ASV-214) on [tab] (ASV-443).
  */
 @Composable
 fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifier = Modifier) {
@@ -97,7 +97,7 @@ fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier:
         val shown = current?.takeUnless { showsJoja } ?: return@produceState
         val graph = deps.guideData.itemGraph()
         // Remixed needs the setting and a non-empty slot table: with no slots the rooms are the standard set (iOS
-        // `CommunityCenterFeature.swift:22-23`, ASV-334).
+        // `CommunityCenterViewModel.swift:46-51`, `isRemixed`; ASV-334).
         val remixedShown = shown.context.remixedBundles && deps.guideData.bundleSlots().rows.isNotEmpty()
         cc.rooms(shown).collect { rooms ->
             val changes = rooms.flatMap { it.bundles }.mapNotNull { bundle ->
@@ -145,7 +145,7 @@ fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier:
             if (current != null && slot != null) scope.launchEdit { cc.choose(current, slot, bundleId) }
         },
         onOpen = { bundle -> deps.push(CommunityCenterRoutes.bundle(tab, bundle.name)) },
-        onOpenShopping = { deps.push(CommunityCenterRoutes.shopping) },
+        onOpenShopping = { deps.push(CommunityCenterRoutes.shopping(tab)) },
         modifier = modifier,
     )
 }
