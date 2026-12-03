@@ -21,7 +21,7 @@
 
 - The highest-player rule itself (ASV-414). Obelisks and Golden Clock (6b ASV-473). Monster, skills, equipment follow-ups (ASV-445–447, before this).
 
-**Files:** `…/ui/monsters/**`, `…/monsters/MonstersSource.kt`, `…/ui/skills/**`, `…/skills/SkillsSource.kt`, `…/ui/achievements/**`, `…/achievements/AchievementsModels.kt`, `…/ui/equipment/**`, `…/equipment/EquipmentScreenSource.kt`, `…/ui/perfection/{PerfectionRoutes,PerfectionScreen,StardropsListScreen,ShippingListScreen}.kt`, `…/perfection/PerfectionSource.kt`, their tests and the goldens that change. About 700 lines.
+**Files:** `…/ui/monsters/**`, `…/monsters/MonstersSource.kt`, `…/ui/skills/**`, `…/skills/SkillsSource.kt`, `…/ui/achievements/**`, `…/achievements/AchievementsModels.kt`, `…/ui/equipment/**`, `…/equipment/EquipmentScreenSource.kt`, `…/ui/perfection/{PerfectionRoutes,PerfectionScreen,StardropsListScreen,ShippingListScreen}.kt`, `…/perfection/PerfectionSource.kt`, their tests and the goldens that change. About 700 lines: above the usual 500 because it mounts the switcher and the farm line on five route files and their screens, mechanical edits that port few iOS lines (as ASV-412; accepted at plan review).
 
 ## Acceptance criteria
 

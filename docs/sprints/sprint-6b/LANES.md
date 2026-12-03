@@ -39,7 +39,7 @@ Machines (460–464), Animals (465–468), Buildings and Perfection (469–473),
 | ASV-491 | Import model, reading side | logic | 479, 493 | I |
 | ASV-492 | Import model, applying side | logic | 491 | I |
 | ASV-486 | Import screen, help sheet, both pickers | ui | 492, 479, 491, 485, S6a-400 | I |
-| ASV-480 | Co-op farmhands: known players, writes | logic | 485, 493, 484, 482, S6a-405, S6a-401 | I |
+| ASV-480 | Co-op farmhands: known players, writes | logic | 485, 493, 484, 482, 495, S6a-405, S6a-401 | I |
 | ASV-487 | Players card in the preview | ui | 480, 486, 492, 479 | I |
 | ASV-481 | Switcher on Crops, Machines, Animals, Buildings | ui | S6a-407, S6a-424, 464, 468, 472 | C6 |
 
@@ -74,7 +74,7 @@ S6a-407 + S6a-424 + 464 + 468 + 472 ─► 481
 | `ui/shell/StardewShell.kt`, `ShellHubs.kt`, `ui/search/SearchRouting.kt`, `ui/checklists/ChecklistsNavGraph.kt` | **none** | S6a ASV-400 bound every row, search kind and route; 6b screens edit only their own route files. |
 | `ui/farm/FarmNavGraph.kt` | **none** | Registers each feature's every-tab routes by calling its route file (S6a ASV-400). |
 | `farm/DailyDomainRegistrations.kt` | ASV-465 only | `animalChores` (iOS `AppShellCoordinator.swift:148-149`); `animals` and `animalRoster` are not daily |
-| `farm/FarmStore.kt` | ASV-495 only (after S6a-405) | `applyImport`: the import's single `inTransaction`; its farm-row write joins S6a-ASV-401's `FarmDao.updateContextAtomically` as a nested transaction (Room's single writer serialises it), and its tracker writes go through S6a-ASV-405's tombstone-guarded write (`TrackerProgressDao.inTransaction` already exists; the DAO is not edited) |
+| `farm/FarmStore.kt` | ASV-495 only (after S6a-405) | `applyImport` and its blocking `ImportWrites.rows(domain, playerId)` read (over S6a-405's `rowsOfDomainNow`, on the transaction's connection; ASV-480's roster reads): the import's single `inTransaction`; its farm-row write joins S6a-ASV-401's `FarmDao.updateContextAtomically` as a nested transaction (Room's single writer serialises it), and its tracker writes go through S6a-ASV-405's tombstone-guarded write (`TrackerProgressDao.inTransaction` already exists; the DAO is not edited) |
 | `perfection/PerfectionTrackers.kt` | ASV-473 only | the real `isBuilt` |
 | `perfection/PerfectionCalculator.kt`, `ui/perfection/PerfectionRoutes.kt` | ASV-473 only (after S6a-414, S6a-413) | |
 | `skills/SkillsProgress.kt`, `secretnotes/SecretNotesProgress.kt`, `monsters/EradicationProgress.kt` | **none** | S6a-422's `setToggle` serves 462 and 466; the import writes rows directly (ASV-478) |

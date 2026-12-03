@@ -25,7 +25,7 @@
 - [ ] Same test: `twoConcurrentToolTogglesActOnEachOthersWrite`: two `toggleTool(pickaxe.gold)` calls on **two threads** from level 0 end at level 0 (mark, then un-mark), never at 3 twice; it fails with the lock removed or with a decision taken before the lock (close-out records how).
 - [ ] `BuildingsTablesTest`: `theTablesComeFromTheTypedLoader` (26 buildings, 23 tool rows, 9 renovations from the bundled tables, in `inGameOrder`); every material names an item in `Items.json` (the data half of `testTheBundledTablesMakeEveryRowAndNameEveryMaterial`).
 - [ ] Validate command green.
-- [ ] Every race test in this ticket runs its writers on two real threads: `Dispatchers.IO`, or a `FarmStore` / database the test builds itself; never on `RoomTestDb.io`, which is one thread (`RoomTestDb.kt` about lines 48–71) and would queue the second writer behind the first, hiding the race (sprint-6a LANES rule 2).
+- [ ] Every race test in this ticket runs its writers on two real threads: each `FarmStore` it races is built with `io = Dispatchers.IO` (or over a database the test opens itself), never with `io = RoomTestDb.io`, which is one thread (`RoomTestDb.kt` about lines 48–71): a store built on it queues the second write behind the first, hiding the race (sprint-6a LANES rule 2).
 
 ## Decisions taken by agents
 

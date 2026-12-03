@@ -24,7 +24,6 @@
 - [ ] `SaveImportApplierTest` (`RoomTestDb`) ports these `SaveImportApplierTests` cases by name: `testOnlyTheMuseumCategoryChangesOnlyMuseumRecords`, `testAThrowingSaveLeavesEveryTouchedModelUnchanged`, `testFifteenHundredPointsSetsSixHearts`, `testAMarriedStatusSetsTheSpouseBeforeFourteenHearts`, `testAnEngagedRoommateIsNeverSetDating`, `testAnEngagedKrobusSaveReimportsAsUpToDate`, `testApplyingTheSameSnapshotTwiceThenDiffingIsEmpty`, `testARemixedSaveWritesNoRemixTrackerRows`, `testALostBookDoneInTheAppSurvivesAnImport`, `testAnApplyRecordsTheMultiplayerIdAndImportTime`.
 - [ ] `testAThrowingSaveLeavesEveryTouchedModelUnchanged` drives the real applier through ASV-495's throw seam: a throw on the record write (the apply's last) leaves every category and the context unchanged.
 - [ ] Validate command green.
-- [ ] Every race test in this ticket runs its writers on two real threads: `Dispatchers.IO`, or a `FarmStore` / database the test builds itself; never on `RoomTestDb.io`, which is one thread (`RoomTestDb.kt` about lines 48–71) and would queue the second writer behind the first, hiding the race (sprint-6a LANES rule 2).
 
 ## Decisions taken by agents
 

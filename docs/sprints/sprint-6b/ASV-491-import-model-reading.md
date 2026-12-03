@@ -22,7 +22,6 @@
 
 - [ ] `SaveImportModelTest` ports these `SaveImportViewModelTests` cases by name: `testTheReadRunsOffTheMainThreadBehindAReadingState`, `testANewerPickReplacesAReadInFlight` (holds the first read on a latch, starts the second, releases the first; fails without the generation check, recorded), `testAPickedSaveShowsTheHeaderAndOneRowPerChangedCategory`, `testTheApplyButtonNamesTheCurrentFarm`, `testParserWarningsAreListed`, `testUnmappedEntriesReadAsNotTrackedYet`, `testASaveTheFarmMatchesIsAlreadyUpToDate`, `testA14SaveSaysUnsupportedGameVersion`, `testEveryReadErrorHasItsOwnMessage`, `testAPickerFailureAndAnEmptyPickWriteNothing`, `testTheHelpSheetListsEveryPlatformAndTheConsoleLimit`, `testChooseOpensThePickerWithoutTheSeam` (`choose()` emits `openPicker`), `testChooseWithTheSeamFeedsTheSameResultPath` (a test seam returning items goes through `handlePicked`, the path the pickers use).
 - [ ] Validate command green.
-- [ ] Every race test in this ticket runs its writers on two real threads: `Dispatchers.IO`, or a `FarmStore` / database the test builds itself; never on `RoomTestDb.io`, which is one thread (`RoomTestDb.kt` about lines 48–71) and would queue the second writer behind the first, hiding the race (sprint-6a LANES rule 2).
 
 ## Decisions taken by agents
 
