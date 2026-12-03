@@ -81,6 +81,9 @@ data class ListDisplayOptions(
  * - sprint 5: `monsters.goals`, `monsters.all`, `skills.mastery`, `achievements`, `equipment.weapons`,
  *   `equipment.rings`, `equipment.boots`, `equipment.hats`, `equipment.trinkets` (`EquipmentCollection.listId`),
  *   `perfection.stardrops`, `perfection.shipping`. Compare weapons saves none.
+ * - sprint 6 (recorded by ASV-400 before the screens, sprint-6a README decision 4): `crops` (its extras `order`,
+ *   `tooLate`, `giant`, `regrowing`), `crops.plantings`, `notes.todos`, `notes.notes`; sprint 6b's
+ *   `artisan.machines`, `animals.chores`, `animals.roster`, `buildings`.
  *
  * Each is its model's `LIST_ID` (or `listId(…)`); a new list adds its id here.
  */
