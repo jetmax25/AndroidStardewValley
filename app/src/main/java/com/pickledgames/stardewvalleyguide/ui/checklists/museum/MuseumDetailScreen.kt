@@ -16,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
@@ -28,13 +27,13 @@ import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumSnapshot
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailArt
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailHeader
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
-import com.pickledgames.stardewvalleyguide.ui.design.StardewReportButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.rememberToggleThenGoBack
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
@@ -127,8 +126,10 @@ private class DetailLoaded(val snapshot: MuseumSnapshot, val graph: ItemGraph)
  * the framed [sprite] (null is the blank frame, as iOS's `ItemSpriteLookup` draws nothing for an item with no
  * `spriteKey`) with the name and "Mineral · 200g"; the "Locations" plank over a centred row per place ("—" with
  * none); the "Description" plank over the text on the row's glass (no plank when the text is blank); then the
- * donated button at the foot, its state ("Donated" / "Not donated") read by TalkBack. [onReport] non-null draws the
- * bar's **Report** button ([StardewReportButton], ASV-352) at the top trailing edge; null draws no bar.
+ * donated button at the foot, its state ("Donated" / "Not donated") read by TalkBack. Once [detail] is known the bar
+ * reads the item's name (iOS `title = item.name`, `MuseumDetailViewController.swift:65`; ASV-443) through
+ * [StardewBarTitle], with no farm line, and [onReport] non-null puts the **Report** button (ASV-352) at its trailing
+ * edge, as the fish and dish pages do. While loading there is no bar, as iOS has no page before it has the item.
  */
 @Composable
 internal fun MuseumDetailContent(
@@ -140,15 +141,10 @@ internal fun MuseumDetailContent(
 ) {
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            // This page has no bar title yet: the bar is the Report button alone, at its trailing edge, fixed above the
-            // scrolling page as iOS's navigation bar (the [StardewReportButton] KDoc's "places it itself").
-            if (onReport != null) {
-                Box(
-                    contentAlignment = Alignment.CenterEnd,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = StardewSpace.s),
-                ) {
-                    StardewReportButton(onReport, Modifier.padding(end = StardewSpace.s))
-                }
+            // The bar is the item's name alone, no farm line (iOS sets only `title`), with its Report, fixed above the
+            // scrolling page as iOS's navigation bar.
+            if (detail != null) {
+                StardewBarTitle(detail.entry.name, Modifier.padding(vertical = StardewSpace.s), onReport = onReport)
             }
             MuseumDetailPage(detail, sprite, onToggle, Modifier.weight(1f).fillMaxWidth())
         }

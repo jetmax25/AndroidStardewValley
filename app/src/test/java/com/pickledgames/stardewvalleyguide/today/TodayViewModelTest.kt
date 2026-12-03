@@ -829,6 +829,53 @@ class TodayViewModelTest {
         assertEquals(2, model.now.snapshot!!.date.day)
     }
 
+    // ASV-409: content packs
+
+    /**
+     * A change of the farm's content packs ([GuideData.packGeneration]) re-reads the day once (iOS
+     * `dropContentSnapshots`), so the pack villager "Pack Fixture" (`Packs/test/Villagers.json`, Summer 9) joins and
+     * leaves Today's birthdays; the same set again, and Next day, cost no pack reload (a day advance is one load, its own).
+     */
+    @Test
+    fun todayReloadsOncePerChangeOfTheActiveSet() {
+        val packs = GuideData(
+                FileGuideDataSource(GuideDataTestFiles.assetsDir), Dispatchers.Unconfined, includeFixturePacks = true,
+        )
+        val source = GuideTodayDataSource(packs)
+        var loads = 0
+        val farm = FakeFarm(date(Season.SUMMER, 9))
+        val model = TodayViewModel(dependencies(
+                farm.flow, farm::advanceDay, load = { date -> loads++; loadDay(source)(date) }, guideData = packs,
+        ))
+        settle(model)
+        assertEquals(1, loads)
+        assertFalse("Pack Fixture" in model.now.birthdays)
+
+        runBlocking { assertTrue(packs.setActivePacks(listOf("test"))) }
+        settle(model)
+        assertEquals(2, loads)
+        assertTrue("Pack Fixture" in model.now.birthdays)
+
+        runBlocking { assertFalse(packs.setActivePacks(listOf("test"))) }
+        settle(model)
+        assertEquals("the same set moves no generation", 2, loads)
+
+        val generation = packs.packGeneration.value
+        model.nextDay()
+        settle(model)
+        assertEquals("Next day is its own load only", 3, loads)
+        assertEquals(generation, packs.packGeneration.value)
+        assertEquals(10, model.now.snapshot!!.date.day)
+
+        farm.update(date(Season.SUMMER, 9))
+        settle(model)
+        assertEquals(4, loads)
+        runBlocking { assertTrue(packs.setActivePacks(emptyList())) }
+        settle(model)
+        assertEquals(5, loads)
+        assertFalse("Pack Fixture" in model.now.birthdays)
+    }
+
     companion object {
         /** One parse of the shipped tables for the class, on the test thread. */
         private val guide = GuideData(FileGuideDataSource(GuideDataTestFiles.assetsDir), Dispatchers.Unconfined)
