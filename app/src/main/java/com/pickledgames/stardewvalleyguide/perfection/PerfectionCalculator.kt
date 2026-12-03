@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.perfection
 
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcBundle
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterRooms
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumModel
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -173,8 +174,8 @@ data class PerfectionData(
  * - Stardrops: [StardropProgress.status] done = hand-ticked or computed from the museum and fish counts (ASV-317).
  * - Cooking, crafting, fish: [PerfectionCounting] (ASV-309).
  *
- * Other checklists (iOS `otherGoals()`): Community Center Bundles over the farm's own bundle set
- * ([CommunityCenterRooms.rooms]: the remixed set on a remixed farm), Museum Donations
+ * Other checklists (iOS `otherGoals()`): Community Center Bundles over the **standard** bundle set on every farm,
+ * a remixed one included ([CommunityCenterRooms.rooms] read as a standard farm; [standardBundles]), Museum Donations
  * ([PerfectionCounting.museumDonations]) and Lost Books ([LostBooks]).
  */
 class PerfectionCalculator(
@@ -188,14 +189,14 @@ class PerfectionCalculator(
     private val museum = MuseumModel(store, guideData)
 
     /**
-     * [farm]'s summary, re-emitted when any domain it reads changes. The Community Center set follows the Remixed
-     * Bundles setting of the [farm] passed in (a settings snapshot, as [CommunityCenterRooms.rooms]).
+     * [farm]'s summary, re-emitted when any domain it reads changes. The Community Center row counts the standard set
+     * whatever [farm]'s Remixed Bundles setting ([standardBundles]), so no setting of [farm] changes the summary.
      */
     fun summary(farm: StoredFarm): Flow<PerfectionSummary> = combine(
         fishMuseumStardrops(farm.id),
         perUnitCounts(farm.id),
         hostCounts(farm.id),
-        communityCenter.rooms(farm).map { rooms -> rooms.flatMap { it.bundles } }.distinctUntilChanged(),
+        standardBundles(farm),
         LostBooks.observe(museum, farm),
     ) { fishMuseum, perUnit, host, bundles, lostBooks ->
         val counts = buildMap {
@@ -216,6 +217,18 @@ class PerfectionCalculator(
         )
         PerfectionSummary.of(data.categories, counts, goals)
     }.distinctUntilChanged()
+
+    /**
+     * The 31 standard bundles of [farm] with its check-offs, on a remixed farm too (BACKLOG 11.0.1: The Developer chose
+     * "Match iOS", 2026-12-03; ASV-448). iOS's row reads `communityCenterService.rooms().flatMap(\.bundles)`
+     * (`PerfectionProgress.swift:231-240`), and `SDCommunityCenterService.rooms()` (`SDCommunityCenterService.swift:24-28`)
+     * lists the farm's seeded rooms, which hold the standard bundles only (`ContentFarmSeeder.swift:47-55`,
+     * `bundles().filter(\.isStandard)`), at `034ccf35`. A standard bundle's rows are `ccStandard` on
+     * either set, so a standard bundle ticked while the farm shows the Remixed set counts; a remixed-only bundle does not.
+     */
+    private fun standardBundles(farm: StoredFarm): Flow<List<CcBundle>> =
+        communityCenter.rooms(farm.copy(context = farm.context.copy(remixedBundles = false)))
+            .map { rooms -> rooms.flatMap { it.bundles } }.distinctUntilChanged()
 
     /** Every stardrop's status on farm [farmId] (ASV-317's rule over ASV-309's museum and fish counts), by id. */
     fun stardropStatuses(farmId: Long): Flow<Map<String, StardropStatus>> = combine(
