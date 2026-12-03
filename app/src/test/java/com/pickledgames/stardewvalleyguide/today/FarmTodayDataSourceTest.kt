@@ -4,6 +4,9 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.crops.CropsDomains
+import com.pickledgames.stardewvalleyguide.crops.Planting
+import com.pickledgames.stardewvalleyguide.crops.PlantingsStore
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
@@ -240,6 +243,63 @@ class FarmTodayDataSourceTest {
         db.close()
         assertEquals(emptyList<TodaySpecialOrder>(), source.activeSpecialOrders(day(Season.FALL, 2)))
         assertEquals(emptyList<TodaySpecialOrder>(), source.day(day(Season.FALL, 2)).snapshot(900).specialOrders)
+    }
+
+    // Crops ready (ASV-418)
+
+    private fun planting(id: String, cropItemId: String, plantedOn: FarmDate, quantity: Int? = null) = Planting(
+            id = id,
+            cropItemId = cropItemId,
+            plantedOn = Planting.PlantedOn(plantedOn),
+            modifiers = Planting.Modifiers(fertilizerId = null, agriculturist = false, paddyNearWater = false),
+            location = "outdoor",
+            quantity = quantity,
+    )
+
+    /** iOS `testPlantingsReadyFollowTheirHarvestDays`: Parsnip takes 4 days, Green Bean 10 and regrows every 3. */
+    @Test
+    fun testPlantingsReadyFollowTheirHarvestDays() = runBlocking {
+        val farm = farm()
+        val plantings = PlantingsStore(store)
+        plantings.add(farm.id, planting("parsnip", "(O)24", day(Season.SPRING, 8), quantity = 10))
+        plantings.add(farm.id, planting("harvested", "(O)24", day(Season.SPRING, 8)))
+        plantings.add(farm.id, planting("bean", "(O)188", day(Season.SPRING, 1)))
+        plantings.setHarvested(farm.id, "harvested", true)
+        val source = source(farm)
+        val ready = { d: Int -> runBlocking { source.day(day(Season.SPRING, d)).snapshot(900).cropsReady.map { it.plantingId } } }
+
+        assertEquals("Green Bean's first harvest; the parsnips are a day off", listOf("bean"), ready(11))
+        assertEquals(listOf("parsnip"), ready(12))
+        assertEquals("left in the field: still ready", listOf("parsnip"), ready(13))
+        assertEquals("the bean's next harvest date", listOf("parsnip", "bean"), ready(14))
+        val parsnip = source.day(day(Season.SPRING, 12)).snapshot(900).cropsReady.first()
+        assertEquals(TodayHarvest("parsnip", TodayItemRef("(O)24", "Parsnip"), 10), parsnip)
+    }
+
+    @Test
+    fun aPlantingOfAnUnknownCropOrAnUnreadableRowIsSkipped() = runBlocking {
+        val farm = farm()
+        val plantings = PlantingsStore(store)
+        plantings.add(farm.id, planting("unknown", "(O)999999", day(Season.SPRING, 1)))
+        plantings.add(farm.id, planting("parsnip", "(O)24", day(Season.SPRING, 1)))
+        plantings.add(farm.id, planting("badSeason", "(O)24", day(Season.SPRING, 1)).copy(
+                plantedOn = Planting.PlantedOn(1, "Spring", 1)))
+        store.setText(farm.id, CropsDomains.PLANTINGS, "broken", "{")
+        store.setText(farm.id, CropsDomains.PLANTINGS, PlantingsStore.INDEX_ID,
+                "[\"unknown\",\"broken\",\"parsnip\",\"badSeason\"]")
+
+        val date = day(Season.SPRING, 5)
+        assertEquals(listOf("parsnip"), source(farm).harvests(date).map { it.plantingId })
+        assertEquals(listOf("parsnip"), snapshot(date, farm = farm).cropsReady.map { it.plantingId })
+    }
+
+    @Test
+    fun aFailingStoreGivesNoCropsReady() = runBlocking {
+        val farm = farm()
+        PlantingsStore(store).add(farm.id, planting("parsnip", "(O)24", day(Season.SPRING, 1)))
+        val source = FarmTodayDataSource(store, guideData, farm)
+        db.close()
+        assertEquals(emptyList<TodayHarvest>(), source.harvests(day(Season.SPRING, 5)))
     }
 
     // Stores that ship later
