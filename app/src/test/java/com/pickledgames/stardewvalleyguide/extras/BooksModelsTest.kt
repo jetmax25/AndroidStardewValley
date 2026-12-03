@@ -205,6 +205,21 @@ class BooksModelsTest {
         assertTrue(optionsPreferences.all.isEmpty())
     }
 
+    /**
+     * ASV-443 (BACKLOG 11.8.2): iOS `setKind` calls `menu.refresh()` (`ExtrasViewModels.swift:85-88`), so an open sheet
+     * redraws its Kind section; the menu's revision moves by one per call.
+     */
+    @Test
+    fun setKind_refreshesTheMenu() {
+        val model = list()
+        model.awaitState()
+        val before = model.menu.revision.value
+        model.setKind(BookKind.SKILL)
+        assertEquals(before + 1, model.menu.revision.value)
+        model.setKind(null)
+        assertEquals(before + 2, model.menu.revision.value)
+    }
+
     /** iOS `testABookRowOpensItsItem`. */
     @Test
     fun aBookRowOpensItsItem() {

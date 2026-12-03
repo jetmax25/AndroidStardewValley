@@ -446,7 +446,9 @@ fun StardewListScreen(
  * the rows arrive still comes back to it.
  *
  * A list must draw its rows in one step: a list that showed a few rows first and the rest later would settle on the
- * first few (clamped), as if the list had come back shorter.
+ * first few (clamped), as if the list had come back shorter. While it loads a list draws only its header, and a loaded
+ * list never draws its header alone: with no rows it draws its empty-state row (a header-only first measure is what
+ * [restoreWhenRowsArrive] still treats as loading).
  */
 @Stable
 internal class StardewListScrollState(index: Int = 0, offset: Int = 0) {

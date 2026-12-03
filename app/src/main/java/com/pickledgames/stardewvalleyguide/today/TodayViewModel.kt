@@ -103,8 +103,8 @@ data class TodayUiState(
 
 /**
  * The Today screen's state: a port of iOS `TodayViewModel` (`TodayViewModel.swift:8-220` at `034ccf35`). Reloads on
- * every [TodayDependencies.farm] emission (a new day, a date edit, a farm switch, a rename) and on [reload], which the
- * screen calls when it resumes.
+ * every [TodayDependencies.farm] emission (a new day, a date edit, a farm switch, a rename), on every change of
+ * [GuideData.packGeneration] (the farm's content packs, ASV-409) and on [reload], which the screen calls when it resumes.
  *
  * - [nextDay] only calls the host; the repaint comes through the farm flow, the path every other change takes. A
  *   second Next day while one runs is ignored ([TodayUiState.isAdvancing]), so two overlapping advances never read the
@@ -138,7 +138,21 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
     private var advancing = false
     private val actionJobs = LinkedHashSet<Job>()
 
+    /** The [GuideData.packGeneration] Today's reads were made under; read when the model is made. */
+    private var packGeneration = dependencies.guideData.packGeneration.value
+
     init {
+        // ASV-409: a change of the farm's content packs (iOS `dropContentSnapshots`) re-reads the day and the season's
+        // lists, so a pack villager's birthday and loved gifts follow it; the calendar engine and the FarmCalc catalog
+        // are built per load. A day advance moves no generation, so it costs no second load.
+        viewModelScope.launch {
+            dependencies.guideData.packGeneration.collect { generation ->
+                if (generation == packGeneration) return@collect
+                packGeneration = generation
+                guide = null
+                reload()
+            }
+        }
         viewModelScope.launch {
             dependencies.farm
                     .catch { e ->

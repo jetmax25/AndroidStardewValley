@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.monsters.KillGoalsModel
@@ -42,15 +41,15 @@ object MonstersRoot {
 /**
  * The Monsters root, `monsters` (ASV-303): iOS `MonstersRootView` and `MonstersRootHostingController`
  * (`Packages/MonstersFeature/Sources/MonstersFeature/MonstersViews.swift:19-38`, `MonstersFeature.swift:68-76,
- * 112-131` at `034ccf35`). The bar "Monsters" with the farm line, then two rows, "Kill goals" and "Monster list", each
- * pushing its list on the Checklists tab (both are Checklists-only routes, as the root is).
+ * 112-131` at `034ccf35`). The bar "Monsters" alone (iOS's root sets no farm line, `MonstersFeature.swift:78-81`; only
+ * the lists do, `:170`; ASV-445), then two rows, "Kill goals" and "Monster list", each pushing its list on the
+ * Checklists tab (both are Checklists-only routes, as the root is).
  */
 @Composable
 fun MonstersRootScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
-    val farmName by rememberMonstersFarmName(deps)
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(MonstersStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(MonstersStrings.TITLE, Modifier.padding(vertical = StardewSpace.s))
             Column(
                 Modifier
                     .weight(1f)

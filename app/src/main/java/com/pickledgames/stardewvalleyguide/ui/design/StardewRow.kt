@@ -420,6 +420,10 @@ private fun HeartsFigure(count: Int, icon: String?) {
  * its `artImage` sets no style, so a template icon takes SwiftUI's default `.primary`, the
  * scheme's primary label colour, not the window tint (`StardewRow.swift:1035-1037, 1182-1188` at
  * `034ccf35`, ASV-343). Chosen here, in the row-tag path only: no colour role stands for it.
+ *
+ * For the row-tag path only. A template image in a UIKit-drawn place (a hub icon, a button image,
+ * the tab strip) takes the window tint, [StardewColors.tint], which is [StardewArtImage]'s default:
+ * do not pass this colour there.
  */
 internal fun rowTagTemplateColor(isDark: Boolean): Color = if (isDark) Color.White else Color.Black
 
