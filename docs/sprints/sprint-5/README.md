@@ -39,7 +39,7 @@ Every Checklists hub row opens its iOS screen on the new shell; global search op
 | ASV-321 | Build the Stardrops and Shipping Collection lists inside the Perfection group | ui | ASV-319, ASV-320 (`PerfectionRoutes.kt`, the group holder) | done | #194 |
 | ASV-330 | Register the Checklists-only pages on every tab that can push them (BACKLOG 9.1.1) | ui | ASV-300 (`ChecklistsNavGraph.kt`), ASV-331 (`CraftingListScreen.kt`) | done | #172 |
 | ASV-331 | Redraw the filter sheet when a session filter changes, and drop Crafting's pill-key workaround (BACKLOG 9.1.2) | ui | — | done | #162 |
-| ASV-332 | Keep a list's scroll position on Back when its rows arrive after the screen (BACKLOG 9.1.9, 10.1.3) | ui | ASV-331 (`StardewTrackerList.kt`) | **todo** (never dispatched, no PR; see Closed) | — |
+| ASV-332 | Keep a list's scroll position on Back when its rows arrive after the screen (BACKLOG 9.1.9, 10.1.3) | ui | ASV-331 (`StardewTrackerList.kt`) | done | #203 |
 | ASV-333 | Create the first farm when the new shell opens on a farmless database (BACKLOG 9.1.6, 10.1.7) | logic | ASV-300 (`ShellActivityTest.kt`) | done | #173 |
 | ASV-334 | Fix the sprint-4 page parity notes: fish bar, duplicate location key, remixed slots, note sprite, Joja kinds, caught set (BACKLOG 9.1.3, 9.1.4, 9.1.10–9.1.12, 9.3.2) | ui | — | done | #164 |
 | ASV-335 | Fix the two known CI flakes, tighten the legendary-fish golden, and correct the Robolectric comments (BACKLOG 9.2.1, 9.2.6, 9.2.8, 8.7.4) | infra | ASV-334 (`fish_detail_legendary_light.png`), ASV-342 (`PROCESS.md`) | done | #170 |
@@ -61,7 +61,7 @@ Every Checklists hub row opens its iOS screen on the new shell; global search op
 | ASV-351 | Add the bar's Report button and show it on the villager, schedule and heart event pages (BACKLOG 10.1.2) | ui | ASV-350 (`ANDROID.md`, catalog, lane order) | done | #198 |
 | ASV-352 | Show the bar's Report button on the fish, museum, dish and bundle pages (BACKLOG 10.1.2) | ui | ASV-351, ASV-348 (`CookingDetailScreen.kt`, `BundleScreen.kt`), ASV-335 and ASV-339 (fish and Community Center files, goldens) | done | #200 |
 
-46 tickets: 23 feature tickets (ASV-300–321, ASV-353), 23 backlog tickets (ASV-330–352). 45 merged (#155 to #201, one PR each; #187 and #188 were closed unmerged duplicates of #183 and #184); ASV-332 was never dispatched (see Closed).
+46 tickets: 23 feature tickets (ASV-300–321, ASV-353), 23 backlog tickets (ASV-330–352). 46 merged (#155 to #203, one PR each; #187 and #188 were closed unmerged duplicates of #183 and #184).
 
 ## Exit demo (run by the orchestrator, PROCESS "Sprint exit")
 
@@ -79,7 +79,7 @@ On the emulator (`Medium_Phone_API_35`, PROCESS emulator lock; debug build, "Try
 
 ### Exit demo result: PASS, 9 of 9 steps
 
-Run 2 December 2026 on `Medium_Phone_API_35` (API 35), debug APK from `origin/master` `4de440f9` (ASV-343, #201, the last sprint-5 merge), fresh install, under the PROCESS emulator lock (released, emulator stopped). Farm seeded only through the app's own UI; no purchase, no mail sent. Evidence: [demo/README.md](demo/README.md) (commands, `uiautomator` read-backs, 30 screenshots, `final-db.txt`).
+Run 2 December 2026 on `Medium_Phone_API_35` (API 35), debug APK from `origin/master` `4de440f9` (ASV-343, #201; ASV-332, #203, merged after the demo as `276decea` and touches only the shared list components, covered by its own tests and CI), fresh install, under the PROCESS emulator lock (released, emulator stopped). Farm seeded only through the app's own UI; no purchase, no mail sent. Evidence: [demo/README.md](demo/README.md) (commands, `uiautomator` read-backs, 30 screenshots, `final-db.txt`).
 
 | Step | Result |
 |---|---|
@@ -100,7 +100,7 @@ Run 2 December 2026 on `Medium_Phone_API_35` (API 35), debug APK from `origin/ma
 
 ## Closed
 
-45 of 46 tickets merged, one PR each (#155 to #201; the PR column maps each, from `gh pr list --state merged --json number,title,mergeCommit`), from #155 (ASV-312) to #201 (ASV-343). **ASV-332** (scroll position on Back, BACKLOG 9.1.9 and 10.1.3) had no PR at the close: `ListScrollRestoreTest` does not exist on `master`. Its Status stays `todo`; it carries as BACKLOG 11.1.1 for the next plan. The five S5 MATRIX rows are ticked (ASV-332 is not part of any of them). Exit demo evidence and result: [demo/README.md](demo/README.md). Follow-ups: `docs/sprints/BACKLOG.md` section 11, including one product question awaiting The Developer's decision (11.0.1, the Perfection "Community Center Bundles" count on a remixed farm).
+Every ticket above is merged: 46 tickets, 46 PRs (#155 to #203; the PR column maps each, from `gh pr list --state merged --json number,title,mergeCommit`), from #155 (ASV-312) to #203 (ASV-332, `276decea`, the last sprint-5 merge). ASV-332 (scroll position on Back, BACKLOG 9.1.9 and 10.1.3) was dispatched last, after the close-out PR opened, and merged before it. The five S5 MATRIX rows are ticked (ASV-332 is part of none of them). Exit demo evidence and result: [demo/README.md](demo/README.md). Follow-ups: `docs/sprints/BACKLOG.md` section 11, including one product question awaiting The Developer's decision (11.0.1, the Perfection "Community Center Bundles" count on a remixed farm).
 
 ## Deferred (named so the MATRIX rows tick only for what ships)
 

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-331 (`StardewTrackerList.kt`) |
+| done | ui | ASV-331 (`StardewTrackerList.kt`) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 9.1.9 (deleted from the backlog by the sprint-5 plan); and 10.1.3 (the same defect on the villager lists; this fix covers them, shared components), both deleted from the backlog by the sprint-5 plan.
 **Parity row:** — (shared list components; every Checklists and Villagers list)
