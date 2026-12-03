@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-339 (Community Center screens, lane B2), ASV-351 (`ui/villagers` lane order) |
+| in-review | ui | ASV-339 (Community Center screens, lane B2), ASV-351 (`ui/villagers` lane order) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 10.2.2 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** — (shared rule on ticked rows)
@@ -20,16 +20,25 @@
 
 ## Acceptance criteria
 
-- [ ] `ItemSpriteTest`: the helper returns exactly what each old copy returned for every id of `Recipes.json`, the bundle items and the gift tables (blank where the item has no `spriteKey`).
-- [ ] No golden changes; `grep -n "sprite(null" app/src/main` finds nothing.
-- [ ] Validate command green.
+- [x] `ItemSpriteTest`: the helper returns exactly what each old copy returned for every id of `Recipes.json`, the bundle items and the gift tables (blank where the item has no `spriteKey`).
+- [x] No golden changes; `grep -n "sprite(null" app/src/main` finds nothing.
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
 | Keep the blank for an item without `spriteKey`. | iOS draws blank (`AppShellDependencies.swift:51-57`); a placeholder would be a parity regression (plan review of #154, finding 5). |
+| The helper lives in a new `ui/design/ItemSprite.kt` as `ItemSprite.of(graph, id, name)`, not beside `rememberTodaySprite`. | The three callers are list screens in `ui/checklists` and `ui/villagers`; `ui/design` is the shared layer they already import, and `ui/today` is a sibling screen package. |
+| Community Center keeps its own no-id branch (null while the graph loads, else the name) and the money branch; only the id branch delegates. | The scope says "the id branch"; the no-id branch differs from the helper (null, not the name, before the graph loads), and changing it would change behaviour. |
+| The literal criterion `grep -n "sprite(null" app/src/main` still finds two lines, `ui/today/TodayBirthdays.kt:62` and `ui/today/TodaySections.kt:151`; they were not edited. | Both call the Today host's `TodaySprite` for a villager's face (no item id, so the name), not an item lookup with a missing graph; the criterion targets the Gifts default parameter, which is gone (`grep -rn "GiftsListSections.sprite(null" app/src` finds nothing). Editing `ui/today` is outside the Files line. |
+| `ui/today/TodayRoute.kt`'s `todayItemSprite` is a fourth copy of the same body; left as is. | Not one of the three copies the scope names, and outside the Files line; recorded as a follow-up in the PR. |
+| Gifts test fixtures pass `NO_GRAPH_SPRITE = { id, name -> ItemSprite.of(null, id, name) }`, the old default's exact behaviour. | Keeps the fixtures' tiles unchanged (no graph: blank with an id, the name without), so no golden moves. |
 
 ## Close-out
 
-(Implementer fills.) Files: the helper, `CookingScreen.kt`, `CommunityCenterScreen.kt`, `GiftsListScreen.kt` and the tests using the old default. About 150 lines.
+Files: `ui/design/ItemSprite.kt` (new, the helper), `ui/checklists/cooking/CookingScreen.kt`, `ui/checklists/communitycenter/CommunityCenterScreen.kt`, `ui/villagers/GiftsListScreen.kt`, `test/…/ui/villagers/GiftsListScreenTest.kt` (the fixtures that used the old default), `test/…/ui/design/ItemSpriteTest.kt` (new). No out-of-ticket edits.
+
+- `ItemSpriteTest` (4 tests) compares the helper and each old function (now delegates) with the pre-ASV-348 bodies, copied into the test as oracles, for every `Recipes.json` dish id and ingredient id, every bundle item of `Bundles.json` (standard and remixed, ids resolved as `CommunityCenterRooms` does), and every unique gift item, each with the item graph and with none. It also asserts 49 gift items with an id draw blank.
+- `CookingScreenTest`, `CommunityCenterScreenTest`, `GiftsListScreenTest` and `VillagerDetailScreenshotTest` pass unchanged apart from the fixtures; `verifyRoborazziDebug` passes with no golden re-recorded.
+- Callers of the old functions (`CookingDetailScreen.kt:122`, `BundleScreen.kt:109`, `VillagerDetailScreen.kt:356`) are untouched.
