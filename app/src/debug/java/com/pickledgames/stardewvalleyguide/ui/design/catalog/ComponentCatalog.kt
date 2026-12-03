@@ -19,6 +19,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.HubRow
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailArt
+import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailBadge
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailHeader
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHeaderFooter
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHubRow
@@ -103,6 +104,7 @@ internal val componentSections: List<Pair<String, @Composable () -> Unit>> = lis
     "List screen" to { ListScreenSection() },
     "Row with sprite lead" to { SpriteRowSection() },
     "Detail header" to { DetailHeaderSection() },
+    "Detail header badge" to { DetailHeaderBadgeSection() },
     "Section header" to { SectionHeaderSection() },
     "Check-off row" to { CheckOffRowSection() },
     "Empty state" to { EmptyStateSection() },
@@ -245,6 +247,22 @@ internal fun DetailHeaderSection() {
             StardewDetailHeader("Abigail", StardewDetailArt.Portrait("Abigail"), line = "Birthday Fall 13")
             StardewDetailHeader("Bream", StardewDetailArt.Sprite("Bream"), line = "45g", lineIcon = "Gold")
         }
+    }
+}
+
+/**
+ * ASV-345: a marriage candidate's header, the heart after the name (iOS `StardewDetailHeader.Badge`). No line
+ * icon: the scaled season sprite rounds one pixel row differently on Linux CI, and the shot is of the badge.
+ */
+@Composable
+internal fun DetailHeaderBadgeSection() {
+    CatalogSection("Detail header badge") {
+        StardewDetailHeader(
+            "Abigail",
+            StardewDetailArt.Portrait("Abigail"),
+            line = "Fall 13",
+            badge = StardewDetailBadge(StardewHeartMeter.HEART_ICON, "Can be married"),
+        )
     }
 }
 
