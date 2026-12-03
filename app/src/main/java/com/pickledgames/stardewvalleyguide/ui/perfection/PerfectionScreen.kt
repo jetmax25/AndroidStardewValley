@@ -51,6 +51,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewArtImage
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtTokens
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCard
+import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
@@ -117,6 +118,9 @@ object PerfectionStrings {
     const val CATEGORIES_HEADER = "Perfection Categories"
     const val OTHER_HEADER = "Other Checklists (not part of Perfection)"
     const val OVERALL_TITLE = "Perfection"
+
+    /** The row drawn under the bar when the Perfection tables failed to load (Android only; ASV-448, BACKLOG 11.6.1). */
+    const val LOAD_FAILED = "Perfection could not be loaded."
     const val CATEGORIES_FOOTER =
         "Categories and weights from stardewvalleywiki.com/Perfection. As in the game, Stardrops, Monster Slayer Hero " +
             "and the Gold Clock count toward the total only when complete. Fish excludes the five Qi's Extended Family " +
@@ -135,6 +139,7 @@ object PerfectionStrings {
 object PerfectionTags {
     const val OVERALL = "perfection.overall"
     const val NEXT_STEP = "perfection.nextStep"
+    const val LOAD_FAILED = "perfection.loadFailed"
 
     fun category(kind: PerfectionCategoryKind): String = "perfection.category.${kind.raw}"
 
@@ -157,7 +162,10 @@ object PerfectionTags {
 @Composable
 fun PerfectionScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
     val farmName by rememberPerfectionFarmName(deps)
-    val source = rememberPerfectionSource(deps)
+    // One holder read (A14: the group entry is read once); the source and the failed flag both come from it.
+    val holder = rememberPerfectionHolder(deps)
+    val source = holder.source.collectAsState().value
+    val loadFailed = holder.loadFailed.collectAsState().value
     val summary = source?.summary?.collectAsState(null)?.value
     val nextStep = source?.nextBestStep?.collectAsState(null)?.value
     val items by produceState<ItemGraph?>(null, deps.guideData) { value = deps.guideData.itemGraph() }
@@ -170,6 +178,14 @@ fun PerfectionScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(PerfectionStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            if (loadFailed) {
+                StardewCenteredRow(
+                    PerfectionStrings.LOAD_FAILED,
+                    Modifier
+                        .padding(horizontal = StardewSpace.s, vertical = StardewSpace.m)
+                        .testTag(PerfectionTags.LOAD_FAILED),
+                )
+            }
             if (summary != null) {
                 Column(
                     Modifier
