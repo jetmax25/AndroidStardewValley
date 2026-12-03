@@ -28,6 +28,7 @@ import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind.COO
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind.CRAFTING_RECIPES
 import com.pickledgames.stardewvalleyguide.skills.SkillsDomains
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -258,7 +259,8 @@ class PerfectionCalculatorTest {
     }
 
     /**
-     * iOS `testCompletedItemsAreCountedPerCategory`, through the checklists' own write paths: a fish, a dish, a
+     * iOS `testCompletedItemsAreCountedPerCategory` (`PerfectionProgressTests.swift:100-116`, which cooks dish 3),
+     * through the checklists' own write paths: a fish, a dish (the Cooking list's [CookingModel.toggle], ASV-448), a
      * mineral, a Lost Book, one whole bundle and one item of another (1 bundle of 31).
      */
     @Test
@@ -266,6 +268,8 @@ class PerfectionCalculatorTest {
         val farm = farm()
         val fish = guideData.fish().rows.first { it.name !in PerfectionCounting.FISH_EXCLUDED_FROM_PERFECTION }.id
         store.setCompleted(farm.id, TrackerDomains.FISH, fish, true)
+        val cooking = CookingModel(store, guideData, ListDisplayOptionsStore.create(context))
+        cooking.toggle(farm, Dish.of(CookingModel.dishRows(guideData)[2], isCompleted = false))
         val museum = MuseumModel(store, guideData)
         museum.toggle(farm, guideData.museum().rows.first { it.kind == "mineral" }.id)
         museum.toggle(farm, guideData.museum().rows.first { it.kind == "lostBook" }.id)
@@ -278,24 +282,31 @@ class PerfectionCalculatorTest {
 
         val summary = summary(farm)
         assertEquals(ProgressCount(1, 72), summary.count(FISH_CAUGHT))
+        assertEquals(ProgressCount(1, 81), summary.count(COOKING_RECIPES))
         assertEquals(ProgressCount(1, 31), summary.goal(PerfectionText.COMMUNITY_CENTER_BUNDLES)?.count)
         assertEquals(ProgressCount(1, 95), summary.goal(PerfectionText.MUSEUM_DONATIONS)?.count)
         assertEquals(ProgressCount(1, 21), summary.goal(PerfectionText.LOST_BOOKS)?.count)
     }
 
-    /** Ticket criterion 3: a remixed farm's Community Center row counts its own (remixed) bundle set. */
+    /**
+     * BACKLOG 11.0.1 (The Developer chose "Match iOS", 2026-12-03; ASV-448): a remixed farm's Community Center row
+     * counts the **standard** set, as iOS's `otherGoals()` does (`PerfectionProgress.swift:231-240` over the seeded
+     * standard bundles, `ContentFarmSeeder.swift:47-55`). A remixed-only bundle ticked whole counts nothing; a standard
+     * bundle ticked whole on the remixed screen counts 1 of 31. (Replaces ASV-318's `aRemixedFarmCountsItsRemixedBundleSet`,
+     * which pinned the farm's own set; on the old calculator this reads 2 of the remixed set's size.)
+     */
     @Test
-    fun aRemixedFarmCountsItsRemixedBundleSet() = runBlocking {
+    fun aRemixedFarmCountsTheStandardBundleSet() = runBlocking {
         val farm = farm(remixed = true)
         val cc = CommunityCenterRooms(store, guideData)
         val bundles = cc.rooms(farm).first().flatMap { it.bundles }
         val remixedOnly = bundles.first { it.bundleId == "remixed-adventurers-bundle" }
         assertEquals("a remixed-only bundle's rows live in ccRemixed", TrackerDomains.CC_REMIXED, remixedOnly.items.first().key.domain)
         remixedOnly.items.forEach { cc.toggle(farm, it) }
+        val standardOnRemixed = bundles.first { it.slotId != null && it.items.first().key.domain == TrackerDomains.CC_STANDARD }
+        standardOnRemixed.items.forEach { cc.toggle(farm, it) }
 
-        val goal = summary(farm).goal(PerfectionText.COMMUNITY_CENTER_BUNDLES)?.count
-        assertEquals(ProgressCount(1, bundles.size), goal)
-        assertTrue("ccStandard alone would count 0", store.completedIds(farm.id, TrackerDomains.CC_STANDARD).first().isEmpty())
+        assertEquals(ProgressCount(1, 31), summary(farm).goal(PerfectionText.COMMUNITY_CENTER_BUNDLES)?.count)
         val standardFarm = farm()
         assertEquals(ProgressCount(0, 31), summary(standardFarm).goal(PerfectionText.COMMUNITY_CENTER_BUNDLES)?.count)
     }
