@@ -383,8 +383,8 @@ fun NavGraphBuilder.sharedTabDestinations(tab: ShellTab, navigator: ShellNavigat
         ItemDetailScreen(
             itemId = itemId,
             onOpenItem = { id -> navigator.openItem(tab, id) },
-            // Fishing, Cooking and Museum open their Checklists route (ASV-200); any other domain
-            // ("Crops details") opens Coming soon naming it, until that domain's sprint binds it.
+            // Fishing, Cooking, Museum, Books and Equipment open their Checklists route (ASV-200, ASV-300), Crops
+            // its crop page (ASV-400); any other domain opens Coming soon naming it, until its sprint binds it.
             onOpenDomain = { title ->
                 ChecklistsRoutes.domainRoute(tab, title, itemId)?.let(navigator::push)
                     ?: navigator.openComingSoon(tab, title)
@@ -488,15 +488,25 @@ class ShellNavigator(private val navController: NavHostController) {
     fun openComingSoon(tab: ShellTab, feature: String) = navController.navigate(ShellRoutes.comingSoon(tab, feature))
 
     /**
-     * For tests: the screen on top, as its route pattern with each string argument filled in, decoded
-     * (`tab/Explore/item/(O)128`, `tab/Villagers/villager/Abigail`); null before the graph is set.
+     * For tests: the screen on top, as its route pattern with each argument filled in, decoded
+     * (`tab/Explore/item/(O)128`, `tab/Villagers/villager/Abigail`, a Long `tab/Farm/farms/edit/-1`); an optional query
+     * argument that is null drops its `?key={arg}` segment (`tab/Farm/machines/calculator`, ASV-400). Null before the
+     * graph is set.
      */
     @VisibleForTesting
     internal fun currentRoute(): String? {
         val entry = navController.currentBackStackEntry ?: return null
         val arguments = entry.arguments
-        return entry.destination.arguments.keys.fold(entry.destination.route ?: return null) { route, name ->
-            arguments?.getString(name)?.let { route.replace("{$name}", it) } ?: route
+        var route = entry.destination.route ?: return null
+        for ((name, argument) in entry.destination.arguments) {
+            val value = arguments?.let { argument.type[it, name] }
+            route = if (value != null) {
+                route.replace("{$name}", value.toString())
+            } else {
+                route.replace(Regex("[?&][^?&=/]+=\\{${Regex.escape(name)}\\}"), "")
+            }
         }
+        // A dropped first query segment leaves the next one starting with `&`.
+        return if ('?' !in route) route.replaceFirst('&', '?') else route
     }
 }

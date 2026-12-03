@@ -1,8 +1,11 @@
 package com.pickledgames.stardewvalleyguide.ui.farm
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -16,6 +19,7 @@ import com.pickledgames.stardewvalleyguide.ui.buildings.buildingsDestinations
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsRoutes
 import com.pickledgames.stardewvalleyguide.ui.crops.CropsRoutes
 import com.pickledgames.stardewvalleyguide.ui.crops.cropsDestinations
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.machines.MachinesRoutes
 import com.pickledgames.stardewvalleyguide.ui.machines.machinesDestinations
 import com.pickledgames.stardewvalleyguide.ui.notes.NotesRoutes
@@ -27,6 +31,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellHubs
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 
 /*
  * The Farm tab's features' routes in one place (ASV-400), as iOS's `AppShellCoordinator` builds the Farm hub
@@ -39,10 +44,14 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  */
 
 /**
- * What the Farm features' screens get from the shell: the game tables ([guideData]), the farms and their progress
- * ([farmStore]), the feedback composer for a bar's **Report** ([feedback]; null in a host with no shell), any route
- * pushed on the opener's tab ([push]: a route built by a feature's route file with that tab) and the item detail on
- * that tab ([openItem]).
+ * What the Farm features' screens get from the shell, as `ChecklistsDependencies`: the game tables ([guideData]), the
+ * farms and their progress ([farmStore]), the feedback composer for a bar's **Report** ([feedback]; null in a host with
+ * no shell), any route pushed on the opener's tab ([push]: a route built by a feature's route file with that tab), the
+ * item detail on that tab ([openItem]), each list's saved Sort & filter choices ([listDisplayOptions]), the drawable for
+ * an iOS imageset name ([sprite]), and the back-stack entry of a route or nested graph ([backStackEntry]: where a screen
+ * group's A14 holder keeps its one source, as `MonstersRoutes`' `deps.backStackEntry(group)`; null when the route is
+ * not on the back stack, or outside the shell). With these, a Farm route file builds its screens and its group holder
+ * without editing this file.
  */
 @Immutable
 class FarmDependencies(
@@ -51,26 +60,36 @@ class FarmDependencies(
     val feedback: FeedbackComposer? = null,
     val push: (route: String) -> Unit,
     val openItem: (id: String) -> Unit,
+    val listDisplayOptions: ListDisplayOptionsStore,
+    val sprite: (iosName: String?) -> Int,
+    val backStackEntry: (route: String) -> ViewModelStoreOwner? = { null },
 )
 
 /**
  * The [FarmDependencies] of a Farm feature screen on [tab]: the [LocalShellEnvironment]'s tables, farms and feedback,
- * [navigator]'s push and its item detail bound to [tab]. Read inside a destination, so only an opened screen needs a
+ * [navigator]'s push, back-stack entries and its item detail bound to [tab], the app's list options store and
+ * [SpriteResolver] (as `rememberChecklistsDependencies`). Read inside a destination, so only an opened screen needs a
  * shell environment.
  */
 @Composable
 fun rememberFarmDependencies(tab: ShellTab, navigator: ShellNavigator): FarmDependencies {
     val environment = LocalShellEnvironment.current
-    return remember(environment, tab, navigator) {
+    val context = LocalContext.current.applicationContext
+    return remember(environment, context, tab, navigator) {
         FarmDependencies(
             guideData = environment.guideData,
             farmStore = environment.farmStore,
             feedback = environment.feedback,
             push = navigator::push,
             openItem = { id -> navigator.openItem(tab, id) },
+            listDisplayOptions = ListDisplayOptionsStore.create(context),
+            sprite = farmSpriteLookup(context),
+            backStackEntry = navigator::backStackEntry,
         )
     }
 }
+
+private fun farmSpriteLookup(context: Context): (String?) -> Int = { name -> SpriteResolver.resolve(context, name) }
 
 /** How a Farm feature screen gets its [FarmDependencies]: called inside the screen's destination. */
 typealias FarmDependenciesProvider = @Composable (ShellTab) -> FarmDependencies

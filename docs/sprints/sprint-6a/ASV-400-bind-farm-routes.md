@@ -43,7 +43,7 @@
 - [x] Same test: search results `machine:(BC)12`, `animal:<an Animals.json id>`, `upgrade:building:coop` open `machine/(BC)12`, `animal/…`, `upgrade/building:coop` on the searched tab; Parsnip's item page → "Crops details" opens `crop/(O)24`; the Today route's `openCrops` and `openTodo("x")` callbacks (called directly: no planting or to-do exists yet) push `crops` and `todo/x` on the Today tab.
 - [x] `SearchRoutingTest`: `comingSoonFeature` is null for MACHINE, ANIMAL, UPGRADE; SHOP still Coming soon "Shops".
 - [x] `ShellActivityTest.today_villagerScheduleSectionAndInSeasonRowsOpenTheirRoutesOnTheTodayTab`: the In-season Crops step asserts the route `tab/Today/crops` and no screen text, so it passes with the placeholder and with ASV-420's screen.
-- [x] `ChecklistsNavGraphTest` and `ShellActivityTest` changed only in the cases above; `ShellHubsTest` (Goal Planner and Crop Planner still Coming soon) and every `shell_*` golden green and unchanged.
+- [x] `ChecklistsNavGraphTest` and `ShellActivityTest` changed only in the cases above, plus (review of #207, finding 2) `ShellActivityTest.eachTabKeepsItsPlace_andReselectingReturnsToTheHub`'s Farm step, moved from "Notes & To-dos" to "Crop Planner"; `ShellHubsTest` (Goal Planner and Crop Planner still Coming soon) and every `shell_*` golden green and unchanged.
 - [x] Validate command green.
 
 ## Decisions taken by agents
@@ -56,6 +56,9 @@
 | Placeholders go through one helper, `farmPlaceholder(pattern, FarmHubRoute, args)` in `FarmNavGraph.kt`, naming the hub row's title from `ShellHubs.farm` (a crop page says "Crops", a to-do "Notes & To-dos"). | The ticket's "naming the feature (the hub row's title)"; each screen ticket replaces only its own route file's calls, never the helper's file. |
 | `farms/edit/{farmId}` is a `LongType` argument (`FarmRoutes.NEW_FARM_ID = -1`); `machines/calculator?input={itemId}` a nullable query argument; `animals/edit/{uuid}` and `todo/{id}` / `note/{id}` take `new` for add. | The ticket's route shapes; a farm id is a Room `Long`. |
 | `TodayRouteStrings.CROPS` and `NOTES_AND_TODOS` deleted; `CALENDAR` stays. | No reader left once Crops and to-dos push their routes. |
+| `FarmDependencies` also carries `listDisplayOptions`, `sprite` and `backStackEntry` (eight fields, not the Scope's five), as `rememberChecklistsDependencies`. | Review of #207, finding 1: the A14 group holders of ASV-428, 463, 467, 471/472 reach their group's entry through `deps.backStackEntry(group)` (as `MonstersRoutes`); without it each would have to edit `FarmNavGraph.kt`, which no later ticket owns. |
+| `ShellActivityTest.eachTabKeepsItsPlace_andReselectingReturnsToTheHub` moves its Farm step from "Notes & To-dos" to "Crop Planner" (S8; no S6a or S6b ticket routes it). | Review of #207, finding 2: ASV-428's screen would break it, ASV-428 cannot edit the file and ASV-440's AC keeps ASV-400's cases unchanged, so its owner now fixes it. |
+| `ShellNavigator.currentRoute()` (`StardewShell.kt`) fills every argument through its `NavType` and drops a `?key={arg}` segment whose argument is null. | Review of #207, finding 3: `farms/edit/{farmId}` (Long) and `machines/calculator` without an input read back unfilled; ASV-463/464 assert `tab/Farm/machines/calculator` and may not edit `StardewShell.kt`. |
 | `ShellHubsTest` gains one case (the Farm rows' routes; Goal Planner and Crop Planner still `comingSoonRoute`). | The ticket's Files line names `ShellHubsTest` and the AC asks for "Goal Planner and Crop Planner still Coming soon"; no existing case changed. |
 
 ## Close-out
@@ -65,5 +68,5 @@
 - Search: MACHINE, ANIMAL, UPGRADE route to `machine/{id}`, `animal/{typeId}`, `upgrade/{<kind>:<id>}` (prefix dropped); `comingSoonFeature` null for them; SHOP still "Shops".
 - `domainRoute`: Crops → `crop/{itemId}`. Today: `openCrops` → `tab/Today/crops`, `openTodo(id)` → `tab/Today/todo/{id}`; `toggleTodo` unchanged.
 - `ListDisplayOptions.kt` KDoc id record: every S6 list id.
-- Tests: new `SprintSixRoutesTest` (6 cases), `ChecklistsNavGraphTest` (8), `SearchRoutingTest` (8), `ShellHubsTest` (11), `ShellActivityTest` (18): all green locally. No golden changed.
-- Follow-up: `ShellActivityTest.eachTabKeepsItsPlace_andReselectingReturnsToTheHub` still taps the Farm hub's "Notes & To-dos" and asserts its Coming soon text; it passes on the placeholder but ASV-428's screen will break it. Not moved here (the AC limits `ShellActivityTest` to the two named cases); ASV-440 (the file's next owner) or ASV-428 should move it to "Goal Planner".
+- Tests: new `SprintSixRoutesTest` (6 cases; every S6 pattern on all five tabs), `ChecklistsNavGraphTest` (8), `SearchRoutingTest` (8), `ShellHubsTest` (11), `ShellActivityTest` (18): all green locally. No golden changed.
+- Review of #207 (round 1): `FarmDependencies` gains `listDisplayOptions`, `sprite`, `backStackEntry`; `ShellActivityTest`'s third Coming-soon case moved to "Crop Planner"; `ShellNavigator.currentRoute()` fills non-string arguments and drops a null optional query segment; `ShellHubs.FARM_FISH_PONDS_ROW` removed (`FarmHubRoute.FishPonds` is the one source); stale "Crops details" comment in `StardewShell.kt` fixed; `MachinesRoutes.INPUT` split into `INPUT_KEY` / `INPUT_ITEM_ID`; the domain null loop gains "Shops details".

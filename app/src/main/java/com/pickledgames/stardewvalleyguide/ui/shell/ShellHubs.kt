@@ -111,9 +111,6 @@ object ShellHubs {
         ShellHubRow("Equipment", "Ancient_Sword", PROGRESS),
     )
 
-    /** The Farm hub's "Fish Ponds" row (iOS line 264), which opens `tab/Farm/fishPonds` (ASV-200). */
-    const val FARM_FISH_PONDS_ROW: Int = 7
-
     /** iOS lines 243–273. Farm Settings shows the current farm (iOS line 249). */
     val farm: List<ShellHubRow> = listOf(
         ShellHubRow("Farm Settings", "House", YOUR_FARM, showsCurrentFarm = true),

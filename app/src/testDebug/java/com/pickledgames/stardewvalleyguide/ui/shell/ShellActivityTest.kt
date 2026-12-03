@@ -184,8 +184,9 @@ class ShellActivityTest {
         compose.onNodeWithContentDescription("Pro").performClick()
         compose.onNodeWithText(ShellStrings.comingSoon("Pro")).assertIsDisplayed()
         tab(ShellTab.Farm).performClick()
-        compose.onNodeWithContentDescription("Notes & To-dos").performClick()
-        compose.onNodeWithText(ShellStrings.comingSoon("Notes & To-dos")).assertIsDisplayed()
+        // ASV-400: "Crop Planner", Coming soon through sprint 6 (S8); Notes & To-dos gets its screen in ASV-428.
+        compose.onNodeWithContentDescription("Crop Planner").performScrollTo().performClick()
+        compose.onNodeWithText(ShellStrings.comingSoon("Crop Planner")).assertIsDisplayed()
         // Back on Explore: still on its Pro placeholder.
         tab(ShellTab.Explore).performClick()
         tab(ShellTab.Explore).assertIsSelected()

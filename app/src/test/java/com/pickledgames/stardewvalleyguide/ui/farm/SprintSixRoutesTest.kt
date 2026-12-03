@@ -33,10 +33,13 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.animals.AnimalsRoutes
 import com.pickledgames.stardewvalleyguide.ui.buildings.BuildingsRoutes
 import com.pickledgames.stardewvalleyguide.ui.crops.CropsRoutes
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.machines.MachinesRoutes
 import com.pickledgames.stardewvalleyguide.ui.notes.NotesRoutes
+import com.pickledgames.stardewvalleyguide.ui.saveimport.SaveImportRoutes
 import com.pickledgames.stardewvalleyguide.ui.search.SearchRouting
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
@@ -45,9 +48,12 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.ui.today.todayDependencies
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
@@ -145,12 +151,13 @@ class SprintSixRoutesTest {
     }
 
     @Test
-    fun theEveryTabPages_pushOnTodayChecklistsAndExplore_andLandOnTheirOwnPattern() {
+    fun theEveryTabPages_pushOnEveryTab_andLandOnTheirOwnPattern() {
         showShell()
-        for (shellTab in listOf(ShellTab.Today, ShellTab.Checklists, ShellTab.Explore)) {
+        for (shellTab in ShellTab.entries) {
             tab(shellTab).performClick()
             val key = shellTab.key
             val cases = listOf(
+                // The ticket's named pushes.
                 CropsRoutes.crop(shellTab, "(O)24") to "tab/$key/crop/(O)24",
                 CropsRoutes.crops(shellTab) to "tab/$key/crops",
                 MachinesRoutes.machine(shellTab, "(BC)12") to "tab/$key/machine/(BC)12",
@@ -158,6 +165,28 @@ class SprintSixRoutesTest {
                 BuildingsRoutes.upgrade(shellTab, "building:coop") to "tab/$key/upgrade/building:coop",
                 BuildingsRoutes.buildings(shellTab) to "tab/$key/buildings",
                 NotesRoutes.todo(shellTab) to "tab/$key/todo/new",
+                // Every other S6 pattern, so each shape a screen ticket relies on is pinned.
+                FarmRoutes.farms(shellTab) to "tab/$key/farms",
+                FarmRoutes.editFarm(shellTab) to "tab/$key/farms/edit/-1",
+                FarmRoutes.editFarm(shellTab, 3L) to "tab/$key/farms/edit/3",
+                FarmRoutes.farmSettings(shellTab) to "tab/$key/farmSettings",
+                SaveImportRoutes.saveImport(shellTab) to "tab/$key/saveImport",
+                CropsRoutes.plantings(shellTab) to "tab/$key/crops/plantings",
+                CropsRoutes.calculator(shellTab, "(O)24") to "tab/$key/crop/(O)24/calculator",
+                CropsRoutes.fruitTree(shellTab, "(O)628") to "tab/$key/fruitTree/(O)628",
+                MachinesRoutes.machines(shellTab) to "tab/$key/machines",
+                MachinesRoutes.list(shellTab) to "tab/$key/machines/list",
+                MachinesRoutes.calculator(shellTab) to "tab/$key/machines/calculator",
+                MachinesRoutes.calculator(shellTab, "(O)454") to "tab/$key/machines/calculator?input=(O)454",
+                AnimalsRoutes.animals(shellTab) to "tab/$key/animals",
+                AnimalsRoutes.roster(shellTab) to "tab/$key/animals/roster",
+                AnimalsRoutes.entry(shellTab, "ABC-1") to "tab/$key/animals/entry/ABC-1",
+                AnimalsRoutes.edit(shellTab) to "tab/$key/animals/edit/new",
+                BuildingsRoutes.planner(shellTab) to "tab/$key/buildings/planner",
+                NotesRoutes.notes(shellTab) to "tab/$key/notes",
+                NotesRoutes.notesList(shellTab) to "tab/$key/notes/notes",
+                NotesRoutes.todo(shellTab, "x") to "tab/$key/todo/x",
+                NotesRoutes.note(shellTab) to "tab/$key/note/new",
             )
             for ((pushed, expected) in cases) {
                 push(pushed)
@@ -166,7 +195,7 @@ class SprintSixRoutesTest {
             }
             // Back walks the same tab's stack.
             back()
-            assertEquals("tab/$key/buildings", route())
+            assertEquals(cases[cases.size - 2].second, route())
             // Reselecting the tab returns it to its first screen.
             tab(shellTab).performClick()
             assertEquals(shellTab.rootRoute, route())
@@ -241,6 +270,14 @@ class SprintSixRoutesTest {
         assertSame(store, deps.farmStore)
         assertSame(guideData, deps.guideData)
         assertSame(composer, deps.feedback)
+        assertEquals(SpriteResolver.resolve(context, "Strawberry"), deps.sprite("Strawberry"))
+        // The list store reads the app's one preferences file: a save through it is what a fresh store reads.
+        val options = ListDisplayOptions(showCompleted = false)
+        deps.listDisplayOptions.save(options, "crops")
+        assertEquals(options, ListDisplayOptionsStore.create(context).options("crops"))
+        // A group holder reaches its nested graph's entry: the tab's graph is on the back stack, a route not pushed is not.
+        assertNotNull(compose.runOnIdle { deps.backStackEntry(ShellTab.Explore.route) })
+        assertNull(compose.runOnIdle { deps.backStackEntry(CropsRoutes.crops(ShellTab.Explore)) })
         compose.runOnUiThread { deps.openItem("(O)24") }
         compose.waitUntil(5_000) { navigator().currentRoute() == "tab/Explore/item/(O)24" }
         compose.runOnUiThread { deps.push(CropsRoutes.crops(ShellTab.Explore)) }

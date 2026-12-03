@@ -31,6 +31,7 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.cooking.CookingRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.FishingRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.museum.MuseumRoutes
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.farm.FarmHubRoute
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
@@ -182,7 +183,7 @@ class ChecklistsNavGraphTest {
     fun theFarmHubsFishPondsRow_opensItsRoute_andBackReturnsToTheFarmHub() {
         showShell()
         tab(ShellTab.Farm).performClick()
-        assertEquals("Fish Ponds", ShellHubs.farm[ShellHubs.FARM_FISH_PONDS_ROW].title)
+        assertEquals("Fish Ponds", ShellHubs.farm[FarmHubRoute.FishPonds.ordinal].title)
         hubRow(ShellTab.Farm, "Fish Ponds").performScrollTo().performClick()
         assertEquals("tab/Farm/fishPonds", route())
         tab(ShellTab.Farm).assertIsSelected()
@@ -222,7 +223,7 @@ class ChecklistsNavGraphTest {
         assertEquals(MuseumRoutes.museum(ShellTab.Explore, "(O)96"), ChecklistsRoutes.domainRoute(ShellTab.Explore, "Museum details", "(O)96"))
         // ASV-300: "Equipment details" opens the item's equipment page, which resolves the item to its row.
         assertEquals("tab/Explore/equipment/item/(O)24", ChecklistsRoutes.domainRoute(ShellTab.Explore, "Equipment details", "(O)24"))
-        for (other in listOf("Books details")) {
+        for (other in listOf("Books details", "Shops details")) {
             assertNull(other, ChecklistsRoutes.domainRoute(ShellTab.Explore, other, "(O)24"))
         }
     }
