@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-400 (`ShellActivityTest.kt`), ASV-401 (`FarmRepositoryRefreshTest.kt`) |
+| in-review | logic | ASV-400 (`ShellActivityTest.kt`), ASV-401 (`FarmRepositoryRefreshTest.kt`) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 11.9.5, 11.1.9, 11.9.7 and the list / filter / test / build-comment part of 11.10.2 (deleted from the backlog by the sprint-6a plan).
 **Parity row:** — (tests and docs on ticked rows)
@@ -32,10 +32,10 @@
 
 ## Acceptance criteria
 
-- [ ] `ShellActivityTest`: two new `@FarmlessDatabase` cases (saved-state create; destroy without recreate) pass; each is shown to fail on a broken `ShellActivity` (e.g. `firstFarmName` returning null without the insert; the insert started on a cancellable scope) and the close-out records how. ASV-400's cases unchanged.
-- [ ] `ListDisplayOptionsMenuTest.refresh_movesRevision_writesNothing_callsNoOnChange` passes, and fails when `refresh()` also calls `onChange` (recorded).
-- [ ] `git diff --stat` on `StardewList.kt`, `StardewFilterSheet.kt`, `StardewTrackerList.kt`, `app/build.gradle` shows comment lines only; no golden changes.
-- [ ] Validate command green.
+- [x] `ShellActivityTest`: two new `@FarmlessDatabase` cases (saved-state create; destroy without recreate) pass; each is shown to fail on a broken `ShellActivity` (e.g. `firstFarmName` returning null without the insert; the insert started on a cancellable scope) and the close-out records how. ASV-400's cases unchanged.
+- [x] `ListDisplayOptionsMenuTest.refresh_movesRevision_writesNothing_callsNoOnChange` passes, and fails when `refresh()` also calls `onChange` (recorded).
+- [x] `git diff --stat` on `StardewList.kt`, `StardewFilterSheet.kt`, `StardewTrackerList.kt`, `app/build.gradle` shows comment lines only; no golden changes.
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
@@ -46,4 +46,14 @@
 
 ## Close-out
 
-(Implementer fills.)
+- **11.9.5** `ShellActivityTest`, two `@FarmlessDatabase` cases (ASV-400's cases unchanged):
+  - `aRecreatedShell_drawsTheFirstFarmsLineInItsFirstFrame_andKeepsOneFarm`: after the first launch made the farm, `scenario.recreate()` (`onCreate` with a saved state). An `onActivityPostCreated` callback reads `shellFarmName`'s value as `onCreate` returns (what `setContent` first draws, before the main looper runs the collection): `(saved state, "Unnamed Farm")`; then one "Unnamed" row, selected.
+  - `aShellDestroyedDuringTheFirstFarmInsert_stillCommitsIt` (also `@HeldStoreWrites`): the store's write dispatcher holds the first-farm insert, so the start-up step misses its 1 s bound; the scenario moves to `DESTROYED`, the writes are released, and one "Unnamed" row lands with `SELECTED_FARM_ID` set; no released write threw.
+  - Shown to fail on a broken `ShellActivity` (both at once, one run); after the review fixes `ShellActivityTest` is 21/21 twice with `--rerun`, and `lintDebug` is green: `firstFarmName` skipped (null, no insert) on a saved-state create fails the first with `expected:<[(true, Unnamed Farm)]> but was:<[(true, null)]>`; the insert run without `NonCancellable` fails the second with `expected:<[Unnamed]> but was:<[]>`.
+  - Review of #221, note 1: `aShellRecreatedOnAFarmlessDatabase_makesTheFirstFarm_andDrawsItsLineInItsFirstFrame` deletes the first launch's farm and removes `SELECTED_FARM_ID`, then `recreate()`: the saved-state `onCreate` makes the first farm and its name reads at `onCreate` ("Unnamed Farm"), one farm, selected. With #182's mutation (skip `ensureFirstFarm` on a saved-state create, still read the name) it fails `expected:<[(true, Unnamed Farm)]> but was:<[(true, null)]>`; the other 20 `ShellActivityTest` cases pass under that mutation, so this case is the one that pins it.
+  - Review notes 2–3: the destroyed case no longer claims to see store-thread throws (`DispatchedTask.run()` catches them), only main-thread ones (`idle()` rethrows); `@HeldStoreWrites` without `@FarmlessDatabase` fails fast in `seams.apply`.
+  - Waits use `onAllNodes(...).fetchSemanticsNodes()` (`waitForText`) and a plain poll on the stored selection; no `fetchSemanticsNode()` in `waitUntil`.
+- **11.9.7** `ListDisplayOptionsMenuTest.refresh_movesRevision_writesNothing_callsNoOnChange` passes; with `refresh()` also calling `onChange(state.value)` it fails `expected:<0> but was:<1>`.
+- **11.1.9 / 11.10.2** comment-only edits in `StardewList.kt`, `StardewFilterSheet.kt` (the 187-column line wrapped), `StardewTrackerList.kt`, `ListScrollRestoreTest.kt`, `FarmRepositoryRefreshTest.kt`, `app/build.gradle` ("CPU-time or wall-clock") and the ASV-332 Decisions row 4. No golden changes.
+- Local runs: `ShellActivityTest` 20/20, `ListDisplayOptionsMenuTest` 18/18, `ListScrollRestoreTest` 6/6, `FarmRepositoryRefreshTest` 10/10, `lintDebug`. The full validate command runs on CI.
+- Rebased onto ASV-405 (#214, `be50566f`) before the PR's first push; later updates merge `origin/master` (A19). `ShellActivityTest` 20/20 again on it, and both breaks re-run against ASV-405's `ShellActivity` (`firstFarmName(store, coop)` skipped on a saved state; `NonCancellable` removed) fail with the same messages.

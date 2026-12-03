@@ -39,7 +39,7 @@
 
 ## Close-out
 
-Files: `ui/design/StardewRow.kt` (`rowTagTemplateColor`, `TagsLine`), `ui/design/StardewArt.kt` (`templateColor`, `load` passes the application context, `counted` releases in the body's `finally`, `atLoadBodyEnd` seam, carry-over KDoc), `test/…/ui/design/StardewRowTagIconTest.kt` (new, 7 tests), `test/…/ui/design/StardewArtCacheTest.kt` (2 new tests, sharing test strengthened), goldens `friendship_light.png` and `row_tags_light.png` (recorded above).
+Files: `ui/design/StardewRow.kt` (`rowTagTemplateColor`, `TagsLine`), `ui/design/StardewArt.kt` (`templateColor`, `load` passes the application context, `counted` releases in the body's `finally`, `atLoadBodyEnd` seam, carry-over KDoc), `test/…/ui/design/StardewRowTagIconTest.kt` (new, 6 tests), `test/…/ui/design/StardewArtCacheTest.kt` (2 new tests, sharing test strengthened), goldens `friendship_light.png` and `row_tags_light.png` (recorded above).
 
 Evidence:
 - `StardewRowTagIconTest`: gift in a row tag is ≥ 20 pure-black pixels and 0 white in Light, the reverse in Dark; with no caller colour it is white in both; `Friendship_Icon` in a tag keeps its colours. On the old row path the Light test fails ("0 black, 108 white").

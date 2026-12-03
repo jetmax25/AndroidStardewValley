@@ -53,7 +53,7 @@ class ListScrollRestoreTest {
     private lateinit var store: ListDisplayOptionsStore
     private var onPage by mutableStateOf(false)
 
-    /** Whether the list's rows may arrive; off, the list stays on its placeholder (the header and the plank). */
+    /** Whether the list's rows may arrive; off, [LateList] draws its header alone, as a list does while it loads. */
     private var rowsArrive by mutableStateOf(true)
 
     /** Whether the rows are there on the list's first frame (a list that waits for its data before it draws). */
