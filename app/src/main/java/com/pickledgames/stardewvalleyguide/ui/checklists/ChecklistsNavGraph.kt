@@ -27,7 +27,10 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.museum.MuseumRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.museum.museumDestinations
 import com.pickledgames.stardewvalleyguide.ui.checklists.museum.museumTabDestinations
 import com.pickledgames.stardewvalleyguide.search.providers.AchievementsSearchProvider
+import com.pickledgames.stardewvalleyguide.search.providers.AnimalSearchProvider
+import com.pickledgames.stardewvalleyguide.search.providers.BuildingsSearchProvider
 import com.pickledgames.stardewvalleyguide.search.providers.CraftingSearchProvider
+import com.pickledgames.stardewvalleyguide.search.providers.MachineSearchProvider
 import com.pickledgames.stardewvalleyguide.search.providers.MonsterSearchProvider
 import com.pickledgames.stardewvalleyguide.search.providers.QuestsSearchProvider
 import com.pickledgames.stardewvalleyguide.search.providers.SecretNotesSearchProvider
@@ -35,9 +38,12 @@ import com.pickledgames.stardewvalleyguide.search.providers.SkillsSearchProvider
 import com.pickledgames.stardewvalleyguide.ui.achievements.AchievementsRoutes
 import com.pickledgames.stardewvalleyguide.ui.achievements.achievementsDestinations
 import com.pickledgames.stardewvalleyguide.ui.achievements.achievementsTabDestinations
+import com.pickledgames.stardewvalleyguide.ui.animals.AnimalsRoutes
+import com.pickledgames.stardewvalleyguide.ui.buildings.BuildingsRoutes
 import com.pickledgames.stardewvalleyguide.ui.crafting.CraftingRoutes
 import com.pickledgames.stardewvalleyguide.ui.crafting.craftingDestinations
 import com.pickledgames.stardewvalleyguide.ui.crafting.craftingTabDestinations
+import com.pickledgames.stardewvalleyguide.ui.crops.CropsRoutes
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.equipment.EquipmentRoutes
 import com.pickledgames.stardewvalleyguide.ui.equipment.equipmentDestinations
@@ -47,6 +53,7 @@ import com.pickledgames.stardewvalleyguide.ui.extras.FishPondsRoutes
 import com.pickledgames.stardewvalleyguide.ui.extras.extrasDestinations
 import com.pickledgames.stardewvalleyguide.ui.extras.extrasTabDestinations
 import com.pickledgames.stardewvalleyguide.ui.extras.fishPondsDestinations
+import com.pickledgames.stardewvalleyguide.ui.machines.MachinesRoutes
 import com.pickledgames.stardewvalleyguide.ui.monsters.MonstersRoutes
 import com.pickledgames.stardewvalleyguide.ui.monsters.monstersDestinations
 import com.pickledgames.stardewvalleyguide.ui.monsters.monstersTabDestinations
@@ -245,8 +252,9 @@ object ChecklistsRoutes {
      * id), Museum `museum/{itemId}` (the museum detail resolves an item id to its first `Museum.json`
      * row, iOS `2397`), Books `book/{Books.json id}` for the book whose `itemId` is the item
      * ([ExtrasRoutes.bookId], iOS `2406-2411`). Equipment (ASV-300) `equipment/item/{itemId}`, whose page
-     * resolves the item to its row (iOS `2400-2405`, `rowID(forItem:)`). Null for any other domain, or
-     * an item that is no book's, which opens Coming soon until its sprint.
+     * resolves the item to its row (iOS `2400-2405`, `rowID(forItem:)`). Crops (ASV-400) `crop/{itemId}`, the crop
+     * page (iOS `2388-2391`; no fruit-tree domain: iOS checks crops only). Null for any other domain, or an item that
+     * is no book's, which opens Coming soon until its sprint.
      */
     fun domainRoute(tab: ShellTab, title: String, itemId: String): String? =
         when (title.removeSuffix(ItemDetailStrings.domainDetails(""))) {
@@ -255,6 +263,7 @@ object ChecklistsRoutes {
             ItemDetailStrings.DOMAIN_MUSEUM -> MuseumRoutes.museum(tab, itemId)
             ItemDetailStrings.DOMAIN_BOOKS -> ExtrasRoutes.bookId(itemId)?.let { ExtrasRoutes.book(tab, it) }
             ItemDetailStrings.DOMAIN_EQUIPMENT -> EquipmentRoutes.item(tab, itemId)
+            ItemDetailStrings.DOMAIN_CROPS -> CropsRoutes.crop(tab, itemId)
             else -> null
         }
 
@@ -270,11 +279,13 @@ object ChecklistsRoutes {
      * its kind's prefix goes to the page whole. For an id the tables do not hold, iOS falls back to the
      * feature's root: the every-tab achievement page draws the Achievements list on [tab] (ASV-311), and
      * the monster and skill pages show their own empty state (their roots are Checklists-only routes here).
-     * Null for every other kind.
+     * ASV-400 (iOS `2168-2191`): a machine `machine/{id}`, an animal `animal/{typeId}` and a building upgrade
+     * `upgrade/{<kind>:<id>}`, each by the entity id without its provider's `ID_PREFIX`; an id the tables do not hold
+     * is the page's own empty state. Null for every other kind.
      */
     fun searchRoute(entity: SearchEntity, tab: ShellTab): String? = when (entity.kind) {
         // BUNDLE, MUSEUM (with no item id; one with an item id opens the item before this is asked), MONSTER,
-        // SKILL and ACHIEVEMENT must never return null: `SearchRouting.comingSoonFeature` is null for them, so a
+        // SKILL, ACHIEVEMENT, MACHINE, ANIMAL and UPGRADE must never return null: `SearchRouting.comingSoonFeature` is null for them, so a
         // null here would crash `SearchRouting.destination`'s checkNotNull.
         // ASV-265: the standard record on any farm, as iOS `makeBundleDetail(name:)`.
         SearchKind.BUNDLE -> CommunityCenterRoutes.standardBundle(tab, entity.title)
@@ -290,6 +301,9 @@ object ChecklistsRoutes {
         SearchKind.SKILL -> SkillsRoutes.skill(tab, entity.id.removePrefix(SkillsSearchProvider.ID_PREFIX))
         SearchKind.ACHIEVEMENT ->
             AchievementsRoutes.achievement(tab, entity.id.removePrefix(AchievementsSearchProvider.ID_PREFIX))
+        SearchKind.MACHINE -> MachinesRoutes.machine(tab, entity.id.removePrefix(MachineSearchProvider.ID_PREFIX))
+        SearchKind.ANIMAL -> AnimalsRoutes.animal(tab, entity.id.removePrefix(AnimalSearchProvider.ID_PREFIX))
+        SearchKind.UPGRADE -> BuildingsRoutes.upgrade(tab, entity.id.removePrefix(BuildingsSearchProvider.ID_PREFIX))
         else -> null
     }
 }
