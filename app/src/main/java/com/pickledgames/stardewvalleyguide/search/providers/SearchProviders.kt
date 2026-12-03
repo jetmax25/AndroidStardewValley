@@ -34,9 +34,9 @@ object SearchProviders {
             HeartEventsSearchProvider(guideData),
         )
 
-    /** A hub's [SearchViewModel] over [all] providers and `Synonyms.json` (iOS `deps.searchSynonyms`). */
-    fun viewModel(guideData: GuideData): SearchViewModel {
-        val core = CoreSearchEntities(guideData)
-        return SearchViewModel(all(guideData, core), core::synonyms)
-    }
+    /**
+     * A hub's [SearchViewModel] over [all] providers and `Synonyms.json` (iOS `deps.searchSynonyms`), its index rebuilt
+     * on every content-pack change (ASV-409).
+     */
+    fun viewModel(guideData: GuideData): SearchViewModel = SearchViewModel(all(guideData), guideData)
 }
