@@ -4,6 +4,8 @@ import android.os.Looper
 import android.util.Log
 import com.pickledgames.stardewvalleyguide.calendar.CalendarEngine
 import com.pickledgames.stardewvalleyguide.calendar.CalendarEntry
+import com.pickledgames.stardewvalleyguide.crops.PlantingHarvests
+import com.pickledgames.stardewvalleyguide.crops.PlantingsStore
 import com.pickledgames.stardewvalleyguide.farm.CommunityCenterSlots
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
@@ -11,6 +13,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.OpenBundleSlot
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
+import com.pickledgames.stardewvalleyguide.farmcalc.FarmCalcCatalog
 import com.pickledgames.stardewvalleyguide.guidedata.Birthday
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
@@ -51,6 +54,8 @@ import kotlinx.coroutines.withContext
  *   the location is null ("Not out yet").
  * - Hearts are [FriendshipProgress.storedHearts]; heart events seen are [HeartEventProgress.seenIds] (the resolver's
  *   string ids are the decimal event ids).
+ * - Crops ready are the [PlantingsStore] plantings whose crop is in `Crops.json` (by item id) and
+ *   [PlantingHarvests.isReady] on the day (iOS `harvests(on:)`); an unknown crop or unreadable date is skipped.
  * - Special orders under way are every special order row with a due day in [QuestsProgress.dueDays], in the loader's
  *   order (`specialOrderRows`: by board, then `inGameOrder`).
  * - [day] reads the stores once ([gather], suspend), then [build]s the day on [buildDispatcher] (default
@@ -72,6 +77,7 @@ class FarmTodayDataSource(
     private val heartEvents = HeartEventProgress(store, farm.id)
     private val slots = CommunityCenterSlots(store, guideData)
     private val quests = QuestsProgress(store, farm.id)
+    private val plantings = PlantingsStore(store)
 
     private val engineLock = Mutex()
     private var builtEngine: CalendarEngine? = null
@@ -79,6 +85,14 @@ class FarmTodayDataSource(
     /** The calendar engine, built once from the tables (iOS `todayCalendarEngine`). */
     private suspend fun engine(): CalendarEngine = engineLock.withLock {
         builtEngine ?: CalendarEngine.from(guideData).also { builtEngine = it }
+    }
+
+    private val catalogLock = Mutex()
+    private var builtCatalog: FarmCalcCatalog? = null
+
+    /** FarmCalc's tables, read once (iOS `farmCalcCatalog`). */
+    private suspend fun catalog(): FarmCalcCatalog = catalogLock.withLock {
+        builtCatalog ?: FarmCalcCatalog.load(guideData).also { builtCatalog = it }
     }
 
     // The day (iOS `gather` + `build`)
@@ -196,8 +210,23 @@ class FarmTodayDataSource(
 
     override suspend fun openBundleItems(): List<TodayBundleItemSource> = openBundleSlots().map(::bundleSource)
 
-    // joins in S6 Crops ("My plantings"): the plantings store does not exist yet.
-    override suspend fun harvests(day: FarmDate): List<TodayHarvest> = emptyList()
+    /**
+     * Every planting with something to pick on [day], in the plantings' order (iOS `harvests(on:)`). A planting of a
+     * crop not in `Crops.json`, or with no harvest, is skipped; a failed read blanks only this section.
+     */
+    override suspend fun harvests(day: FarmDate): List<TodayHarvest> = safely("harvests", emptyList()) {
+        val stored = plantings.plantings(farm.id).first()
+        if (stored.isEmpty()) return@safely emptyList()
+        val harvested = plantings.harvestedIds(farm.id).first()
+        val crops = guideData.crops().rows
+        val catalog = catalog()
+        stored.mapNotNull { planting ->
+            val crop = crops.firstOrNull { it.itemId == planting.cropItemId } ?: return@mapNotNull null
+            val schedule = PlantingHarvests.of(crop, planting, catalog) ?: return@mapNotNull null
+            if (!schedule.isReady(day, isHarvested = planting.id in harvested)) return@mapNotNull null
+            TodayHarvest(planting.id, TodayItemRef(crop.itemId, crop.name), planting.quantity)
+        }
+    }
 
     /**
      * Every special order with a due day stored on the farm, in [specialOrderRows]' order (the town board's, then
