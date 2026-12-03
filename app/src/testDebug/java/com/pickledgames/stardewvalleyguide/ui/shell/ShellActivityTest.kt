@@ -1,7 +1,17 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.os.Bundle
+import android.os.Looper
+import androidx.lifecycle.Lifecycle
+import kotlinx.coroutines.CoroutineDispatcher
+import org.robolectric.Shadows.shadowOf
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.CoroutineContext
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -87,6 +97,9 @@ class ShellActivityTest {
     /** Set for a test marked [FarmlessDatabase]: [seams] then stores no farm. */
     private var farmless = false
 
+    /** For a test marked [HeldStoreWrites]: holds the store's writes (the first-farm insert) until it is opened. */
+    private var heldWrites: HeldDispatcher? = null
+
     /**
      * Runs before the activity starts: two farms, Sunny chosen, and the seams pointed at them (no farm and no choice for
      * a [FarmlessDatabase] test).
@@ -94,11 +107,12 @@ class ShellActivityTest {
     private val seams = object : ExternalResource() {
         override fun apply(base: Statement, description: Description): Statement {
             farmless = description.getAnnotation(FarmlessDatabase::class.java) != null
+            heldWrites = if (description.getAnnotation(HeldStoreWrites::class.java) != null) HeldDispatcher(room.io) else null
             return super.apply(base, description)
         }
 
         override fun before() {
-            store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, room.io)
+            store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, heldWrites ?: room.io)
             if (!farmless) storeFarms()
             todayPreferences(context).edit().clear().commit()
             ShellActivity.spriteWarmUp = { warmUps += it }
@@ -124,6 +138,8 @@ class ShellActivityTest {
         }
 
         override fun after() {
+            // A held write still runs before the database closes (RoomTestDb drains Room's thread after this).
+            heldWrites?.open()
             ShellActivity.spriteWarmUp = SpriteResolver::warmUp
             ShellActivity.backdropPrewarm = { c, size, dark -> StardewBackdropBlur.prewarm(c, size, dark) }
             ShellActivity.farmStoreProvider = { (it.applicationContext as StardewApp).component.farmStore() }
@@ -515,10 +531,123 @@ class ShellActivityTest {
         assertEquals(rows.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
     }
 
+    /**
+     * ASV-440 (BACKLOG 11.9.5), ASV-346's saved-state path: a re-created shell (`onCreate` with a saved state) reads the
+     * farm name before its first frame, as a fresh one does. The first launch made the first farm; the re-creation's
+     * step finds it, so the farm line reads "Unnamed Farm" from the first frame and the database still holds one farm.
+     * The first frame's name is [ShellActivity.shellFarmName]'s value as `onCreate` returns (what `setContent` first
+     * draws), read by an activity callback before the main looper runs the farm collection.
+     */
+    @Test
+    @FarmlessDatabase
+    fun aRecreatedShell_drawsTheFirstFarmsLineInItsFirstFrame_andKeepsOneFarm() {
+        waitForText("Today, Unnamed Farm")
+        val firstFrames = mutableListOf<Pair<Boolean, String?>>()
+        val callbacks = object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityPostCreated(activity: Activity, savedInstanceState: Bundle?) {
+                if (activity is ShellActivity) firstFrames += (savedInstanceState != null) to activity.shellFarmName?.value
+            }
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityStarted(activity: Activity) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        }
+        val application = context.applicationContext as Application
+        application.registerActivityLifecycleCallbacks(callbacks)
+        try {
+            compose.activityRule.scenario.recreate()
+        } finally {
+            application.unregisterActivityLifecycleCallbacks(callbacks)
+        }
+
+        assertEquals(listOf(true to "Unnamed Farm"), firstFrames.toList())
+        waitForText("Today, Unnamed Farm")
+        val rows = db.getFarmDao().getAllFarms().blockingGet()
+        assertEquals(listOf("Unnamed"), rows.map { it.name })
+        assertEquals(rows.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+    }
+
+    /**
+     * ASV-440 (BACKLOG 11.9.5), ASV-346's destroyed path: the shell is destroyed, not re-created, while its first-farm
+     * insert is in flight. The store's writes are held, so the start-up step misses its bound and `onCreate` goes on
+     * with the insert handed but not run; the activity is then destroyed (its `lifecycleScope` cancelled) and the
+     * writes released. The insert still commits, being run `NonCancellable`: one "Unnamed" farm, made the current farm,
+     * and nothing thrown on the main thread or the store's.
+     */
+    @Test
+    @FarmlessDatabase
+    @HeldStoreWrites
+    fun aShellDestroyedDuringTheFirstFarmInsert_stillCommitsIt() {
+        val held = checkNotNull(heldWrites)
+        assertTrue("the first-farm insert was handed to the store", held.handed.await(5, TimeUnit.SECONDS))
+        assertEquals(emptyList<Farm>(), db.getFarmDao().getAllFarms().blockingGet())
+
+        compose.activityRule.scenario.moveToState(Lifecycle.State.DESTROYED)
+        held.open()
+
+        val deadline = System.currentTimeMillis() + 10_000
+        while (preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1) == -1L && System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+        val rows = db.getFarmDao().getAllFarms().blockingGet()
+        assertEquals(listOf("Unnamed"), rows.map { it.name })
+        assertEquals(rows.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(emptyList<Throwable>(), held.failures.toList())
+    }
+
     /** Marks a test whose database starts with no farm. */
     @Retention(AnnotationRetention.RUNTIME)
     @Target(AnnotationTarget.FUNCTION)
     private annotation class FarmlessDatabase
+
+    /** Marks a test whose [FarmStore] writes wait until [HeldDispatcher.open] ([heldWrites]). */
+    @Retention(AnnotationRetention.RUNTIME)
+    @Target(AnnotationTarget.FUNCTION)
+    private annotation class HeldStoreWrites
+
+    /**
+     * The store's write dispatcher for a [HeldStoreWrites] test: each write handed before [open] waits (and counts
+     * [handed] down), then runs on [target] (Room's thread, so teardown drains it). [failures] is what a released write
+     * threw.
+     */
+    private class HeldDispatcher(private val target: CoroutineDispatcher) : CoroutineDispatcher() {
+        val handed = CountDownLatch(1)
+        val failures = CopyOnWriteArrayList<Throwable>()
+        private val held = mutableListOf<Pair<CoroutineContext, Runnable>>()
+        private var isOpen = false
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            val run = Runnable {
+                try {
+                    block.run()
+                } catch (e: Throwable) {
+                    failures += e
+                    throw e
+                }
+            }
+            synchronized(this) {
+                if (!isOpen) {
+                    held += context to run
+                    handed.countDown()
+                    return
+                }
+            }
+            target.dispatch(context, run)
+        }
+
+        fun open() {
+            val released = synchronized(this) {
+                isOpen = true
+                held.toList().also { held.clear() }
+            }
+            released.forEach { (context, block) -> target.dispatch(context, block) }
+        }
+    }
 
     private companion object {
         /** A daily domain registered by this test: Next day clears it. */
