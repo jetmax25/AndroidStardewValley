@@ -14,15 +14,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -48,6 +52,12 @@ class ListScrollRestoreTest {
     private lateinit var store: ListDisplayOptionsStore
     private var onPage by mutableStateOf(false)
 
+    /** Whether the list's rows may arrive; off, the list stays on its placeholder (the header and the plank). */
+    private var rowsArrive by mutableStateOf(true)
+
+    /** How many rows the list has when they arrive. */
+    private var rowCount by mutableStateOf(100)
+
     private data class Row(override val id: String, override val title: String) : TrackerRow {
         override val isCompleted: Boolean = false
         override val subtitle: String? = null
@@ -60,7 +70,6 @@ class ListScrollRestoreTest {
         override val inGameOrder: Int get() = id.toInt()
     }
 
-    private val allRows = (1..100).map { Row("$it", "Row $it") }
 
     @Before
     fun setUp() {
@@ -70,14 +79,20 @@ class ListScrollRestoreTest {
         store = ListDisplayOptionsStore(preferences)
     }
 
-    /** The list, whose rows (none at first) arrive one frame after it is composed, as a list loading on composition. */
+    /**
+     * The list, whose [rowCount] rows (none at first) arrive one frame after it is composed, as a list loading on
+     * composition; not while [rowsArrive] is off. A later change to [rowCount] changes them at once.
+     */
     @Composable
     private fun LateList() {
-        var rows by remember { mutableStateOf(emptyList<Row>()) }
-        LaunchedEffect(Unit) {
-            withFrameNanos { }
-            rows = allRows
+        var loaded by remember { mutableStateOf(false) }
+        LaunchedEffect(rowsArrive) {
+            if (rowsArrive) {
+                withFrameNanos { }
+                loaded = true
+            }
         }
+        val rows = remember(loaded, rowCount) { if (loaded) (1..rowCount).map { Row("$it", "Row $it") } else emptyList() }
         val menu = remember { trackerMenu(LIST_ID, store, rows = { rows }) }
         StardewTrackerList(
             listId = LIST_ID,
@@ -149,21 +164,56 @@ class ListScrollRestoreTest {
         assertEquals("row 1 where row 40 was", top, rowTop("1"))
     }
 
+    /** Back to the list with its rows held back: it composes and measures on its placeholder alone. */
+    private fun popWithoutRows() {
+        compose.runOnIdle { rowsArrive = false }
+        compose.runOnIdle { onPage = false }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Search rows")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
+        assertEquals("the rows have not arrived", false, isShown("1") || isShown("40"))
+    }
+
     @Test
     fun pushedAgainBeforeTheRowsArrive_stillComesBackToRow40() {
         val top = scrollRow40ToTheTop()
         push()
-        // Back, then a push again in the very next frame: the list is composed without its rows and never gets them.
-        compose.mainClock.autoAdvance = false
-        compose.runOnUiThread { onPage = false }
-        compose.mainClock.advanceTimeByFrame()
-        assertEquals("the rows have not arrived", false, isShown("1") || isShown("40"))
-        compose.runOnUiThread { onPage = true }
-        compose.mainClock.advanceTimeByFrame()
-        compose.mainClock.autoAdvance = true
-        compose.onNodeWithText("A page").assertExists()
+        // Back, measured without rows (its index clamped to the placeholder), then a page again: the save must keep row 40.
+        popWithoutRows()
+        push()
+        compose.runOnIdle { rowsArrive = true }
         pop()
         assertEquals("row 40 is at the top after the second Back", top, rowTop("40"))
+    }
+
+    @Test
+    fun aScrollBeforeTheRowsArrive_dropsTheRestore() {
+        scrollRow40ToTheTop()
+        push()
+        popWithoutRows()
+        compose.onNodeWithTag(LIST_TAG).performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        compose.runOnIdle { rowsArrive = true }
+        compose.waitUntil(5_000) { isShown("1") }
+        compose.waitForIdle()
+        assertEquals("the list stays at its top", false, isShown("40"))
+        assertEquals(true, isShown("1"))
+    }
+
+    @Test
+    fun shorterOnBack_thenGrowing_staysPut() {
+        scrollRow40ToTheTop()
+        push()
+        // The list comes back with 10 rows: it settles on its last row, as a table clamps its offset.
+        compose.runOnIdle { rowCount = 10 }
+        compose.runOnIdle { onPage = false }
+        compose.waitUntil(5_000) { isShown("10") }
+        compose.waitForIdle()
+        row("10").assertIsDisplayed()
+        // Then it grows back with no scroll (a pill tap, "Show completed"): it does not jump to row 40.
+        compose.runOnIdle { rowCount = 100 }
+        compose.waitForIdle()
+        assertEquals("no jump to row 40", false, isShown("40"))
+        row("10").assertIsDisplayed()
     }
 
     @Test

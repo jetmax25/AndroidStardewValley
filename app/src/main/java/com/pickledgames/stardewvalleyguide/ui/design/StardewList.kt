@@ -28,15 +28,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import kotlinx.coroutines.flow.first
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -58,6 +57,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
 import java.text.Normalizer
 import java.util.Locale
 
@@ -438,29 +438,38 @@ fun StardewListScreen(
  * A [StardewListScreen]'s scroll position, kept across a push and pop (iOS keeps a table's offset on Back; #113, note 3).
  *
  * A plain saved `LazyListState` loses its place when the list's rows arrive after the screen (a page popped back over a
- * list that loads on composition): its first measure sees only the header, clamps the restored index to it, and saves
- * that. So a restored position is also held here as [pending] until the list has an item at its index, then applied once
- * ([restoreWhenRowsArrive]). A scroll by the player first drops it. While it is pending, a save keeps the held position,
- * not the clamped one, so a page pushed before the rows arrive still comes back to it.
+ * list that loads on composition): its first measure sees only the placeholder (the header, a plank), clamps the
+ * restored index to it, and saves that. So a restored position is also held here as [pending], and settled once, when
+ * the rows first arrive ([restoreWhenRowsArrive]): applied if the list has an item at its index, else the list goes to
+ * its last item (a table keeps its offset clamped to its content). A scroll by the player first drops it. While it is
+ * held, a save keeps the held position, not the clamped one, so a page pushed before the rows arrive still comes back to
+ * it.
  */
 @Stable
 internal class StardewListScrollState(index: Int = 0, offset: Int = 0) {
     val list = LazyListState(index, offset)
 
-    /** The restored position still to apply: null on a new list, and once applied or given up. */
+    /** The restored position still to settle: null on a new list, and once settled or given up. */
     var pending: Position? by mutableStateOf(if (index > 0 || offset > 0) Position(index, offset) else null)
         private set
 
     @Immutable
     data class Position(val index: Int, val offset: Int)
 
-    /** Waits for the list to hold an item at [pending]'s index, then scrolls there once; a player's scroll first cancels it. */
+    /**
+     * Settles [pending] once. If the first measure already has an item at its index, the list restored itself. Else it
+     * waits for the item count to grow past the first measure's (the rows arrived), then scrolls to the held position,
+     * or to the last item when the list is shorter. A player's scroll before that drops it.
+     */
     suspend fun restoreWhenRowsArrive() {
         val target = pending ?: return
-        val ready = snapshotFlow { list.isScrollInProgress to list.layoutInfo.totalItemsCount }
-            .first { (scrolling, count) -> scrolling || count > target.index }
-        if (!ready.first && (list.firstVisibleItemIndex != target.index || list.firstVisibleItemScrollOffset != target.offset)) {
-            list.scrollToItem(target.index, target.offset)
+        val placeholder = snapshotFlow { list.layoutInfo.totalItemsCount }.first { it > 0 }
+        if (placeholder <= target.index) {
+            val (scrolling, count) = snapshotFlow { list.isScrollInProgress to list.layoutInfo.totalItemsCount }
+                .first { (scrolling, count) -> scrolling || count > placeholder }
+            if (!scrolling) {
+                if (count > target.index) list.scrollToItem(target.index, target.offset) else list.scrollToItem(count - 1)
+            }
         }
         pending = null
     }
