@@ -85,6 +85,7 @@ class ItemSpriteTest {
                 assertEquals("$id $name", old, GiftsListSections.sprite(g, id, name))
             }
             assertEquals("$id $name", oldGifts(graph, id, name), content.sprite(id, name))
+            if (id != null) assertEquals("$id $name draws its Items row's spriteKey", table[id], ItemSprite.of(graph, id, name))
             if (id != null && ItemSprite.of(graph, id, name) == null) {
                 blank++
                 // A gift item draws blank only when its row has no spriteKey, as on iOS (BACKLOG 9.1.8).

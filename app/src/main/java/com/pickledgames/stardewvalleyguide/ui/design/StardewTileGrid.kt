@@ -91,9 +91,11 @@ sealed interface StardewTileForm {
     /**
      * A display-face name over one finished picture that carries its own frame and gifts, such as legacy's
      * `Villager_<Name>` quick-info art (iOS `.villager` with no gifts in the UIKit `StardewTileView`,
-     * SVG-170). The picture fills the tile's width at [aspect] (width over height), under the name with
-     * one hairline between; a taller row's slack goes below the picture, which stays pinned under the
-     * name as iOS pins it. No frame or fill of the tile's is drawn around it. iOS reads the aspect from
+     * SVG-170). The picture fills the tile's width at [aspect] (width over height), pinned to the tile's
+     * bottom with one hairline between it and the name above; in a taller row the name takes the slack,
+     * its text centred in it, so the pictures line up along the row's bottom (iOS pins the frame to the
+     * tile's bottom and stretches the name label, `StardewTiles.swift:524, 536, 587-594`). No frame or
+     * fill of the tile's is drawn around it. iOS reads the aspect from
      * the image (0.5 tall without one, [DEFAULT_ASPECT]); the caller hands it over so the tile is laid
      * out before the art decodes. An aspect of 0, a negative or a non-finite one draws at
      * [DEFAULT_ASPECT] ([drawnAspect]).
@@ -144,9 +146,10 @@ data class StardewTileMenuAction(
  * A tile and what a tap on it does. A null [onClick] is inert: no button role, no tap. A non-empty
  * [menuActions] gives the tile a long-press menu and the same entries as TalkBack custom actions.
  * [testTag], when set, tags the tile's one semantics node for a screen's tests (Android only).
- * [key], when set, is the tile's id, unique in its section: [stardewTileItems] keys a row whose tiles
- * all have one by those ids, so a reorder moves each tile's state with it (Android only; a row with a
- * tile without one keeps its position key).
+ * [key], when set, is the tile's id (Android only): when every tile of a section has one, the ids are
+ * distinct and none holds `|`, [stardewTileItems] keys each row by its tiles' ids; otherwise the
+ * section's rows keep their position keys. A row is one lazy item, so a tile's state moves with it
+ * only when its whole row moves unchanged (the same tiles, in the same order).
  *
  * iOS source: `StardewTiles.swift` (`StardewTileItem`).
  */
@@ -405,13 +408,16 @@ private fun StardewTileContent(form: StardewTileForm) {
         }
         is StardewTileForm.VillagerComposite -> {
             // iOS `StardewTiles.swift:517-537`: the name, one hairline, then the picture at its own aspect
-            // filling the width; the frame view is not drawn (`isDrawn = false`). The picture is pinned under the name
-            // (`frameView.topAnchor` to the name's bottom), so a taller row's slack goes below it.
+            // filling the width; the frame view is not drawn (`isDrawn = false`). The picture's frame is pinned to the
+            // tile's bottom at the picture's own height (`pinFrameToSelf(top: nil)`, :524, :536, :587-594) and the name
+            // label stretches from the top down to it, its text centred vertically as a UILabel draws it; the row is
+            // `.fill` (:710-711). So a taller row's slack goes to the name, centred, and the art lines up at the bottom.
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
-                TileText(form.name, form.nameRole, Modifier.fillMaxWidth())
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    TileText(form.name, form.nameRole, Modifier.fillMaxWidth())
+                }
                 Spacer(Modifier.height(StardewTileMetric.hairline))
                 StardewArtImage(form.art, Modifier.fillMaxWidth().aspectRatio(form.drawnAspect))
-                Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -445,9 +451,9 @@ fun StardewTileRow(items: List<StardewTileItem>, columns: Int, modifier: Modifie
  * per row of [columns] tiles, inset by [StardewTileMetric.spacing]. [columns] comes from
  * [rememberStardewTileColumns] over every tile the list can show, measured at the list's width, so
  * a screen whose whole content is one lazy list (Villager detail) puts its tiles in the same list.
- * [keyPrefix] keeps the keys unique beside the parent's own items. A row whose tiles all carry a
- * [StardewTileItem.key] is keyed by those ids, so a reorder keeps each tile's node; otherwise by its
- * position.
+ * [keyPrefix] keeps the keys unique beside the parent's own items. A section whose tiles all carry
+ * distinct [StardewTileItem.key]s without `|` keys its rows by those ids, so a row that moves whole
+ * keeps its nodes; any other section keys its rows by position.
  */
 @OptIn(ExperimentalFoundationApi::class)
 fun LazyListScope.stardewTileItems(
@@ -462,10 +468,11 @@ fun LazyListScope.stardewTileItems(
             val key = "$keyPrefix-$sectionIndex-header"
             if (stickyHeaders) stickyHeader(key = key) { StardewPlank(header) } else item(key = key) { StardewPlank(header) }
         }
+        val ids = section.items.map { it.key }
+        val byId = ids.all { it != null && KEY_SEPARATOR !in it } && ids.toSet().size == ids.size
         StardewTileColumns.rows(section.items, columns).forEachIndexed { rowIndex, row ->
-            val keys = row.map { it.key }
-            val key = if (keys.all { it != null }) {
-                "$keyPrefix-$sectionIndex-id-${keys.joinToString("|")}"
+            val key = if (byId) {
+                "$keyPrefix-$sectionIndex-id-${row.joinToString(KEY_SEPARATOR) { it.key.orEmpty() }}"
             } else {
                 "$keyPrefix-$sectionIndex-$rowIndex-$columns"
             }
@@ -479,6 +486,9 @@ fun LazyListScope.stardewTileItems(
         }
     }
 }
+
+/** Joins a row's tile ids into its lazy key; a section with an id holding it keys by position. */
+private const val KEY_SEPARATOR: String = "|"
 
 /**
  * Tile sections in their own lazy list, the columns following its width and the text size (iOS

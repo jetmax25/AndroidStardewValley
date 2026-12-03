@@ -28,6 +28,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -189,7 +190,7 @@ class StardewTileGridTest {
     }
 
     @Test
-    fun villagerComposite_aTallerRowsSlackGoesBelowTheArt() {
+    fun villagerComposite_inATallerRow_theArtStaysAtTheBottom_andTheNameCentresInTheSlack() {
         var sibling by mutableStateOf("Abigail")
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {
@@ -216,11 +217,25 @@ class StardewTileGridTest {
         compose.runOnIdle { sibling = "Abigail of the very long name that wraps onto many lines" }
         val (tallWidth, inTallRow) = pixels()
         assertEquals(width, tallWidth)
-        assertTrue("the sibling's name makes the row taller", inTallRow.size > alone.size)
-        // iOS pins the picture under the name (`StardewTiles.swift:528-531`): George's own height draws the same at
-        // the top of the taller row, and the rest is the background.
-        assertTrue("the name and art stay at the top", alone.contentEquals(inTallRow.copyOf(alone.size)))
-        assertTrue("the slack below is empty", inTallRow.copyOfRange(alone.size, inTallRow.size).all { it == WHITE })
+        fun rows(pixels: IntArray, from: Int, to: Int) = pixels.copyOfRange(from * width, to * width)
+        val aloneRows = alone.size / width
+        val tallRows = inTallRow.size / width
+        val slack = tallRows - aloneRows
+        assertTrue("the sibling's name makes the row taller", slack > 0)
+        // iOS (`StardewTiles.swift:524, 536, 587-594` at `034ccf35`): the art's frame is pinned to the tile's bottom
+        // at the art's own height, and the name label stretches from the top down to it, its text centred
+        // vertically; the row is `.fill`, so every tile takes the tallest one's height.
+        val art = (width / (300f / 152f)).roundToInt()
+        val hairline = with(compose.density) { StardewTileMetric.hairline.roundToPx() }
+        assertTrue(
+            "the art keeps its place at the tile's bottom",
+            rows(alone, aloneRows - art, aloneRows).contentEquals(rows(inTallRow, tallRows - art, tallRows)),
+        )
+        val name = aloneRows - art - hairline
+        val centred = listOf(slack / 2, (slack + 1) / 2).any { offset ->
+            rows(alone, 0, name).contentEquals(rows(inTallRow, offset, offset + name))
+        }
+        assertTrue("the name is centred in the slack above the art", centred)
     }
 
     @Test
@@ -244,6 +259,23 @@ class StardewTileGridTest {
         compose.waitForIdle()
         compose.onNodeWithText("Parsnip action").assertExists()
         compose.onNodeWithText("Bream action").assertDoesNotExist()
+    }
+
+    @Test
+    fun keysThatRepeatOrHoldTheSeparator_fallBackToPositionKeys() {
+        fun tile(key: String) = StardewTileItem(StardewTileForm.Name("Parsnip", "Parsnip"), key = key)
+        // Repeated ids; and ids whose joins collide ("a|b" + "c" and "a" + "b|c" both join to "a|b|c").
+        val repeated = StardewTileSection(listOf(tile("x"), tile("x")))
+        val separator = StardewTileSection(listOf(tile("a|b"), tile("c"), tile("a"), tile("b|c")))
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                LazyColumn {
+                    stardewTileItems(listOf(repeated), columns = 1, keyPrefix = "one")
+                    stardewTileItems(listOf(separator), columns = 2, keyPrefix = "two")
+                }
+            }
+        }
+        assertEquals(6, compose.onAllNodesWithContentDescription("Parsnip").fetchSemanticsNodes().size)
     }
 
     @Test
@@ -334,10 +366,5 @@ class StardewTileGridTest {
         compose.onNodeWithText("Loves", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription("Parsnip").performClick()
         assertEquals(1, taps)
-    }
-
-    private companion object {
-        /** Opaque white as `readPixels` returns it (ARGB). */
-        const val WHITE: Int = -1
     }
 }
