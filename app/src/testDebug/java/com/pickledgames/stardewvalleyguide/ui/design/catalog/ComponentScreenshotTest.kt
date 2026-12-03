@@ -192,6 +192,9 @@ class ComponentScreenshotTest {
     // ASV-351: the bar's Report button at the trailing edge, a short and a wrapping title (no sprite, exact).
     @Test fun reportButton_light() = capture("component_report_button_light", dark = false) { ReportButtonSection() }
 
+    // ASV-449: the button's icon form, enabled and disabled (the 48 px `Parsnip` at 96 px, exact).
+    @Test fun buttonIcon_light() = capture("component_button_icon_light", dark = false) { IconButtonSection() }
+
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,

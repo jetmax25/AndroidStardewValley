@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsSelected
@@ -39,6 +40,7 @@ import com.pickledgames.stardewvalleyguide.search.SearchKind
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.StardewReportButtonMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.search.SearchRouting
@@ -328,6 +330,31 @@ class MuseumDetailScreenTest {
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Farm.key)).assertIsSelected()
         compose.onNodeWithText("The Secret of the Stardrop").assertExists()
         compose.onNodeWithText("Lost Book").assertExists()
+    }
+
+    /**
+     * ASV-443 (BACKLOG 11.8.9): iOS `title = item.name` (`MuseumDetailViewController.swift:65`): the bar is one heading,
+     * the item's name with no farm line, and the Report button sits beside it at the bar's trailing edge.
+     */
+    @Test
+    fun theBar_isTheItemsName_withTheReportButtonBesideIt() {
+        val name = runBlocking { guideData.museum().rows.single { it.id == "lostbook:1" }.name }
+        showShell()
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Farm.key)).performClick()
+        compose.runOnUiThread { SearchRouting.open(LOST_BOOK_1, ShellTab.Farm, navigator()) }
+        waitForText(MuseumStrings.MARK_DONATED)
+
+        val headings = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).fetchSemanticsNodes()
+        val bar = headings.filter { it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf(name) }
+        assertEquals("headings ${headings.map { it.config.getOrNull(SemanticsProperties.ContentDescription) }}", 1, bar.size)
+        val report = compose.onNode(hasContentDescription(StardewReportButtonMetric.LABEL)).fetchSemanticsNode()
+        val title = bar.single().boundsInRoot
+        val button = report.boundsInRoot
+        // Beside it: on the bar's line, past the title's centre, above the scrolling page.
+        assertTrue("title $title, button $button", button.center.y in title.top..title.bottom)
+        assertTrue("title $title, button $button", button.left > title.center.x)
+        val page = compose.onNodeWithTag(MuseumDetailTags.SCREEN).fetchSemanticsNode().boundsInRoot
+        assertTrue("title $title, page $page", title.bottom <= page.top)
     }
 
     // Beyond the criteria

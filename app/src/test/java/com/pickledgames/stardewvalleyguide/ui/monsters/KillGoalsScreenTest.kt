@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -18,12 +19,14 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -52,6 +55,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -145,11 +149,25 @@ class KillGoalsScreenTest {
 
     private fun waitForRoute(expected: String) = compose.waitUntil(TIMEOUT) { route() == expected }
 
-    /** What TalkBack reads for the card of [goal]: its label, then its value. */
+    /** What TalkBack reads for the card of [goal]: its label, then its value (nulls while the card is not drawn). */
     private fun spoken(goal: String): Pair<String?, String?> {
-        val config = compose.onNodeWithTag(KillGoalsTags.goal(goal)).fetchSemanticsNode().config
-        return config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() to
-            config.getOrNull(SemanticsProperties.StateDescription)
+        val config = compose.onAllNodes(hasTestTag(KillGoalsTags.goal(goal))).fetchSemanticsNodes().firstOrNull()?.config
+        return config?.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() to
+            config?.getOrNull(SemanticsProperties.StateDescription)
+    }
+
+    /** A bar title (a heading) whose words are exactly [words]. */
+    private fun barReadsExactly(words: String): Boolean = compose.onAllNodes(
+        isHeading() and SemanticsMatcher("reads exactly $words") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() == words
+        },
+    ).fetchSemanticsNodes().isNotEmpty()
+
+    /** Where [tag]'s node sits on the screen: its centre, or its top-left corner. */
+    private fun onScreen(tag: String, centre: Boolean): Offset {
+        val node = compose.onNodeWithTag(tag).fetchSemanticsNode()
+        val half = if (centre) Offset(node.size.width / 2f, node.size.height / 2f) else Offset.Zero
+        return node.positionOnScreen + half
     }
 
     private fun waitForCard(goal: String, progress: String, state: String) = compose.waitUntil(TIMEOUT) {
@@ -159,6 +177,8 @@ class KillGoalsScreenTest {
     }
 
     private fun storedKills(goal: String): Int = runBlocking { EradicationProgress(store, farmId).currentKills(goal) }
+
+    private fun claimed(goal: String): Boolean = runBlocking { EradicationProgress(store, farmId).isClaimed(goal).first() }
 
     private fun searchText(): String? =
         compose.onNode(hasSetTextAction()).fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text
@@ -314,6 +334,112 @@ class KillGoalsScreenTest {
         waitForRoute("tab/Checklists/item/(O)520")
     }
 
+    /**
+     * ASV-445 (11.9.1): Back from the reward chip's item page returns to Kill goals with the list as it was left: the
+     * search text, and the rows it leaves. Fails when the search is held in `remember` instead of `rememberSaveable`
+     * (the list comes back unfiltered).
+     */
+    @Test
+    fun backFromTheRewardItem_returnsToKillGoalsWithTheListIntact() {
+        openTheGoals()
+        compose.onNode(hasSetTextAction()).performTextInput("slime")
+        compose.waitUntil(TIMEOUT) { hasTag(KillGoalsTags.goal(SLIMES)) && !hasTag(KillGoalsTags.goal(BATS)) }
+
+        compose.onNodeWithTag(KillGoalsTags.reward(SLIMES)).performClick()
+        waitForRoute("tab/Checklists/item/(O)520")
+        back()
+        waitForRoute("tab/Checklists/monsters/goals")
+        waitForTag(KillGoalsTags.goal(SLIMES))
+        assertEquals("slime", searchText())
+        assertFalse("the list came back unfiltered", hasTag(KillGoalsTags.goal(BATS)))
+        assertFalse("the list came back unfiltered", hasTag(KillGoalsTags.goal(VOID_SPIRITS)))
+    }
+
+    /**
+     * ASV-445 (11.2.2): iOS's root is titled "Monsters" alone (`MonstersFeature.swift:78-81`); only the lists carry the
+     * farm line. The root's bar is checked after the store has its farm, and for two seconds more: the old root's
+     * "Monsters, Test Farm" arrived within a frame of the store's first emission: on it this failed (the bar never read
+     * "Monsters" alone).
+     */
+    @Test
+    fun theMonstersRoot_drawsNoFarmLine() {
+        openTheRoot()
+        runBlocking { store.currentFarm().first { it != null } }
+        compose.waitUntil(TIMEOUT) { barReadsExactly(MonstersStrings.TITLE) }
+        val farmLine = runCatching { compose.waitUntil(FARM_LINE_WAIT) { barReadsExactly("${MonstersStrings.TITLE}, $FARM_LINE") } }
+        assertTrue("the root's bar drew the farm line", farmLine.isFailure)
+        assertTrue(barReadsExactly(MonstersStrings.TITLE))
+        // The lists keep theirs.
+        compose.onNodeWithTag(GOALS_ROW).performClick()
+        compose.waitUntil(TIMEOUT) { barReadsExactly("${KillGoalsModel.SCREEN_NAME}, $FARM_LINE") }
+    }
+
+    /**
+     * ASV-445 (11.2.1, first half): the Set kills prompt is modal over the whole window, tab strip included, as iOS's
+     * `.alert`. A tap lands on the topmost window at the Explore tab's label: with the prompt in its own full-window
+     * dialog that is the prompt's scrim (it cancels), and the route stays. With the old in-screen scrim, which stopped
+     * above the tab strip, the same tap reached the tab and switched to Explore: this failed with
+     * "expected:<tab/Checklists/monsters/goals> but was:<tab/Explore/root>".
+     */
+    @Test
+    fun theSetKillsPrompt_coversTheTabStrip() {
+        openTheGoals()
+        compose.onNodeWithTag(KillGoalsTags.setKills(SLIMES)).performClick()
+        waitForTag(KillGoalsTags.PROMPT)
+        val label = onScreen(StardewWoodTabStripMetric.testTag(ShellTab.Explore.key), centre = true)
+        val scrim = onScreen(KillGoalsTags.SCRIM, centre = false)
+        val scrimSize = compose.onNodeWithTag(KillGoalsTags.SCRIM).fetchSemanticsNode().size
+        val covered = (label - scrim).let { it.x >= 0f && it.y >= 0f && it.x < scrimSize.width && it.y < scrimSize.height }
+        compose.onNodeWithTag(KillGoalsTags.SCRIM).performTouchInput { click(label - scrim) }
+        compose.waitForIdle()
+        assertEquals("tab/Checklists/monsters/goals", route())
+        // The tap landed on the scrim, not past its window's edge: the scrim covered the tab's label.
+        assertTrue("the scrim stops at $scrimSize, the tab's label is at ${label - scrim}", covered)
+        compose.waitUntil(TIMEOUT) { !hasTag(KillGoalsTags.PROMPT) }
+        assertEquals(0, storedKills(SLIMES))
+    }
+
+    /**
+     * ASV-445 (11.9.1): the card's TalkBack actions in iOS's order (`MonstersViews.swift:146-155`: "Mark done", then
+     * `EradicationRowModel.actions`, `MonstersViewModels.swift:82-90`, in drawn order). Fails when the mark action is
+     * appended after the row's actions.
+     */
+    @Test
+    fun theCardsCustomActions_areInIosOrder() {
+        openTheGoals()
+        fun actions(goal: String): List<String> = compose.onNodeWithTag(KillGoalsTags.goal(goal)).fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions].map { it.label }
+        val steps = listOf("Subtract 10", "Subtract 1", "Add 1", "Add 10", KillGoalsModel.SET_KILLS_TITLE)
+        assertEquals(listOf(StardewComponentStrings.MARK_DONE) + steps + "Open Slime Charmer Ring", actions(SLIMES))
+
+        compose.onNodeWithTag(KillGoalsTags.claimed(SLIMES)).performClick()
+        waitForCard(SLIMES, "0 / 1000", KillGoalsModel.CLAIMED_TEXT)
+        assertEquals(listOf(StardewComponentStrings.MARK_NOT_DONE) + steps + "Open Slime Charmer Ring", actions(SLIMES))
+
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(KillGoalsTags.goal(MAGMA_SPRITES)))
+        assertEquals("a text reward has no open action", listOf(StardewComponentStrings.MARK_DONE) + steps, actions(MAGMA_SPRITES))
+    }
+
+    /**
+     * ASV-445 (11.9.1): TalkBack's double-tap on the card (its click action, iOS `.accessibilityAction { toggle() }`)
+     * ticks "Reward claimed", and again unticks it. Fails when the card's click action does nothing.
+     */
+    @Test
+    fun aTalkBackDoubleTap_ticksTheBox() {
+        openTheGoals()
+        compose.onNodeWithTag(KillGoalsTags.goal(SLIMES)).performSemanticsAction(SemanticsActions.OnClick)
+        waitForCard(SLIMES, "0 / 1000", KillGoalsModel.CLAIMED_TEXT)
+        compose.waitUntil(TIMEOUT) { claimed(SLIMES) }
+        assertTrue(
+            "the card reads selected",
+            compose.onNodeWithTag(KillGoalsTags.goal(SLIMES)).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected) == true,
+        )
+        compose.onNodeWithTag(KillGoalsTags.goal(SLIMES)).performSemanticsAction(SemanticsActions.OnClick)
+        waitForCard(SLIMES, "0 / 1000", "1000 to go")
+        compose.waitUntil(TIMEOUT) { !claimed(SLIMES) }
+        assertEquals("a tick is no kill", 0, storedKills(SLIMES))
+    }
+
     @Test
     fun backFromTheMonsterList_keepsTheGoalsSearchText() {
         openTheGoals()
@@ -359,6 +485,12 @@ class KillGoalsScreenTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        /** How long the root's bar is watched for a farm line that must never come. */
+        const val FARM_LINE_WAIT = 2_000L
+
+        /** Farm "Test"'s bar line. */
+        const val FARM_LINE = "Test Farm"
         const val SLIMES = "slimes"
         const val BATS = "bats"
         const val VOID_SPIRITS = "void-spirits"

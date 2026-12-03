@@ -2,12 +2,17 @@ package com.pickledgames.stardewvalleyguide.monsters
 
 import android.app.Application
 import android.content.Context
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -21,6 +26,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * [EradicationProgress] over a Room in-memory [FarmStore] (ASV-301): ports of iOS `EradicationViewModelTests`
@@ -150,5 +157,51 @@ class EradicationProgressTest {
         listOf(launch { progress.step("slimes", 1) }, launch { progress.setKills("slimes", 100) }).joinAll()
         val kills = progress.currentKills("slimes")
         assertTrue("the set landed inside the step: was:<$kills>", kills == 100 || kills == 101)
+    }
+
+    /**
+     * ASV-445 (sprint-6a LANES rule 2): the lock is the farm and player's, not the instance's. A monster page on another
+     * tab holds its own source (DECISIONS A18), so two instances of one farm and player step at once. Here two instances
+     * each add one kill a hundred times on two real threads ([Dispatchers.IO], over a database this test opens itself,
+     * never [RoomTestDb.io], whose one thread would queue the second writer behind the first). A query callback holds
+     * the first two row reads until both writers have read (or a second has passed: with the shared lock the second
+     * writer waits on the lock and never reads), as `HeartEventsModelRoomTest.twoTogglesOnTwoThreadsEndWhereTheyBegan`,
+     * so without a shared lock both read the same count and at least one kill is lost. Run with the per-instance lock
+     * (`private val lock = Mutex()`, before ASV-445) it failed with "expected:<200> but was:<116>".
+     */
+    @Test
+    fun twoInstancesSteppingOnTwoThreads_neverLoseAKill() {
+        val reads = CountDownLatch(2)
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+            .allowMainThreadQueries()
+            .setQueryCallback({ sql, _ ->
+                if (sql.startsWith(ROW_READ) && reads.count > 0) {
+                    reads.countDown()
+                    reads.await(1, TimeUnit.SECONDS)
+                }
+            }, Runnable::run)
+            .build()
+        try {
+            val farm = racing.getFarmDao().insertFarm(Farm("Race", FarmType.Standard))
+            val racingStore = FarmStore(racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, Dispatchers.IO)
+            val first = EradicationProgress(racingStore, farm)
+            val second = EradicationProgress(racingStore, farm)
+            runBlocking {
+                listOf(first, second).map { progress ->
+                    async(Dispatchers.IO) { repeat(STEPS) { progress.step("slimes", 1) } }
+                }.awaitAll()
+            }
+            val stored = racing.getTrackerProgressDao().allRows(farm).single { it.entityId == "slimes" }.intValue
+            assertEquals("kills lost between two instances' steps", 2 * STEPS, stored)
+        } finally {
+            racing.close()
+        }
+    }
+
+    private companion object {
+        const val STEPS = 100
+
+        /** `TrackerProgressDao.find`'s query: a step's read of the stored count, and the write's read in its transaction. */
+        const val ROW_READ = "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? AND entityId = ?"
     }
 }
