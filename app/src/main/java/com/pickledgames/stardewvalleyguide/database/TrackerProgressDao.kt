@@ -37,6 +37,27 @@ abstract class TrackerProgressDao {
     @Query("SELECT * FROM tracker_progress WHERE farmId = :farmId ORDER BY domain, entityId, playerId")
     abstract fun allRows(farmId: Long): List<TrackerProgressEntry>
 
+    /**
+     * Every row of [domain] on farm [farmId], every player's (ASV-405). Blocking, never a Flow or suspend: inside a
+     * transaction (the co-op player count in `FarmDao.updateContextAtomically`'s lambda) it runs on the transaction's
+     * own connection. The caller filters by player.
+     */
+    @Query("SELECT * FROM tracker_progress WHERE farmId = :farmId AND domain = :domain ORDER BY entityId, playerId")
+    abstract fun rowsOfDomainNow(farmId: Long, domain: String): List<TrackerProgressEntry>
+
+    @Query("DELETE FROM tracker_progress WHERE farmId = :farmId AND playerId = :playerId")
+    protected abstract fun deleteRowsOfPlayer(farmId: Long, playerId: String): Int
+
+    /**
+     * Deletes every row of player [playerId] on farm [farmId], every domain (ASV-405; iOS `removePlayer`'s row delete).
+     * Never the host's: `""` ([com.pickledgames.stardewvalleyguide.farm.ProgressScope.HOST]) is the host's and every
+     * shared row's player, so it is refused. Returns the rows deleted.
+     */
+    open fun deletePlayerRows(farmId: Long, playerId: String): Int {
+        require(playerId.isNotEmpty()) { "deletePlayerRows never deletes the host's or the shared rows" }
+        return deleteRowsOfPlayer(farmId, playerId)
+    }
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     protected abstract fun insert(entry: TrackerProgressEntry): Long
 

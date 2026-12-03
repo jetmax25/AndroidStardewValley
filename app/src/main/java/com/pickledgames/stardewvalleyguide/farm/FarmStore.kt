@@ -225,8 +225,50 @@ class FarmStore(
             farmId: Long, domain: String, entityId: String, playerId: String,
             change: (TrackerProgressDao.Slots) -> TrackerProgressDao.Slots
     ) {
+        // The tombstone is one-way (iOS `TrackerProgress.swift` `update`, gate N3): a removed player's roster row stays
+        // completed whatever the change returns. `before` is the row as stored, read in writeSlots' transaction.
+        val guarded: (TrackerProgressDao.Slots) -> TrackerProgressDao.Slots =
+                if (!CoopRoster.isTombstoneDomain(domain)) change
+                else { before -> change(before).let { if (before.completed) it.copy(completed = true) else it } }
         withContext(io) {
-            trackerDao.writeSlots(farmId, domain, entityId, ProgressScope.storedPlayerId(domain, playerId), clock(), change)
+            trackerDao.writeSlots(farmId, domain, entityId, ProgressScope.storedPlayerId(domain, playerId), clock(), guarded)
+        }
+    }
+
+    /**
+     * Every row of [domain] on farm [farmId] by entity id, read now and blocking (ASV-405): for a co-op roster read
+     * inside a farm-row write ([updateContext]'s lambda runs in a Room transaction, where a Flow or suspend read would
+     * wait for that transaction). Only the rows [domain]'s [ProgressScope] stores under [playerId] are kept.
+     */
+    internal fun rowsNow(farmId: Long, domain: String, playerId: String = ProgressScope.HOST): Map<String, TrackerSlots> {
+        val stored = ProgressScope.storedPlayerId(domain, playerId)
+        return trackerDao.rowsOfDomainNow(farmId, domain)
+                .filter { it.playerId == stored }
+                .associate { it.entityId to TrackerSlots(it.completed, it.intValue, it.textValue) }
+    }
+
+    /** [rowsNow] on [io]. */
+    internal suspend fun rows(farmId: Long, domain: String, playerId: String = ProgressScope.HOST): Map<String, TrackerSlots> =
+            withContext(io) { rowsNow(farmId, domain, playerId) }
+
+    /**
+     * Removes farmhand [playerId] from farm [farmId]'s rows (ASV-405; iOS `removePlayer`): in one transaction, tombstones
+     * their `coopPlayer` row ([CoopRoster.DOMAIN], completed = removed; its text stays) and deletes every row they own,
+     * every domain. Refuses the host ([ProgressScope.HOST] or [PlayerRecord.hostId]): returns null and writes nothing.
+     * Otherwise returns the rows deleted (the tombstone not counted). Internal: only [CoopPlayers.removePlayer] calls
+     * it, after checking the player is on the roster (it would tombstone any other id too).
+     */
+    internal suspend fun deletePlayerRows(farmId: Long, playerId: String): Int? {
+        if (playerId == ProgressScope.HOST || playerId == PlayerRecord.hostId(farmId)) return null
+        return withContext(io) {
+            var deleted = 0
+            trackerDao.inTransaction {
+                trackerDao.writeSlots(farmId, CoopRoster.DOMAIN, playerId, ProgressScope.HOST, clock()) {
+                    it.copy(completed = true)
+                }
+                deleted = trackerDao.deletePlayerRows(farmId, playerId)
+            }
+            deleted
         }
     }
 
