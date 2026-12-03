@@ -1,7 +1,6 @@
 package com.pickledgames.stardewvalleyguide.farm
 
 import android.content.SharedPreferences
-import com.pickledgames.stardewvalleyguide.database.Converters
 import com.pickledgames.stardewvalleyguide.database.FarmDao
 import com.pickledgames.stardewvalleyguide.database.TrackerProgressDao
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -14,8 +13,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** A farm as the new UI sees it. */
@@ -39,8 +39,6 @@ class FarmStore(
         private val io: CoroutineDispatcher = Dispatchers.IO,
         private val clock: () -> Long = System::currentTimeMillis
 ) {
-    private val converters = Converters()
-
     /** Every farm, by id. */
     fun farms(): Flow<List<StoredFarm>> = farmDao.observeFarms().map { list ->
         list.map { StoredFarm(it.id, it.name, FarmContext.of(it)) }
@@ -62,26 +60,93 @@ class FarmStore(
         preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).apply()
     }
 
-    /** Saves [context] (clamped) on farm [farmId]. Name and checklists are untouched. */
-    suspend fun updateContext(farmId: Long, context: FarmContext) {
-        val c = context.clamped()
+    /**
+     * Adds a farm (iOS `SDFarmService.createFarm`): [FarmContext.NEW_FARM_DEFAULT] with [type], the [name] stored as
+     * typed (a blank one shows "Unnamed Farm", `FarmDisplayName.kt`). Not the primary farm, and the current farm does
+     * not change. Returns the new id.
+     */
+    suspend fun createFarm(name: String, type: FarmType): Long {
+        val c = FarmContext.NEW_FARM_DEFAULT.copy(farmType = type)
+        val farm = Farm(
+                name, type, day = c.day, season = c.season.raw, year = c.year, route = c.route.raw,
+                remixedBundles = c.remixedBundles, gingerIslandUnlocked = c.gingerIslandUnlocked,
+                playerCount = c.playerCount, enabledPacks = c.enabledPacks
+        )
+        return withContext(io) { farmDao.insertFarmSuspending(farm) }
+    }
+
+    /** Saves farm [id]'s name and type only (iOS `updateFarm`); the rest of its context is untouched. */
+    suspend fun updateFarm(id: Long, name: String, type: FarmType) {
+        withContext(io) { farmDao.updateNameAndType(id, name, type.type) }
+    }
+
+    /**
+     * Whether farm [id] of [farms] may be deleted (iOS `canDelete`, `!isPrimary`): false for the primary farm, the
+     * lowest id (README decision 7), and for an id [farms] does not hold.
+     */
+    fun canDelete(id: Long, farms: List<StoredFarm>): Boolean =
+            farms.any { it.id == id } && id != farms.minOf { it.id }
+
+    /**
+     * Deletes farm [id] and its tracker and legacy rows (iOS `deleteFarm`). Refuses the primary farm. The decision and
+     * the delete are one transaction from a fresh read ([FarmDao.deleteFarmUnlessPrimary]); then, under the
+     * process-wide [selectionLock], a deleted current farm hands the selection to the first remaining farm (the
+     * primary). Returns whether a farm was deleted.
+     */
+    suspend fun deleteFarm(id: Long): Boolean = withContext(io) {
+        val primary = farmDao.deleteFarmUnlessPrimary(id) ?: return@withContext false
+        selectionLock.withLock {
+            if (preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1) == id) {
+                preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, primary).apply()
+            }
+        }
+        true
+    }
+
+    /**
+     * Makes farm [id] the current farm (iOS `switchToFarm`): writes [FarmRepository.SELECTED_FARM_ID], which
+     * [currentFarm] follows. Writes nothing when [id] is already current or names no farm (read fresh under the
+     * process-wide [selectionLock], so a farm deleted meanwhile never becomes current).
+     */
+    suspend fun selectFarm(id: Long) {
         withContext(io) {
-            farmDao.updateContext(
-                    farmId, c.day, c.season.raw, c.year, c.farmType.type, c.route.raw, c.remixedBundles,
-                    c.gingerIslandUnlocked, c.playerCount, converters.stringListToJson(c.enabledPacks)
-            )
+            selectionLock.withLock {
+                val selected = preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1)
+                if (id == selected || farmDao.farmById(id) == null) return@withLock
+                // No choice, or a choice that names no farm: the first farm is current (currentFarm()).
+                val current = selected.takeIf { farmDao.farmById(it) != null } ?: farmDao.primaryFarmId()
+                if (id == current) return@withLock
+                preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).apply()
+            }
         }
     }
 
     /**
+     * The one write path for the farm row's context (README decision 18, LANES rule 13): [change] is applied to the
+     * context read fresh inside one Room transaction ([FarmDao.updateContextAtomically]), and the result is stored
+     * clamped. Every writer decides from the `ctx` it is handed, never from a context its screen drew. Returns the
+     * stored context, or null when the farm is gone. Name and checklists are untouched.
+     */
+    suspend fun updateContext(farmId: Long, change: (FarmContext) -> FarmContext): FarmContext? =
+            withContext(io) { farmDao.updateContextAtomically(farmId, change) }
+
+    /**
+     * Replaces farm [farmId]'s whole context with [context] (clamped): last write wins, so a writer that changes one
+     * field uses the `updateContext(farmId) { ctx -> … }` form instead. Name and checklists are untouched.
+     */
+    suspend fun updateContext(farmId: Long, context: FarmContext) {
+        updateContext(farmId) { context }
+    }
+
+    /**
      * "Next day" on farm [farmId] (iOS `SDFarmContextService.advanceDay`): first clears every [DailyDomains] domain's
-     * completion flags for every player of the farm ([resetDailyDomains]), then stores [FarmContext.advancedOneDay].
-     * With nothing registered only the date moves. No-op when the farm does not exist.
+     * completion flags for every player of the farm ([resetDailyDomains]), then stores [FarmContext.advancedOneDay]
+     * of the context read fresh after the reset ([updateContext]), so a date or co-op edit made meanwhile is kept.
+     * With nothing registered only the date moves. Writes nothing when the farm does not exist.
      */
     suspend fun advanceDay(farmId: Long) {
-        val farm = farmDao.observeFarms().first().firstOrNull { it.id == farmId } ?: return
         withContext(io) { resetDailyDomains(trackerDao, farmId, DailyDomains.all, clock()) }
-        updateContext(farmId, FarmContext.of(farm).advancedOneDay())
+        updateContext(farmId) { it.advancedOneDay() }
     }
 
     /** Every entity of [domain] on farm [farmId] that holds a slot, by entity id. */
@@ -178,5 +243,11 @@ class FarmStore(
     companion object {
         /** The stored name of the first farm, as the old screens' first load names it ("Unnamed Farm" on screen). */
         const val FIRST_FARM_NAME = "Unnamed"
+
+        /**
+         * Guards the read-modify-write of [FarmRepository.SELECTED_FARM_ID] ([selectFarm], [deleteFarm]'s hand-over):
+         * process-wide, so every `FarmStore` instance shares it (LANES rule 2).
+         */
+        private val selectionLock = Mutex()
     }
 }

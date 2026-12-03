@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| in-review | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Farms list, farm settings
 **Backlog:** `docs/sprints/BACKLOG.md` 11.1.6 (deleted from the backlog by the sprint-6 plan).
@@ -35,13 +35,13 @@
 
 ## Acceptance criteria
 
-- [ ] `FarmStoreFarmsTest` (`RoomTestDb`): `createAddsAFarmAndDoesNotSwitch`; `updateChangesNameAndTypeOnly` (date kept); `thePrimaryFarmCannotBeDeleted`; `deletingAFarmDeletesItsTrackerRows`; `deletingTheCurrentFarmMakesTheFirstCurrent`; `deletingAnotherFarmKeepsTheCurrent`; `selectingTheCurrentFarmWritesNothing`; `farmsKeepIndependentDates` (iOS `testFarmsKeepIndependentDates`).
-- [ ] `FarmContextWriteTest` (its own in-memory database with a query callback, as `HeartEventsModelRoomTest.twoTogglesOnTwoThreadsEndWhereTheyBegan` (about lines 166–210): the callback holds each `farmById` read until both writers have read, so without the transaction both read day 1; two threads from a two-thread executor): `twoDayStepsOnTwoThreads_landTwoDaysLater` (each `updateContext(farmId) { it.copy(day = it.day + 1) }` from day 1 → day 3) and `aDayStepRacingAPlayerCountWrite_keepsBoth` (one thread steps the day, the other sets `playerCount = 3`: both values are stored). Each fails deterministically when the lambda is applied to a context read outside the transaction (both threads read before either writes; record which value was lost).
-- [ ] `FarmStoreTest`: `advanceDay` still clears the daily domains and moves one day; `advanceDayRacingADayEdit_keepsBoth` (two threads, the same query-callback gate) fails on the old read-then-write.
-- [ ] `twoConcurrentDeletesOfTheCurrentFarmLeaveOneCurrent` (two threads, `Dispatchers.IO`): fails without the transaction / lock (record how).
-- [ ] `FarmStoreTest` and `FarmRepositoryFirstLoadTest` green; the first-farm test still makes exactly one farm on a farmless database.
-- [ ] Validate command green.
-- [ ] Every race test in this ticket runs its writers on two real threads: each `FarmStore` it races is built with `io = Dispatchers.IO` (or over a database the test opens itself), never with `io = RoomTestDb.io`, which is one thread (`RoomTestDb.kt` about lines 48–71): a store built on it queues the second write behind the first, hiding the race (sprint-6a LANES rule 2).
+- [x] `FarmStoreFarmsTest` (`RoomTestDb`): `createAddsAFarmAndDoesNotSwitch`; `updateChangesNameAndTypeOnly` (date kept); `thePrimaryFarmCannotBeDeleted`; `deletingAFarmDeletesItsTrackerRows`; `deletingTheCurrentFarmMakesTheFirstCurrent`; `deletingAnotherFarmKeepsTheCurrent`; `selectingTheCurrentFarmWritesNothing`; `farmsKeepIndependentDates` (iOS `testFarmsKeepIndependentDates`).
+- [x] `FarmContextWriteTest` (its own in-memory database with a query callback, as `HeartEventsModelRoomTest.twoTogglesOnTwoThreadsEndWhereTheyBegan` (about lines 166–210): the callback holds each `farmById` read until both writers have read, so without the transaction both read day 1; two threads from a two-thread executor): `twoDayStepsOnTwoThreads_landTwoDaysLater` (each `updateContext(farmId) { it.copy(day = it.day + 1) }` from day 1 → day 3) and `aDayStepRacingAPlayerCountWrite_keepsBoth` (one thread steps the day, the other sets `playerCount = 3`: both values are stored). Each fails deterministically when the lambda is applied to a context read outside the transaction (both threads read before either writes; record which value was lost).
+- [x] `FarmStoreTest`: `advanceDay` still clears the daily domains and moves one day; `advanceDayRacingADayEdit_keepsBoth` (two threads, the same query-callback gate) fails on the old read-then-write.
+- [x] `twoConcurrentDeletesOfTheCurrentFarmLeaveOneCurrent` (two threads, `Dispatchers.IO`): fails without the transaction / lock (record how).
+- [x] `FarmStoreTest` and `FarmRepositoryFirstLoadTest` green; the first-farm test still makes exactly one farm on a farmless database.
+- [x] Validate command green.
+- [x] Every race test in this ticket runs its writers on two real threads: each `FarmStore` it races is built with `io = Dispatchers.IO` (or over a database the test opens itself), never with `io = RoomTestDb.io`, which is one thread (`RoomTestDb.kt` about lines 48–71): a store built on it queues the second write behind the first, hiding the race (sprint-6a LANES rule 2).
 
 ## Decisions taken by agents
 
@@ -49,7 +49,21 @@
 |---|---|
 | The farm-context write is a Room `@Transaction` in `FarmDao` (a read and a write of the one row), not a `Mutex` in `FarmStore`. | Room serialises transactions on its single writer connection, so every `FarmStore` instance (the shell's, a test's, the old app's process) is covered; a `Mutex` would cover only callers in this process that go through `FarmStore`. The old screens never write the farm context: `FarmRepository.updateFarm` (`FarmRepository.kt` about lines 194–200) writes only the name and type through `FarmDao.updateFarm` → `updateNameAndType` (`FarmDao.kt` about lines 60–67), so they cannot race the context write. |
 | Primary = lowest farm id. | README decision 7; Android has no `isPrimary` column and no schema change is wanted. |
+| `deleteFarm` decides and deletes in one DAO transaction, `FarmDao.deleteFarmUnlessPrimary` (fresh `farmById` and `primaryFarmId` reads, then the existing `deleteFarm`), which returns the primary id; the hand-over of `SELECTED_FARM_ID` then runs under a process-wide `Mutex` (`FarmStore.selectionLock`, a `companion object` field) that `selectFarm` takes too. | The current-farm id lives in `SharedPreferences`, which a Room transaction cannot cover. Since the primary farm can never be deleted, "the first remaining farm" is always the primary. The lock has its own test (`selectingAFarmWhileItIsDeleted_neverLeavesItSelected`) that fails without it (LANES rule 2). |
+| `selectFarm` writes nothing for an id that names no farm, and treats "no choice" or a choice naming no farm as the first farm (as `currentFarm()` does). | Without the existence check a select racing a delete could store a deleted farm's id, which SQLite can hand to the next new farm (ids are `autoGenerate` without `AUTOINCREMENT`). |
+| `deleteFarm` returns whether a farm was deleted; `canDelete` is also false for an id the list does not hold. | iOS `canDelete(at:)` is false out of range; the Boolean lets ASV-402 and the race test see a refused or lost delete. |
+| `createFarm` inserts through the new suspend insert (`FarmDao.insertFarmSuspending`), the same one `insertFirstFarmIfEmpty` now uses (11.1.6). | One insert path for the new UI; no blocking insert on the coroutine path. |
+| The old screens' `FarmRepository` cache is **not** told about farms the new store creates or deletes; its insert/delete bookkeeping is not reused. | `ensureFirstFarm` (ASV-333) never touched the cache either: the old first load reads the stored farm instead. `FarmRepository.kt` is outside this ticket's Files and frozen for the old app (D11). Renames already reach the cache through its live refresh (`tableChanges`); a created or deleted farm shows on the old screens after their next first load (process restart). Only the debug shell can create or delete farms this way until the S9 cut-over removes the old screens. |
+| `advanceDayRacingADayEdit_keepsBoth` runs on its own WAL **file** database, with a second gate (the first context write waits for the daily reset), not an in-memory one. | An in-memory Room database has one connection, so the old `advanceDay`'s read outside a transaction queued behind the edit's transaction and read year 5: the old code passed. On a WAL file the read runs beside the transaction and the old code fails every time. `FarmContextWriteTest` stays in memory as the AC says: there both writers read outside any transaction when `@Transaction` is removed. |
 
 ## Close-out
 
-(Implementer fills.)
+**Files:** `…/database/FarmDao.kt` (`insertRowSuspending` / `insertFarmSuspending`; `insertFirstFarmIfEmpty` on the suspend insert, KDoc with the WAL / transaction caveat; blocking `farmById`, `primaryFarmId`; `@Transaction updateContextAtomically`, `@Transaction deleteFarmUnlessPrimary`), `…/farm/FarmStore.kt` (`createFarm`, `updateFarm`, `canDelete`, `deleteFarm`, `selectFarm`, `updateContext(farmId) { ctx -> … }`, the old `updateContext(farmId, context)` as a last-write-wins wrapper over it, `advanceDay` on it after the reset, the process-wide `selectionLock`); tests: new `FarmStoreFarmsTest` (10), new `FarmContextWriteTest` (2), `FarmStoreTest` (+2, its fake `FarmDao` overrides), `FarmRepositoryFirstLoadTest` and `FarmRepositoryRefreshTest` (fake `FarmDao` overrides only). No schema change, no migration; no out-of-ticket edit.
+
+**Race proofs** (each run against a mutated file, then restored with `git checkout`):
+- `@Transaction` removed from `FarmDao.updateContextAtomically` and `deleteFarmUnlessPrimary` (the lambda then runs on a context read outside any transaction): `twoDayStepsOnTwoThreads_landTwoDaysLater` failed (day 2, one step lost); `aDayStepRacingAPlayerCountWrite_keepsBoth` failed (`playerCount` 1: the player-count write was lost, the day step's write of the day-1 context landed last); `advanceDayRacingADayEdit_keepsBoth` failed (day 1: the day step was lost); `twoConcurrentDeletesOfTheCurrentFarmLeaveOneCurrent` failed (`[true, true]`: both calls read the farm and both reported a deletion).
+- The old `advanceDay` restored (the farm read before the reset, then `updateContext(farmId, read.advancedOneDay())`): `advanceDayRacingADayEdit_keepsBoth` failed (year 1: the date edit was overwritten).
+- `selectionLock.withLock` replaced by `run` in `deleteFarm` and `selectFarm`: `selectingAFarmWhileItIsDeleted_neverLeavesItSelected` failed (selected id 2, the deleted farm).
+- With the fix, `FarmStoreTest`, `FarmStoreFarmsTest` and `FarmContextWriteTest` pass three times in a row with `--rerun`. Every raced store runs on `Dispatchers.IO` or a two-thread executor over a database the test opens itself; none uses `RoomTestDb.io`.
+
+**First farm:** `FarmStoreTest`'s ASV-333 cases (`ensureFirstFarm_onAnEmptyDatabase_makesOneUnnamedFarmAndSelectsIt`, `twoFirstFarmInsertsAtOnce_makeOneFarm`, `ensureFirstFarmAndTheOldFirstLoadAtOnce_leaveOneFarm`) and `FarmRepositoryFirstLoadTest` (5) green on the suspend insert.
