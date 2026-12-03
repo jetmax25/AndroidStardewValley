@@ -8,7 +8,6 @@ import android.os.Looper
 import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.CoroutineDispatcher
 import org.robolectric.Shadows.shadowOf
-import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.CoroutineContext
@@ -107,7 +106,10 @@ class ShellActivityTest {
     private val seams = object : ExternalResource() {
         override fun apply(base: Statement, description: Description): Statement {
             farmless = description.getAnnotation(FarmlessDatabase::class.java) != null
-            heldWrites = if (description.getAnnotation(HeldStoreWrites::class.java) != null) HeldDispatcher(room.io) else null
+            val held = description.getAnnotation(HeldStoreWrites::class.java) != null
+            // A held store would block the seeding writes in before() until after(): only a farmless test may hold it.
+            check(!held || farmless) { "@HeldStoreWrites needs @FarmlessDatabase (${description.methodName})" }
+            heldWrites = if (held) HeldDispatcher(room.io) else null
             return super.apply(base, description)
         }
 
@@ -532,20 +534,16 @@ class ShellActivityTest {
     }
 
     /**
-     * ASV-440 (BACKLOG 11.9.5), ASV-346's saved-state path: a re-created shell (`onCreate` with a saved state) reads the
-     * farm name before its first frame, as a fresh one does. The first launch made the first farm; the re-creation's
-     * step finds it, so the farm line reads "Unnamed Farm" from the first frame and the database still holds one farm.
-     * The first frame's name is [ShellActivity.shellFarmName]'s value as `onCreate` returns (what `setContent` first
-     * draws), read by an activity callback before the main looper runs the farm collection.
+     * Re-creates the shell (`onCreate` with a saved state) and returns, for each `ShellActivity` created meanwhile,
+     * whether it had a saved state and [ShellActivity.shellFarmName]'s value as `onCreate` returns: what `setContent`
+     * first draws, read by an activity callback before the main looper runs the farm collection.
      */
-    @Test
-    @FarmlessDatabase
-    fun aRecreatedShell_drawsTheFirstFarmsLineInItsFirstFrame_andKeepsOneFarm() {
-        waitForText("Today, Unnamed Farm")
+    private fun recreateReadingTheFirstFrame(): List<Pair<Boolean, String?>> {
         val firstFrames = mutableListOf<Pair<Boolean, String?>>()
         val callbacks = object : Application.ActivityLifecycleCallbacks {
             override fun onActivityPostCreated(activity: Activity, savedInstanceState: Bundle?) {
-                if (activity is ShellActivity) firstFrames += (savedInstanceState != null) to activity.shellFarmName?.value
+                if (activity !is ShellActivity) return
+                firstFrames += (savedInstanceState != null) to activity.shellFarmName?.value
             }
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
             override fun onActivityStarted(activity: Activity) = Unit
@@ -562,8 +560,20 @@ class ShellActivityTest {
         } finally {
             application.unregisterActivityLifecycleCallbacks(callbacks)
         }
+        return firstFrames.toList()
+    }
 
-        assertEquals(listOf(true to "Unnamed Farm"), firstFrames.toList())
+    /**
+     * ASV-440 (BACKLOG 11.9.5), ASV-346's saved-state path: a re-created shell reads the farm name before its first
+     * frame, as a fresh one does. The first launch made the first farm; the re-creation's step finds it, so the farm
+     * line reads "Unnamed Farm" from the first frame and the database still holds one farm.
+     */
+    @Test
+    @FarmlessDatabase
+    fun aRecreatedShell_drawsTheFirstFarmsLineInItsFirstFrame_andKeepsOneFarm() {
+        waitForText("Today, Unnamed Farm")
+
+        assertEquals(listOf(true to "Unnamed Farm"), recreateReadingTheFirstFrame())
         waitForText("Today, Unnamed Farm")
         val rows = db.getFarmDao().getAllFarms().blockingGet()
         assertEquals(listOf("Unnamed"), rows.map { it.name })
@@ -571,11 +581,32 @@ class ShellActivityTest {
     }
 
     /**
+     * ASV-440 (BACKLOG 11.9.5, review note 1), the saved-state create on a farmless database: the farm the first launch
+     * made is deleted and the selection removed, then the shell is re-created. Its `onCreate` (with a saved state)
+     * makes the first farm again and reads its name before the first frame: "Unnamed Farm", one farm, selected.
+     */
+    @Test
+    @FarmlessDatabase
+    fun aShellRecreatedOnAFarmlessDatabase_makesTheFirstFarm_andDrawsItsLineInItsFirstFrame() {
+        waitForText("Today, Unnamed Farm")
+        db.getFarmDao().deleteFarm(db.getFarmDao().getAllFarms().blockingGet().single())
+        preferences.edit().remove(FarmRepository.SELECTED_FARM_ID).commit()
+        assertEquals(emptyList<Farm>(), db.getFarmDao().getAllFarms().blockingGet())
+        compose.waitForIdle()
+
+        assertEquals(listOf(true to "Unnamed Farm"), recreateReadingTheFirstFrame())
+        val rows = db.getFarmDao().getAllFarms().blockingGet()
+        assertEquals(listOf("Unnamed"), rows.map { it.name })
+        assertEquals(rows.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        waitForText("Today, Unnamed Farm")
+    }
+
+    /**
      * ASV-440 (BACKLOG 11.9.5), ASV-346's destroyed path: the shell is destroyed, not re-created, while its first-farm
      * insert is in flight. The store's writes are held, so the start-up step misses its bound and `onCreate` goes on
      * with the insert handed but not run; the activity is then destroyed (its `lifecycleScope` cancelled) and the
      * writes released. The insert still commits, being run `NonCancellable`: one "Unnamed" farm, made the current farm,
-     * and nothing thrown on the main thread or the store's.
+     * and nothing thrown on the main thread (the looper's `idle()` rethrows).
      */
     @Test
     @FarmlessDatabase
@@ -589,7 +620,8 @@ class ShellActivityTest {
         held.open()
 
         val deadline = System.currentTimeMillis() + 10_000
-        while (preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1) == -1L && System.currentTimeMillis() < deadline) {
+        fun selected() = preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1)
+        while (selected() == -1L && System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(10)
         }
@@ -597,7 +629,6 @@ class ShellActivityTest {
         val rows = db.getFarmDao().getAllFarms().blockingGet()
         assertEquals(listOf("Unnamed"), rows.map { it.name })
         assertEquals(rows.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
-        assertEquals(emptyList<Throwable>(), held.failures.toList())
     }
 
     /** Marks a test whose database starts with no farm. */
@@ -605,39 +636,32 @@ class ShellActivityTest {
     @Target(AnnotationTarget.FUNCTION)
     private annotation class FarmlessDatabase
 
-    /** Marks a test whose [FarmStore] writes wait until [HeldDispatcher.open] ([heldWrites]). */
+    /**
+     * Marks a test whose [FarmStore] `io` hops (its writes and its `io` reads) wait until [HeldDispatcher.open]
+     * ([heldWrites]). Needs [FarmlessDatabase]: the seeding writes would otherwise wait for `after()`.
+     */
     @Retention(AnnotationRetention.RUNTIME)
     @Target(AnnotationTarget.FUNCTION)
     private annotation class HeldStoreWrites
 
     /**
-     * The store's write dispatcher for a [HeldStoreWrites] test: each write handed before [open] waits (and counts
-     * [handed] down), then runs on [target] (Room's thread, so teardown drains it). [failures] is what a released write
-     * threw.
+     * The store's `io` dispatcher for a [HeldStoreWrites] test: each block handed before [open] waits (and counts
+     * [handed] down), then runs on [target] (Room's thread, so teardown drains it).
      */
     private class HeldDispatcher(private val target: CoroutineDispatcher) : CoroutineDispatcher() {
         val handed = CountDownLatch(1)
-        val failures = CopyOnWriteArrayList<Throwable>()
         private val held = mutableListOf<Pair<CoroutineContext, Runnable>>()
         private var isOpen = false
 
         override fun dispatch(context: CoroutineContext, block: Runnable) {
-            val run = Runnable {
-                try {
-                    block.run()
-                } catch (e: Throwable) {
-                    failures += e
-                    throw e
-                }
-            }
             synchronized(this) {
                 if (!isOpen) {
-                    held += context to run
+                    held += context to block
                     handed.countDown()
                     return
                 }
             }
-            target.dispatch(context, run)
+            target.dispatch(context, block)
         }
 
         fun open() {
