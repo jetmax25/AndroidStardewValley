@@ -67,7 +67,11 @@ class FarmRepositoryFirstLoadTest {
                 id, day, season, year, farmType, route, remixedBundles, gingerIslandUnlocked, playerCount, enabledPacks
         )
 
+        override fun farmById(id: Long): Farm? = farmDao.farmById(id)
+        override fun primaryFarmId(): Long? = farmDao.primaryFarmId()
+
         override suspend fun countFarms(): Int = error("unused: insertFirstFarmIfEmpty delegates")
+        override suspend fun insertRowSuspending(farm: Farm): Long = error("unused: insertFirstFarmIfEmpty delegates")
         override fun insertRow(farm: Farm): Long = error("unused: insertFarm delegates")
         override fun deleteRow(farm: Farm) = error("unused: deleteFarm delegates")
         override fun deleteTrackerRows(farmId: Long) = error("unused: deleteFarm delegates")
