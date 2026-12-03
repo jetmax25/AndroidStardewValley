@@ -16,6 +16,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -113,6 +114,47 @@ class StardewTileGridTest {
         val bream = compose.onNodeWithContentDescription("Bream").fetchSemanticsNode().config
         assertNull("an inert tile is no button", bream.getOrNull(SemanticsProperties.Role))
         assertNull(bream.getOrNull(SemanticsActions.OnClick))
+    }
+
+    // ASV-349: the villager composite (iOS UIKit `.villager` with no gifts, `StardewTiles.swift:517-537`).
+
+    @Test
+    fun villagerComposite_isOneTaggedButtonNamedByTheVillager_itsNameAndArtHidden() {
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                StardewTileRow(
+                    listOf(
+                        StardewTileItem(
+                            StardewTileForm.VillagerComposite("George", "Villager_George", 300f / 152f),
+                            onClick = { taps++ },
+                            testTag = "composite",
+                        ),
+                    ),
+                    columns = 1,
+                    modifier = Modifier.requiredWidth(126.dp),
+                )
+            }
+        }
+        val node = compose.onNodeWithContentDescription("George").fetchSemanticsNode()
+        assertEquals("composite", node.config.getOrNull(SemanticsProperties.TestTag))
+        assertEquals(androidx.compose.ui.semantics.Role.Button, node.config.getOrNull(SemanticsProperties.Role))
+        assertNull("no count to read", node.config.getOrNull(SemanticsProperties.StateDescription))
+        assertEquals("the name and art are one stop", 0, node.children.size)
+        compose.onNodeWithText("George").assertDoesNotExist()
+        compose.onNodeWithTag("composite").performClick()
+        assertEquals(1, taps)
+        // The art fills the width at its own aspect, under the name: 126 dp wide, 126 / (300 / 152) = 63.84 dp tall.
+        val height = compose.onNodeWithTag("composite").getBoundsInRoot().let { it.bottom - it.top }
+        assert(height > 126.dp / (300f / 152f) && height < 126.dp) { "the name sits above the art, no taller: $height" }
+    }
+
+    @Test
+    fun villagerComposite_usesTheVillagerTileFont_andTheWholeTileWidthForItsName() {
+        val form = StardewTileForm.VillagerComposite("George", null)
+        assertEquals(StardewTextRole.VillagerTileName, form.nameRole)
+        assertEquals(0.dp, StardewTileColumns.textInset(form, nameSprite))
+        assertNull(form.spokenValue)
+        assertEquals("iOS's aspect without a picture: half as tall as wide", 2f, form.aspect)
     }
 
     // Columns: the rule, then real captions measured at 360 dp.

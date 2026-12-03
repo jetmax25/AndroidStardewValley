@@ -107,6 +107,8 @@ class ComponentScreenshotTest {
     // ASV-166
     @Test fun tileGrid_light() = capture("tile_grid_light", dark = false) { TileGridSection() }
     @Test fun tileGrid_dark() = capture("tile_grid_dark", dark = true) { TileGridSection() }
+    // ASV-349: the villager composite tile, unframed.
+    @Test fun tileVillager_light() = capture("component_tile_villager_light", dark = false) { VillagerCompositeTileSection() }
 
     /** The Parsnip tile's long-press menu, open: the whole window, as the menu is a popup above the grid. */
     @Test

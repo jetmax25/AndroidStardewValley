@@ -1,24 +1,14 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,33 +17,23 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.testTag
-import androidx.compose.ui.text.style.TextAlign
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
-import com.pickledgames.stardewvalleyguide.ui.design.StardewArtImage
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListScreen
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
-import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
-import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
-import com.pickledgames.stardewvalleyguide.ui.design.StardewTileColumns
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileForm
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTileItem
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTileSection
 import com.pickledgames.stardewvalleyguide.ui.design.rememberStardewTileColumns
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
-import com.pickledgames.stardewvalleyguide.villagers.Villager
+import com.pickledgames.stardewvalleyguide.ui.design.stardewTileItems
 import com.pickledgames.stardewvalleyguide.villagers.VillagerListModel
 import com.pickledgames.stardewvalleyguide.villagers.VillagerRomanceFilter
 
@@ -104,9 +84,11 @@ internal fun VillagersGrid(
     }
     val shown = villagers?.filter { listSearch.matches(it.name) }
     val emptyState = if (shown != null && shown.isEmpty()) ListEmptyState.NoMatches else null
+    // iOS `tileSections`: one section, no plank, a composite tile per villager shown (`VillagersListViewController.swift:104`).
+    val sections = remember(shown, onOpenVillager) { listOf(StardewTileSection(shown.orEmpty().map { villagerTile(it.name, onOpenVillager) })) }
     // The columns are counted over the tiles shown, as iOS counts them over `tileSections`
     // (`StardewTileTableViewController.swift:131-135`).
-    val forms = remember(shown) { shown.orEmpty().map { StardewTileForm.Villager(it.name, portrait = null) } }
+    val forms = remember(sections) { sections.flatMap { section -> section.items.map { it.form } } }
 
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
@@ -132,11 +114,7 @@ internal fun VillagersGrid(
                     },
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    StardewTileColumns.rows(shown.orEmpty(), columns).forEach { row ->
-                        item(key = "villagers-${row.first().id}-$columns") {
-                            VillagerTileRow(row, columns, onOpenVillager)
-                        }
-                    }
+                    stardewTileItems(sections, columns, keyPrefix = VillagersGridMetric.LIST_ID)
                 }
             }
         }
@@ -174,65 +152,16 @@ private fun romanceSection(menu: ListDisplayOptionsMenu): ListDisplayOptionsMenu
 }
 
 /**
- * One row of up to [columns] tiles at one shared height, a short row keeping the column width, inset as
- * `stardewTileItems` insets its rows (iOS `StardewTileRowCell`).
+ * A villager's tile as iOS's list draws it (`StardewTileView`, the `.villager` case with no gifts, SVG-170): the
+ * name over legacy's `Villager_<Name>` quick-info art (portrait and two gifts in its own frame), unframed
+ * ([StardewTileForm.VillagerComposite]). One TalkBack button named by the villager, tagged [VillagersGridMetric.TILE_TAG].
  */
-@Composable
-private fun VillagerTileRow(villagers: List<Villager>, columns: Int, onOpenVillager: (String) -> Unit) {
-    val n = maxOf(columns, 1)
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(StardewSpace.s),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
-            .padding(horizontal = StardewSpace.s, vertical = StardewSpace.s / 2),
-    ) {
-        villagers.take(n).forEach { villager ->
-            VillagerQuickInfoTile(villager.name, onClick = { onOpenVillager(villager.name) }, Modifier.weight(1f).fillMaxHeight())
-        }
-        repeat(n - minOf(villagers.size, n)) { Spacer(Modifier.weight(1f)) }
-    }
-}
-
-/**
- * A villager's tile as iOS's list draws it (`StardewTileView`, the `.villager` case with no gifts, SVG-170):
- * the name in `villagerTileName` over legacy's `Villager_<Name>` quick-info art (portrait and two gifts in its
- * own frame), at its own aspect, filling the tile's width, with no frame of the tile's around it. One TalkBack
- * button named by the villager.
- */
-@Composable
-private fun VillagerQuickInfoTile(name: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .clearAndSetSemantics {
-                contentDescription = name
-                role = Role.Button
-                testTag = VillagersGridMetric.TILE_TAG
-                onClick { onClick(); true }
-            },
-    ) {
-        Text(
-            name,
-            style = StardewTheme.textStyle(StardewTextRole.VillagerTileName),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        // One hairline under the name (iOS `StardewTiles.swift:531`); a taller row's slack goes above the art.
-        Spacer(Modifier.height(StardewSpace.hairline))
-        Spacer(Modifier.weight(1f))
-        StardewArtImage(
-            VillagersGridMetric.quickInfoArt(name),
-            Modifier.fillMaxWidth().aspectRatio(VillagersGridMetric.QUICK_INFO_ASPECT),
-        )
-    }
-}
+private fun villagerTile(name: String, onOpenVillager: (String) -> Unit): StardewTileItem =
+    StardewTileItem(
+        StardewTileForm.VillagerComposite(name, VillagersGridMetric.quickInfoArt(name), VillagersGridMetric.QUICK_INFO_ASPECT),
+        onClick = { onOpenVillager(name) },
+        testTag = VillagersGridMetric.TILE_TAG,
+    )
 
 /** The grid's fixed values. */
 object VillagersGridMetric {
