@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Equipment (+ compare weapons)
 **iOS reference (at `034ccf35`):** `Packages/GuideData/Sources/GuideData/GDEquipment.swift:22-67` (rows and sources: text, kind, shopID, floor, floors, remixedOnly, islandOnly; island-only = every source on the island), `PipelineGuideDataLoader.swift:235-255`; `Packages/EquipmentFeature/Sources/EquipmentFeature/EquipmentRows.swift:8-24` (collections weapons, rings, boots, hats, trinkets; list id `equipment.<raw>`; placeholders "Search weapons" …), 91-92 and 169-172 (badges "Ginger Island", "After Combat Mastery"), 106-126 and 221-229 (row subtitles), 151-167 (doable now: trinkets need `mastery`/`combat`; island-only rows need Ginger Island; others ungated; relevant = doable or owned; toggleable = doable, ungated or owned), 185-189 ("N / M owned"), 202-209 (weapon sections Swords / Daggers / Clubs / Slingshots); `EquipmentProgress.swift:9-34` (`equipmentOwned`, id = row slug; reads `mastery`/`combat`); `EquipmentFeature.swift:127-134` (`rowID(forItem:)`: weapons, rings, boots, hats, trinkets); `ProgressScope.swift:48, 55`; tests `EquipmentViewModelTests.swift`.

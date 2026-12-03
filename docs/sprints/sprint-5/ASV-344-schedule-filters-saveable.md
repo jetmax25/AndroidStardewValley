@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-331 (the session-filter signal), ASV-336 (`ui/villagers` lane order) |
+| done | ui | ASV-331 (the session-filter signal), ASV-336 (`ui/villagers` lane order) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.4, 10.2.4 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Schedules (ticked; parity fix)

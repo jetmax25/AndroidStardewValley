@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-300 (`ChecklistsNavGraph.kt`), ASV-331 (`CraftingListScreen.kt`) |
+| done | ui | ASV-300 (`ChecklistsNavGraph.kt`), ASV-331 (`CraftingListScreen.kt`) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 9.1.1 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Quests + special orders, Crafting, Secret notes + lost books (routing fix on ticked rows)

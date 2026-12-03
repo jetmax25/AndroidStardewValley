@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-300, ASV-310 |
+| done | ui | ASV-300, ASV-310 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Achievements
 **iOS reference (at `034ccf35`):** `Packages/AchievementsFeature/Sources/AchievementsFeature/AchievementsFeature.swift:57-66, 105-148` (list title "Achievements" + farm line; row → page; reload on appear and farm change), `AchievementsViews.swift:33-39` (tracker list), 75-110 (page: header, Done row whose box and row both toggle, "Requirement" plank + card, progress card, "Reward" plank with hat rows opening the item; page stays open after a toggle); `AppShellCoordinator.swift:2217-2222` (search → page); tests `AchievementsScreenTests.swift` (accessibility labels, toggles, hat taps).

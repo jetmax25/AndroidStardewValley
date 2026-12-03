@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — |
+| done | ui | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 9.1.3, 9.1.4, 9.1.10, 9.1.11, 9.1.12, 9.3.2 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Fishing, Community Center, Secret notes (ticked; parity fixes)

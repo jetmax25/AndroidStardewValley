@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — (S4 ASV-200, ASV-240 merged) |
+| done | ui | — (S4 ASV-200, ASV-240 merged) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Monsters + eradication, Perfection calculator, Skills, Achievements, Equipment (routing for all five)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift` — hub rows 230 (Monsters), 235 (Perfection), 237 (Skills), 239 (Achievements), 241 (Equipment); builders 546-569 (Monsters), 917-938 (Skills), 987-1013 (Equipment; "Reward for" → achievement page 1003-1010), 1028-1056 (Achievements), 1127 and routes 1174-1193 (Perfection); `openSearchResult` 2155-2160 (`.monster` → detail, unknown id → root), 2204-2210 (`.skill` → the skill's page, a profession → its skill's page, unknown → root), 2217-2222 (`.achievement` → page, unknown → list); `domainDetail` Equipment 2400-2405 with `EquipmentFeature.swift:127-134` (`rowID(forItem:)`).

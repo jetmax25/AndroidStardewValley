@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-305 |
+| done | logic | ASV-305 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Skills, professions, mastery
 **iOS reference (at `034ccf35`):** `Packages/SkillsFeature/Sources/SkillsFeature/SkillsViewModels.swift:13-55` (root: "Farmer level N", skill rows "Level 10 · Tiller, Artisan" / "Level 3 · No profession yet", Mastery row "X of 5 claimed"), 104-171 (skill page: stepper 0…10, level-5 tier from level 5, level-10 tier at 10 showing the chosen parent's two children or all four, only shown cards toggle), 178-236 (Mastery list: `skills.mastery`, "Search mastery perks", plank "Claimed", subtitle effect + " Gives the X.", cave open when every skill ≥ `masteryRequiredSkillLevel`, box only when open or ticked); `SkillsText.swift:49-52`; `SkillsFeature.swift:92-104, 124-128` (reload on appear and farm change); tests `SkillsViewModelTests.swift`.

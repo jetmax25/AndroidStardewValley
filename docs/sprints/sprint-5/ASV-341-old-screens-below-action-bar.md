@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — |
+| done | ui | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 2.12 (carried from S2/S4; deleted from the backlog by the sprint-5 plan). The row also names the old Friendships tab's sub-tabs (sprint-3 exit demo); this ticket covers them too.
 **Parity row:** — (old-screen fix, D11: `master` stays releasable)

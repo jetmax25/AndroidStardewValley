@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-335 (`PROCESS.md`; file order only. Sprint 3 is merged; its close-out #153 edits docs only) |
+| done | ui | ASV-335 (`PROCESS.md`; file order only. Sprint 3 is merged; its close-out #153 edits docs only) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 9.2.2, 9.2.3, 10.3.2, 10.3.3 (= 9.2.2) (deleted from the backlog by the sprint-5 plan). `ui/villagers/**` is free: sprint 3 closed (#153 merged).
 **Parity row:** — (test infrastructure; DECISIONS A12, A15)

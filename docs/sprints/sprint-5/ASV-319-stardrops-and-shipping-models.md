@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-309, ASV-317 |
+| done | logic | ASV-309, ASV-317 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Perfection calculator
 **iOS reference (at `034ccf35`):** `Packages/PerfectionFeature/Sources/PerfectionFeature/PerfectionLists.swift:12-33` (list ids `perfection.stardrops` "Search stardrops", `perfection.shipping` "Search shipped items"; titles "Stardrops", "Shipping Collection"; planks "Stardrops, n of 7", "Shipped"; words "Computed", "Done"), 86-100 (a computed stardrop: badge "Computed", trailing "Done", no box; a box only when doable today or hand-ticked), 111-125 (shipping: subtitle seasons ", " then "Ginger Island" then "Any flavour", joined " · "; island-only row has no box without the island unless shipped; out-of-season keeps its box, only Relevant now hides it; a row links its item only when the item graph holds it), 133-246 (models; saved: sort, show-completed, Relevant now; refresh on farm change); tests `PerfectionScreenTests.swift` (stardrop box rules, shipping rules, list ids and placeholders, links only held items).

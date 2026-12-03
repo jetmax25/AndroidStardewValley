@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-312 |
+| done | logic | ASV-312 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Equipment (+ compare weapons)
 **iOS reference (at `034ccf35`):** `Packages/EquipmentFeature/Sources/EquipmentFeature/WeaponComparison.swift:8-86` (stats Damage, Speed, Crit. chance, Crit. power, Defense, Precision; damage = mean of min and max, nil for a slingshot; precision may be nil; higher is better for every stat; ties return every tied weapon; a weapon with no value takes no part; fewer than two valued weapons → no best; texts "60–80" or one number when equal, signed speed and defense, "2.5%", "—"); `EquipmentViewModels.swift:128-153` (session state only; prompt "Pick two or three weapons to compare them side by side."; placeholder "Search weapons"), 217-266 (candidates by `order`, filtered by Type All / Sword / Dagger / Club / Slingshot and search, never gated by farm; a picked row's detail "Comparing"; a tap picks or unpicks in place; a 4th pick drops the oldest, max 3; empty state: clear search, else reset Type); tests `WeaponComparisonTests.swift`, `EquipmentViewModelTests.swift` (comparison cases).

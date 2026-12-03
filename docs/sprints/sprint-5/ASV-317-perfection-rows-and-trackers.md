@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Perfection calculator
 **iOS reference (at `034ccf35`):** `Packages/PerfectionFeature/Sources/PerfectionFeature/PerfectionTrackers.swift:11, 19` (domains `stardrop`, `shipped`; id = table slug), 48-99 ("doable now" gates: Fair from Fall 16 year 1, spouse or roommate, museum donations ≥ 60 for Krobus, Ginger Island, season, island-only), 129-142 (a stardrop is done when hand-ticked **or** computed: museum collection once donations ≥ max(95, total), Master Angler once every counted fish is caught; Krobus never computed), 165-177 (`ShippedProgress`: shipped ∩ table rows); `PerfectionFeature.swift:163-169` (Great Friends: stored hearts ≥ the table's hearts, nothing stored = 0); `Packages/FarmStorage/Sources/FarmStorage/ProgressScope.swift:61, 64`; GuideData rows for `PerfectionCategories`, `Stardrops`, `ShippingCollection`, `PerfectionFriendship` (`Packages/GuideData/Sources/GuideData/`, grep the type names); tests `PerfectionCalculatorTests.swift` (stardrop and flag cases), `NextBestStepTests.swift` (the 7 gate tests).

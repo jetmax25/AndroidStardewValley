@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Monsters + eradication
 **iOS reference (at `034ccf35`):** `Packages/GuideData/Sources/GuideData/GDMonsters.swift:9-117` (row types), `PipelineRows.swift:676-765` (decoding: a row with an unknown area, condition or season is dropped), `PipelineGuideDataLoader.swift:607-611` (both tables sorted by `inGameOrder`); `Packages/MonstersFeature/Sources/MonstersFeature/MonstersProgress.swift:10-92` (domain, kills, claimed, reach), `MonsterText.swift:11-53` (area titles, floor and chance text); `Packages/FarmStorage/Sources/FarmStorage/ProgressScope.swift:49, 80`; tests `MonstersFeatureTests/EradicationViewModelTests.swift` (domain and progress cases), `MonsterDetailViewModelTests.swift` (reach cases).

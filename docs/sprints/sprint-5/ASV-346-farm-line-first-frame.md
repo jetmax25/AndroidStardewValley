@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-333 (`ShellActivity.kt`, file order) |
+| done | ui | ASV-333 (`ShellActivity.kt`, file order) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.6 (deleted from the backlog by the sprint-5 plan); moving the other screens onto the mechanism stays as BACKLOG 10.1.8.
 **Parity row:** — (shared bar; every new screen)

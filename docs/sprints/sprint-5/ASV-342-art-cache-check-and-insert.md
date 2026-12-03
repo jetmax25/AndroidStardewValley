@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Backlog:** none (found on `master` after the sprint-3 close: `StardewArtCacheTest` failed once on a docs-only commit). Distinct from BACKLOG 10.2.3 (lines 119/125 and the job's `finally`, ASV-343).
 **Parity row:** — (shared art cache; every screen's sprites)

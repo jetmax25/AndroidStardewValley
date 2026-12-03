@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-307 (`SkillsRoutes.kt`; also needs ASV-306) |
+| done | ui | ASV-307 (`SkillsRoutes.kt`; also needs ASV-306) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Skills, professions, mastery
 **iOS reference (at `034ccf35`):** `Packages/SkillsFeature/Sources/SkillsFeature/MasteryListView.swift:1-22`, `SkillsViewModels.swift:178-236` (list id, placeholder, plank "Claimed", row subtitle, cave gate); tests `SkillsScreenTests.swift` (the Mastery list is a tracker with its placeholder and plank).

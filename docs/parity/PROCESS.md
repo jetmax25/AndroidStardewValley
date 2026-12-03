@@ -35,6 +35,8 @@ Implementers and reviewers are subagents, not sidebar sessions: the app does not
 
 None at present: ASV-336 fixed the last one (backlog 9.2.2, the villager tests onto `RoomTestDb`). A new entry is a row of signature in the log, cause, and backlog row.
 
+**Merge-base diff (sprint 5, DECISIONS A19).** Before every push, in the PR report, and in every review round, run `git diff $(git merge-base HEAD origin/master)..HEAD --stat` and confirm it lists only the ticket's files and its recorded out-of-ticket edits. Update a branch only by merging `origin/master` (or `gh pr update-branch`); never `git reset --soft` or rebuild a commit over an old base. Reviewers diff against the merge-base, never only against the previous head, and a path the ticket does not own is a blocking finding (#192 had silently reverted #181).
+
 **Before reporting, check CI.** An implementer or fixer reports "done" or "fixes pushed" only after `gh pr checks <n>` shows the run for its head commit finished; it quotes the state (pass, or fail with the failing test and whether it is a known flake). A golden that passes on the Mac and fails on Linux CI is a real failure (sprint 4, #116: scaled sprites must draw with `FilterQuality.None` or an exact size so both render the same pixels).
 
 ## Screen rules (ui tickets)

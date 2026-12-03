@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — |
+| done | ui | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 9.1.2 (deleted from the backlog by the sprint-5 plan). Its signal is what Schedule needs to drop its `scheduleFilters` mirror (BACKLOG 10.2.4, ASV-344); Schedule itself is not edited here.
 **Parity row:** — (shared list component; serves Crafting and ASV-316's Compare weapons)

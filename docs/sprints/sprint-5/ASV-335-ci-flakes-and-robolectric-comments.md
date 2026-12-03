@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | infra | ASV-334 (`fish_detail_legendary_light.png`: 334 re-records it first), ASV-342 (`PROCESS.md`, file order) |
+| done | infra | ASV-334 (`fish_detail_legendary_light.png`: 334 re-records it first), ASV-342 (`PROCESS.md`, file order) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 9.2.1, 9.2.6, 9.2.8, 8.7.4 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** — (test infrastructure)

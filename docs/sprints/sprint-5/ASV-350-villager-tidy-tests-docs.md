@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-349 (`ANDROID.md`; `ui/villagers` lane order) |
+| done | ui | ASV-349 (`ANDROID.md`; `ui/villagers` lane order) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 10.2.7, 10.3.1, 10.3.4, 10.4.1 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** — (tidy and tests on ticked Villagers rows)

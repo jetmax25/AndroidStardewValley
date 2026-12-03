@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-300, ASV-313 |
+| done | ui | ASV-300, ASV-313 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Equipment (+ compare weapons)
 **iOS reference (at `034ccf35`):** `Packages/EquipmentFeature/Sources/EquipmentFeature/EquipmentFeature.swift:77-110` (root "Equipment"; rows push; a list row with no item pushes its page), 191 (list title = collection name); `EquipmentViews.swift:58-65` (tracker list), 225-255 (page); `AppShellCoordinator.swift:1003-1010` ("Reward for" → achievement page), 2400-2405 (item page "Equipment details" → the page); tests `EquipmentScreenTests.swift` (root rows push, root draws counts, rendered collection acts, hat page reward rows route, trinket page says why it has no box), AppShell `EquipmentWiringTests.swift:20-110`.

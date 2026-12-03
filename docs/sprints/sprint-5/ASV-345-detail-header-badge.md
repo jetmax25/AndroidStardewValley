@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-347 (`VillagerDetailScreen.kt`, lane order) |
+| done | ui | ASV-347 (`VillagerDetailScreen.kt`, lane order) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.5 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Villagers grid + detail (ticked; parity fix)
