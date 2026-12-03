@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-301 |
+| done | logic | ASV-301 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Monsters + eradication
 **iOS reference (at `034ccf35`):** `Packages/MonstersFeature/Sources/MonstersFeature/MonstersViewModels.swift:20-32` (reload on appear and farm change), 58-81 (goal row: fraction, status text), 105-107 (`monsters.goals`, "Search monsters"), 141-143 and 271-272 (sort ties), 153-160 (hide-completed hides **claimed**; search matches goal or member name; empty states), 171-186 (Set kills parsing; claimed tickable below target), 197-203, 226-228 (`monsters.all`), 244 (`showsCompletedSection: false`), 270-286 (list: one plank per area, a monster under every area it lives in, subtitle, search by name, noMatches only), 343-376 (page: facts, goal line, spawn rows, drops); `MonstersFeature.swift:16-18` (kills = edit, claimed = check-off); tests `EradicationViewModelTests.swift`, `MonsterDetailViewModelTests.swift`.

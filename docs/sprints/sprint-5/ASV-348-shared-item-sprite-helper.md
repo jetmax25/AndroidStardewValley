@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-339 (Community Center screens, lane B2), ASV-351 (`ui/villagers` lane order) |
+| done | ui | ASV-339 (Community Center screens, lane B2), ASV-351 (`ui/villagers` lane order) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 10.2.2 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** — (shared rule on ticked rows)

@@ -12,56 +12,56 @@ Every Checklists hub row opens its iOS screen on the new shell; global search op
 
 ## Tickets
 
-| Ticket | Title | Layer | Depends on |
-|--------|-------|-------|------------|
-| ASV-300 | Bind the sprint-5 rows, every-tab pages, search kinds and "Equipment details" in the Checklists nav graph | ui | — |
-| ASV-301 | Type the monster and kill-goal tables, and store kills and claimed rewards | logic | — |
-| ASV-302 | Port the kill goals, monster list and monster page models | logic | ASV-301 |
-| ASV-303 | Build the Monsters root and the Kill goals list | ui | ASV-300, ASV-302 |
-| ASV-304 | Build the Monster list and the monster page | ui | ASV-303 (`MonstersRoutes.kt`) |
-| ASV-305 | Type the skills tables, and store levels, professions and mastery as iOS does | logic | — |
-| ASV-306 | Port the Skills root, skill page and Mastery list models | logic | ASV-305 |
-| ASV-307 | Build the Skills root and the skill page with its profession cards | ui | ASV-300, ASV-306 |
-| ASV-308 | Build the Mastery list | ui | ASV-307 (`SkillsRoutes.kt`) |
-| ASV-309 | Port Perfection's shared counts: fish species, dishes cooked, museum donations, recipes crafted | logic | — |
-| ASV-310 | Type the achievements table, count the achievement goals, and port the list and page models | logic | ASV-309 |
-| ASV-311 | Build the Achievements list and the achievement page | ui | ASV-300, ASV-310 |
-| ASV-312 | Type the five equipment tables, store owned flags, and port the equipment catalog | logic | — |
-| ASV-313 | Port the Equipment root, collection list and item page models | logic | ASV-312 |
-| ASV-314 | Port the weapon comparison and the Compare weapons model | logic | ASV-312 |
-| ASV-315 | Build the Equipment root, the five collection lists and the item page | ui | ASV-300, ASV-313 |
-| ASV-316 | Build Compare weapons | ui | ASV-314, ASV-315 (`EquipmentRoutes.kt`), ASV-331 (session pill redraw) |
-| ASV-317 | Type the Perfection tables, and store stardrops and shipped items | logic | — |
-| ASV-318 | Port the Perfection calculator: category counts, summary, overall and other checklists | logic | ASV-301, ASV-305, ASV-309, ASV-317 |
-| ASV-319 | Port the Stardrops and Shipping Collection list models | logic | ASV-309, ASV-317 |
-| ASV-353 | Port the Perfection next best step | logic | ASV-318 |
-| ASV-320 | Build the Perfection screen and its screen group | ui | ASV-300, ASV-353 |
-| ASV-321 | Build the Stardrops and Shipping Collection lists inside the Perfection group | ui | ASV-319, ASV-320 (`PerfectionRoutes.kt`, the group holder) |
-| ASV-330 | Register the Checklists-only pages on every tab that can push them (BACKLOG 9.1.1) | ui | ASV-300 (`ChecklistsNavGraph.kt`), ASV-331 (`CraftingListScreen.kt`) |
-| ASV-331 | Redraw the filter sheet when a session filter changes, and drop Crafting's pill-key workaround (BACKLOG 9.1.2) | ui | — |
-| ASV-332 | Keep a list's scroll position on Back when its rows arrive after the screen (BACKLOG 9.1.9, 10.1.3) | ui | ASV-331 (`StardewTrackerList.kt`) |
-| ASV-333 | Create the first farm when the new shell opens on a farmless database (BACKLOG 9.1.6, 10.1.7) | logic | ASV-300 (`ShellActivityTest.kt`) |
-| ASV-334 | Fix the sprint-4 page parity notes: fish bar, duplicate location key, remixed slots, note sprite, Joja kinds, caught set (BACKLOG 9.1.3, 9.1.4, 9.1.10–9.1.12, 9.3.2) | ui | — |
-| ASV-335 | Fix the two known CI flakes, tighten the legendary-fish golden, and correct the Robolectric comments (BACKLOG 9.2.1, 9.2.6, 9.2.8, 8.7.4) | infra | ASV-334 (`fish_detail_legendary_light.png`), ASV-342 (`PROCESS.md`) |
-| ASV-336 | Move the villager tests onto `RoomTestDb` and the heart event page onto `rememberToggleThenGoBack` (BACKLOG 9.2.2, 9.2.3, 10.3.2, 10.3.3) | ui | ASV-335 (`PROCESS.md`; file order only) |
-| ASV-337 | Make the sprint-4 tests discriminate and pin the missing order and empty paths (BACKLOG 9.2.4, 9.2.5, 9.2.7) | ui | ASV-334 (`ShoppingListScreen` tests and the Community Center goldens; file order only) |
-| ASV-338 | One in-game order, one season title and one money pattern (BACKLOG 9.3.1) | logic | ASV-334 (`FishingModel.kt`) |
-| ASV-339 | Tidy the sprint-4 comments, dead token, warnings, golden notes, row "Details" style and saved list ids (BACKLOG 9.3.3–9.3.7, 9.3.10) | ui | ASV-330, ASV-337, ASV-338 |
-| ASV-340 | Make the search row classes internal and fold `SearchText`'s second distance loop (BACKLOG 8.4.5, 8.4.8) | logic | — |
-| ASV-341 | Keep the old screens below the action bar on API 35 (BACKLOG 2.12) | ui | — |
-| ASV-342 | Make the art cache's "already decoded?" check and its in-flight insert one atomic step (new; known CI flake) | logic | — |
-| ASV-343 | Draw a row tag's template icon black in Light and white in Dark, as iOS does, and tidy the art cache's job (BACKLOG 10.1.1, 10.2.3) | ui | ASV-342 (`StardewArt.kt`), ASV-348 (gifts and villager goldens, lane V order) |
-| ASV-344 | Keep Schedule's filters across a tab switch and drop its filter mirror (BACKLOG 10.1.4, 10.2.4) | ui | ASV-331, ASV-336 (lane order) |
-| ASV-345 | Add the detail header's badge and show "Can be married" on the villager page (BACKLOG 10.1.5) | ui | ASV-347 (lane order) |
-| ASV-346 | Give pushed screens the shell's farm name so the bar's farm line draws in the first frame, starting with Today (BACKLOG 10.1.6) | ui | ASV-333 (`ShellActivity.kt`) |
-| ASV-347 | Load the villager gifts off the main thread and read heart events in one query (BACKLOG 10.2.1, 10.2.5) | logic | ASV-344 (lane order) |
-| ASV-348 | One item-sprite helper for Cooking, Community Center and Gifts (BACKLOG 10.2.2) | ui | ASV-339, ASV-351 (lane order) |
-| ASV-349 | Add the "villager, no gifts" tile form and move the Villagers grid onto the shared tile grid (BACKLOG 10.2.6) | ui | ASV-345 (`ANDROID.md`, catalog) |
-| ASV-350 | Remove the villager dead code, close the villager test gaps and list the sprint-3 goldens (BACKLOG 10.2.7, 10.3.1, 10.3.4, 10.4.1) | ui | ASV-349 (`ANDROID.md`) |
-| ASV-351 | Add the bar's Report button and show it on the villager, schedule and heart event pages (BACKLOG 10.1.2) | ui | ASV-350 (`ANDROID.md`, catalog, lane order) |
-| ASV-352 | Show the bar's Report button on the fish, museum, dish and bundle pages (BACKLOG 10.1.2) | ui | ASV-351, ASV-348 (`CookingDetailScreen.kt`, `BundleScreen.kt`), ASV-335 and ASV-339 (fish and Community Center files, goldens) |
+| Ticket | Title | Layer | Depends on | Status | PR |
+|--------|-------|-------|------------|--------|----|
+| ASV-300 | Bind the sprint-5 rows, every-tab pages, search kinds and "Equipment details" in the Checklists nav graph | ui | — | done | #156 |
+| ASV-301 | Type the monster and kill-goal tables, and store kills and claimed rewards | logic | — | done | #158 |
+| ASV-302 | Port the kill goals, monster list and monster page models | logic | ASV-301 | done | #168 |
+| ASV-303 | Build the Monsters root and the Kill goals list | ui | ASV-300, ASV-302 | done | #178 |
+| ASV-304 | Build the Monster list and the monster page | ui | ASV-303 (`MonstersRoutes.kt`) | done | #189 |
+| ASV-305 | Type the skills tables, and store levels, professions and mastery as iOS does | logic | — | done | #157 |
+| ASV-306 | Port the Skills root, skill page and Mastery list models | logic | ASV-305 | done | #167 |
+| ASV-307 | Build the Skills root and the skill page with its profession cards | ui | ASV-300, ASV-306 | done | #180 |
+| ASV-308 | Build the Mastery list | ui | ASV-307 (`SkillsRoutes.kt`) | done | #190 |
+| ASV-309 | Port Perfection's shared counts: fish species, dishes cooked, museum donations, recipes crafted | logic | — | done | #160 |
+| ASV-310 | Type the achievements table, count the achievement goals, and port the list and page models | logic | ASV-309 | done | #175 |
+| ASV-311 | Build the Achievements list and the achievement page | ui | ASV-300, ASV-310 | done | #184 |
+| ASV-312 | Type the five equipment tables, store owned flags, and port the equipment catalog | logic | — | done | #155 |
+| ASV-313 | Port the Equipment root, collection list and item page models | logic | ASV-312 | done | #166 |
+| ASV-314 | Port the weapon comparison and the Compare weapons model | logic | ASV-312 | done | #165 |
+| ASV-315 | Build the Equipment root, the five collection lists and the item page | ui | ASV-300, ASV-313 | done | #177 |
+| ASV-316 | Build Compare weapons | ui | ASV-314, ASV-315 (`EquipmentRoutes.kt`), ASV-331 (session pill redraw) | done | #185 |
+| ASV-317 | Type the Perfection tables, and store stardrops and shipped items | logic | — | done | #161 |
+| ASV-318 | Port the Perfection calculator: category counts, summary, overall and other checklists | logic | ASV-301, ASV-305, ASV-309, ASV-317 | done | #176 |
+| ASV-319 | Port the Stardrops and Shipping Collection list models | logic | ASV-309, ASV-317 | done | #174 |
+| ASV-353 | Port the Perfection next best step | logic | ASV-318 | done | #183 |
+| ASV-320 | Build the Perfection screen and its screen group | ui | ASV-300, ASV-353 | done | #191 |
+| ASV-321 | Build the Stardrops and Shipping Collection lists inside the Perfection group | ui | ASV-319, ASV-320 (`PerfectionRoutes.kt`, the group holder) | done | #194 |
+| ASV-330 | Register the Checklists-only pages on every tab that can push them (BACKLOG 9.1.1) | ui | ASV-300 (`ChecklistsNavGraph.kt`), ASV-331 (`CraftingListScreen.kt`) | done | #172 |
+| ASV-331 | Redraw the filter sheet when a session filter changes, and drop Crafting's pill-key workaround (BACKLOG 9.1.2) | ui | — | done | #162 |
+| ASV-332 | Keep a list's scroll position on Back when its rows arrive after the screen (BACKLOG 9.1.9, 10.1.3) | ui | ASV-331 (`StardewTrackerList.kt`) | **todo** (never dispatched, no PR; see Closed) | — |
+| ASV-333 | Create the first farm when the new shell opens on a farmless database (BACKLOG 9.1.6, 10.1.7) | logic | ASV-300 (`ShellActivityTest.kt`) | done | #173 |
+| ASV-334 | Fix the sprint-4 page parity notes: fish bar, duplicate location key, remixed slots, note sprite, Joja kinds, caught set (BACKLOG 9.1.3, 9.1.4, 9.1.10–9.1.12, 9.3.2) | ui | — | done | #164 |
+| ASV-335 | Fix the two known CI flakes, tighten the legendary-fish golden, and correct the Robolectric comments (BACKLOG 9.2.1, 9.2.6, 9.2.8, 8.7.4) | infra | ASV-334 (`fish_detail_legendary_light.png`), ASV-342 (`PROCESS.md`) | done | #170 |
+| ASV-336 | Move the villager tests onto `RoomTestDb` and the heart event page onto `rememberToggleThenGoBack` (BACKLOG 9.2.2, 9.2.3, 10.3.2, 10.3.3) | ui | ASV-335 (`PROCESS.md`; file order only) | done | #179 |
+| ASV-337 | Make the sprint-4 tests discriminate and pin the missing order and empty paths (BACKLOG 9.2.4, 9.2.5, 9.2.7) | ui | ASV-334 (`ShoppingListScreen` tests and the Community Center goldens; file order only) | done | #181 |
+| ASV-338 | One in-game order, one season title and one money pattern (BACKLOG 9.3.1) | logic | ASV-334 (`FishingModel.kt`) | done | #171 |
+| ASV-339 | Tidy the sprint-4 comments, dead token, warnings, golden notes, row "Details" style and saved list ids (BACKLOG 9.3.3–9.3.7, 9.3.10) | ui | ASV-330, ASV-337, ASV-338 | done | #193 |
+| ASV-340 | Make the search row classes internal and fold `SearchText`'s second distance loop (BACKLOG 8.4.5, 8.4.8) | logic | — | done | #169 |
+| ASV-341 | Keep the old screens below the action bar on API 35 (BACKLOG 2.12) | ui | — | done | #163 |
+| ASV-342 | Make the art cache's "already decoded?" check and its in-flight insert one atomic step (new; known CI flake) | logic | — | done | #159 |
+| ASV-343 | Draw a row tag's template icon black in Light and white in Dark, as iOS does, and tidy the art cache's job (BACKLOG 10.1.1, 10.2.3) | ui | ASV-342 (`StardewArt.kt`), ASV-348 (gifts and villager goldens, lane V order) | done | #201 |
+| ASV-344 | Keep Schedule's filters across a tab switch and drop its filter mirror (BACKLOG 10.1.4, 10.2.4) | ui | ASV-331, ASV-336 (lane order) | done | #186 |
+| ASV-345 | Add the detail header's badge and show "Can be married" on the villager page (BACKLOG 10.1.5) | ui | ASV-347 (lane order) | done | #195 |
+| ASV-346 | Give pushed screens the shell's farm name so the bar's farm line draws in the first frame, starting with Today (BACKLOG 10.1.6) | ui | ASV-333 (`ShellActivity.kt`) | done | #182 |
+| ASV-347 | Load the villager gifts off the main thread and read heart events in one query (BACKLOG 10.2.1, 10.2.5) | logic | ASV-344 (lane order) | done | #192 |
+| ASV-348 | One item-sprite helper for Cooking, Community Center and Gifts (BACKLOG 10.2.2) | ui | ASV-339, ASV-351 (lane order) | done | #199 |
+| ASV-349 | Add the "villager, no gifts" tile form and move the Villagers grid onto the shared tile grid (BACKLOG 10.2.6) | ui | ASV-345 (`ANDROID.md`, catalog) | done | #196 |
+| ASV-350 | Remove the villager dead code, close the villager test gaps and list the sprint-3 goldens (BACKLOG 10.2.7, 10.3.1, 10.3.4, 10.4.1) | ui | ASV-349 (`ANDROID.md`) | done | #197 |
+| ASV-351 | Add the bar's Report button and show it on the villager, schedule and heart event pages (BACKLOG 10.1.2) | ui | ASV-350 (`ANDROID.md`, catalog, lane order) | done | #198 |
+| ASV-352 | Show the bar's Report button on the fish, museum, dish and bundle pages (BACKLOG 10.1.2) | ui | ASV-351, ASV-348 (`CookingDetailScreen.kt`, `BundleScreen.kt`), ASV-335 and ASV-339 (fish and Community Center files, goldens) | done | #200 |
 
-46 tickets: 23 feature tickets (ASV-300–321, ASV-353), 23 backlog tickets (ASV-330–352).
+46 tickets: 23 feature tickets (ASV-300–321, ASV-353), 23 backlog tickets (ASV-330–352). 45 merged (#155 to #201, one PR each; #187 and #188 were closed unmerged duplicates of #183 and #184); ASV-332 was never dispatched (see Closed).
 
 ## Exit demo (run by the orchestrator, PROCESS "Sprint exit")
 
@@ -76,6 +76,31 @@ On the emulator (`Medium_Phone_API_35`, PROCESS emulator lock; debug build, "Try
 7. Restart the app; every write above persisted. Copy the database (`-wal`, `-shm` too); `sqlite3` lists the rows of steps 1–5 with the domains and ids in LANES "Persisted names" (query and output committed).
 8. Villagers → Abigail → the bar's **Report** button opens the mail composer with the subject naming "Villager: Abigail"; Fishing → a fish page shows the same button (ASV-351, 352). Villagers → a villager → **Schedule**: pick Fall, Tuesday, Rain; switch to Today and back: the same filters show (ASV-344). A marriage candidate's page shows the heart after the name (ASV-345) (screenshot).
 9. Old app screens unchanged (D11), and on API 35 the old Edit Farms list's first farm is visible and tappable (ASV-341) (screenshot).
+
+### Exit demo result: PASS, 9 of 9 steps
+
+Run 2 December 2026 on `Medium_Phone_API_35` (API 35), debug APK from `origin/master` `4de440f9` (ASV-343, #201, the last sprint-5 merge), fresh install, under the PROCESS emulator lock (released, emulator stopped). Farm seeded only through the app's own UI; no purchase, no mail sent. Evidence: [demo/README.md](demo/README.md) (commands, `uiautomator` read-backs, 30 screenshots, `final-db.txt`).
+
+| Step | Result |
+|---|---|
+| Seed: "Try the new app" first on a fresh install makes farm 1 itself (ASV-333) | pass (`1\|Unnamed\|Standard\|1\|spring\|1\|communityCenter` before the old app ever ran) |
+| 1. Monsters: Slimes +10 twice, Set kills 1000, "1000 / 1000 · Reward ready at the Guild", Reward claimed; Green Slime "Where it spawns" lists The Mines floors; the Amethyst drop chip opens its item | pass |
+| 2. Skills: Farming "Level 10 · Tiller, Artisan", "Farmer level 5"; Mastery (Show all) five rows, no box; all five at 10, every row has a box | pass |
+| 3. Achievements "0 of 39" → "1 of 39"; Greenhorn page shows the Reward plank | pass |
+| 4. Equipment "Weapons, 1 / 62 owned"; Compare: Galaxy Sword's Damage cell "best", Lava Katana's not | pass; **"no cell marked by colour alone": needs a human device check** (the cell carries the word "Best" and an outline in the screenshot) |
+| 5. Perfection: 11 rows, Obelisks / Golden Clock / Golden Walnuts "Unavailable", Farmer Level 25 / 25, Monster Slayer still 1 / 12 after unticking the claim, Stardrops 1 / 7 | pass |
+| 6. Search `slime`, `tiller`, `greenhorn` open their pages on the searched tab; Galaxy Sword → **Equipment details** opens the equipment page | pass |
+| 7. Cold restart: every write persisted; `sqlite3` rows match LANES "Persisted names" | pass (`claimed.slimes` absent because step 5 unticked it; no `mastery`, `mines`, `shipped` rows because the demo writes none) |
+| 8. Report button on Abigail (subject "Stardew Guide: Incorrect info — Villager: Abigail") and on a fish page; Schedule Fall / Tue / Rain kept across Today and back; heart after a marriage candidate's name | pass (composer opened and backed out of) |
+| 9. Old screens unchanged; on API 35 the old Edit Farms first farm is visible and opens its edit dialog (ASV-341) | pass; whole-screen "unchanged" judgement **needs a human device check** |
+
+**Validate command** on `4de440f9`: Gradle `BUILD SUCCESSFUL` (assembleDebug testDebugUnitTest verifyRoborazziDebug lintDebug performanceTest).
+
+**Defects:** none blocking. Non-blocking observations filed in BACKLOG section 11: Kill goals and skill-page TalkBack labels (11.2.5, 11.3.3, need a TalkBack device check), "Good Ol' Cap" and Galaxy Sword item data (`spriteKey`/category null in the iOS tables, 11.5.3, 11.4.3), "Golden Clock" / "Gold Clock" wording (11.6.4).
+
+## Closed
+
+45 of 46 tickets merged, one PR each (#155 to #201; the PR column maps each, from `gh pr list --state merged --json number,title,mergeCommit`), from #155 (ASV-312) to #201 (ASV-343). **ASV-332** (scroll position on Back, BACKLOG 9.1.9 and 10.1.3) was never dispatched: no PR, no branch, `ListScrollRestoreTest` does not exist on `master`. Its Status stays `todo`; it carries as BACKLOG 11.1.1 for the next plan. The five S5 MATRIX rows are ticked (ASV-332 is not part of any of them). Exit demo evidence and result: [demo/README.md](demo/README.md). Follow-ups: `docs/sprints/BACKLOG.md` section 11, including one product question awaiting The Developer's decision (11.0.1, the Perfection "Community Center Bundles" count on a remixed farm).
 
 ## Deferred (named so the MATRIX rows tick only for what ships)
 

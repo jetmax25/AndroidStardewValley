@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-303 (`MonstersRoutes.kt`; also needs ASV-300, ASV-302) |
+| done | ui | ASV-303 (`MonstersRoutes.kt`; also needs ASV-300, ASV-302) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Monsters + eradication
 **iOS reference (at `034ccf35`):** `Packages/MonstersFeature/Sources/MonstersFeature/MonstersFeature.swift:103-106` (row → page), 183 (page title = monster name); `MonstersViews.swift:328-350` (facts card, goal line), 354-391 ("Where it spawns", "Drops" planks; Mines rows tappable only with a Cave Guide); `AppShellCoordinator.swift:2155-2160` (search → page, unknown → root); tests `MonstersScreenTests.swift` (list renders, detail renders, drop chips, 44 pt targets), `MonsterSearchProviderTests.swift` (`ShippedAllSearchable`).

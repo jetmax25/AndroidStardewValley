@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-319, ASV-320 (`PerfectionRoutes.kt`) |
+| done | ui | ASV-319, ASV-320 (`PerfectionRoutes.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Perfection calculator
 **iOS reference (at `034ccf35`):** `Packages/PerfectionFeature/Sources/PerfectionFeature/PerfectionListViews.swift:1-105` (both lists on the tracker list), `PerfectionLists.swift:86-125`; tests `PerfectionScreenTests.swift` (rendered lists toggle and open items; titles).

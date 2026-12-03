@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-300, ASV-306 |
+| done | ui | ASV-300, ASV-306 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Skills, professions, mastery
 **iOS reference (at `034ccf35`):** `Packages/SkillsFeature/Sources/SkillsFeature/SkillsFeature.swift:61-68` (root "Skills"; rows push), `SkillsViews.swift:53-66` (root: fact card, plank "Skills", rows, Mastery row), 97-139 (page: stepper card, planks "Level 5 profession" / "Level 10 profession", locked card, plank "Statue of Uncertainty"), 155 (cards side by side; stacked when more than 2 or at large text), 171-218 (card: name, effect, figure, relation, box "Chosen" / "Choose"); `AppShellCoordinator.swift:2204-2210` (search → the skill's page); tests `SkillsScreenTests.swift` (root composes and opens, stepper steps, cards choose with no check-off).

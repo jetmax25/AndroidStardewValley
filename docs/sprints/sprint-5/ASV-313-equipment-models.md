@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-312 |
+| done | logic | ASV-312 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Equipment (+ compare weapons)
 **iOS reference (at `034ccf35`):** `Packages/EquipmentFeature/Sources/EquipmentFeature/EquipmentViewModels.swift:38-42` (root: five collections + "Compare weapons" with no subtitle), 54-56 (saved: sort, show-completed, `relevantNow`), 106-120 (box toggles owned; row opens the item when it resolves, else the row's page), 275-280 and 331 (page: "Owned" row, or a card "Can be had once Ginger Island is unlocked." / "Trinkets drop once the Combat Mastery perk is claimed."), 341-364 (plank "Achievement" with "Reward for: X" rows; plank "Stats": weapon summary + 6 stats + Knockback when non-zero + special, ring effect, boots "Defense: n" / "Immunity: n", trinket "Re-forging changes: x" / "Best: y", hats none; plank "Where to find"); `EquipmentFeature.swift:137-151, 173-177` (reload on appear and farm change); `EquipmentViews.swift:225-255` (page order); tests `EquipmentViewModelTests.swift`.

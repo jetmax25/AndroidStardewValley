@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 8.4.5, 8.4.8 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Global search (ticked; tidy)

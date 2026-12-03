@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-342 (`StardewArt.kt`, `StardewArtCacheTest.kt`), ASV-348 (lane V order; `StardewRow.kt` after ASV-339 through it) |
+| done | ui | ASV-342 (`StardewArt.kt`, `StardewArtCacheTest.kt`), ASV-348 (lane V order; `StardewRow.kt` after ASV-339 through it) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.1, 10.2.3 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** — (shared art; D3 look)

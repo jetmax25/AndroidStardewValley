@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-309 |
+| done | logic | ASV-309 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Achievements
 **iOS reference (at `034ccf35`):** `Packages/GuideData/Sources/GuideData/GDAchievements.swift:6-51`, `PipelineRows.swift:1637-1661` (row; unknown platform or goal kind drops the row); `Packages/AchievementsFeature/Sources/AchievementsFeature/AchievementsRows.swift:32-77` (completed = computed or hand-ticked; count not capped; target shown only with a count; "Computed" badge), `AchievementsProgress.swift:9-40` (domain `achievement`; a computed completion never writes), `AchievementsViewModels.swift:12-28` (list id `achievements`, "Search achievements", plank "Achievements, N of 39"; sort and show-completed only), 67-76 (box toggles the hand flag; row opens the page), 87-152 (page: Done row "24 / 30 · Computed", requirement, "Progress: X / Y" + ". Computed from your checklists.", Reward hats, a hat the item graph lacks is text); `Packages/AppShell/Sources/AppShell/AchievementProgressProvider.swift:27-43` (fish, dishes, museum, crafted counted; quests, money, friendship, crops, other → none); tests `AchievementsViewModelTests.swift`.

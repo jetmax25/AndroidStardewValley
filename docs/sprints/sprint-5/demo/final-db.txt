@@ -1,0 +1,16 @@
+== Farm (id|name|farmType|day|season|year|route)
+1|Unnamed|Standard|1|spring|1|communityCenter
+== tracker_progress, S5 domains (farmId|domain|entityId|completed|intValue|textValue|playerId)
+1|achievement|greenhorn|1|||
+1|equipmentOwned|galaxy-sword|1|||
+1|eradication|slimes|0|1000||
+1|professionToggles|artisan|0||on|
+1|professionToggles|tiller|0||on|
+1|skillLevel|combat|0|10||
+1|skillLevel|farming|0|10||
+1|skillLevel|fishing|0|10||
+1|skillLevel|foraging|0|10||
+1|skillLevel|mining|0|10||
+1|stardrop|mines-floor-100|1|||
+== tracker_progress, total rows
+11

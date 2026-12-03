@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-300 (`ShellActivityTest.kt`, file order) |
+| done | logic | ASV-300 (`ShellActivityTest.kt`, file order) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 9.1.6 and 10.1.7 (Friendship and Heart Events empty with no farm), both deleted from the backlog by the sprint-5 plan.
 **Parity row:** `docs/parity/MATRIX.md` → Farm model, per-farm trackers, migration (ticked; a new-shell gap found by the S4 exit demo)

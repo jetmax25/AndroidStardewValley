@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Skills, professions, mastery
 **iOS reference (at `034ccf35`):** `Packages/GuideData/Sources/GuideData/GDSkills.swift:5-106` (Skills, Professions, Mastery, SkillRules), `GDMachines.swift:186` (`ProfessionModifiers`), `GDCrop.swift:126` (`GrowthModifiers`), `PipelineGuideDataLoader.swift:336-359`; `Packages/SkillsFeature/Sources/SkillsFeature/SkillsProgress.swift:9-92` (levels, farmer level, choose / un-choose), `SkillsText.swift:18-61` (figure, relation, locked and respec texts); `Packages/FarmStorage/Sources/FarmStorage/TrackerProgress.swift:28-84` (`skillLevel`, `mastery`, `ProfessionToggle` 30 raw ids, `artisan` and `tiller` first, text `on`), `ProgressScope.swift:55-62`; tests `SkillsFeatureTests/SkillsProgressTests.swift`.

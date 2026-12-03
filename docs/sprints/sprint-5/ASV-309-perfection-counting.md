@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Perfection calculator, Achievements (both read these counts)
 **iOS reference (at `034ccf35`):** `Packages/PerfectionFeature/Sources/PerfectionFeature/PerfectionProgress.swift:56-78` (`ProgressCount`: `counted` returns nil for a total of 0, "Unavailable"; floor percent), 128-188 (`PerfectionCounting`: the 5 "Extended Family" fish left out, so 72 of 77; dishes over `Recipes.json`; museum donations = every museum row but Lost Books, 95), 162-173 (`highest`, co-op; not ported here); `Packages/AppShell/Sources/AppShell/PerfectionCounts.swift:40-43` (crafting via `craftedCount`, `countsForPerfection`, 149); `AchievementProgressProvider.swift:27-43` (Achievements reuses these, "one fact, one place"); tests `PerfectionFeatureTests/PerfectionCalculatorTests.swift` (fish exclusion), `PerfectionProgressTests.swift` (`legendaries excluded`).

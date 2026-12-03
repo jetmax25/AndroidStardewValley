@@ -145,6 +145,6 @@ Sprint 3 is closed (#153 merged as `6111042` during planning); `ui/villagers/**`
 | `stardrop` | `Stardrops.json` id (`krobus`) | completed (hand-ticked) | per-player | `PerfectionTrackers.swift:11`, `ProgressScope.swift:64` | 317 |
 | `shipped` | `ShippingCollection.json` id (`brown-egg`) | completed | per-player | `PerfectionTrackers.swift:19`, `ProgressScope.swift:61` | 317 |
 
-Read only by S5: `fish`, `eventIds`, `museum`, `crafting` (ASV-309), `friendshipHearts`, `spouse` (ASV-317/318), `ccStandard` (ASV-318's "Other checklists"). No S5 domain has a daily reset.
+Read only by S5: `fish`, `eventIds`, `museum`, `crafting` (ASV-309), `friendshipHearts`, `spouse` (ASV-317/318), `ccStandard`, or `ccRemixed` on a remixed farm (ASV-318's "Other checklists"; as built, sprint-5 close: the remixed count is an open product question, BACKLOG 11.0.1). No S5 domain has a daily reset.
 
 Saved list ids (`ListDisplayOptionsStore`, device-wide): `monsters.goals`, `monsters.all` (sort and show-completed; search session-only), `skills.mastery` (+ `relevantNow`), `achievements` (sort, show-completed only), `equipment.weapons`, `equipment.rings`, `equipment.boots`, `equipment.hats`, `equipment.trinkets` (+ `relevantNow`), `perfection.stardrops`, `perfection.shipping` (+ `relevantNow`). Compare weapons saves nothing (its Type pill and picks are session state).

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-314, ASV-315 (`EquipmentRoutes.kt`), ASV-331 (the filter sheet redraws on a session filter) |
+| done | ui | ASV-314, ASV-315 (`EquipmentRoutes.kt`), ASV-331 (the filter sheet redraws on a session filter) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Equipment (+ compare weapons)
 **iOS reference (at `034ccf35`):** `Packages/EquipmentFeature/Sources/EquipmentFeature/EquipmentViews.swift:74-200` (`StardewListScreen` with the inline "Type" pill; prompt card below two picks; table card: column heads = picked names in pick order, per stat a label line then one cell per weapon, the best cell outlined **and** labelled "Best", never colour alone; plank "Weapons" with every weapon, a picked row's detail "Comparing"); `EquipmentViewModels.swift:128-266`; tests `EquipmentScreenTests.swift` (`testTheRenderedComparisonDrawsTheTableAndThePicker`).

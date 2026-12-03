@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-345 (`ANDROID.md`, catalog files; `ui/villagers` lane order) |
+| done | ui | ASV-345 (`ANDROID.md`, catalog files; `ui/villagers` lane order) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 10.2.6 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** — (component reuse on the ticked Villagers row)

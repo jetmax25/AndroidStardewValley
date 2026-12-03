@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-350 (`ANDROID.md`, catalog files, `ui/villagers` lane order) |
+| done | ui | ASV-350 (`ANDROID.md`, catalog files, `ui/villagers` lane order) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.2, widened by the plan review of #154 to the S4 pages (those are ASV-352); deleted from the backlog by the sprint-5 plan.
 **Parity row:** `docs/parity/MATRIX.md` → Villagers grid + detail, Heart events, Schedules (ticked; parity gap)

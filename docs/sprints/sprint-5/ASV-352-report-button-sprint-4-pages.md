@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-351 (the button), ASV-335 (`fish_detail_*` goldens), ASV-339 (Community Center files), ASV-348 (`CookingDetailScreen.kt`, `BundleScreen.kt`) |
+| done | ui | ASV-351 (the button), ASV-335 (`fish_detail_*` goldens), ASV-339 (Community Center files), ASV-348 (`CookingDetailScreen.kt`, `BundleScreen.kt`) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.2, widened to the S4 pages by the plan review of #154 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Fishing, Museum, Cooking, Community Center (ticked; parity gap)

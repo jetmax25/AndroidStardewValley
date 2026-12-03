@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-300, ASV-353 (and so ASV-318) |
+| done | ui | ASV-300, ASV-353 (and so ASV-318) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Perfection calculator
 **iOS reference (at `034ccf35`):** `Packages/PerfectionFeature/Sources/PerfectionFeature/PerfectionViewController.swift:36-58` (title "Perfection"; four sections), 90-117 (recompute on every appear), 127-130 and 260 (row "c / t · p%" or "Unavailable", caption "W% of Perfection"), 136-188 (taps: Stardrops → list, Produce Shipped → list, other categories → the host's routes; next best step opens what it names), 216-239 (headers "Overall (tracked categories)", "Next best step", "Perfection Categories", "Other Checklists (not part of Perfection)" and the footers), 266-273 and 412-416 (a row with no route has no arrow and no highlight), 418-440 (overall card: "N%" or "Unavailable", "X of 11 categories tracked in this app"); `AppShellCoordinator.swift:1127, 1174-1193` (routes: Monster Slayer → Monsters, Great Friends → Villagers `makeVillagersScreen(on:)` at 1186, Farmer Level → Skills, Cooking / Crafting / Fishing → their screens; Obelisks, Gold Clock → Buildings; Walnuts → Ginger Island); tests `PerfectionScreenTests.swift` (11 rows in data order; Unavailable; next step card; rows open their routes; no-route rows have no arrow; reading writes nothing).

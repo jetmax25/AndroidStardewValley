@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-318 |
+| done | logic | ASV-318 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Perfection calculator
 **iOS reference (at `034ccf35`):** `Packages/PerfectionFeature/Sources/PerfectionFeature/NextBestStep.swift:47-72` (gain per unit = weight / total; all-or-nothing kinds gain their whole weight only when exactly one unit is left; Obelisks and Clock only when nothing else is left; nil-count categories dropped, 50-51; highest gain wins, ties to tracker order; "Label (+0.14%)" / "Label (N left for +W%)"); `PerfectionFeature.swift:204-252` (candidates: the first doable stardrop, shipping row or fish; walnuts only with Ginger Island; fixed labels such as "Befriend another villager"); tests `NextBestStepTests.swift` (20 cases; `suggest` is pure over a summary of injected counts, 11-18, 44-49).

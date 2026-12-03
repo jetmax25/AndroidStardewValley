@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-301, ASV-305, ASV-309, ASV-317 |
+| done | logic | ASV-301, ASV-305, ASV-309, ASV-317 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Perfection calculator
 **iOS reference (at `034ccf35`):** `Packages/PerfectionFeature/Sources/PerfectionFeature/PerfectionProgress.swift:18-47` (`PerfectionCategory`; Stardrops, Monster Slayer and Golden Clock all-or-nothing; Obelisks per unit), 65-69 and 79-124 (summary; a nil count is "Unavailable" and leaves the overall; overall = Σ weight × scored fraction / Σ tracked weight, floored with 1e-9), 192-246 (calculator; "Other Checklists": Community Center Bundles over the farm's bundle set, `communityCenterService.rooms()` at 232, remixed on a remixed farm; Museum Donations; Lost Books); `PerfectionFeature.swift:131-134, 163-196` (count per kind; Obelisks and Gold Clock from the `building` flags, 171-175, 181-182); `Packages/AppShell/Sources/AppShell/PerfectionCounts.swift:20-57` (farmer level over `skillLevel`, Monster Slayer = goals with kills ≥ target, crafting, walnuts, buildings 49-52); tests `PerfectionCalculatorTests.swift`, `PerfectionProgressTests.swift`, `PerfectionCategoryCountsTests.swift`, `PerfectionOverallPercentTests.swift`.

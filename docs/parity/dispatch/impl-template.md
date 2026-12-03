@@ -22,6 +22,7 @@ Rules:
 - Emulator only if the ticket requires it, under the lock in PROCESS.md.
 - Tests must never read the iOS repo at test time (CI has no iOS checkout): copy what a test needs into `app/src/test/resources/` via the ticket's tool.
 - On "Update, then merge" (PROCESS step 7): `git fetch origin && git merge origin/master`, resolve, re-run the validate command, push, reply with the result lines and whether any conflict needed a code change.
+- Before every push and in every report: `git diff $(git merge-base HEAD origin/master)..HEAD --stat` lists only this ticket's files and recorded out-of-ticket edits (PROCESS "Merge-base diff", DECISIONS A19). Never `git reset --soft`.
 - On a review round, the orchestrator sends you the reviewer's findings: fix each, reply on the PR with what changed per finding number, push, wait for CI on the new head (step 6), and reply here "fixes pushed" with the CI state. A fresh reviewer always checks the fix before merge (PROCESS step 5).
 - `ui` tickets: follow PROCESS "Screen rules (ui tickets)" (DECISIONS A12–A15).
 

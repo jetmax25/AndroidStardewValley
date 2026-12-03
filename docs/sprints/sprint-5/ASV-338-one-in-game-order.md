@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-334 (`FishingModel.kt`) |
+| done | logic | ASV-334 (`FishingModel.kt`) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 9.3.1 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** — (code tidy on ticked rows)

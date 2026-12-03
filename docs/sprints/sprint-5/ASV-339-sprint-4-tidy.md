@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-330 (`ChecklistsNavGraph.kt`), ASV-337 (shopping-list goldens), ASV-338 (`CommunityCenterScreen.kt`, `ShoppingListScreen.kt`) |
+| done | ui | ASV-330 (`ChecklistsNavGraph.kt`), ASV-337 (shopping-list goldens), ASV-338 (`CommunityCenterScreen.kt`, `ShoppingListScreen.kt`) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 9.3.3, 9.3.4, 9.3.5, 9.3.6, 9.3.7, 9.3.10 (deleted from the backlog by the sprint-5 plan).
 **Parity row:** — (tidy on ticked rows)
