@@ -34,7 +34,8 @@ class ShellEnvironment(
     val coop: CoopPlayers? = null,
     /**
      * The current farm's viewed player as a progress `playerId` (ASV-405, [CoopPlayers.viewedPlayer]): the host is
-     * [ProgressScope.HOST]. A screen re-keys its source on it with `distinctUntilChanged`. Defaults to the host.
+     * [ProgressScope.HOST]. A screen re-keys its source on it with `distinctUntilChanged`; a write never takes its value
+     * but asks [CoopPlayers.viewedPlayerId] at write time. Defaults to the host.
      */
     val viewedPlayer: StateFlow<String> = MutableStateFlow(ProgressScope.HOST),
 )

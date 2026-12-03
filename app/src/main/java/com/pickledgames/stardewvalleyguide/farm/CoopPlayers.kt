@@ -2,16 +2,19 @@ package com.pickledgames.stardewvalleyguide.farm
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,8 +37,8 @@ class CoopWriteException(val error: CoopRoster.WriteError) : Exception("Co-op ro
  *
  * Never a check-off: no write here sets a completion flag on a progress domain (only the roster's tombstone).
  *
- * A co-op writer looks up the viewed player at write time ([viewedPlayerId]); a screen re-keys its source on
- * [viewedPlayer] with `distinctUntilChanged`.
+ * A co-op writer looks up the viewed player at write time ([viewedPlayerId]), never from [viewedPlayer]'s value; a
+ * screen re-keys its source on [viewedPlayer] with `distinctUntilChanged`.
  */
 class CoopPlayers(
         private val store: FarmStore,
@@ -64,22 +67,53 @@ class CoopPlayers(
             changes.filter { it.first == farmId }.map { it.second }
     )
 
+    /** The viewed player of one farm, as read at one moment: what seeds [viewedPlayer] before the shell's first frame. */
+    data class Viewed(val farmId: Long?, val playerId: String)
+
+    private var currentViewed: StateFlow<String>? = null
+
+    /**
+     * The viewed player of the current farm as a progress `playerId` (as [viewedPlayer] of that farm reads it), keyed
+     * on the current farm's id (`distinctUntilChanged`, LANES rule 3): a day change or a rename never re-emits it. For
+     * a screen to re-key its source on; a write never takes its value, it looks the player up at write time
+     * ([viewedPlayerId]).
+     *
+     * One flow per instance, made by the first call; that call's [seed] ([currentViewed], read before the first frame)
+     * is its first value, so a re-created shell views the farmhand from its first frame. Without a seed it starts as
+     * [ProgressScope.HOST] until the first read. After a farm switch it reads [ProgressScope.HOST] until the new farm's
+     * read lands, never the previous farm's player. With no farm, [ProgressScope.HOST].
+     */
+    @Synchronized
+    fun viewedPlayer(seed: Viewed? = null): StateFlow<String> =
+            currentViewed ?: buildViewed(seed).also { currentViewed = it }
+
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val currentViewed: StateFlow<String> by lazy {
-        store.currentFarm().map { it?.id }.distinctUntilChanged()
-                .flatMapLatest { id -> if (id == null) flowOf(ProgressScope.HOST) else viewedPlayer(id) }
+    private fun buildViewed(seed: Viewed?): StateFlow<String> {
+        val initial = seed?.playerId ?: ProgressScope.HOST
+        var firstFarm = true
+        return store.currentFarm().map { it?.id }.distinctUntilChanged()
+                .flatMapLatest { id ->
+                    // The seed belongs to its own farm, and only until the first read of it; another farm starts as
+                    // the host, never with the previous farm's player.
+                    val start = if (firstFarm && seed != null && seed.farmId == id) seed.playerId else ProgressScope.HOST
+                    firstFarm = false
+                    if (id == null) flowOf(ProgressScope.HOST) else viewedPlayer(id).onStart { emit(start) }
+                }
                 .distinctUntilChanged()
-                .stateIn(scope, SharingStarted.Eagerly, ProgressScope.HOST)
+                .stateIn(scope, SharingStarted.Eagerly, initial)
+    }
+
+    /** The current farm and its viewed player, read fresh now (the seed for [viewedPlayer]). */
+    suspend fun currentViewed(): Viewed {
+        val farmId = store.currentFarm().first()?.id
+        return Viewed(farmId, farmId?.let { viewedPlayerId(it) } ?: ProgressScope.HOST)
     }
 
     /**
-     * The viewed player of the current farm, as [viewedPlayer] reads it ([ProgressScope.HOST] until the first read and
-     * with no farm), keyed on the current farm's id (`distinctUntilChanged`, LANES rule 3): a day change or a rename
-     * never re-emits it.
+     * The viewed player's progress `playerId` on farm [farmId], read fresh now: [ProgressScope.HOST] (`""`) for the
+     * host, else the farmhand's record id. A co-op write passes it as the store's `playerId` at write time (a shared
+     * domain still stores under the host, [ProgressScope.storedPlayerId]).
      */
-    fun viewedPlayer(): StateFlow<String> = currentViewed
-
-    /** The viewed player's progress `playerId` on farm [farmId], read fresh now: what a co-op write uses. */
     suspend fun viewedPlayerId(farmId: Long): String = resolve(farmId, roster(farmId))
 
     /**
@@ -183,8 +217,14 @@ class CoopPlayers(
     companion object {
         private val locks = ConcurrentHashMap<Long, Mutex>()
 
-        /** Rosters as written, by farm, from every [CoopPlayers] of the process (two tabs share them). */
-        private val changes = MutableSharedFlow<Pair<Long, List<PlayerRecord>>>(extraBufferCapacity = 64)
+        /**
+         * Rosters as written, by farm, from every [CoopPlayers] of the process (two tabs share them). Each element is a
+         * whole snapshot, so a reader more than 64 behind loses only older snapshots: [publish]'s `tryEmit` never fails
+         * and never drops the newest.
+         */
+        private val changes = MutableSharedFlow<Pair<Long, List<PlayerRecord>>>(
+                extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST
+        )
 
         /** Farm [farmId]'s roster lock: process-wide, so every instance (two screens on two tabs) shares it. */
         internal fun lockFor(farmId: Long): Mutex = locks.computeIfAbsent(farmId) { Mutex() }

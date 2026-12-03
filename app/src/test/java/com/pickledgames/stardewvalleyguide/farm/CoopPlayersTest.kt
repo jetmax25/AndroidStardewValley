@@ -107,6 +107,46 @@ class CoopPlayersTest {
         assertEquals(6, hearts(ProgressScope.HOST))
     }
 
+    // The shell's viewed player (review of #214, note 1)
+
+    /**
+     * A re-created shell (a rotation re-creates `ShellActivity`) builds a new service and seeds its viewed player from
+     * the read before its first frame ([CoopPlayers.currentViewed]): the farmhand at once, never a host placeholder.
+     * Without the seed the flow starts as the host and waits for two Room reads.
+     */
+    @Test
+    fun aRecreatedShellReadsTheViewedFarmhandAtOnce() = runBlocking<Unit> {
+        val ben = coop.addPlayer(farm, "Ben")
+        assertTrue(coop.setViewedPlayer(farm, ben.id))
+
+        val recreated = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
+        val seed = recreated.currentViewed()
+        assertEquals(CoopPlayers.Viewed(farm, ben.id), seed)
+        val viewed = recreated.viewedPlayer(seed)
+
+        assertEquals("the farmhand from the first frame", ben.id, viewed.value)
+        assertTrue("one flow per service", viewed === recreated.viewedPlayer())
+        assertEquals(ben.id, withTimeout(5_000) { viewed.first { it == ben.id } })
+    }
+
+    /** After a farm switch the shell's viewed player is never the previous farm's player, then the new farm's. */
+    @Test
+    fun aFarmSwitchNeverCarriesThePreviousFarmsPlayer() = runBlocking<Unit> {
+        val farmB = db.getFarmDao().insertFarm(Farm("B", FarmType.Standard))
+        val ben = coop.addPlayer(farm, "Ben")
+        assertTrue(coop.setViewedPlayer(farm, ben.id))
+        val cy = coop.addPlayer(farmB, "Cy")
+        assertTrue(coop.setViewedPlayer(farmB, cy.id))
+        val viewed = coop.viewedPlayer()
+        withTimeout(5_000) { viewed.first { it == ben.id } }
+
+        store.selectFarm(farmB)
+        shadowOf(Looper.getMainLooper()).idle() // the preference listener FarmStore.currentFarm follows
+
+        assertTrue("not farm A's Ben: ${viewed.value}", viewed.value != ben.id)
+        withTimeout(5_000) { viewed.first { it == cy.id } }
+    }
+
     // The service's rules
 
     @Test

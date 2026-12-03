@@ -255,9 +255,10 @@ class FarmStore(
      * Removes farmhand [playerId] from farm [farmId]'s rows (ASV-405; iOS `removePlayer`): in one transaction, tombstones
      * their `coopPlayer` row ([CoopRoster.DOMAIN], completed = removed; its text stays) and deletes every row they own,
      * every domain. Refuses the host ([ProgressScope.HOST] or [PlayerRecord.hostId]): returns null and writes nothing.
-     * Otherwise returns the rows deleted (the tombstone not counted).
+     * Otherwise returns the rows deleted (the tombstone not counted). Internal: only [CoopPlayers.removePlayer] calls
+     * it, after checking the player is on the roster (it would tombstone any other id too).
      */
-    suspend fun deletePlayerRows(farmId: Long, playerId: String): Int? {
+    internal suspend fun deletePlayerRows(farmId: Long, playerId: String): Int? {
         if (playerId == ProgressScope.HOST || playerId == PlayerRecord.hostId(farmId)) return null
         return withContext(io) {
             var deleted = 0
