@@ -2,10 +2,17 @@ package com.pickledgames.stardewvalleyguide.villagers
 
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.Birthday
+import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -130,4 +137,31 @@ class BirthdayModelsTest {
     private fun row(name: String, birthday: Birthday?) = VillagerRow(name, name, birthday, false, true, emptyList())
 
     private fun entry(name: String, day: Int) = BirthdayEntry(name, name, Season.SPRING, day)
+
+    // ASV-409 (BACKLOG 8.2.5)
+
+    /**
+     * Birthdays follows the farm's packs without being reopened: [BirthdaysModel.follow] re-reads the villagers on every
+     * [GuideData.packGeneration]. The fixture pack's villager "Pack Fixture" is Summer 9 (`Packs/test/Villagers.json`).
+     */
+    @Test
+    fun aPackVillagersBirthdayFollowsThePackGeneration() = runBlocking {
+        val guideData = GuideData(FileGuideDataSource(GuideDataTestFiles.assetsDir), includeFixturePacks = true)
+        val models = Channel<BirthdaysModel>(Channel.UNLIMITED)
+        val follower = launch(Dispatchers.IO) { BirthdaysModel.follow(guideData).collect { models.send(it) } }
+        try {
+            fun BirthdaysModel.summer9() = birthdays(Season.SUMMER).filter { it.day == 9 }.map { it.name }
+            suspend fun next() = withTimeout(10_000) { models.receive() }
+
+            assertFalse("Pack Fixture" in next().summer9())
+            assertTrue(guideData.setActivePacks(listOf("test")))
+            val on = next()
+            assertTrue("Pack Fixture" in on.summer9())
+            assertEquals("Summer 9", on.birthdays(Season.SUMMER).single { it.name == "Pack Fixture" }.dateDisplay)
+            assertTrue(guideData.setActivePacks(emptyList()))
+            assertFalse("Pack Fixture" in next().summer9())
+        } finally {
+            follower.cancel()
+        }
+    }
 }

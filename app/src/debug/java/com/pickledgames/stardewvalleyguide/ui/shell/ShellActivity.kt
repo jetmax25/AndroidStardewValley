@@ -84,12 +84,16 @@ class ShellActivity : ComponentActivity() {
             store, ActivePlayerPreference(applicationContext.getSharedPreferences(StardewApp.PREFS, MODE_PRIVATE)),
             lifecycleScope,
         )
-        val first = firstFarmName(store, coop)
+        // ASV-409: the farm's content packs are merged in the same step (so the first frame's reads have them), then
+        // followed on every change of the current farm's packs (iOS `subscribeContentPacks`).
+        val guideData = guideDataProvider(applicationContext)
+        val packs = ContentPackApplier(store, guideData)
+        val first = firstFarmName(store, coop, packs)
+        packs.start(lifecycleScope)
         val farmNames = MutableStateFlow(first?.name)
         shellFarmName = farmNames
         lifecycleScope.launch { store.currentFarm().map { it?.displayName }.collect { farmNames.value = it } }
         val viewedPlayer = coop.viewedPlayer(first?.viewed)
-        val guideData = guideDataProvider(applicationContext)
         setContent {
             val farmName by farmNames.collectAsState()
             val feedback = rememberFeedbackComposer()
@@ -119,8 +123,12 @@ class ShellActivity : ComponentActivity() {
      *
      * ASV-405: the same step reads the current farm's viewed player ([CoopPlayers.currentViewed]), the seed of
      * [CoopPlayers.viewedPlayer]; a failed read leaves it null (the host until the first read).
+     *
+     * ASV-409: the same step merges the current farm's content packs ([ContentPackApplier.applyCurrent]), so Today's
+     * first load and every first read of the villagers have them; past the bound the follower ([ContentPackApplier.start])
+     * applies them and the readers reload on the generation.
      */
-    private fun firstFarmName(store: FarmStore, coop: CoopPlayers): FirstFrame? {
+    private fun firstFarmName(store: FarmStore, coop: CoopPlayers, packs: ContentPackApplier): FirstFrame? {
         val step = lifecycleScope.async(Dispatchers.IO) {
             try {
                 withContext(NonCancellable) { store.ensureFirstFarm() }
@@ -130,6 +138,8 @@ class ShellActivity : ComponentActivity() {
                 // Best effort: the shell starts anyway, and the name is still read.
             }
             val name = store.currentFarm().first()?.displayName
+            // ASV-409: never throws but on cancellation (a failed apply is skipped; the follower tries again).
+            packs.applyCurrent()
             val viewed = try {
                 coop.currentViewed()
             } catch (e: CancellationException) {

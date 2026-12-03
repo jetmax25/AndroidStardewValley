@@ -3,6 +3,8 @@ package com.pickledgames.stardewvalleyguide.villagers
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /**
  * One villager's birthday: iOS `BirthdayEntry` (`Packages/BirthdaysFeature/Sources/BirthdaysFeature/BirthdaysModels.swift`
@@ -76,6 +78,14 @@ class BirthdaysModel(rows: List<VillagerRow>) {
         /** A season has 28 days, in 4 weeks of 7. */
         const val DAYS_IN_SEASON = 28
 
+        /** The model over [guideData]'s villagers now: the merged ones while a farm's content pack is on. */
         suspend fun load(guideData: GuideData): BirthdaysModel = BirthdaysModel(guideData.villagers().rows)
+
+        /**
+         * ASV-409 (BACKLOG 8.2.5): [load] now and again on every [GuideData.packGeneration], so a pack villager's
+         * birthday shows while its pack is on and leaves when it is turned off, without leaving Birthdays (iOS
+         * `BirthdaysViewModel` reads the loader's villagers, `BirthdaysViewModel.swift:58`).
+         */
+        fun follow(guideData: GuideData): Flow<BirthdaysModel> = guideData.packGeneration.map { load(guideData) }
     }
 }

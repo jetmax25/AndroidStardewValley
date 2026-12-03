@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-405 (`ShellActivity.kt`), ASV-408 |
+| in-review | logic | ASV-405 (`ShellActivity.kt`), ASV-408 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Content packs toggle
 **Backlog:** `docs/sprints/BACKLOG.md` 8.2.5 (content-pack birthdays in the calendar; deleted from the backlog by the sprint-6 plan).
@@ -26,18 +26,29 @@
 
 ## Acceptance criteria
 
-- [ ] `ContentPackApplierTest` (`RoomTestDb`, `GuideData(includeFixturePacks = true)`): `testFarmsWithAndWithoutThePackLoadDifferentCountsAndASwitchReloadsEachTime`, `testTurningThePackOnForTheFarmMergesItAtOnceAndADayAdvanceKeepsIt` (one `packGeneration` bump, none on Next day), `testWithFixturesHiddenThePackIsNotOfferedListedOrMerged`.
-- [ ] `CalendarEngineTest.aPackVillagersBirthdayShowsWhileItsPackIsOn` (no engine edit: `CalendarEngine.from` over a `GuideData` with the fixture pack on has "Pack Fixture" on Summer 9; off, absent) and `BirthdayModelsTest.aPackVillagersBirthdayFollowsThePackGeneration` (8.2.5).
-- [ ] `SearchViewModelTest.thePreparedIndexRebuildsOnAPackGeneration`: with the pack on, `pack fixture` finds the villager; after turning it off it does not, without restarting the search screen.
-- [ ] `TodayViewModelTest.todayReloadsOncePerChangeOfTheActiveSet` (a counting fake loader; none on Next day).
-- [ ] Validate command green.
+- [x] `ContentPackApplierTest` (`RoomTestDb`, `GuideData(includeFixturePacks = true)`): `testFarmsWithAndWithoutThePackLoadDifferentCountsAndASwitchReloadsEachTime`, `testTurningThePackOnForTheFarmMergesItAtOnceAndADayAdvanceKeepsIt` (one `packGeneration` bump, none on Next day), `testWithFixturesHiddenThePackIsNotOfferedListedOrMerged`.
+- [x] `CalendarEngineTest.aPackVillagersBirthdayShowsWhileItsPackIsOn` (no engine edit: `CalendarEngine.from` over a `GuideData` with the fixture pack on has "Pack Fixture" on Summer 9; off, absent) and `BirthdayModelsTest.aPackVillagersBirthdayFollowsThePackGeneration` (8.2.5).
+- [x] `SearchViewModelTest.thePreparedIndexRebuildsOnAPackGeneration`: with the pack on, `pack fixture` finds the villager; after turning it off it does not, without restarting the search screen.
+- [x] `TodayViewModelTest.todayReloadsOncePerChangeOfTheActiveSet` (a counting fake loader; none on Next day).
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
 | No `CalendarEngine.kt` edit (review of #204). | The engine is rebuilt per Today load from `guideData`, so merged villagers reach it without a cache to drop; the test proves it. |
+| The applier applies once inside the shell's first-frame step (`ShellActivity.firstFarmName`, the same IO step as the farm name, bounded by its 1 s wait), then follows `packSets(currentFarm())` on `Dispatchers.IO` in `lifecycleScope`. | "Before the first frame" without a second blocking wait; past the bound the follower applies and every reader reloads on the generation. |
+| Birthdays follows the generation through a new `BirthdaysModel.follow(guideData)` flow, collected by `ui/villagers/BirthdaysScreen.kt` (one `produceState` line). **Edit outside the Files line.** | `load` is one-shot and the screen's `produceState` ran it once, so a pack change while Birthdays sits on a back stack would not show. `ui/villagers/**` is next edited by ASV-410, which depends on this ticket. |
+| Search's generation is wired by a new `SearchViewModel(providers, guideData, dispatcher)` constructor, used by `SearchProviders.viewModel` and the old `SearchViewModel(guideData)`. **Edit outside the Files line:** `search/providers/SearchProviders.kt`. | LANES gives PK "`search/` index rebuild (`SearchViewModel.kt` or the engine holder)"; `SearchProviders.viewModel` is where the app builds the model. The index already rebuilt on `indexVersion`; nothing passed the generation. |
+| `GuideData.mergedView` returns null before taking `mergeLock` while no pack is active. **Edit outside the Files line:** `guidedata/GuideData.kt` (ASV-408's, merged). | Optional note 3 of the ASV-408 review: a vanilla reader no longer waits behind a build of an older generation. Three lines. |
+| No `FarmTodayDataSource.kt` edit for the FarmCalc catalog cache (ASV-418's `builtCatalog`). | `FarmTodayDataSource` is built per Today load (`loadTodayDay`, `TodayRoute.kt`), so its `builtCatalog` and `builtEngine` live one load; Today reloads on every generation, which is iOS's `dropContentSnapshots` for both. The Scope's "FarmCalc reads the tables per use" is stale (ASV-418 caches per data source); the conclusion holds. |
+| iOS's search-entity assertion (from ASV-408) is in `SearchViewModelTest.thePreparedIndexRebuildsOnAPackGeneration`. | ASV-408's Decisions moved it here. |
 
 ## Close-out
 
-(Implementer fills.)
+- `ContentPackApplier` (new, `ui/shell/`): `applyCurrent()` and `start(scope)` over `packSets` (`(id, enabledPacks)`, `distinctUntilChanged`); `ShellActivity` builds it over the app's `GuideData` and `FarmStore`.
+- Readers on `packGeneration`: Today (`TodayViewModel` reloads the day and drops its season lists), Birthdays (`BirthdaysModel.follow`), search (index version). Calendar and FarmCalc catalog: per Today load, so the reload is their drop.
+- Tests: `ContentPackApplierTest` (3), `CalendarEngineTest.aPackVillagersBirthdayShowsWhileItsPackIsOn`, `BirthdayModelsTest.aPackVillagersBirthdayFollowsThePackGeneration`, `SearchViewModelTest.thePreparedIndexRebuildsOnAPackGeneration` (with iOS's search-entity assertion), `TodayViewModelTest.todayReloadsOncePerChangeOfTheActiveSet`.
+- No lock or read-modify-write is added (the applier only calls `setActivePacks`, which decides under `GuideData`'s own lock), so LANES rule 2 has no race test to add.
+- Follow-up: FarmCalc's catalog still reads the plain `Items` table (`FarmCalcCatalog.load`'s `items` seam); iOS reads `allItems`, the merged list. The fixture pack adds no item, so nothing shows today; a pack with items would have no FarmCalc price.
+
