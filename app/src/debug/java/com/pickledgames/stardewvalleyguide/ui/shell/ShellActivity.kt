@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.feedback.rememberFeedbackComposer
@@ -78,11 +80,20 @@ class ShellActivity : ComponentActivity() {
         val farmNames = MutableStateFlow(firstFarmName(store))
         shellFarmName = farmNames
         lifecycleScope.launch { store.currentFarm().map { it?.displayName }.collect { farmNames.value = it } }
+        // ASV-405: the co-op service over the same store and the app's preferences (where FarmStore's selected farm
+        // lives), and the current farm's viewed player it keeps for the shell's lifetime.
+        val coop = CoopPlayers(
+            store, ActivePlayerPreference(applicationContext.getSharedPreferences(StardewApp.PREFS, MODE_PRIVATE)),
+            lifecycleScope,
+        )
+        val viewedPlayer = coop.viewedPlayer()
         val guideData = guideDataProvider(applicationContext)
         setContent {
             val farmName by farmNames.collectAsState()
             val feedback = rememberFeedbackComposer()
-            val environment = remember(feedback) { ShellEnvironment(guideData, store, feedback, farmNames) }
+            val environment = remember(feedback) {
+                ShellEnvironment(guideData, store, feedback, farmNames, coop, viewedPlayer)
+            }
             val navController = rememberNavController()
             val shellNavigator = remember(navController) { ShellNavigator(navController) }
             SideEffect { navigator = shellNavigator }
