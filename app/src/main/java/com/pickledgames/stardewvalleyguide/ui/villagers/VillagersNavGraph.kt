@@ -10,6 +10,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
@@ -36,6 +37,10 @@ import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
  * detail pushed on the opener's tab ([openItem], ASV-131), and the "Show on map" link for a villager
  * ([showOnMap]: null until Sprint 7's Map, so the row is not drawn, as iOS's hook returns nil when a
  * villager has no map place).
+ *
+ * [feedback] is the shell's feedback composer (ASV-351): the villager, schedule and heart event pages send their
+ * bar's **Report** through it ("Villager: Abigail"). Null only in a host with no shell (most screen tests): those
+ * pages then draw no Report button.
  */
 @Immutable
 class VillagersDependencies(
@@ -45,6 +50,7 @@ class VillagersDependencies(
     val sprite: (iosName: String?) -> Int,
     val openItem: (id: String) -> Unit,
     val showOnMap: ((villagerName: String) -> Unit)? = null,
+    val feedback: FeedbackComposer? = null,
 )
 
 /**
@@ -64,6 +70,7 @@ fun rememberVillagersDependencies(tab: ShellTab, navigator: ShellNavigator): Vil
             sprite = spriteLookup(context),
             openItem = { id -> navigator.openItem(tab, id) },
             showOnMap = null,
+            feedback = environment.feedback,
         )
     }
 }

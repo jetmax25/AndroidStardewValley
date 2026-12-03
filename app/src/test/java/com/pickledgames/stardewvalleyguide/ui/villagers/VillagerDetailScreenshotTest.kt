@@ -30,6 +30,7 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -37,6 +38,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtTokens
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartMeter
+import com.pickledgames.stardewvalleyguide.ui.design.StardewReportButtonMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
@@ -62,7 +64,8 @@ import org.robolectric.annotation.GraphicsMode
  * open on a farm where a gift can be logged, scrolled to the gift header (`captureScreenRoboImage`: the menu is a
  * popup); and (ASV-170) `villager_detail_marriage_{light,dark}`, scrolled to the Friendship cards on a farm where Haley
  * is the spouse and Abigail has 8 hearts: the stepper, the status naming Haley, "Set as spouse", the Marriage facts,
- * the Bouquet and Mermaid's Pendant rows and the Children row. Goldens live in `app/src/test/screenshots/`;
+ * the Bouquet and Mermaid's Pendant rows and the Children row. Since ASV-351 the bar carries the Report button (text only;
+ * the deps hold a composer that never opens mail). Goldens live in `app/src/test/screenshots/`;
  * `./gradlew recordRoborazziDebug` rewrites them.
  *
  * Linux CI and macOS round a nearest-neighbour sample that lands exactly on a pixel edge differently, so every sprite
@@ -209,7 +212,8 @@ class VillagerDetailScreenshotTest {
         assertTrue(FIRST_LOVE in tiles)
         var checked = 0
         for (name in tiles) {
-            if (name == VillagerDetailStrings.SCHEDULE || name.startsWith("Events") || name == "Sort & filter") continue
+            val buttons = setOf(VillagerDetailStrings.SCHEDULE, "Sort & filter", StardewReportButtonMetric.LABEL)
+            if (name in buttons || name.startsWith("Events")) continue
             val spriteKey = GiftsListSections.sprite(graph, graph.itemNamed(name)?.id, name) ?: continue
             if (decodedSize(spriteKey) == null) continue
             assertDrawnTieFree(spriteKey, IntSize(sprite, sprite), expected = null)
@@ -256,6 +260,8 @@ class VillagerDetailScreenshotTest {
             listDisplayOptions = listOptions,
             sprite = { SpriteResolver.resolve(context, it) },
             openItem = {},
+            // ASV-351: a composer, so the bar draws its Report button as the shell's page does.
+            feedback = FeedbackComposer(NoMail),
         )
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)

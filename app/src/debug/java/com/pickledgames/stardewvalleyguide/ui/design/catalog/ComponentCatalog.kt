@@ -50,6 +50,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStrip
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 // ASV-127
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
+import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewMessage
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSlider
@@ -149,6 +150,8 @@ internal val componentSections: List<Pair<String, @Composable () -> Unit>> = lis
     // ASV-265
     "Row, control" to { RowControlSection() },
     "Row, control, large text" to { RowControlSection(largeText = true) },
+    // ASV-351
+    "Report button" to { ReportButtonSection() },
 )
 
 /** The iOS tab keys, in the shell's order. */
@@ -801,6 +804,19 @@ internal fun RowControlSection(largeText: Boolean = false) {
                     control = StardewRowControl.button("Details") {},
                 )
             }
+        }
+    }
+}
+
+// ASV-351: the bar's Report button (iOS `installReportIncorrectInfoButton`): a villager page's bar with the button at its
+// trailing edge, then a bar whose long title wraps inside the button-wide margins instead of running under it.
+@Composable
+internal fun ReportButtonSection() {
+    var taps by remember { mutableIntStateOf(0) }
+    CatalogSection("Report button") {
+        Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.s)) {
+            StardewBarTitle(if (taps == 0) "Abigail" else "Reported $taps", farm = "Sunny Farm", onReport = { taps++ })
+            StardewBarTitle("Abigail — Schedule, long enough to wrap", farm = "Sunny Farm", onReport = {})
         }
     }
 }

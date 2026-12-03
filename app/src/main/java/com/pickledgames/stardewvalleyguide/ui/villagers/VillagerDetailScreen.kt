@@ -32,6 +32,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackAlertHost
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
@@ -117,9 +119,11 @@ fun VillagerDetailScreen(
     val farm by produceState<FarmState?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = FarmState(it) }
     }
+    // iOS `ReportableScreen`: "Villager: Abigail", read when tapped.
+    val report = villagerReport(deps) { VillagerDetailStrings.reportContext(name) }
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(name, Modifier.padding(vertical = StardewSpace.s), farm = farm?.displayName)
+            StardewBarTitle(name, Modifier.padding(vertical = StardewSpace.s), farm = farm?.displayName, onReport = report)
             val loaded = content
             when {
                 loaded == null -> Unit
@@ -370,6 +374,18 @@ private fun VillagerScheduleButton(onClick: () -> Unit, modifier: Modifier = Mod
     }
 }
 
+/**
+ * The bar's Report action for a villager page (ASV-351): sends [context], read on each tap, as a data-issue email
+ * through [deps]' composer, and hosts that composer's "Email Not Available" alert. Null when [deps] has no composer
+ * (a host with no shell), so the bar draws no button. The villager, schedule and heart event pages share it.
+ */
+@Composable
+internal fun villagerReport(deps: VillagersDependencies, context: () -> String): (() -> Unit)? {
+    val feedback = deps.feedback ?: return null
+    FeedbackAlertHost(feedback)
+    return { feedback.present(FeedbackKind.DATA_ISSUE, context()) }
+}
+
 /** The gift runs the page draws, pure so tests can read them (iOS `GiftTiles.reactionRuns`). */
 internal object VillagerDetailGifts {
     /**
@@ -435,4 +451,7 @@ object VillagerDetailStrings {
 
     /** The page of a name `Villagers.json` does not have. */
     fun notFound(name: String): String = "No villager named $name"
+
+    /** The bar Report's context (iOS `VillagerDetailViewController.reportContext`). */
+    fun reportContext(name: String): String = "Villager: $name"
 }

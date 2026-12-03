@@ -82,7 +82,9 @@ fun ScheduleScreen(name: String, deps: VillagersDependencies, modifier: Modifier
     }
     // Every change is kept, so the saved state is the screen's own when it leaves the composition.
     model?.let { loaded -> LaunchedEffect(loaded) { loaded.state.collect { choices = ScheduleChoices.of(it) } } }
-    ScheduleList(model = model, title = ScheduleStrings.title(name), farmName = farmName, modifier = modifier)
+    // iOS `ReportableScreen`: "Schedule: Abigail", read when tapped.
+    val report = villagerReport(deps) { ScheduleStrings.reportContext(name) }
+    ScheduleList(model = model, title = ScheduleStrings.title(name), farmName = farmName, modifier = modifier, onReport = report)
 }
 
 /**
@@ -120,7 +122,8 @@ internal suspend fun loadScheduleModel(name: String, guideData: GuideData, store
 
 /**
  * The screen over [model] (null while it loads: the bar and nothing else). Split from [ScheduleScreen] so goldens hand
- * over a model. The model's setters run here, on the UI thread only (they are not atomic).
+ * over a model. The model's setters run here, on the UI thread only (they are not atomic). [onReport] is the bar's Report
+ * ([StardewBarTitle]); null draws none.
  */
 @Composable
 internal fun ScheduleList(
@@ -128,10 +131,11 @@ internal fun ScheduleList(
     title: String,
     farmName: String?,
     modifier: Modifier = Modifier,
+    onReport: (() -> Unit)? = null,
 ) {
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(title, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(title, Modifier.padding(vertical = StardewSpace.s), farm = farmName, onReport = onReport)
             if (model != null) ScheduleContent(model, Modifier.weight(1f).fillMaxWidth())
         }
     }
@@ -281,4 +285,7 @@ object ScheduleMetric {
 object ScheduleStrings {
     /** iOS `"\(viewModel.villagerName) — Schedule"`. */
     fun title(villagerName: String): String = "$villagerName — Schedule"
+
+    /** The bar Report's context (iOS `ScheduleFeature.reportContext`). */
+    fun reportContext(villagerName: String): String = "Schedule: $villagerName"
 }
