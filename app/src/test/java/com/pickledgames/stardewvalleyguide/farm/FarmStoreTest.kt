@@ -9,6 +9,7 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -247,6 +248,76 @@ class FarmStoreTest {
         }
     }
 
+    // ASV-401: "Next day" on the atomic context write.
+
+    @Test
+    fun advanceDay_clearsTheDailyDomainsAndMovesOneDay() = runBlocking {
+        DailyDomains.register(DAILY)
+        val farm = newFarm("A")
+        trackerDao.writeSlots(farm, DAILY, "chore", ProgressScope.HOST, 500L) { it.copy(completed = true) }
+        store.updateContext(farm) { it.copy(day = 27, playerCount = 3) }
+
+        store.advanceDay(farm)
+
+        assertNull(trackerDao.find(farm, DAILY, "chore", ProgressScope.HOST))
+        val context = store.farms().first().single { it.id == farm }.context
+        assertEquals(FarmContext.NEW_FARM_DEFAULT.copy(day = 28, playerCount = 3), context)
+    }
+
+    /**
+     * "Next day" racing a date edit on two threads (LANES rule 2). A query callback holds each farm-row read until both
+     * writers have read (as `HeartEventsModelRoomTest.twoTogglesOnTwoThreadsEndWhereTheyBegan`). Inside the transaction
+     * the second read waits for the first write, so both changes are kept: day 2 and year 5. With the old
+     * read-then-write `advanceDay` (the farm read before the reset, then `updateContext(farmId, read.advancedOneDay())`)
+     * both read day 1 year 1 and the day step writes year 1 back over the edit (or the edit writes day 1 back).
+     */
+    @Test
+    fun advanceDayRacingADayEdit_keepsBoth() {
+        val reads = CountDownLatch(2)
+        val racing = gatedDb(reads)
+        val pool = Executors.newFixedThreadPool(2)
+        val io = Executors.newFixedThreadPool(2)
+        try {
+            val farm = racing.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            // Built on a two-thread executor, never on one thread, which would queue the second write (LANES rule 2).
+            val racingStore = FarmStore(racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, io.asCoroutineDispatcher())
+            val start = CountDownLatch(1)
+            val calls = listOf(
+                    pool.submit { start.await(); runBlocking { racingStore.advanceDay(farm) } },
+                    pool.submit { start.await(); runBlocking { racingStore.updateContext(farm) { it.copy(year = 5) } } }
+            )
+            start.countDown()
+            calls.forEach { it.get(10, TimeUnit.SECONDS) }
+
+            val stored = FarmContext.of(racing.getFarmDao().farmById(farm)!!)
+            assertEquals(2, stored.day)
+            assertEquals(5, stored.year)
+        } finally {
+            pool.shutdownNow()
+            io.shutdownNow()
+            racing.close()
+        }
+    }
+
+    /** A database whose farm-row reads ([FarmDao.farmById]) each wait up to 1 s until two have started. */
+    private fun gatedDb(reads: CountDownLatch): StardewDatabase =
+            Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+                    .allowMainThreadQueries()
+                    .setQueryCallback({ sql, _ ->
+                        if (sql.startsWith(FARM_ROW_READ) && reads.count > 0) {
+                            reads.countDown()
+                            reads.await(1, TimeUnit.SECONDS)
+                        }
+                    }, Runnable::run)
+                    .build()
+
+    private companion object {
+        const val DAILY = "farmStoreTestDaily"
+
+        /** [FarmDao.farmById]: the read inside `updateContextAtomically`. */
+        const val FARM_ROW_READ = "SELECT * FROM Farm WHERE id = "
+    }
+
     /** A [FarmDao] that delegates to the Room DAO except for [getAll]. */
     private fun delegatingDao(getAll: () -> Single<List<Farm>>) = object : FarmDao() {
         override fun getAllFarms(): Single<List<Farm>> = getAll()
@@ -265,7 +336,11 @@ class FarmStoreTest {
                 id, day, season, year, farmType, route, remixedBundles, gingerIslandUnlocked, playerCount, enabledPacks
         )
 
+        override fun farmById(id: Long): Farm? = farmDao.farmById(id)
+        override fun primaryFarmId(): Long? = farmDao.primaryFarmId()
+
         override suspend fun countFarms(): Int = error("unused: insertFirstFarmIfEmpty delegates")
+        override suspend fun insertRowSuspending(farm: Farm): Long = error("unused: insertFirstFarmIfEmpty delegates")
         override fun insertRow(farm: Farm): Long = error("unused: insertFarm delegates")
         override fun deleteRow(farm: Farm) = error("unused: deleteFarm delegates")
         override fun deleteTrackerRows(farmId: Long) = error("unused: deleteFarm delegates")
