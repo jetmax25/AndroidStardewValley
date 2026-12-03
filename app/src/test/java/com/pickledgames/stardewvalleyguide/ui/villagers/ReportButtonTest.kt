@@ -128,13 +128,15 @@ class ReportButtonTest {
 
         compose.onNodeWithContentDescription(VillagerDetailStrings.SCHEDULE).performClick()
         waitForBar(ScheduleStrings.title("Abigail"))
-        assertEquals(ShellRoutes.villagerSchedulePattern(tab), compose.runOnIdle { nav.currentDestination?.route })
+        assertEquals(ShellRoutes.villagerSchedule(tab, "Abigail"), compose.runOnIdle { ShellNavigator(nav).currentRoute() })
         checkReport("Schedule: Abigail")
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         waitForVillager()
 
         compose.onNodeWithText(VillagerDetailStrings.events(6)).performClick()
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithTag(HeartEventsMetric.ROW_TAG).fetchSemanticsNodes().isNotEmpty() }
+        // The list is not a reportable page (iOS: no `ReportableScreen`): no Report on its bar.
+        assertEquals(0, compose.onAllNodesWithTag(StardewReportButtonMetric.TEST_TAG).fetchSemanticsNodes().size)
         // Her lowest heart event first (iOS SVG-173).
         compose.onAllNodesWithTag(HeartEventsMetric.ROW_TAG)[0].performClick()
         waitForBar("Abigail — 2♥")
