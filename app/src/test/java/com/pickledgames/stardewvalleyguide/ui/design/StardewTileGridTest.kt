@@ -1,20 +1,26 @@
 package com.pickledgames.stardewvalleyguide.ui.design
 
 import android.app.Application
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -24,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -145,7 +152,7 @@ class StardewTileGridTest {
         assertEquals(1, taps)
         // The art fills the width at its own aspect, under the name: 126 dp wide, 126 / (300 / 152) = 63.84 dp tall.
         val height = compose.onNodeWithTag("composite").getBoundsInRoot().let { it.bottom - it.top }
-        assert(height > 126.dp / (300f / 152f) && height < 126.dp) { "the name sits above the art, no taller: $height" }
+        assertTrue("the name sits above the art, no taller: $height", height > 126.dp / (300f / 152f) && height < 126.dp)
     }
 
     @Test
@@ -155,6 +162,99 @@ class StardewTileGridTest {
         assertEquals(0.dp, StardewTileColumns.textInset(form, nameSprite))
         assertNull(form.spokenValue)
         assertEquals("iOS's aspect without a picture: half as tall as wide", 2f, form.aspect)
+    }
+
+    // ASV-449 (BACKLOG 11.7.2): the composite's aspect guard, its slack below the art, and rows keyed by the tiles' ids.
+
+    @Test
+    fun villagerComposite_aZeroNegativeOrNonFiniteAspect_drawsAtTheDefault() {
+        var aspect by mutableStateOf(StardewTileForm.VillagerComposite.DEFAULT_ASPECT)
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                StardewTileRow(
+                    listOf(StardewTileItem(StardewTileForm.VillagerComposite("George", null, aspect), testTag = "composite")),
+                    columns = 1,
+                    modifier = Modifier.requiredWidth(126.dp),
+                )
+            }
+        }
+        fun height(): Dp = compose.onNodeWithTag("composite").getBoundsInRoot().let { it.bottom - it.top }
+        val atDefault = height()
+        for (bad in listOf(0f, -1f, Float.NaN, Float.POSITIVE_INFINITY)) {
+            compose.runOnIdle { aspect = bad }
+            assertEquals("aspect $bad draws at the default", atDefault, height())
+        }
+        compose.runOnIdle { aspect = 4f }
+        assertTrue("a good aspect is kept", height() < atDefault)
+    }
+
+    @Test
+    fun villagerComposite_aTallerRowsSlackGoesBelowTheArt() {
+        var sibling by mutableStateOf("Abigail")
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                Box(Modifier.background(Color.White)) {
+                    StardewTileRow(
+                        listOf(
+                            StardewTileItem(StardewTileForm.VillagerComposite("George", "Villager_George", 300f / 152f), testTag = "george"),
+                            StardewTileItem(StardewTileForm.VillagerComposite(sibling, "Villager_Abigail", 300f / 152f)),
+                        ),
+                        columns = 2,
+                        modifier = Modifier.requiredWidth(260.dp),
+                    )
+                }
+            }
+        }
+        fun pixels(): Pair<Int, IntArray> {
+            compose.waitForIdle()
+            val image = compose.onNodeWithTag("george").captureToImage()
+            val buffer = IntArray(image.width * image.height)
+            image.readPixels(buffer)
+            return image.width to buffer
+        }
+        val (width, alone) = pixels()
+        compose.runOnIdle { sibling = "Abigail of the very long name that wraps onto many lines" }
+        val (tallWidth, inTallRow) = pixels()
+        assertEquals(width, tallWidth)
+        assertTrue("the sibling's name makes the row taller", inTallRow.size > alone.size)
+        // iOS pins the picture under the name (`StardewTiles.swift:528-531`): George's own height draws the same at
+        // the top of the taller row, and the rest is the background.
+        assertTrue("the name and art stay at the top", alone.contentEquals(inTallRow.copyOf(alone.size)))
+        assertTrue("the slack below is empty", inTallRow.copyOfRange(alone.size, inTallRow.size).all { it == WHITE })
+    }
+
+    @Test
+    fun rowsAreKeyedByTheTilesIds_soAReorderKeepsEachTilesState() {
+        fun tile(name: String) = StardewTileItem(
+            StardewTileForm.Name(name, name),
+            menuActions = listOf(StardewTileMenuAction("$name action", onClick = {})),
+            key = name,
+        )
+        var order by mutableStateOf(listOf(tile("Parsnip"), tile("Bream")))
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                LazyColumn { stardewTileItems(listOf(StardewTileSection(order)), columns = 1) }
+            }
+        }
+        // The open menu is state of Parsnip's tile: keyed by id, it moves with Parsnip; keyed by position, it would
+        // stay in the first row and show Bream's entries.
+        compose.onNodeWithContentDescription("Parsnip").performTouchInput { longClick() }
+        compose.onNodeWithText("Parsnip action").assertExists()
+        compose.runOnIdle { order = order.reversed() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Parsnip action").assertExists()
+        compose.onNodeWithText("Bream action").assertDoesNotExist()
+    }
+
+    @Test
+    fun rowsWithoutKeys_stillDraw() {
+        // No caller key: the row keeps its position key, so two equal tiles never clash.
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                LazyColumn { stardewTileItems(listOf(StardewTileSection(listOf(parsnip(), parsnip()))), columns = 1) }
+            }
+        }
+        assertEquals(2, compose.onAllNodesWithContentDescription("Parsnip").fetchSemanticsNodes().size)
     }
 
     // Columns: the rule, then real captions measured at 360 dp.
@@ -215,7 +315,7 @@ class StardewTileGridTest {
         }
         val tops = names.map { compose.onNodeWithContentDescription(it).getBoundsInRoot().top }
         assertEquals("three on the first row", 1, tops.take(3).distinct().size)
-        assert(tops[3] > tops[0]) { "the fourth starts the next row" }
+        assertTrue("the fourth starts the next row", tops[3] > tops[0])
     }
 
     @Test
@@ -234,5 +334,10 @@ class StardewTileGridTest {
         compose.onNodeWithText("Loves", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription("Parsnip").performClick()
         assertEquals(1, taps)
+    }
+
+    private companion object {
+        /** Opaque white as `readPixels` returns it (ARGB). */
+        const val WHITE: Int = -1
     }
 }
