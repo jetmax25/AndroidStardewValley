@@ -3,6 +3,10 @@ package com.pickledgames.stardewvalleyguide.ui.design.catalog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,6 +60,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartMeter
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartsStepper
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowStat
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTile
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileGrid
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileItem
@@ -120,6 +125,8 @@ internal val componentSections: List<Pair<String, @Composable () -> Unit>> = lis
     "Backdrop" to { BackdropSection() },
     // ASV-166
     "Tile grid" to { TileGridSection() },
+    // ASV-349
+    "Tile, villager composite" to { VillagerCompositeTileSection() },
     "Heart meter" to { HeartMeterSection() },
     "Heart meter, partner" to { HeartMeterSection(cap = StardewHeartMeter.PARTNER_CAP) },
     "Hearts stepper" to { HeartsStepperSection() },
@@ -448,6 +455,27 @@ internal fun sampleTileSections(): List<StardewTileSection> = listOf(
 internal fun TileGridSection() {
     CatalogSection("Tile grid") {
         StardewTileGrid(sampleTileSections(), Modifier.fillMaxWidth().height(440.dp))
+    }
+}
+
+/**
+ * ASV-349: the villager composite tile (iOS UIKit `.villager` with no gifts, SVG-170), as the Villagers grid
+ * draws it: the name over legacy's `Villager_<Name>` quick-info art, unframed. Each `Villager_<Name>` is
+ * 300 x 152; a 126 dp tile at xhdpi draws it 252 x 128 px (21/25 and 16/19, both odd denominators: no
+ * nearest-neighbour ties, so the golden compares exactly on macOS and Linux CI, see [sampleTileSections]).
+ */
+@Composable
+internal fun VillagerCompositeTileSection() {
+    CatalogSection("Tile, villager composite") {
+        // A tile fills the height its row gives it, as `StardewTileRow` gives it (the row's intrinsic height).
+        Row(horizontalArrangement = Arrangement.spacedBy(StardewSpace.s), modifier = Modifier.height(IntrinsicSize.Min)) {
+            listOf("Abigail", "George").forEach { name ->
+                StardewTile(
+                    StardewTileItem(StardewTileForm.VillagerComposite(name, "Villager_$name", 300f / 152f), onClick = {}),
+                    Modifier.width(126.dp).fillMaxHeight(),
+                )
+            }
+        }
     }
 }
 

@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -78,7 +79,8 @@ sealed interface StardewTileForm {
 
     /**
      * A display-face name over a framed portrait, with up to two gifts beside it (iOS `.villager`,
-     * legacy [L01]). Drawn as iOS's SwiftUI tile draws it: the frame always shows.
+     * legacy [L01]). Drawn as iOS's SwiftUI tile draws it: the frame always shows, with or without
+     * gifts. Legacy's one-piece quick-info art is [VillagerComposite], unframed.
      */
     data class Villager(
         override val name: String,
@@ -86,12 +88,31 @@ sealed interface StardewTileForm {
         val gifts: List<String?> = emptyList(),
     ) : StardewTileForm
 
+    /**
+     * A display-face name over one finished picture that carries its own frame and gifts, such as legacy's
+     * `Villager_<Name>` quick-info art (iOS `.villager` with no gifts in the UIKit `StardewTileView`,
+     * SVG-170). The picture fills the tile's width at [aspect] (width over height), under the name with
+     * one hairline between; a taller row's slack goes above the picture. No frame or fill of the tile's
+     * is drawn around it. iOS reads the aspect from the image (0.5 tall without one, [DEFAULT_ASPECT]);
+     * the caller hands it over so the tile is laid out before the art decodes.
+     */
+    data class VillagerComposite(
+        override val name: String,
+        val art: String?,
+        val aspect: Float = DEFAULT_ASPECT,
+    ) : StardewTileForm {
+        companion object {
+            /** iOS's width over height when the picture is missing: half as tall as wide. */
+            const val DEFAULT_ASPECT: Float = 2f
+        }
+    }
+
     /** A sprite, `x1`, and the name under them (iOS `.ingredient`, legacy [L20]). */
     data class Ingredient(override val name: String, val sprite: String?, val count: Int) : StardewTileForm
 
     /** The name's text role. A villager tile's name is `villagerTileName` (20), not `villagerName` (24): iOS rule 06. */
     val nameRole: StardewTextRole
-        get() = if (this is Villager) StardewTextRole.VillagerTileName else StardewTextRole.Tile
+        get() = if (this is Villager || this is VillagerComposite) StardewTextRole.VillagerTileName else StardewTextRole.Tile
 
     /** What TalkBack reads after the name: the ingredient count; null for the other forms. */
     val spokenValue: String?
@@ -116,6 +137,7 @@ data class StardewTileMenuAction(
 /**
  * A tile and what a tap on it does. A null [onClick] is inert: no button role, no tap. A non-empty
  * [menuActions] gives the tile a long-press menu and the same entries as TalkBack custom actions.
+ * [testTag], when set, tags the tile's one semantics node for a screen's tests (Android only).
  *
  * iOS source: `StardewTiles.swift` (`StardewTileItem`).
  */
@@ -124,6 +146,7 @@ data class StardewTileItem(
     val form: StardewTileForm,
     val onClick: (() -> Unit)? = null,
     val menuActions: List<StardewTileMenuAction> = emptyList(),
+    val testTag: String? = null,
 )
 
 /**
@@ -195,7 +218,7 @@ object StardewTileColumns {
 
     /** What the tile takes from the name's width: the insets the tile lays the name in. [nameSprite] is the scaled name sprite. */
     fun textInset(form: StardewTileForm, nameSprite: Dp): Dp = when (form) {
-        is StardewTileForm.Villager -> 0.dp
+        is StardewTileForm.Villager, is StardewTileForm.VillagerComposite -> 0.dp
         is StardewTileForm.Ingredient -> StardewTileMetric.padding * 2
         is StardewTileForm.Name -> StardewTileMetric.padding + StardewTileMetric.nameSpriteInset + nameSprite +
             StardewTileMetric.gap + StardewTileMetric.padding
@@ -247,7 +270,7 @@ fun rememberStardewTileColumns(forms: List<StardewTileForm>, containerWidth: Dp)
     return remember(forms, containerWidth, tileStyle, villagerStyle, nameSprite, density, growth) {
         val cache = HashMap<Pair<String, Boolean>, Dp>()
         StardewTileColumns.count(forms, containerWidth, nameSprite, growth) { form ->
-            val villager = form is StardewTileForm.Villager
+            val villager = form.nameRole == StardewTextRole.VillagerTileName
             cache.getOrPut(form.name to villager) {
                 widestWord(form.name, if (villager) villagerStyle else tileStyle, density) { word, style ->
                     measurer.measure(word, style, softWrap = false, maxLines = 1).size.width
@@ -285,6 +308,7 @@ fun StardewTile(item: StardewTileItem, modifier: Modifier = Modifier) {
             .then(gestures)
             .clearAndSetSemantics {
                 contentDescription = item.form.name
+                item.testTag?.let { testTag = it }
                 item.form.spokenValue?.let { stateDescription = it }
                 if (item.onClick != null) {
                     role = Role.Button
@@ -367,6 +391,16 @@ private fun StardewTileContent(form: StardewTileForm) {
                         }
                     }
                 }
+            }
+        }
+        is StardewTileForm.VillagerComposite -> {
+            // iOS `StardewTiles.swift:517-537`: the name, one hairline, then the picture at its own aspect
+            // filling the width; the frame view is not drawn (`isDrawn = false`).
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
+                TileText(form.name, form.nameRole, Modifier.fillMaxWidth())
+                Spacer(Modifier.height(StardewTileMetric.hairline))
+                Spacer(Modifier.weight(1f))
+                StardewArtImage(form.art, Modifier.fillMaxWidth().aspectRatio(form.aspect))
             }
         }
     }
