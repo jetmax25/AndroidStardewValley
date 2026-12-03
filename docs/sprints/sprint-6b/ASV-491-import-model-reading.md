@@ -5,7 +5,7 @@
 | todo | logic | ASV-479 (`SaveImportPreview.kt`), ASV-493 (`currentState`, the host whoever is viewed) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
-**iOS reference (at `034ccf35`):** `Packages/SaveImportFeature/Sources/SaveImportFeature/SaveImportFeature.swift:14-60` (dependencies: the current farm's name for "Apply to …" and the bar's second line, `currentFarm`, `emptyFarm`, `mapping`, `knownPlayers`, `applyToCurrent`, `createFarm`); `SaveImportViewModel.swift` (phases 24-33: `intro`, `reading`, `failed(title, message)`, `preview`, `upToDate`, `applied(title, lines)`; texts 59-76: "Already up to date", "Choose Save Folder", "Create New Farm from Save", "Apply to “<farm>”"; per-category on/off and expand 82-112; `choose()` 114-123 and its picker seam; `handlePickerResult` 126-187: the read off the main thread, a generation counter so a newer pick replaces an older read, "Couldn't open that" 142; `parseOffMain` / `diffOffMain` 189-209; `show` 211-226; `message(for:)` 228-249: "Unsupported game version", "Not a save", "Damaged save", "Couldn't read the save"); tests `Packages/SaveImportFeature/Tests/SaveImportFeatureTests/SaveImportViewModelTests.swift` (the reading cases), `SaveImportExtendedPreviewTests.swift` (all five, through the model), the test bed `SaveImportTestBed.swift`.
+**iOS reference (at `034ccf35`):** `Packages/SaveImportFeature/Sources/SaveImportFeature/SaveImportFeature.swift:14-60` (dependencies: the current farm's name for "Apply to …" and the bar's second line, `currentFarm`, `emptyFarm`, `mapping`, `knownPlayers`, `applyToCurrent`, `createFarm`); `SaveImportViewModel.swift` (phases 24-33: `intro`, `reading`, `failed(title, message)`, `preview`, `upToDate`, `applied(title, lines)`; texts 59-76: "Already up to date", "Choose Save Folder", "Create New Farm from Save", "Apply to “<farm>”"; per-category on/off and expand 82-112; `choose()` 114-123 and its picker seam; `handlePickerResult` 126-187: the read off the main thread, a generation counter so a newer pick replaces an older read, "Couldn't open that" 142; `parseOffMain` / `diffOffMain` 189-209; `show` 211-226; `message(for:)` 228-249: "Unsupported game version", "Not a save", "Damaged save", "Couldn't read the save"); tests `Packages/SaveImportFeature/Tests/SaveImportFeatureTests/SaveImportViewModelTests.swift` (the reading cases), the test bed `SaveImportTestBed.swift`.
 
 ## Scope
 
@@ -16,19 +16,19 @@
 
 - Apply, create, cancel, done and the applied texts (ASV-492). Farmhands and the Players card (ASV-487). The screen and pickers (ASV-486). "Open with" (not ported, README decision 2).
 
-**Files:** new `…/saveimport/SaveImportModel.kt`; new `test/…/saveimport/{SaveImportModelTest,SaveImportTestBed}.kt`. About 550 lines (see Decisions).
+**Files:** new `…/saveimport/SaveImportModel.kt`; new `test/…/saveimport/{SaveImportModelTest,SaveImportTestBed}.kt`. About 590 lines (see Decisions).
 
 ## Acceptance criteria
 
 - [ ] `SaveImportModelTest` ports these `SaveImportViewModelTests` cases by name: `testTheReadRunsOffTheMainThreadBehindAReadingState`, `testANewerPickReplacesAReadInFlight` (holds the first read on a latch, starts the second, releases the first; fails without the generation check, recorded), `testAPickedSaveShowsTheHeaderAndOneRowPerChangedCategory`, `testTheApplyButtonNamesTheCurrentFarm`, `testParserWarningsAreListed`, `testUnmappedEntriesReadAsNotTrackedYet`, `testASaveTheFarmMatchesIsAlreadyUpToDate`, `testA14SaveSaysUnsupportedGameVersion`, `testEveryReadErrorHasItsOwnMessage`, `testAPickerFailureAndAnEmptyPickWriteNothing`, `testTheHelpSheetListsEveryPlatformAndTheConsoleLimit`, `testChooseOpensThePickerWithoutTheSeam` (`choose()` emits `openPicker`), `testChooseWithTheSeamFeedsTheSameResultPath` (a test seam returning items goes through `handlePicked`, the path the pickers use).
-- [ ] Same test ports every `SaveImportExtendedPreviewTests` case by name, through the model as iOS does: `testTheFiveAppliedCategoriesEachHaveARow`, `testWalnutsAndAchievementsAreInformationalRowsOnly`, `testInformationalRowsDoNotMakeASaveChangeAnything`, `testRemixedBundlesReadAsNotImportedYet`, `testMissingNewSectionsAreNamed`.
 - [ ] Validate command green.
+- [ ] Every race test in this ticket runs its writers on two real threads: `Dispatchers.IO`, or a `FarmStore` / database the test builds itself; never on `RoomTestDb.io`, which is one thread (`RoomTestDb.kt` about lines 48–71) and would queue the second writer behind the first, hiding the race (sprint-6a LANES rule 2).
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
-| (Planning) The model is split into reading (this ticket) and applying (ASV-492); the words are ASV-479's. About 550 lines, a little over budget: the reading half of the view model about 190, thirteen view-model cases about 170, the five extended-preview cases 118 and the test bed about 100 iOS lines; the test bed and the extended-preview cases go through the reading path and do not split further. | Plan review of #204 (round 2, finding 3): split or re-budget explicitly. |
+| (Planning) The model is split into reading (this ticket) and applying (ASV-492); the words are ASV-479's. About 590 lines, over budget and recorded: the reading half of the view model about 225, thirteen view-model cases and their header about 187, and the test bed about 135 iOS lines (149 less the co-op lines); the five `SaveImportExtendedPreviewTests` cases moved to ASV-492. The reading half, its cases and the shared test bed are one seam. | Plan review of #204 (round 3, finding 3). |
 | (Planning) Not ported: `testTheFactoryReadsSharedURLsAtOnce` (the share-sheet entry, README decision 2); `SaveImportFeatureLocalizationTests` and `SaveImport`'s `SaveImportLocalizationTests` (string catalogs: D9, sprint 9); `SaveImportInfoPlistTests` (the "Open with" document types, not ported). | Recorded so every iOS save-import test has a home or a reason. |
 
 ## Close-out

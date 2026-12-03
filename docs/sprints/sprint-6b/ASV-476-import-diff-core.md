@@ -18,11 +18,11 @@ Under `…/saveimport/`, pure Kotlin (no `FarmStore`, no `GuideData`: the mappin
 
 - The Community Center and friendship sub-diffs (ASV-483); crafting, shipped, secret notes, monsters, mastery and the farmhand diff (ASV-484). Building the mapping (477), writing (478), the preview's words (479).
 
-**Files:** new `…/saveimport/FarmImportDiff.kt`; new `test/…/saveimport/FarmImportDiffTest.kt`. About 450 lines.
+**Files:** new `…/saveimport/FarmImportDiff.kt`; new `test/…/saveimport/FarmImportDiffTest.kt`. About 450 lines (see Decisions).
 
 ## Acceptance criteria
 
-- [ ] `FarmImportDiffTest` ports these `FarmImportDiffTests` cases by name: `testFishSaveIsTruth`, `testMuseumAndCookingSaveIsTruthAndUnknownIdsAreUnmapped`, `testAKeyNoSaveIdMapsToIsNeverUncompleted`, `testAMissingSectionLeavesItsCategoryUntouched`, `testDateAndFarmTypeChange`, `testAnUnrecognisedFarmTypeIsNoChange`, `testWalnutsAreInformationalOnly`, `testAchievementsAreInformationalOnly`, `testApplyingTheDiffThenDiffingAgainIsEmpty`, `testApplyingOnlyTheSelectedCategories` (the last two over the categories this ticket diffs; ASV-484 re-runs them over all twelve).
+- [ ] `FarmImportDiffTest` ports these `FarmImportDiffTests` cases by name: `testFishSaveIsTruth`, `testMuseumAndCookingSaveIsTruthAndUnknownIdsAreUnmapped`, `testAKeyNoSaveIdMapsToIsNeverUncompleted`, `testAMissingSectionLeavesItsCategoryUntouched`, `testDateAndFarmTypeChange`, `testAnUnrecognisedFarmTypeIsNoChange`, `testWalnutsAreInformationalOnly`, `testAchievementsAreInformationalOnly`. (`testApplyingTheDiffThenDiffingAgainIsEmpty` and `testApplyingOnlyTheSelectedCategories` are ASV-484's, over all twelve categories.)
 - [ ] Validate command green.
 
 ## Decisions taken by agents
@@ -31,6 +31,7 @@ Under `…/saveimport/`, pure Kotlin (no `FarmStore`, no `GuideData`: the mappin
 |---|---|
 | (Planning) The diff is pure and key-agnostic; Android ids enter only through the mapping (ASV-477). | Lets the iOS diff tests port unchanged and keeps ASV-008's persisted ids in one place. |
 | (Planning) Split in three (476 core, 483 Community Center and friendship, 484 trackers and farmhands) along iOS's sub-diff functions. | Plan review of #204 (finding 10): about 1,350 lines in one ticket. |
+| (Planning) `testApplyingTheDiffThenDiffingAgainIsEmpty` and `testApplyingOnlyTheSelectedCategories` (about 65 iOS lines) move to ASV-484, which runs them over every category; this ticket ports about 575 iOS lines (`FarmImportDiff.swift` 1-24, 77-177, 206-431, 472-478, 599-641 about 400, test helpers 75, eight cases about 100). | Plan review of #204 (round 3, finding 3). |
 
 ## Close-out
 

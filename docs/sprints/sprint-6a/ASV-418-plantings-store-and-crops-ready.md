@@ -27,6 +27,7 @@
 - [ ] `PlantingsStoreTest.twoAddsOnTwoThreadsKeepBothInTheIndex`: two stores on one farm add at once on two real threads (`Dispatchers.IO`); both ids end in the index. The close-out records that it fails with the lock removed.
 - [ ] `FarmTodayDataSourceTest`: ports `testPlantingsReadyFollowTheirHarvestDays` (a planting stepped to its harvest day appears, a Harvested one-shot does not); a planting of an unknown crop id is skipped, not a load failure.
 - [ ] Validate command green.
+- [ ] Every race test in this ticket runs its writers on two real threads: `Dispatchers.IO`, or a `FarmStore` / database the test builds itself; never on `RoomTestDb.io`, which is one thread (`RoomTestDb.kt` about lines 48–71) and would queue the second writer behind the first, hiding the race (sprint-6a LANES rule 2).
 
 ## Decisions taken by agents
 

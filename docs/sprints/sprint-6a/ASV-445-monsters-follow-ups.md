@@ -33,6 +33,7 @@
 - [ ] The new and tightened monster tests pass; each is shown to fail on a deliberately broken model or screen (recorded per test): the tightened `MonsterDetailModelTest` and `KillGoalsModelTest` cases (names kept); `MonsterDetailScreenTest.anUnknownId_showsTheEmptyPage_andNeverTheRoot` (waits for the loaded source); new `MonsterDetailScreenTest.onTheChecklistsTab_thePageReadsTheGroupsSource`; new `KillGoalsScreenTest.theCardsCustomActions_areInIosOrder`, `KillGoalsScreenTest.aTalkBackDoubleTap_ticksTheBox`, `KillGoalsScreenTest.backFromTheRewardItem_returnsToKillGoalsWithTheListIntact`.
 - [ ] `EradicationProgressTest.twoInstancesSteppingOnTwoThreads_neverLoseAKill`: two `EradicationProgress` instances of one farm and player each step one goal +1 a hundred times on two real threads (`Dispatchers.IO`); the stored kills read 200. Run with the old per-instance lock it fails (record the count it read).
 - [ ] Validate command green.
+- [ ] Every race test in this ticket runs its writers on two real threads: `Dispatchers.IO`, or a `FarmStore` / database the test builds itself; never on `RoomTestDb.io`, which is one thread (`RoomTestDb.kt` about lines 48–71) and would queue the second writer behind the first, hiding the race (sprint-6a LANES rule 2).
 
 ## Decisions taken by agents
 

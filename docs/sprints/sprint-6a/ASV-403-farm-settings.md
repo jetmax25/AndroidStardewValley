@@ -26,6 +26,7 @@
 - [ ] `FarmSettingsModelTest.twoDayStepsOnTwoThreads_landTwoDaysLater` and `aPackSwitchRacingADayStep_keepsBoth` (two real threads on `Dispatchers.IO`, released together by a latch; `RoomTestDb`): each fails when the model writes from its held context (record how).
 - [ ] Goldens `farm_settings_light`, `farm_settings_dark`, `farm_settings_packs_light`.
 - [ ] Validate command green.
+- [ ] Every race test in this ticket runs its writers on two real threads: `Dispatchers.IO`, or a `FarmStore` / database the test builds itself; never on `RoomTestDb.io`, which is one thread (`RoomTestDb.kt` about lines 48–71) and would queue the second writer behind the first, hiding the race (sprint-6a LANES rule 2).
 
 ## Decisions taken by agents
 

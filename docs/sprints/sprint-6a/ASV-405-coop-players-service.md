@@ -37,6 +37,7 @@
 - [ ] `CoopPlayersTest.testNoWriteOrDailyResetClearsATombstone` (moved from ASV-404, iOS `CoopRosterTests.swift:180-191`): after a removal, `setCompleted(false)`, `toggleCompleted`, `setText(null)` and `advanceDay` each leave the `coopPlayer` row completed and the roster reads the host alone; fails without the guard.
 - [ ] `twoConcurrentAddsPastTheLimitAddOnlyUpToIt` and `aRemoveRacingARenameLeavesTheTombstone`: two threads, one per call, gated by the same query-callback pattern (each roster read held until both calls have read); both fail deterministically with the lock removed (record how).
 - [ ] Validate command green; `ShellActivityTest` unchanged and green.
+- [ ] Every race test in this ticket runs its writers on two real threads: `Dispatchers.IO`, or a `FarmStore` / database the test builds itself; never on `RoomTestDb.io`, which is one thread (`RoomTestDb.kt` about lines 48–71) and would queue the second writer behind the first, hiding the race (sprint-6a LANES rule 2).
 
 ## Decisions taken by agents
 

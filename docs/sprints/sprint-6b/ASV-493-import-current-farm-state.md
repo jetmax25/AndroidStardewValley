@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-477 (`SaveImportMapping.kt`'s keys) |
+| todo | logic | ASV-477 (`SaveImportMapping.kt`'s keys), S6a-ASV-405 (the viewed player, for `currentStateReadsTheHostWhoeverIsViewed`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/SaveImportMapping+Pipeline.swift` (`currentState` 161-187, `playerState` 189-230: read only, from the services); `AppShellCoordinator.swift:1489-1497` (`currentSaveImportState`: the **host's** rows whoever is viewed); tests `Packages/AppShell/Tests/AppShellTests/SaveImportMappingTests.swift` (`testCurrentStateReadsTheServices`), `SaveImportExtendedMappingTests.swift` (`testCurrentStateReadsTheFiveTrackers`).

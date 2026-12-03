@@ -21,7 +21,7 @@
 
 ## Acceptance criteria
 
-- [ ] `FarmImportDiffTest` ports these `FarmImportDiffTests` cases by name: `testCraftingKeysLearnedAndCraftedAndSaveIsTruth`, `testShippedMapsCollectionItemsOnly`, `testSecretNotesByNumberAndJournalScrapsAreSkipped`, `testMonsterGoalKillsAreSummedByTheNameToSlugRule`, `testMasteryByTheGamesSkillIndexAndNotOnA15Save`; and `testApplyingTheDiffThenDiffingAgainIsEmpty` and `testApplyingOnlyTheSelectedCategories` now cover all twelve categories. With ASV-476 and ASV-483, every one of the 29 `FarmImportDiffTests` cases is ported.
+- [ ] `FarmImportDiffTest` ports these `FarmImportDiffTests` cases by name: `testCraftingKeysLearnedAndCraftedAndSaveIsTruth`, `testShippedMapsCollectionItemsOnly`, `testSecretNotesByNumberAndJournalScrapsAreSkipped`, `testMonsterGoalKillsAreSummedByTheNameToSlugRule`, `testMasteryByTheGamesSkillIndexAndNotOnA15Save`; and `testApplyingTheDiffThenDiffingAgainIsEmpty` and `testApplyingOnlyTheSelectedCategories` (moved here from ASV-476), over all twelve categories. With ASV-476 and ASV-483, every one of the 29 `FarmImportDiffTests` cases is ported.
 - [ ] `CoopSaveRulesTest` diff half: `testFarmhandDiffsCarryOnlyPerPlayerCategories`, `testARemovedPlayerIsNeverReimported`.
 - [ ] Validate command green.
 
