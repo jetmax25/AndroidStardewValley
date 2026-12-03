@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -24,10 +25,45 @@ import androidx.compose.ui.text.style.TextAlign
  * ([StardewTypography.BAR_TITLE_MAXIMUM]), centred, wrapping. One heading, "Fishing, Sunny Farm". A
  * hub's bar is the name alone ([farm] null).
  *
- * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/StardewBarTitle.swift` (`StardewBarTitle`).
+ * With [onReport] (a page that names what is on it, iOS `ReportableScreen`), the bar also carries the **Report**
+ * button ([StardewReportButton]) at its trailing edge, as iOS's right bar button: the title stays centred in the width
+ * left between two button-wide margins (so it never runs under the button), and TalkBack reads the title, then the
+ * button. [onReport] runs on each tap, so the caller reads its context then (iOS `ReportContextProvider`) and sends it
+ * as a data-issue email: `feedback.present(FeedbackKind.DATA_ISSUE, context)` with the shell's composer, whose
+ * `FeedbackAlertHost` the page also places. Null (the default) draws the bar as before, with no button.
+ *
+ * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/StardewBarTitle.swift` (`StardewBarTitle`); the button:
+ * `Packages/MoreFeature/Sources/MoreFeature/FeedbackComposer.swift` (`installReportIncorrectInfoButton`).
  */
 @Composable
-fun StardewBarTitle(screen: String, modifier: Modifier = Modifier, farm: String? = null) {
+fun StardewBarTitle(screen: String, modifier: Modifier = Modifier, farm: String? = null, onReport: (() -> Unit)? = null) {
+    if (onReport == null) {
+        BarTitleText(screen, farm, modifier)
+        return
+    }
+    Layout(
+        content = {
+            BarTitleText(screen, farm, Modifier)
+            StardewReportButton(onReport, Modifier.padding(end = StardewSpace.s))
+        },
+        modifier = modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val button = measurables[1].measure(constraints.copy(minWidth = 0, minHeight = 0))
+        // The same margin on both sides keeps the title centred on the bar, as iOS centres it between bar items.
+        val margin = button.width
+        val titleWidth = (width - 2 * margin).coerceAtLeast(0)
+        val title = measurables[0].measure(constraints.copy(minWidth = titleWidth, maxWidth = titleWidth, minHeight = 0))
+        val height = maxOf(title.height, button.height, constraints.minHeight)
+        layout(width, height) {
+            title.place(margin, (height - title.height) / 2)
+            button.place(width - button.width, (height - button.height) / 2)
+        }
+    }
+}
+
+@Composable
+private fun BarTitleText(screen: String, farm: String?, modifier: Modifier) {
     val maximum = StardewTypography.BAR_TITLE_MAXIMUM
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

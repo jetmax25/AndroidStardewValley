@@ -98,6 +98,8 @@ fun HeartEventScreen(
     // A12: once per visit and only while resumed, so a second tap in the exit fade neither undoes the write nor goes
     // back past the opener (iOS: Mark Seen, then `popViewController`).
     val toggleThenGoBack = rememberToggleThenGoBack(scope, done)
+    // iOS `ReportableScreen`: "Event: Abigail 2-heart", read when tapped.
+    val report = villagerReport(deps) { HeartEventStrings.reportContext(event) }
     HeartEventPage(
         event = state?.current(event) ?: event,
         // Null for a seen event: a tick can always be undone.
@@ -106,6 +108,7 @@ fun HeartEventScreen(
         farmName = farm?.displayName,
         onToggle = { if (model != null) toggleThenGoBack { model.toggle(event) } },
         modifier = modifier,
+        onReport = report,
     )
 }
 
@@ -128,7 +131,7 @@ internal object HeartEventScreenLookup {
 /**
  * The page over [event] (its seen state current). [showsToggle] false draws no button (no farm, or the store not read
  * yet); [lockReason] non-null draws it disabled with the reason as its title. Split from [HeartEventScreen] so goldens
- * hand over the event.
+ * hand over the event. [onReport] is the bar's Report ([StardewBarTitle]); null draws none.
  */
 @Composable
 internal fun HeartEventPage(
@@ -138,10 +141,16 @@ internal fun HeartEventPage(
     farmName: String?,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    onReport: (() -> Unit)? = null,
 ) {
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(HeartEventStrings.title(event), Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(
+                HeartEventStrings.title(event),
+                Modifier.padding(vertical = StardewSpace.s),
+                farm = farmName,
+                onReport = onReport,
+            )
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                 item(key = HeartEventMetric.HEADER_KEY) {
                     val season = event.villagerBirthday?.let(HeartEventStrings::seasonName)
@@ -217,6 +226,9 @@ object HeartEventStrings {
 
     /** The bar: "Abigail — 4♥" (iOS `title`). */
     fun title(event: HeartEventRow): String = "${event.villagerName} — ${event.hearts}♥"
+
+    /** The bar Report's context, "Event: Abigail 2-heart" (iOS `EventDetailViewController.reportContext`). */
+    fun reportContext(event: HeartEventRow): String = "Event: ${event.villagerName} ${event.hearts}-heart"
 
     /** "Mark Not Seen" when seen; else the lock reason when locked; else "Mark Seen" (iOS `retitleToggle`). */
     fun toggleTitle(isSeen: Boolean, lockReason: String?): String = when {

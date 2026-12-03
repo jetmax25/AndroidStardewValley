@@ -189,6 +189,9 @@ class ComponentScreenshotTest {
     @Test fun rowControlLargeText_light() =
         capture("component_row_control_large_text_light", dark = false) { RowControlSection(largeText = true) }
 
+    // ASV-351: the bar's Report button at the trailing edge, a short and a wrapping title (no sprite, exact).
+    @Test fun reportButton_light() = capture("component_report_button_light", dark = false) { ReportButtonSection() }
+
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,

@@ -33,7 +33,8 @@ import org.robolectric.annotation.GraphicsMode
  * dark (`schedule_{light,dark}`: Summer and Wed on, her Wednesday card); light with the Sort & filter sheet open
  * (`schedule_sheet_light`: Weather, Variants, Bus repaired, Green Rain, Married to Abigail; `captureScreenRoboImage`, as
  * the sheet is its own window); and light with Rain on (`schedule_alternatives_light`: her two rainy-day options with
- * "or (game picks)" between). Goldens live in `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them.
+ * "or (game picks)" between). Since ASV-351 the bar carries the Report button (text only). Goldens live in
+ * `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them.
  *
  * The screen draws no sprite (its pills carry no art, and the cards are text), so no nearest-neighbour sample can land on
  * a pixel edge and every golden compares exactly; the backdrop is the blurred art every list screen's goldens already
@@ -87,7 +88,7 @@ class ScheduleScreenshotTest {
         ).also(change)
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
-                ScheduleList(model = model, title = ScheduleStrings.title(ABIGAIL), farmName = FARM)
+                ScheduleList(model = model, title = ScheduleStrings.title(ABIGAIL), farmName = FARM, onReport = {})
             }
         }
         compose.waitUntil(TIMEOUT_MS) {

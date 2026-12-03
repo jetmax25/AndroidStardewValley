@@ -31,8 +31,8 @@ import kotlin.math.roundToInt
  * The event page's goldens (ASV-173, decision A4): Abigail's 6-heart event (135), light and dark
  * (`heart_event_detail_{light,dark}`), with the farm line "Test Farm" and **Mark Seen**: the portrait header over
  * "Fall 13", the Trigger and Description planks over their centred text, "Option | Friendship" over its four choices
- * ("10", "10", "-100", "0"), then the button. Goldens live in `app/src/test/screenshots/`; `./gradlew
- * recordRoborazziDebug` rewrites them.
+ * ("10", "10", "-100", "0"), then the button. Since ASV-351 the bar carries the Report button (text only). Goldens
+ * live in `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them.
  *
  * Drawn as the villager page's goldens are (`VillagerDetailScreenshotTest`, the same header): at 410 dp, xhdpi, the
  * portrait's box is 192 − 2 × 13 = 166 px and Abigail (58 × 65) draws 148 × 166, tie-free. The one exception is the
@@ -87,7 +87,7 @@ class HeartEventScreenshotTest {
         compose.registerIdlingResource(artIdle)
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
-                HeartEventPage(event = shown, lockReason = null, showsToggle = true, farmName = FARM, onToggle = {})
+                HeartEventPage(event = shown, lockReason = null, showsToggle = true, farmName = FARM, onToggle = {}, onReport = {})
             }
         }
         compose.waitUntil(5_000) { compose.onAllNodesWithTag(HeartEventMetric.TOGGLE_TAG).fetchSemanticsNodes().isNotEmpty() }
