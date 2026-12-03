@@ -3,6 +3,10 @@ package com.pickledgames.stardewvalleyguide.monsters
 import android.app.Application
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -14,6 +18,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.Executors
 
 /**
  * [MonsterDetailModel] (ASV-302) over [MonstersFixtures] and a Room in-memory store, plus the shipped tables where a
@@ -31,10 +37,16 @@ class MonsterDetailModelTest {
     private val opened = mutableListOf<String>()
 
     @After
-    fun clear() = bed.clear()
+    fun clear() {
+        bed.clear()
+        modelThread.shutdown()
+    }
 
-    private fun detail(id: String, source: MonstersSource = bed.source()) =
-        MonsterDetailModel.of(id, source, bed.scope)!!.apply { openItem = { opened += it } }
+    /** The thread one model's state runs on, apart from Room's ([detailFactsAndGoalProgress]). */
+    private val modelThread = Executors.newSingleThreadExecutor()
+
+    private fun detail(id: String, source: MonstersSource = bed.source(), scope: CoroutineScope = bed.scope) =
+        MonsterDetailModel.of(id, source, scope)!!.apply { openItem = { opened += it } }
 
     private fun MonsterDetailModel.awaitState(predicate: (MonsterDetailState) -> Boolean = { true }) =
         state.await { it.isLoaded && predicate(it) }
@@ -93,7 +105,10 @@ class MonsterDetailModelTest {
     /** iOS `testTheDetailShowsItsFactsAndItsGoalsProgress`: the kept-open state follows the store. */
     @Test
     fun detailFactsAndGoalProgress() = runBlocking {
-        val slime = detail("green-slime")
+        // The model's state runs on its own thread, so each state it sets resumes the recorder below at once (an
+        // unconfined collector resumed from Room's unconfined chain would be queued, and see only the last of two).
+        val modelScope = room.scope(modelThread.asCoroutineDispatcher())
+        val slime = detail("green-slime", scope = modelScope)
         assertEquals("HP 24 · Damage 5 · XP 3", slime.factsText)
         assertEquals("A bouncing blob.", slime.description)
         assertEquals("Slimes: 0 / 500 kills · 500 to go", slime.awaitState().goalText)
@@ -107,11 +122,20 @@ class MonsterDetailModelTest {
             "Slimes: 500 / 500 kills · Reward claimed",
             slime.awaitState { it.goalText?.endsWith("claimed") == true }.goalText,
         )
+        // Every line the page shows across the switch, recorded by a collector kept open (ASV-445, review of #168): a
+        // conflated `first {}` could miss a mixed line that lasted one frame.
+        val lines = CopyOnWriteArrayList<String?>()
+        val recorder = room.scope().launch { slime.state.collect { if (it.isLoaded) lines += it.goalText } }
         bed.switchFarm(bed.farmB)
-        // The first farm-B line: farm B's kills never show with farm A's claim (they switch together).
+        // Farm B's line, and before it no line mixing farm B's kills with farm A's claim (they switch together).
+        slime.awaitState { it.goalText == "Slimes: 0 / 500 kills · 500 to go" }
+        recorder.cancel()
+        modelScope.cancel()
+        assertFalse("a line mixed farm B's kills with farm A's claim: $lines", "Slimes: 0 / 500 kills · Reward claimed" in lines)
         assertEquals(
-            "Slimes: 0 / 500 kills · 500 to go",
-            slime.awaitState { it.goalText?.startsWith("Slimes: 0 ") == true }.goalText,
+            "the page's lines across the switch",
+            listOf("Slimes: 500 / 500 kills · Reward claimed", "Slimes: 0 / 500 kills · 500 to go"),
+            lines.distinct(),
         )
         assertNull("a monster with no goal shows none", detail("magma-sprite").awaitState().goalText)
         assertNull(MonsterDetailModel.of("nope", bed.source(), bed.scope))

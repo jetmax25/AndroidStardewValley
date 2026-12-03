@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-400, ASV-401 |
+| in-review | ui | ASV-400, ASV-401 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Farms list, farm settings
 **Backlog:** `docs/sprints/BACKLOG.md` 11.1.2 (deleted from the backlog by the sprint-6 plan).
@@ -24,18 +24,31 @@
 
 ## Acceptance criteria
 
-- [ ] `FarmsListModelTest` ports by name: `testViewModelCreateAddsFarm`, `testBeachMeadowlandsAndFourCornersAreSelectable`, `testATypeShowsItsNameAndSavesItsStoredString`, `testAnEditSubmitsTheChange`, `testSwitchReportsTheNewFarmToTheHost`, `testSwitchToTheCurrentFarmDoesNotStep`, `testDeletingTheCurrentFarmRepaintsAndReportsTheSwitch`, `testDeletingAnotherFarmReportsNoSwitch`, `testSavingAFarmReportsNoSwitch`.
-- [ ] `FarmsScreenTest` (`RoomTestDb`): `testTheAddNewFarmButtonIsUnderTheListAndOpensTheCreator`, `testTappingTheCurrentFarmOpensItsEditor`, `testTappingAnotherFarmOffersTheSwitch` (Switch → the hub's Farm Settings subtitle reads the new farm), `testChoosingAFarmTypeRelabelsTheButtonAndIsWhatSaves`; the primary farm offers no delete.
-- [ ] `FarmSwitchPopTest`: with Villagers → Abigail → Schedule open, switching farm on the Farm tab leaves the Villagers tab at its root (`ShellNavigator.currentRoute()` after reselecting it) and the Farm tab's stack unchanged; advancing the day pops nothing. Fails on the old shell.
-- [ ] Goldens `farms_list_light`, `farms_list_dark`, `farm_editor_light` (tie-free sprite sizes).
-- [ ] Validate command green.
+- [x] `FarmsListModelTest` ports by name: `testViewModelCreateAddsFarm`, `testBeachMeadowlandsAndFourCornersAreSelectable`, `testATypeShowsItsNameAndSavesItsStoredString`, `testAnEditSubmitsTheChange`, `testSwitchReportsTheNewFarmToTheHost`, `testSwitchToTheCurrentFarmDoesNotStep`, `testDeletingTheCurrentFarmRepaintsAndReportsTheSwitch`, `testDeletingAnotherFarmReportsNoSwitch`, `testSavingAFarmReportsNoSwitch`.
+- [x] `FarmsScreenTest` (`RoomTestDb`): `testTheAddNewFarmButtonIsUnderTheListAndOpensTheCreator`, `testTappingTheCurrentFarmOpensItsEditor`, `testTappingAnotherFarmOffersTheSwitch` (Switch → the hub's Farm Settings subtitle reads the new farm), `testChoosingAFarmTypeRelabelsTheButtonAndIsWhatSaves`; the primary farm offers no delete.
+- [x] `FarmSwitchPopTest`: with Villagers → Abigail → Schedule open, switching farm on the Farm tab leaves the Villagers tab at its root (`ShellNavigator.currentRoute()` after reselecting it) and the Farm tab's stack unchanged; advancing the day pops nothing. Fails on the old shell.
+- [x] Goldens `farms_list_light`, `farms_list_dark`, `farm_editor_light` (tie-free sprite sizes).
+- [x] Validate command green (`testDebugUnitTest verifyRoborazziDebug lintDebug`: BUILD SUCCESSFUL, after merging master with ASV-405; CI runs the rest).
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
 | The pop keys on the farm id, not the farm value. | LANES rule 3: a day change must not reset other tabs. |
+| List order: iOS's, by name (binary), then by id (`FarmsListModel.ORDER`). | Orchestrator decision; `SDFarmService.swift:284-289` sorts `($0.name, $0.key) <`. |
+| Delete hand-over left as `FarmStore.deleteFarm` does it (to the primary farm); iOS hands over to the first farm by name. Not fixed here. | Orchestrator decision: `FarmStore.kt` is ASV-405's file now; recorded as a follow-up in the PR body. The model test names its farms so both rules agree. |
+| Group holder: the Farms list and the editor share one `FarmsListModel` in a `farmsGroup` nested graph's entry (`rememberFarmsModel`, A14); its current mark follows `FarmStore.currentFarmId()` (`currentFarm().map { it?.id }.distinctUntilChanged()`). | Orchestrator decision (A14, LANES rule 3). |
+| The pop happens when a left-behind tab is next selected: the shell marks every tab but the selected one when the current farm id changes, and on its next selection restores its saved stack and pops it to its root before a frame draws. | A tab not shown is not composed, so the result is the same as iOS's immediate pop; Navigation has no public way to clear the start tab's saved stack without popping the selected tab (`clearBackStack` pops down to the start tab's graph). |
+| The shell's farm-id watch starts with the first destination that reads the shell environment through a dependencies provider. | The hub goldens draw the shell without a `ShellEnvironment` (`ShellScreenshotTest`), and `ShellActivity.kt` is ASV-405's file; every screen that can switch farms is such a destination. |
+| Delete: a swipe toward the leading edge or a long press shows a trailing "Delete" on a deletable row; it is also the row's TalkBack action; no confirmation. | Ticket Scope ("swipe or long-press action"); iOS's swipe action. |
+| The editor's type menu is `StardewMenuButton` (the fill button look), not iOS's row-glass leading-aligned button. | The existing design-system menu button; layout polish is later work. |
+| An editor id that names no farm shows empty fields and its Submit writes nothing. | `SprintSixRoutesTest` pushes `farms/edit/3`; `updateFarm` of a missing row changes nothing. |
 
 ## Close-out
 
-(Implementer fills.)
+- **Model** (`farm/FarmsListModel.kt`): rows from `FarmStore.farms()` in iOS's name order, the current mark from the new `FarmStore.currentFarmId()` extension (`currentFarm().map { it?.id }.distinctUntilChanged()`, in this file because `FarmStore.kt` is ASV-405's), `canDelete` from `FarmStore.canDelete`; `switchTo`, `delete`, `save` each a `launchEdit` write. `FarmType.displayName` is the stored string (Android stores "Forest", "Four Corners").
+- **Screens**: `ui/farm/FarmsScreen.kt` (bar, plank, centred two-line rows, Add New Farm, the other farm's sheet, swipe / long-press / TalkBack Delete) and `ui/farm/FarmEditorScreen.kt` (card, name field, type menu, Cancel / Submit). `FarmRoutes.kt` puts both in a `farmsGroup` nested graph on every tab, one model in the group entry.
+- **Shell**: `StardewShell.kt` watches `currentFarmId()` (started by the first destination that reads the environment) and marks every other tab; a marked tab is restored and popped to its root on its next selection.
+- **Evidence**: `FarmsListModelTest` (10 tests), `FarmsScreenTest` (5), `FarmSwitchPopTest` (2) and `SprintSixRoutesTest` pass. With the pop line removed from `StardewShell.kt`, `FarmSwitchPopTest.aSwitchOnTheFarmTab_sendsTheOtherTabsToTheirRoots` fails: `expected:<tab/Villagers/[root]> but was:<tab/Villagers/[villager/Abigail/schedule]>`.
+- **Goldens**: `farms_list_light`, `farms_list_dark`, `farm_editor_light`, no threshold; they draw no sprite (backdrop and plank sign only, as the exact `quests_*` goldens at the same density).
+- **Follow-up** (not done, `FarmStore.kt` is ASV-405's): `FarmStore.deleteFarm` hands the selection to the primary farm; iOS hands it to the first farm by name.

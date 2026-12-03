@@ -70,7 +70,7 @@ class PerfectionCounting(
 ) {
     /** Fish caught on farm [farmId], over the fish that count. iOS `fishCaught(progress:fishNames:)`. */
     fun fishCaught(farmId: Long): Flow<ProgressCount?> = flow {
-        val ids = guideData.fish().rows.filter { it.name !in FISH_EXCLUDED_FROM_PERFECTION }.map { it.id }
+        val ids = countedFishIds(guideData)
         emitAll(store.completedIds(farmId, TrackerDomains.FISH, playerId).map { caught -> count(ids, caught) })
     }.distinctUntilChanged()
 
@@ -85,9 +85,7 @@ class PerfectionCounting(
      * is shared, so every player reads the host's donations.
      */
     fun museumDonations(farmId: Long): Flow<ProgressCount?> = flow {
-        val ids = guideData.museum().rows.filter { row ->
-            MuseumCategory.fromRaw(row.kind).let { it != null && it != MuseumCategory.LOST_BOOK }
-        }.map { it.id }
+        val ids = museumDonationIds(guideData)
         emitAll(store.completedIds(farmId, TrackerDomains.MUSEUM, playerId).map { donated -> count(ids, donated) })
     }.distinctUntilChanged()
 
@@ -102,10 +100,21 @@ class PerfectionCounting(
         )
     }.distinctUntilChanged()
 
-    private fun count(ids: List<String>, completed: Set<String>): ProgressCount? =
-        ProgressCount.counted(ids.count { it in completed }, ids.size)
-
     companion object {
+        /** The fish ids [fishCaught] counts over: `Fish.json` less [FISH_EXCLUDED_FROM_PERFECTION]. */
+        suspend fun countedFishIds(guideData: GuideData): List<String> =
+            guideData.fish().rows.filter { it.name !in FISH_EXCLUDED_FROM_PERFECTION }.map { it.id }
+
+        /** The museum ids [museumDonations] counts over: every row the Museum list shows but the Lost Books. */
+        suspend fun museumDonationIds(guideData: GuideData): List<String> =
+            guideData.museum().rows.filter { row ->
+                MuseumCategory.fromRaw(row.kind).let { it != null && it != MuseumCategory.LOST_BOOK }
+            }.map { it.id }
+
+        /** [completed] ∩ [ids] of [ids] ([ProgressCount.counted]): the figure every count here makes. */
+        fun count(ids: List<String>, completed: Set<String>): ProgressCount? =
+            ProgressCount.counted(ids.count { it in completed }, ids.size)
+
         /**
          * The legendary fish of Qi's "Extended Family" quest. They are not in the Fish collection tab, so the wiki's
          * 72-fish Perfection total leaves them out. iOS `fishExcludedFromPerfection`, by name.

@@ -14,10 +14,13 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -100,20 +103,51 @@ class PerfectionSourceTest {
     }
 
     /**
-     * The Remixed Bundles setting is part of the summary's key: a remixed-only bundle ticked while the farm shows the
-     * standard set counts nothing, and turning Remixed Bundles on recounts the row with it.
+     * BACKLOG 11.0.1 (ASV-448, "Match iOS"): the Community Center row counts the standard set whatever the Remixed
+     * Bundles setting, so turning it on neither recounts the row nor rebuilds the summary: a remixed-only bundle
+     * ticked whole still counts nothing, and the summary is the same instance.
      */
     @Test
-    fun turningRemixedBundlesOnRecountsTheCommunityCenter() = runBlocking {
+    fun turningRemixedBundlesOn_keepsCountingTheStandardSet() = runBlocking {
         val farm = store.farms().first().single { it.id == farmA }
         val remixedFarm = farm.copy(context = farm.context.copy(remixedBundles = true))
         val cc = CommunityCenterRooms(store, guideData)
         val adventurers = cc.rooms(remixedFarm).first().flatMap { it.bundles }.single { it.bundleId == "remixed-adventurers-bundle" }
         adventurers.items.forEach { cc.toggle(remixedFarm, it) }
-        summaryWhere { it.goal(PerfectionText.COMMUNITY_CENTER_BUNDLES)?.count == ProgressCount(0, 31) }
+        val before = summaryWhere { it.goal(PerfectionText.COMMUNITY_CENTER_BUNDLES)?.count == ProgressCount(0, 31) }
 
-        store.updateContext(farmA, remixedFarm.context)
-        summaryWhere { it.goal(PerfectionText.COMMUNITY_CENTER_BUNDLES)?.count == ProgressCount(1, 31) }
-        Unit
+        store.updateContext(farmA) { it.copy(remixedBundles = true) }
+        withTimeout(10_000) { source.farm.first { it?.context?.remixedBundles == true } }
+        settle()
+        assertSame(before, source.summary.first())
+        assertEquals(ProgressCount(0, 31), source.summary.first()?.goal(PerfectionText.COMMUNITY_CENTER_BUNDLES)?.count)
+    }
+
+    /**
+     * ASV-448 (BACKLOG 11.9.4, sprint-6a LANES rule 3): a day change on the same farm does not rebuild the summary. The
+     * source is keyed on the farm id, so advancing the day re-emits [PerfectionSource.farm] but the summary flow emits
+     * nothing new and keeps the same instance. (Keyed on the whole farm, the day change re-subscribes the calculator
+     * and a second, equal summary is emitted.)
+     */
+    @Test
+    fun aDayChange_doesNotRebuildTheSummary() = runBlocking {
+        val first = summaryWhere { true }
+        val emitted = mutableListOf<PerfectionSummary?>()
+        val watcher = room.scope().launch { source.summary.collect { emitted += it } }
+        settle()
+        val before = emitted.size
+
+        store.advanceDay(farmA)
+        withTimeout(10_000) { source.farm.first { it?.id == farmA && it.context.day == 2 } }
+        settle()
+
+        assertEquals("the summary emitted again on a day change", before, emitted.size)
+        assertSame(first, source.summary.first())
+        watcher.cancel()
+    }
+
+    /** Lets every query Room was handed run, and what they emit reach the collectors (Room's one thread, twice). */
+    private suspend fun settle() {
+        repeat(3) { withContext(room.io) {} }
     }
 }

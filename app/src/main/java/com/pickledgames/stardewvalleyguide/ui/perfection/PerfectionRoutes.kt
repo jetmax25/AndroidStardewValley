@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.perfection
 
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -31,8 +32,11 @@ import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersDependencies
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersGridScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -112,11 +116,23 @@ private fun PerfectionVillagersScreen(deps: ChecklistsDependencies) {
  * Where the Perfection screen group keeps its one [PerfectionSource]: a [ViewModel] whose [viewModelScope] is the
  * source's scope, so the source's shared flows stop when the holder is cleared. The Stardrops and Shipping lists
  * (ASV-321) read the same holder's [listTrackers], which write through that source.
+ *
+ * A load that throws (an unreadable table) is caught and logged, and [loadFailed] turns true, so the screen draws its
+ * failure row instead of a blank group forever (ASV-448, BACKLOG 11.6.1); [source] then stays null.
  */
 internal class PerfectionSourceHolder(guideData: GuideData, store: FarmStore) : ViewModel() {
-    /** Null until the tables are read. */
+    private val failed = MutableStateFlow(false)
+
+    /** True once the tables failed to load; the group then never gets a source. */
+    val loadFailed: StateFlow<Boolean> = failed.asStateFlow()
+
+    /** Null until the tables are read, and for good when they fail to ([loadFailed]). */
     val source: StateFlow<PerfectionSource?> =
         flow { emit(PerfectionSource.load(guideData, store, viewModelScope, PLAYER_ID)) }
+            .catch { error ->
+                Log.e(TAG, "Perfection tables failed to load", error)
+                failed.value = true
+            }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** The two lists' trackers over [source] ([PerfectionSourceListTrackers]); null until the source is read. */
@@ -131,6 +147,8 @@ internal class PerfectionSourceHolder(guideData: GuideData, store: FarmStore) : 
 
         /** Whose progress the group reads and writes, the source and the lists alike: the host. */
         const val PLAYER_ID: String = ProgressScope.HOST
+
+        private const val TAG = "PerfectionSource"
     }
 }
 
@@ -195,7 +213,7 @@ internal class PerfectionSourceListTrackers private constructor(
  * screen still recomposing while it fades out after its group's entry was popped never reads that destroyed entry.
  */
 @Composable
-private fun rememberPerfectionHolder(deps: ChecklistsDependencies): PerfectionSourceHolder {
+internal fun rememberPerfectionHolder(deps: ChecklistsDependencies): PerfectionSourceHolder {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A Perfection screen needs a ViewModelStoreOwner" }
     return remember(deps, local) {
         val owner = deps.backStackEntry(PerfectionRoutes.group) ?: local
