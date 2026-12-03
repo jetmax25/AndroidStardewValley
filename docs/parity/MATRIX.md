@@ -37,16 +37,16 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Skills, professions, mastery | `SkillsFeature` | — | S5 | ASV-300 (#156), ASV-305 (#157), ASV-306 (#167), ASV-307 (#180), ASV-308 (#190) (co-op player switcher S6; save-import mastery S6) | [x] |
 | Achievements | `AchievementsFeature` | — | S5 | ASV-300 (#156), ASV-309 (#160), ASV-310 (#175), ASV-311 (#184) (co-op player switcher S6) | [x] |
 | Equipment (+ compare weapons) | `EquipmentFeature` | — | S5 | ASV-300 (#156), ASV-312 (#155), ASV-313 (#166), ASV-314 (#165), ASV-315 (#177), ASV-316 (#185) (co-op player switcher S6; two-column Compare weapons picker S9) | [x] |
-| **Farm (S6)** | | | | | |
-| Farms list, farm settings (date, type, route, remixed, island, players, packs) | `FarmCreationFeature` | edit farms | S6 | | [ ] |
-| Co-op players, per-player/shared progress | `FarmStorage/CoopPlayers.swift`, `ProgressScope.swift` | — | S6 | | [ ] |
-| Content packs toggle | `GuideData/Resources/Packs`, SVG-543 | — | S6 | | [ ] |
-| Save import (file picker) | `SaveImport`, `SaveImportFeature` | — | S6 | | [ ] |
-| Crops (profit, my plantings, fruit trees, best use) | `CropsFeature`, `FarmCalc` | basic | S6 | | [ ] |
-| Machines / artisan | `ArtisanFeature` | — | S6 | | [ ] |
-| Animals + chores | `AnimalsFeature` | — | S6 | | [ ] |
-| Buildings, tools, renovations (+ Perfection's Obelisks and Golden Clock counts and their "Buildings" route, deferred by S5 ASV-318 / ASV-320) | `BuildingsFeature` | — | S6 | | [ ] |
-| Notes & to-dos | `NotesFeature` | — | S6 | | [ ] |
+| **Farm (S6, split into S6a and S6b: `docs/sprints/sprint-6a/`, `sprint-6b/`)** (S6a's ASV-400 binds every Farm hub row, every-tab farm route, the MACHINE / ANIMAL / UPGRADE search kinds and "Crops details" for all rows below; S6a's backlog tickets ASV-440 to 451 ship no row of their own) | | | | | |
+| Farms list, farm settings (date, type, route, remixed, island, players, packs) | `FarmCreationFeature` | edit farms | S6a | ASV-400, ASV-401, ASV-402, ASV-403 (packs plank needs ASV-408) | [ ] |
+| Co-op players, per-player/shared progress | `FarmStorage/CoopPlayers.swift`, `ProgressScope.swift` | — | S6a, S6b | ASV-404, ASV-405, ASV-406, ASV-407, ASV-411, ASV-412, ASV-413, ASV-414 (S6a: roster, Farm Settings Co-op, switcher and Shared badge on every S2–S5 screen, Perfection's highest player, the raccoon any-player gate); ASV-480, ASV-481, ASV-482, ASV-484, ASV-487 (S6b: co-op save import, the switcher on Crops, Machines, Animals, Buildings) | [ ] |
+| Content packs toggle | `GuideData/Resources/Packs`, SVG-543 | — | S6a | ASV-403, ASV-408, ASV-409, ASV-410 (attributions in More → About: S7 More row) | [ ] |
+| Save import (file picker) | `SaveImport`, `SaveImportFeature` | — | S6b | ASV-474, ASV-475, ASV-476, ASV-477, ASV-478, ASV-479, ASV-480, ASV-482, ASV-483, ASV-484, ASV-485, ASV-486, ASV-487, ASV-488, ASV-489, ASV-490, ASV-491, ASV-492, ASV-493, ASV-494, ASV-495 (both iOS picks: a folder, or `SaveGameInfo` plus the farm file; no "Open with" entry; milestone re-baseline S8) | [ ] |
+| Crops (profit, my plantings, fruit trees, best use) | `CropsFeature`, `FarmCalc` | basic | S6a | ASV-415, ASV-416, ASV-417, ASV-418, ASV-419, ASV-420, ASV-421, ASV-422, ASV-423, ASV-424 (Today's crops ready: ASV-418; best use "See all" lands on S6b ASV-464; the switcher S6b ASV-481; `cropGrid` and the Crop Planner S8) | [ ] |
+| Machines / artisan | `ArtisanFeature` | — | S6b | ASV-460, ASV-461, ASV-462, ASV-463, ASV-464 (FarmCalc's profit, chain and best-use maths: S6a ASV-416, ASV-417) | [ ] |
+| Animals + chores | `AnimalsFeature` | — | S6b | ASV-460, ASV-465, ASV-466, ASV-467, ASV-468 | [ ] |
+| Buildings, tools, renovations (+ Perfection's Obelisks and Golden Clock counts and their "Buildings" route, deferred by S5 ASV-318 / ASV-320) | `BuildingsFeature` | — | S6b | ASV-469, ASV-470, ASV-471, ASV-472, ASV-473 (Perfection's Obelisks and Golden Clock) | [ ] |
+| Notes & to-dos | `NotesFeature` | — | S6a | ASV-425, ASV-426, ASV-427, ASV-428, ASV-429 (Today's to-dos), ASV-430, ASV-431 ("Add to to-do" on the item, bundle and quest pages, the three iOS screens; calendar to-do marks S7; goals S8) | [ ] |
 | **Explore (S7)** | | | | | |
 | Map + pins (+ "Show on map" on the villager detail, moved from the Villagers row at Sprint 3 close; BACKLOG 5.11) | `MapFeature`, `AppShellCoordinator.swift` `villagerMapFocus` | — | S7 | | [ ] |
 | Ginger Island (+ Perfection's Golden Walnuts count and its "Ginger Island" route, deferred by S5 ASV-318 / ASV-320) | `IslandFeature` | — | S7 | | [ ] |
