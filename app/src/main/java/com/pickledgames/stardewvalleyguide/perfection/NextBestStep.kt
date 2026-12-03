@@ -9,10 +9,10 @@ import com.pickledgames.stardewvalleyguide.guidedata.FishRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import java.util.Locale
 
 // ASV-353: the Perfection screen's "Next best step", a port of iOS `NextBestStep`
@@ -182,7 +182,14 @@ object NextBestStep {
 
 /**
  * The trackers [NextBestStep.candidates] reads on one farm, as [playerId] sees it ([NextBestStepState]). Reads only;
- * re-emits on a write to any of them. The fish and festival tables are read once per subscription.
+ * re-emits on a write to any of them. The fish, festival and museum tables are read once per subscription.
+ *
+ * ASV-448 (BACKLOG 11.6.2): the five domains ([DOMAINS]) come from one [FarmStore.progressByDomain] query, so one Room
+ * observer per farm (it was seven: the stardrop statuses' three, shipped, fish, spouse and museum). Each domain keeps
+ * the shared or per-player scope `progressByDomain` resolves for it, and each input is derived as its own reader did:
+ * the stardrop statuses as [PerfectionCalculator.stardropStatuses] ([StardropProgress.status] over the hand ticks, the
+ * museum count and every counted fish), the shipped and caught ids as [ShippedProgress.shippedIds] and the Fish list,
+ * the spouse as [FriendshipProgress.spouseId], the donations as [PerfectionCounting.museumDonations].
  */
 class NextBestStepFeed(
     private val store: FarmStore,
@@ -190,21 +197,36 @@ class NextBestStepFeed(
     private val calculator: PerfectionCalculator,
     private val playerId: String = ProgressScope.HOST,
 ) {
-    private val counting = PerfectionCounting(store, guideData, playerId)
-
     fun state(farmId: Long): Flow<NextBestStepState> = flow {
         val fish = guideData.fish().rows
         val festivals = guideData.festivals().rows
+        val countedFish = PerfectionCounting.countedFishIds(guideData)
+        val museumIds = PerfectionCounting.museumDonationIds(guideData)
+        val stardropRows = calculator.data.stardrops
         emitAll(
-            combine(
-                calculator.stardropStatuses(farmId),
-                ShippedProgress(store, farmId, playerId).shippedIds(),
-                store.completedIds(farmId, TrackerDomains.FISH, playerId),
-                FriendshipProgress(store, farmId, playerId).spouseId(),
-                counting.museumDonations(farmId),
-            ) { stardrops, shipped, caught, spouse, museum ->
-                NextBestStepState(stardrops, shipped, caught, spouse, museum?.completed ?: 0, fish, festivals)
+            store.progressByDomain(farmId, DOMAINS, playerId).map { byDomain ->
+                fun done(domain: String): Set<String> =
+                    byDomain[domain].orEmpty().filterValues { it.completed }.keys
+                val caught = done(TrackerDomains.FISH)
+                val museum = PerfectionCounting.count(museumIds, done(TrackerDomains.MUSEUM))
+                val allFishCaught = PerfectionCounting.count(countedFish, caught)?.isComplete == true
+                val ticked = done(PerfectionTrackers.STARDROP)
+                val stardrops = stardropRows.associate {
+                    it.id to StardropProgress.status(it, ticked, museum?.completed ?: 0, museum?.total ?: 0, allFishCaught)
+                }
+                val spouse = byDomain[TrackerDomains.SPOUSE]?.get(FriendshipProgress.SPOUSE_ENTRY_ID)?.textValue
+                NextBestStepState(
+                    stardrops, done(PerfectionTrackers.SHIPPED), caught, spouse, museum?.completed ?: 0, fish, festivals,
+                )
             },
         )
     }.distinctUntilChanged()
+
+    companion object {
+        /** The domains [state] reads in its one query. */
+        val DOMAINS: List<String> = listOf(
+            PerfectionTrackers.STARDROP, PerfectionTrackers.SHIPPED, TrackerDomains.FISH, TrackerDomains.SPOUSE,
+            TrackerDomains.MUSEUM,
+        )
+    }
 }

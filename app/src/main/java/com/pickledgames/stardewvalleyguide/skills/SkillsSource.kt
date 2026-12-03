@@ -80,8 +80,9 @@ data class SkillsSnapshot(
  * [progress] is shared once per farm id ([forCurrentFarm] maps the current farm to its id and drops repeats, so a day
  * change on the same farm keeps the instance), and the profession lock is per farm and player anyway
  * ([SkillsProgress.lockFor]). A farm switch moves every reader and writer to the new farm. The source adds no lock of
- * its own: the multi-row writes (choices) are serialized inside [SkillsProgress]; a level and a mastery claim are one
- * row each.
+ * its own: the multi-row writes (choices) and the stepper's read-then-write ([SkillsProgress.step]) run under
+ * [SkillsProgress.lockFor], the farm's and player's process-wide lock, so two sources (two tabs) share it; a mastery
+ * claim is one row, flipped in one transaction.
  *
  * Lifecycle: [scope] belongs to the screen group (its holder's `viewModelScope`), not to one screen.
  */
