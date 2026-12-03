@@ -36,6 +36,7 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtTokens
+import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartMeter
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
@@ -68,7 +69,9 @@ import org.robolectric.annotation.GraphicsMode
  * is drawn where no sample does (`ComponentCatalog.kt`'s rule: drawn size over decoded size, in lowest terms, has an
  * odd denominator on each axis). At 410 dp, xhdpi: the portrait's box is 192 − 2 × 13 = 166 px and Abigail (58 × 65)
  * draws 148 × 166; gift sprites draw 48 px (48 × 48 art at 1, 96 × 96 art decoded at half); the plank heart (30) 60;
- * the calendar (200) 96; the marriage rows' arrow 48 (ASV-170; their two items have no exported art: a blank frame).
+ * the calendar (200) 96; the "Can be married" badge's heart (30) 64 (ASV-345); the marriage rows' arrow 48 (ASV-170;
+ * their two items have no exported art: a blank frame). A gift tile is measured by the art it draws, its item's
+ * `spriteKey` (ASV-350), not by its name.
  * [everySmallSprite_isDrawnAtATieFreeSize] checks each.
  *
  * The one exception is the birthday's season icon: every season is 48 × 32 in a square 32 dp box, so it draws
@@ -183,6 +186,9 @@ class VillagerDetailScreenshotTest {
         assertDrawnTieFree(VillagerDetailMetric.CALENDAR_ART, IntSize(calendar, calendar), IntSize(96, 96))
         val heart = (30 * density).roundToInt()
         assertDrawnTieFree("Friendship_Icon", IntSize(heart, heart), IntSize(60, 60))
+        // ASV-345's "Can be married" badge after the name: the heart at the line icon's 32 dp (30 × 30 art, 32/15).
+        val badge = (32 * density).roundToInt()
+        assertDrawnTieFree(StardewHeartMeter.HEART_ICON, IntSize(badge, badge), IntSize(64, 64))
         // The season icon: 64 × 43, whose one tie the goldens' threshold allows (see the class comment).
         val line = (32 * density).roundToInt()
         assertEquals(IntSize(64, 43), drawn("Fall", IntSize(line, line)).first)
@@ -192,7 +198,9 @@ class VillagerDetailScreenshotTest {
         for (item in listOf("Bouquet", "Mermaid's Pendant")) assertNull(item, SpriteResolver.find(context, item))
         val arrow = (24 * density).roundToInt()
         assertDrawnTieFree(StardewArtTokens.ARROW, IntSize(arrow, arrow), expected = null)
-        // Every gift tile on screen: its 24 dp sprite, when the guide has one.
+        // Every gift tile on screen: its 24 dp sprite, measured by the art the tile draws (the item's `spriteKey`, the
+        // name only for a gift with no item, as `giftTile`), when the guide has one.
+        val graph = runBlocking { guideData.itemGraph() }
         show(dark = false)
         scrollTo(GIFTS_HEADER_KEY)
         val sprite = (24 * density).roundToInt()
@@ -202,8 +210,9 @@ class VillagerDetailScreenshotTest {
         var checked = 0
         for (name in tiles) {
             if (name == VillagerDetailStrings.SCHEDULE || name.startsWith("Events") || name == "Sort & filter") continue
-            if (decodedSize(name) == null) continue
-            assertDrawnTieFree(name, IntSize(sprite, sprite), expected = null)
+            val spriteKey = GiftsListSections.sprite(graph, graph.itemNamed(name)?.id, name) ?: continue
+            if (decodedSize(spriteKey) == null) continue
+            assertDrawnTieFree(spriteKey, IntSize(sprite, sprite), expected = null)
             checked++
         }
         assertTrue("$checked", checked >= 10)

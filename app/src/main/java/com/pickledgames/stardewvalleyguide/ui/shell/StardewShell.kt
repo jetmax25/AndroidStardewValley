@@ -88,9 +88,6 @@ object ShellStrings {
     /** The villager route's placeholder title, until S3 renders the villager detail there. */
     const val VILLAGERS: String = "Villagers"
 
-    /** The villager schedule route's placeholder title, until S3 renders the schedule there. */
-    const val SCHEDULE: String = "Schedule"
-
     /** The hub bar's way out of the search, while it is up. iOS: `StardewHubViewController.showCancelSearch` "Cancel". */
     const val CANCEL_SEARCH: String = "Cancel"
 }

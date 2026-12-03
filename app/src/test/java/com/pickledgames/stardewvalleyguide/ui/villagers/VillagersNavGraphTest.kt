@@ -182,6 +182,7 @@ class VillagersNavGraphTest {
         assertEquals(ShellRoutes.villagerList(ShellTab.Villagers) to ShellTab.Villagers.route, current())
         compose.onNodeWithContentDescription(VillagersGridStrings.SEARCH_PLACEHOLDER).assertIsDisplayed()
         // The list's bar: the screen name with the farm's display name under it (iOS `installBarTitle`).
+        waitForHeading("Villagers, Unnamed Farm")
         compose.onNode(hasContentDescription("Villagers, Unnamed Farm") and isHeading()).assertIsDisplayed()
 
         compose.onNode(hasTestTag(VillagersGridMetric.TILE_TAG) and hasContentDescription("Kent")).performClick()
@@ -207,6 +208,7 @@ class VillagersNavGraphTest {
         ).performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag(BirthdaysMetric.dayTag(4)).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(ShellRoutes.birthdays(ShellTab.Villagers) to ShellTab.Villagers.route, current())
+        waitForHeading("Birthdays, Unnamed Farm")
         compose.onNode(hasContentDescription("Birthdays, Unnamed Farm") and isHeading()).assertIsDisplayed()
 
         compose.onNodeWithContentDescription("Spring 4, Kent's birthday").performClick()
@@ -402,7 +404,7 @@ class VillagersNavGraphTest {
         assertEquals(ShellRoutes.villagerSchedulePattern(ShellTab.Today) to ShellTab.Today.route, current())
         assertEquals("Abigail", argument(ShellRoutes.NAME))
         assertEquals(0, compose.onAllNodesWithTag(COMING_SOON_TAG).fetchSemanticsNodes().size)
-        assertEquals(0, compose.onAllNodesWithText(ShellStrings.comingSoon(ShellStrings.SCHEDULE)).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText(ShellStrings.comingSoon(VillagerDetailStrings.SCHEDULE)).fetchSemanticsNodes().size)
         tab(ShellTab.Today).assertIsSelected()
     }
 

@@ -153,6 +153,23 @@ class FriendshipEditorScreenTest {
         assertTrue(has(FriendshipEditorMetric.GIFTS_TAG))
     }
 
+    /**
+     * The partner half of the case above, on screen (ASV-350, backlog 10.3.4, #145): Abigail is dateable, but as the
+     * farm's spouse she has no dating switch; once the spouse is cleared the switch appears.
+     */
+    @Test
+    fun theDatingSwitch_isNotOfferedToTheFarmsPartner() {
+        val farmId = farm()
+        runBlocking { FriendshipProgress(store, farmId).setSpouse("Abigail") }
+        show("Abigail")
+        compose.waitUntil(WAIT_MS) { has(FriendshipEditorMetric.HEARTS_TAG) }
+        assertFalse(has(FriendshipEditorMetric.DATING_TAG))
+        assertTrue(has(FriendshipEditorMetric.GIFTS_TAG))
+
+        runBlocking { FriendshipProgress(store, farmId).setSpouse(null) }
+        compose.waitUntil(WAIT_MS) { has(FriendshipEditorMetric.DATING_TAG) }
+    }
+
     // Ticket criteria
 
     /** The editor's dating switch writes `friendshipDating/<id>` = `on`, an edit, not a check-off; again clears it. */

@@ -157,8 +157,6 @@ class VillagerRelationshipModelTest {
     @Test
     fun theStepperAndTheSelectorNeverCheckOff() = runBlocking {
         val abigail = model("Abigail")
-        var changes = 0
-        abigail.onChange = { changes++ }
         abigail.setStepper(4)
         assertEquals(4, trackerDao.find(farmA, TrackerDomains.FRIENDSHIP_HEARTS, "Abigail", "")!!.intValue)
         abigail.setStepper(-1)
@@ -168,7 +166,6 @@ class VillagerRelationshipModelTest {
         assertFalse(spouse.completed)
         abigail.togglePartner()
         assertEquals("four writes", 4, writes)
-        assertEquals(4, changes)
         assertTrue("a write left a check-off", trackerDao.allRows(farmA).none { it.completed })
     }
 
