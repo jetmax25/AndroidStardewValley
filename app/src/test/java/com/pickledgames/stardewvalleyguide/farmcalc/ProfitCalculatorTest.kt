@@ -9,7 +9,9 @@ import com.pickledgames.stardewvalleyguide.farmcalc.MachineFixture.recipe
 import com.pickledgames.stardewvalleyguide.guidedata.CropRow
 import com.pickledgames.stardewvalleyguide.guidedata.HarvestYield
 import com.pickledgames.stardewvalleyguide.guidedata.QualityPrices
+import com.pickledgames.stardewvalleyguide.guidedata.QualityStats
 import com.pickledgames.stardewvalleyguide.guidedata.SeedPrice
+import com.pickledgames.stardewvalleyguide.guidedata.StatRow
 import com.pickledgames.stardewvalleyguide.skills.ModifierGroup
 import com.pickledgames.stardewvalleyguide.skills.ModifierProfession
 import org.junit.Assert.assertEquals
@@ -207,6 +209,37 @@ class ProfitCalculatorTest {
             ProfitCalculator.expectedItemsPerHarvest(FarmCalcBundled.crop("Cranberries").harvestYield),
             1e-12,
         )
+    }
+
+    // ASV-417 (follow-ups of the ASV-416 review): rules every ported case passes either way
+
+    @Test
+    fun testAStatPriceCountsOnlyWithEnergyAndHealth() {
+        // A crop not in Items falls back to its stat price, which iOS keeps only when price, energy and health all
+        // exist (`StatRow.dto`): 44 of 46 bundled crops have an iridium price without energy or health.
+        val stats = QualityStats(
+            base = StatRow(price = 60, energy = 20, health = 9),
+            silver = StatRow(price = 75, energy = null, health = 12),
+            gold = StatRow(price = 90, energy = 30, health = null),
+            iridium = StatRow(price = 120, energy = null, health = null),
+        )
+        val unlisted = crop("Unlisted", "(O)fixture-unlisted", stages = listOf(3)).copy(stats = stats)
+        assertEquals(60.0, value(unlisted, CropQuality.NORMAL, Processing.RAW))
+        assertNull("no energy", value(unlisted, CropQuality.SILVER, Processing.RAW))
+        assertNull("no health", value(unlisted, CropQuality.GOLD, Processing.RAW))
+        assertNull("price alone", value(unlisted, CropQuality.IRIDIUM, Processing.RAW))
+    }
+
+    @Test
+    fun testARaiseIsIntegerArithmeticNotAFlooredDouble() {
+        // 45 × 140 / 100 = 63 in integers; floor(45 × 1.4) = floor(62.99999999999999) = 62 in double precision.
+        assertEquals(63, ProfitCalculator.raised(45, 40))
+        val doubleRule = kotlin.math.floor(45 * 1.4).toInt()
+        assertEquals("the Double rule differs here", 62, doubleRule)
+        // Through Artisan (+40%) on an artisan good worth 45.
+        val good = recipe("jar:good", machine = "(BC)15", itemId = BEAN_ID, output = "(O)fixture-good",
+            value = MachineValue.Fixed(45), time = ProcessingTime.Days(1))
+        assertEquals(63, ProfitCalculator.professionValue(45, good, artisan = true, catalog = catalog))
     }
 
     /** iOS `XCTUnwrap`: fails the test on null and returns the value. */

@@ -75,7 +75,10 @@ import kotlinx.coroutines.flow.first
  */
 @Composable
 fun BirthdaysScreen(deps: VillagersDependencies, onOpenVillager: (name: String) -> Unit, modifier: Modifier = Modifier) {
-    val model by produceState<BirthdaysModel?>(null, deps.guideData) { value = BirthdaysModel.load(deps.guideData) }
+    // ASV-409: re-read on a content-pack change, so a pack villager's birthday follows the farm's packs.
+    val model by produceState<BirthdaysModel?>(null, deps.guideData) {
+        BirthdaysModel.follow(deps.guideData).collect { value = it }
+    }
     // The bar's farm line, blank until the store's first emission (iOS `installBarTitle`).
     val farmLine by produceState<String?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = it?.displayName ?: farmDisplayName("") }

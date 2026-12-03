@@ -188,6 +188,9 @@ object CookingListMetric {
      */
     fun sprite(dish: Dish, graph: ItemGraph?): String? = itemSprite(dish.itemId, dish.name, graph)
 
-    /** [ItemSprite.of] (iOS `ItemSpriteLookup.sprite(id:name:)`), kept for the dish detail's callers. */
+    /**
+     * [ItemSprite.of] (iOS `ItemSpriteLookup.sprite(id:name:)`), kept for the dish detail's callers and the list's own
+     * [sprite] (`sprite(dish, graph)`), which calls it.
+     */
     fun itemSprite(itemId: String?, name: String, graph: ItemGraph?): String? = ItemSprite.of(graph, itemId, name)
 }

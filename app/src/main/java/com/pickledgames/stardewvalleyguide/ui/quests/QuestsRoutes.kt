@@ -147,8 +147,11 @@ internal class QuestsSourceHolder(guideData: GuideData, store: FarmStore) : View
  * nested graph [QuestsRoutes.group] (the story list and the boards' lists, and the quest page `quest/{id}` while it is
  * pushed over them on the Checklists tab), so every screen of the group reads and writes through the same source, a
  * new visit (Back from a page, a tab switch) reuses it, and closing the group (popping its last screen) clears the
- * holder and cancels the source's scope. Outside that graph (a quest page opened on another tab or from a search
- * result, with no list under it, or a screen hosted alone in a test) it lives in the calling screen's own entry.
+ * holder and cancels the source's scope. Outside that graph it lives in the calling screen's own entry: ASV-330's
+ * every-tab quest page `quest/{id}` (opened on another tab or from a search result, with no list under it), the
+ * fallback Quests list and board lists it shows or pushes there, or a screen hosted alone in a test. Each such entry
+ * holds its own per-entry source (DECISIONS A18): its writes go through that one source and the list beneath re-reads
+ * the shared store, so nothing shows stale.
  *
  * The **holder itself** is remembered, once per screen, not the owner it came from (ASV-253, review note on #135):
  * Navigation throws when a destroyed back-stack entry's ViewModels are read, and a screen still recomposes while it
