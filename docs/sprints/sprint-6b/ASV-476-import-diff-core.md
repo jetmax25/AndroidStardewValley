@@ -9,7 +9,7 @@
 
 ## Scope
 
-Under `…/saveimport/`, pure Kotlin (no `FarmStore`, no `GuideData`: the mapping and the current state are inputs; ASV-477 builds them):
+Under `…/saveimport/`, pure Kotlin (no `FarmStore`, no `GuideData`: the mapping and the current state are inputs; ASV-477 and ASV-493 build them):
 
 - `FarmImportDiff.kt`: `ImportCategory` (raw values as iOS), `SaveFarmDate`, `SaveImportMapping` (every field iOS declares, including the Community Center, friendship, crafting, monster and mastery fields that ASV-483 and ASV-484 fill), the state types, `FarmImportChange`, `ImportInformation`, `CategoryDiff`, `FarmImportDiff.make(current, incoming, mapping)` with the date, farm-type (an unrecognised type is no change), fish, museum and cooking diffs (`itemDiff`), and `CurrentFarmState.applying(diff, categories)`. `make` calls one function per remaining category; until ASV-483 and ASV-484 fill them they return "no change", so every later ticket edits only its own sub-diff.
 - The diff's keys are opaque strings here: ASV-477's mapping decides them (Android's ASV-008 ids, README decision 5), so the tests use iOS's fixture mapping (`FarmImportDiffTests.swift` builds its own) translated to Kotlin.

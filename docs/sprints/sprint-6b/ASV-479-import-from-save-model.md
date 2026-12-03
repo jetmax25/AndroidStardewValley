@@ -1,34 +1,32 @@
-# ASV-479: Port the Import from Save model and its preview words
+# ASV-479: Port the import preview's words and the help text
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-477 (mapping, current state; ASV-474 items rule under it) |
+| todo | logic | ASV-477 (the mapping's item names; the diff types under it) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
-**iOS reference (at `034ccf35`):** `Packages/SaveImportFeature/Sources/SaveImportFeature/SaveImportFeature.swift:14-60` (dependencies: the current farm's name for "Apply to …" and the bar's second line, `currentFarm`, `emptyFarm`, `mapping`, `knownPlayers`, `applyToCurrent`, `createFarm`); `SaveImportViewModel.swift` (phases 24-33: `intro`, `reading`, `failed(title, message)`, `preview`, `upToDate`, `applied(title, lines)`; `isPickerPresented` 41; texts 59-76: "Already up to date", "Choose Save Folder", "Create New Farm from Save", "Apply to “<farm>”"; `choose()` 114-123 and its picker seam; `handlePickerResult` 126-187: the read off the main thread, a generation counter so a newer pick replaces an older read; "Couldn't open that" 142; error titles and messages 230-254: "Unsupported game version", "Not a save", "Damaged save", "Couldn't read the save"; "Nothing was imported" 258; "Imported into “<farm>”" 263); `SaveImportPreview.swift` (fact rows, one toggle row per changed category with "Show N changes (X)" / "Hide changes (X)", information rows for walnuts and achievements, warnings, "Not tracked by the app yet"); `SaveImportHelp.swift` (the help text: "Where are my saves?", every platform's folder, the consoles line); tests `SaveImportViewModelTests.swift`, `SaveImportExtendedPreviewTests.swift`.
+**iOS reference (at `034ccf35`):** `Packages/SaveImportFeature/Sources/SaveImportFeature/SaveImportPreview.swift` (342 lines: `SaveImportPreview` 6-78, the fact rows Farmer / Farm / Date ("Summer 17, Year 3") / Farm type / Game version, one category row per changed category with its title (`title(_:)` 80) and counts ("Museum: +2 donated, 1 removed"), "Show N changes (X)" / "Hide changes (X)", "Removed: X"; `information(_:)` 98 for walnuts and achievements; `category(…)` 107-208; `date` 210, `farmType` 214, `warning` 278 and `sectionName` 289 ("<section> isn't in this save, so the app leaves it as it is."), `displayName(unmapped:itemName:)` 312 ("Remixed bundles aren't imported yet: X"), `spelledOut` 328; the player rows `player` 230, `skippedWarnings` 253 and `playersSummary` 268 are ASV-487's); `SaveImportHelp.swift` (39 lines: "Where are my saves?", every platform's folder including Android's `Android/data/com.chucklefish.stardewvalley/files/Saves`, the consoles line).
 
 ## Scope
 
-- New `…/saveimport/SaveImportModel.kt`: the phases and texts above. `choose()` asks the screen to open the picker (an `openPicker` event; ASV-486 owns the two Android pickers); `handlePicked(items)` (a picked folder or picked files, as ASV-474's items rule takes them) reads off the main thread (`Dispatchers.IO`) behind `reading`, and a generation counter drops a stale read; a picker failure or an empty pick writes nothing. The preview diffs against the current farm (ASV-477 `currentState`, the host whoever is viewed) and keeps the empty-farm diff for "Create New Farm from Save"; `upToDate` when the diff is empty; per-category on/off; apply and create are **injected suspend functions** (`applyToCurrent`, `createFarm`, as iOS's dependencies), so this ticket does not wait for the applier; a failed apply → "Nothing was imported"; Cancel and Done end the screen. A page model owned by the screen's `rememberCoroutineScope` (one screen, no group).
-- New `…/saveimport/SaveImportPreview.kt`: the row words and the help text (iOS strings verbatim, the help's Android paragraph included as iOS writes it: alpha fence, no copy edits).
+- New `…/saveimport/SaveImportPreview.kt`: `SaveImportPreview.make(snapshot, diffs, farm)` as a pure function over the snapshot (ASV-488's type, from ASV-475), the per-category diffs (ASV-476/483/484) and the current farm state's names (ASV-477's mapping): the fact rows, category rows and counts, information rows, warnings, the "Not tracked by the app yet" rows (`displayName(unmapped:)`), and the help text. iOS strings verbatim, the help's Android paragraph as iOS writes it (alpha fence, no copy edits). The player rows are left for ASV-487.
 
 ## Out of scope
 
-- The screen, help sheet, pickers and route (ASV-486). Farmhands and the Players card (ASV-480, ASV-487). "Open with" (not ported, README decision 2).
+- The model and its phases (ASV-491, 492). The Players card (ASV-487). The screen and help sheet (ASV-486).
 
-**Files:** new `…/saveimport/{SaveImportModel,SaveImportPreview}.kt`; new `test/…/saveimport/SaveImportModelTest.kt`. About 500 lines.
+**Files:** new `…/saveimport/SaveImportPreview.kt`; new `test/…/saveimport/SaveImportPreviewTest.kt`. About 450 lines.
 
 ## Acceptance criteria
 
-- [ ] `SaveImportModelTest` ports `SaveImportViewModelTests` by name: `testTheReadRunsOffTheMainThreadBehindAReadingState`, `testANewerPickReplacesAReadInFlight`, `testAPickedSaveShowsTheHeaderAndOneRowPerChangedCategory`, `testTheApplyButtonNamesTheCurrentFarm`, `testParserWarningsAreListed`, `testUnmappedEntriesReadAsNotTrackedYet`, `testTurningMuseumOffAppliesEveryOtherCategory`, `testAFailedApplyShowsThatNothingWasImported`, `testCreateNewFarmDiffsAgainstAnEmptyFarm`, `testCancelWritesNothingAndLeaves`, `testASaveTheFarmMatchesIsAlreadyUpToDate`, `testApplyingThenPickingTheSameSaveIsAlreadyUpToDate`, `testA14SaveSaysUnsupportedGameVersion`, `testEveryReadErrorHasItsOwnMessage`, `testAPickerFailureAndAnEmptyPickWriteNothing`, `testTheHelpSheetListsEveryPlatformAndTheConsoleLimit`, `testChooseOpensThePickerWithoutTheSeam` (`choose()` emits `openPicker`), `testChooseWithTheSeamFeedsTheSameResultPath` (a test seam returning items goes through `handlePicked`, the path the pickers use). `testTheFactoryReadsSharedURLsAtOnce` is not ported (the share-sheet entry, README decision 2; recorded). The newer-pick test holds the first read on a latch, starts the second, releases the first, and fails without the generation check (recorded).
-- [ ] Same test ports `SaveImportExtendedPreviewTests` by name: `testTheFiveAppliedCategoriesEachHaveARow`, `testWalnutsAndAchievementsAreInformationalRowsOnly`, `testInformationalRowsDoNotMakeASaveChangeAnything`, `testRemixedBundlesReadAsNotImportedYet`, `testMissingNewSectionsAreNamed`.
+- [ ] `SaveImportPreviewTest`: `testRemixedBundlesReadAsNotImportedYet` (its direct `displayName(unmapped:)` half, `SaveImportExtendedPreviewTests.swift:104`); `eachCategoryTitleAndCountReadsAsIOS` (one row per category, iOS words); `theDateAndFarmTypeFactsReadAsIOS` ("Summer 17, Year 3", "Wilderness"); `everyWarningReadsAsIOS` (unrecognised farm type, SaveGameInfo mismatch, a missing section); `theHelpTextListsEveryPlatformAndTheConsoleLine` (the words; the model's test is ASV-491's).
 - [ ] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
-| (Planning) Model and words split from the screen (ASV-486) for size; apply and create are injected, as iOS's dependencies, so this ticket runs beside the applier tickets. | Plan review of #204 (finding 10): about 1,600 lines in one ticket. |
+| (Planning) The words are a pure function, tested directly here; the iOS tests that reach them through the view model (`SaveImportExtendedPreviewTests`) are ported with the model (ASV-491). About 370 iOS lines (`SaveImportPreview.swift` without the player rows about 330, help 39). | Plan review of #204 (round 2, finding 3): the model and the words together ported about 1,050 iOS lines. |
 
 ## Close-out
 

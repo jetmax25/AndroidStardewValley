@@ -1,4 +1,4 @@
-# ASV-477: Map a save onto Android's tracker ids, and read the farm's current state
+# ASV-477: Map a save onto Android's tracker ids, and build the empty farm
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
@@ -9,7 +9,7 @@
 
 ## Scope
 
-New `…/saveimport/SaveImportMapping.kt` (`SaveImportMappingBuilder`), reading `GuideData` and `FarmStore`, never writing. Keys are **Android's persisted ids** (sprint-6b README decision 5), so ASV-478 writes exactly the rows the screens read:
+New `…/saveimport/SaveImportMapping.kt` (`SaveImportMappingBuilder`), reading `GuideData` only, never the farm and never writing. Keys are **Android's persisted ids** (sprint-6b README decision 5), so ASV-478 writes exactly the rows the screens read:
 
 | Category | Android domain | Key |
 |---|---|---|
@@ -27,22 +27,20 @@ New `…/saveimport/SaveImportMapping.kt` (`SaveImportMappingBuilder`), reading 
 
 - `mapping(guideData)`: `SaveImportMapping` with the item / name tables iOS builds (save item id → key; monster name → goal; bundle definitions → `MappedBundle`s with each slot's quality and gold).
 - `emptyFarm(guideData)`: every key, nothing done.
-- `currentState(farmId)`: the farm context plus the host's rows (`ProgressScope.HOST`), read from `FarmStore` in one go (`progressByDomain`, one Room observer, then `first()`); `playerState(farmId, playerId)` for a farmhand (ASV-480 uses it).
+- Reading the farm (`currentState`, `playerState`) is ASV-493's.
 - The mapping and the empty farm are cached per `GuideData` instance **and its `packGeneration`** (S6a-ASV-408): a pack change drops them, as iOS's `dropContentSnapshots` drops its save-import caches (`AppShellCoordinator.swift:1808-1816`; the caches themselves `:1431-1444`).
 
 ## Out of scope
 
-- Any write (ASV-478). Remixed bundles (`ccRemixed`): never mapped, as iOS.
+- Reading the farm's current state and the screens-agree tests (ASV-493). Any write (ASV-478). Remixed bundles (`ccRemixed`): never mapped, as iOS.
 
-**Files:** new `…/saveimport/SaveImportMapping.kt`; new `test/…/saveimport/{SaveImportMappingTest,SaveImportExtendedMappingTest}.kt`. About 450 lines.
+**Files:** new `…/saveimport/SaveImportMapping.kt`; new `test/…/saveimport/{SaveImportMappingTest,SaveImportExtendedMappingTest}.kt`. About 500 lines.
 
 ## Acceptance criteria
 
-- [ ] `SaveImportMappingTest` ports `SaveImportMappingTests` by name: `testItemIdsMapToTheTrackersExistingKeys` (asserting the **Android** keys in the table above, for one row each), `testMuseumMapsMineralsAndArtifactsOnly`, `testStandardBundleSlotsAllResolve`, `testStandardBundlesAreDistinctAndKeysAreUnique`, `testKeysRoundTrip`, `testFarmTypesAndSeasonsRoundTrip`, `testCurrentStateReadsTheServices`, `testEmptyFarmKnowsEveryKeyAndHasNothingDone`.
-- [ ] `SaveImportExtendedMappingTest` ports `SaveImportExtendedMappingTests` by name: `testCraftingShippingAndNotesMapFromTheBundledTables`, `testMasteryIndexIsTheGamesSkillIndex`, `testGameMonsterNamesReachTheirGoals`, `testEmptyFarmKnowsTheNewCategoriesKeys`, `testCurrentStateReadsTheFiveTrackers` (`testTrackerWritesSetEachDomainAndNeverToggle` is ASV-478's).
-- [ ] One test per category writes a row through the feature's own writer (e.g. `FishingModel` toggle, `CommunityCenterSlots.toggle`) and asserts `currentState` reads it under the mapped key: the mapping and the screens agree.
-- [ ] `currentState` with a farmhand viewed still reads the host (`currentStateReadsTheHostWhoeverIsViewed`).
-- [ ] `aSpouseIsReadFromTheCurrentEntry`: a spouse set through `FriendshipProgress` reads back in `currentState` as that villager; `aPackChangeRebuildsTheMapping`: after `packGeneration` moves, `mapping` returns a new instance.
+- [ ] `SaveImportMappingTest` ports `SaveImportMappingTests` by name: `testItemIdsMapToTheTrackersExistingKeys` (asserting the **Android** keys in the table above, for one row each), `testMuseumMapsMineralsAndArtifactsOnly`, `testStandardBundleSlotsAllResolve`, `testStandardBundlesAreDistinctAndKeysAreUnique`, `testKeysRoundTrip`, `testFarmTypesAndSeasonsRoundTrip`, `testEmptyFarmKnowsEveryKeyAndHasNothingDone` (`testCurrentStateReadsTheServices` is ASV-493's).
+- [ ] `SaveImportExtendedMappingTest` ports `SaveImportExtendedMappingTests` by name: `testCraftingShippingAndNotesMapFromTheBundledTables`, `testMasteryIndexIsTheGamesSkillIndex`, `testGameMonsterNamesReachTheirGoals`, `testEmptyFarmKnowsTheNewCategoriesKeys` (`testCurrentStateReadsTheFiveTrackers` is ASV-493's; `testTrackerWritesSetEachDomainAndNeverToggle` is ASV-485's).
+- [ ] `aPackChangeRebuildsTheMapping`: after `packGeneration` moves, `mapping` returns a new instance; `theSpouseMapsToTheCurrentEntry`: the mapping's spouse key is entity `current` with the villager id as text.
 - [ ] Validate command green.
 
 ## Decisions taken by agents
@@ -50,6 +48,7 @@ New `…/saveimport/SaveImportMapping.kt` (`SaveImportMappingBuilder`), reading 
 | Decision | Why |
 |---|---|
 | (Planning) Android's ASV-008 keys, not iOS's `SaveImportKeys` strings. | iOS's keys are its own SwiftData store's (`fishNames`, `bundle|item`); Android's screens read ASV-008's (README decision 5). |
+| (Planning) Reading the farm (`currentState`, `playerState`, the agreement and spouse tests) split to ASV-493. This ticket ports about 500 iOS lines: `SaveImportMapping+Pipeline.swift` without `currentState` / `playerState` about 255, and the two mapping test files without their three current-state cases about 250. | Plan review of #204 (round 2, finding 3): about 750 iOS lines in one ticket. |
 
 ## Close-out
 
