@@ -14,8 +14,9 @@ object TrackerDomains {
     const val FISH = "fish"
 
     /**
-     * The co-op roster, as on iOS: one row per farmhand (entity id = player id, text = the player record JSON, a
-     * completion flag = removed). The host is never stored: it is derived, and its rows use `playerId = ""`.
+     * The co-op roster, as on iOS (`CoopRoster`, ASV-404): one row per stored player (entity id = player id, text =
+     * the player record JSON, a completion flag = removed). The host is derived until renamed, then stored under
+     * `host-<farmId>` and read first (`CoopRoster.players`); its progress rows still use `playerId = ""`.
      */
     const val COOP_PLAYER = "coopPlayer"
 
