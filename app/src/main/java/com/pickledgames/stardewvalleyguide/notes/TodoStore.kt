@@ -45,6 +45,13 @@ data class TodoRecord(
 }
 
 /**
+ * What one box tap ([TodoStore.toggleDone]) did, decided inside the store's lock. iOS's host reads the same from the
+ * `setCompleted(done)` the tap writes: every [TICKED] tap (a reopened repeating to-do's included, whose flag was already
+ * set) gives the check-off feedback, an [UNTICKED] one the untick's, and a [NONE] one none.
+ */
+enum class TodoToggle { TICKED, UNTICKED, NONE }
+
+/**
  * The to-dos of farm [farmId] over the tracker store (iOS `TodoStore`, `NotesTodos.swift` at `034ccf35`, SVG-404 R31).
  *
  * Under each to-do's id in [DOMAIN] the text is the JSON [encode] writes (`{dueDay?, linkedEntityId?, repeat,
@@ -133,21 +140,29 @@ class TodoStore(
      * The box tap, the one check-off (iOS `toggleDone`): a to-do that reads open today is ticked (value = today, flag
      * set), one that reads done is unticked (flag and value cleared). Ticking a reopened repeating task first anchors
      * its stored due day on the occurrence it reads with, so the next one is counted from there.
+     *
+     * Returns what the tap did, decided inside the lock from the fresh read ([TodoToggle]): iOS returns nothing and its
+     * host infers the feedback from the `setCompleted(done)` the tap writes (`NotesTodosCheckOffTests`
+     * `testEveryRealBoxTapOfAReopenedTodoGivesTheSameFeedback`); [TodoToggle.TICKED] is that `true`,
+     * [TodoToggle.UNTICKED] that `false`, and [TodoToggle.NONE] a tap that wrote nothing (the to-do is gone or
+     * undecodable).
      */
-    suspend fun toggleDone(id: String) = writes.withLock {
-        if (id == TrackerDomainIndex.INDEX_ID) return@withLock
-        val slots = snapshot()[id] ?: return@withLock
-        val payload = decode(slots.textValue) ?: return@withLock
-        val record = record(id, slots) ?: return@withLock
+    suspend fun toggleDone(id: String): TodoToggle = writes.withLock {
+        if (id == TrackerDomainIndex.INDEX_ID) return@withLock TodoToggle.NONE
+        val slots = snapshot()[id] ?: return@withLock TodoToggle.NONE
+        val payload = decode(slots.textValue) ?: return@withLock TodoToggle.NONE
+        val record = record(id, slots) ?: return@withLock TodoToggle.NONE
         val day = today()
         val state = record.state(day)
         if (state.isOpen) {
             if (record.isDone) writePayload(id, payload.copy(dueDay = state.dueDay))
             store.setValue(farmId, DOMAIN, id, day)
             store.setCompleted(farmId, DOMAIN, id, true)
+            TodoToggle.TICKED
         } else {
             store.setCompleted(farmId, DOMAIN, id, false)
             store.setValue(farmId, DOMAIN, id, null)
+            TodoToggle.UNTICKED
         }
     }
 
