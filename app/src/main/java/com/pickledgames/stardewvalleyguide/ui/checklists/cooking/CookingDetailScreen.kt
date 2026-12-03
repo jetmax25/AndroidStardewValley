@@ -47,6 +47,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTileSection
 import com.pickledgames.stardewvalleyguide.ui.design.rememberStardewTileColumns
 import com.pickledgames.stardewvalleyguide.ui.design.rememberToggleThenGoBack
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewReport
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.design.stardewTileItems
 
@@ -116,9 +117,12 @@ fun CookingDetailScreen(
     // One toggle per visit, only while resumed: the popped page stays tappable through the exit fade (ASV-220 review).
     val toggleThenGoBack = rememberToggleThenGoBack(scope, onBack)
     val shown = loaded
+    // iOS `ReportableScreen`: "Dish: Fried Egg", read when tapped (ASV-352).
+    val report = stardewReport(deps.feedback) { CookingDetailMetric.reportContext(found.name) }
     CookingDetail(
         detail = shown?.detail,
         barTitle = found.name,
+        onReport = report,
         sprite = { id, name -> CookingListMetric.itemSprite(id, name, shown?.graph) },
         onOpenItem = deps.openItem,
         onToggle = {
@@ -147,7 +151,8 @@ private class LoadedDish(val detail: DishDetail, val graph: ItemGraph)
 
 /**
  * The page over [detail] (null while it loads, or with no farm: the bar alone), under [barTitle] alone. [sprite] is iOS `deps.sprite(itemID, name)`: the art for an item id, or for a name with no item. Split from
- * [CookingDetailScreen] so the page can be driven without a shell.
+ * [CookingDetailScreen] so the page can be driven without a shell. [onReport] is the bar's Report ([StardewBarTitle]);
+ * null draws none.
  *
  * One lazy list, as iOS's one table: header and stats (iOS `tableHeaderView`), the two planked sections (sticky, as a
  * plain table's section headers), the toggle (iOS `tableFooterView`).
@@ -161,10 +166,11 @@ internal fun CookingDetail(
     onOpenItem: (String) -> Unit,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    onReport: (() -> Unit)? = null,
 ) {
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(barTitle, Modifier.padding(vertical = StardewSpace.s))
+            StardewBarTitle(barTitle, Modifier.padding(vertical = StardewSpace.s), onReport = onReport)
             if (detail != null) {
                 val tiles = remember(detail.ingredients, sprite, onOpenItem) {
                     detail.ingredients.map { CookingDetailMetric.tile(it, sprite, onOpenItem) }
@@ -221,6 +227,9 @@ object CookingDetailMetric {
 
     /** The Mark Complete / Mark Incomplete button. */
     const val TOGGLE_TAG: String = "cooking_detail_toggle"
+
+    /** The bar Report's context, "Dish: Fried Egg" (iOS `CookingDetailViewController.reportContext`). */
+    fun reportContext(name: String): String = "Dish: $name"
 
     /** The one stats row: normal quality, no star, gold / health / energy (iOS `statRow`). */
     fun statsRow(detail: DishDetail): StardewStatsRow = StardewStatsRow(
