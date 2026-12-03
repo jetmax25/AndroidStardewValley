@@ -34,6 +34,7 @@
 | Reading order is name, badge, line, from the natural tree order. | iOS `accessibilityElements` (`StardewDetailHeader.swift:162-165`). |
 | The heart is `StardewHeartMeter.HEART_ICON` (`Friendship_Icon`), the label `VillagerDetailStrings.CAN_BE_MARRIED`. | iOS `VillagerDetailViewController.swift:86`; reuses the app's one heart constant. |
 | The badge's row is as tall as the taller of the name and the heart, so the plate's text can sit a pixel or two lower or higher with a badge; the header test asserts the name and line keep their leading edge and size (at the catalog's 420 dp width, where the name does not wrap), not their exact y. | iOS's centred `nameRow` does the same; at Robolectric's default narrow width "Abigail" plus the heart wraps the name, which is the intended long-name behaviour. |
+| The catalog's badge entry has no line icon ("Fall 13" text only). | First CI run: the scaled `Fall` season sprite drew one pixel row differently on Linux (44 px, 0.015%); the shot is of the badge, so it stays exact rather than taking a threshold. The heart itself matched. |
 | Two villager cases added to `VillagerDetailScreenTest` (Abigail has the badge; Pierre has none). | Covers the screen half of Scope at the screen; lane V owns the file. |
 
 ## Close-out

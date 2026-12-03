@@ -250,7 +250,10 @@ internal fun DetailHeaderSection() {
     }
 }
 
-/** ASV-345: a marriage candidate's header, the heart after the name (iOS `StardewDetailHeader.Badge`). */
+/**
+ * ASV-345: a marriage candidate's header, the heart after the name (iOS `StardewDetailHeader.Badge`). No line
+ * icon: the scaled season sprite rounds one pixel row differently on Linux CI, and the shot is of the badge.
+ */
 @Composable
 internal fun DetailHeaderBadgeSection() {
     CatalogSection("Detail header badge") {
@@ -258,7 +261,6 @@ internal fun DetailHeaderBadgeSection() {
             "Abigail",
             StardewDetailArt.Portrait("Abigail"),
             line = "Fall 13",
-            lineIcon = "Fall",
             badge = StardewDetailBadge(StardewHeartMeter.HEART_ICON, "Can be married"),
         )
     }
