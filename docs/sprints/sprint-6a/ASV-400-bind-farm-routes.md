@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | — (S5 ASV-300 merged) |
+| in-review | ui | — (S5 ASV-300 merged) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Farm (S6): farms list and settings, save import, crops, machines, animals, buildings, notes (routing for all)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift` — Farm hub rows 243-273 (Farm Settings, Farms, Import from Save, Crops, Machines, Animals, Buildings, Fish Ponds, Notes & To-dos, Goal Planner, Crop Planner); `.crops` / `.crop(name:)` routes 319-324; Today's `openCrops` 639-642 and `openTodo` 664-667 (`pushTodoEditor` 1383); `openSearchResult` `.machine` 2168-2173, `.animal` 2174-2179, `.upgrade` 2186-2191 (each: the detail, or the feature's root when the id is gone); `domainDetail` crops 2388-2391 (a crop item's "Crops" button opens the crop page).
@@ -39,12 +39,12 @@
 
 ## Acceptance criteria
 
-- [ ] New `SprintSixRoutesTest` (Robolectric, `RoomTestDb`): the eight Farm rows open `tab/Farm/{farmSettings,farms,saveImport,crops,machines,animals,buildings,notes}` and Fish Ponds still `tab/Farm/fishPonds`, asserted by `ShellNavigator.currentRoute()` only; `crop/(O)24`, `crops`, `machine/(BC)12`, `animal/chicken`, `upgrade/building:coop`, `buildings`, `todo/new` push on the Today, Checklists and Explore tabs and land on their own destination pattern.
-- [ ] Same test: search results `machine:(BC)12`, `animal:<an Animals.json id>`, `upgrade:building:coop` open `machine/(BC)12`, `animal/…`, `upgrade/building:coop` on the searched tab; Parsnip's item page → "Crops details" opens `crop/(O)24`; the Today route's `openCrops` and `openTodo("x")` callbacks (called directly: no planting or to-do exists yet) push `crops` and `todo/x` on the Today tab.
-- [ ] `SearchRoutingTest`: `comingSoonFeature` is null for MACHINE, ANIMAL, UPGRADE; SHOP still Coming soon "Shops".
-- [ ] `ShellActivityTest.today_villagerScheduleSectionAndInSeasonRowsOpenTheirRoutesOnTheTodayTab`: the In-season Crops step asserts the route `tab/Today/crops` and no screen text, so it passes with the placeholder and with ASV-420's screen.
-- [ ] `ChecklistsNavGraphTest` and `ShellActivityTest` changed only in the cases above; `ShellHubsTest` (Goal Planner and Crop Planner still Coming soon) and every `shell_*` golden green and unchanged.
-- [ ] Validate command green.
+- [x] New `SprintSixRoutesTest` (Robolectric, `RoomTestDb`): the eight Farm rows open `tab/Farm/{farmSettings,farms,saveImport,crops,machines,animals,buildings,notes}` and Fish Ponds still `tab/Farm/fishPonds`, asserted by `ShellNavigator.currentRoute()` only; `crop/(O)24`, `crops`, `machine/(BC)12`, `animal/chicken`, `upgrade/building:coop`, `buildings`, `todo/new` push on the Today, Checklists and Explore tabs and land on their own destination pattern.
+- [x] Same test: search results `machine:(BC)12`, `animal:<an Animals.json id>`, `upgrade:building:coop` open `machine/(BC)12`, `animal/…`, `upgrade/building:coop` on the searched tab; Parsnip's item page → "Crops details" opens `crop/(O)24`; the Today route's `openCrops` and `openTodo("x")` callbacks (called directly: no planting or to-do exists yet) push `crops` and `todo/x` on the Today tab.
+- [x] `SearchRoutingTest`: `comingSoonFeature` is null for MACHINE, ANIMAL, UPGRADE; SHOP still Coming soon "Shops".
+- [x] `ShellActivityTest.today_villagerScheduleSectionAndInSeasonRowsOpenTheirRoutesOnTheTodayTab`: the In-season Crops step asserts the route `tab/Today/crops` and no screen text, so it passes with the placeholder and with ASV-420's screen.
+- [x] `ChecklistsNavGraphTest` and `ShellActivityTest` changed only in the cases above; `ShellHubsTest` (Goal Planner and Crop Planner still Coming soon) and every `shell_*` golden green and unchanged.
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
@@ -52,7 +52,18 @@
 |---|---|
 | Every S6 route is registered on every tab. | README decision 3; lesson "an every-tab page never pushes a tab-only route". |
 | Moved Coming-soon cases use Goal Planner (S8) and Shops (S7). | A screen ticket must never break a routing test it does not own (ASV-300's rule). |
+| `ChecklistsNavGraphTest`'s null loop drops "Crops" as well as "Crops details" (it keeps "Books details"). | `domainRoute` strips " details", so the bare domain "Crops" is `DOMAIN_CROPS` too and now routes to `crop/{itemId}`; keeping it in the null loop would fail. |
+| Placeholders go through one helper, `farmPlaceholder(pattern, FarmHubRoute, args)` in `FarmNavGraph.kt`, naming the hub row's title from `ShellHubs.farm` (a crop page says "Crops", a to-do "Notes & To-dos"). | The ticket's "naming the feature (the hub row's title)"; each screen ticket replaces only its own route file's calls, never the helper's file. |
+| `farms/edit/{farmId}` is a `LongType` argument (`FarmRoutes.NEW_FARM_ID = -1`); `machines/calculator?input={itemId}` a nullable query argument; `animals/edit/{uuid}` and `todo/{id}` / `note/{id}` take `new` for add. | The ticket's route shapes; a farm id is a Room `Long`. |
+| `TodayRouteStrings.CROPS` and `NOTES_AND_TODOS` deleted; `CALENDAR` stays. | No reader left once Crops and to-dos push their routes. |
+| `ShellHubsTest` gains one case (the Farm rows' routes; Goal Planner and Crop Planner still `comingSoonRoute`). | The ticket's Files line names `ShellHubsTest` and the AC asks for "Goal Planner and Crop Planner still Coming soon"; no existing case changed. |
 
 ## Close-out
 
-(Implementer fills.)
+- New `ui/farm/FarmNavGraph.kt` (`FarmDependencies`, `rememberFarmDependencies`, `FarmDependenciesProvider`, `FarmHubRoute`, `farmHubRowRoute`, `farmDestinations`, `farmPlaceholder`) and seven route files (`FarmRoutes`, `SaveImportRoutes`, `CropsRoutes`, `MachinesRoutes`, `AnimalsRoutes`, `BuildingsRoutes`, `NotesRoutes`), each registering its routes as Coming soon naming its hub row, on every tab.
+- `ShellTab.hubRowRoute`: `Farm -> farmHubRowRoute(row)`; `StardewShell`: one `farmDestinations(tab, farmDependencies)` per tab graph.
+- Search: MACHINE, ANIMAL, UPGRADE route to `machine/{id}`, `animal/{typeId}`, `upgrade/{<kind>:<id>}` (prefix dropped); `comingSoonFeature` null for them; SHOP still "Shops".
+- `domainRoute`: Crops → `crop/{itemId}`. Today: `openCrops` → `tab/Today/crops`, `openTodo(id)` → `tab/Today/todo/{id}`; `toggleTodo` unchanged.
+- `ListDisplayOptions.kt` KDoc id record: every S6 list id.
+- Tests: new `SprintSixRoutesTest` (6 cases), `ChecklistsNavGraphTest` (8), `SearchRoutingTest` (8), `ShellHubsTest` (11), `ShellActivityTest` (18): all green locally. No golden changed.
+- Follow-up: `ShellActivityTest.eachTabKeepsItsPlace_andReselectingReturnsToTheHub` still taps the Farm hub's "Notes & To-dos" and asserts its Coming soon text; it passes on the placeholder but ASV-428's screen will break it. Not moved here (the AC limits `ShellActivityTest` to the two named cases); ASV-440 (the file's next owner) or ASV-428 should move it to "Goal Planner".

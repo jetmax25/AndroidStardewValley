@@ -1,8 +1,8 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
 import androidx.compose.runtime.Immutable
-import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.checklistsHubRowRoute
+import com.pickledgames.stardewvalleyguide.ui.farm.farmHubRowRoute
 import com.pickledgames.stardewvalleyguide.ui.villagers.villagersHubRowRoute
 
 /**
@@ -34,13 +34,14 @@ enum class ShellTab(val key: String, val title: String) {
     /**
      * Where row [row] of this tab's hub goes: the Villagers tab's rows open that tab's own routes
      * ([villagersHubRowRoute], ASV-167), the Checklists tab's rows that tab's own routes
-     * ([checklistsHubRowRoute], ASV-200), the Farm hub's Fish Ponds row `tab/Farm/fishPonds`
-     * ([ChecklistsRoutes.fishPonds], ASV-200); every other row opens its [comingSoonRoute].
+     * ([checklistsHubRowRoute], ASV-200), the Farm hub's rows the Farm features' routes on the Farm tab
+     * ([farmHubRowRoute], ASV-400: `tab/Farm/farmSettings` … `tab/Farm/notes`, Fish Ponds `tab/Farm/fishPonds`);
+     * every other row (Goal Planner, Crop Planner, the Explore hub's) opens its [comingSoonRoute].
      */
     fun hubRowRoute(row: Int): String = when (this) {
         Villagers -> villagersHubRowRoute(row)
         Checklists -> checklistsHubRowRoute(row)
-        Farm -> if (row == ShellHubs.FARM_FISH_PONDS_ROW) ChecklistsRoutes.fishPonds(this) else null
+        Farm -> farmHubRowRoute(row)
         else -> null
     } ?: comingSoonRoute(row)
 

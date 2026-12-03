@@ -33,7 +33,6 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.today.TodayStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
-import com.pickledgames.stardewvalleyguide.ui.today.TodayRouteStrings
 import com.pickledgames.stardewvalleyguide.ui.today.TodayTags
 import com.pickledgames.stardewvalleyguide.ui.today.todayPreferences
 import kotlinx.coroutines.flow.first
@@ -168,12 +167,12 @@ class ShellActivityTest {
 
     @Test
     fun hubRow_opensComingSoonNamingTheFeature_andBackReturnsToTheHub() {
-        // ASV-300: the Farm hub's "Notes & To-dos", still Coming soon after sprint 5 (Equipment gets its screen).
+        // ASV-400: the Farm hub's "Goal Planner", still Coming soon after sprint 6 (S8; Notes & To-dos gets its route).
         tab(ShellTab.Farm).performClick()
         compose.onNodeWithTag(hubTestTag(ShellTab.Farm)).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Notes & To-dos").performClick()
-        compose.onNodeWithText(ShellStrings.comingSoon("Notes & To-dos")).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Notes & To-dos").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Goal Planner").performScrollTo().performClick()
+        compose.onNodeWithText(ShellStrings.comingSoon("Goal Planner")).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Goal Planner").assertIsDisplayed()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithTag(hubTestTag(ShellTab.Farm)).assertIsDisplayed()
     }
@@ -358,10 +357,11 @@ class ShellActivityTest {
         tab(ShellTab.Today).assertIsSelected()
         backToToday()
 
-        // "In season now" → Crops: Coming soon naming it, until S6 binds the Crops screen.
+        // "In season now" → Crops: the Crops route on the Today tab (ASV-400), asserted by route only, so the
+        // placeholder and ASV-420's screen both pass.
         compose.onAllNodes(hasClickAction() and descriptionStartsWith(TodayStrings.CROPS)).onFirst()
             .performScrollTo().performClick()
-        compose.onNodeWithText(ShellStrings.comingSoon(TodayRouteStrings.CROPS)).assertIsDisplayed()
+        compose.waitUntil(5_000) { navigator().currentRoute() == "tab/Today/crops" }
         tab(ShellTab.Today).assertIsSelected()
         backToToday()
     }
