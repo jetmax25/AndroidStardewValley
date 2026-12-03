@@ -90,7 +90,7 @@ Run 2 December 2026 on `Medium_Phone_API_35` (API 35), debug APK from `origin/ma
 | 4. Equipment "Weapons, 1 / 62 owned"; Compare: Galaxy Sword's Damage cell "best", Lava Katana's not | pass; **"no cell marked by colour alone": needs a human device check** (the cell carries the word "Best" and an outline in the screenshot) |
 | 5. Perfection: 11 rows, Obelisks / Golden Clock / Golden Walnuts "Unavailable", Farmer Level 25 / 25, Monster Slayer still 1 / 12 after unticking the claim, Stardrops 1 / 7 | pass |
 | 6. Search `slime`, `tiller`, `greenhorn` open their pages on the searched tab; Galaxy Sword → **Equipment details** opens the equipment page | pass |
-| 7. Cold restart: every write persisted; `sqlite3` rows match LANES "Persisted names" | pass (`claimed.slimes` absent because step 5 unticked it; no `mastery`, `mines`, `shipped` rows because the demo writes none) |
+| 7. Cold restart: every write persisted; `sqlite3` rows match LANES "Persisted names" | pass (`claimed.slimes` absent because step 5 unticked it; no `mastery`, `mines`, `shipped` rows because the demo writes none; so a claimed row persisting across a restart is not shown, BACKLOG 11.9.13) |
 | 8. Report button on Abigail (subject "Stardew Guide: Incorrect info — Villager: Abigail") and on a fish page; Schedule Fall / Tue / Rain kept across Today and back; heart after a marriage candidate's name | pass (composer opened and backed out of) |
 | 9. Old screens unchanged; on API 35 the old Edit Farms first farm is visible and opens its edit dialog (ASV-341) | pass; whole-screen "unchanged" judgement **needs a human device check** |
 
@@ -100,7 +100,7 @@ Run 2 December 2026 on `Medium_Phone_API_35` (API 35), debug APK from `origin/ma
 
 ## Closed
 
-45 of 46 tickets merged, one PR each (#155 to #201; the PR column maps each, from `gh pr list --state merged --json number,title,mergeCommit`), from #155 (ASV-312) to #201 (ASV-343). **ASV-332** (scroll position on Back, BACKLOG 9.1.9 and 10.1.3) was never dispatched: no PR, no branch, `ListScrollRestoreTest` does not exist on `master`. Its Status stays `todo`; it carries as BACKLOG 11.1.1 for the next plan. The five S5 MATRIX rows are ticked (ASV-332 is not part of any of them). Exit demo evidence and result: [demo/README.md](demo/README.md). Follow-ups: `docs/sprints/BACKLOG.md` section 11, including one product question awaiting The Developer's decision (11.0.1, the Perfection "Community Center Bundles" count on a remixed farm).
+45 of 46 tickets merged, one PR each (#155 to #201; the PR column maps each, from `gh pr list --state merged --json number,title,mergeCommit`), from #155 (ASV-312) to #201 (ASV-343). **ASV-332** (scroll position on Back, BACKLOG 9.1.9 and 10.1.3) had no PR at the close: `ListScrollRestoreTest` does not exist on `master`. Its Status stays `todo`; it carries as BACKLOG 11.1.1 for the next plan. The five S5 MATRIX rows are ticked (ASV-332 is not part of any of them). Exit demo evidence and result: [demo/README.md](demo/README.md). Follow-ups: `docs/sprints/BACKLOG.md` section 11, including one product question awaiting The Developer's decision (11.0.1, the Perfection "Community Center Bundles" count on a remixed farm).
 
 ## Deferred (named so the MATRIX rows tick only for what ships)
 
