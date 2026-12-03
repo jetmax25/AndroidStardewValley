@@ -24,6 +24,8 @@ import com.pickledgames.stardewvalleyguide.today.TodayDay
 import com.pickledgames.stardewvalleyguide.today.TodayDependencies
 import com.pickledgames.stardewvalleyguide.today.TodayViewModel
 import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.FishingRoutes
+import com.pickledgames.stardewvalleyguide.ui.crops.CropsRoutes
+import com.pickledgames.stardewvalleyguide.ui.notes.NotesRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -35,14 +37,8 @@ import kotlinx.coroutines.withContext
 
 /** The Coming soon titles Today's rows open until their sprints bind the real screens (ASV-136). */
 object TodayRouteStrings {
-    /** "In season now" → Crops, until S6 Crops. */
-    const val CROPS: String = "Crops"
-
-    /** A festival row → the festival's detail on the Calendar, until S6 Calendar. */
+    /** A festival row → the festival's detail on the Calendar, until its sprint. */
     const val CALENDAR: String = "Calendar"
-
-    /** A to-do row's body → its editor, until S6 Notes & To-dos. */
-    const val NOTES_AND_TODOS: String = "Notes & To-dos"
 }
 
 /**
@@ -110,8 +106,9 @@ const val TODAY_PREFERENCES: String = "today"
  * - To-dos and goal items have no store yet (S6, S8): their boxes write nothing.
  * - Rows push on the Today tab: villagers and their schedules on the villager routes, items on the
  *   item detail, Fishing on the Fishing list `tab/Today/fishing` (ASV-217, as iOS pushes Fishing on
- *   the Today stack); Crops, a festival and a to-do on Coming soon naming the screen
- *   ([TodayRouteStrings]) until their sprints bind it. [navigator] is read at each tap; null opens nothing.
+ *   the Today stack); Crops on the Crops list `tab/Today/crops` and a to-do on its editor `tab/Today/todo/{id}`
+ *   (ASV-400, iOS `openCrops` / `openTodo` → `pushTodoEditor`); a festival on Coming soon naming the screen
+ *   ([TodayRouteStrings]) until its sprint binds it. [navigator] is read at each tap; null opens nothing.
  */
 fun todayDependencies(
     store: FarmStore,
@@ -142,10 +139,10 @@ fun todayDependencies(
         // joins in S8 Goal planner (Pro): the goals store lives there.
         toggleGoalItem = { _, _ -> },
         openVillager = { name -> open { openVillager(tab, name) } },
-        openCrops = { open { openComingSoon(tab, TodayRouteStrings.CROPS) } },
+        openCrops = { open { push(CropsRoutes.crops(tab)) } },
         openFishing = { open { push(FishingRoutes.list(tab)) } },
         openItem = { id -> open { openItem(tab, id) } },
-        openTodo = { open { openComingSoon(tab, TodayRouteStrings.NOTES_AND_TODOS) } },
+        openTodo = { id -> open { push(NotesRoutes.todo(tab, id)) } },
         openFestival = { open { openComingSoon(tab, TodayRouteStrings.CALENDAR) } },
         openSchedule = { _, name -> open { openVillagerSchedule(tab, name) } },
     )
