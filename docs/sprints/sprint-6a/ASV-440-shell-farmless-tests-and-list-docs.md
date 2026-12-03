@@ -54,4 +54,4 @@
 - **11.9.7** `ListDisplayOptionsMenuTest.refresh_movesRevision_writesNothing_callsNoOnChange` passes; with `refresh()` also calling `onChange(state.value)` it fails `expected:<0> but was:<1>`.
 - **11.1.9 / 11.10.2** comment-only edits in `StardewList.kt`, `StardewFilterSheet.kt` (the 187-column line wrapped), `StardewTrackerList.kt`, `ListScrollRestoreTest.kt`, `FarmRepositoryRefreshTest.kt`, `app/build.gradle` ("CPU-time or wall-clock") and the ASV-332 Decisions row 4. No golden changes.
 - Local runs: `ShellActivityTest` 20/20, `ListDisplayOptionsMenuTest` 18/18, `ListScrollRestoreTest` 6/6, `FarmRepositoryRefreshTest` 10/10, `lintDebug`. The full validate command runs on CI.
-- Built on `origin/master` without ASV-405 (#214 still open at dispatch); the new cases do not depend on it.
+- Rebased onto ASV-405 (#214, `be50566f`). `ShellActivityTest` 20/20 again on it, and both breaks re-run against ASV-405's `ShellActivity` (`firstFarmName(store, coop)` skipped on a saved state; `NonCancellable` removed) fail with the same messages.
