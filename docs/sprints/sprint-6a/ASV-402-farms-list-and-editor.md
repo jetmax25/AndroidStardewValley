@@ -24,11 +24,11 @@
 
 ## Acceptance criteria
 
-- [ ] `FarmsListModelTest` ports by name: `testViewModelCreateAddsFarm`, `testBeachMeadowlandsAndFourCornersAreSelectable`, `testATypeShowsItsNameAndSavesItsStoredString`, `testAnEditSubmitsTheChange`, `testSwitchReportsTheNewFarmToTheHost`, `testSwitchToTheCurrentFarmDoesNotStep`, `testDeletingTheCurrentFarmRepaintsAndReportsTheSwitch`, `testDeletingAnotherFarmReportsNoSwitch`, `testSavingAFarmReportsNoSwitch`.
-- [ ] `FarmsScreenTest` (`RoomTestDb`): `testTheAddNewFarmButtonIsUnderTheListAndOpensTheCreator`, `testTappingTheCurrentFarmOpensItsEditor`, `testTappingAnotherFarmOffersTheSwitch` (Switch → the hub's Farm Settings subtitle reads the new farm), `testChoosingAFarmTypeRelabelsTheButtonAndIsWhatSaves`; the primary farm offers no delete.
-- [ ] `FarmSwitchPopTest`: with Villagers → Abigail → Schedule open, switching farm on the Farm tab leaves the Villagers tab at its root (`ShellNavigator.currentRoute()` after reselecting it) and the Farm tab's stack unchanged; advancing the day pops nothing. Fails on the old shell.
-- [ ] Goldens `farms_list_light`, `farms_list_dark`, `farm_editor_light` (tie-free sprite sizes).
-- [ ] Validate command green.
+- [x] `FarmsListModelTest` ports by name: `testViewModelCreateAddsFarm`, `testBeachMeadowlandsAndFourCornersAreSelectable`, `testATypeShowsItsNameAndSavesItsStoredString`, `testAnEditSubmitsTheChange`, `testSwitchReportsTheNewFarmToTheHost`, `testSwitchToTheCurrentFarmDoesNotStep`, `testDeletingTheCurrentFarmRepaintsAndReportsTheSwitch`, `testDeletingAnotherFarmReportsNoSwitch`, `testSavingAFarmReportsNoSwitch`.
+- [x] `FarmsScreenTest` (`RoomTestDb`): `testTheAddNewFarmButtonIsUnderTheListAndOpensTheCreator`, `testTappingTheCurrentFarmOpensItsEditor`, `testTappingAnotherFarmOffersTheSwitch` (Switch → the hub's Farm Settings subtitle reads the new farm), `testChoosingAFarmTypeRelabelsTheButtonAndIsWhatSaves`; the primary farm offers no delete.
+- [x] `FarmSwitchPopTest`: with Villagers → Abigail → Schedule open, switching farm on the Farm tab leaves the Villagers tab at its root (`ShellNavigator.currentRoute()` after reselecting it) and the Farm tab's stack unchanged; advancing the day pops nothing. Fails on the old shell.
+- [x] Goldens `farms_list_light`, `farms_list_dark`, `farm_editor_light` (tie-free sprite sizes).
+- [x] Validate command green (`testDebugUnitTest verifyRoborazziDebug lintDebug`: BUILD SUCCESSFUL, after merging master with ASV-405; CI runs the rest).
 
 ## Decisions taken by agents
 
