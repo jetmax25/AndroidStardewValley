@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pickledgames.stardewvalleyguide.ui.design.HubRow
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
+import com.pickledgames.stardewvalleyguide.ui.design.StardewArtImage
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailArt
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailBadge
@@ -152,6 +154,8 @@ internal val componentSections: List<Pair<String, @Composable () -> Unit>> = lis
     "Row, control, large text" to { RowControlSection(largeText = true) },
     // ASV-351
     "Report button" to { ReportButtonSection() },
+    // ASV-449
+    "Button, icon" to { IconButtonSection() },
 )
 
 /** The iOS tab keys, in the shell's order. */
@@ -349,6 +353,24 @@ internal fun ButtonSection() {
 internal fun DisabledButtonSection() {
     CatalogSection("Button, disabled") {
         StardewButton("Purchase", onClick = {}, enabled = false)
+    }
+}
+
+/**
+ * ASV-449: the button's icon form (ASV-350, iOS `UIButton.stardew` with an image on top, as the villager page's Schedule
+ * button), enabled and disabled. The icon is the 48 x 48 `Parsnip` at 48 dp, 96 px at xhdpi: a whole multiple of the
+ * art, so the golden compares exactly on macOS and Linux CI (the page's 200 x 200 `calendar1` would scale by 0.48).
+ */
+@Composable
+internal fun IconButtonSection() {
+    CatalogSection("Button, icon") {
+        Row(horizontalArrangement = Arrangement.spacedBy(StardewSpace.s)) {
+            listOf(true, false).forEach { enabled ->
+                StardewButton("Schedule", onClick = {}, enabled = enabled) {
+                    StardewArtImage("Parsnip", Modifier.size(48.dp))
+                }
+            }
+        }
     }
 }
 
