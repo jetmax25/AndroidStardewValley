@@ -31,12 +31,12 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.cooking.CookingRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.FishingRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.museum.MuseumRoutes
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.farm.FarmHubRoute
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellHubs
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
-import com.pickledgames.stardewvalleyguide.ui.shell.ShellStrings
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
@@ -183,7 +183,7 @@ class ChecklistsNavGraphTest {
     fun theFarmHubsFishPondsRow_opensItsRoute_andBackReturnsToTheFarmHub() {
         showShell()
         tab(ShellTab.Farm).performClick()
-        assertEquals("Fish Ponds", ShellHubs.farm[ShellHubs.FARM_FISH_PONDS_ROW].title)
+        assertEquals("Fish Ponds", ShellHubs.farm[FarmHubRoute.FishPonds.ordinal].title)
         hubRow(ShellTab.Farm, "Fish Ponds").performScrollTo().performClick()
         assertEquals("tab/Farm/fishPonds", route())
         tab(ShellTab.Farm).assertIsSelected()
@@ -193,7 +193,7 @@ class ChecklistsNavGraphTest {
     }
 
     @Test
-    fun theDomainButton_opensFishingCookingAndMuseumRoutes_andCropsStillOpensComingSoon() {
+    fun theDomainButton_opensFishingCookingAndMuseumRoutes_andCropsOpensTheCropPage() {
         showShell()
         tab(ShellTab.Explore).performClick()
         val cases = listOf(
@@ -207,12 +207,12 @@ class ChecklistsNavGraphTest {
             compose.waitUntil(5_000) { navigator().currentRoute() == expected }
             tab(ShellTab.Explore).assertIsSelected()
         }
-        // Parsnip (O)24 is a crop: no Crops screen yet, so Coming soon naming the button.
+        // Parsnip (O)24 is a crop: "Crops details" opens its crop page (ASV-400, iOS 2388-2391).
         compose.runOnUiThread { navigator().openItem(ShellTab.Explore, "(O)24") }
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Crops details").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Crops details").performScrollTo().performClick()
-        compose.waitUntil(5_000) { navigator().currentRoute() == "tab/Explore/soon/named/Crops details" }
-        compose.onNodeWithText(ShellStrings.comingSoon("Crops details")).assertIsDisplayed()
+        compose.waitUntil(5_000) { navigator().currentRoute() == "tab/Explore/crop/(O)24" }
+        tab(ShellTab.Explore).assertIsSelected()
     }
 
     @Test
@@ -223,7 +223,7 @@ class ChecklistsNavGraphTest {
         assertEquals(MuseumRoutes.museum(ShellTab.Explore, "(O)96"), ChecklistsRoutes.domainRoute(ShellTab.Explore, "Museum details", "(O)96"))
         // ASV-300: "Equipment details" opens the item's equipment page, which resolves the item to its row.
         assertEquals("tab/Explore/equipment/item/(O)24", ChecklistsRoutes.domainRoute(ShellTab.Explore, "Equipment details", "(O)24"))
-        for (other in listOf("Crops", "Crops details", "Books details")) {
+        for (other in listOf("Books details", "Shops details")) {
             assertNull(other, ChecklistsRoutes.domainRoute(ShellTab.Explore, other, "(O)24"))
         }
     }

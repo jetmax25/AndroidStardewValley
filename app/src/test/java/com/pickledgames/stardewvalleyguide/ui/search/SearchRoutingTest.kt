@@ -39,10 +39,10 @@ class SearchRoutingTest {
         SearchKind.MUSEUM to SearchDestination.Route("tab/Checklists/museum/1"),
         SearchKind.MONSTER to SearchDestination.Route("tab/Checklists/monster/1"),
         SearchKind.FESTIVAL to SearchDestination.ComingSoon("Calendar"),
-        SearchKind.MACHINE to SearchDestination.ComingSoon("Machines"),
-        SearchKind.ANIMAL to SearchDestination.ComingSoon("Animals"),
+        SearchKind.MACHINE to SearchDestination.Route("tab/Checklists/machine/1"),
+        SearchKind.ANIMAL to SearchDestination.Route("tab/Checklists/animal/1"),
         SearchKind.CRAFTING to SearchDestination.Route("tab/Checklists/crafting/1"),
-        SearchKind.UPGRADE to SearchDestination.ComingSoon("Buildings"),
+        SearchKind.UPGRADE to SearchDestination.Route("tab/Checklists/upgrade/1"),
         SearchKind.QUEST to SearchDestination.Route("tab/Checklists/quest/1"),
         SearchKind.SECRET_NOTE to SearchDestination.Route("tab/Checklists/secretNote/1"),
         SearchKind.SKILL to SearchDestination.Route("tab/Checklists/skill/1"),
@@ -110,10 +110,17 @@ class SearchRoutingTest {
         assertNull(SearchRouting.comingSoonFeature(SearchKind.HEART_EVENT))
     }
 
-    /** ASV-300: the kinds `ChecklistsRoutes.searchRoute` always routes never fall back to Coming soon (backlog 9.1.5). */
+    /**
+     * ASV-300: the kinds `ChecklistsRoutes.searchRoute` always routes never fall back to Coming soon (backlog 9.1.5);
+     * ASV-400: nor do a machine, an animal and a building upgrade. A shop still does (S7).
+     */
     @Test
     fun theRoutedChecklistsKinds_haveNoComingSoon() {
-        for (kind in listOf(SearchKind.BUNDLE, SearchKind.MUSEUM, SearchKind.MONSTER, SearchKind.SKILL, SearchKind.ACHIEVEMENT)) {
+        val routed = listOf(
+            SearchKind.BUNDLE, SearchKind.MUSEUM, SearchKind.MONSTER, SearchKind.SKILL, SearchKind.ACHIEVEMENT,
+            SearchKind.MACHINE, SearchKind.ANIMAL, SearchKind.UPGRADE,
+        )
+        for (kind in routed) {
             assertNull(kind.rawValue, SearchRouting.comingSoonFeature(kind))
         }
         assertEquals("Shops", SearchRouting.comingSoonFeature(SearchKind.SHOP))

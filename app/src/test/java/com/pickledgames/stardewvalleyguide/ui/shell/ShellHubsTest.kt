@@ -89,6 +89,19 @@ class ShellHubsTest {
         assertEquals(emptyList<ShellHubRow>(), ShellTab.Today.hubRows)
     }
 
+    /** ASV-400: the Farm hub's S6 rows open their routes; Goal Planner and Crop Planner stay Coming soon (S8). */
+    @Test
+    fun farmHub_rowsOpenTheirRoutes_andThePlannersStayComingSoon() {
+        val slugs = listOf(
+            "farmSettings", "farms", "saveImport", "crops", "machines", "animals", "buildings", "fishPonds", "notes",
+        )
+        slugs.forEachIndexed { row, slug -> assertEquals(ShellHubs.farm[row].title, "tab/Farm/$slug", ShellTab.Farm.hubRowRoute(row)) }
+        assertEquals("Goal Planner", ShellHubs.farm[9].title)
+        assertEquals("Crop Planner", ShellHubs.farm[10].title)
+        assertEquals(ShellTab.Farm.comingSoonRoute(9), ShellTab.Farm.hubRowRoute(9))
+        assertEquals(ShellTab.Farm.comingSoonRoute(10), ShellTab.Farm.hubRowRoute(10))
+    }
+
     @Test
     fun onlyFarmSettingsShowsTheCurrentFarm() {
         // iOS line 249: Farm Settings' subtitle is `farmService.currentFarm.displayName`; no other row has one.
