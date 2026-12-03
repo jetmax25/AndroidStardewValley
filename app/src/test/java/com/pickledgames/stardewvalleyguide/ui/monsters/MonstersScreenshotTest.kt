@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -38,7 +39,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The Monsters root and Kill goals goldens (ASV-303, decision A4) on farm "Test": the root light; the goals light and
  * dark with Slimes at 120 of 1000, Void Spirits claimed at its target and Bats ready (the bar empty, part-filled and
- * full; an item reward chip); the Set kills prompt light over the goals (drawn in the screen's window). ASV-304: the
+ * full; an item reward chip); the Set kills prompt light over the goals (its own full-window dialog since ASV-445,
+ * so `captureScreenRoboImage`). ASV-304: the
  * monster list light and dark on the fresh farm (no `mines` row: Mines-only monsters say "Not reached yet") and Green
  * Slime's page light (its goal line "Slimes: 120 / 1000 kills"). No sprite is scaled: the only art is the box's and the
  * planks'. Goldens live in `app/src/test/screenshots/`;
@@ -88,7 +90,8 @@ class MonstersScreenshotTest {
         }
     }
 
-    @Test fun root_light() = capture("monsters_root_light", dark = false, hasTestTag("monsters.root.all")) {
+    // The root has no farm line (ASV-445, iOS `MonstersFeature.swift:78-81`): nothing to wait for beyond its rows.
+    @Test fun root_light() = capture("monsters_root_light", dark = false, hasTestTag("monsters.root.all"), farmLine = false) {
         MonstersRootScreen(deps)
     }
 
@@ -101,7 +104,8 @@ class MonstersScreenshotTest {
         compose.onNodeWithTag(KillGoalsTags.setKills("slimes")).performClick()
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(KillGoalsTags.KILLS_FIELD)).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/monsters_set_kills_light.png")
+        // The prompt is its own full-window dialog (ASV-445): the whole screen is captured, not the screen's root.
+        captureScreenRoboImage("src/test/screenshots/monsters_set_kills_light.png")
     }
 
     @Test fun monsterList_light() = capture("monster_list_light", dark = false, hasTestTag(GREEN_SLIME_ROW)) {
@@ -116,7 +120,7 @@ class MonstersScreenshotTest {
         MonsterDetailScreen(deps, "green-slime")
     }
 
-    private fun show(dark: Boolean, waitFor: SemanticsMatcher, content: @Composable () -> Unit) {
+    private fun show(dark: Boolean, waitFor: SemanticsMatcher, farmLine: Boolean = true, content: @Composable () -> Unit) {
         // The box art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
         compose.setContent {
@@ -124,14 +128,22 @@ class MonstersScreenshotTest {
         }
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(waitFor).fetchSemanticsNodes().isNotEmpty() }
         // The bar's farm line arrives on the store's first emission, apart from the rows: wait for it too.
-        compose.waitUntil(TIMEOUT) {
-            compose.onAllNodes(hasContentDescription(FARM_LINE, substring = true)).fetchSemanticsNodes().isNotEmpty()
+        if (farmLine) {
+            compose.waitUntil(TIMEOUT) {
+                compose.onAllNodes(hasContentDescription(FARM_LINE, substring = true)).fetchSemanticsNodes().isNotEmpty()
+            }
         }
         compose.waitForIdle()
     }
 
-    private fun capture(name: String, dark: Boolean, waitFor: SemanticsMatcher, content: @Composable () -> Unit) {
-        show(dark, waitFor, content)
+    private fun capture(
+        name: String,
+        dark: Boolean,
+        waitFor: SemanticsMatcher,
+        farmLine: Boolean = true,
+        content: @Composable () -> Unit,
+    ) {
+        show(dark, waitFor, farmLine, content)
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 

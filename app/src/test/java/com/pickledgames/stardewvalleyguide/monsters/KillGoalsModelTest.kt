@@ -187,13 +187,17 @@ class KillGoalsModelTest {
         )
     }
 
-    /** iOS sort ties (`MonstersViewModels.swift:141-143`): in-game ties go by name; A–Z ties by in-game order. */
+    /**
+     * iOS sort ties (`MonstersViewModels.swift:141-143`): in-game ties go by name; A–Z ties by in-game order. The table
+     * lists `c` before `a` (ASV-445, review of #168), so neither half passes on a stable sort by one key alone: by
+     * in-game order alone gives `c, a, b`, by name alone `b, a, c`.
+     */
     @Test
     fun sortTiesAsIos() {
         val goals = listOf(
             EradicationGoalRow("b", "Same", 2, emptyList(), 1, EradicationReward.Text("x")),
-            EradicationGoalRow("a", "Same", 1, emptyList(), 1, EradicationReward.Text("x")),
             EradicationGoalRow("c", "Zed", 1, emptyList(), 1, EradicationReward.Text("x")),
+            EradicationGoalRow("a", "Same", 1, emptyList(), 1, EradicationReward.Text("x")),
         )
         val source = bed.source(goals = goals)
         val inGame = KillGoalsModel.rows(source, MonstersSnapshot(), ListSort.IN_GAME).map { it.id }
@@ -215,10 +219,14 @@ class KillGoalsModelTest {
         val none = model.awaitState { it.search == "zzz" }
         assertEquals(emptyList<KillGoalRow>(), none.rows)
         assertEquals(ListEmptyState.NoMatches, none.emptyState)
+        // ASV-445 (review of #168): checked while this model's search is "zzz", so a saved search would show here (the
+        // old check ran after the clear, when a saved search was "" too, and could not fail).
+        val fresh = model()
+        assertEquals("the search was saved (it is session state)", "", fresh.search.value)
+        assertEquals(3, fresh.awaitState().rows.size)
         model.resolve(ListEmptyState.NoMatches)
         assertEquals("", model.search.value)
         assertEquals(3, model.awaitState { it.search == "" }.rows.size)
-        assertEquals("the search was saved", "", model().search.value)
     }
 
     /** iOS `testTheRowShowsMembersRewardAndActions`. */
