@@ -68,7 +68,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 /**
  * A fish's own detail (ASV-218), iOS `FishDetailViewController` (`Packages/FishingFeature/Sources/FishingFeature/
  * FishDetailViewController.swift:1-352` at `034ccf35`) over ASV-206's [FishingModel.detail]: under the bar (the fish's
- * name alone, no farm line, as iOS sets only `title`), the Detail header (sprite, name, the seasons in words), the weather it bites in (`Sunny`,
+ * name alone, no farm line, as iOS sets only `title`), the Detail header (sprite, name, the seasons in words), the
+ * weather it bites in (`Sunny`,
  * `Rainy`, one TalkBack stop "Weather: Sunny, Rainy") beside the stats block (the qualities with a price, energy and
  * health), the catch windows on one centred row (a line each, read "Time: 6:00 AM to 11:00 AM"), the "Locations" plank
  * over a row per place and, for a legendary fish, its map and close-up full width at their own aspect (each one image

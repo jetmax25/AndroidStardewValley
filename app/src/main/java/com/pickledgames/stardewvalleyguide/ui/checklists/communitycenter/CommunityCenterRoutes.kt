@@ -13,7 +13,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  * The Community Center's routes (ASV-200; iOS `makeCommunityCenterScreen`, `communityCenterDeps`,
  * `makeBundleScreen`). The Community Center screen tickets edit only this file to put their screens
  * on these routes: the hub row shows the Community Center list (ASV-211); `bundle/{name}` the bundle screen
- * (ASV-212); `communityCenter/shopping` the shopping list (ASV-214).
+ * (ASV-212); `communityCenter/shopping` the shopping list (ASV-214), on every tab since ASV-443.
  */
 
 /** The Community Center's routes. Each argument is URL-encoded with [Uri.encode]; Navigation decodes it. */
@@ -23,8 +23,22 @@ object CommunityCenterRoutes {
     /** The Community Center hub row's screen, on the Checklists tab. */
     val hub: String get() = ChecklistsHubRoute.CommunityCenter.route
 
-    /** The Community Center's shopping list, on the Checklists tab. */
+    /** The Community Center's shopping list, on the Checklists tab: `shopping(ShellTab.Checklists)`. */
     val shopping: String get() = "$hub/shopping"
+
+    /**
+     * The shopping list on [tab] (ASV-443, BACKLOG 11.1.3): the Community Center list a bundle page's unknown-name
+     * fallback hosts on any tab pushes it there, as iOS pushes on the stack it was opened from
+     * (`AppShellCoordinator.swift:3017-3022`). On Checklists it is [shopping], the hub's own path.
+     */
+    fun shopping(tab: ShellTab): String = "${tab.route}/${ChecklistsHubRoute.CommunityCenter.slug}/shopping"
+
+    /**
+     * The shopping route [communityCenterDestinations] registers on [tab]: [shopping] on every tab but Checklists, and
+     * null there, where [communityCenterTabDestinations] already registers it (decision A11: one registration per route
+     * and graph).
+     */
+    internal fun perTabShopping(tab: ShellTab): String? = shopping(tab).takeIf { tab != ShellTab.Checklists }
 
     /** The bundle named [name] (`Bundles.json` `name`, as iOS opens it by name), on [tab]. */
     fun bundle(tab: ShellTab, name: String): String = "${tab.route}/bundle/${Uri.encode(name)}"
@@ -53,10 +67,13 @@ fun NavGraphBuilder.communityCenterTabDestinations(deps: ChecklistsDependenciesP
 /**
  * The Community Center's routes on every tab: `bundle/{name}`, the bundle screen ([BundleScreen]) on [tab] over the
  * farm's rooms, and `bundle-record/{name}` (ASV-265), the same screen over the standard records (a search result), or
- * the Community Center screen there for a name not in those rooms (iOS `AppShellCoordinator.swift:2236-2244`).
- * Registered once per graph (decision A11: the last registration of a route wins).
+ * the Community Center screen there for a name not in those rooms (iOS `AppShellCoordinator.swift:2236-2244`); and
+ * (ASV-443) `communityCenter/shopping`, the shopping list that screen's shopping row pushes, on every tab but Checklists
+ * ([CommunityCenterRoutes.perTabShopping]). Registered once per graph (decision A11: the last registration of a route
+ * wins).
  */
 fun NavGraphBuilder.communityCenterDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
+    CommunityCenterRoutes.perTabShopping(tab)?.let { route -> composable(route) { ShoppingListScreen(deps(tab)) } }
     composable(
         CommunityCenterRoutes.bundlePattern(tab),
         arguments = listOf(navArgument(CommunityCenterRoutes.NAME) { type = NavType.StringType }),
