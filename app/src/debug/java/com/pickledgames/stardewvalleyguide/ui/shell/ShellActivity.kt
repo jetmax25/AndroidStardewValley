@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.feedback.rememberFeedbackComposer
@@ -75,14 +77,25 @@ class ShellActivity : ComponentActivity() {
         // activity destroyed before its step finished may have left the database farmless, and with a farm it is one count.
         // ASV-346: both run in one step off the main thread, which waits for its name at most FIRST_FARM_TIMEOUT_MS
         // before setContent; past that the step finishes in the background and the collection below brings the name.
-        val farmNames = MutableStateFlow(firstFarmName(store))
+        // ASV-405: the co-op service over the same store and the app's preferences (where FarmStore's selected farm
+        // lives). Its viewed player is read in the same step as the farm name, so the first frame (a re-creation's
+        // too) views the farmhand the device views, not a host placeholder.
+        val coop = CoopPlayers(
+            store, ActivePlayerPreference(applicationContext.getSharedPreferences(StardewApp.PREFS, MODE_PRIVATE)),
+            lifecycleScope,
+        )
+        val first = firstFarmName(store, coop)
+        val farmNames = MutableStateFlow(first?.name)
         shellFarmName = farmNames
         lifecycleScope.launch { store.currentFarm().map { it?.displayName }.collect { farmNames.value = it } }
+        val viewedPlayer = coop.viewedPlayer(first?.viewed)
         val guideData = guideDataProvider(applicationContext)
         setContent {
             val farmName by farmNames.collectAsState()
             val feedback = rememberFeedbackComposer()
-            val environment = remember(feedback) { ShellEnvironment(guideData, store, feedback, farmNames) }
+            val environment = remember(feedback) {
+                ShellEnvironment(guideData, store, feedback, farmNames, coop, viewedPlayer)
+            }
             val navController = rememberNavController()
             val shellNavigator = remember(navController) { ShellNavigator(navController) }
             SideEffect { navigator = shellNavigator }
@@ -103,8 +116,11 @@ class ShellActivity : ComponentActivity() {
      * and the farm and its name still land. Nothing in the step resumes on the main thread, so waiting for it there
      * cannot deadlock (unlike `runBlocking { job.join() }` on a job that finishes on the main thread, ASV-333 review).
      * A failure (caught, like the prewarm) or a miss of the bound gives null: no farm line until the collection lands.
+     *
+     * ASV-405: the same step reads the current farm's viewed player ([CoopPlayers.currentViewed]), the seed of
+     * [CoopPlayers.viewedPlayer]; a failed read leaves it null (the host until the first read).
      */
-    private fun firstFarmName(store: FarmStore): String? {
+    private fun firstFarmName(store: FarmStore, coop: CoopPlayers): FirstFrame? {
         val step = lifecycleScope.async(Dispatchers.IO) {
             try {
                 withContext(NonCancellable) { store.ensureFirstFarm() }
@@ -113,10 +129,21 @@ class ShellActivity : ComponentActivity() {
             } catch (_: Exception) {
                 // Best effort: the shell starts anyway, and the name is still read.
             }
-            store.currentFarm().first()?.displayName
+            val name = store.currentFarm().first()?.displayName
+            val viewed = try {
+                coop.currentViewed()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            FirstFrame(name, viewed)
         }
         return runCatching { runBlocking { withTimeoutOrNull(FIRST_FARM_TIMEOUT_MS) { step.await() } } }.getOrNull()
     }
+
+    /** What [firstFarmName]'s step reads for the first frame: the farm's display name and its viewed player. */
+    private data class FirstFrame(val name: String?, val viewed: CoopPlayers.Viewed?)
 
     /** The window's size in pixels: what the backdrop fills before the tab strip takes its share. */
     private fun windowSizePx(): IntSize = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

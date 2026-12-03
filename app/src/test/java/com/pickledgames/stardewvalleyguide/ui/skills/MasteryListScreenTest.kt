@@ -18,6 +18,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -47,7 +51,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -55,6 +61,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.reflect.KClass
 
 /**
  * ASV-308: the Mastery checklist ([MasteryListScreen]) in the shell, opened from the Skills root's Mastery row on the
@@ -100,8 +107,8 @@ class MasteryListScreenTest {
 
     // Hosts
 
-    /** The shell on the Checklists tab, the hub's "Skills" row, then the root's Mastery row, the list's plank drawn. */
-    private fun openFromTheSkillsRoot() {
+    /** The shell on the Checklists tab, then the hub's "Skills" row: the root, its Mastery row drawn. */
+    private fun openTheSkillsRoot() {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
@@ -117,6 +124,11 @@ class MasteryListScreenTest {
                 hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Checklists))),
         ).performScrollTo().performClick()
         waitForTag(SkillsRootTags.MASTERY)
+    }
+
+    /** [openTheSkillsRoot], then the root's Mastery row, the list's plank drawn. */
+    private fun openFromTheSkillsRoot() {
+        openTheSkillsRoot()
         compose.onNodeWithTag(SkillsRootTags.MASTERY).performClick()
         waitForRoute("tab/Checklists/skills/mastery")
         compose.waitUntil(TIMEOUT) { shows("Claimed, ", substring = true) }
@@ -145,9 +157,14 @@ class MasteryListScreenTest {
     private fun box(id: String): String? =
         compose.onNodeWithTag(rowTag(id)).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
 
+    /**
+     * What TalkBack reads for the node tagged [tag]; null while no such node is drawn (ASV-446: polled inside
+     * `waitUntil`, so a missing node must not throw: `fetchSemanticsNode` throws, and compose-ui-test 1.12.1 does not
+     * catch it, so a fresh root that had drawn nothing yet failed the test instead of being waited for).
+     */
     private fun label(tag: String): String? =
-        compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)
-            ?.joinToString()
+        compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().singleOrNull()
+            ?.config?.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
 
     private fun progress() = SkillsProgress(store, farmId, runBlocking { SkillsData.load(guideData) }.professions)
 
@@ -206,7 +223,38 @@ class MasteryListScreenTest {
 
         back()
         waitForRoute("tab/Checklists/skills")
+        waitForTag(SkillsRootTags.MASTERY)
         compose.waitUntil(TIMEOUT) { label(SkillsRootTags.MASTERY) == "Mastery, 1 of 5 claimed" }
+    }
+
+    /**
+     * ASV-446 (BACKLOG 11.9.2): the Mastery list on the Checklists tab reads the group's one holder (DECISIONS A14), the
+     * root's: the holder lives in the nested graph's entry, and neither the root's nor the list's own entry holds one.
+     */
+    @Test
+    fun theRootAndTheMasteryList_shareTheGroupsOneHolder() {
+        openTheSkillsRoot()
+        val rootHolder = compose.runOnIdle { holderIn(nav.getBackStackEntry(SkillsRoutes.group)) }
+        assertNotNull(rootHolder)
+        assertNull(compose.runOnIdle { holderIn(nav.currentBackStackEntry!!) })
+
+        compose.onNodeWithTag(SkillsRootTags.MASTERY).performClick()
+        waitForRoute("tab/Checklists/skills/mastery")
+        compose.waitUntil(TIMEOUT) { shows("Claimed, ", substring = true) }
+        assertSame(rootHolder, compose.runOnIdle { holderIn(nav.getBackStackEntry(SkillsRoutes.group)) })
+        assertNull(compose.runOnIdle { holderIn(nav.currentBackStackEntry!!) })
+    }
+
+    /** The skills holder already in [owner]'s ViewModel store, or null: never creates one. */
+    private fun holderIn(owner: ViewModelStoreOwner): SkillsSourceHolder? =
+        runCatching {
+            ViewModelProvider.create(owner.viewModelStore, NoNewHolder)[SkillsSourceHolder.KEY, SkillsSourceHolder::class]
+        }.getOrNull()
+
+    /** A factory that refuses to create: reading through it finds only a holder already stored. */
+    private object NoNewHolder : ViewModelProvider.Factory {
+        override fun <T : ViewModel> create(modelClass: KClass<T>, extras: CreationExtras): T =
+            throw IllegalStateException("no skills holder in this store")
     }
 
     /** The bar is "Mastery" with the farm line; the search field reads the frozen placeholder. */
