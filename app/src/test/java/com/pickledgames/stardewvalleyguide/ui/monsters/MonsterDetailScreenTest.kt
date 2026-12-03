@@ -10,6 +10,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -17,6 +19,11 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -40,9 +47,13 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
+import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -50,6 +61,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.reflect.KClass
 
 /**
  * ASV-304: a monster's page ([MonsterDetailScreen]) in the shell, opened from search on the Explore tab (iOS
@@ -94,8 +106,8 @@ class MonsterDetailScreenTest {
 
     // Hosts
 
-    /** The shell on the Explore tab, then the search result for [id] opened there, as the search screen does. */
-    private fun openFromSearch(id: String) {
+    /** The shell, on its first tab. */
+    private fun showShell() {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
@@ -105,6 +117,11 @@ class MonsterDetailScreenTest {
             }
         }
         compose.waitForIdle()
+    }
+
+    /** The shell on the Explore tab, then the search result for [id] opened there, as the search screen does. */
+    private fun openFromSearch(id: String) {
+        showShell()
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Explore.key)).performClick()
         val entity = SearchEntity("monster:$id", SearchKind.MONSTER, id, null, emptyList(), null)
         compose.runOnUiThread { SearchRouting.open(entity, ShellTab.Explore, ShellNavigator(nav)) }
@@ -192,15 +209,61 @@ class MonsterDetailScreenTest {
     @Test
     fun anUnknownId_showsTheEmptyPage_andNeverTheRoot() {
         openFromSearch("no-such-monster")
-        compose.waitUntil(TIMEOUT) { barReads(MonstersStrings.TITLE) }
+        // The bar "Monsters" also shows while the page's own source loads: wait for the source first (ASV-445), so the
+        // missing page means "no such monster", not "still loading".
+        compose.waitUntil(TIMEOUT) { compose.runOnIdle { holderIn(nav.currentBackStackEntry!!)?.source?.value } != null }
         compose.waitForIdle()
+        assertTrue(barReads(MonstersStrings.TITLE))
         assertEquals("tab/Explore/monster/no-such-monster", route())
         assertFalse(hasTag(MonsterDetailTags.SCREEN))
         assertFalse("the root's rows are not shown", hasTag("monsters.root.goals"))
     }
 
+    /**
+     * ASV-445 (DECISIONS A14): `monster/{id}` pushed on the Checklists tab above the monster list reads the Monsters
+     * group's source: the group entry's holder is the one the list beneath read, and the page's own entry holds none.
+     * Fails when the page always builds its own source (its entry then holds a second holder).
+     */
+    @Test
+    fun onTheChecklistsTab_thePageReadsTheGroupsSource() {
+        showShell()
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Checklists.key)).performClick()
+        compose.onNode(
+            hasContentDescription(MonstersStrings.TITLE) and hasClickAction() and
+                hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Checklists))),
+        ).performScrollTo().performClick()
+        waitForTag(LIST_ROW)
+        compose.onNodeWithTag(LIST_ROW).performClick()
+        waitForRoute("tab/Checklists/monsters/list")
+        compose.waitUntil(TIMEOUT) {
+            compose.runOnIdle { holderIn(nav.getBackStackEntry(MonstersRoutes.group))?.source?.value } != null
+        }
+        val listHolder = compose.runOnIdle { holderIn(nav.getBackStackEntry(MonstersRoutes.group)) }
+        assertNotNull(listHolder)
+
+        compose.runOnUiThread { ShellNavigator(nav).push(MonstersRoutes.monster(ShellTab.Checklists, GREEN_SLIME)) }
+        waitForRoute("tab/Checklists/monster/$GREEN_SLIME")
+        waitForTag(MonsterDetailTags.GOAL)
+        assertTrue("the goal line reads the farm", shows("Slimes: 120 / 1000 kills", substring = true))
+        assertSame(listHolder, compose.runOnIdle { holderIn(nav.getBackStackEntry(MonstersRoutes.group)) })
+        assertNull("the page built its own source", compose.runOnIdle { holderIn(nav.currentBackStackEntry!!) })
+    }
+
+    /** The Monsters holder already in [owner]'s ViewModel store, or null: never creates one. */
+    private fun holderIn(owner: ViewModelStoreOwner): MonstersSourceHolder? =
+        runCatching {
+            ViewModelProvider.create(owner.viewModelStore, NoNewHolder)[MonstersSourceHolder.KEY, MonstersSourceHolder::class]
+        }.getOrNull()
+
+    /** A factory that refuses to create: reading through it finds only a holder already stored. */
+    private object NoNewHolder : ViewModelProvider.Factory {
+        override fun <T : ViewModel> create(modelClass: KClass<T>, extras: CreationExtras): T =
+            throw IllegalStateException("no Monsters holder in this store")
+    }
+
     private companion object {
         const val TIMEOUT = 10_000L
         const val GREEN_SLIME = "green-slime"
+        const val LIST_ROW = "monsters.root.all"
     }
 }

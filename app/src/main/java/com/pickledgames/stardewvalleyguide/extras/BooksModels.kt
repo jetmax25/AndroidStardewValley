@@ -267,9 +267,14 @@ class BooksListModel(
         openItem?.invoke(book.itemId)
     }
 
-    /** The Kind filter (session state; writes nothing). */
+    /**
+     * The Kind filter (session state; writes nothing). Then tells the menu's drawers (the open sheet) that its sections
+     * changed, as iOS `setKind` calls `menu.refresh()` (`ExtrasViewModels.swift:85-88`) and `CraftingListModel`'s
+     * filters do.
+     */
     fun setKind(value: BookKind?) {
         kind.value = value
+        menu.refresh()
     }
 
     /** The empty state's way out: a display-choice change, never a completion write. */

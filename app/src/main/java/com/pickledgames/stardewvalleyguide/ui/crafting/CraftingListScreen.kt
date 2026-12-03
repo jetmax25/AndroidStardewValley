@@ -112,8 +112,9 @@ private class FarmState(val farm: StoredFarm?)
 
 /**
  * The list under the bar, over [model]'s [state]. [sprite] is a row's art name (the output item's `spriteKey`; null
- * draws the frame blank). The menu's choices are collected here so the pills, the sheet and "Sort & filter · n" redraw
- * when a saved option or a session filter changes.
+ * draws the frame blank). The menu's saved options and the session filters are collected here, so the pills and
+ * "Sort & filter · n" redraw when either changes; the open sheet redraws through `menu.refresh()`, which the model calls
+ * on each session filter ([CraftingListModel]).
  */
 @Composable
 private fun CraftingList(

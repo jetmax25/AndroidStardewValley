@@ -69,8 +69,10 @@ import com.pickledgames.stardewvalleyguide.villagers.displayName
  * - "The game uses N of these" under a Remixed bundle that lists more items than the game draws.
  *
  * Progress is read through Flows, so a check-off made on the item screen shows on return. A name not in the farm's
- * rooms shows the Community Center screen in its place, on [tab] (iOS `AppShellCoordinator.swift:2236-2244`). With no
- * farm yet the screen shows the bar and the header with no rows: there is nowhere to store a check-off.
+ * rooms shows the Community Center screen in its place, on [tab] (iOS `AppShellCoordinator.swift:2236-2244`), whose
+ * rows and shopping row push on [tab] too (ASV-443: [CommunityCenterRoutes.shopping] for [tab], as iOS pushes on the
+ * stack the page was opened from, `AppShellCoordinator.swift:3017-3022`). With no farm yet the screen shows the bar
+ * and the header with no rows: there is nowhere to store a check-off.
  */
 @Composable
 fun BundleScreen(
