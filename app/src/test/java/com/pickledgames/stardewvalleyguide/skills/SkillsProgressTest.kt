@@ -4,10 +4,15 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.crops.CropsDomains
+import com.pickledgames.stardewvalleyguide.crops.Planting
+import com.pickledgames.stardewvalleyguide.crops.PlantingsStore
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -28,6 +33,7 @@ import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -381,6 +387,132 @@ class SkillsProgressTest {
                 assertEquals("round $round: a step was lost", 10, runBlocking { pages[1].level("farming").first() })
             }
         } finally {
+            pool.shutdownNow()
+            racing.close()
+        }
+    }
+
+    // One toggle at a time (ASV-422): the Crops calculator's Artisan and Tiller
+
+    /**
+     * Sprint 6a README decision 6 (iOS `ProfessionToggle.set`, `TrackerProgress.swift:82-85`): one text write, `on` or
+     * absent, with no parent or branch rule. Artisan on with no Tiller stays alone; Artisan beside Rancher clears
+     * neither; Tiller off leaves its child Artisan. The stored text is read fresh: setting what is stored writes nothing.
+     */
+    @Test
+    fun setToggleWritesOneToggleWithNoBranchRule() = runBlocking {
+        progress.setToggle(ProfessionToggle.ARTISAN, true)
+        assertEquals("Artisan brought its parent", listOf("artisan"), chosen())
+        progress.setToggle(ProfessionToggle.TILLER, true)
+        assertEquals(listOf("artisan", "tiller"), chosen())
+        progress.setToggle(ProfessionToggle.TILLER, false)
+        assertEquals("un-setting Tiller cleared its child", listOf("artisan"), chosen())
+        progress.choose("rancher")
+        progress.setToggle(ProfessionToggle.ARTISAN, true)
+        assertEquals("a single write cleared the other branch", listOf("artisan", "rancher"), chosen())
+        progress.setToggle(ProfessionToggle.ARTISAN, false)
+        assertEquals(listOf("rancher"), chosen())
+        assertTrue(
+            "a toggle was stored as a completion",
+            store.completedIds(farmA, SkillsDomains.PROFESSION_TOGGLES).first().isEmpty(),
+        )
+
+        counted.setToggle(ProfessionToggle.TILLER, true)
+        val before = writeCount.get()
+        counted.setToggle(ProfessionToggle.TILLER, true)
+        assertEquals("a write of the text already stored", before, writeCount.get())
+        counted.setToggle(ProfessionToggle.TILLER, false)
+        assertEquals(before + 1, writeCount.get())
+    }
+
+    /** Per player: a farmhand's toggle is their own. */
+    @Test
+    fun setToggleIsThePlayersOwn() = runBlocking {
+        SkillsProgress(store, farmA, emptyList(), "p2").setToggle(ProfessionToggle.ARTISAN, true)
+        assertFalse("the host's Artisan", progress.isChosen("artisan").first())
+        assertEquals(listOf("p2" to "artisan"), trackerDao.allRows(farmA).map { it.playerId to it.entityId })
+    }
+
+    /**
+     * iOS `CropsWiringTests.testHarvestedIsACheckOffAndAddingAndProfessionsAreNot` (conformance row 10): adding a
+     * planting and the Artisan toggle are edits; "Harvested" is the check-off; removing a harvested planting is an edit.
+     * Android has no ad hook: a check-off is a completion flag, so none may exist until Harvested is set.
+     */
+    @Test
+    fun testHarvestedIsACheckOffAndAddingAndProfessionsAreNot() = runBlocking {
+        val plantings = PlantingsStore(store)
+        val planting = Planting(
+            id = Planting.newId(), cropItemId = "(O)190",
+            plantedOn = Planting.PlantedOn(FarmDate(day = 1, season = Season.SPRING)),
+            modifiers = Planting.Modifiers(fertilizerId = null, agriculturist = false, paddyNearWater = false),
+            location = "outdoor", quantity = 1,
+        )
+        plantings.add(farmA, planting)
+        SkillsProgress(store, farmA, emptyList()).setToggle(ProfessionToggle.ARTISAN, true)
+        assertEquals("an edit wrote a completion", emptyList<String>(), completions())
+        assertEquals(listOf(planting), plantings.plantings(farmA).first())
+        assertEquals("on", store.slots(farmA, SkillsDomains.PROFESSION_TOGGLES, "artisan").textValue)
+
+        plantings.setHarvested(farmA, planting.id, true)
+        assertEquals("Harvested is a check-off", listOf("plantings/${planting.id}"), completions())
+        assertTrue(plantings.isHarvested(farmA, planting.id).first())
+
+        plantings.remove(farmA, planting.id)
+        assertEquals("removing a planting is an edit", listOf("plantings/${planting.id}"), completions())
+        assertNull(store.slots(farmA, CropsDomains.PLANTINGS, planting.id).textValue)
+        assertEquals(emptyList<Planting>(), plantings.plantings(farmA).first())
+    }
+
+    /**
+     * LANES rule 2: a single toggle waits for a choice underway on another page. The Skills page chooses Rancher on one
+     * thread; a query callback holds that choice's fresh read (so it holds the farm's and player's lock) while the
+     * calculator sets Artisan on a second thread. Under [SkillsProgress.lockFor] nothing is written while the choice is
+     * held, and Artisan lands after Rancher. Without the lock in [SkillsProgress.setToggle] Artisan is written in the
+     * middle of the choice (and the choice, deciding from its read, then clears it again).
+     *
+     * Its own database with the store's writes on [Dispatchers.IO] (never [RoomTestDb.io], whose one thread would queue
+     * the second writer behind the first), closed after both writers return.
+     */
+    @Test
+    fun aToggleWaitsForAChoiceUnderwayOnAnotherPage() {
+        val held = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val holding = AtomicBoolean(true)
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+            .allowMainThreadQueries()
+            .setQueryCallback({ sql, args ->
+                if (sql.startsWith(LEVEL_READ) && SkillsDomains.PROFESSION_TOGGLES in args && holding.compareAndSet(true, false)) {
+                    held.countDown()
+                    release.await(GATE_MILLIS * 10, TimeUnit.MILLISECONDS)
+                }
+            }, Runnable::run)
+            .build()
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val farm = racing.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            val racingStore = FarmStore(
+                racing.getFarmDao(),
+                racing.getTrackerProgressDao(),
+                context.getSharedPreferences("skills-progress-toggle-race-test", Context.MODE_PRIVATE),
+                Dispatchers.IO,
+            )
+            val skillsPage = SkillsProgress(racingStore, farm, SkillsFixtures.professions)
+            val calculator = SkillsProgress(racingStore, farm, emptyList())
+            val choice = pool.submit<Unit> { runBlocking { skillsPage.choose("rancher") } }
+            assertTrue("the choice never read", held.await(30, TimeUnit.SECONDS))
+            val toggle = pool.submit<Unit> { runBlocking { calculator.setToggle(ProfessionToggle.ARTISAN, true) } }
+            Thread.sleep(GATE_MILLIS)
+            val during = racing.getTrackerProgressDao().allRows(farm).filter { it.domain == SkillsDomains.PROFESSION_TOGGLES }
+            release.countDown()
+            choice.get(30, TimeUnit.SECONDS)
+            toggle.get(30, TimeUnit.SECONDS)
+            assertEquals("the toggle wrote during the choice", emptyList<String>(), during.map { it.entityId })
+            val texts = racing.getTrackerProgressDao().allRows(farm)
+                .filter { it.domain == SkillsDomains.PROFESSION_TOGGLES && it.textValue == ProfessionToggle.ON_VALUE }
+                .map { it.entityId }
+            assertEquals("Artisan did not land after the choice", listOf("artisan", "rancher"), texts.sorted())
+        } finally {
+            release.countDown()
             pool.shutdownNow()
             racing.close()
         }
