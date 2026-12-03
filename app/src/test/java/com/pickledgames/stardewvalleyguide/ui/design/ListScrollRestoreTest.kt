@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -55,6 +56,9 @@ class ListScrollRestoreTest {
     /** Whether the list's rows may arrive; off, the list stays on its placeholder (the header and the plank). */
     private var rowsArrive by mutableStateOf(true)
 
+    /** Whether the rows are there on the list's first frame (a list that waits for its data before it draws). */
+    private var rowsOnFirstFrame by mutableStateOf(false)
+
     /** How many rows the list has when they arrive. */
     private var rowCount by mutableStateOf(100)
 
@@ -80,12 +84,13 @@ class ListScrollRestoreTest {
     }
 
     /**
-     * The list, whose [rowCount] rows (none at first) arrive one frame after it is composed, as a list loading on
-     * composition; not while [rowsArrive] is off. A later change to [rowCount] changes them at once.
+     * The list, whose [rowCount] rows arrive one frame after it is composed, as a list loading on composition; not while
+     * [rowsArrive] is off. Until then it draws its header alone, as every app list that loads does (no plank, no empty
+     * row). With [rowsOnFirstFrame] the rows are there at once. A later change to [rowCount] changes them at once.
      */
     @Composable
     private fun LateList() {
-        var loaded by remember { mutableStateOf(false) }
+        var loaded by remember { mutableStateOf(rowsOnFirstFrame) }
         LaunchedEffect(rowsArrive) {
             if (rowsArrive) {
                 withFrameNanos { }
@@ -101,7 +106,7 @@ class ListScrollRestoreTest {
             placeholder = "Search rows",
             search = "",
             onSearchChange = {},
-            progressTitle = "Rows",
+            progressTitle = if (loaded) "Rows" else null,
             onToggle = {},
             modifier = Modifier.fillMaxSize().testTag(LIST_TAG),
         )
@@ -139,6 +144,10 @@ class ListScrollRestoreTest {
         return top
     }
 
+    /** The list's item count, from its collection semantics. */
+    private fun itemCount(): Int =
+        compose.onNodeWithTag(LIST_TAG).fetchSemanticsNode().config[SemanticsProperties.CollectionInfo].rowCount
+
     private fun listTop() = compose.onNodeWithTag(LIST_TAG).getUnclippedBoundsInRoot().top
 
     private fun push() {
@@ -171,6 +180,7 @@ class ListScrollRestoreTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription("Search rows")).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
         assertEquals("the rows have not arrived", false, isShown("1") || isShown("40"))
+        assertEquals("the header alone", 1, itemCount())
     }
 
     @Test
@@ -199,21 +209,31 @@ class ListScrollRestoreTest {
         assertEquals(true, isShown("1"))
     }
 
-    @Test
-    fun shorterOnBack_thenGrowing_staysPut() {
+    /** Back over a list cut to 30 rows while its page was open, then grown to 100 with no scroll. */
+    private fun backShorterThenGrow() {
         scrollRow40ToTheTop()
         push()
-        // The list comes back with 10 rows: it settles on its last row, as a table clamps its offset.
-        compose.runOnIdle { rowCount = 10 }
+        compose.runOnIdle { rowCount = 30 }
         compose.runOnIdle { onPage = false }
-        compose.waitUntil(5_000) { isShown("10") }
+        compose.waitUntil(5_000) { isShown("30") }
         compose.waitForIdle()
-        row("10").assertIsDisplayed()
+        // Clamped to its last rows, as a table clamps its offset: row 30 on screen, row 1 and the header above it.
+        row("30").assertIsDisplayed()
+        assertEquals("clamped, not back at the top", false, isShown("1"))
         // Then it grows back with no scroll (a pill tap, "Show completed"): it does not jump to row 40.
         compose.runOnIdle { rowCount = 100 }
         compose.waitForIdle()
         assertEquals("no jump to row 40", false, isShown("40"))
-        row("10").assertIsDisplayed()
+        row("30").assertIsDisplayed()
+    }
+
+    @Test
+    fun shorterOnBack_thenGrowing_staysPut() = backShorterThenGrow()
+
+    @Test
+    fun rowsOnTheFirstFrame_shorterOnBack_thenGrowing_staysPut() {
+        rowsOnFirstFrame = true
+        backShorterThenGrow()
     }
 
     @Test

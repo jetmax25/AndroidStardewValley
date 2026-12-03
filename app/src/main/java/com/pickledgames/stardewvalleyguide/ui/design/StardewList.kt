@@ -438,12 +438,15 @@ fun StardewListScreen(
  * A [StardewListScreen]'s scroll position, kept across a push and pop (iOS keeps a table's offset on Back; #113, note 3).
  *
  * A plain saved `LazyListState` loses its place when the list's rows arrive after the screen (a page popped back over a
- * list that loads on composition): its first measure sees only the placeholder (the header, a plank), clamps the
- * restored index to it, and saves that. So a restored position is also held here as [pending], and settled once, when
- * the rows first arrive ([restoreWhenRowsArrive]): applied if the list has an item at its index, else the list goes to
- * its last item (a table keeps its offset clamped to its content). A scroll by the player first drops it. While it is
- * held, a save keeps the held position, not the clamped one, so a page pushed before the rows arrive still comes back to
- * it.
+ * list that loads on composition): its first measure sees only the header (every list that loads draws the header
+ * alone until its rows come), clamps the restored index to it, and saves that. So a restored position is also held here
+ * as [pending], and settled once, when the rows first arrive ([restoreWhenRowsArrive]): applied if the list has an item
+ * at its index, else the list goes to its last item (a table keeps its offset clamped to its content). A scroll by the
+ * player first drops it. While it is held, a save keeps the held position, not the clamped one, so a page pushed before
+ * the rows arrive still comes back to it.
+ *
+ * A list must draw its rows in one step: a list that showed a few rows first and the rest later would settle on the
+ * first few (clamped), as if the list had come back shorter.
  */
 @Stable
 internal class StardewListScrollState(index: Int = 0, offset: Int = 0) {
@@ -457,16 +460,17 @@ internal class StardewListScrollState(index: Int = 0, offset: Int = 0) {
     data class Position(val index: Int, val offset: Int)
 
     /**
-     * Settles [pending] once. If the first measure already has an item at its index, the list restored itself. Else it
-     * waits for the item count to grow past the first measure's (the rows arrived), then scrolls to the held position,
-     * or to the last item when the list is shorter. A player's scroll before that drops it.
+     * Settles [pending] once. A first measure with anything past the header has its rows: the `LazyListState` restored
+     * itself there, or clamped to the last item. A first measure of the header alone waits for the rows (the item count
+     * grows), then scrolls to the held position, or to the last item when the list is shorter. A player's scroll before
+     * that drops it.
      */
     suspend fun restoreWhenRowsArrive() {
         val target = pending ?: return
-        val placeholder = snapshotFlow { list.layoutInfo.totalItemsCount }.first { it > 0 }
-        if (placeholder <= target.index) {
+        val first = snapshotFlow { list.layoutInfo.totalItemsCount }.first { it > 0 }
+        if (first <= HEADER_ITEMS) {
             val (scrolling, count) = snapshotFlow { list.isScrollInProgress to list.layoutInfo.totalItemsCount }
-                .first { (scrolling, count) -> scrolling || count > placeholder }
+                .first { (scrolling, count) -> scrolling || count > first }
             if (!scrolling) {
                 if (count > target.index) list.scrollToItem(target.index, target.offset) else list.scrollToItem(count - 1)
             }
@@ -475,6 +479,9 @@ internal class StardewListScrollState(index: Int = 0, offset: Int = 0) {
     }
 
     companion object {
+        /** The items a [StardewListScreen] draws before its rows: its header. */
+        private const val HEADER_ITEMS = 1
+
         val Saver: Saver<StardewListScrollState, *> = listSaver<StardewListScrollState, Int>(
             save = { state ->
                 val held = state.pending
