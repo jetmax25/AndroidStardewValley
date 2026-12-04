@@ -61,6 +61,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -77,7 +78,8 @@ import org.robolectric.annotation.Config
  * ASV-428: the Notes & To-dos screens as drawn, ports of iOS `NotesScreenTests` and `NotesWiringTests` (at
  * `034ccf35`) by name, on farm A at Spring 10, Year 1 (absolute day 9). Routes are asserted with
  * [ShellNavigator.currentRoute]. iOS counts check-offs at its ad hook; Android has none, so a check-off is a changed
- * completion flag on a `todo` / `note` row ([flags]): every edit leaves them all false, the box sets one.
+ * completion flag on a `todo` / `note` row ([flags]): every edit leaves them all false, the box sets one. The iOS
+ * `testTheRenderedNotesListAndFormsAct`'s to-do form half is [theAddForm_drawsItsFieldsAndNoDelete].
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h2000dp")
@@ -106,15 +108,25 @@ class NotesScreenTest {
     private suspend fun dayOf(farmId: Long) = NotesSource.dayOf(store.farms().first().firstOrNull { it.id == farmId })
 
     @Before
-    fun setUp() = runBlocking {
+    fun setUp() = blocking {
         optionsPreferences.edit().clear().commit()
         store.selectFarm(farmA)
         store.updateContext(farmA) { it.copy(day = 10, season = Season.SPRING, year = 1) }
         Unit
     }
 
+    /**
+     * Ends the test only once its screen writes have settled. A store's remove holds the process-wide
+     * [TodoStore.lockFor] lock across several database hops, resuming on the screen's (test) dispatcher between them,
+     * and the list shows the delete after the first. A test that ended there would strand the rest of the write, and
+     * the lock with it, on a dispatcher that never runs again, and the next test writing farm 1's to-dos or notes
+     * would wait forever (PR #227 review). This runs inside the Compose rule, so the dispatcher still runs here.
+     */
     @After
     fun clear() {
+        compose.waitUntil(TIMEOUT) {
+            !TodoStore.lockFor(farmA, TodoStore.DOMAIN).isLocked && !TodoStore.lockFor(farmA, NotesStore.DOMAIN).isLocked
+        }
         preferences.edit().clear().commit()
         optionsPreferences.edit().clear().commit()
     }
@@ -151,6 +163,16 @@ class NotesScreenTest {
 
     private fun show(content: @Composable () -> Unit) {
         compose.setContent { StardewTheme(darkTheme = false, language = "en") { content() } }
+    }
+
+    /** [runBlocking] that fails after [TIMEOUT] instead of hanging the run (a held lock fails in seconds). */
+    private fun <T> blocking(block: suspend () -> T): T = runBlocking { withTimeout(TIMEOUT) { block() } }
+
+    /** Clicks the one node tagged [tag], once a push or Back has finished and only one such node is left. */
+    private fun click(tag: String) {
+        val matcher = hasTestTag(tag) and hasClickAction()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(matcher).fetchSemanticsNodes().size == 1 }
+        compose.onNode(matcher).performClick()
     }
 
     private fun route(): String? = compose.runOnIdle { ShellNavigator(nav).currentRoute() }
@@ -210,14 +232,14 @@ class NotesScreenTest {
 
     @Test
     fun testTheRootIsTitledNotesAndToDosAndItsRowsPushTheirScreens() {
-        val task = runBlocking { todosA.add("Water crops") }!!
+        val task = blocking { todosA.add("Water crops") }!!
         openNotesHub()
 
-        compose.onNodeWithTag(NotesTags.NOTES_ROW).performClick()
+        click(NotesTags.NOTES_ROW)
         waitForRoute("tab/Farm/notes/notes")
         waitFor(hasTestTag(NotesTags.ADD_NOTE))
         compose.onNode(barTitle("Notes") and !hasClickAction() and !hasTestTag(NotesTags.NOTES_ROW)).assertExists()
-        compose.onNodeWithTag(NotesTags.ADD_NOTE).performClick()
+        click(NotesTags.ADD_NOTE)
         waitForRoute("tab/Farm/note/new")
         waitFor(barTitle("Add note"))
         back()
@@ -225,7 +247,7 @@ class NotesScreenTest {
         back()
         waitForRoute("tab/Farm/notes")
 
-        compose.onNodeWithTag(NotesTags.ADD_TODO).performClick()
+        click(NotesTags.ADD_TODO)
         waitForRoute("tab/Farm/todo/new")
         waitFor(barTitle("Add to-do"))
         back()
@@ -239,9 +261,9 @@ class NotesScreenTest {
 
     @Test
     fun testTheRenderedToDosComposeEveryPartAndTheirControlsAct() {
-        val water = runBlocking { todosA.add("Water crops", dueDay = 9, repeat = TodoRepeat.DAILY) }!!
-        val gone = runBlocking { todosA.add("Old task", dueDay = 2) }!!
-        runBlocking { notesA.add("Plan") }
+        val water = blocking { todosA.add("Water crops", dueDay = 9, repeat = TodoRepeat.DAILY) }!!
+        val gone = blocking { todosA.add("Old task", dueDay = 2) }!!
+        blocking { notesA.add("Plan") }
         show { TodosScreen(deps(), ShellTab.Farm, farmName = "A Farm") }
         waitFor(rowMatcher("Water crops"))
 
@@ -261,7 +283,7 @@ class NotesScreenTest {
 
         row("Old task").customAction("Delete")
         waitGone(rowMatcher("Old task"))
-        assertNull(runBlocking { todosA.task(gone.id) })
+        assertNull(blocking { todosA.task(gone.id) })
         assertTrue("Delete fired a check-off: ${flags()}", flags().values.none { it })
 
         row("Water crops").customAction("Mark done")
@@ -271,7 +293,7 @@ class NotesScreenTest {
         val notes = row("Notes")
         notes.assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Notes, 1 note")))
         notes.performClick()
-        compose.onNodeWithTag(NotesTags.ADD_TODO).performClick()
+        click(NotesTags.ADD_TODO)
         assertEquals(
             listOf(
                 NotesRoutes.todo(ShellTab.Farm, water.id),
@@ -284,7 +306,7 @@ class NotesScreenTest {
 
     @Test
     fun testTheRenderedNotesListAndFormsAct() {
-        val note = runBlocking { notesA.add("Summer plan\nmore") }!!
+        val note = blocking { notesA.add("Summer plan\nmore") }!!
         show { NotesListScreen(deps(), ShellTab.Farm, farmName = "A Farm") }
         waitFor(rowMatcher("Summer plan"))
         compose.onNode(hasContentDescription("Search my notes") and hasSetTextAction()).assertExists()
@@ -294,7 +316,7 @@ class NotesScreenTest {
         assertEquals(listOf(NotesRoutes.note(ShellTab.Farm, note.id)), pushed)
         row.customAction("Delete")
         waitGone(rowMatcher("Summer plan"))
-        assertNull(runBlocking { notesA.note(note.id) })
+        assertNull(blocking { notesA.note(note.id) })
         // A loaded empty list draws its empty-state row.
         waitFor(hasTestTag(NotesTags.NONE_YET))
     }
@@ -304,7 +326,7 @@ class NotesScreenTest {
         val source = NotesSource(store, room.scope())
         show { TodoEditorScreen(source, taskId = null, farmName = null, onBack = {}) }
         waitFor(hasTestTag(NotesTags.DUE_DATE))
-        compose.onNodeWithTag(NotesTags.DUE_DATE).performClick()
+        click(NotesTags.DUE_DATE)
         waitFor(hasContentDescription("Season"))
         for (label in listOf("Repeat", "Due date", "Season", "Save")) {
             waitFor(hasContentDescription(label) or hasText(label))
@@ -325,7 +347,7 @@ class NotesScreenTest {
         }
         waitFor(hasTestTag(NotesTags.TITLE_FIELD))
         field(NotesTags.TITLE_FIELD).performTextInput("Water crops")
-        compose.onNodeWithTag(NotesTags.DUE_DATE).performClick()
+        click(NotesTags.DUE_DATE)
         waitFor(hasContentDescription("Season"))
         compose.onNode(hasContentDescription("Repeat")).performClick()
         compose.onNode(hasText("Every week") and hasClickAction()).performClick()
@@ -337,9 +359,9 @@ class NotesScreenTest {
         waitFor(hasContentDescription("Season"))
         waitFor(hasContentDescription("Repeat") and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Every week"))
         // Saving the restored form writes what was typed.
-        compose.onNodeWithTag(NotesTags.SAVE).performClick()
-        compose.waitUntil(TIMEOUT) { runBlocking { todosA.all() }.isNotEmpty() }
-        val saved = runBlocking { todosA.all() }.single()
+        click(NotesTags.SAVE)
+        compose.waitUntil(TIMEOUT) { blocking { todosA.all() }.isNotEmpty() }
+        val saved = blocking { todosA.all() }.single()
         assertEquals("Water crops", saved.title)
         assertEquals(TodoRepeat.WEEKLY, saved.repeatRule)
         assertEquals(9, saved.dueDay)
@@ -362,7 +384,7 @@ class NotesScreenTest {
 
     @Test
     fun testToDosAndNotesArePerFarm() {
-        runBlocking {
+        blocking {
             todosA.add("Farm A task")
             notesA.add("Farm A note")
         }
@@ -370,14 +392,14 @@ class NotesScreenTest {
         waitFor(rowMatcher("Farm A task"))
         row("Notes").assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Notes, 1 note")))
 
-        runBlocking { store.selectFarm(farmB) }
+        blocking { store.selectFarm(farmB) }
         waitFor(hasTestTag(NotesTags.NONE_YET))
         waitGone(rowMatcher("Farm A task"))
         row("Notes").assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Notes")))
-        runBlocking { TodoStore(store, farmB, today = { 0 }).add("Farm B task") }
+        blocking { TodoStore(store, farmB, today = { 0 }).add("Farm B task") }
         waitFor(rowMatcher("Farm B task"))
 
-        runBlocking { store.selectFarm(farmA) }
+        blocking { store.selectFarm(farmA) }
         waitFor(rowMatcher("Farm A task"))
         waitGone(rowMatcher("Farm B task"))
     }
@@ -386,45 +408,45 @@ class NotesScreenTest {
     fun testTheScreensDeleteAndFormsNeverFireOnCheckOffAndTheBoxDoes() {
         openNotesHub()
         // Add "Water crops", due today, every day.
-        compose.onNodeWithTag(NotesTags.ADD_TODO).performClick()
+        click(NotesTags.ADD_TODO)
         waitFor(hasTestTag(NotesTags.TITLE_FIELD))
         field(NotesTags.TITLE_FIELD).performTextInput("Water crops")
-        compose.onNodeWithTag(NotesTags.DUE_DATE).performClick()
+        click(NotesTags.DUE_DATE)
         compose.onNode(hasContentDescription("Repeat")).performClick()
         compose.onNode(hasText("Every day") and hasClickAction()).performClick()
-        compose.onNodeWithTag(NotesTags.SAVE).performClick()
+        click(NotesTags.SAVE)
         waitForRoute("tab/Farm/notes")
         waitFor(rowMatcher("Water crops"))
         // Add "Gone".
-        compose.onNodeWithTag(NotesTags.ADD_TODO).performClick()
+        click(NotesTags.ADD_TODO)
         waitFor(hasTestTag(NotesTags.TITLE_FIELD))
         field(NotesTags.TITLE_FIELD).performTextInput("Gone")
-        compose.onNodeWithTag(NotesTags.SAVE).performClick()
+        click(NotesTags.SAVE)
         waitForRoute("tab/Farm/notes")
         waitFor(rowMatcher("Gone"))
         // Edit "Water crops" to "Water the crops".
         row("Water crops").performClick()
         waitFor(hasTestTag(NotesTags.TITLE_FIELD) and hasText("Water crops"))
         field(NotesTags.TITLE_FIELD).performTextReplacement("Water the crops")
-        compose.onNodeWithTag(NotesTags.SAVE).performClick()
+        click(NotesTags.SAVE)
         waitForRoute("tab/Farm/notes")
         waitFor(rowMatcher("Water the crops"))
         // Delete "Gone"; add the note "Plan".
         row("Gone").customAction("Delete")
         waitGone(rowMatcher("Gone"))
-        compose.onNodeWithTag(NotesTags.NOTES_ROW).performClick()
+        click(NotesTags.NOTES_ROW)
         waitFor(hasTestTag(NotesTags.ADD_NOTE))
-        compose.onNodeWithTag(NotesTags.ADD_NOTE).performClick()
+        click(NotesTags.ADD_NOTE)
         waitFor(hasTestTag(NotesTags.TEXT_FIELD))
         field(NotesTags.TEXT_FIELD).performTextInput("Plan")
-        compose.onNodeWithTag(NotesTags.SAVE).performClick()
+        click(NotesTags.SAVE)
         waitForRoute("tab/Farm/notes/notes")
         waitFor(rowMatcher("Plan"))
         assertEquals("an edit wrote a completion flag", emptyMap<String, Boolean>(), flags().filterValues { it })
         back()
         waitForRoute("tab/Farm/notes")
         waitFor(rowMatcher("Water the crops"))
-        val shown = runBlocking { todosA.all() }
+        val shown = blocking { todosA.all() }
         assertEquals(listOf("Water the crops"), shown.map { it.title })
         assertEquals(TodoRepeat.DAILY, shown.single().repeatRule)
 
@@ -435,14 +457,14 @@ class NotesScreenTest {
 
     @Test
     fun swipeLongPressAndAccessibilityDelete_eachRemoveOneRow() {
-        runBlocking { listOf("One", "Two", "Three", "Four").forEach { todosA.add(it) } }
+        blocking { listOf("One", "Two", "Three", "Four").forEach { todosA.add(it) } }
         show { TodosScreen(deps(), ShellTab.Farm, farmName = null) }
         waitFor(rowMatcher("Four"))
 
         // A swipe left shows "Delete" beside the row; tapping it deletes that row only.
         compose.onNodeWithTag(NotesTags.todo("One")).performTouchInput { swipeLeft() }
         waitFor(hasTestTag(NotesTags.SWIPE_DELETE))
-        compose.onNodeWithTag(NotesTags.SWIPE_DELETE).performClick()
+        click(NotesTags.SWIPE_DELETE)
         waitGone(rowMatcher("One"))
 
         // A long press opens the menu; its "Delete" deletes that row only, and the press does not open the editor.
@@ -457,13 +479,13 @@ class NotesScreenTest {
         waitGone(rowMatcher("Three"))
 
         waitFor(rowMatcher("Four"))
-        assertEquals(listOf("Four"), runBlocking { todosA.all() }.map { it.title })
+        assertEquals(listOf("Four"), blocking { todosA.all() }.map { it.title })
         assertTrue(flags().values.none { it })
     }
 
     @Test
     fun backFromAnEditor_keepsTheListsSearchAndScroll() {
-        runBlocking { (1..40).forEach { todosA.add("Task %02d".format(it)) } }
+        blocking { (1..40).forEach { todosA.add("Task %02d".format(it)) } }
         openNotesHub()
         waitFor(rowMatcher("Task 01"))
         compose.onNode(hasContentDescription("Search to-dos") and hasSetTextAction()).performTextInput("Task")

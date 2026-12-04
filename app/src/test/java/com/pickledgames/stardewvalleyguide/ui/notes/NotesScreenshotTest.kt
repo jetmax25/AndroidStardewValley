@@ -29,6 +29,7 @@ import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -71,7 +72,7 @@ class NotesScreenshotTest {
     private suspend fun day() = NotesSource.dayOf(store.farms().first().firstOrNull { it.id == farmId })
 
     @Before
-    fun setUp() = runBlocking {
+    fun setUp() = blocking {
         val preferences = context.getSharedPreferences(ListDisplayOptionsStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
         preferences.edit().clear().commit()
         deps = FarmDependencies(
@@ -87,7 +88,7 @@ class NotesScreenshotTest {
         Unit
     }
 
-    private fun seedTodos() = runBlocking {
+    private fun seedTodos() = blocking {
         todos.add("Water crops", dueDay = 9, repeat = TodoRepeat.DAILY)
         todos.add("Old task", dueDay = 2)
         todos.add("Buy seeds")
@@ -99,15 +100,15 @@ class NotesScreenshotTest {
 
     @Test fun todos_light() {
         seedTodos()
-        capture("todos_light", dark = false, hasTestTag(NotesTags.group("Completed"))) { todosScreen() }
+        capture("todos_light", dark = false, hasTestTag(NotesTags.group("Completed"))) { TodosUnderTest() }
     }
 
     @Test fun todos_dark() {
         seedTodos()
-        capture("todos_dark", dark = true, hasTestTag(NotesTags.group("Completed"))) { todosScreen() }
+        capture("todos_dark", dark = true, hasTestTag(NotesTags.group("Completed"))) { TodosUnderTest() }
     }
 
-    @Test fun todosEmpty_light() = capture("todos_empty_light", dark = false, hasTestTag(NotesTags.NONE_YET)) { todosScreen() }
+    @Test fun todosEmpty_light() = capture("todos_empty_light", dark = false, hasTestTag(NotesTags.NONE_YET)) { TodosUnderTest() }
 
     @Test fun notesList_light() {
         seedTodos()
@@ -117,7 +118,7 @@ class NotesScreenshotTest {
     }
 
     @Test fun todoEditor_light() {
-        val task = runBlocking { todos.add("Water crops", dueDay = 15, repeat = TodoRepeat.WEEKLY) }!!
+        val task = blocking { todos.add("Water crops", dueDay = 15, repeat = TodoRepeat.WEEKLY) }!!
         val source = NotesSource(store, room.scope())
         capture("todo_editor_light", dark = false, hasContentDescription("Season")) {
             TodoEditorScreen(source, task.id, farmName = FARM_LINE, onBack = {})
@@ -125,7 +126,7 @@ class NotesScreenshotTest {
     }
 
     @Test fun noteEditor_light() {
-        val note = runBlocking { notes.add("Summer plan\nBuy 20 blueberry seeds") }!!
+        val note = blocking { notes.add("Summer plan\nBuy 20 blueberry seeds") }!!
         val source = NotesSource(store, room.scope())
         capture("note_editor_light", dark = false, hasTestTag(NotesTags.DELETE)) {
             NoteEditorScreen(source, note.id, farmName = FARM_LINE, onBack = {})
@@ -133,7 +134,10 @@ class NotesScreenshotTest {
     }
 
     @Composable
-    private fun todosScreen() = TodosScreen(deps, ShellTab.Farm, farmName = FARM_LINE)
+    private fun TodosUnderTest() = TodosScreen(deps, ShellTab.Farm, farmName = FARM_LINE)
+
+    /** [runBlocking] that fails after [TIMEOUT] instead of hanging the run. */
+    private fun <T> blocking(block: suspend () -> T): T = runBlocking { withTimeout(TIMEOUT) { block() } }
 
     private fun capture(name: String, dark: Boolean, waitFor: SemanticsMatcher, content: @Composable () -> Unit) {
         // The backdrop and the box art decode off the main thread (StardewArtCache): the shot waits for them.
