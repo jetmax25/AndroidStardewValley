@@ -58,6 +58,6 @@
 
 Files: `…/ui/design/StardewArt.kt` (`drawFitted` pre-scales any size but the same whole multiple on both axes and draws it 1:1 through a no-op colour filter; `StardewArtCache.clear()` clears the pre-scales), new `…/ui/design/StardewArtScaler.kt`, new `test/…/ui/design/StardewArtScalerTest.kt` (6 tests), `test/…/ui/checklists/fishing/FishingScreenshotTest.kt` (`SPRITES` threshold and its import removed).
 
-Goldens: 45 re-recorded on the Mac after a full `recordRoborazziDebug` on the tree merged with `origin/master` `e812430e`, each compared with master's: 25 change by whole pixels at ties, 20 by at most ±2 in a channel (the list is in the PR body).
+Goldens: 45 re-recorded on the Mac after a full `recordRoborazziDebug` on the tree merged with `origin/master` `e812430e`, each compared with master's: 25 change by whole pixels at ties, 20 by at most ±1 in one channel (edge blends) (the list is in the PR body).
 
 Review round 0 → 1: PR #241's first Linux run failed `FishingScreenshotTest > sheet_light` and `MonstersScreenshotTest > setKills_light` (±2 checkbox edges under the scrim, see Decisions). Fixed by the colour filter and the full re-record.
