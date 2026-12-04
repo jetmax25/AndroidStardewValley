@@ -15,6 +15,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -209,6 +210,42 @@ class CropPageScreenTest {
         // The bar: one heading read as the name alone (no farm line, as iOS sets only `title`).
         compose.onNode(hasContentDescription("Parsnip") and isHeading()).assertExists()
         assertEquals(1, compose.onAllNodesWithTag(StardewReportButtonMetric.TEST_TAG).fetchSemanticsNodes().size)
+    }
+
+    /**
+     * iOS `testTheHeaderIsTheNameInTheDisplayFaceOverTheFrameWithTheSeason`, its season half (the name's face and place
+     * are a recorded deviation): a one-season crop's header reads its season with the season's icon (Parsnip "Spring",
+     * the `Spring` art), a two-season crop's reads both and draws no icon (Sunflower "Summer, Fall").
+     */
+    @Test
+    fun theHeaderLine_isTheSeasons_withTheIconForOneSeason() {
+        val parsnip = crop("Parsnip")
+        val sunflower = crop("Sunflower")
+        assertEquals("Spring", CropPageFacts.seasonLine(parsnip))
+        assertEquals("Spring", CropPageFacts.seasonIcon(parsnip))
+        assertTrue(SpriteResolver.find(context, "Spring") != null)
+        assertEquals("Summer, Fall", CropPageFacts.seasonLine(sunflower))
+        assertEquals(null, CropPageFacts.seasonIcon(sunflower))
+        // 38 of the 46 crops are one-season and draw the icon.
+        assertEquals(38, crops.count { CropPageFacts.seasonIcon(it) != null })
+
+        showCrop("(O)24")
+        compose.onNode(hasText("Spring") and hasAnyAncestor(hasTestTag(CropPageMetric.SCREEN_TAG))).assertExists()
+        showCrop("(O)421")
+        compose.onNode(hasText("Summer, Fall") and hasAnyAncestor(hasTestTag(CropPageMetric.SCREEN_TAG))).assertExists()
+    }
+
+    /**
+     * iOS `testTheNameStartsBelowTheBar`: the header's name starts below the bar (iOS pinned
+     * `contentInsetAdjustmentBehavior = .always`; here the bar and the page are one column, which this pins).
+     */
+    @Test
+    fun testTheNameStartsBelowTheBar() {
+        showCrop("(O)24")
+        val bar = compose.onNode(hasContentDescription("Parsnip") and isHeading()).fetchSemanticsNode().boundsInRoot
+        val name = compose.onNode(hasText("Parsnip") and hasAnyAncestor(hasTestTag(CropPageMetric.SCREEN_TAG)))
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue("name ${name.top} under bar ${bar.bottom}", name.top >= bar.bottom)
     }
 
     /**
@@ -414,28 +451,58 @@ class CropPageScreenTest {
         assertEquals("tab/Farm/item/(O)633", route())
     }
 
-    /** An id the tables do not hold: the bar "Crops" over the backdrop alone, no page and no Report. */
+    /**
+     * An id the tables do not hold: once the table is read, the bar "Crops" over the backdrop alone, no page and no
+     * Report. While the table loads no bar is drawn at all (the backdrop alone), so waiting for the "Crops" heading waits
+     * for the lookup to finish: the absent page below is the unknown id's answer, not the load.
+     */
     @Test
     fun anUnknownId_showsTheBarAlone() {
         showShell()
         tab(ShellTab.Explore).performClick()
-        // A known page first, so the tables are read and "no page" below is the answer, not the load.
-        compose.runOnUiThread { navigator().push(CropsRoutes.crop(ShellTab.Explore, "(O)24")) }
-        waitFor(hasTestTag(CropPageMetric.SCREEN_TAG))
-        compose.runOnUiThread { navigator().push(CropsRoutes.fruitTree(ShellTab.Explore, "(O)613")) }
-        waitFor(hasTestTag(FruitTreePageMetric.SCREEN_TAG))
         compose.runOnUiThread { navigator().push(CropsRoutes.crop(ShellTab.Explore, "(O)99999")) }
-        compose.waitForIdle()
+        waitFor(hasContentDescription(CropsText.SCREEN_TITLE) and isHeading())
         assertEquals("tab/Explore/crop/(O)99999", route())
-        compose.onNode(hasContentDescription(CropsText.SCREEN_TITLE) and isHeading()).assertExists()
         compose.onNodeWithTag(CropPageMetric.SCREEN_TAG).assertDoesNotExist()
         compose.onNodeWithTag(StardewReportButtonMetric.TEST_TAG).assertDoesNotExist()
 
         compose.runOnUiThread { navigator().push(CropsRoutes.fruitTree(ShellTab.Explore, "(O)99999")) }
-        compose.waitForIdle()
+        waitFor(hasContentDescription(CropsText.SCREEN_TITLE) and isHeading())
         assertEquals("tab/Explore/fruitTree/(O)99999", route())
-        compose.onNode(hasContentDescription(CropsText.SCREEN_TITLE) and isHeading()).assertExists()
         compose.onNodeWithTag(FruitTreePageMetric.SCREEN_TAG).assertDoesNotExist()
+    }
+
+    /**
+     * BACKLOG 11.1.4: a known id's bar is its own from its first frame. Every frame until the page draws is watched for
+     * a "Crops" heading (the group title the bar used to show while the table loaded); none appears, and the first bar
+     * drawn carries the crop's name with its Report.
+     */
+    @Test
+    fun aKnownId_neverShowsTheGroupTitleFirst() {
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        var sawGroupTitle = false
+        compose.runOnUiThread { navigator().push(CropsRoutes.crop(ShellTab.Explore, "(O)24")) }
+        compose.waitUntil(TIMEOUT) {
+            if (compose.onAllNodes(hasContentDescription(CropsText.SCREEN_TITLE) and isHeading()).fetchSemanticsNodes().isNotEmpty()) {
+                sawGroupTitle = true
+            }
+            compose.onAllNodes(hasTestTag(CropPageMetric.SCREEN_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(false, sawGroupTitle)
+        compose.onNode(hasContentDescription("Parsnip") and isHeading()).assertExists()
+        compose.onNodeWithTag(StardewReportButtonMetric.TEST_TAG).assertExists()
+
+        sawGroupTitle = false
+        compose.runOnUiThread { navigator().push(CropsRoutes.fruitTree(ShellTab.Explore, "(O)613")) }
+        compose.waitUntil(TIMEOUT) {
+            if (compose.onAllNodes(hasContentDescription(CropsText.SCREEN_TITLE) and isHeading()).fetchSemanticsNodes().isNotEmpty()) {
+                sawGroupTitle = true
+            }
+            compose.onAllNodes(hasTestTag(FruitTreePageMetric.SCREEN_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(false, sawGroupTitle)
+        compose.onNode(hasContentDescription("Apple Tree") and isHeading()).assertExists()
     }
 
     /** Waits until a node matches [matcher] (the plural fetch: a wait never throws on a missing node). */

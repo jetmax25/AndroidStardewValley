@@ -45,7 +45,10 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  * - [id] is a `FruitTrees.json` id (the fruit's item id); the Crops list's fruit tree rows push it.
  * - No Report button: iOS's fruit tree detail is not a `ReportableScreen` (LANES rule 7). No calculator: FarmCalc plans
  *   crops only (iOS SVG-225 G3).
- * - While the table loads, and for an id it does not hold, the bar reads "Crops" over the backdrop alone.
+ * - While the table loads the backdrop is drawn alone, so the bar's first title is the tree's (BACKLOG 11.1.4); for an
+ *   id the table does not hold, the bar reads "Crops" over the backdrop alone.
+ * - The name is in `screenTitle`, not iOS's `.displayTitle` (`FruitTreeDetail.swift`): beside the frame the 48 sp display
+ *   face would break "Pomegranate Tree" mid-word (ticket Decisions).
  */
 @Composable
 fun FruitTreePageScreen(deps: FarmDependencies, tab: ShellTab, id: String, modifier: Modifier = Modifier) {
@@ -53,13 +56,18 @@ fun FruitTreePageScreen(deps: FarmDependencies, tab: ShellTab, id: String, modif
         value = FruitTreeTables(deps.guideData.fruitTrees().rows, deps.guideData.itemGraph())
     }
     val loaded = tables
+    if (loaded == null) {
+        // The table resolves off the main thread in a frame or two: the page's background meanwhile.
+        Box(modifier.fillMaxSize().stardewBackground())
+        return
+    }
     val facts = remember(loaded, id) {
-        loaded?.trees?.firstOrNull { it.id == id }?.let { FruitTreeFacts.of(it, loaded.graph) }
+        loaded.trees.firstOrNull { it.id == id }?.let { FruitTreeFacts.of(it, loaded.graph) }
     }
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(facts?.tree?.name ?: CropsText.SCREEN_TITLE, Modifier.padding(vertical = StardewSpace.s))
-            if (facts != null && loaded != null) {
+            if (facts != null) {
                 FruitTreePage(
                     facts = facts,
                     sprite = ItemSprite.of(loaded.graph, facts.tree.fruitItemId, facts.tree.name),

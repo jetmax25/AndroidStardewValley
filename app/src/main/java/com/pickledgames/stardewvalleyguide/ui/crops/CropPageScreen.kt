@@ -72,8 +72,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  * - "Harvest calculator" pushes `crop/{itemId}/calculator` on [tab] (ASV-423 fills it).
  * - The bar carries the **Report** button, "Crop: <name>" (iOS `ReportableScreen`, LANES rule 7), on the first frame
  *   that draws the crop, with the name.
- * - While the table loads, and for an id it does not hold, the bar reads "Crops" over the backdrop alone (as ASV-307's
- *   unknown skill), with no Report.
+ * - While the table loads the backdrop is drawn alone (as `CookingDetailScreen`), so the bar never shows another title
+ *   first (BACKLOG 11.1.4): the first frame with a bar has the crop's name and its Report. For an id the table does not
+ *   hold, the bar reads "Crops" over the backdrop alone (as ASV-307's unknown skill), with no Report.
  */
 @Composable
 fun CropPageScreen(deps: FarmDependencies, tab: ShellTab, itemId: String, modifier: Modifier = Modifier) {
@@ -81,7 +82,12 @@ fun CropPageScreen(deps: FarmDependencies, tab: ShellTab, itemId: String, modifi
         value = CropPageTables(deps.guideData.crops().rows, deps.guideData.itemGraph())
     }
     val loaded = tables
-    val crop = remember(loaded, itemId) { loaded?.crops?.firstOrNull { it.itemId == itemId } }
+    if (loaded == null) {
+        // The table resolves off the main thread in a frame or two: the page's background meanwhile.
+        Box(modifier.fillMaxSize().stardewBackground())
+        return
+    }
+    val crop = remember(loaded, itemId) { loaded.crops.firstOrNull { it.itemId == itemId } }
     val report = if (crop != null) stardewReport(deps.feedback) { CropPageMetric.reportContext(crop.name) } else null
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
@@ -90,7 +96,7 @@ fun CropPageScreen(deps: FarmDependencies, tab: ShellTab, itemId: String, modifi
                 Modifier.padding(vertical = StardewSpace.s),
                 onReport = report,
             )
-            if (crop != null && loaded != null) {
+            if (crop != null) {
                 CropPage(
                     crop = crop,
                     sprite = ItemSprite.of(loaded.graph, crop.itemId, crop.name),
@@ -115,7 +121,6 @@ internal fun CropPage(crop: CropRow, sprite: String?, onCalculator: () -> Unit, 
     val stats = remember(crop) { CropPageFacts.statRows(crop.stats) }
     val figures = remember(crop) { CropPageFacts.figureLines(crop) }
     val growth = remember(crop) { CropPageFacts.growth(crop) }
-    val seasons = crop.knownSeasons
     Column(
         verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
         modifier = modifier
@@ -127,8 +132,8 @@ internal fun CropPage(crop: CropRow, sprite: String?, onCalculator: () -> Unit, 
         StardewDetailHeader(
             name = crop.name,
             art = StardewDetailArt.Sprite(sprite),
-            line = seasons.takeIf { it.isNotEmpty() }?.let(CropsText::seasons),
-            lineIcon = seasons.singleOrNull()?.let(CropsText::seasonTitle),
+            line = CropPageFacts.seasonLine(crop),
+            lineIcon = CropPageFacts.seasonIcon(crop),
         )
         if (stats.isNotEmpty()) StardewStatsBlock(stats, Modifier.testTag(CropPageMetric.STATS_TAG))
         if (figures.isNotEmpty()) FigureLines(figures, Modifier.testTag(CropPageMetric.FIGURES_TAG))
@@ -197,6 +202,12 @@ object CropPageFacts {
         val health = row.health ?: return@mapNotNull null
         StardewStatsRow(quality = quality, gold = price, health = health, energy = energy)
     }
+
+    /** The header's line: the seasons in words ("Spring", "Summer, Fall"), or none for a crop of no known season. */
+    fun seasonLine(crop: CropRow): String? = crop.knownSeasons.takeIf { it.isNotEmpty() }?.let(CropsText::seasons)
+
+    /** The header's line icon: the season's art ("Spring") for a crop of one season, else none (iOS `seasonIcon`). */
+    fun seasonIcon(crop: CropRow): String? = crop.knownSeasons.singleOrNull()?.let(CropsText::seasonTitle)
 
     /** "3.75 Gold/Day" beside gold, then "Seeds: 20g" beside the seed's art; a figure the crop has none of is left out. */
     fun figureLines(crop: CropRow): List<StardewRowStat> = listOfNotNull(

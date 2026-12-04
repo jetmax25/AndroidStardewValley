@@ -44,7 +44,7 @@ data class GrowthStage(val title: String, val image: String?)
  *
  * - The art is [GrowthStripMetric.phaseImage] (40 dp, iOS `StatsMetric.phaseImage`), fixed: at the goldens' xhdpi it is
  *   80 px, where the 48 × 48 and 55 × 80 phase art (and every other phase size the goldens draw) is tie-free (LANES
- *   rule 4, `CropPagesScreenshotTest.thePhaseArt_isDrawnAtATieFreeSize`).
+ *   rule 4, `CropPagesScreenshotTest.thePhaseAndFigureArt_isDrawnAtATieFreeSize`).
  * - At the accessibility text sizes, and wherever a phase's longest word is wider than its column (iOS `wordsDoNotFit`:
  *   "Plantin / g"), the phases and the outcomes stack, one below the next, so a label never breaks mid-word.
  * - TalkBack: each phase is one stop read by its label; the art is hidden.

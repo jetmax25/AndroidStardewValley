@@ -43,12 +43,13 @@ import kotlin.math.roundToInt
 
 /**
  * The crop and fruit tree pages' goldens (ASV-421): Sunflower's crop page light and dark (summer and fall, no
- * regrowth, a negative gold per day), Corn's light (regrowing: the Regrowth stage beside the Harvest), and Apple Tree's
- * fruit tree page light. Two-season crops, so the header's season icon (48 × 32 art in the 32 dp line icon, one tied row
- * at xhdpi, as `VillagerDetailScreenshotTest` records) is not drawn in a golden; the art this ticket draws (the growth
- * strip's 40 dp phases and the 32 dp figure line icons) is checked tie-free at xhdpi
- * ([thePhaseAndFigureArt_isDrawnAtATieFreeSize]). No threshold (LANES rule 4). Goldens live in
- * `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them.
+ * regrowth, a negative gold per day), Corn's light (regrowing: the Regrowth stage beside the Harvest), Parsnip's light
+ * (one season: the header's line "Spring" with the season's icon, as 38 of the 46 crops draw it), and Apple Tree's fruit
+ * tree page light. Exact, no threshold (LANES rule 4): since ASV-452 every scaled sprite (the header's sprite and season
+ * icon, the stats icons) is drawn the same on the Mac and Linux, and the art this ticket draws (the growth strip's
+ * 40 dp phases and the 32 dp figure line icons) is tie-free at xhdpi besides
+ * ([thePhaseAndFigureArt_isDrawnAtATieFreeSize]). Goldens live in `app/src/test/screenshots/`;
+ * `./gradlew recordRoborazziDebug` rewrites them.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -94,6 +95,8 @@ class CropPagesScreenshotTest {
     @Test fun cropPage_dark() = captureCrop("crop_page_dark", SUNFLOWER, dark = true)
 
     @Test fun cropPage_regrowing_light() = captureCrop("crop_page_regrowing_light", CORN, dark = false)
+
+    @Test fun cropPage_oneSeason_light() = captureCrop("crop_page_one_season_light", PARSNIP, dark = false)
 
     @Test fun fruitTreePage_light() {
         show(dark = false, ready = FruitTreePageMetric.SCREEN_TAG) { FruitTreePageScreen(deps, ShellTab.Farm, APPLE_TREE) }
@@ -174,6 +177,7 @@ class CropPagesScreenshotTest {
         const val TIMEOUT = 10_000L
         const val SUNFLOWER = "(O)421"
         const val CORN = "(O)270"
+        const val PARSNIP = "(O)24"
         const val APPLE_TREE = "(O)613"
 
         val artIdle = object : IdlingResource {
