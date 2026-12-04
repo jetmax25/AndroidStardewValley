@@ -30,8 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.displayName
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
@@ -72,6 +70,7 @@ import com.pickledgames.stardewvalleyguide.villagers.GiftsModel
 import com.pickledgames.stardewvalleyguide.villagers.Reaction
 import com.pickledgames.stardewvalleyguide.villagers.Villager
 import com.pickledgames.stardewvalleyguide.villagers.VillagerRelationshipModel
+import com.pickledgames.stardewvalleyguide.villagers.VillagerRelationshipState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -113,7 +112,7 @@ fun VillagerDetailScreen(
     val content by produceState<VillagerDetailContent?>(null, deps.guideData, name) {
         value = VillagerDetailContent.load(deps, name)
     }
-    // The bar's farm line, as every list's (iOS `installBarTitle`): blank until the store's first emission.
+    // The farm's date and Ginger Island (the gift entry), read from the store.
     val farm by produceState<FarmState?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = FarmState(it) }
     }
@@ -121,7 +120,8 @@ fun VillagerDetailScreen(
     val report = villagerReport(deps) { VillagerDetailStrings.reportContext(name) }
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(name, Modifier.padding(vertical = StardewSpace.s), farm = farm?.displayName, onReport = report)
+            // The bar's farm line: the shell's, drawn in the first frame (BACKLOG 10.1.8). A pushed page: no co-op chrome.
+            StardewBarTitle(name, Modifier.padding(vertical = StardewSpace.s), farm = rememberVillagersFarmLine(deps), onReport = report)
             val loaded = content
             when {
                 loaded == null -> Unit
@@ -169,9 +169,7 @@ private class VillagerDetailContent(
 }
 
 /** The store's current farm once it has emitted: [farm] null is "no farm yet", which still has a bar line. */
-private class FarmState(val farm: StoredFarm?) {
-    val displayName: String get() = farm?.displayName ?: farmDisplayName("")
-}
+private class FarmState(val farm: StoredFarm?)
 
 @Composable
 private fun VillagerDetailBody(
@@ -193,7 +191,10 @@ private fun VillagerDetailBody(
     val scope = rememberCoroutineScope()
 
     // The farm's friendship facts: the spouse (for the events count) and whether a gift can be logged today.
-    val progress = remember(deps.farmStore, farm?.id) { farm?.let { FriendshipProgress(deps.farmStore, it.id) } }
+    // ASV-411: the viewed player's rows, keyed on (farm id, viewed player); "Gave as gift today", the stepper and the
+    // spouse selector write on the player viewed when the write runs.
+    val key = rememberVillagersProgressKey(deps)
+    val progress = remember(deps, key) { key?.farmId?.let { deps.friendshipProgress(it, key.playerId) } }
     val today = farm?.let { FarmDate.of(it.context).absoluteDay }
     val available = farm != null && today != null &&
         FriendshipRules.isAvailable(row.id, today, farm.context.gingerIslandUnlocked)
@@ -214,8 +215,13 @@ private fun VillagerDetailBody(
     val relationshipModel = remember(row.id, row.name, relationship.marriage, progress) {
         VillagerRelationshipModel(row.id, row.name, relationship.marriage, progress)
     }
-    val relationshipState by remember(relationshipModel) { relationshipModel.state }.collectAsState(null)
-    val showsRelationship = progress != null || relationship.marriage != null
+    // Reset on every new model (a farm or player switch), so no card draws the previous source's hearts meanwhile.
+    val relationshipState by produceState<VillagerRelationshipState?>(null, relationshipModel) {
+        value = null
+        relationshipModel.state.collect { value = it }
+    }
+    // Not before the farm and viewed player are read (key null): a card drawn then would say "not set" for a frame.
+    val showsRelationship = key != null && (progress != null || relationship.marriage != null)
 
     // List `gifts.villager`'s Sort (the sheet's one section); the reaction pills and the search are not saved.
     val menu = remember(deps.listDisplayOptions) { giftsMenu(deps.listDisplayOptions) }

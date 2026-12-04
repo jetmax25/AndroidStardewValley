@@ -21,8 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import com.pickledgames.stardewvalleyguide.farm.displayName
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCard
@@ -45,10 +43,8 @@ import com.pickledgames.stardewvalleyguide.villagers.VillagerTables
 @Composable
 fun ChildrenScreen(deps: VillagersDependencies, modifier: Modifier = Modifier) {
     val content by produceState<ChildrenContent?>(null, deps.guideData) { value = ChildrenContent.load(deps.guideData) }
-    // The bar's farm line, blank until the store's first emission (iOS `installBarTitle`).
-    val farmLine by produceState<String?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().collect { value = it?.displayName ?: farmDisplayName("") }
-    }
+    // The bar's farm line: the shell's, drawn in the first frame (BACKLOG 10.1.8; iOS `installBarTitle`).
+    val farmLine = rememberVillagersFarmLine(deps)
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(VillagerRelationshipStrings.CHILDREN, Modifier.padding(vertical = StardewSpace.s), farm = farmLine)

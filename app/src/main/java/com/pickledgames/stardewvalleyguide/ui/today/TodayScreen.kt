@@ -23,6 +23,7 @@ import com.pickledgames.stardewvalleyguide.today.TodaySectionKind
 import com.pickledgames.stardewvalleyguide.today.TodayStrings
 import com.pickledgames.stardewvalleyguide.today.TodayUiState
 import com.pickledgames.stardewvalleyguide.today.TodayViewModel
+import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
@@ -46,7 +47,8 @@ val TodaySpriteByName: TodaySprite = { _, name -> name }
  * sections and the time slider ([TodaySections], ASV-135).
  *
  * [farmName] is the shell's farm name (ASV-346, `rememberShellFarmName`): the bar's farm line until the view model
- * has its own, so the line draws in the first frame.
+ * has its own, so the line draws in the first frame. [coop] is the bar's co-op item (ASV-411: the route passes
+ * `rememberCoopChrome(CoopScreen.TODAY)`, the player switcher on a farm with more than one player, else null).
  *
  * iOS source (`034ccf35`): `TodayFeature.swift:99-131` (`TodayHostingController`).
  */
@@ -56,6 +58,7 @@ fun TodayScreen(
     modifier: Modifier = Modifier,
     sprite: TodaySprite = TodaySpriteByName,
     farmName: String? = null,
+    coop: CoopChrome? = null,
 ) {
     val state by viewModel.state.collectAsState()
     val actions = remember(viewModel) { TodaySectionActions.of(viewModel) }
@@ -75,6 +78,7 @@ fun TodayScreen(
         modifier = modifier,
         sprite = sprite,
         shellFarmName = farmName,
+        coop = coop,
         sections = { TodaySections(state, actions, sprite) },
     )
 }
@@ -107,6 +111,7 @@ fun TodayContent(
     modifier: Modifier = Modifier,
     sprite: TodaySprite = TodaySpriteByName,
     shellFarmName: String? = null,
+    coop: CoopChrome? = null,
     sections: @Composable ColumnScope.() -> Unit = {},
 ) {
     Box(modifier.fillMaxSize().stardewBackground()) {
@@ -119,6 +124,7 @@ fun TodayContent(
                 TodayStrings.TODAY,
                 Modifier.padding(vertical = StardewSpace.s),
                 farm = state.farmName.takeIf { it.isNotEmpty() } ?: shellFarmName,
+                coop = coop,
             )
             Column(
                 Modifier

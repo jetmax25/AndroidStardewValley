@@ -38,8 +38,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import com.pickledgames.stardewvalleyguide.farm.Season
-import com.pickledgames.stardewvalleyguide.farm.displayName
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -79,10 +77,8 @@ fun BirthdaysScreen(deps: VillagersDependencies, onOpenVillager: (name: String) 
     val model by produceState<BirthdaysModel?>(null, deps.guideData) {
         BirthdaysModel.follow(deps.guideData).collect { value = it }
     }
-    // The bar's farm line, blank until the store's first emission (iOS `installBarTitle`).
-    val farmLine by produceState<String?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().collect { value = it?.displayName ?: farmDisplayName("") }
-    }
+    // The bar's farm line: the shell's, drawn in the first frame (BACKLOG 10.1.8; iOS `installBarTitle`).
+    val farmLine = rememberVillagersFarmLine(deps)
     // iOS `dependencies.currentSeason()`, read once when the screen is made.
     var season by rememberSaveable { mutableStateOf<Season?>(null) }
     LaunchedEffect(deps.farmStore) {

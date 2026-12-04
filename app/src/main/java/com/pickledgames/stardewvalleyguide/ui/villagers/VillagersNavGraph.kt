@@ -3,22 +3,39 @@ package com.pickledgames.stardewvalleyguide.ui.villagers
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.farm.currentFarmId
+import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellHubs
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellProgressKey
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /*
  * The Villagers feature's routes in one place (ASV-167), as iOS's `AppShellCoordinator` builds the
@@ -41,6 +58,14 @@ import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
  * [feedback] is the shell's feedback composer (ASV-351): the villager, schedule and heart event pages send their
  * bar's **Report** through it ("Villager: Abigail"). Null only in a host with no shell (most screen tests): those
  * pages then draw no Report button.
+ *
+ * Co-op and the farm line (ASV-411), from the shell's [ShellEnvironment]; their defaults are a host with no shell:
+ * - [farmName]: the shell's farm line ([ShellEnvironment.farmName], ASV-346), there in a screen's first frame.
+ * - [viewedPlayer]: the viewed player's progress `playerId` ([ShellEnvironment.viewedPlayer]); a screen keys its source
+ *   on (farm id, viewed player) ([rememberVillagersProgressKey]) and reads that player's rows.
+ * - [coop]: the co-op players service. A write asks it for the player **at write time** ([writePlayer], iOS
+ *   `farmhandID()` in `SDTrackerProgressService.update`), never the player a screen drew. Null: the host. A root
+ *   screen's bar draws [rememberCoopChrome] only when it is set (so a host with no shell draws none).
  */
 @Immutable
 class VillagersDependencies(
@@ -51,7 +76,55 @@ class VillagersDependencies(
     val openItem: (id: String) -> Unit,
     val showOnMap: ((villagerName: String) -> Unit)? = null,
     val feedback: FeedbackComposer? = null,
-)
+    val farmName: StateFlow<String?> = MutableStateFlow(null),
+    val viewedPlayer: StateFlow<String> = MutableStateFlow(ProgressScope.HOST),
+    val coop: CoopPlayers? = null,
+) {
+    /**
+     * The player a write on farm [farmId] lands on, asked when the write runs: [CoopPlayers.viewedPlayerId], or the
+     * host with no co-op service.
+     */
+    suspend fun writePlayer(farmId: Long): String = coop?.viewedPlayerId(farmId) ?: ProgressScope.HOST
+
+    /**
+     * Farm [farmId]'s friendship as a villager screen uses it: [playerId]'s rows read (the key the screen drew), every
+     * write landing on [writePlayer] asked when it runs.
+     */
+    fun friendshipProgress(farmId: Long, playerId: String): FriendshipProgress =
+        FriendshipProgress(farmStore, farmId, playerId) { writePlayer(farmId) }
+}
+
+/**
+ * What a villager screen's source is keyed on (LANES rule 3, A14): the current farm's id and the viewed player, each
+ * distinct and the pair distinct, so a day change or a rename never rebuilds it and a farm or player switch does. Null
+ * until the first read; a key whose `farmId` is null means no farm.
+ */
+@Composable
+internal fun rememberVillagersProgressKey(deps: VillagersDependencies): ShellProgressKey? {
+    val key by remember(deps.farmStore, deps.viewedPlayer) {
+        combine(deps.farmStore.currentFarmId(), deps.viewedPlayer) { farmId, player -> ShellProgressKey(farmId, player) }
+            .distinctUntilChanged()
+    }.collectAsState(initial = null)
+    return key
+}
+
+/** [screen]'s co-op bar item on a root screen: [rememberCoopChrome] when the shell has a co-op service, else none. */
+@Composable
+internal fun rememberVillagersCoopChrome(deps: VillagersDependencies, screen: CoopScreen): CoopChrome? =
+    if (deps.coop != null) rememberCoopChrome(screen) else null
+
+/**
+ * The bar's farm line (BACKLOG 10.1.8): the shell's ([VillagersDependencies.farmName]), so it draws in the first frame,
+ * else the store's current farm (a host with no shell farm name).
+ */
+@Composable
+internal fun rememberVillagersFarmLine(deps: VillagersDependencies): String? {
+    val shell by deps.farmName.collectAsState()
+    val stored by produceState<String?>(null, deps.farmStore) {
+        deps.farmStore.currentFarm().collect { value = farmDisplayName(it?.name.orEmpty()) }
+    }
+    return shell ?: stored
+}
 
 /**
  * The [VillagersDependencies] of a villager screen on [tab]: the [LocalShellEnvironment]'s farms and
@@ -71,6 +144,9 @@ fun rememberVillagersDependencies(tab: ShellTab, navigator: ShellNavigator): Vil
             openItem = { id -> navigator.openItem(tab, id) },
             showOnMap = null,
             feedback = environment.feedback,
+            farmName = environment.farmName,
+            viewedPlayer = environment.viewedPlayer,
+            coop = environment.coop,
         )
     }
 }

@@ -10,6 +10,7 @@ import com.pickledgames.stardewvalleyguide.farm.DailyDomains
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
@@ -130,7 +131,7 @@ class TodayRouteTest {
     @Test
     fun loadDayReadsTheStoredCurrentFarm() = runBlocking {
         farm(FarmContext(day = 13, season = Season.SUMMER, year = 1))
-        val day = dependencies().loadDay(FarmDate(13, Season.SUMMER, 1))
+        val day = dependencies().loadDay(FarmDate(13, Season.SUMMER, 1), ProgressScope.HOST)
         assertEquals(listOf("Alex"), day.snapshot(900).birthdays.map { it.villagerId })
     }
 
