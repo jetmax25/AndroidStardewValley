@@ -43,6 +43,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmRoutes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -57,6 +58,10 @@ import org.robolectric.annotation.Config
  * does: iOS `CoopChromeTests` (`Packages/AppShell/Tests/AppShellTests/CoopChromeTests.swift` at `034ccf35`), ported by
  * name. Farm "Home" (current); Ben is added by a test when it needs a co-op farm. Routes are asserted with
  * [ShellNavigator.currentRoute]; the store's writes run on [RoomTestDb.io] (no race is tested here).
+ *
+ * ASV-453: a chip switch runs on the main thread and holds [CoopPlayers.lockFor] until its publish resumes there, so
+ * [choose] returns only once the lock is free, and every blocking call from the test thread is [timed]: a wait for a
+ * lock the main thread must release fails after [TIMEOUT] instead of hanging the build.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h2400dp")
@@ -86,10 +91,19 @@ class CoopChromeTest {
         ShellEnvironment(GuideDataTestFiles.guideData(), store, composer, coop = coop, viewedPlayer = coop.viewedPlayer())
     private lateinit var nav: NavHostController
 
+    /**
+     * Ends the test only once every co-op write has let go of the process-wide [CoopPlayers.lockFor] lock: a switch
+     * stranded mid-way on the main thread would keep it, and the next test writing farm [home]'s roster would hang
+     * (ASV-453, as `TodayTodosTest`). Runs inside the Compose rule, so the main thread still runs here.
+     */
     @After
     fun clear() {
+        compose.waitUntil(TIMEOUT) { !CoopPlayers.lockFor(home).isLocked }
         preferences.edit().clear().commit()
     }
+
+    /** [block] on the test (main) thread, failing after [TIMEOUT] rather than blocking forever on a held lock. */
+    private fun <T> timed(block: suspend () -> T): T = runBlocking { withTimeout(TIMEOUT) { block() } }
 
     private fun show(content: @Composable () -> Unit) {
         compose.setContent {
@@ -117,9 +131,9 @@ class CoopChromeTest {
 
     private fun waitForItems(tag: String, count: Int) = compose.waitUntil(TIMEOUT) { items(tag) == count }
 
-    private fun addBen(): PlayerRecord = runBlocking { coop.addPlayer(home, "Ben") }
+    private fun addBen(): PlayerRecord = timed { coop.addPlayer(home, "Ben") }
 
-    private fun viewedId(): String = runBlocking { coop.viewedPlayerId(home) }
+    private fun viewedId(): String = timed { coop.viewedPlayerId(home) }
 
     /** The chip's state (the viewed player's name) is [name]. */
     private fun chipReads(name: String): Boolean = compose.onAllNodes(
@@ -127,13 +141,20 @@ class CoopChromeTest {
             SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, name),
     ).fetchSemanticsNodes().isNotEmpty()
 
-    /** Opens the visible chip's menu and chooses [id]. */
-    private fun choose(id: String) {
+    /**
+     * Opens the visible chip's menu and chooses [id], returning only once the switch is done: the farm views [viewing]
+     * (the progress id [id] resolves to) and the switch has let go of the co-op lock. Neither alone is enough (ASV-453):
+     * the viewed player reads [viewing] as soon as the preference is set, while the switch still holds the lock until its
+     * publish resumes on the main thread, which a blocking call from here would never let run; and the lock can still be
+     * free after the click, before the switch has taken it.
+     */
+    private fun choose(id: String, viewing: String = id) {
         compose.waitUntil(TIMEOUT) { items(StardewPlayerSwitcherMetric.TEST_TAG) == 1 }
         compose.onNodeWithTag(StardewPlayerSwitcherMetric.TEST_TAG).performClick()
         compose.waitForIdle()
         compose.onNodeWithTag(StardewPlayerSwitcherMetric.rowTag(id)).performClick()
         compose.waitForIdle()
+        compose.waitUntil(TIMEOUT) { !CoopPlayers.lockFor(home).isLocked && viewedId() == viewing }
     }
 
     // AC4 and the mount table
@@ -148,7 +169,7 @@ class CoopChromeTest {
         waitForItems(StardewSharedBadgeMetric.TEST_TAG, 1)
         assertEquals(0, items(StardewPlayerSwitcherMetric.TEST_TAG))
 
-        runBlocking { coop.removePlayer(home, ben.id) }
+        timed { coop.removePlayer(home, ben.id) }
         waitForItems(StardewSharedBadgeMetric.TEST_TAG, 0)
         assertEquals(0, items(StardewPlayerSwitcherMetric.TEST_TAG))
     }
@@ -157,7 +178,7 @@ class CoopChromeTest {
     @Test
     fun testEachScreenShowsItsChromeOnlyOnACoopFarm() {
         show { Column { CoopScreen.entries.forEach { Bar(it) } } }
-        compose.waitUntil(TIMEOUT) { runBlocking { store.currentFarm().first()?.id } == home }
+        compose.waitUntil(TIMEOUT) { timed { store.currentFarm().first()?.id } == home }
         compose.waitForIdle()
         assertEquals("host only: no chip", 0, items(StardewPlayerSwitcherMetric.TEST_TAG))
         assertEquals("host only: no badge", 0, items(StardewSharedBadgeMetric.TEST_TAG))
@@ -230,13 +251,13 @@ class CoopChromeTest {
     fun testRosterEditsAndSwitchesNeverFireACheckOffOrAMilestone() {
         show { Bar(CoopScreen.FRIENDSHIP) }
         val ben = addBen()
-        val ana = runBlocking { coop.addPlayer(home, "Ana") }
-        runBlocking { coop.renamePlayer(home, ben.id, "Benny") }
+        val ana = timed { coop.addPlayer(home, "Ana") }
+        timed { coop.renamePlayer(home, ben.id, "Benny") }
         choose(ben.id)
         compose.waitUntil(TIMEOUT) { viewedId() == ben.id }
-        choose(PlayerRecord.hostId(home))
+        choose(PlayerRecord.hostId(home), viewing = ProgressScope.HOST)
         compose.waitUntil(TIMEOUT) { viewedId() == ProgressScope.HOST }
-        runBlocking { coop.removePlayer(home, ben.id) }
+        timed { coop.removePlayer(home, ben.id) }
 
         val rows = db.getTrackerProgressDao().allRows(home)
         assertEquals("only the roster's rows", setOf(CoopRoster.DOMAIN), rows.map { it.domain }.toSet())
@@ -248,17 +269,17 @@ class CoopChromeTest {
     @Test
     fun testAPlayerSwitchDoesNotRunTheDayHook() {
         DailyDomains.register(DAILY_DOMAIN)
-        runBlocking { store.setCompleted(home, DAILY_DOMAIN, "watered", true) }
+        timed { store.setCompleted(home, DAILY_DOMAIN, "watered", true) }
         val ben = addBen()
-        val before = runBlocking { store.currentFarm().first() }
+        val before = timed { store.currentFarm().first() }
         show { Bar(CoopScreen.SKILLS) }
 
         choose(ben.id)
         compose.waitUntil(TIMEOUT) { viewedId() == ben.id }
         compose.waitUntil(TIMEOUT) { chipReads("Ben") }
 
-        assertEquals("the farm row (date included) is unchanged", before, runBlocking { store.currentFarm().first() })
-        assertTrue("the daily check-off stays", runBlocking { store.slots(home, DAILY_DOMAIN, "watered").completed })
+        assertEquals("the farm row (date included) is unchanged", before, timed { store.currentFarm().first() })
+        assertTrue("the daily check-off stays", timed { store.slots(home, DAILY_DOMAIN, "watered").completed })
     }
 
     private fun route(): String? = compose.runOnIdle { ShellNavigator(nav).currentRoute() }
