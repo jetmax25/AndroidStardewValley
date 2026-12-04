@@ -21,6 +21,9 @@ import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
 import com.pickledgames.stardewvalleyguide.guidedata.ScheduleRow
 import com.pickledgames.stardewvalleyguide.guidedata.ScheduleVariant
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import com.pickledgames.stardewvalleyguide.notes.TodoRecord
+import com.pickledgames.stardewvalleyguide.notes.TodoRules
+import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
 import com.pickledgames.stardewvalleyguide.quests.SpecialOrderCountdown
 import com.pickledgames.stardewvalleyguide.quests.specialOrderRows
@@ -58,6 +61,8 @@ import kotlinx.coroutines.withContext
  *   [PlantingHarvests.isReady] on the day (iOS `harvests(on:)`); an unknown crop or unreadable date is skipped.
  * - Special orders under way are every special order row with a due day in [QuestsProgress.dueDays], in the loader's
  *   order (`specialOrderRows`: by board, then `inGameOrder`).
+ * - To-dos are the [TodoStore] to-dos that read open on the day, ranked ([openTodoEntries]); the farm's own day is the
+ *   store's today.
  * - [day] reads the stores once ([gather], suspend), then [build]s the day on [buildDispatcher] (default
  *   [Dispatchers.Default]): seasons, "where is everyone" at all 121 slider times, the aggregator's rules.
  *
@@ -242,8 +247,19 @@ class FarmTodayDataSource(
         }
     }
 
-    // joins in S6 Notes & to-dos: the to-do store does not exist yet.
-    override suspend fun todos(day: FarmDate): List<TodayTodo> = emptyList()
+    /**
+     * The farm's open to-dos as they read on [day] (iOS `todos(on:)` over `AppShellCoordinator.openTodoEntries`): overdue
+     * first, then due that day, then the rest, each in the store's order (oldest first). A to-do's `linkedItem` is set
+     * only when its link is an item of the graph (a `bundle:` or `quest:` link, or a failed graph read, gives none). The
+     * aggregator keeps the overdue and due ones. A failed read blanks only this section.
+     */
+    override suspend fun todos(day: FarmDate): List<TodayTodo> = safely("to-dos", emptyList()) {
+        val current = FarmDate.of(farm.context).absoluteDay
+        val records = TodoStore(store, farm.id, today = { current }).all()
+        if (records.isEmpty()) return@safely emptyList()
+        val graph = safely("item graph", null) { guideData.itemGraph() }
+        openTodoEntries(records, day.absoluteDay, current) { id -> graph?.item(id)?.let { TodayItemRef(it.id, it.name) } }
+    }
 
     // joins in S8 Goal planner (Pro): the goals store and the Pro check live there.
     override suspend fun goalItems(day: FarmDate): List<TodayGoalItem> = emptyList()
@@ -346,6 +362,41 @@ class FarmTodayDataSource(
         /** Where each villager is at game time [time]: the variant's entry in force, null before the first. Pure. */
         fun locations(villagers: List<Gathered.Scheduled>, time: Int): List<TodayVillagerLocation> = villagers.map {
             TodayVillagerLocation(it.id, it.name, it.variant?.let { v -> ScheduleResolver.entry(v, time) }?.locationName)
+        }
+
+        /**
+         * The open to-dos of [records] as they read on day [today] (iOS `openTodoEntries(today:)`), ranked overdue, due
+         * that day, then the rest, stable within a rank. Due that day: [TodoStore.dueOn] lists it on [today] (with
+         * [current], the farm's own day, as the store's today), it reads with that due day, or [isUnanchoredDue].
+         * [item] resolves a link to an item (null for anything else). Pure.
+         */
+        fun openTodoEntries(
+                records: List<TodoRecord>, today: Int, current: Int, item: (String) -> TodayItemRef?,
+        ): List<TodayTodo> {
+            val dueIds = TodoStore.dueOn(records, today, current).mapTo(HashSet()) { it.id }
+            val entries = records.mapNotNull { record ->
+                val state = record.state(today)
+                if (!state.isOpen) return@mapNotNull null
+                TodayTodo(
+                        id = record.id,
+                        title = record.title,
+                        isOverdue = record.isOverdue(today),
+                        isDueToday = record.id in dueIds || state.dueDay == today || isUnanchoredDue(record, today, current),
+                        linkedItem = record.linkedEntityId?.let(item),
+                )
+            }
+            // sortedBy is stable: the store's order stays within a rank.
+            return entries.sortedBy { if (it.isOverdue) 0 else if (it.isDueToday) 1 else 2 }
+        }
+
+        /**
+         * An unanchored repeating to-do (never ticked, no due day; [TodoStore.isUnanchoredRepeat] on [current]) reads due
+         * on [current] and every period after it, never before [current] (iOS `isUnanchoredDue(_:on:current:)`).
+         */
+        fun isUnanchoredDue(record: TodoRecord, day: Int, current: Int): Boolean {
+            if (day < current || !TodoStore.isUnanchoredRepeat(record, current)) return false
+            val period = TodoRules.period(record.repeatRule) ?: return false
+            return (day - current) % period == 0
         }
 
         /** The seasons [item] has a source in; empty when it has none. iOS `seasons(of:)`. */
