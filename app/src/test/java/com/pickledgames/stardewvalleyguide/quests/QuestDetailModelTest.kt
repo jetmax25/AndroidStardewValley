@@ -9,6 +9,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.notes.TodoLink
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.Collections
 
 /** [QuestDetailModel] (ASV-250) over the committed tables and a Room in-memory [FarmStore]. */
 @RunWith(RobolectricTestRunner::class)
@@ -172,5 +174,132 @@ class QuestDetailModelTest {
     @Test
     fun anUnknownIdIsNull() {
         assertNull(QuestDetailModel.of("no-such-quest", source, scope))
+    }
+
+    // ASV-431: "Add to to-do", ports of iOS `QuestsTodoTests` (`034ccf35`) over a link that records, as iOS's fake.
+
+    /** What the fake link added, as iOS's "<id>|<title>|<due or nil>". */
+    private val added: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    private val open: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
+
+    private fun link(entity: String) = TodoLink(
+        isAdded = { entity in open },
+        addDue = { id, title, due ->
+            added += "$id|$title|${due ?: "nil"}"
+            open += id
+        },
+    )
+
+    /** The page of [id] with the fake host link (iOS `dependencies.addToTodo`). */
+    private fun todoDetail(id: String) =
+        QuestDetailModel.of(id, source, scope, flowOf(link(QuestDetailModel.todoEntityId(id))))!!
+
+    /** Monday Fall 8, year 1: the town board is up (unlock Fall 2, year 1), as iOS's set-up. */
+    private fun fall8() = setDate(8, Season.FALL)
+
+    /**
+     * "A Curious Substance" is a 7-day order: started on Fall 8 it is due Fall 15 (absolute day 70, the countdown's 0);
+     * its last day, "Last day", is Fall 14 (69).
+     */
+    @Test
+    fun testAnActiveOrdersTodoIsDueOnItsLastDay() = runBlocking {
+        fall8()
+        val model = todoDetail(CURIOUS)
+        model.awaitState { it.canStart }
+        model.start()
+        val started = model.awaitState { it.activeCard != null }
+        assertEquals(70, started.activeCard?.dueDay)
+        assertEquals(69, started.todoDueDay)
+        assertEquals(TodoLink.ADD_TITLE, started.addToTodoTitle)
+
+        model.addToTodo()
+
+        assertEquals(listOf("quest:$CURIOUS|A Curious Substance|69"), added.toList())
+        assertEquals(TodoLink.ADDED_TITLE, model.awaitState { it.addToTodoTitle == TodoLink.ADDED_TITLE }.addToTodoTitle)
+        assertFalse("adding a to-do ticked the order", progress.isOrderDone(CURIOUS))
+        // On the last day the countdown reads "Last day": the to-do's day is that day.
+        setDate(14, Season.FALL)
+        val lastDay = model.awaitState { it.activeCard?.daysLeft == 1 }
+        assertEquals(69, lastDay.todoDueDay)
+    }
+
+    @Test
+    fun testAnOrderTheBoardCouldPostAddsATodoWithNoDate() = runBlocking {
+        fall8()
+        val model = todoDetail(CURIOUS)
+        assertTrue(model.awaitState { it.canStart }.canStart)
+        model.addToTodo()
+        assertEquals(listOf("quest:$CURIOUS|A Curious Substance|nil"), added.toList())
+    }
+
+    @Test
+    fun testAStoryQuestAddsATodoWithNoDate() = runBlocking {
+        fall8()
+        val model = todoDetail(GETTING_STARTED)
+        assertEquals(TodoLink.ADD_TITLE, model.awaitState { it.addToTodoTitle != null }.addToTodoTitle)
+        model.addToTodo()
+        assertEquals(listOf("quest:$GETTING_STARTED|Getting Started|nil"), added.toList())
+        assertEquals(TodoLink.ADDED_TITLE, model.awaitState { it.addToTodoTitle == TodoLink.ADDED_TITLE }.addToTodoTitle)
+        assertFalse("adding a to-do ticked the quest", progress.isQuestDone(GETTING_STARTED))
+    }
+
+    /** Before Fall 2 of year 1 the town board posts nothing. */
+    @Test
+    fun testAnOrderNotPostedYetHasNoButton() = runBlocking {
+        setDate(1, Season.SPRING)
+        val model = todoDetail(CURIOUS)
+        assertNull(model.awaitState().addToTodoTitle)
+        model.addToTodo()
+        assertEquals(emptyList<String>(), added.toList())
+    }
+
+    @Test
+    fun testAnExpiredOrderHasNoButton() = runBlocking {
+        fall8()
+        val model = todoDetail(CURIOUS)
+        model.awaitState { it.canStart }
+        model.start()
+        model.awaitState { it.activeCard != null && it.addToTodoTitle != null }
+        setDate(15, Season.FALL)
+        val expired = model.awaitState { it.activeCard?.daysLeft == 0 }
+        assertNull(expired.addToTodoTitle)
+        model.addToTodo()
+        assertEquals(emptyList<String>(), added.toList())
+    }
+
+    @Test
+    fun testADoneQuestOrOrderHasNoButton() = runBlocking {
+        fall8()
+        val quest = todoDetail(GETTING_STARTED)
+        quest.awaitState { it.addToTodoTitle != null }
+        quest.toggleDone()
+        assertNull(quest.awaitState { it.isDone }.addToTodoTitle)
+        val order = todoDetail(CURIOUS)
+        order.awaitState { it.canToggleDone && it.addToTodoTitle != null }
+        order.toggleDone()
+        assertNull(order.awaitState { it.isDone }.addToTodoTitle)
+        quest.addToTodo()
+        order.addToTodo()
+        assertEquals(emptyList<String>(), added.toList())
+    }
+
+    /** "A Dark Reagent"'s letter comes on Winter 12: on Spring 1 of year 1 it has not come, so no box and no button. */
+    @Test
+    fun testAQuestWhoseLetterHasNotComeHasNoButton() {
+        setDate(1, Season.SPRING)
+        val state = todoDetail("a-dark-reagent").awaitState()
+        assertFalse(state.canToggleDone)
+        assertNull(state.addToTodoTitle)
+    }
+
+    @Test
+    fun testNoHostLinkHasNoButton() {
+        fall8()
+        assertNull(detail(GETTING_STARTED).awaitState().addToTodoTitle)
+    }
+
+    private companion object {
+        const val CURIOUS = "a-curious-substance"
+        const val GETTING_STARTED = "getting-started"
     }
 }
