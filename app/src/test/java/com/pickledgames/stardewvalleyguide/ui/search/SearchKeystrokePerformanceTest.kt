@@ -48,6 +48,10 @@ import java.lang.management.ManagementFactory
  * and the layout all run there; CPU time leaves out the time a loaded runner keeps the thread waiting for a core, which
  * a wall clock counts (under a full 10-core load the median wall time reached 195 ms, against about 35 ms unloaded),
  * and the median drops a one-off stall. A keystroke that does more work still fails. Wall times are printed beside it.
+ *
+ * ASV-450 (backlog 11.9.8): the CPU clock is turned on if the JVM has it off, every keystroke's median CPU time must be
+ * above 0 (a clock that measures nothing would pass any budget), and each keystroke's median wall time is held to the
+ * generous [WALL_BACKSTOP_MS] backstop.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w402dp-h874dp")
@@ -82,6 +86,9 @@ class SearchKeystrokePerformanceTest {
 
         val threads = ManagementFactory.getThreadMXBean()
         assertTrue("the JVM measures thread CPU time", threads.isCurrentThreadCpuTimeSupported)
+        // A supported but disabled clock reads -1, so every keystroke would measure 0 and pass: turn it on.
+        if (!threads.isThreadCpuTimeEnabled) threads.isThreadCpuTimeEnabled = true
+        assertTrue("thread CPU time is enabled", threads.isThreadCpuTimeEnabled)
 
         /** One keystroke's (CPU ms on this thread, wall ms). */
         fun type(text: String): Pair<Double, Double> {
@@ -119,7 +126,13 @@ class SearchKeystrokePerformanceTest {
             "PERF keystroke to rows text=\"$text\" median cpu ms=$time median wall ms=${wall.values.max()} " +
                 "worst single wall ms=$worstWall",
         )
+        // A clock that measures nothing reads 0 for every keystroke, and 0 is under any budget.
+        val (idle, idleTime) = cpu.minBy { it.value }.toPair()
+        assertTrue("keystroke \"$idle\" measured a median $idleTime ms of CPU: the clock measures nothing", idleTime > 0.0)
         assertTrue("keystroke to rows for \"$text\" took a median $time ms of CPU", time < BUDGET_MS)
+        // Backstop on the wall clock, so a test thread whose CPU clock misses the work still bounds the keystroke.
+        val (slow, slowWall) = wall.maxBy { it.value }.toPair()
+        assertTrue("keystroke to rows for \"$slow\" took a median $slowWall ms of wall time", slowWall < WALL_BACKSTOP_MS)
     }
 
     private fun median(values: List<Double>): Double = values.sorted().let { sorted ->
@@ -133,6 +146,14 @@ class SearchKeystrokePerformanceTest {
 
         /** iOS `SearchPerformanceTests.budget` (P1-4). */
         const val BUDGET_MS = 100.0
+
+        /**
+         * The wall-time backstop on each keystroke's median: generous, since a loaded runner keeps the thread waiting
+         * for a core. Unloaded the worst median wall time is about 35 ms; under a full 10-core load it reached 195 ms
+         * (ASV-335). 1000 ms is five times that loaded figure and ten times the CPU budget, so it fails only a keystroke
+         * that blocks or does an order of magnitude more work, never a busy runner.
+         */
+        const val WALL_BACKSTOP_MS = 1000.0
 
         /** Timed passes per keystroke after the warm-up; odd, so the median is one measured time. */
         const val TIMED_PASSES = 5

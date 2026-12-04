@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -280,6 +282,10 @@ class CompareWeaponsScreenTest {
         waitForTag(WeaponComparisonTableTags.TABLE)
         compose.onNode(hasContentDescription("Sword") and hasClickAction()).performClick()
         compose.waitForIdle()
+        // ASV-447 (BACKLOG 11.9.3): a search typed before the recreation; it leaves Galaxy Sword, not Lava Katana.
+        compose.onNode(hasSetTextAction()).performTextInput(SEARCH)
+        compose.waitUntil(TIMEOUT) { !hasTag(CompareWeaponsTags.pick(LAVA_KATANA)) }
+        assertTrue(hasTag(CompareWeaponsTags.pick(GALAXY_SWORD)))
 
         restoration.emulateSavedInstanceStateRestore()
         compose.waitForIdle()
@@ -291,6 +297,10 @@ class CompareWeaponsScreenTest {
         assertTrue(isComparing(GALAXY_SWORD))
         assertTrue("the Type was lost", isSelected(compose.onNode(hasContentDescription("Sword") and hasClickAction())))
         assertFalse(hasTag(CompareWeaponsTags.pick(SLINGSHOT)))
+        val field = compose.onNode(hasSetTextAction()).fetchSemanticsNode()
+        assertEquals("the search was lost", SEARCH, field.config.getOrNull(SemanticsProperties.EditableText)?.text)
+        assertTrue(hasTag(CompareWeaponsTags.pick(GALAXY_SWORD)))
+        assertFalse("the search no longer filters", hasTag(CompareWeaponsTags.pick(LAVA_KATANA)))
     }
 
     /** The saver stores the picks in order, the Type as its raw value and the search; a raw no kind has is every type. */
@@ -316,5 +326,6 @@ class CompareWeaponsScreenTest {
         const val CARVING_KNIFE = "carving-knife"
         const val SLINGSHOT = "slingshot"
         const val MASTER_SLINGSHOT = "master-slingshot"
+        const val SEARCH = "galaxy"
     }
 }
