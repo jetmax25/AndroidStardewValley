@@ -139,8 +139,8 @@ tasks.withType(Test).configureEach {
     )
 }
 
-// Timing tests (ASV-109). Classes named *PerformanceTest assert wall-clock
-// limits, which fail when they share the machine with the rest of the suite
+// Timing tests (ASV-109). Classes named *PerformanceTest assert CPU-time or
+// wall-clock limits, which fail when they share the machine with the rest of the suite
 // (one run saw 134 ms against a 100 ms limit). They are left out of the normal
 // unit-test runs and run alone in `./gradlew performanceTest`, one JVM, after
 // the unit tests when both are asked for. The limits are unchanged.

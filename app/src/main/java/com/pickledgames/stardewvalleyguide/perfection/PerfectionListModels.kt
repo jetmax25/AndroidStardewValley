@@ -265,7 +265,7 @@ object PerfectionListModels {
     /** "Spring, Summer", "Ginger Island", "Any flavour", joined " · "; null when none applies (iOS `subtitle`). */
     fun shippingSubtitle(row: ShippingRow): String? {
         val parts = buildList {
-            if (row.seasons.isNotEmpty()) add(row.seasons.joinToString(", ") { it.raw.replaceFirstChar(Char::uppercaseChar) })
+            if (row.seasons.isNotEmpty()) add(row.seasons.joinToString(", ") { it.displayName })
             if (row.islandOnly) add(ISLAND_TEXT)
             if (row.anyFlavor) add(ANY_FLAVOR_TEXT)
         }

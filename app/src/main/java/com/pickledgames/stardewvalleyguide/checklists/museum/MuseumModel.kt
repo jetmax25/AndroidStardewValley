@@ -4,6 +4,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.MuseumRow
 import com.pickledgames.stardewvalleyguide.guidedata.sortedInGameOrder
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
@@ -231,6 +232,14 @@ class MuseumModel(private val store: FarmStore, private val guideData: GuideData
     }
 
     companion object {
+        /**
+         * Whether a `Museum.json` row counts as a donation toward Perfection: a kind the Museum list shows
+         * ([MuseumCategory.fromRaw], as [snapshot] reads it), less [MuseumCategory.LOST_BOOK]. The one copy of the rule
+         * (ASV-441); `PerfectionCounting.museumDonationIds` counts over it. iOS `museumDonations(museum:)`.
+         */
+        fun countsAsDonation(row: MuseumRow): Boolean =
+            MuseumCategory.fromRaw(row.kind).let { it != null && it != MuseumCategory.LOST_BOOK }
+
         /** The list's saved options entry. Persisted: never change it. iOS `MuseumListViewController.listID`. */
         const val LIST_ID: String = "museum"
 

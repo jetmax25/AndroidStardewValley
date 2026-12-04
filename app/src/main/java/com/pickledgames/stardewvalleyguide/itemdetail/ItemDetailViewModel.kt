@@ -11,10 +11,14 @@ import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
 import com.pickledgames.stardewvalleyguide.guidedata.ItemSource
 import com.pickledgames.stardewvalleyguide.guidedata.ItemUse
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.notes.NotesSource
+import com.pickledgames.stardewvalleyguide.notes.TodoLink
+import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -22,9 +26,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -67,6 +74,11 @@ data class ItemDetailState(
     val status: List<ItemStatusEntry> = emptyList(),
     /** The domain button ("Fishing details"); null hides it. iOS `domainDetailTitle`. */
     val domainDetailTitle: String? = null,
+    /**
+     * "Add to to-do", or "Added" once an open to-do on the current farm links the item; null hides the button (no
+     * link: no farm; an id the item graph does not know; an `UNSOURCED` id, designed to change). iOS `addToTodoTitle`.
+     */
+    val addToTodoTitle: String? = null,
 )
 
 /**
@@ -78,8 +90,12 @@ data class ItemDetailState(
  * [status] is the current farm's rows, re-subscribed after every [toggle] (iOS `toggle` re-reads), so the rows
  * re-read even from a source that does not notify. The app's [status] re-reads on a farm switch whatever the season.
  *
+ * [todoLink] is the current farm's "Add to to-do" link (ASV-430; null with none). Whether an open to-do links the item
+ * ([TodoLink.isAdded], iOS `isOnTodoList`) is re-read on every link emission (a farm switch, a to-do change), on every
+ * [farmContext] emission (iOS `reload`, with the status) and after every [addToTodo].
+ *
  * A table or a status read that fails reads as an unknown item / no status rows rather than crashing the screen; a
- * failing toggle changes nothing; cancellation (the screen leaving) stops the collection quietly.
+ * failing toggle or link read or add changes nothing; cancellation (the screen leaving) stops the collection quietly.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ItemDetailViewModel(
@@ -90,11 +106,13 @@ class ItemDetailViewModel(
     status: Flow<List<ItemStatusEntry>> = flowOf(emptyList()),
     private val toggleStatus: suspend (ItemStatusEntry) -> Unit = {},
     private val domainName: suspend (String) -> String? = { null },
+    todoLink: Flow<TodoLink?> = flowOf(null),
 ) : ViewModel() {
 
     /**
      * The app's wiring: the tables from [guideData], the season and the status from [farmStore]'s current farm
-     * (the host's view: Android has no viewing-player choice yet), the domain from [ItemDomain].
+     * (the host's view: Android has no viewing-player choice yet), the domain from [ItemDomain], the to-do link from
+     * the current farm's [TodoStore] ([currentFarmTodoLink]).
      */
     constructor(itemId: String, guideData: GuideData, farmStore: FarmStore) : this(
         itemId, guideData, farmStore, ItemStatus(farmStore, guideData),
@@ -108,6 +126,7 @@ class ItemDetailViewModel(
         status = currentFarmStatus(farmStore, itemStatus, itemId),
         toggleStatus = itemStatus::toggle,
         domainName = { id -> ItemDomain(guideData).name(id) },
+        todoLink = currentFarmTodoLink(farmStore, itemId),
     )
 
     private val showAllSeasons = MutableStateFlow(false)
@@ -139,9 +158,28 @@ class ItemDetailViewModel(
 
     private val statusRows: Flow<List<ItemStatusEntry>> = statusReads.flatMapLatest { status.orNoRows() }
 
+    /** Bumped after each [addToTodo]: re-reads whether the item is on the to-do list. */
+    private val todoReads = MutableStateFlow(0)
+
+    /** Bumped on every [farmContext] emission ([seasons]' one subscription): re-reads the link as iOS `reload` does. */
+    private val farmEmissions = MutableStateFlow(0)
+
+    /** The current farm's link, one subscription for the state and [addToTodo]. A link read that fails is none. */
+    private val links: SharedFlow<TodoLink?> = todoLink
+        .catch { e ->
+            if (e is CancellationException) throw e
+            emit(null)
+        }
+        .shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
+
+    /** Whether an open to-do links the item (iOS `isOnTodoList`); null with no link. */
+    private val onTodoList: Flow<Boolean?> =
+        combine(links, todoReads, farmEmissions) { link, _, _ -> link }
+            .mapLatest { link -> link?.let { isAdded(it) } }
+
     val state: StateFlow<ItemDetailState> =
-        combine(loaded, seasons(farmContext), showAllSeasons, statusRows) { loaded, season, showAll, rows ->
-            build(loaded, season, showAll, rows)
+        combine(loaded, seasons(farmContext), showAllSeasons, statusRows, onTodoList) { loaded, season, showAll, rows, added ->
+            build(loaded, season, showAll, rows, added)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, ItemDetailState())
 
     fun setShowAllSeasons(show: Boolean) {
@@ -162,11 +200,43 @@ class ItemDetailViewModel(
         }
     }
 
+    /**
+     * Adds a to-do titled with the item's name, linked by its id, on the current farm (iOS `addToTodo`), then re-reads
+     * "Added". Every tap goes to the link: [TodoStore.add] decides under its lock, so a repeat tap (or two quick taps)
+     * returns the open to-do instead of adding a second. Nothing for an unknown or `UNSOURCED` id or with no link; an
+     * add that fails changes nothing. The screen runs it through `launchEdit`.
+     */
+    suspend fun addToTodo() {
+        if (UNSOURCED in itemId) return
+        val name = state.value.item?.name ?: return
+        val link = links.first() ?: return
+        try {
+            link.add(itemId, name)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Nothing written: the re-read below shows the stored state.
+        }
+        todoReads.value++
+    }
+
+    /** [link]'s read; one that fails reads as not added. */
+    private suspend fun isAdded(link: TodoLink): Boolean = try {
+        link.isAdded()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        false
+    }
+
     /** The farm's season. A farm read that fails keeps the last season, or a new farm's before any. */
     private fun seasons(farmContext: Flow<FarmContext>): Flow<Season> {
         var emitted = false
         return farmContext.map { it.season }
-            .onEach { emitted = true }
+            .onEach {
+                emitted = true
+                farmEmissions.value++
+            }
             .catch { e ->
                 if (e is CancellationException) throw e
                 if (!emitted) emit(FarmContext.NEW_FARM_DEFAULT.season)
@@ -176,7 +246,13 @@ class ItemDetailViewModel(
 
     private class Loaded(val graph: ItemGraph?, val tablePrice: Int?, val domainName: String?)
 
-    private fun build(loaded: Loaded, season: Season, showAll: Boolean, status: List<ItemStatusEntry>): ItemDetailState {
+    private fun build(
+        loaded: Loaded,
+        season: Season,
+        showAll: Boolean,
+        status: List<ItemStatusEntry>,
+        onTodoList: Boolean?,
+    ): ItemDetailState {
         val graph = loaded.graph
         val item = graph?.item(itemId)
         if (graph == null || item == null) {
@@ -204,6 +280,8 @@ class ItemDetailViewModel(
             reportContext = ItemDetailStrings.reportContext(item.name),
             status = status,
             domainDetailTitle = loaded.domainName?.let(ItemDetailStrings::domainDetails),
+            addToTodoTitle = onTodoList?.takeUnless { UNSOURCED in itemId }
+                ?.let { added -> if (added) TodoLink.ADDED_TITLE else TodoLink.ADD_TITLE },
         )
     }
 
@@ -272,6 +350,9 @@ class ItemDetailViewModel(
         private const val LOVE = "love"
         private const val ANY_WEATHER = "any"
 
+        /** An id holding this is designed to change (sprint-6 R12): it never gets "Add to to-do". */
+        private const val UNSOURCED = "UNSOURCED"
+
         private val NEEDED_FOR_KINDS = listOf(
             ItemUse.Kind.BUNDLE to ItemDetailStrings.BUNDLES,
             ItemUse.Kind.RECIPE to ItemDetailStrings.RECIPES,
@@ -296,6 +377,21 @@ class ItemDetailViewModel(
             if (e is CancellationException) throw e
             emit(emptyList())
         }
+
+        /**
+         * The "Add to to-do" link of [itemId] on the current farm (iOS `AppShellCoordinator.addToTodoLink(for:)`); null
+         * with no farm. One [TodoStore] per farm id (A14): a day change or a rename keeps it, a farm switch builds the
+         * new farm's, so no link outlives its farm. Re-emits on every change of the farm's to-dos, so "Added" follows
+         * a to-do ticked or removed elsewhere. The store's `today` is the farm row read fresh at each operation.
+         */
+        fun currentFarmTodoLink(farmStore: FarmStore, itemId: String): Flow<TodoLink?> =
+            farmStore.currentFarm().map { it?.id }.distinctUntilChanged()
+                .map { farmId ->
+                    farmId?.let { id ->
+                        TodoStore(farmStore, id, today = { NotesSource.dayOf(farmStore.farms().first().firstOrNull { it.id == id }) })
+                    }
+                }
+                .flatMapLatest { store -> store?.todos()?.map { TodoLink.forEntity(store, itemId) } ?: flowOf(null) }
 
         /** The current farm's context; a new farm's default when there is no farm. */
         fun currentFarmContext(farmStore: FarmStore): Flow<FarmContext> =

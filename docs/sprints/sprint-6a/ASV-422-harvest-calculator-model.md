@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-416, ASV-417, ASV-418, ASV-419 (`CropsText.kt`), ASV-446 (`SkillsProgress.kt`) |
+| in-review | logic | ASV-416, ASV-417, ASV-418, ASV-419 (`CropsText.kt`), ASV-446 (`SkillsProgress.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crops (profit, best use)
 **iOS reference (at `034ccf35`):** `Packages/CropsFeature/Sources/CropsFeature/HarvestCalculatorModel.swift:18-316` (inputs: day, season, year defaulting to the farm's today, fertilizer row id, Agriculturist, paddy near water offered only for a paddy crop, location, quantity; `bestUseQuality` :68; `harvestTexts` :115 "Summer 3, year 1"; `lastSafeText` :122 "Last safe planting day: Spring 15" / "…: none in Spring"; `harvestSummary` :128 "N days to grow · N harvests" / "No harvest before the crop dies"; `profitRows` :141, 4 qualities × Raw / Keg / Jar, `%.1f` with a trailing ".0" trimmed, "—" where there is no figure; `setArtisan` :171 and `setTiller` :176, one raw toggle write each; `addPlanting` :209 and its confirmation "Added N Crop, planted …"; `bestUse` :265, the top 3 of `BestUse.rank` at `bestUseQuality`, rows "Sell raw" "550g each" or the machine with "Wine 1650g each · 6.3 days" and "→ Cask: …"; `duration` :302, hours and minutes under a day, else "N days" / "1 day"; "Outdoors", "Greenhouse", "Ginger Island"), `:41-48` ("Add planting", "My plantings", "See all" only when the host gives a chain-calculator opener); `Packages/FarmStorage/Sources/FarmStorage/TrackerProgress.swift:64-86` (`ProfessionToggle.set` :82, a single text write with no branch rules); tests `CropsPlanningTests.swift`, `CropsBestUseTests.swift`, `AppShellTests/CropsWiringTests.swift`.
@@ -21,10 +21,10 @@
 
 ## Acceptance criteria
 
-- [ ] `HarvestCalculatorModelTest` ports from `CropsPlanningTests` by name: `testTheCalculatorStartsOnTheFarmsTodayAndMatchesFarmCalc`, `testSpeedGroChangesTheDatesAndTheLastSafeDay`, `testTheProfitTableIsFarmCalcsAndTheProfessionTogglesAreTheFarmsSetting`; `addPlantingStoresTheInputsAndConfirms`; `paddyNearWaterIsOfferedOnlyForAPaddyCrop`.
-- [ ] `CropsBestUseTest` ports `testBestUseIsTheTopThreeOfTheRankingAndSeeAllOpensTheCropsItem`, `testBestUseFollowsTheQualityAndTheFarmsArtisanAndTiller`, `testRawShowsWhenItRanksAndNothingShowsWithoutAPrice`, `testBestUseTimesReadInMinutesUnderADay`, `testAncientFruitPutsKegFirstOnTheBundledTables`.
-- [ ] `HarvestCalculatorModelTest.profitFiguresRoundLikePrintf_daysRoundHalfAwayFromZero`: `text(of: 2.25)` = "2.2", `text(of: -2.25)` = "-2.2" (as printf), `text(of: 12.0)` = "12", `text(of: -0.03)` = "-0" and `text(of: -0.0)` = "-0" (printf's negative zero), `text(of: 0.03)` = "0", `text(of: null)` = "—"; `duration(days: 6.25)` = "6.3 days" (half away), and a sub-day run's minutes round half away. Fails with `String.format("%.1f")`, a half-away figure rounding, or a plain `BigDecimal` that drops the sign of a negative zero (record which).
-- [ ] `SkillsProgressTest.setToggleWritesOneToggleWithNoBranchRule` (Artisan on with no Tiller stays alone), and ports `CropsWiringTests.testHarvestedIsACheckOffAndAddingAndProfessionsAreNot` (no completion slot is written by adding or by the toggles).
+- [x] `HarvestCalculatorModelTest` ports from `CropsPlanningTests` by name: `testTheCalculatorStartsOnTheFarmsTodayAndMatchesFarmCalc`, `testSpeedGroChangesTheDatesAndTheLastSafeDay`, `testTheProfitTableIsFarmCalcsAndTheProfessionTogglesAreTheFarmsSetting`; `addPlantingStoresTheInputsAndConfirms`; `paddyNearWaterIsOfferedOnlyForAPaddyCrop`.
+- [x] `CropsBestUseTest` ports `testBestUseIsTheTopThreeOfTheRankingAndSeeAllOpensTheCropsItem`, `testBestUseFollowsTheQualityAndTheFarmsArtisanAndTiller`, `testRawShowsWhenItRanksAndNothingShowsWithoutAPrice`, `testBestUseTimesReadInMinutesUnderADay`, `testAncientFruitPutsKegFirstOnTheBundledTables`.
+- [x] `HarvestCalculatorModelTest.profitFiguresRoundLikePrintf_daysRoundHalfAwayFromZero`: `text(of: 2.25)` = "2.2", `text(of: -2.25)` = "-2.2" (as printf), `text(of: 12.0)` = "12", `text(of: -0.03)` = "-0" and `text(of: -0.0)` = "-0" (printf's negative zero), `text(of: 0.03)` = "0", `text(of: null)` = "—"; `duration(days: 6.25)` = "6.3 days" (half away), and a sub-day run's minutes round half away. Fails with `String.format("%.1f")`, a half-away figure rounding, or a plain `BigDecimal` that drops the sign of a negative zero (record which).
+- [x] `SkillsProgressTest.setToggleWritesOneToggleWithNoBranchRule` (Artisan on with no Tiller stays alone), and ports `CropsWiringTests.testHarvestedIsACheckOffAndAddingAndProfessionsAreNot` (no completion slot is written by adding or by the toggles).
 - [ ] Validate command green.
 
 ## Decisions taken by agents
@@ -32,7 +32,20 @@
 | Decision | Why |
 |---|---|
 | Artisan / Tiller here are a raw single write, not the Skills page's `choose`. | README decision 6 (D1). |
+| **Orchestrator's decision:** `FarmCalcCatalog.load(guideData, items)` defaults to `items ?: guideData.itemGraph().allItems` (the pack-merged list, ASV-408), not the plain Items table; `HarvestCalculatorModelTest.aPackItemGetsAPriceInTheCatalog` shows a pack item gets a price. `today/FarmTodayDataSource.kt` (`load(guideData)`) picks up the default unedited. | iOS builds the FarmCalc catalog from `loader.allItems`. **Edit outside the ticket:** `farmcalc/FarmCalcCatalog.kt` (ASV-416's file; this ticket is the next farmcalc owner). |
+| `setToggle` reads the stored text fresh under `lockFor(farmId, playerId)` and writes only when it differs. Its lock test (`aToggleWaitsForAChoiceUnderwayOnAnotherPage`) holds a Skills-page choice's read with a query-callback gate on its own database (store writes on `Dispatchers.IO`) and asserts the toggle writes nothing until the choice ends. | LANES rule 2. A single write cannot lose an update by itself, so the test pins the ordering the lock gives: a toggle never lands in the middle of a choice. |
+| The model is a plain class: inputs in a `StateFlow<HarvestCalculatorInputs>` (`update { }`), `saved()` / `restore()` as plain values for a `rememberSaveable` list saver; `state()` combines the inputs with the stored Artisan / Tiller (`SkillsProgress.chosenIds` for `playerId`) and the confirmation. iOS's `reload()` is not needed: the toggles are a Room flow. | DECISIONS A13; LANES rule 12 (`playerId`, default host). |
+| iOS's `text(of:)` / `gold` / `duration(days:)` are `CropsText.figure` / `gold` / `duration`; every calculator word is in `CropsText`. | Ticket: "texts in `CropsText`". |
+| `plantedOn` keeps the day in 1…28 as well as the year ≥ 1. | Kotlin's `FarmDate` throws outside 1…28; iOS's stepper bounds the day. |
+| The chips (item, seed, fertilizer, "Open X") are ported with the model. | iOS's model has them; ASV-423 draws them. |
+| `HarvestCalculatorModelTest` also has `theProfessionTogglesAreThePlayersOwn`, `theInputsRoundTripThroughTheirSavedValues` and `aPackItemGetsAPriceInTheCatalog`; `SkillsProgressTest` also has `setToggleIsThePlayersOwn` and the lock test. | Rule 12, A13, the orchestrator's decision, rule 2. |
 
 ## Close-out
 
-(Implementer fills.)
+- `crops/HarvestCalculatorModel.kt` (new): inputs, answers (harvests, last safe day, summary, profit table, Best use top 3, chips), `setArtisan` / `setTiller`, `addPlanting` with its confirmation, `seeAllMachineChains` / `offersSeeAll`, `forCurrentFarm` / `load`.
+- `crops/CropsText.kt`: the calculator texts, `figure` (printf `%.1f`: `BigDecimal` exact, `HALF_EVEN`, negative zero kept), `duration` (half away from zero).
+- `skills/SkillsProgress.kt`: `setToggle(toggle, on)` under `lockFor`.
+- `farmcalc/FarmCalcCatalog.kt`: pack-merged default (edit outside the ticket, above).
+- Rounding test, how each wrong figure rounding fails (checked in `jshell`, JDK 21): `String.format("%.1f")` gives "2.3" / "-2.3" for ±2.25 (HALF_UP); a half-away figure rounding gives the same two; a plain `BigDecimal(-0.03).setScale(1, HALF_EVEN)` gives "0.0" → "0", not "-0"; half-even day rounding gives 62 for 62.5 → "6.2 days", and 50.5 minutes → "50 minutes".
+- Lock test with the lock removed from `setToggle`: `aToggleWaitsForAChoiceUnderwayOnAnotherPage` failed with "the toggle wrote during the choice expected:<[]> but was:<[artisan]>".
+- Ran: `HarvestCalculatorModelTest`, `CropsBestUseTest`, `SkillsProgressTest`, `farmcalc.*`, `skills.*`, `crops.*`, `today.*`, `lintDebug` (4 GB heap). The full validate command runs on CI.
