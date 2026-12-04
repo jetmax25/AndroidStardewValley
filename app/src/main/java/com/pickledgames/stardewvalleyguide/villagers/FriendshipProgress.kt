@@ -25,19 +25,43 @@ import kotlinx.coroutines.sync.withLock
  *   restores it.
  * - Talked to today: a completion flag (the only check-off here), cleared by "Next day". Gifts: comma-separated
  *   absolute-day stamps. Dating: text [DATING_ON_VALUE]. Hearts, spouse, gifts and dating are edits (int or text).
+ *
+ * Co-op (ASV-411): reads are [playerId]'s rows (a screen keys its source on the viewed player). A write lands on the
+ * player [writePlayer] names **when the write runs** (a co-op screen passes `CoopPlayers.viewedPlayerId(farmId)`, iOS
+ * `farmhandID()` at write time, `SDTrackerProgressService.swift:174-193, 233-250`), and every read a write decides from
+ * is that player's, read fresh inside it. The default writes [playerId]'s rows, as before.
  */
 class FriendshipProgress(
         private val store: FarmStore,
         private val farmId: Long,
-        private val playerId: String = ProgressScope.HOST
+        private val playerId: String = ProgressScope.HOST,
+        /** The player a write lands on, asked at each write (never a player captured when this was built). */
+        private val writePlayer: suspend () -> String = { playerId }
 ) {
+
+    /**
+     * Every friendship domain of the farm as [playerId] sees it, in one store query (one Room observer, ASV-411's
+     * 10.2.8): what a screen's whole state is derived from.
+     */
+    fun snapshot(): Flow<FriendshipSnapshot> = FriendshipSnapshot.observe(store, farmId, playerId)
 
     /** The Villagers id of the farm's spouse or roommate, or null. */
     fun spouseId(): Flow<String?> = text(TrackerDomains.SPOUSE, SPOUSE_ENTRY_ID)
 
     /** Makes [villagerId] the farm's one spouse or roommate; null clears it. */
     suspend fun setSpouse(villagerId: String?) =
-            store.setText(farmId, TrackerDomains.SPOUSE, SPOUSE_ENTRY_ID, villagerId, playerId)
+            store.setText(farmId, TrackerDomains.SPOUSE, SPOUSE_ENTRY_ID, villagerId, writePlayer())
+
+    /**
+     * Makes [villagerId] the spouse or roommate of the player a write lands on, or clears them when they already are
+     * (the spouse read for that player now, never from what a screen drew). Returns whether they are the partner after.
+     */
+    suspend fun togglePartner(villagerId: String): Boolean {
+        val player = writePlayer()
+        val isPartner = currentSpouseId(player) == villagerId
+        store.setText(farmId, TrackerDomains.SPOUSE, SPOUSE_ENTRY_ID, if (isPartner) null else villagerId, player)
+        return !isPartner
+    }
 
     fun isPartner(villagerId: String): Flow<Boolean> = spouseId().map { it == villagerId }.distinctUntilChanged()
 
@@ -52,16 +76,24 @@ class FriendshipProgress(
 
     /** Stores [hearts] clamped to 0…[cap] (iOS clamps on write, `Friendship.swift:55-57`); null clears the value. */
     suspend fun setHearts(hearts: Int?, villagerId: String) {
-        val cap = capFor(currentSpouseId() == villagerId)
-        store.setValue(farmId, TrackerDomains.FRIENDSHIP_HEARTS, villagerId, hearts?.coerceIn(0, cap), playerId)
+        val player = writePlayer()
+        val cap = capFor(currentSpouseId(player) == villagerId)
+        store.setValue(farmId, TrackerDomains.FRIENDSHIP_HEARTS, villagerId, hearts?.coerceIn(0, cap), player)
     }
 
     fun isDating(villagerId: String): Flow<Boolean> =
             text(TrackerDomains.FRIENDSHIP_DATING, villagerId).map { it == DATING_ON_VALUE }.distinctUntilChanged()
 
-    /** An edit (text), never a check-off. */
-    suspend fun setDating(dating: Boolean, villagerId: String) =
-            store.setText(farmId, TrackerDomains.FRIENDSHIP_DATING, villagerId, if (dating) DATING_ON_VALUE else null, playerId)
+    /**
+     * An edit (text), never a check-off. Writes only when [allow] passes for whether [villagerId] is the partner of the
+     * player the write lands on, read now; returns whether it wrote.
+     */
+    suspend fun setDating(dating: Boolean, villagerId: String, allow: (isPartner: Boolean) -> Boolean = { true }): Boolean {
+        val player = writePlayer()
+        if (!allow(currentSpouseId(player) == villagerId)) return false
+        store.setText(farmId, TrackerDomains.FRIENDSHIP_DATING, villagerId, if (dating) DATING_ON_VALUE else null, player)
+        return true
+    }
 
     fun talkedToday(villagerId: String): Flow<Boolean> =
             store.progress(farmId, TrackerDomains.FRIENDSHIP_TALKED, playerId)
@@ -69,7 +101,11 @@ class FriendshipProgress(
 
     /** The talked-to box: the one friendship write that is a check-off (a completion flag). */
     suspend fun setTalked(talked: Boolean, villagerId: String) =
-            store.setCompleted(farmId, TrackerDomains.FRIENDSHIP_TALKED, villagerId, talked, playerId)
+            store.setCompleted(farmId, TrackerDomains.FRIENDSHIP_TALKED, villagerId, talked, writePlayer())
+
+    /** Flips the talked-to box of the player a write lands on, the read and the write in one transaction. */
+    suspend fun toggleTalked(villagerId: String) =
+            store.toggleCompleted(farmId, TrackerDomains.FRIENDSHIP_TALKED, villagerId, writePlayer())
 
     fun giftStamps(villagerId: String): Flow<List<Int>> =
             text(TrackerDomains.FRIENDSHIP_GIFTS, villagerId).map(FriendshipRules::stamps).distinctUntilChanged()
@@ -90,11 +126,12 @@ class FriendshipProgress(
      * false; otherwise one text write adds today's stamp and drops stamps from earlier weeks. Never a check-off.
      */
     suspend fun logGift(villager: VillagerRow, today: Int): Boolean = giftLock.withLock {
-        val stamps = FriendshipRules.stamps(currentText(TrackerDomains.FRIENDSHIP_GIFTS, villager.id))
-        if (!canGift(villager, stamps, currentSpouseId() == villager.id, today)) return@withLock false
+        val player = writePlayer()
+        val stamps = FriendshipRules.stamps(currentText(TrackerDomains.FRIENDSHIP_GIFTS, villager.id, player))
+        if (!canGift(villager, stamps, currentSpouseId(player) == villager.id, today)) return@withLock false
         val week = FriendshipRules.giftWeek(today)
         val kept = stamps.filter { FriendshipRules.giftWeek(it) >= week }
-        store.setText(farmId, TrackerDomains.FRIENDSHIP_GIFTS, villager.id, FriendshipRules.text(kept + today), playerId)
+        store.setText(farmId, TrackerDomains.FRIENDSHIP_GIFTS, villager.id, FriendshipRules.text(kept + today), player)
         true
     }
 
@@ -126,10 +163,10 @@ class FriendshipProgress(
 
     private fun capFor(isPartner: Boolean): Int = if (isPartner) MAX_PARTNER_HEARTS else MAX_HEARTS
 
-    private suspend fun currentSpouseId(): String? = currentText(TrackerDomains.SPOUSE, SPOUSE_ENTRY_ID)
+    private suspend fun currentSpouseId(player: String): String? = currentText(TrackerDomains.SPOUSE, SPOUSE_ENTRY_ID, player)
 
-    private suspend fun currentText(domain: String, entityId: String): String? =
-            store.slots(farmId, domain, entityId, playerId).textValue
+    private suspend fun currentText(domain: String, entityId: String, player: String): String? =
+            store.slots(farmId, domain, entityId, player).textValue
 
     private fun text(domain: String, entityId: String): Flow<String?> =
             store.progress(farmId, domain, playerId).map { it[entityId]?.textValue }.distinctUntilChanged()

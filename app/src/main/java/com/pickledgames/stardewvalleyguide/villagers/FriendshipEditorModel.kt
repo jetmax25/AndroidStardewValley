@@ -2,9 +2,8 @@ package com.pickledgames.stardewvalleyguide.villagers
 
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 /** One villager's tracker page as it stands: iOS `FriendshipEditorModel`'s read properties. */
 data class FriendshipEditorState(
@@ -50,16 +49,16 @@ class FriendshipEditorModel(
     val villagerName: String get() = villager.name
 
     /**
-     * The page as the store has it now. iOS works out [FriendshipEditorState.offersDating] once when the page opens;
-     * here it follows the spouse slot, so a page left open stops offering dating once the villager becomes the partner.
+     * The page as the store has it now, from one read of the farm's friendship ([FriendshipProgress.snapshot], one
+     * Room observer for the page). iOS works out [FriendshipEditorState.offersDating] once when the page opens; here it
+     * follows the spouse slot, so a page left open stops offering dating once the villager becomes the partner.
      */
-    val state: Flow<FriendshipEditorState> = combine(
-            friendship.storedHearts(villager.id),
-            friendship.cap(villager.id),
-            friendship.isDating(villager.id),
-            friendship.isPartner(villager.id)
-    ) { hearts, cap, dating, partner ->
-        FriendshipEditorState(hearts, cap, dating, offersDating(partner), villager.name)
+    val state: Flow<FriendshipEditorState> = friendship.snapshot().map { snapshot ->
+        val id = villager.id
+        FriendshipEditorState(
+                snapshot.storedHearts(id), snapshot.cap(id), id in snapshot.dating, offersDating(snapshot.spouseId == id),
+                villager.name
+        )
     }.distinctUntilChanged()
 
     /** The stepper: [NOT_SET] (or below) clears the value; anything else is stored, capped. An edit. */
@@ -67,12 +66,11 @@ class FriendshipEditorModel(
         friendship.setHearts(if (value <= NOT_SET) null else value, villager.id)
     }
 
-    /** The dating toggle: an edit (text). Writes nothing (returns false) when the page does not offer it. */
-    suspend fun setDating(dating: Boolean): Boolean {
-        if (!offersDating(friendship.isPartner(villager.id).first())) return false
-        friendship.setDating(dating, villager.id)
-        return true
-    }
+    /**
+     * The dating toggle: an edit (text). Writes nothing (returns false) when the page does not offer it to the player
+     * the write lands on, as stored when it runs.
+     */
+    suspend fun setDating(dating: Boolean): Boolean = friendship.setDating(dating, villager.id) { offersDating(it) }
 
     /** Whether the page offers "Gifts" (the host opens villager details). */
     val offersGifts: Boolean get() = showVillager != null

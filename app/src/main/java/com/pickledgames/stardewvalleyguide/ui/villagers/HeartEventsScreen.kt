@@ -14,16 +14,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.displayName
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
+import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -43,6 +40,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.villagers.HeartEventRow
 import com.pickledgames.stardewvalleyguide.villagers.HeartEventsModel
 import com.pickledgames.stardewvalleyguide.villagers.HeartEventsState
@@ -73,18 +71,20 @@ fun HeartEventsScreen(
     modifier: Modifier = Modifier,
     villagerName: String? = null,
 ) {
-    // The bar's farm line, blank until the store's first emission (iOS `installBarTitle`).
-    val farm by produceState<HeartEventsFarm?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().collect { value = HeartEventsFarm(it) }
-    }
-    val farmId = farm?.farm?.id
+    // ASV-411: keyed on (farm id, viewed player): the viewed player's seen events, a tick landing on the player viewed
+    // when it is written. The whole list (a root screen) draws the co-op chrome; one villager's (pushed) draws none.
+    val key = rememberVillagersProgressKey(deps)
     // A new screen (back from an event) reads the store again, so it shows what another copy saved (iOS
     // `viewWillAppear`'s `displayMenu.reload()`).
     val menu = remember(deps.listDisplayOptions) { heartEventsMenu(deps.listDisplayOptions) }
-    val model = remember(deps.guideData, deps.farmStore, farmId, villagerName) {
-        farmId?.let {
-            HeartEventsModel.forFarm(deps.guideData, deps.farmStore, it, villagerName = villagerName)
-                .also { model -> model.show(menu.options.value) }
+    val model = remember(deps, key, villagerName) {
+        key?.farmId?.let { farmId ->
+            HeartEventsModel.forFarm(
+                deps.guideData, deps.farmStore, farmId,
+                playerId = key.playerId,
+                villagerName = villagerName,
+                writePlayer = { deps.writePlayer(farmId) },
+            ).also { model -> model.show(menu.options.value) }
         }
     }
     LaunchedEffect(model, menu) { model?.let { m -> menu.options.collect { m.show(it) } } }
@@ -95,16 +95,12 @@ fun HeartEventsScreen(
         state = state,
         menu = menu,
         title = HeartEventsStrings.title(villagerName),
-        farmName = farm?.displayName,
+        farmName = rememberVillagersFarmLine(deps),
+        coop = if (villagerName == null) rememberVillagersCoopChrome(deps, CoopScreen.HEART_EVENTS) else null,
         onToggle = { event -> model?.let { scope.launchEdit { it.toggle(event) } } },
         onOpen = { event -> onOpenEvent(event.id) },
         modifier = modifier,
     )
-}
-
-/** One emission of the current farm: [farm] null when there is none. */
-internal class HeartEventsFarm(val farm: StoredFarm?) {
-    val displayName: String get() = farm?.displayName ?: farmDisplayName("")
 }
 
 /** Hands the list's saved choices to the model (iOS `apply(_:)`). */
@@ -141,6 +137,7 @@ internal fun HeartEventsList(
     onToggle: (HeartEventRow) -> Unit,
     onOpen: (HeartEventRow) -> Unit,
     modifier: Modifier = Modifier,
+    coop: CoopChrome? = null,
 ) {
     val options by menu.options.collectAsState()
     val layout = remember(menu, options) { menu.layout(HeartEventsMetric.PILL_SECTIONS) }
@@ -157,7 +154,7 @@ internal fun HeartEventsList(
 
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(title, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(title, Modifier.padding(vertical = StardewSpace.s), farm = farmName, coop = coop)
             StardewListScreen(
                 placeholder = HeartEventsStrings.SEARCH_PLACEHOLDER,
                 search = search,

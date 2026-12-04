@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.villagers
 
 import android.app.Application
 import android.content.Context
+import androidx.room.InvalidationTracker
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
@@ -18,12 +19,18 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -78,7 +85,7 @@ class FriendshipListModelTest {
                 context = store.farms().map { farms -> farms.firstOrNull { it.id == farm }?.context }.filterNotNull(),
                 friendship = FriendshipSnapshot.observe(store, farm),
                 displayOptions = displayOptions,
-                setTalked = { id, talked -> progress.setTalked(talked, id) }
+                flipTalked = { id -> progress.toggleTalked(id) }
         )
     }
 
@@ -412,6 +419,48 @@ class FriendshipListModelTest {
         assertTrue(model.toggleTalked("Abigail"))
         assertTrue(friendship.talkedToday("Abigail").first())
     }
+
+    // ASV-411 (BACKLOG 10.2.8): one store read for the whole list
+
+    /**
+     * The open list (the bundled villagers, every friendship domain written) holds one Room observer of
+     * `tracker_progress`, counted through Room's [InvalidationTracker]: [FriendshipSnapshot.observe] reads the five
+     * domains in one [FarmStore.progressByDomain] query. Reading them one flow per domain held five (and per villager,
+     * one per villager per domain).
+     */
+    @Test
+    fun theOpenListHoldsOneProgressObserver() = runBlocking {
+        friendship.setSpouse("Abigail")
+        friendship.setHearts(6, "Sam")
+        friendship.setDating(true, "Alex")
+        friendship.setTalked(true, "Abigail")
+        setGifts("Sam", "3")
+        val model = FriendshipListModel.forFarm(GuideDataTestFiles.guideData(), store, farmA, displayOptions)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val latest = MutableStateFlow<FriendshipListState?>(null)
+            scope.launch { model.state.collect { latest.value = it } }
+            val state = withTimeout(10_000) { latest.filterNotNull().first() }
+            assertEquals(6, state.row("Sam")?.hearts)
+            assertEquals("tracker_progress observers", 1L, observers("tracker_progress"))
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    /** Room's live observer count for [table], read from its [InvalidationTracker] (no public accessor; as ASV-347's). */
+    private fun observers(table: String): Long {
+        val tracker = db.invalidationTracker
+        val implementation = field(InvalidationTracker::class.java, "implementation").get(tracker)!!
+        val states = field(implementation.javaClass, "observedTableStates").get(implementation)!!
+        val counts = field(states.javaClass, "tableObserversCount").get(states) as LongArray
+
+        @Suppress("UNCHECKED_CAST")
+        val ids = field(implementation.javaClass, "tableIdLookup").get(implementation) as Map<String, Int>
+        return synchronized(counts) { counts[ids.getValue(table.lowercase())] }
+    }
+
+    private fun field(type: Class<*>, name: String) = type.getDeclaredField(name).apply { isAccessible = true }
 
     /** iOS `FriendshipFixture`: two dateable, one not, Kent and Leo (the away classes), Krobus (the roommate). */
     private object Fixture {

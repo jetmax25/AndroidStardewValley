@@ -266,16 +266,18 @@ class HeartEventsModel private constructor(
          * The model for farm [farmId] as [playerId] sees it: villagers from [guideData]; seen events, the spouse and
          * every villager's stored hearts (as [HeartEventProgress] and [FriendshipProgress] read them) from one query
          * of the store, so the list holds one Room observer of the progress table, not one per villager (ASV-347);
-         * Ginger Island from the farm. A tick goes through [HeartEventProgress.toggleIf].
+         * Ginger Island from the farm. A tick goes through [HeartEventProgress.toggleIf], on the player [writePlayer]
+         * names when the write runs (ASV-411).
          */
         fun forFarm(
                 guideData: GuideData,
                 store: FarmStore,
                 farmId: Long,
                 playerId: String = ProgressScope.HOST,
-                villagerName: String? = null
+                villagerName: String? = null,
+                writePlayer: suspend () -> String = { playerId }
         ): HeartEventsModel {
-            val events = HeartEventProgress(store, farmId, playerId)
+            val events = HeartEventProgress(store, farmId, playerId, writePlayer)
             val villagers = flow { emit(guideData.villagers().rows) }
             val progress = combine(villagers, store.progressByDomain(farmId, FARM_DOMAINS, playerId)) { rows, slots ->
                 val spouse = slots[TrackerDomains.SPOUSE]?.get(FriendshipProgress.SPOUSE_ENTRY_ID)?.textValue

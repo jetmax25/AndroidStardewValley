@@ -14,6 +14,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pickledgames.stardewvalleyguide.farm.CommunityCenterSlots
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.StandardRecord
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -29,13 +30,21 @@ import com.pickledgames.stardewvalleyguide.today.TodayViewModel
 import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.FishingRoutes
 import com.pickledgames.stardewvalleyguide.ui.crops.CropsRoutes
 import com.pickledgames.stardewvalleyguide.ui.notes.NotesRoutes
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 
 /** The Coming soon titles Today's rows open until their sprints bind the real screens (ASV-136). */
@@ -66,12 +75,18 @@ fun TodayRoute(navigator: ShellNavigator, modifier: Modifier = Modifier) {
         holder.navigator = navigator
         onDispose { if (holder.navigator === navigator) holder.navigator = null }
     }
+    // ASV-411: the view model follows the viewed player of the shell drawn now (a re-created shell has a new one).
+    DisposableEffect(holder, environment.viewedPlayer) {
+        holder.viewedPlayer.value = environment.viewedPlayer
+        onDispose {}
+    }
     val viewModel = viewModel(key = "today") {
         TodayViewModel(
             todayDependencies(
                 store = environment.farmStore,
                 guideData = environment.guideData,
                 sliderPreferences = todayPreferences(context),
+                viewedPlayer = holder.viewedPlayers(),
                 navigator = { holder.navigator },
             ),
         )
@@ -81,13 +96,24 @@ fun TodayRoute(navigator: ShellNavigator, modifier: Modifier = Modifier) {
         modifier,
         sprite = rememberTodaySprite(environment.guideData),
         farmName = rememberShellFarmName(),
+        coop = rememberCoopChrome(CoopScreen.TODAY),
     )
 }
 
-/** Where the Today route's navigator is kept, beside the view model, so its callbacks follow a re-created shell. */
+/**
+ * Where the Today route's navigator and viewed player are kept, beside the view model, so its callbacks and its reads
+ * follow a re-created shell.
+ */
 internal class TodayNavigatorHolder : ViewModel() {
     @Volatile
     var navigator: ShellNavigator? = null
+
+    /** The shell's viewed player flow ([ShellEnvironment.viewedPlayer]) as last drawn; the host until the first. */
+    val viewedPlayer = MutableStateFlow<Flow<String>>(flowOf(ProgressScope.HOST))
+
+    /** The viewed player of the shell drawn now, distinct. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun viewedPlayers(): Flow<String> = viewedPlayer.flatMapLatest { it }.distinctUntilChanged()
 }
 
 /** Today's own preferences file: the slider's time ([TodayViewModel.SLIDER_TIME_KEY]), device-wide as on iOS. */
@@ -103,7 +129,8 @@ const val TODAY_PREFERENCES: String = "today"
  * - [TodayDependencies.farm] is [FarmStore.currentFarm]; Next day is [FarmStore.advanceDay], run
  *   [NonCancellable] so leaving Today mid-way never clears the dailies without writing the date.
  * - [TodayDependencies.loadDay] is [loadTodayDay]: the stored farm read inside the load, so it never
- *   races the view model's own farm collector.
+ *   races the view model's own farm collector; its per-player rows are the [viewedPlayer]'s (ASV-411), so a co-op
+ *   switch re-reads the day as the new player. Today writes no per-player row (to-dos, forage boxes are shared).
  * - A forage box is the item's Community Center record ([CommunityCenterSlots.forageRecord], iOS
  *   `forageCheckOff`); a reload reads the records once for every row.
  * - A to-do's box is [toggleCurrentFarmTodo] (iOS `toggleTodo` → `todoStore.toggleDone`), the one check-off; what
@@ -121,6 +148,7 @@ fun todayDependencies(
     guideData: GuideData,
     sliderPreferences: SharedPreferences,
     onTodoToggled: (TodoToggle) -> Unit = {},
+    viewedPlayer: Flow<String> = flowOf(ProgressScope.HOST),
     navigator: () -> ShellNavigator?,
 ): TodayDependencies {
     val slots = CommunityCenterSlots(store, guideData)
@@ -134,7 +162,7 @@ fun todayDependencies(
         farm = store.currentFarm(),
         guideData = guideData,
         advanceDay = { farmId -> withContext(NonCancellable) { store.advanceDay(farmId) } },
-        loadDay = { date -> loadTodayDay(store, guideData, date) },
+        loadDay = { date, playerId -> loadTodayDay(store, guideData, date, playerId) },
         sliderPreferences = sliderPreferences,
         forageCheckOff = { farm, id -> slots.forageRecord(farm, id).first()?.let { checkOff(farm, it) } },
         forageCheckOffs = { farm, ids ->
@@ -152,6 +180,7 @@ fun todayDependencies(
         openTodo = { id -> open { push(NotesRoutes.todo(tab, id)) } },
         openFestival = { open { openComingSoon(tab, TodayRouteStrings.CALENDAR) } },
         openSchedule = { _, name -> open { openVillagerSchedule(tab, name) } },
+        viewedPlayer = viewedPlayer,
     )
 }
 
@@ -168,12 +197,17 @@ suspend fun toggleCurrentFarmTodo(store: FarmStore, id: String): TodoToggle {
 
 /**
  * [date]'s day on the stored current farm (iOS `loadTodayDay(on:)`): a [FarmTodayDataSource] over the
- * farm read here, its stores read once and the day built off the main thread. With no farm, a day
- * with nothing in it.
+ * farm read here, its per-player rows [playerId]'s (the viewed player, ASV-411), its stores read once and the day built
+ * off the main thread. With no farm, a day with nothing in it.
  */
-suspend fun loadTodayDay(store: FarmStore, guideData: GuideData, date: FarmDate): TodayDay {
+suspend fun loadTodayDay(
+    store: FarmStore,
+    guideData: GuideData,
+    date: FarmDate,
+    playerId: String = ProgressScope.HOST,
+): TodayDay {
     val farm = store.currentFarm().first() ?: return TodayDay(date, FarmTodayDataSource.EMPTY_INPUTS)
-    return FarmTodayDataSource(store, guideData, farm).day(date)
+    return FarmTodayDataSource(store, guideData, farm, playerId = playerId).day(date)
 }
 
 /**

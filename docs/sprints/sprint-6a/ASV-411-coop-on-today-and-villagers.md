@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-407, ASV-410 (villager files), ASV-429 (`FarmTodayDataSource.kt`, `TodayRoute.kt`), ASV-441 (`villagers/CalendarSort.kt` order) |
+| in-review | ui | ASV-407, ASV-410 (villager files), ASV-429 (`FarmTodayDataSource.kt`, `TodayRoute.kt`), ASV-441 (`villagers/CalendarSort.kt` order) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Co-op players, per-player/shared progress
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.8 (the villager and Today screens' part), 10.2.8 (deleted from the backlog by the sprint-6 plan).
@@ -23,20 +23,35 @@
 
 ## Acceptance criteria
 
-- [ ] `CoopVillagersTest` (`RoomTestDb`, a farm with host and Sam): `testSelectingBInTheSwitcherMakesTheFriendshipTrackerReadBsHearts`; Sam's 4 hearts on Abigail do not show for the host; "Gave as gift today" with Sam viewed writes Sam's row only; Today's talked-to count follows the switch; `testEachScreenShowsItsChromeOnlyOnACoopFarm` for Today, Friendship, Heart events (and none on the villager page).
-- [ ] `aWriteAfterASwitchToSam_landsOnSam` (Friendship hearts stepper): deterministic, no thread timing. With the host viewed, switch to Sam, wait until the screen shows Sam's values, then use the hearts stepper; the write lands on Sam's row and the host's row is unchanged (iOS: the rebuilt screen writes through the active-player store).
-- [ ] `aWriteReadsTheViewedPlayerAtWriteTime` (Friendship hearts stepper, the model's write path, no recomposition): build the source with the host viewed, set `viewedPlayer` to Sam without letting the screen redraw, then invoke the write; it lands on Sam's row (iOS `farmhandID()` at write time, `SDTrackerProgressService.swift:174-193, 233-250`). It fails when the write uses a player id captured when the source or screen was built (record the run).
-- [ ] 10.1.8: for each screen listed, a first-frame test asserts the farm line is drawn without advancing the clock (fails with `produceState(null)`).
-- [ ] 10.2.8: `FriendshipListModelTest` counts one Room observer for the list (fails on the per-villager flows).
-- [ ] Every villager and Today golden unchanged on a single-player farm.
-- [ ] Validate command green.
+- [x] `CoopVillagersTest` (`RoomTestDb`, a farm with host and Sam): `testSelectingBInTheSwitcherMakesTheFriendshipTrackerReadBsHearts`; Sam's 4 hearts on Abigail do not show for the host; "Gave as gift today" with Sam viewed writes Sam's row only; Today's talked-to count follows the switch; `testEachScreenShowsItsChromeOnlyOnACoopFarm` for Today, Friendship, Heart events (and none on the villager page).
+- [x] `aWriteAfterASwitchToSam_landsOnSam` (Friendship hearts stepper): deterministic, no thread timing. With the host viewed, switch to Sam, wait until the screen shows Sam's values, then use the hearts stepper; the write lands on Sam's row and the host's row is unchanged (iOS: the rebuilt screen writes through the active-player store).
+- [x] `aWriteReadsTheViewedPlayerAtWriteTime` (Friendship hearts stepper, the model's write path, no recomposition): build the source with the host viewed, set `viewedPlayer` to Sam without letting the screen redraw, then invoke the write; it lands on Sam's row (iOS `farmhandID()` at write time, `SDTrackerProgressService.swift:174-193, 233-250`). It fails when the write uses a player id captured when the source or screen was built (record the run).
+- [x] 10.1.8: for each screen listed, a first-frame test asserts the farm line is drawn without advancing the clock (fails with `produceState(null)`).
+- [x] 10.2.8: `FriendshipListModelTest` counts one Room observer for the list (fails on the per-villager flows).
+- [x] Every villager and Today golden unchanged on a single-player farm.
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
 | Pushed pages read the viewed player but draw no chip. | iOS mounts chrome on roots only (`coopScoped`), yet every page reads the viewed store. |
+| **Binding orchestrator decision (overrides README decision 9 and this ticket's "reads `viewedPlayer.value`"):** a co-op write calls `CoopPlayers.viewedPlayerId(farmId)` at the moment of the write, never `viewedPlayer.value` nor the player drawn on screen. | `VillagersDependencies.writePlayer(farmId)`; `FriendshipProgress` / `HeartEventProgress` take a `writePlayer: suspend () -> String` asked inside each write (and every read a write decides from is that player's, read fresh in it). Test hosts build a real `CoopPlayers`. |
+| A screen with no co-op service (`coop == null`, a host with no shell) writes the host's rows and draws no chrome. | `ShellEnvironment.coop` is null only without a shell; then there is one player. |
+| The farm line reads the shell's (`VillagersDependencies.farmName`, from `ShellEnvironment.farmName`) and falls back to the store's farm when the shell has none. | Screens are hosted without a shell in most tests; the fallback keeps their farm line. With a shell the line is there in the first frame (10.1.8). |
+| Today's "talked-to count" criterion is tested through Today's per-player friendship read that exists on Android: a birthday villager's "can gift today" (`friendshipGifts`). | Android's Today draws no talked-to count; adding one is out of scope. |
+| Today's view model follows the shell drawn now: `TodayNavigatorHolder` keeps a `MutableStateFlow` of the shell's viewed-player flow, which the route updates; the model reads `flatMapLatest`. Villager screens hold no view model: their source is remembered in the composition from the current shell's dependencies. | PR #244 review: a holder that captured the old activity's flow froze after a re-creation. Tested by `afterARecreatedShell_aSwitchStill…`. |
+| `TodayRoute.kt`'s copy of `NotesSource.todayOf` stays. | Removing it needs `notes/TodosListModel.kt` (not this ticket's file) to make `todayOf` public; recorded as a follow-up. |
 
 ## Close-out
 
-(Implementer fills.)
+- **Write-time player.** `FriendshipProgress` and `HeartEventProgress` take `writePlayer: suspend () -> String` (default: the read player); every write asks it when it runs, and the read it decides from (the spouse for the cap and dating, the gift stamps, the talked box, the seen flag) is that player's, fresh. New `FriendshipProgress.togglePartner` / `toggleTalked` (one transaction) and `setDating(…, allow)` replace the screens' read-then-write from the drawn state. Villager screens pass `VillagersDependencies.writePlayer(farmId)` = `CoopPlayers.viewedPlayerId(farmId)`.
+- **Viewed player.** `VillagersDependencies` gains `farmName`, `viewedPlayer`, `coop` (from `ShellEnvironment`); `rememberVillagersProgressKey` keys Friendship, the Friendship page, Heart events, the event page and the villager page on `(farm id, viewed player)`, `distinctUntilChanged`. Schedule reads the viewed player's hearts, events seen and spouse. Today: `TodayDependencies.viewedPlayer`, the day re-loaded on each distinct one (cards dropped on a switch); `loadDay(date, playerId)`; `FarmTodayDataSource(…, playerId)`.
+- **Chrome.** Today (`TodayScreen(coop = …)` from `TodayRoute`), Friendship and Heart events (whole list) pass `rememberCoopChrome`; pushed pages none.
+- **10.1.8.** Schedule, Villagers grid, Children, Birthdays, Gifts, Friendship, Friendship page, Heart events, event page and villager page read the shell's farm line (`rememberVillagersFarmLine`).
+- **10.2.8.** `FriendshipSnapshot.observe` is one `progressByDomain` query; the Friendship page and the villager page's cards derive their state from it (`FriendshipProgress.snapshot()`).
+- **Failing runs recorded (each change reverted after):** `aWriteReadsTheViewedPlayerAtWriteTime` with `friendshipProgress` built as `FriendshipProgress(farmStore, farmId, playerId)`: `expected:<4> but was:<null>`. `theOpenListHoldsOneProgressObserver` with the five per-domain flows: `tracker_progress observers expected:<1> but was:<5>`. `afterARecreatedShell_aSwitchStillReloadsToday` with `TodayRoute` passing `environment.viewedPlayer` straight to the view model: `ComposeTimeoutException` (Alex stayed giftable). `VillagersFarmLineTest` with the farm line read from the store only (`produceState`): 9 of 9 failed. It composes with the clock held (no pushed-state flip outside a frame, which hit a Compose `SlotTable` error once on Linux CI). `CoopVillagersTest` follows ASV-453 (blocking calls under a timeout, the chip switch and teardown wait for the co-op lock to be free).
+- **Villager page:** the relationship cards appear once the (farm, viewed player) key is read, and their state resets on each new source (`produceState`), so no card draws "not set" or the previous player's hearts while the new source loads (caught by `VillagerRelationshipCardTest.minusFromZero_clearsTheStoredHearts` in the full run).
+- **Runs:** `today.*`, `ui.today.*`, `villagers.*`, `ui.villagers.*` with golden verification green (530 tests); full `verifyRoborazziDebug` (2747 tests) and `lintDebug` green apart from the card race fixed above, whose suite then passed. Today's view-model tests in `CoopVillagersTest` idle the Robolectric main looper (`awaitMain`): the model runs on `Dispatchers.Main`, which the v2 compose rule's clock does not drive.
+- **Goldens:** none changed.
+- **Not changed:** `TodayRoute.kt`'s copy of `NotesSource.todayOf` (needs `notes/TodosListModel.kt`); the villager page's per-villager `canGiftToday` / `spouseId` flows (not in 10.2.8's list).

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
@@ -17,6 +18,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -38,8 +42,11 @@ class TodayDependencies(
         val guideData: GuideData,
         /** "Next day" on the farm with this id. The repaint comes through [farm], never from here. */
         val advanceDay: suspend (farmId: Long) -> Unit,
-        /** The farm day the aggregator's sections are read from; the host picks its own dispatcher. */
-        val loadDay: suspend (FarmDate) -> TodayDay,
+        /**
+         * The farm day the aggregator's sections are read from, its per-player rows as the given `playerId` sees them
+         * (the viewed player, [viewedPlayer]); the host picks its own dispatcher.
+         */
+        val loadDay: suspend (date: FarmDate, playerId: String) -> TodayDay,
         /** Where the slider's last time is kept ([TodayViewModel.SLIDER_TIME_KEY]), device-wide. */
         val sliderPreferences: SharedPreferences,
         /** A forage row's box on [StoredFarm]: the item's Community Center record. Null draws no box. */
@@ -64,6 +71,12 @@ class TodayDependencies(
         val openFestival: (String) -> Unit,
         /** A "where is everyone" row: the villager's schedule (villager id, name). */
         val openSchedule: (villagerId: String, name: String) -> Unit,
+        /**
+         * The current farm's viewed player as a progress `playerId` (ASV-411; the shell's `ShellEnvironment.viewedPlayer`):
+         * Today re-reads the day on each distinct one, as iOS's `reloadForPlayerSwitch` rebuilds Today's root. The host
+         * by default. Today writes no per-player row, so nothing writes through it.
+         */
+        val viewedPlayer: Flow<String> = flowOf(ProgressScope.HOST),
 )
 
 /** Everything the Today screen shows, as text and counts. */
@@ -103,7 +116,8 @@ data class TodayUiState(
 
 /**
  * The Today screen's state: a port of iOS `TodayViewModel` (`TodayViewModel.swift:8-220` at `034ccf35`). Reloads on
- * every [TodayDependencies.farm] emission (a new day, a date edit, a farm switch, a rename), on every change of
+ * every [TodayDependencies.farm] emission (a new day, a date edit, a farm switch, a rename), on every distinct
+ * [TodayDependencies.viewedPlayer] (a co-op player switch, ASV-411), on every change of
  * [GuideData.packGeneration] (the farm's content packs, ASV-409) and on [reload], which the screen calls when it resumes.
  *
  * - [nextDay] only calls the host; the repaint comes through the farm flow, the path every other change takes. A
@@ -124,6 +138,8 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
     val state: StateFlow<TodayUiState> = mutableState.asStateFlow()
 
     private var farm: StoredFarm? = null
+    /** The viewed player the day is read as ([TodayDependencies.viewedPlayer]). */
+    private var player: String = ProgressScope.HOST
     private var farmSeen = false
     private var guide: SeasonGuide? = null
 
@@ -132,6 +148,7 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
 
     private var day: TodayDay? = null
     private var dayFarmId: Long? = null
+    private var dayPlayer: String? = null
     private var dayJob: Job? = null
     private var dayGeneration = 0
 
@@ -154,13 +171,15 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
             }
         }
         viewModelScope.launch {
-            dependencies.farm
+            // ASV-411: keyed on the viewed player too (distinct), so a player switch re-reads the day as that player.
+            combine(dependencies.farm, dependencies.viewedPlayer.distinctUntilChanged()) { farm, player -> farm to player }
                     .catch { e ->
                         if (e is CancellationException) throw e
                         mutableState.update { it.copy(isLoading = false, inSeasonFailed = true, inSeasonLoaded = false, dayFailed = true) }
                     }
-                    .collect {
-                        farm = it
+                    .collect { (stored, viewed) ->
+                        farm = stored
+                        player = viewed
                         farmSeen = true
                         reload()
                     }
@@ -174,7 +193,7 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
         val date = FarmDate.of(farm?.context ?: FarmContext.NEW_FARM_DEFAULT)
         mutableState.update { it.copy(farmName = farmDisplayName(farm?.name.orEmpty()), dateText = TodayStrings.dateText(date)) }
         loadInSeason(farm, date.season)
-        loadDay(farm?.id, date)
+        loadDay(farm?.id, player, date)
     }
 
     /** Waits until every load and action in flight has finished (tests, and the screen's first paint). */
@@ -275,14 +294,18 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
         }
     }
 
-    /** Starts building [date]'s sections (the host's `loadDay`). A newer load supersedes it. */
-    private fun loadDay(farmId: Long?, date: FarmDate) {
+    /**
+     * Starts building [date]'s sections as [playerId] sees them (the host's `loadDay`). A newer load supersedes it. Another
+     * day, farm or player drops the cards shown, so no card of the previous player stays while the new ones load.
+     */
+    private fun loadDay(farmId: Long?, playerId: String, date: FarmDate) {
         dayJob?.cancel()
         val generation = ++dayGeneration
-        val sameDay = day?.date == date && dayFarmId == farmId
+        val sameDay = day?.date == date && dayFarmId == farmId && dayPlayer == playerId
         if (!sameDay) {
             day = null
             dayFarmId = null
+            dayPlayer = null
         }
         mutableState.update {
             val loading = it.copy(isLoading = true, dayFailed = false)
@@ -290,7 +313,7 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
         }
         dayJob = viewModelScope.launch {
             val loaded = try {
-                dependencies.loadDay(date)
+                dependencies.loadDay(date, playerId)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -303,6 +326,7 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
             }
             day = loaded
             dayFarmId = farmId
+            dayPlayer = playerId
             mutableState.update { it.copy(isLoading = false) }
             applySnapshot()
         }

@@ -11,6 +11,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.OpenBundleSlot
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farmcalc.FarmCalcCatalog
@@ -68,7 +69,9 @@ import kotlinx.coroutines.withContext
  *
  * Errors: a failing read gives that answer's empty value (logged), never an exception; cancellation is rethrown.
  *
- * Co-op scoping of Today is S6: the host's player (`""`) is read.
+ * Co-op (ASV-411, iOS `AppShellCoop.swift` `.today`): the per-player reads (gift stamps, the spouse, hearts, heart
+ * events seen) are [playerId]'s, the viewed player's when the day was loaded; Today re-loads on a switch. The shared
+ * ones (bundles, special orders, plantings, to-dos) read the farm's.
  */
 class FarmTodayDataSource(
         private val store: FarmStore,
@@ -76,12 +79,14 @@ class FarmTodayDataSource(
         /** The farm read; its context (route, island, Remixed Bundles, spouse's farm) is the one passed in. */
         private val farm: StoredFarm,
         private val buildDispatcher: CoroutineDispatcher = Dispatchers.Default,
+        /** Whose per-player rows are read: the viewed player's `playerId` ([ProgressScope.HOST] is the host). */
+        private val playerId: String = ProgressScope.HOST,
 ) : TodayDataSource {
 
-    private val friendship = FriendshipProgress(store, farm.id)
-    private val heartEvents = HeartEventProgress(store, farm.id)
+    private val friendship = FriendshipProgress(store, farm.id, playerId)
+    private val heartEvents = HeartEventProgress(store, farm.id, playerId)
     private val slots = CommunityCenterSlots(store, guideData)
-    private val quests = QuestsProgress(store, farm.id)
+    private val quests = QuestsProgress(store, farm.id, playerId)
     private val plantings = PlantingsStore(store)
 
     private val engineLock = Mutex()

@@ -185,7 +185,7 @@ class TodayViewModelTest {
             farm = farm,
             guideData = guideData,
             advanceDay = advanceDay,
-            loadDay = load,
+            loadDay = { date, _ -> load(date) },
             sliderPreferences = preferences,
             forageCheckOff = forageCheckOff,
             toggleTodo = { opened += "todo:$it" },

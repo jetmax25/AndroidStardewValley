@@ -19,7 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
@@ -59,10 +58,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun GiftsListScreen(deps: VillagersDependencies, modifier: Modifier = Modifier) {
     val content by produceState<GiftsListContent?>(null, deps.guideData) { value = GiftsListContent.load(deps.guideData) }
-    // The bar's farm line, as every list's (iOS `installBarTitle`): blank until the store's first emission.
-    val farmName by produceState<String?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().collect { farm -> value = farmDisplayName(farm?.name.orEmpty()) }
-    }
+    // The bar's farm line, as every list's (iOS `installBarTitle`): the shell's, drawn in the first frame (10.1.8).
+    val farmName = rememberVillagersFarmLine(deps)
     GiftsList(content, deps.listDisplayOptions, deps.openItem, modifier, farmName = farmName)
 }
 
