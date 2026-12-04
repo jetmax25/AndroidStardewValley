@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -29,13 +30,13 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.monsters.EradicationProgress
 import com.pickledgames.stardewvalleyguide.monsters.MonstersSource
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionData
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionSource
 import com.pickledgames.stardewvalleyguide.perfection.StardropProgress
+import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.skills.SkillPageModel
 import com.pickledgames.stardewvalleyguide.skills.SkillsData
 import com.pickledgames.stardewvalleyguide.skills.SkillsDomains
@@ -57,6 +58,9 @@ import com.pickledgames.stardewvalleyguide.ui.skills.SkillsRootScreen
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -212,6 +216,37 @@ class CoopSprintFiveTest {
         compose.waitUntil(TIMEOUT) { shows("Farming, Level 3") }
         assertEquals(3, level(ProgressScope.HOST))
         assertEquals(7, level(sam))
+    }
+
+    /**
+     * The group holder outlives the activity (a rotation, a theme switch), but the shell's viewed-player flow lives in
+     * the activity's scope (review of #244). Here the shell is rebuilt: the first shell's [CoopPlayers] scope is
+     * cancelled, as the destroyed activity's is, and a new environment with a new [CoopPlayers] replaces it over the same
+     * `ViewModelStore`. A switch made through the new shell must still re-key the Skills root: a holder that kept the
+     * first shell's flow would stay frozen on the host's level 3.
+     */
+    @Test
+    fun aSwitchAfterTheShellIsRebuilt_followsTheNewShellsViewedPlayer() {
+        val sam = addSam()
+        setLevel(ProgressScope.HOST, 3)
+        setLevel(sam, 7)
+        val firstScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val first = CoopPlayers(store, ActivePlayerPreference(preferences), firstScope)
+        var environment by mutableStateOf(liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), scope, first))
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") { WithShellEnvironment(environment) { SkillsRootScreen(deps) } }
+        }
+        compose.waitUntil(TIMEOUT) { shows("Farming, Level 3") }
+
+        firstScope.cancel()
+        val second = CoopPlayers(store, ActivePlayerPreference(preferences), scope)
+        compose.runOnIdle { environment = liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), scope, second) }
+        compose.waitForIdle()
+        runBlocking {
+            val record = second.players(home).first().single { PlayerRecord.progressPlayerId(it.id, home) == sam }
+            second.setViewedPlayer(home, record.id)
+        }
+        compose.waitUntil(TIMEOUT) { shows("Farming, Level 7") }
     }
 
     // Writes

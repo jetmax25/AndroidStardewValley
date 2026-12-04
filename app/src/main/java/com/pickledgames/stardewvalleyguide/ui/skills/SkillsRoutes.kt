@@ -22,6 +22,7 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopViewer
+import com.pickledgames.stardewvalleyguide.ui.shell.HeldCoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.sourcePerPlayer
@@ -93,10 +94,13 @@ fun NavGraphBuilder.skillsDestinations(tab: ShellTab, deps: ChecklistsDependenci
  * player, [sourcePerPlayer]); its writes ask [CoopViewer.playerAt] at write time.
  */
 internal class SkillsSourceHolder(guideData: GuideData, store: FarmStore, viewer: CoopViewer) : ViewModel() {
+    /** The shell's latest viewer, handed in by each screen ([HeldCoopViewer]: it outlives an activity). */
+    val coop: HeldCoopViewer = HeldCoopViewer(viewer)
+
     /** Null until the tables are read. */
     val source: StateFlow<SkillsSource?> =
-        viewer.sourcePerPlayer(viewModelScope) { scope, player ->
-            SkillsSource.load(guideData, store, scope, player, viewer.playerAt)
+        coop.viewer.sourcePerPlayer(viewModelScope) { scope, player ->
+            SkillsSource.load(guideData, store, scope, player, coop.viewer.playerAt)
         }
 
     companion object {
@@ -124,6 +128,7 @@ internal fun rememberSkillsSource(deps: ChecklistsDependencies, tab: ShellTab): 
         val group = if (tab == ShellTab.Checklists) deps.backStackEntry(SkillsRoutes.group) else null
         val factory = viewModelFactory { initializer { SkillsSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(group ?: local, factory)[SkillsSourceHolder.KEY, SkillsSourceHolder::class]
+            .also { it.coop.update(viewer) }
     }
     return holder.source.collectAsState().value
 }

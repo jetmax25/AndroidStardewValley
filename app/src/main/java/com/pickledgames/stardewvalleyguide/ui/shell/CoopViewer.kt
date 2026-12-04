@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -43,6 +44,28 @@ class CoopViewer(
         /** The viewer over [coop] (null: [HOST]'s lookup) and [viewedPlayer]. */
         fun of(coop: CoopPlayers?, viewedPlayer: Flow<String>): CoopViewer =
             if (coop == null) CoopViewer(viewedPlayer) { ProgressScope.HOST } else CoopViewer(viewedPlayer, coop::viewedPlayerId)
+    }
+}
+
+/**
+ * The [CoopViewer] a group's holder (a `ViewModel`) keeps across activity recreation: the holder outlives the activity,
+ * but the shell's viewed-player flow lives in the activity's scope and stops with it. Each screen hands the holder the
+ * shell's current viewer ([update], from [rememberCoopViewer]); [viewer] follows the latest one, so after a rotation or
+ * a theme switch the holder's source re-keys on the new shell's flow and its writes ask the new shell's [CoopPlayers]
+ * (review of #244, ASV-412's frozen-player bug).
+ */
+class HeldCoopViewer(initial: CoopViewer) {
+    private val current = MutableStateFlow(initial)
+
+    /** Hands the holder the shell's current viewer; the same one again changes nothing. */
+    fun update(viewer: CoopViewer) {
+        current.value = viewer
+    }
+
+    /** The latest viewer's viewed player, and its write-time lookup. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val viewer: CoopViewer = CoopViewer(current.flatMapLatest { it.viewedPlayer }) { farmId ->
+        current.value.playerAt(farmId)
     }
 }
 
