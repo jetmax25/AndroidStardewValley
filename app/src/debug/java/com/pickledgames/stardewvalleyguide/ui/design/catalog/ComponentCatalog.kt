@@ -100,6 +100,12 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewFactCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
 // ASV-265
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowControl
+// ASV-407
+import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
+import androidx.compose.ui.graphics.RectangleShape
+import com.pickledgames.stardewvalleyguide.ui.design.StardewInitialsAvatar
+import com.pickledgames.stardewvalleyguide.ui.design.StardewSharedBadge
+import com.pickledgames.stardewvalleyguide.ui.design.StardewSwitcherPlayer
 
 /**
  * One catalog section per ASV-009 component, each with sample content. The screenshot tests
@@ -156,6 +162,10 @@ internal val componentSections: List<Pair<String, @Composable () -> Unit>> = lis
     "Report button" to { ReportButtonSection() },
     // ASV-449
     "Button, icon" to { IconButtonSection() },
+    // ASV-407
+    "Player switcher" to { PlayerSwitcherSection() },
+    "Shared badge" to { SharedBadgeSection() },
+    "Initials avatar" to { InitialsAvatarSection() },
 )
 
 /** The iOS tab keys, in the shell's order. */
@@ -839,6 +849,49 @@ internal fun ReportButtonSection() {
         Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.s)) {
             StardewBarTitle(if (taps == 0) "Abigail" else "Reported $taps", farm = "Sunny Farm", onReport = { taps++ })
             StardewBarTitle("Abigail — Schedule, long enough to wrap", farm = "Sunny Farm", onReport = {})
+        }
+    }
+}
+
+// ASV-407: the co-op bar items (iOS `installCoopChrome`): a villager page's bar with Report and the player switcher at its
+// trailing edge, Ben viewed (a tap opens "Viewing" and choosing Ana views her), then a tracker's bar with the switcher
+// alone; "Shared" alone and on a shared tracker's bar; the initials avatar at the chip's 24 dp and a portrait's 48 dp.
+// Text and shapes only: every shot compares exactly.
+
+internal val samplePlayers: List<StardewSwitcherPlayer> = listOf(
+    StardewSwitcherPlayer("host-1", "Mike"),
+    StardewSwitcherPlayer("player-B", "Ben"),
+    StardewSwitcherPlayer("player-A", "Ana Lucía"),
+)
+
+@Composable
+internal fun PlayerSwitcherSection() {
+    var viewed by remember { mutableStateOf("player-B") }
+    val switcher = CoopChrome.Switcher(samplePlayers, viewed) { viewed = it }
+    CatalogSection("Player switcher") {
+        Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.s)) {
+            StardewBarTitle("Abigail", farm = "Sunny Farm", onReport = {}, coop = switcher)
+            StardewBarTitle("Friendship", farm = "Sunny Farm", coop = switcher)
+        }
+    }
+}
+
+@Composable
+internal fun SharedBadgeSection() {
+    CatalogSection("Shared badge") {
+        Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.s)) {
+            StardewSharedBadge()
+            StardewBarTitle("Community Center", farm = "Sunny Farm", coop = CoopChrome.SharedBadge)
+        }
+    }
+}
+
+@Composable
+internal fun InitialsAvatarSection() {
+    CatalogSection("Initials avatar") {
+        Row(horizontalArrangement = Arrangement.spacedBy(StardewSpace.s)) {
+            listOf("Mike", "Ana Lucía", "Mr. Qi", "Pack Fixture", "42").forEach { StardewInitialsAvatar(it, 24.dp) }
+            StardewInitialsAvatar("Pack Fixture", 48.dp, shape = RectangleShape)
         }
     }
 }
