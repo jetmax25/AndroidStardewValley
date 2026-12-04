@@ -21,7 +21,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  * The farms' routes (ASV-400; iOS the Farm hub's "Farm Settings" and "Farms" rows, `AppShellCoordinator.swift:243-252`).
  * Registered on every tab's graph by [farmDestinations]. ASV-402 puts the Farms list ([FarmsScreen]) on `farms` and the
  * farm editor ([FarmEditorScreen]) on `farms/edit/{farmId}`, in one nested graph whose entry holds their one
- * [FarmsListModel]; Farm Settings stays Coming soon until ASV-403.
+ * [FarmsListModel]. ASV-403 puts Farm Settings ([FarmSettingsScreen]) on `farmSettings`, a page of its own that holds
+ * its own model (A18).
  */
 
 /** The farms' routes, each built with the tab it is pushed on. */
@@ -51,8 +52,8 @@ object FarmRoutes {
 
 /**
  * `farms` and `farms/edit/{farmId}` on [tab] in the nested graph [FarmRoutes.group] (the list is its start, the
- * editor is pushed over it, both reading the group's one [FarmsListModel]), and `farmSettings` (Coming soon until
- * ASV-403). Each route is registered once per graph.
+ * editor is pushed over it, both reading the group's one [FarmsListModel]), and `farmSettings` ([FarmSettingsScreen]).
+ * Each route is registered once per graph.
  */
 fun NavGraphBuilder.farmRoutesDestinations(tab: ShellTab, deps: FarmDependenciesProvider) {
     navigation(route = FarmRoutes.group(tab), startDestination = FarmRoutes.farms(tab)) {
@@ -65,7 +66,7 @@ fun NavGraphBuilder.farmRoutesDestinations(tab: ShellTab, deps: FarmDependencies
             FarmEditorScreen(deps(tab), tab, farmId = id.takeIf { it != FarmRoutes.NEW_FARM_ID })
         }
     }
-    farmPlaceholder(FarmRoutes.farmSettings(tab), FarmHubRoute.FarmSettings)
+    composable(FarmRoutes.farmSettings(tab)) { FarmSettingsScreen(deps(tab)) }
 }
 
 /** The words the Farms list and the editor say. English only until the languages ticket (S9, D9). */

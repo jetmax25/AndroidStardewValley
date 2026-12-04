@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.quests
 
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
@@ -63,12 +64,22 @@ object SpecialOrderCountdown {
  * Finished and under way on farm [farmId], as [playerId] sees it (iOS `QuestsProgress`, `QuestsProgress.swift:65-115`),
  * over [FarmStore]. Only a quest's or order's own box and "Complete" are check-offs; Start and Remove are edits of the
  * active value.
+ *
+ * On a co-op screen (ASV-412) [playerId] is the viewed player the reads show; a write goes through [forWrite], which
+ * asks [writer] for the player viewed when the write runs.
  */
 class QuestsProgress(
     private val store: FarmStore,
     private val farmId: Long,
     private val playerId: String = ProgressScope.HOST,
+    /** Who a write lands on, asked at write time ([forWrite]); null writes as [playerId]. */
+    private val writer: ChecklistPlayer? = null,
 ) {
+    /**
+     * This farm's quests as the player viewed **now** holds them ([ChecklistPlayer.forWrite], iOS `farmhandID()` at
+     * write time): what a write's fresh read and the write itself use. This one with no [writer].
+     */
+    suspend fun forWrite(): QuestsProgress = writer?.let { QuestsProgress(store, farmId, it.forWrite(farmId)) } ?: this
 
     /** Every finished quest id. */
     fun doneQuestIds(): Flow<Set<String>> =
@@ -112,5 +123,14 @@ class QuestsProgress(
     suspend fun complete(id: String) {
         store.setCompleted(farmId, QuestsDomains.SPECIAL_ORDER, id, true, playerId)
         store.setValue(farmId, QuestsDomains.ACTIVE_SPECIAL_ORDER, id, null, playerId)
+    }
+
+    companion object {
+        /**
+         * The current farm's quests as [player] views them ([ChecklistPlayer.keys]: re-made on a farm switch or a player
+         * switch, never on a day change), writing through [forWrite]; null with no farm.
+         */
+        fun forCurrentFarm(store: FarmStore, player: ChecklistPlayer): Flow<QuestsProgress?> =
+            player.keys(store).map { key -> key?.let { QuestsProgress(store, it.farmId, it.playerId, player) } }
     }
 }

@@ -20,7 +20,7 @@
   "layers": {
     "data": "assets/guidedata or drawables; sync script + loader unit tests",
     "logic": "Kotlin non-UI; JVM unit tests",
-    "ui": "Compose screen; Robolectric Compose test + Roborazzi screenshot committed",
+    "ui": "Compose screen: Robolectric Compose test + Roborazzi screenshot committed; old View screen: Robolectric test of the screen (screenshot optional)",
     "ads-iap": "Ads/Billing managers; unit tests with fakes",
     "infra": "Gradle/CI; workflow green and build succeeds"
   }

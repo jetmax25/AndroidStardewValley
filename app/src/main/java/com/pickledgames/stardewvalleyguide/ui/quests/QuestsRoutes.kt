@@ -13,6 +13,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.quests.QuestsSource
@@ -20,6 +21,7 @@ import com.pickledgames.stardewvalleyguide.quests.SpecialOrderBoard
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.flow.SharingStarted
@@ -128,17 +130,17 @@ fun NavGraphBuilder.questsDestinations(tab: ShellTab, deps: ChecklistsDependenci
  * Where a quests screen group keeps its one [QuestsSource]: a [ViewModel] whose [viewModelScope] is the source's
  * scope, so the source's shared progress stops when the holder is cleared.
  */
-internal class QuestsSourceHolder(guideData: GuideData, store: FarmStore) : ViewModel() {
-    /** Null until the tables and the item graph are read. */
+internal class QuestsSourceHolder(guideData: GuideData, store: FarmStore, player: ChecklistPlayer) : ViewModel() {
+    /** Null until the tables and the item graph are read. Re-keys itself on the viewed player ([ChecklistPlayer]). */
     val source: StateFlow<QuestsSource?> =
-        flow { emit(QuestsSource.load(guideData, store, viewModelScope)) }
+        flow { emit(QuestsSource.load(guideData, store, viewModelScope, player)) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    /** Builds the holder over [deps]' tables and store. */
-    class Factory(private val deps: ChecklistsDependencies) : ViewModelProvider.Factory {
+    /** Builds the holder over [deps]' tables and store, reading and writing as [player] (ASV-412). */
+    class Factory(private val deps: ChecklistsDependencies, private val player: ChecklistPlayer) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            QuestsSourceHolder(deps.guideData, deps.farmStore) as T
+            QuestsSourceHolder(deps.guideData, deps.farmStore, player) as T
     }
 }
 
@@ -161,9 +163,10 @@ internal class QuestsSourceHolder(guideData: GuideData, store: FarmStore) : View
 @Composable
 internal fun rememberQuestsSource(deps: ChecklistsDependencies): QuestsSource? {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A quests screen needs a ViewModelStoreOwner" }
-    val holder = remember(deps, local) {
+    val player = rememberChecklistPlayer()
+    val holder = remember(deps, local, player) {
         val owner = deps.backStackEntry(QuestsRoutes.group) ?: local
-        ViewModelProvider(owner.viewModelStore, QuestsSourceHolder.Factory(deps))[SOURCE_KEY, QuestsSourceHolder::class.java]
+        ViewModelProvider(owner.viewModelStore, QuestsSourceHolder.Factory(deps, player))[SOURCE_KEY, QuestsSourceHolder::class.java]
     }
     return holder.source.collectAsState().value
 }

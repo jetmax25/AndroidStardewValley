@@ -8,9 +8,9 @@ import com.pickledgames.stardewvalleyguide.search.providers.specialOrderSearchRo
 
 /*
  * The full quest and special-order rows (ASV-248): iOS `GDQuest`, `GDSpecialOrder` (`GDQuests.swift`) and their
- * `QuestRow` / `SpecialOrderRow` `dto` (`PipelineRows.swift:1408-1499`) at `034ccf35`. The minimal search rows
- * (`search/providers/ProgressSearchRows.kt`, ASV-141) stay as they are; [questRows] and [specialOrderRows] keep the
- * same filter and order as [questSearchRows] and [specialOrderSearchRows] (pinned by `QuestsRowsTest`).
+ * `QuestRow` / `SpecialOrderRow` `dto` (`PipelineRows.swift:1408-1499`) at `034ccf35`. The search rows
+ * (`search/providers/ProgressSearchRows.kt`: [questSearchRows], [specialOrderSearchRows]) are built from [questRows] and
+ * [specialOrderRows] (ASV-447), so search and the Quests screen share one filter and one order (`QuestsRowsTest`).
  */
 
 /** iOS `GDSpecialOrder.Board`. [raw] is `SpecialOrders.json`'s `board`; order = [SPECIAL_ORDER_BOARDS]. */

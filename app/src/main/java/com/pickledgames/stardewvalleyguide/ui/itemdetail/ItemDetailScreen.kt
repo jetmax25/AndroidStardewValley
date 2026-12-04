@@ -4,16 +4,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -28,13 +34,19 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailArt
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailHeader
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
+import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.villagers.ProvideVillagerArt
+import com.pickledgames.stardewvalleyguide.ui.villagers.rememberVillagerArt
 
 /** The item screen's tags, for tests. */
 object ItemDetailTags {
     /** The screen's scrolling column. */
     const val SCREEN: String = "item_detail"
+
+    /** The "Add to to-do" / "Added" button. iOS: `item_add_to_todo`. */
+    const val ADD_TO_TODO: String = "item_add_to_todo"
 }
 
 /**
@@ -67,7 +79,8 @@ fun ItemDetailScreen(
  * toggles it through the view model. The report reads the screen's context when tapped and sends it
  * as a data-issue email through [feedback], whose "Email Not Available" alert this screen hosts.
  * "Loved by" tiles open their villager through [onOpenVillager]; linked "Needed for" rows open their
- * item through [onOpenItem] (ASV-132).
+ * item through [onOpenItem] (ASV-132). "Add to to-do" (ASV-430) writes through [launchEdit], so leaving the
+ * page cannot drop the add; every tap reaches the store, which dedupes under its lock.
  */
 @Composable
 fun ItemDetailScreen(
@@ -79,6 +92,7 @@ fun ItemDetailScreen(
     onOpenVillager: (String) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsState()
+    val scope = rememberCoroutineScope()
     ItemDetailContent(
         state = state,
         onShowAllSeasons = viewModel::setShowAllSeasons,
@@ -86,9 +100,12 @@ fun ItemDetailScreen(
         onReport = { feedback.present(FeedbackKind.DATA_ISSUE, viewModel.state.value.reportContext) },
         modifier = modifier,
         onOpenDomain = onOpenDomain,
-        lovedBy = { ItemLovedBy(state.lovedBy, onOpenVillager) },
+        // ASV-410 (iOS `villagerPortrait`): a pack villager's tile draws its initials avatar. Every name comes from the
+        // merged gift tastes, so each is a villager `GuideData.villagers()` lists.
+        lovedBy = { ProvideVillagerArt(rememberVillagerArt(state.lovedBy)) { ItemLovedBy(state.lovedBy, onOpenVillager) } },
         neededFor = { ItemNeededFor(state.neededFor, onOpenItem) },
         status = { ItemStatusSection(state.status, viewModel::toggle) },
+        onAddToTodo = { scope.launchEdit { viewModel.addToTodo() } },
     )
     FeedbackAlertHost(feedback)
 }
@@ -96,15 +113,16 @@ fun ItemDetailScreen(
 /**
  * The item screen's drawing (iOS `ItemDetailView`), on the Stardew backdrop, scrolling: the framed
  * sprite with the name and the category, the sell prices, "How to get it now", then the [lovedBy],
- * [neededFor] and [status] sections (ASV-132, ASV-133) and the button column: the domain button
- * ([ItemDetailState.domainDetailTitle], whose title [onOpenDomain] gets) when the item has a domain,
- * then "Report incorrect info". An id with no item shows the header with a blank frame and the centred row
+ * [neededFor] and [status] sections (ASV-132, ASV-133) and the button column: "Add to to-do"
+ * ([ItemDetailState.addToTodoTitle], tapped through [onAddToTodo]) beside the domain button
+ * ([ItemDetailState.domainDetailTitle], whose title [onOpenDomain] gets) on one line, stacked at the
+ * accessibility text sizes, then "Report incorrect info". An id with no item shows the header with a blank frame and the centred row
  * "This item isn't in the guide.". Nothing but the backdrop until the tables are read.
  *
  * The backdrop fills the whole destination, under the status bar, as iOS's ignores the safe area; the
  * content is inset from the status bar and scrolls over a backdrop that stays put.
  *
- * iOS source (`034ccf35`): `ItemDetailView.swift:25-97`, `:149-178`.
+ * iOS source (`034ccf35`): `ItemDetailView.swift:25-97`, `:149-203` (`buttons`, `pairedWithTodo`).
  */
 @Composable
 fun ItemDetailContent(
@@ -117,6 +135,7 @@ fun ItemDetailContent(
     lovedBy: @Composable ColumnScope.() -> Unit = {},
     neededFor: @Composable ColumnScope.() -> Unit = {},
     status: @Composable ColumnScope.() -> Unit = {},
+    onAddToTodo: () -> Unit = {},
 ) {
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(
@@ -142,10 +161,48 @@ fun ItemDetailContent(
                 verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
                 modifier = Modifier.padding(horizontal = ItemDetailMetric.rowInset, vertical = StardewSpace.m),
             ) {
-                state.domainDetailTitle?.let { title -> StardewButton(title, onClick = { onOpenDomain(title) }) }
+                PairedWithTodo(state.addToTodoTitle, onAddToTodo, state.domainDetailTitle, onOpenDomain)
                 StardewButton(ItemDetailStrings.REPORT_INCORRECT_INFO, onClick = onReport)
             }
         }
+    }
+}
+
+/**
+ * "Add to to-do" ([todoTitle], when shown) at its own width beside the domain button ([domainTitle], when
+ * shown), which takes the rest of the line, so the longer domain title keeps one line. Alone, "Add to
+ * to-do" sits centred at its own width and the domain button fills the line, as before ASV-430. At the
+ * accessibility text sizes the two stack, each the column's width. Nothing (no line, no gap) when neither
+ * shows. Android has no "Show on map", iOS's other partner. iOS: `ItemDetailView.pairedWithTodo`.
+ */
+@Composable
+private fun PairedWithTodo(
+    todoTitle: String?,
+    onAddToTodo: () -> Unit,
+    domainTitle: String?,
+    onOpenDomain: (String) -> Unit,
+) {
+    if (todoTitle == null && domainTitle == null) return
+    val todo: @Composable (Modifier) -> Unit = { modifier ->
+        todoTitle?.let { StardewButton(it, onClick = onAddToTodo, modifier = modifier.testTag(ItemDetailTags.ADD_TO_TODO)) }
+    }
+    val domain: @Composable (Modifier) -> Unit = { modifier ->
+        domainTitle?.let { title -> StardewButton(title, onClick = { onOpenDomain(title) }, modifier = modifier) }
+    }
+    if (isAccessibilityTextSize()) {
+        Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.m)) {
+            todo(Modifier)
+            domain(Modifier)
+        }
+        return
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(StardewSpace.m, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.Top,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        todo(Modifier.width(IntrinsicSize.Max))
+        domain(Modifier.weight(1f))
     }
 }
 

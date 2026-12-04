@@ -1,7 +1,7 @@
 package com.pickledgames.stardewvalleyguide.crafting
 
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
-import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.CraftingRecipeRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.search.providers.craftingRecipeRows
@@ -138,9 +138,9 @@ class CraftingListModel(
     /** The current filters (session state). */
     val currentFilters: StateFlow<CraftingFilters> get() = filters
 
-    /** The row's box: flips Crafted as the store holds it now; the list re-reads from the store. */
+    /** The row's box: flips Crafted as the store holds it now, for the player viewed now; the list re-reads. */
     suspend fun toggleCrafted(recipeId: String) {
-        progress.first()?.toggleCrafted(recipeId)
+        progress.first()?.forWrite()?.toggleCrafted(recipeId)
     }
 
     fun open(recipeId: String) {
@@ -302,19 +302,19 @@ class CraftingListModel(
         }
 
         /**
-         * The model over the current farm ([FarmStore.currentFarm]) as [playerId] sees it, with [recipes]: a farm switch
-         * re-reads its progress; with no farm nothing is crafted and the box writes nothing.
+         * The model over the current farm ([FarmStore.currentFarm]) as [player] views it, with [recipes]: a farm or player
+         * switch re-reads its progress; a box writes for the player viewed when it runs. With no farm nothing is crafted
+         * and the box writes nothing.
          */
         fun forCurrentFarm(
             recipes: Flow<List<CraftingRecipeRow>>,
             store: FarmStore,
             displayOptions: ListDisplayOptionsStore,
             scope: CoroutineScope,
-            playerId: String = ProgressScope.HOST,
+            player: ChecklistPlayer = ChecklistPlayer.HOST,
         ): CraftingListModel = CraftingListModel(
             recipes = recipes,
-            progress = store.currentFarm().map { it?.id }.distinctUntilChanged()
-                .map { id -> id?.let { CraftingProgress(store, it, playerId) } },
+            progress = CraftingProgress.forCurrentFarm(store, player),
             displayOptions = displayOptions,
             scope = scope,
         )
@@ -325,8 +325,8 @@ class CraftingListModel(
             store: FarmStore,
             displayOptions: ListDisplayOptionsStore,
             scope: CoroutineScope,
-            playerId: String = ProgressScope.HOST,
+            player: ChecklistPlayer = ChecklistPlayer.HOST,
         ): CraftingListModel =
-            forCurrentFarm(flow { emit(guideData.craftingRecipeRows()) }, store, displayOptions, scope, playerId)
+            forCurrentFarm(flow { emit(guideData.craftingRecipeRows()) }, store, displayOptions, scope, player)
     }
 }
