@@ -7,6 +7,9 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 enum class Season(val raw: String) {
     SPRING("spring"), SUMMER("summer"), FALL("fall"), WINTER("winter");
 
+    /** "Spring", "Fall": [raw] with its first letter upper case. iOS `GDSeason.displayName` (`rawValue.capitalized`). */
+    val displayName: String get() = raw.replaceFirstChar { it.uppercaseChar() }
+
     companion object {
         fun fromRaw(raw: String): Season = entries.firstOrNull { it.raw == raw } ?: SPRING
     }
