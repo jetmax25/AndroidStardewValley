@@ -167,8 +167,11 @@ object StardewArtCache {
     /** True when no art is being decoded or handed to a composition. Tests wait on it before a screenshot. */
     val isIdle: Boolean get() = pending.get() == 0
 
-    /** Drops every cached bitmap (the system asks an app to trim memory). */
-    fun clear() = bitmaps.evictAll()
+    /** Drops every cached bitmap, the pre-scaled ones too (the system asks an app to trim memory). */
+    fun clear() {
+        bitmaps.evictAll()
+        StardewArtScaler.clear()
+    }
 
     /**
      * The largest power of two to sample [image] by, so the decode is still at least the size it is
@@ -370,17 +373,25 @@ fun StardewArtImage(
 
 /**
  * [image] aspect-fit and centred in the bounds, nearest-neighbour, its frame snapped to whole
- * pixels, so a letterboxed sprite never lands on a fraction of a pixel.
+ * pixels, so a letterboxed sprite never lands on a fraction of a pixel. Drawn at anything but a
+ * whole multiple of its size, the art is first pre-scaled in integer arithmetic
+ * ([StardewArtScaler]) and drawn 1:1, so every machine draws the same pixels (ASV-452).
  */
 internal fun DrawScope.drawFitted(image: ImageBitmap, colorFilter: ColorFilter? = null) {
     if (image.width <= 0 || image.height <= 0 || size.width <= 0f || size.height <= 0f) return
     val scale = minOf(size.width / image.width, size.height / image.height)
     val width = (image.width * scale).roundToInt()
     val height = (image.height * scale).roundToInt()
+    if (width <= 0 || height <= 0) return
+    val drawn = if (StardewArtScaler.needsPrescale(image.width, image.height, width, height)) {
+        StardewArtScaler.prescaled(image, width, height) ?: image
+    } else {
+        image
+    }
     drawImage(
-        image = image,
+        image = drawn,
         srcOffset = IntOffset.Zero,
-        srcSize = IntSize(image.width, image.height),
+        srcSize = IntSize(drawn.width, drawn.height),
         dstOffset = IntOffset(((size.width - width) / 2).roundToInt(), ((size.height - height) / 2).roundToInt()),
         dstSize = IntSize(width, height),
         filterQuality = StardewArtTokens.HubIcon.filterQuality,
