@@ -44,4 +44,10 @@
 
 ## Close-out
 
-(Implementer fills.)
+Done. New `…/ui/crops/CropPageScreen.kt` (screen, `CropPage`, the figure lines, `CropPageFacts`, `CropPageMetric`), `…/ui/crops/FruitTreePageScreen.kt` (screen, `FruitTreeFacts`, `FruitTreePageMetric`), `…/ui/crops/GrowthStrip.kt`; `…/ui/crops/CropsRoutes.kt` renders them on `crop/{itemId}` and `fruitTree/{id}` on every tab (the calculator and My plantings stay Coming soon); tests new `test/…/ui/crops/{CropPageScreenTest,CropPagesScreenshotTest}.kt`; goldens `crop_page_light`, `crop_page_dark`, `crop_page_regrowing_light`, `fruit_tree_page_light` (no threshold). No other file touched.
+
+- `CropPageScreenTest` 13/13 (`RoomTestDb`): `testMakeDetailBuildsTheCropsDetail`, `testTheStatsFiguresAndGrowthAreLegacysWithLegacysArt` (Parsnip: "Planting", "Day: 1"–"Day: 3", "Harvest: 4 Days"; Blueberry adds "Regrowth: 4 Days"), `testAMissingFigureIsLeftOut`, the fruit tree half of `testTheChipsAndThePlantingRowOpenTheirItems` (`(O)613`, `(O)633`), review correction 2 (`aQualityWithNoEnergyOrHealth_isLeftOut`), Parsnip's item page on Explore → "Crops details" → `tab/Explore/crop/(O)24`, Report sends "Crop: Parsnip", "Harvest calculator" → `tab/Farm/crop/(O)24/calculator`, a tree chip → `tab/Farm/item/(O)633`, an unknown id draws the bar "Crops" and no page. UI waits use the plural `fetchSemanticsNodes()` only.
+- `CropPagesScreenshotTest` 5/5: four goldens recorded on the Mac at `w410dp-h1000dp-xhdpi`, and `thePhaseAndFigureArt_isDrawnAtATieFreeSize` (32 phase and figure icons tie-free at 80 px and 64 px).
+- `ui.crops.*` 36/36.
+- Validate command (4 GB heap): `BUILD SUCCESSFUL in 13m 26s` (assembleDebug, testDebugUnitTest, verifyRoborazziDebug, lintDebug, performanceTest); `Reference data ok`; `missing 0`; `guidedata check ok: 79 files match MANIFEST.json`; `v4 id map and seed databases up to date`. The first run failed only on the known flake `SkillsScreenTest.theCriteriaWalk_farmingToLevel10_tillerThenArtisan_thenTheRootReadsThem` (as ASV-420 recorded); the rerun passed.
+- Follow-ups: the item page's domain override for the fruit-tree row (after ASV-410); a name-above option for `StardewDetailHeader` (design lane).
