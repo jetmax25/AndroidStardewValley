@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -46,6 +47,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -139,7 +141,7 @@ class VillagerDetailScreenshotTest {
 
     /** Haley the spouse and Abigail at 8 hearts, then the page scrolled so the Friendship plank is at the top. */
     private fun captureMarriage(name: String, dark: Boolean) {
-        runBlocking {
+        blocking {
             val farmId = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
             store.updateContext(farmId, FarmContext(season = Season.SUMMER, day = 5))
             FriendshipProgress(store, farmId).setSpouse("Haley")
@@ -155,13 +157,16 @@ class VillagerDetailScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
+    /** ASV-454: [runBlocking] for a store write (which takes the farm's lock) that fails after 10 s instead of hanging. */
+    private fun <T> blocking(block: suspend () -> T): T = runBlocking { withTimeout(10_000) { block() } }
+
     private fun scrollTo(key: String) {
         compose.onNode(hasScrollToKeyAction()).performScrollToKey(key)
         compose.waitForIdle()
     }
 
     @Test fun giftMenu_light() {
-        runBlocking {
+        blocking {
             db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
                 .also { store.updateContext(it, FarmContext(season = Season.SUMMER, day = 5)) }
         }
@@ -278,6 +283,14 @@ class VillagerDetailScreenshotTest {
 
     private fun capture(name: String, dark: Boolean) {
         show(dark)
+        // ASV-454: the Friendship and Marriage cards load after the bar and the Schedule button (they wait on the farm
+        // and its progress); under full-suite load the shot was once taken before them, with the gifts list in their
+        // place. Wait for both cards' tags before capturing.
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag(VillagerRelationshipTags.HEARTS, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodesWithTag(VillagerRelationshipTags.MARRIAGE, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = SEASON_ROW)
     }
 
