@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — |
+| done | ui | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 11.2.2, 11.2.1 (first half: the tab strip; the field's focus stays S9), 11.9.1 (deleted from the backlog by the sprint-6a plan; 11.2.1's focus half stays as its own row).
 **Parity row:** Monsters + eradication (fixes on a ticked row)

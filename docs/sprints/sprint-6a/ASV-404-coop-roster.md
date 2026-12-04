@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Co-op players, per-player/shared progress
 **iOS reference (at `034ccf35`):** `Packages/FarmStorage/Sources/FarmStorage/CoopPlayers.swift:7-15` (domain `coopPlayer`; text = sorted-key JSON `{"isHost":…,"name":…,"uniqueMultiplayerID":…}`; a completion flag = removed, a tombstone), `:19-53` (`PlayerRecord`, `hostID` `host-<farm UUID>`, `farmhandID` `farmhand-<UMID>`, `host(farmUUID:)`), `:57-90` (`CoopRoster`: `rowLimit` 64, `scanLimit` 4,096, `encode` / `decode`), `:97-124` (`players`: the stored host or the derived one first, then other hosts and farmhands by id; tombstoned and unreadable rows skipped before the cap), `:127-164` (`WriteError`, `checkAdd`), `:250-265` (`newFarmhandID` `player-<UUID>`, `displayName` "Host" / "Player", `isHandAdded`), `:271-291` (`CoopPlayerCount`: `gameLimit` 8, `showsStepper`, `playerCount`, `canAdd`), `:375-408` (`ActivePlayerPreference`: key `coop.activePlayerId.<farm>`, the stored id when on the roster, else the host); tests `FarmStorageTests/CoopRosterTests.swift`.

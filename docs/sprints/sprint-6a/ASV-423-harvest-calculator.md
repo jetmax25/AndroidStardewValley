@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-421 (`CropsRoutes.kt`), ASV-422 |
+| done | ui | ASV-421 (`CropsRoutes.kt`), ASV-422 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crops (profit, best use)
 **iOS reference (at `034ccf35`):** `Packages/CropsFeature/Sources/CropsFeature/HarvestCalculatorView.swift` (entry plank; steppers "Planted: Season D" :40, "Year N" 1…99 :46, "How many: N" 1…999 :54; pickers Season :43, Fertilizer ("No fertilizer") :48, Where :51; toggles "Agriculturist" :58, "Paddy near water" :60 for a paddy crop; "Harvest N: …" lines :73; plank "Profit per day" :84 with the Quality / Raw / Keg / Jar table; toggles "Artisan" :104, "Tiller" :105; best use with its Quality picker :122-139 and "See all"; "Add planting" and its confirmation; the "My plantings" row), `CropDetailViewController.swift:189-220` (bar "Harvest calculator" with the farm line); tests `CropsPlanningTests.swift` (`testTheCropDetailsCalculatorRowPushesTheCalculatorAndItsPlantingsRow`, `testTheCalculatorScreenComposesEveryPartAndItsControlsAct`), `CropsBestUseTests.swift` (`testTheSectionIsDrawnAndSeeAllActs`).
@@ -23,7 +23,7 @@
 
 - [x] `HarvestCalculatorScreenTest` (`RoomTestDb`): ports `testTheCropDetailsCalculatorRowPushesTheCalculatorAndItsPlantingsRow`, `testTheCalculatorScreenComposesEveryPartAndItsControlsAct`, `testTheSectionIsDrawnAndSeeAllActs`; choosing Speed-Gro changes the "Harvest 1" line; Artisan on persists `professionToggles/artisan = on` for the host and Tiller stays off; **Add planting** shows the confirmation and one `plantings` row; "See all" lands on `tab/Farm/machines/calculator?input=…` (`ShellNavigator.currentRoute()`).
 - [x] Goldens `harvest_calculator_light`, `harvest_calculator_dark` (Blueberry, Summer 1).
-- [ ] Validate command green.
+- [x] Validate command green. **Close-out:** CI `build` green on PR #249's head `63cc1cc9` (the full validate command on Linux).
 
 ## Decisions taken by agents
 
