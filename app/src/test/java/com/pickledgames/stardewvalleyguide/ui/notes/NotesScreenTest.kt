@@ -192,6 +192,10 @@ class NotesScreenTest {
 
     private fun rowMatcher(title: String) = hasContentDescription(title, substring = true) and hasClickAction()
 
+    /** The Notes row once its spoken label is exactly [label] ("Notes", or with its count, "Notes, 1 note"). */
+    private fun notesRow(label: String) = hasTestTag(NotesTags.NOTES_ROW) and hasClickAction() and
+        SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(label))
+
     private fun barTitle(title: String) = hasContentDescription(title, substring = true) or hasText(title)
 
     private fun SemanticsNodeInteraction.customAction(label: String) {
@@ -390,11 +394,14 @@ class NotesScreenTest {
         }
         show { TodosScreen(deps(), ShellTab.Farm, farmName = null) }
         waitFor(rowMatcher("Farm A task"))
-        row("Notes").assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Notes, 1 note")))
+        // ASV-454: the list's to-dos and its Notes row's count are two reads that each follow the farm on their own
+        // (`TodosListModel` combines them), so the count can land a frame after the rows: wait for it to settle.
+        waitFor(notesRow("Notes, 1 note"))
 
         blocking { store.selectFarm(farmB) }
         waitFor(hasTestTag(NotesTags.NONE_YET))
         waitGone(rowMatcher("Farm A task"))
+        waitFor(notesRow("Notes"))
         row("Notes").assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Notes")))
         blocking { TodoStore(store, farmB, today = { 0 }).add("Farm B task") }
         waitFor(rowMatcher("Farm B task"))
