@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 11.3.1, 11.9.2 (deleted from the backlog by the sprint-6a plan).
 **Parity row:** Skills, professions, mastery (a fix on a ticked row)

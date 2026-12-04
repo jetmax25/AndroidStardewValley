@@ -22,7 +22,7 @@ Each implementer dispatch carries these, beside PROCESS "Screen rules (ui ticket
 9. **Cite by content.** Ticket line numbers were read on `83825602` and go stale; the function, string or test named beside them is the reference. A ticket that finds the line moved uses the content and records it.
 10. **Persisted text is iOS's bytes.** JSON written to a `text` slot uses iOS's keys, sorted, with nil keys left out, and `/` escaped as `\/` (Swift's `JSONEncoder` with `.sortedKeys` and its default slash escaping; Moshi does not escape it, so the encoder does); a test pins the exact text of one stored row. New UUIDs are upper case, as `UUID().uuidString`.
 11. Tests never read the iOS repo; fixtures a test needs are copied into `app/src/test/resources/` by the ticket.
-12. **Every S6 model takes the player.** A model or store that reads a per-player domain (`professionToggles`, `toolUpgrade`, `renovation`) takes `playerId` (default `ProgressScope.HOST`) and keys its source on it, so sprint 6b's ASV-481 mounts the switcher on Crops, Machines, Animals and Buildings by passing the viewed player, with no model edit.
+12. **Every S6 model takes the player.** A model or store that reads a per-player domain (`professionToggles`, `toolUpgrade`, `renovation`) takes `playerId` (default `ProgressScope.HOST`) and keys its source on it, so sprint 6b's ASV-481 mounts the switcher on Crops, Machines, Animals and Buildings by passing the viewed player, with no model edit. **Superseded at the sprint-6a close (review of #256):** a model reads the per-farm `coop.viewedPlayer(farmId)` flow and each write looks up `CoopPlayers.viewedPlayerId(farmId)` at write time (README decision 9), through sprint 6b's ASV-496 helper; never `ShellEnvironment.viewedPlayer.value`, never a player captured when the source was built.
 13. **One write path for the farm row.** Farm Settings, the co-op player count, Next day and the 6b import write the farm context only through ASV-401's `FarmStore.updateContext(farmId) { ctx -> … }`, deciding from the `ctx` it hands them (README decision 18).
 
 ## Tickets
@@ -73,6 +73,9 @@ Each implementer dispatch carries these, beside PROCESS "Screen rules (ui ticket
 | ASV-449 | Design-system follow-ups (11.7.2, 11.8.7, 11.9.12, 11.10.1) | ui | — | D |
 | ASV-450 | Search tests that can fail; `ui` layer check (11.9.8, 11.10.4) | infra | — | B2 |
 | ASV-451 | Old screens' sign header (11.1.5) | ui | 450 | B3 |
+| ASV-452 | Deterministic nearest-neighbour art scaling (added mid-sprint; unblocked ASV-421's goldens) | ui | — | D |
+| ASV-453 | `CoopChromeTest` co-op lock deadlock (added mid-sprint) | logic | — | C (test only) |
+| ASV-454 | Villagers and Notes screen tests wait instead of racing (added mid-sprint) | logic | — | V, N (test only) |
 
 ## Dependency graph
 
@@ -107,6 +110,7 @@ CK5: 448 ─► 441 ─► 414 (+405) ─► 413 ◄─ 445, 446, 447 ; 413 need
 | B1 shell docs | 440 (after 400, 401) | `ShellActivityTest.kt` (after 400), `ui/design/StardewList.kt` (KDoc), `ui/design/StardewFilterSheet.kt`, `ui/design/StardewTrackerList.kt` (KDoc), `test/…/ui/design/ListScrollRestoreTest.kt` (KDoc), `test/…/ui/design/ListDisplayOptionsMenuTest.kt`, `test/…/repositories/FarmRepositoryRefreshTest.kt` (comment, after 401), `app/build.gradle` (comment text only), `docs/sprints/sprint-5/ASV-332-scroll-position-on-back.md` (one Decisions row) |
 | B2 search tests | 450 | `test/…/search/SearchTextTest.kt`, `test/…/ui/search/SearchKeystrokePerformanceTest.kt`, `.claude/sprint-config.json` (`layers.ui`) |
 | B3 old screens | 451 | `views/SignTextView.kt`, an old-screen test |
+| Added mid-sprint (sprint close) | 452 (D, after 449); 453 (C, after 407); 454 (V and N, after 411 and 428) | 452: `ui/design/StardewArt.kt`, new `ui/design/StardewArtScaler.kt`, `test/…/ui/design/StardewArtScalerTest.kt`, `test/…/ui/checklists/fishing/FishingScreenshotTest.kt`, 45 re-recorded goldens; 453: `test/…/ui/shell/CoopChromeTest.kt`; 454: `test/…/ui/villagers/VillagersFarmLineTest.kt`, `test/…/ui/villagers/VillagerDetailScreenshotTest.kt`, `test/…/ui/notes/NotesScreenTest.kt` |
 
 **Routing tests.** `SprintSixRoutesTest.kt` (ASV-400) asserts each hub row, every-tab page, search result and domain route by `ShellNavigator.currentRoute()`, never by screen text, so no screen ticket edits it. ASV-400 also moves the existing cases S6 would break off the features it ships:
 - `ShellActivityTest.kt` `today_villagerScheduleSectionAndInSeasonRowsOpenTheirRoutesOnTheTodayTab`: the In-season → Crops step (about lines 361–364) asserts `currentRoute() == "tab/Today/crops"`, not the Coming soon text, so ASV-420 never breaks it.
@@ -162,6 +166,7 @@ After ASV-400 no screen ticket edits `ChecklistsNavGraphTest.kt`, `SearchRouting
 | `professionToggles` | `artisan`, `tiller` | text `on` / absent (ASV-305's domain, now also written one at a time) | per-player | `TrackerProgress.swift:64-86` | 422 |
 | `todo` | `index` | text = JSON array of ids (read as the union with live rows) | shared | `NotesTodos.swift:6-16, 168-193` | 426 |
 | `todo` | to-do UUID | text = sorted-key JSON `{dueDay?, linkedEntityId?, repeat, title}`; int = completion day (`absoluteDay`); completed = done | shared | `NotesTodos.swift:196-349` | 426 |
+| `todo` `linkedEntityId` (sprint close) | — | an item's bare id (`(O)24`, `ItemDetailViewModel.kt` `currentFarmTodoLink`); `bundle:<Bundles.json name>` (`bundle:Spring Crops Bundle`, `BundleScreenMetric.todoEntityId`); `quest:<id>` (`QuestsSearchProvider.ID_PREFIX`, `QuestDetailModel.kt`) | shared | iOS sets them on each page: the item page (`ItemDetailViewModel.swift:265-280`), the bundle page (`ItemInfoDetailViewController.swift:55`, `bundle:`), the quest page (`QuestsViewModels.swift:235-326`) | 430, 431 |
 | `note` | `index`, note UUID | text = JSON `{created, edited, text}`, dates ISO-8601 to the second | shared | `NotesTodos.swift:18-22, 352-444` | 426 |
 
 Saved list ids (`ListDisplayOptionsStore`, device-wide, all written into the id record by ASV-400): `crops` (+ extras `order`, `tooLate`, `giant`, `regrowing`), `crops.plantings`, `notes.todos`, `notes.notes`; for sprint 6b `artisan.machines`, `animals.chores`, `animals.roster`, `buildings`.

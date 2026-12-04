@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-400 (`ShellActivityTest.kt`), ASV-401 (`FarmRepositoryRefreshTest.kt`) |
+| done | logic | ASV-400 (`ShellActivityTest.kt`), ASV-401 (`FarmRepositoryRefreshTest.kt`) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 11.9.5, 11.1.9, 11.9.7 and the list / filter / test / build-comment part of 11.10.2 (deleted from the backlog by the sprint-6a plan).
 **Parity row:** — (tests and docs on ticked rows)

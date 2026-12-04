@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-402 (`StardewShell.kt`), ASV-405, ASV-449 (catalog, `ANDROID.md`) |
+| done | ui | ASV-402 (`StardewShell.kt`), ASV-405, ASV-449 (catalog, `ANDROID.md`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Co-op players, per-player/shared progress
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoop.swift:16-87` (`CoopScreen`: each screen's sources; `chrome` = switcher when any source is per-player, Today always; else the Shared badge), `:133-137` (`coopScoped`, root builders only), `:141-152` (`installCoopChrome`: only with more than one player; before the Report button), `:196-202` (`switchPlayer`), `:214-240` (`reloadForPlayerSwitch`: the other tabs pop to root, the visible top screen and Today re-read); `Packages/CoreUI/Sources/CoreUI/Components/StardewPlayerSwitcherChip.swift:4, 28-32, 73-114` (an initials avatar of the viewed player with a menu titled "Viewing", one checked row per player; label "Player", hint "Chooses whose progress this screen shows"; ids `coop.playerSwitcher`, `coop.playerSwitcher.<id>`; choosing the current player does nothing), `StardewSharedBadge.swift:14-16` ("Shared", `coop.sharedBadge`, hint "Every player on this farm shares this progress"); tests `AppShellTests/CoopChromeTests.swift`, `ProgressScopeTableTests.swift`.

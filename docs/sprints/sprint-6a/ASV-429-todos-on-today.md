@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-418 (`FarmTodayDataSource.kt`), ASV-426, ASV-428 (editor route) |
+| done | ui | ASV-418 (`FarmTodayDataSource.kt`), ASV-426, ASV-428 (editor route) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Notes & to-dos; Today (to-dos, MATRIX Today row note)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:655-667` (Today's `toggleTodo` → `todoStore.toggleDone`; `openTodo` → `pushTodoEditor`), `:1383-1386` (`pushTodoEditor`), `:1839-1870` (`openTodoEntries`: open to-dos ranked overdue, due today, the rest, stable within a rank; `linkedItem` only when `linkedEntityId` resolves to an item; `isUnanchoredDue` :1866, a never-ticked repeat due today and every period after), `AppShellTodayDataSource.swift:149-155` (`todos(on:)` → `TodayTodo`); `Packages/TodayFeature/Sources/TodayFeature/TodayViewModel.swift:163-169` (a linked item opens its page, anything else, `bundle:` and `quest:` links included, opens the editor); tests `AppShellTests/TodayDataSourceWiringTests.swift` (`testOverdueAndDueToDosAppearAndADoneOneDoesNot`), `TodoLinkWiringTests.swift` (`testTodaysTodoBodyOpensTheEditorAndIsNoCheckOff`), `NotesTodosCheckOffTests.swift` (`testEveryRealBoxTapOfAReopenedTodoGivesTheSameFeedback`).
@@ -22,7 +22,7 @@
 
 - [x] `FarmTodayDataSourceTest` ports `testOverdueAndDueToDosAppearAndADoneOneDoesNot`; ranks overdue, due today, then the rest; a never-ticked weekly to-do shows today and seven days later; a `(O)24` link has `linkedItem` Parsnip, a `bundle:` link none.
 - [x] `TodayTodosTest` (`RoomTestDb`): ports `testTodaysTodoBodyOpensTheEditorAndIsNoCheckOff` (the body lands on `tab/Today/todo/<id>`, `ShellNavigator.currentRoute()`, and writes no flag) and `testEveryRealBoxTapOfAReopenedTodoGivesTheSameFeedback`; the box tick writes the completion day and the row leaves Today.
-- [ ] Validate command green.
+- [x] Validate command green. **Close-out:** CI `build` green on PR #242's head `a02cabf8` (the full validate command on Linux).
 
 ## Decisions taken by agents
 

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-469, ASV-471 (the Buildings list route), S6a-ASV-413 (`PerfectionRoutes.kt`), S6a-ASV-414 (`PerfectionCalculator.kt`) |
+| todo | ui | ASV-469, ASV-471 (the Buildings list route), S6a-ASV-413 (`PerfectionRoutes.kt`), S6a-ASV-414 (`PerfectionCalculator.kt`), ASV-496 (`PerfectionRoutes.kt` order) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Buildings, tools, renovations (+ Perfection's Obelisks and Golden Clock counts and their "Buildings" route, deferred by S5 ASV-318 / ASV-320)
 **iOS reference (at `034ccf35`):** `Packages/PerfectionFeature/Sources/PerfectionFeature/PerfectionFeature.swift:131-134` (`obeliskBuildingIDs` = earthObelisk, waterObelisk, desertObelisk, islandObelisk; `goldClockBuildingID = "goldClock"`), `:171-175` (`buildingCount`: built of present, nil when the table has none), `:181-182` (the two providers); `Packages/AppShell/Sources/AppShell/PerfectionCounts.swift:49-52` (`isBuilt`: nil for an id `Buildings.json` lacks, else the **raw** `building` flag, no tier logic); `AppShellCoordinator.swift:1183-1184` (`.obelisks` and `.goldenClock` push `makeBuildingsScreen`); tests `PerfectionWiringTests.swift:106` `testObelisksAndTheGoldClockReadTheBuildingFlags`, `PerfectionCalculatorTests.swift:198` `testObelisksAndTheGoldClockReadTheBuildingFlags`, `NextBestStepTests.swift:29` `testAFreshFarmsNextStepIsNotTheGoldClock`, `:44` `testOnlyTheGoldClockLeftSuggestsTheGoldClock`, `:59` `testTheHighestGainWinsAndTheGoldClockWaits`.

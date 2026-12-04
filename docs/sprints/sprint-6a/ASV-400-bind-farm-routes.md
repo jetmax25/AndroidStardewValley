@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — (S5 ASV-300 merged) |
+| done | ui | — (S5 ASV-300 merged) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Farm (S6): farms list and settings, save import, crops, machines, animals, buildings, notes (routing for all)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift` — Farm hub rows 243-273 (Farm Settings, Farms, Import from Save, Crops, Machines, Animals, Buildings, Fish Ponds, Notes & To-dos, Goal Planner, Crop Planner); `.crops` / `.crop(name:)` routes 319-324; Today's `openCrops` 639-642 and `openTodo` 664-667 (`pushTodoEditor` 1383); `openSearchResult` `.machine` 2168-2173, `.animal` 2174-2179, `.upgrade` 2186-2191 (each: the detail, or the feature's root when the id is gone); `domainDetail` crops 2388-2391 (a crop item's "Crops" button opens the crop page).

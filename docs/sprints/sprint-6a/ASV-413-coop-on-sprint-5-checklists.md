@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-407, ASV-414, ASV-445, ASV-446, ASV-447 (lane CK5 order) |
+| done | ui | ASV-407, ASV-414, ASV-445, ASV-446, ASV-447 (lane CK5 order) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Co-op players, per-player/shared progress (and the S5 rows' "co-op player switcher S6" notes: Monsters, Skills, Achievements, Equipment, Perfection)
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.8 (the sprint-5 screens' part), 11.1.4 (deleted from the backlog by the sprint-6 plan).
@@ -30,7 +30,7 @@
 - [x] `aStepReadsTheViewedPlayerAtWriteTime` (Skills stepper, the model's write path, no recomposition): build the source with the host viewed, set the viewed player to Sam without letting the screen redraw, then invoke the write; it lands on Sam's row (iOS `farmhandID()` at write time, `SDTrackerProgressService.swift:174-193, 233-250`). It fails when the write uses a player id captured when the source or screen was built (record the run).
 - [x] `SprintFiveFirstFrameTest` (10.1.8, 11.1.4): `theFarmLineDrawsInTheFirstFrame_<root>` for Skills, Achievements, Equipment, Perfection, **Kill goals and the monster list** (amended: see Decisions) and Stardrops / Shipping, `theMonsterPageTitleIsGreenSlimeInTheFirstFrame`, `theSkillPageTitleIsFarmingInTheFirstFrame`; each fails on the old code (record one run).
 - [x] Every sprint-5 golden unchanged on a single-player farm.
-- [ ] Validate command green. (CI on the PR.)
+- [x] Validate command green. (CI on the PR.) **Close-out:** CI `build` green on PR #245's head `35a7826a` (the full validate command on Linux).
 
 ## Decisions taken by agents
 
