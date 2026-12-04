@@ -37,6 +37,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.villagers.ProvideVillagerArt
+import com.pickledgames.stardewvalleyguide.ui.villagers.rememberVillagerArt
 
 /** The item screen's tags, for tests. */
 object ItemDetailTags {
@@ -98,7 +100,9 @@ fun ItemDetailScreen(
         onReport = { feedback.present(FeedbackKind.DATA_ISSUE, viewModel.state.value.reportContext) },
         modifier = modifier,
         onOpenDomain = onOpenDomain,
-        lovedBy = { ItemLovedBy(state.lovedBy, onOpenVillager) },
+        // ASV-410 (iOS `villagerPortrait`): a pack villager's tile draws its initials avatar. Every name comes from the
+        // merged gift tastes, so each is a villager `GuideData.villagers()` lists.
+        lovedBy = { ProvideVillagerArt(rememberVillagerArt(state.lovedBy)) { ItemLovedBy(state.lovedBy, onOpenVillager) } },
         neededFor = { ItemNeededFor(state.neededFor, onOpenItem) },
         status = { ItemStatusSection(state.status, viewModel::toggle) },
         onAddToTodo = { scope.launchEdit { viewModel.addToTodo() } },
