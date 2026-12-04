@@ -18,6 +18,9 @@ import com.pickledgames.stardewvalleyguide.farm.StandardRecord
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.notes.NotesSource
+import com.pickledgames.stardewvalleyguide.notes.TodoStore
+import com.pickledgames.stardewvalleyguide.notes.TodoToggle
 import com.pickledgames.stardewvalleyguide.today.FarmTodayDataSource
 import com.pickledgames.stardewvalleyguide.today.TodayCheckOff
 import com.pickledgames.stardewvalleyguide.today.TodayDay
@@ -103,7 +106,10 @@ const val TODAY_PREFERENCES: String = "today"
  *   races the view model's own farm collector.
  * - A forage box is the item's Community Center record ([CommunityCenterSlots.forageRecord], iOS
  *   `forageCheckOff`); a reload reads the records once for every row.
- * - To-dos and goal items have no store yet (S6, S8): their boxes write nothing.
+ * - A to-do's box is [toggleCurrentFarmTodo] (iOS `toggleTodo` → `todoStore.toggleDone`), the one check-off; what
+ *   the tap did ([TodoToggle], decided inside the store's lock) goes to [onTodoToggled], the check-off feedback's hook
+ *   (iOS's host hears it from the `setCompleted` the tap writes; Android has no sound or review signal yet, so the shell
+ *   passes none). Goal items have no store yet (S8): their boxes write nothing.
  * - Rows push on the Today tab: villagers and their schedules on the villager routes, items on the
  *   item detail, Fishing on the Fishing list `tab/Today/fishing` (ASV-217, as iOS pushes Fishing on
  *   the Today stack); Crops on the Crops list `tab/Today/crops` and a to-do on its editor `tab/Today/todo/{id}`
@@ -114,6 +120,7 @@ fun todayDependencies(
     store: FarmStore,
     guideData: GuideData,
     sliderPreferences: SharedPreferences,
+    onTodoToggled: (TodoToggle) -> Unit = {},
     navigator: () -> ShellNavigator?,
 ): TodayDependencies {
     val slots = CommunityCenterSlots(store, guideData)
@@ -134,8 +141,8 @@ fun todayDependencies(
             val records = slots.standardRecords(farm).first()
             ids.associateWith { id -> CommunityCenterSlots.forageRecordIn(records, id)?.let { checkOff(farm, it) } }
         },
-        // joins in S6 Notes & to-dos: the to-do store does not exist yet.
-        toggleTodo = {},
+        // The box Notes & To-dos draws: TodoStore.toggleDone, so it is the one check-off (iOS `toggleTodo`).
+        toggleTodo = { id -> onTodoToggled(toggleCurrentFarmTodo(store, id)) },
         // joins in S8 Goal planner (Pro): the goals store lives there.
         toggleGoalItem = { _, _ -> },
         openVillager = { name -> open { openVillager(tab, name) } },
@@ -146,6 +153,17 @@ fun todayDependencies(
         openFestival = { open { openComingSoon(tab, TodayRouteStrings.CALENDAR) } },
         openSchedule = { _, name -> open { openVillagerSchedule(tab, name) } },
     )
+}
+
+/**
+ * The box tap of to-do [id] on the stored current farm (iOS `todoStore.toggleDone`): the farm and its day are read at
+ * the tap, and [TodoStore.toggleDone] decides tick or untick from its own read inside the farm's lock, never from the
+ * row Today drew. [TodoToggle.NONE] with no farm.
+ */
+suspend fun toggleCurrentFarmTodo(store: FarmStore, id: String): TodoToggle {
+    val farmId = store.currentFarm().first()?.id ?: return TodoToggle.NONE
+    val todos = TodoStore(store, farmId, today = { NotesSource.dayOf(store.farms().first().firstOrNull { it.id == farmId }) })
+    return todos.toggleDone(id)
 }
 
 /**
