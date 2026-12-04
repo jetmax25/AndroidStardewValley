@@ -30,6 +30,7 @@ import com.pickledgames.stardewvalleyguide.checklists.cooking.DishIngredient
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
@@ -82,8 +83,9 @@ fun CookingDetailScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = rememberBack(),
 ) {
-    val model = remember(deps.farmStore, deps.guideData, deps.listDisplayOptions) {
-        CookingModel(deps.farmStore, deps.guideData, deps.listDisplayOptions)
+    val player = rememberChecklistPlayer()
+    val model = remember(deps.farmStore, deps.guideData, deps.listDisplayOptions, player) {
+        CookingModel(deps.farmStore, deps.guideData, deps.listDisplayOptions, player)
     }
     val lookup by produceState<DishLookup?>(null, deps.guideData, itemId) {
         val row = CookingModel.dishRows(deps.guideData).firstOrNull { it.id == itemId }

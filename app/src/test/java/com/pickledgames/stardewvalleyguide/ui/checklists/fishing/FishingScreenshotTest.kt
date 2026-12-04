@@ -22,6 +22,7 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
 import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
@@ -115,7 +116,7 @@ class FishingScreenshotTest {
         compose.registerIdlingResource(artIdle)
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
-                FishDetailScreen(deps, ShellTab.Checklists, id)
+                WithTestShell(deps.farmStore, deps.guideData) { FishDetailScreen(deps, ShellTab.Checklists, id) }
             }
         }
         compose.waitUntil(TIMEOUT) {
@@ -139,7 +140,7 @@ class FishingScreenshotTest {
         compose.registerIdlingResource(artIdle)
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
-                FishingScreen(deps, ShellTab.Checklists)
+                WithTestShell(deps.farmStore, deps.guideData) { FishingScreen(deps, ShellTab.Checklists) }
             }
         }
         compose.waitUntil(TIMEOUT) {

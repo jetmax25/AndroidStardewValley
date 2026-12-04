@@ -1,10 +1,12 @@
 package com.pickledgames.stardewvalleyguide.secretnotes
 
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /**
  * The notes tracker domains: iOS `TrackerDomain.secretNote` / `.secretNoteSolved` (`SecretNotesProgress.swift:4-11` at
@@ -33,12 +35,23 @@ data class SecretNotesFlags(val found: Set<String> = emptySet(), val solvedFlags
  * - "Solved" toggles only while the note is found, guarded by a fresh read. Un-finding a note writes nothing else: its
  *   solved flag stays stored and reads again once the note is found again.
  * - The only writers are the two boxes (each a check-off). Revealing a solution and the spoiler switch never write.
+ * - On a co-op screen (ASV-412) [playerId] is the viewed player the reads show; a write goes through [forWrite], which
+ *   asks [writer] for the player viewed when the write runs.
  */
 class SecretNotesProgress(
     private val store: FarmStore,
     private val farmId: Long,
     private val playerId: String = ProgressScope.HOST,
+    /** Who a write lands on, asked at write time ([forWrite]); null writes as [playerId]. */
+    private val writer: ChecklistPlayer? = null,
 ) {
+    /**
+     * This farm's notes as the player viewed **now** holds them ([ChecklistPlayer.forWrite], iOS `farmhandID()` at
+     * write time): what a box's fresh read and its write use. This one with no [writer].
+     */
+    suspend fun forWrite(): SecretNotesProgress =
+        writer?.let { SecretNotesProgress(store, farmId, it.forWrite(farmId)) } ?: this
+
     /** Both flags, now and after every write. */
     fun flags(): Flow<SecretNotesFlags> =
         combine(
@@ -58,5 +71,14 @@ class SecretNotesProgress(
     suspend fun toggleSolved(id: String) {
         if (!isFound(id)) return
         store.toggleCompleted(farmId, SecretNotesDomains.SECRET_NOTE_SOLVED, id, playerId)
+    }
+
+    companion object {
+        /**
+         * The current farm's notes as [player] views them ([ChecklistPlayer.keys]: re-made on a farm switch or a player
+         * switch, never on a day change), writing through [forWrite]; null with no farm.
+         */
+        fun forCurrentFarm(store: FarmStore, player: ChecklistPlayer): Flow<SecretNotesProgress?> =
+            player.keys(store).map { key -> key?.let { SecretNotesProgress(store, it.farmId, it.playerId, player) } }
     }
 }

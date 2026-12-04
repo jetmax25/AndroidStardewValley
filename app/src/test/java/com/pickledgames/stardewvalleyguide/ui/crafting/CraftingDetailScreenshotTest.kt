@@ -16,6 +16,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -79,23 +80,23 @@ class CraftingDetailScreenshotTest {
     }
 
     @Test fun materials_light() = capture("crafting_materials_light", dark = false, readyTag = MaterialsPickerMetric.ROW_TAG) {
-        MaterialsPickerScreen(deps)
+        WithTestShell(deps.farmStore, deps.guideData) { MaterialsPickerScreen(deps) }
     }
 
     @Test fun materials_dark() = capture("crafting_materials_dark", dark = true, readyTag = MaterialsPickerMetric.ROW_TAG) {
-        MaterialsPickerScreen(deps)
+        WithTestShell(deps.farmStore, deps.guideData) { MaterialsPickerScreen(deps) }
     }
 
     @Test fun detail_light() = capture("crafting_detail_light", dark = false) {
-        CraftingDetailScreen("(BC)10", ShellTab.Checklists, deps)
+        WithTestShell(deps.farmStore, deps.guideData) { CraftingDetailScreen("(BC)10", ShellTab.Checklists, deps) }
     }
 
     @Test fun detail_dark() = capture("crafting_detail_dark", dark = true) {
-        CraftingDetailScreen("(BC)10", ShellTab.Checklists, deps)
+        WithTestShell(deps.farmStore, deps.guideData) { CraftingDetailScreen("(BC)10", ShellTab.Checklists, deps) }
     }
 
     @Test fun detailFriendship_light() = capture("crafting_detail_friendship_light", dark = false) {
-        CraftingDetailScreen("(BC)209", ShellTab.Checklists, deps)
+        WithTestShell(deps.farmStore, deps.guideData) { CraftingDetailScreen("(BC)209", ShellTab.Checklists, deps) }
     }
 
     private fun capture(

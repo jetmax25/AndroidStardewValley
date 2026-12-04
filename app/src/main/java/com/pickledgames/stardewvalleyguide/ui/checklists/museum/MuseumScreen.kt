@@ -26,9 +26,9 @@ import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumEntry
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumModel
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumSnapshot
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -42,7 +42,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -60,7 +63,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 @Composable
 fun MuseumScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifier = Modifier) {
     val model = remember(deps.farmStore, deps.guideData) { MuseumModel(deps.farmStore, deps.guideData) }
-    // The bar's farm line: blank until the store's first emission, as every list's (iOS `installBarTitle`).
+    // The farm the donations are read from; the bar's farm line is the shell's (BACKLOG 10.1.8, ASV-412).
     val farm by produceState<FarmState?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = FarmState(it) }
     }
@@ -78,7 +81,7 @@ fun MuseumScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifier
     MuseumList(
         snapshot = loaded?.snapshot,
         store = deps.listDisplayOptions,
-        farmName = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) },
+        farmName = rememberShellFarmName(),
         sprite = { entry -> MuseumListMetric.sprite(entry, loaded?.graph) },
         // An edit leaving the page cannot cancel ([launchEdit]).
         onToggle = { entry -> current?.let { farm -> scope.launchEdit { model.toggle(farm, entry.id) } } },
@@ -87,6 +90,8 @@ fun MuseumScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifier
             if (itemId != null) deps.openItem(itemId) else deps.push(MuseumRoutes.museum(tab, entry.id))
         },
         modifier = modifier,
+        // The Shared badge on a co-op farm: a donation is the farm's (ASV-412).
+        coop = rememberCoopChrome(CoopScreen.MUSEUM),
     )
 }
 
@@ -115,6 +120,7 @@ internal fun MuseumList(
     onToggle: (MuseumEntry) -> Unit,
     onOpen: (MuseumEntry) -> Unit,
     modifier: Modifier = Modifier,
+    coop: CoopChrome? = null,
 ) {
     var kindRaw by rememberSaveable { mutableStateOf<String?>(null) }
     val kind = remember { MutableStateFlow(kindRaw?.let(MuseumCategory::fromRaw)) }
@@ -135,7 +141,7 @@ internal fun MuseumList(
 
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(MuseumStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(MuseumStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName, coop = coop)
             StardewListScreen(
                 placeholder = MuseumStrings.SEARCH_PLACEHOLDER,
                 search = search,

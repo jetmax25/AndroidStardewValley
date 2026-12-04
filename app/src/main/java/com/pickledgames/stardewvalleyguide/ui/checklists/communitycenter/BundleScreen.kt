@@ -32,7 +32,6 @@ import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityC
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterRooms
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
 import com.pickledgames.stardewvalleyguide.notes.TodoLink
@@ -57,6 +56,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewReport
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import com.pickledgames.stardewvalleyguide.villagers.displayName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
@@ -88,8 +88,9 @@ import kotlinx.coroutines.flow.catch
  * Progress is read through Flows, so a check-off made on the item screen shows on return. A name not in the farm's
  * rooms shows the Community Center screen in its place, on [tab] (iOS `AppShellCoordinator.swift:2236-2244`), whose
  * rows and shopping row push on [tab] too (ASV-443: [CommunityCenterRoutes.shopping] for [tab], as iOS pushes on the
- * stack the page was opened from, `AppShellCoordinator.swift:3017-3022`). With no farm yet the screen shows the bar
- * and the header with no rows: there is nowhere to store a check-off.
+ * stack the page was opened from, `CommunityCenterListViewController.swift:154-158` with
+ * `AppShellCoordinator.swift:2237-2244`). With no farm yet the screen shows the bar and the header with no rows: there
+ * is nowhere to store a check-off.
  */
 @Composable
 fun BundleScreen(
@@ -147,7 +148,8 @@ fun BundleScreen(
         onReport = report,
         bundle = bundle,
         store = deps.listDisplayOptions,
-        farmName = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) },
+        // The shell's farm line, in the first frame (BACKLOG 10.1.8, ASV-412).
+        farmName = rememberShellFarmName(),
         sprite = { item -> CommunityCenterListMetric.sprite(item, shown?.graph) },
         // A check-off stays on the page; an edit leaving it cannot cancel ([launchEdit]).
         onToggle = { item -> current?.let { f -> scope.launchEdit { cc.toggle(f, item) } } },

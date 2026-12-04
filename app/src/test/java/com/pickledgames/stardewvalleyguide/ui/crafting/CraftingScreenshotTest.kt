@@ -20,6 +20,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
@@ -99,7 +100,7 @@ class CraftingScreenshotTest {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
         compose.setContent {
-            StardewTheme(darkTheme = dark, language = "en") { CraftingListScreen(deps) }
+            StardewTheme(darkTheme = dark, language = "en") { WithTestShell(deps.farmStore, deps.guideData) { CraftingListScreen(deps) } }
         }
         compose.waitUntil(TIMEOUT) {
             compose.onAllNodesWithTag(CraftingListMetric.ROW_TAG).fetchSemanticsNodes().isNotEmpty()

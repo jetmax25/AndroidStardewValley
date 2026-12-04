@@ -46,6 +46,8 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -119,7 +121,7 @@ class JojaChecklistTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, farmStore, composer)) {
+                CompositionLocalProvider(LocalShellEnvironment provides rememberTestShellEnvironment(farmStore, guideData, composer)) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
@@ -145,7 +147,7 @@ class JojaChecklistTest {
         )
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {
-                CommunityCenterScreen(deps, ShellTab.Checklists)
+                WithTestShell(deps.farmStore, deps.guideData) { CommunityCenterScreen(deps, ShellTab.Checklists) }
             }
         }
         if (waitForRows) waitForJojaRows()

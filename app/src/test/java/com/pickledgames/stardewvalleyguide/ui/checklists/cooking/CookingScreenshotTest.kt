@@ -20,6 +20,7 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
 import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -105,10 +106,10 @@ class CookingScreenshotTest {
     @Test fun detailSashimi_light() = captureDetail("cooking_detail_sashimi_light", "(O)227", dark = false)
 
     private fun capture(name: String, dark: Boolean) =
-        shoot(name, dark, CookingListMetric.ROW_TAG, options = null) { CookingScreen(deps) }
+        shoot(name, dark, CookingListMetric.ROW_TAG, options = null) { WithTestShell(deps.farmStore, deps.guideData) { CookingScreen(deps) } }
 
     private fun captureDetail(name: String, itemId: String, dark: Boolean) =
-        shoot(name, dark, CookingDetailMetric.TOGGLE_TAG, options = STATS_ICONS) { CookingDetailScreen(itemId, deps) }
+        shoot(name, dark, CookingDetailMetric.TOGGLE_TAG, options = STATS_ICONS) { WithTestShell(deps.farmStore, deps.guideData) { CookingDetailScreen(itemId, deps) } }
 
     private fun shoot(
         name: String,

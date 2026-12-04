@@ -20,6 +20,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -79,21 +80,21 @@ class FishPondsScreenshotTest {
     }
 
     @Test fun root_light() = capture("fish_ponds_root_light", dark = false, hasTestTag("extras.ponds.root.Fish")) {
-        FishPondsRootScreen(deps, ShellTab.Farm)
+        WithTestShell(deps.farmStore, deps.guideData) { FishPondsRootScreen(deps, ShellTab.Farm) }
     }
 
     @Test fun fishList_light() = capture("fish_ponds_fish_list_light", dark = false, aFishRow) {
-        PondListScreen(deps, ShellTab.Farm, FishPondsRoutes.FISH_KIND)
+        WithTestShell(deps.farmStore, deps.guideData) { PondListScreen(deps, ShellTab.Farm, FishPondsRoutes.FISH_KIND) }
     }
 
     @Test fun fishList_dark() = capture("fish_ponds_fish_list_dark", dark = true, aFishRow) {
-        PondListScreen(deps, ShellTab.Farm, FishPondsRoutes.FISH_KIND)
+        WithTestShell(deps.farmStore, deps.guideData) { PondListScreen(deps, ShellTab.Farm, FishPondsRoutes.FISH_KIND) }
     }
 
     @Test fun pondDetail_light() {
         runBlocking { ExtrasProgress(farmStore, farmId).setCapacity("goby", 3) }
         capture("fish_pond_detail_light", dark = false, hasTestTag(FishPondTags.CAPACITY)) {
-            FishPondScreen(deps, ShellTab.Farm, "goby")
+            WithTestShell(deps.farmStore, deps.guideData) { FishPondScreen(deps, ShellTab.Farm, "goby") }
         }
     }
 

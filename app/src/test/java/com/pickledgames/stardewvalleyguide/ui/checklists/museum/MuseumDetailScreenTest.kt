@@ -39,6 +39,8 @@ import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchKind
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewReportButtonMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -121,7 +123,7 @@ class MuseumDetailScreenTest {
         )
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {
-                MuseumDetailScreen(deps, ShellTab.Checklists, id, onDone = { wentBack++ })
+                WithTestShell(deps.farmStore, deps.guideData) { MuseumDetailScreen(deps, ShellTab.Checklists, id, onDone = { wentBack++ }) }
             }
         }
         compose.waitForIdle()
@@ -131,7 +133,7 @@ class MuseumDetailScreenTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, farmStore, composer)) {
+                CompositionLocalProvider(LocalShellEnvironment provides rememberTestShellEnvironment(farmStore, guideData, composer)) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
