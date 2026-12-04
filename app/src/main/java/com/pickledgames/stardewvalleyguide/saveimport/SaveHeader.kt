@@ -71,8 +71,11 @@ data class SavePreview(
     val year: Int,
 )
 
-/** Why a save could not be read. iOS `SaveParseError`. */
-sealed class SaveParseError(message: String) : Exception(message) {
+/**
+ * Why a save could not be read. iOS `SaveParseError`. Without a stack trace or suppressed list: [NotASaveFolder] is one
+ * shared instance, so neither may record a particular read.
+ */
+sealed class SaveParseError(message: String) : Exception(message, null, false, false) {
     /**
      * No farm file (named like its folder), an unreadable file, the wrong root element, or a required header field
      * that is missing or not a value the game writes.

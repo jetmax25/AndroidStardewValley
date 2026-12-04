@@ -7,13 +7,15 @@ import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileInputStream
 
 /**
  * The header rules on inline XML: iOS `SaveHeaderRulesTests` at `034ccf35`
  * (`Packages/SaveImport/Tests/SaveImportTests/SaveHeaderRulesTests.swift`), case by case with the same values. The
- * fixture-driven cases are ASV-490's `SaveImportHeaderTest`.
+ * fixture-driven cases are ASV-490's `SaveImportHeaderTest`. The cases after `testLocalNameDropsThePrefix` are
+ * Android only (ASV-474 review of #254).
  */
 class SaveHeaderRulesTest {
     @get:Rule
@@ -147,5 +149,98 @@ class SaveHeaderRulesTest {
         assertEquals("type", SaveXmlReader.localName("p3:type"))
         assertEquals("type", SaveXmlReader.localName("xsi:type"))
         assertEquals("type", SaveXmlReader.localName("type"))
+    }
+
+    // Android only
+
+    private fun bytes(text: String) = ByteArrayInputStream(text.toByteArray(Charsets.UTF_8))
+
+    private fun farmWith(prolog: String) = prolog + farmXml().substringAfter("?>")
+
+    @Test
+    fun aDocumentTypeDeclarationIsMalformed() {
+        val internal = farmWith(
+            "<?xml version=\"1.0\"?>\n<!DOCTYPE SaveGame [<!ENTITY v \"1.6\">]>",
+        ).replace("<year>1</year>", "<year>1</year><gameVersion>&v;</gameVersion>")
+        assertEquals(SaveParseError.MalformedXml(2), parseError(internal))
+        val external = farmWith(
+            "<!DOCTYPE SaveGame [<!ENTITY x SYSTEM \"file:///etc/hosts\">]>",
+        ).replace("<year>1</year>", "<year>1</year><whichFarm>&x;</whichFarm>")
+        assertEquals(SaveParseError.MalformedXml(1), parseError(external))
+        val utf16 = "<?xml version=\"1.0\" encoding=\"UTF-16LE\"?><!DOCTYPE SaveGame [<!ENTITY v \"1.6\">]><SaveGame/>"
+        try {
+            SaveFolderReader.read(ByteArrayInputStream(utf16.toByteArray(Charsets.UTF_16LE)), null)
+            fail("expected MalformedXml")
+        } catch (e: SaveParseError) {
+            assertTrue(e is SaveParseError.MalformedXml)
+        }
+    }
+
+    @Test
+    fun aBomCommentsAndDeclarationBeforeTheRootStillRead() {
+        val text = "\uFEFF<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- <!DOCTYPE x> -->\n<?pi x?>\n" +
+            farmXml().substringAfter("?>").trimStart()
+        assertEquals("Ann", read(write(text)).farmerName)
+    }
+
+    @Test
+    fun aPrologLongerThanTheCheckIsMalformed() {
+        val text = "<?xml version=\"1.0\"?>" + " ".repeat(SaveXmlReader.PROLOG_LIMIT) + "<SaveGame/>"
+        assertTrue(parseError(text) is SaveParseError.MalformedXml)
+    }
+
+    @Test
+    fun theStreamFormReadsAndWarnsOnASaveGameInfoMismatch() {
+        val info = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <Farmer><name>Bo</name><farmName>Elm</farmName><money>5</money><dayOfMonthForSaveGame>5</dayOfMonthForSaveGame>
+            <seasonForSaveGame>2</seasonForSaveGame><yearForSaveGame>1</yearForSaveGame></Farmer>
+        """.trimIndent()
+        val header = SaveFolderReader.read(bytes(farmXml()), bytes(info))
+        assertEquals("Ann", header.farmerName)
+        assertEquals(listOf(SaveParseWarning.SaveGameInfoMismatch("Bo", "Ann")), header.warnings)
+        assertEquals(emptyList<SaveParseWarning>(), SaveFolderReader.read(bytes(farmXml()), null).warnings)
+    }
+
+    @Test
+    fun anOpenerThatReturnsNullIsNotASaveFolder() {
+        try {
+            SaveFolderReader.read(openFarm = { null }, openSaveGameInfo = null)
+            fail("expected NotASaveFolder")
+        } catch (e: SaveParseError) {
+            assertEquals(SaveParseError.NotASaveFolder, e)
+        }
+        val farm = write(farmXml())
+        try {
+            SaveFolderReader.read(openFarm = { FileInputStream(farm) }, openSaveGameInfo = { null })
+            fail("expected NotASaveFolder")
+        } catch (e: SaveParseError) {
+            assertEquals(SaveParseError.NotASaveFolder, e)
+        }
+    }
+
+    @Test
+    fun moneyBeyondIntReadsAsSwiftsSixtyFourBitInt() {
+        val text = farmXml().replace("<totalMoneyEarned>50<", "<totalMoneyEarned>3000000000<")
+        assertEquals(3_000_000_000L, read(write(text)).totalMoneyEarned)
+    }
+
+    @Test
+    fun aSaveParseErrorFromTheSinkIsRethrownAsIs() {
+        val sink = object : SaveXmlEventSink {
+            override fun didStart(stack: List<String>, attributes: Map<String, String>) {
+                if (stack.last() == "player") throw SaveParseError.NotASaveFolder
+            }
+
+            override fun characters(text: String) = Unit
+
+            override fun didEnd(stack: List<String>) = Unit
+        }
+        try {
+            SaveXmlReader.read(bytes(farmXml()), emptySet(), sink)
+            fail("expected NotASaveFolder")
+        } catch (e: SaveParseError) {
+            assertEquals(SaveParseError.NotASaveFolder, e)
+        }
     }
 }

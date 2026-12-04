@@ -37,15 +37,33 @@ object SaveFolderReader {
      * folder's name. A `SaveGameInfo` entry beside it, when present, is checked for the same farmer.
      */
     fun read(folderName: String, entries: List<SaveFolderEntry>): SaveHeader {
+        val files = files(folderName, entries)
+        return read(openFarm = files.farmFile.open, openSaveGameInfo = files.saveGameInfo?.open)
+    }
+
+    /** A save folder's farm file and the `SaveGameInfo` beside it, if any. */
+    internal data class Files(val farmFile: SaveFolderEntry, val saveGameInfo: SaveFolderEntry?)
+
+    /**
+     * iOS `files(in:)`: the entry named like the folder (not a directory) is the farm file, else
+     * [SaveParseError.NotASaveFolder]; `SaveGameInfo` beside it is optional. Nothing is opened.
+     */
+    internal fun files(folderName: String, entries: List<SaveFolderEntry>): Files {
         val farmFile = entries.firstOrNull { it.displayName == folderName && !it.isDirectory }
             ?: throw SaveParseError.NotASaveFolder
         val info = entries.firstOrNull { it.displayName == SAVE_GAME_INFO && !it.isDirectory }
-        return read(openFarm = farmFile.open, openSaveGameInfo = info?.open)
+        return Files(farmFile, info)
     }
 
     /**
      * Opens, reads and closes a farm file and an optional `SaveGameInfo` picked on their own. An opener that returns
-     * null or fails is [SaveParseError.NotASaveFolder] (iOS: an unreadable file).
+     * null or throws an [IOException] / [SecurityException] is [SaveParseError.NotASaveFolder] (iOS: an unreadable
+     * file).
+     *
+     * Not mapped, so they reach the caller (ASV-491's model catches them): a runtime exception a document provider
+     * sends across Binder from `openInputStream` (an `IllegalArgumentException`, an `IllegalStateException`), and an
+     * [IOException] from `close()` after a good parse (a pipe-backed descriptor reports the remote side's error there).
+     * The folder form shares this.
      */
     fun read(openFarm: () -> InputStream?, openSaveGameInfo: (() -> InputStream?)?): SaveHeader {
         val header = opening(openFarm) { readFarmFile(it, sink = null) }
