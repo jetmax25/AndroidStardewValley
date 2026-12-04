@@ -24,7 +24,7 @@
 ## Acceptance criteria
 
 - [x] `CropPageScreenTest` (`RoomTestDb`): ports `testTheStatsFiguresAndGrowthAreLegacysWithLegacysArt` (Parsnip: "Planting", "Day: …", "Harvest: 4 Days"; Blueberry adds "Regrowth: 4 Days"), `testAMissingFigureIsLeftOut`, `testTheChipsAndThePlantingRowOpenTheirItems` (the fruit tree's two chips); Parsnip's item page on Explore → "Crops details" lands on `tab/Explore/crop/(O)24` (`ShellNavigator.currentRoute()`); the Report button's context reads "Crop: Parsnip"; "Harvest calculator" pushes `crop/(O)24/calculator`; an unknown id shows no root.
-- [x] Goldens `crop_page_light`, `crop_page_dark`, `crop_page_regrowing_light`, `fruit_tree_page_light`.
+- [ ] Goldens `crop_page_light`, `crop_page_dark`, `crop_page_regrowing_light`, `fruit_tree_page_light`. *Pass on the Mac; fail on Linux CI (see Close-out, "Blocked").*
 - [ ] Validate command green.
 
 ## Decisions taken by agents
@@ -50,4 +50,5 @@ Done. New `…/ui/crops/CropPageScreen.kt` (screen, `CropPage`, the figure lines
 - `CropPagesScreenshotTest` 5/5: four goldens recorded on the Mac at `w410dp-h1000dp-xhdpi`, and `thePhaseAndFigureArt_isDrawnAtATieFreeSize` (32 phase and figure icons tie-free at 80 px and 64 px).
 - `ui.crops.*` 36/36.
 - Validate command (4 GB heap): `BUILD SUCCESSFUL in 13m 26s` (assembleDebug, testDebugUnitTest, verifyRoborazziDebug, lintDebug, performanceTest); `Reference data ok`; `missing 0`; `guidedata check ok: 79 files match MANIFEST.json`; `v4 id map and seed databases up to date`. The first run failed only on the known flake `SkillsScreenTest.theCriteriaWalk_farmingToLevel10_tillerThenArtisan_thenTheRootReadsThem` (as ASV-420 recorded); the rerun passed.
+- **Blocked: the four goldens differ on Linux CI** (run 47235131268: 96 to 134 px of 1,640,000 each). The diff is in the shared components' tied sprites, not this ticket's art: rows of the Detail header's sprite (48 or 96 px art in its 138 px box) and of the stats block's Health and Energy icons (48 px art in 36 px), plus one backdrop pixel on the light shots. A search of every density from 1.5 to 4 and font scale from 0.8 to 1.5 found none where the header sprite and the value icons are both tie-free (their boxes would need to be multiples of 16 px in about a 3.84 : 1 ratio). LANES rule 4 forbids a threshold, so the goldens are left exact and the choice goes to the orchestrator: allow a narrow per-shot threshold for these shared components (as `FishingScreenshotTest`'s detail shots carry), or have the design lane make `StardewDetailHeader` and `StardewStatsBlock` tie-free (or nearest-neighbour scaling deterministic in `StardewArtImage`) first.
 - Follow-ups: the item page's domain override for the fruit-tree row (after ASV-410); a name-above option for `StardewDetailHeader` (design lane).
