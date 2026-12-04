@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.farm
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.guidedata.ContentPack
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -232,7 +233,8 @@ class FarmSettingsModel(
 
     /**
      * One roster write on the current farm, read fresh when the tap lands, through [coop] on [io]: a refusal
-     * ([CoopWriteException]) sets [rosterError] to iOS's message, a write that goes through clears it.
+     * ([CoopWriteException]) sets [rosterError] to iOS's message, any other failure to iOS's default
+     * ([UNSAVED_MESSAGE]); a write that goes through clears it.
      */
     private fun rosterEdit(write: suspend (farmId: Long, coop: CoopPlayers) -> Unit): Job = scope.launchEdit {
         val coop = coop ?: return@launchEdit
@@ -243,6 +245,11 @@ class FarmSettingsModel(
                 rosterErrorState.value = null
             } catch (e: CoopWriteException) {
                 rosterErrorState.value = message(e.error)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Any other failure (a database error): iOS's default message, never a crash.
+                rosterErrorState.value = UNSAVED_MESSAGE
             }
         }
     }
@@ -301,7 +308,10 @@ class FarmSettingsModel(
             CoopRoster.WriteError.FULL -> "This farm can't take another player."
             CoopRoster.WriteError.REMOVING_HOST -> "The host can't be removed."
             CoopRoster.WriteError.UNKNOWN_ID -> "That player is no longer on this farm."
-            else -> "That change couldn't be saved."
+            else -> UNSAVED_MESSAGE
         }
+
+        /** iOS `message(for:)`'s default: a roster write that failed for any other reason. */
+        const val UNSAVED_MESSAGE: String = "That change couldn't be saved."
     }
 }

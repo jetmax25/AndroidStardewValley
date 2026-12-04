@@ -225,6 +225,7 @@ internal fun FarmSettingsContent(
                 PromptButton(FarmSettingsStrings.CANCEL) { chosenId = null },
             ),
             stacked = true,
+            dismissOnScrim = true,
             onCancel = { chosenId = null },
         )
     }
@@ -488,8 +489,9 @@ private class PromptButton(val title: String, val onClick: () -> Unit)
  * One of the Co-op plank's dialogs (iOS `.alert` / `.confirmationDialog`), drawn as the Kill goals "Set kills" prompt
  * draws its alert (ASV-445): a full-window Compose [Dialog] holding the scrim and an opaque `surfaceOnArt` card at
  * `radius.card`, with [title], [message], an optional "Name" [field] (its text and its change) and [buttons] in the
- * tint (side by side at the trailing edge, or one per line when [stacked], as an action sheet). A tap on the scrim or
- * Back calls [onCancel]. Not Material's `AlertDialog` (whose text field never let Robolectric's Compose test go idle,
+ * tint (side by side at the trailing edge, or one per line when [stacked], as an action sheet). Back calls [onCancel];
+ * a tap on the scrim does too only when [dismissOnScrim] (iOS's confirmation dialog), never for an alert (Add Player,
+ * Rename, the error), which iOS keeps until a button is tapped. Not Material's `AlertDialog` (whose text field never let Robolectric's Compose test go idle,
  * ASV-303).
  */
 @Composable
@@ -500,6 +502,7 @@ private fun CoopPrompt(
     message: String? = null,
     field: Pair<String, (String) -> Unit>? = null,
     stacked: Boolean = false,
+    dismissOnScrim: Boolean = false,
 ) {
     BackHandler(onBack = onCancel)
     Dialog(
@@ -524,7 +527,11 @@ private fun CoopPrompt(
                     .matchParentSize()
                     .background(FarmSettingsMetric.scrim)
                     .clearAndSetSemantics {}
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCancel),
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = { if (dismissOnScrim) onCancel() },
+                    ),
             )
             Column(
                 verticalArrangement = Arrangement.spacedBy(StardewSpace.m),

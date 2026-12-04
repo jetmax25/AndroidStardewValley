@@ -33,9 +33,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -44,10 +47,12 @@ import java.util.concurrent.atomic.AtomicInteger
  * races (LANES rules 2 and 13). ASV-406: the Co-op section, iOS `FarmSettingsCoopTests` by name, and the add-limit race.
  *
  * iOS's stub service counts `update` calls; here a write is an `UPDATE Farm` statement, counted by a query callback on
- * a database the test opens itself ([writesDb]). Its tests never collect the model's state (it starts lazily), so no
- * collector is live when it closes (A15's exception), and its store's `io` is a two-thread pool, never
- * [RoomTestDb.io]. The tests that read the model's state ([room]) collect it on [RoomTestDb.scope], over the rule's
- * database.
+ * a database the test opens itself ([writesDb]); its store's `io` is a two-thread pool, never [RoomTestDb.io]. The
+ * ASV-406 tests collect the Co-op model's state on [writesDb] ([shown]), so [writesDb] keeps A15 the way [RoomTestDb]
+ * does: Room's queries and transactions run on [roomThreads], a two-thread pool this test owns, and teardown cancels
+ * [scope], idles the main looper, then shuts the pool down and waits for every query handed to it before the database
+ * closes; a query handed after that is dropped ([roomExecutor]), never run against a closed database. The ASV-403
+ * tests that read the model's state ([room]) collect it on [RoomTestDb.scope], over the rule's database.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -64,8 +69,25 @@ class FarmSettingsModelTest {
     private val writes = AtomicInteger(0)
     private var gate: CountDownLatch? = null
     private var rosterGate: CountDownLatch? = null
+
+    /** Runs on every roster read, on the reading thread (the reload race's hold). */
+    @Volatile private var onRosterRead: (() -> Unit)? = null
+    private val roomThreads: ExecutorService = Executors.newFixedThreadPool(2) { task ->
+        Thread(task, "farm-settings-writes-db").apply { isDaemon = true }
+    }
+
+    /** [roomThreads], dropping any task handed after teardown shut it down (the database is closed by then). */
+    private val roomExecutor = Executor { task ->
+        try {
+            roomThreads.execute(task)
+        } catch (_: RejectedExecutionException) {
+            // Handed after teardown: nothing may run against the closed database.
+        }
+    }
     private val writesDb = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
         .allowMainThreadQueries()
+        .setQueryExecutor(roomExecutor)
+        .setTransactionExecutor(roomExecutor)
         .setQueryCallback({ sql, _ ->
             if (sql.startsWith(FARM_WRITE)) writes.incrementAndGet()
             val reads = gate
@@ -73,6 +95,7 @@ class FarmSettingsModelTest {
                 reads.countDown()
                 reads.await(1, TimeUnit.SECONDS)
             }
+            if (sql.startsWith(ROSTER_READ)) onRosterRead?.invoke()
             val rosterReads = rosterGate
             if (rosterReads != null && sql.startsWith(ROSTER_READ) && rosterReads.count > 0) {
                 rosterReads.countDown()
@@ -88,15 +111,24 @@ class FarmSettingsModelTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val model = FarmSettingsModel(store, { listOf(PACK, OTHER) }, scope)
 
+    /**
+     * A15 for [writesDb]: the collectors stop ([scope]), the main looper runs what they posted, the store pools and
+     * Room's pool finish what they were handed (anything handed later is dropped), and only then the database closes.
+     */
     @After
     fun close() {
-        scope.cancel()
-        pool.shutdownNow()
-        io.shutdownNow()
-        racerPools.forEach { it.shutdownNow() }
-        writesDb.close()
-        preferences.edit().clear().commit()
-        coopPreferences.edit().clear().commit()
+        try {
+            scope.cancel()
+            shadowOf(Looper.getMainLooper()).idle()
+            (listOf(pool, io) + racerPools + roomThreads).forEach { it.shutdown() }
+            (listOf(pool, io) + racerPools + roomThreads).forEach {
+                check(it.awaitTermination(DRAIN_SECONDS, TimeUnit.SECONDS)) { "a pool still ran after $DRAIN_SECONDS s" }
+            }
+        } finally {
+            writesDb.close()
+            preferences.edit().clear().commit()
+            coopPreferences.edit().clear().commit()
+        }
     }
 
     private fun stored(): FarmContext = FarmContext.of(writesDb.getFarmDao().farmById(farm)!!)
@@ -421,6 +453,44 @@ class FarmSettingsModelTest {
     }
 
     /**
+     * The reload's player-count write and a Day step at once: both the new day and the count are stored. `reload()`
+     * decides inside `FarmStore.updateContext(farmId) { ctx -> … }`, from the `ctx` and the roster rows that
+     * transaction reads, so it decides from the day step's row.
+     *
+     * The gate: the reload's first roster read (its check, after it read the farm) is held until the day step has been
+     * stored (or 1 s); the day step starts only once the reload has reached that point. A reload that wrote the context
+     * it read before, `updateContext(id) { farm.context.copy(playerCount = …) }`, stores day 1 back over the day step's
+     * day 2: `day` reads 1, not 2.
+     */
+    @Test
+    fun aReloadCountRacingADayStep_keepsBoth() {
+        imported("111111", "Ben")
+        imported("222222", "Ana")
+        assertEquals(1, stored().playerCount)
+        val dayIo = Executors.newFixedThreadPool(2).also { racerPools += it }
+        val dayStore = FarmStore(writesDb.getFarmDao(), writesDb.getTrackerProgressDao(), preferences, dayIo.asCoroutineDispatcher())
+        val held = AtomicBoolean(false)
+        val reloadAtGate = CountDownLatch(1)
+        val dayDone = CountDownLatch(1)
+        onRosterRead = {
+            if (held.compareAndSet(false, true)) {
+                reloadAtGate.countDown()
+                dayDone.await(1, TimeUnit.SECONDS)
+            }
+        }
+
+        val reload = pool.submit { runBlocking { coopModel.reload().join() } }
+        assertTrue("the reload reached the gate", reloadAtGate.await(10, TimeUnit.SECONDS))
+        runBlocking { dayStore.updateContext(farm) { it.copy(day = it.day + 1) } }
+        dayDone.countDown()
+        reload.get(10, TimeUnit.SECONDS)
+        onRosterRead = null
+
+        assertEquals("the day step", 2, stored().day)
+        assertEquals("the reload's count", 3, stored().playerCount)
+    }
+
+    /**
      * Two "Add Player" taps at 7 players, from two pages on two threads (each its own [FarmStore], [CoopPlayers] and
      * model, as two tabs), stop at 8: the limit is checked inside the process-wide add lock
      * ([FarmSettingsModel.addLockFor]). The gate holds each roster read until both adds have read (or 1 s). Without the
@@ -512,6 +582,9 @@ class FarmSettingsModelTest {
 
         /** Every farm-row read: the write's fresh read of the current farm and the transaction's `farmById`. */
         const val FARM_READ = "SELECT * FROM Farm"
+
+        /** The longest teardown waits for a pool to finish what it was handed. */
+        const val DRAIN_SECONDS = 30L
 
         /** Every roster read (`TrackerProgressDao.rowsOfDomainNow`): the add's limit check and the service's own read. */
         const val ROSTER_READ = "SELECT * FROM tracker_progress WHERE farmId"

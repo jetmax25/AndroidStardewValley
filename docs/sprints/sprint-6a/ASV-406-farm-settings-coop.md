@@ -43,5 +43,10 @@
 
 - Model: `FarmSettingsState.players` (the roster, host first) replaces ASV-403's `players: Int`; `showsCoop`, `canAddPlayer`, `duplicateWarning`; `FarmSettingsModel.addPlayer` / `renamePlayer` / `removePlayer` (each `launchEdit` through `CoopPlayers`), `reload()`, `rosterError` / `dismissRosterError()`, `message(WriteError)`; iOS's strings verbatim.
 - Screen: the "Co-op" plank after Content Packs (player rows with "Host" / "Farmhand" captions, the warning row, "Add Player" off at 8) and the four dialogs; the menu rows on `StardewMenuButton`.
-- Tests: `FarmSettingsModelTest` 20 (the 8 iOS `FarmSettingsCoopTests` by name, a no-check-off test, the add-limit race); `FarmSettingsScreenTest` 7; `FarmSettingsScreenshotTest` 4. The race fails without the add lock (`expected:<8> but was:<9>`).
+- Tests: `FarmSettingsModelTest` 21 (the 8 iOS `FarmSettingsCoopTests` by name, a no-check-off test, the add-limit race, the reload race); `FarmSettingsScreenTest` 7; `FarmSettingsScreenshotTest` 4. The add race fails without the add lock (`expected:<8> but was:<9>`).
+- Review round 1:
+  - `aReloadCountRacingADayStep_keepsBoth` pins `reload()` deciding inside the transaction. With the write changed to the pre-read context, `updateContext(id) { farm.context.copy(playerCount = …) }`, it fails with `the day step expected:<2> but was:<1>`.
+  - A15: `writesDb` now runs Room on a two-thread pool the test owns, and drops anything handed to it after teardown. `@After` cancels the scope, idles the main looper, then shuts down every pool and waits for it before closing the database.
+  - Any other roster-write failure now shows iOS's "That change couldn't be saved." instead of crashing.
+  - A tap outside the Add Player, Rename or error alert no longer closes it, as iOS alerts do. The row's dialog still closes on an outside tap, as iOS's confirmation dialog does.
 - Goldens: new `farm_settings_coop_light`; re-recorded `farm_settings_light`, `farm_settings_dark`, `farm_settings_packs_light`.
