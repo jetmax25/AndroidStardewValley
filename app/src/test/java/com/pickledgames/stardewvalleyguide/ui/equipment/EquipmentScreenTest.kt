@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -266,6 +267,48 @@ class EquipmentScreenTest {
         waitForRoute("tab/Explore/achievement/$OL_MARINER")
     }
 
+    /**
+     * ASV-447 (BACKLOG 11.4.1, iOS `AppShellCoordinator.swift:1003-1010`): a "Reward for" tap pushes the achievement's
+     * page only for an id the achievements table holds. An id it does not hold (injected: every bundled reward row
+     * names a held id) pushes nothing and the route stays the hat page's; the known row still opens its page.
+     */
+    @Test
+    fun aRewardForAnUnknownAchievement_pushesNothing() {
+        openFromTheHub()
+        push(EquipmentRoutes.row(OFFICIAL_CAP))
+        val page = "tab/Checklists/equipment/row/$OFFICIAL_CAP"
+        waitForRoute(page)
+        waitForTag(EquipmentPageTags.reward(OL_MARINER))
+        val catalog = compose.runOnIdle { holderIn(nav.getBackStackEntry(EquipmentRoutes.group))!!.source.value!! }.catalog
+        assertFalse(catalog.hasAchievement(UNKNOWN_ACHIEVEMENT))
+
+        compose.runOnUiThread {
+            openReward(UNKNOWN_ACHIEVEMENT, ShellTab.Checklists, catalog) { ShellNavigator(nav).push(it) }
+        }
+        compose.waitForIdle()
+        assertEquals(page, route())
+
+        compose.onNodeWithTag(EquipmentPageTags.reward(OL_MARINER)).performScrollTo().performClick()
+        waitForRoute("tab/Checklists/achievement/$OL_MARINER")
+    }
+
+    /**
+     * ASV-447 (BACKLOG 11.9.3): a trinket's page shows the "Stats" plank over its card, "Re-forging changes" and "Best"
+     * (iOS `facts(of:)`), read as one stop; whatever the farm (no Combat Mastery here).
+     */
+    @Test
+    fun aTrinketPage_showsItsStatsPlank() {
+        openFromTheHub()
+        push(EquipmentRoutes.row(FAIRY_BOX))
+        waitForRoute("tab/Checklists/equipment/row/$FAIRY_BOX")
+        waitForTag(EquipmentPageTags.STATS)
+        assertTrue("no Stats plank", shows(EquipmentPageModel.STATS_TITLE))
+        assertTrue(shows("Re-forging changes: Level\nBest: 5"))
+        val plank = compose.onNode(hasContentDescription(EquipmentPageModel.STATS_TITLE)).fetchSemanticsNode()
+        val card = compose.onNodeWithTag(EquipmentPageTags.STATS).fetchSemanticsNode()
+        assertTrue("the plank is not above its card", plank.boundsInRoot.bottom <= card.boundsInRoot.top)
+    }
+
     /** iOS `testTrinketPageSaysWhyItHasNoBox`: without Combat Mastery, the card and no box; with it, the box. */
     @Test
     fun aTrinketPageWithoutCombatMastery_saysWhyAndHasNoBox() {
@@ -367,6 +410,9 @@ class EquipmentScreenTest {
         compose.onNodeWithTag(ROOT_WEAPONS).performClick()
         waitForRoute("tab/Checklists/equipment/list/weapons")
         waitFor("Weapons, 0 of 62")
+        // The list's own entry holds no holder: it read the group's.
+        val list = compose.runOnIdle { nav.currentBackStackEntry!! }
+        assertNull(compose.runOnIdle { holderIn(list) })
 
         compose.mainClock.autoAdvance = false
         compose.runOnUiThread { nav.popBackStack(ShellTab.Checklists.rootRoute, inclusive = false) }
@@ -376,7 +422,23 @@ class EquipmentScreenTest {
         // A write while the list fades out: it recomposes with its group's entry already popped.
         runBlocking { EquipmentProgress(store, farmId).toggle(GALAXY_SWORD) }
         compose.waitUntil(TIMEOUT) { GALAXY_SWORD in owned() }
-        repeat(FADE_FRAMES) { compose.mainClock.advanceTimeBy(FRAME) }
+        // ASV-447 (BACKLOG 11.9.3): a farm rename mid-fade redraws the list screen itself (its bar's farm line), where
+        // the holder is looked up; the frames are counted so the check runs while the list's entry still lives.
+        runBlocking { store.updateFarm(farmId, RENAMED, FarmType.Standard) }
+        fun renamed() = compose.onAllNodes(hasContentDescription("Weapons, $RENAMED", substring = true))
+            .fetchSemanticsNodes().isNotEmpty()
+        var frames = 0
+        while (!renamed() && frames < FADE_FRAMES / 2) {
+            compose.mainClock.advanceTimeBy(FRAME)
+            frames += 1
+            Thread.sleep(REAL_WAIT_MS)
+        }
+        assertTrue("the fading list was not redrawn mid-fade", renamed())
+        assertEquals(Lifecycle.State.CREATED, compose.runOnIdle { list.lifecycle.currentState })
+        // The redrawn list did not look its holder up again: a screen that re-read it would find the group gone and
+        // make a second holder in its own, still fading, entry.
+        assertNull("the fading list read its holder again", compose.runOnIdle { holderIn(list) })
+        repeat(FADE_FRAMES - frames) { compose.mainClock.advanceTimeBy(FRAME) }
         compose.mainClock.autoAdvance = true
         compose.waitForIdle()
 
@@ -459,6 +521,11 @@ class EquipmentScreenTest {
         const val OL_MARINER = "ol-mariner"
         const val FAIRY_BOX = "fairy-box"
         const val PARTY_HAT_RED = "party-hat-red"
+        const val UNKNOWN_ACHIEVEMENT = "no-such-achievement"
+        const val RENAMED = "Renamed"
+
+        /** Real time given to Room between two paused frames, so the rename lands before the fade ends. */
+        const val REAL_WAIT_MS = 200L
         const val EQUIPMENT_DETAILS = "Equipment details"
         const val DONE = "Done"
         const val NOT_DONE = "Not done"

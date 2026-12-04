@@ -8,6 +8,7 @@ import com.pickledgames.stardewvalleyguide.crafting.CraftingProgress
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.guidedata.CraftingRecipeRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -77,7 +78,7 @@ class PerfectionCounting(
 
     /** Dishes cooked on farm [farmId], over every dish. iOS `dishesCooked(progress:dishIds:)`. */
     fun dishesCooked(farmId: Long): Flow<ProgressCount?> = flow {
-        val ids = CookingModel.dishRows(guideData).map { Dish.of(it, isCompleted = false).entityId }
+        val ids = dishIds(guideData)
         emitAll(store.completedIds(farmId, TrackerDomains.COOKED_DISHES, playerId).map { cooked -> count(ids, cooked) })
     }.distinctUntilChanged()
 
@@ -101,7 +102,33 @@ class PerfectionCounting(
         )
     }.distinctUntilChanged()
 
+    /**
+     * The id lists and recipes every count here is over, read once (ASV-414): what a count made from one
+     * [FarmStore.progressByDomain] query per player needs ([CoopPerfection.playerCounts]), with the same ids each flow
+     * above reads.
+     */
+    data class Tables(
+        /** [countedFishIds]. */
+        val countedFish: List<String>,
+        /** [dishIds]. */
+        val dishIds: List<String>,
+        /** [museumDonationIds]. */
+        val museumIds: List<String>,
+        /** `CraftingRecipes.json`, as [craftedRecipes] reads it. */
+        val craftingRecipes: List<CraftingRecipeRow>,
+    ) {
+        companion object {
+            suspend fun load(guideData: GuideData): Tables = Tables(
+                countedFishIds(guideData), dishIds(guideData), museumDonationIds(guideData), guideData.craftingRecipes().rows,
+            )
+        }
+    }
+
     companion object {
+        /** The dish ids [dishesCooked] counts over: every dish, keyed by [Dish.entityId] as the Cooking list is. */
+        suspend fun dishIds(guideData: GuideData): List<String> =
+            CookingModel.dishRows(guideData).map { Dish.of(it, isCompleted = false).entityId }
+
         /** The fish ids [fishCaught] counts over: `Fish.json` less [FISH_EXCLUDED_FROM_PERFECTION]. */
         suspend fun countedFishIds(guideData: GuideData): List<String> =
             guideData.fish().rows.filter { it.name !in FISH_EXCLUDED_FROM_PERFECTION }.map { it.id }
