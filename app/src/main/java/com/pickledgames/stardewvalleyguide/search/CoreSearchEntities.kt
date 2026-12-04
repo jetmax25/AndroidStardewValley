@@ -69,7 +69,7 @@ class CoreSearchEntities(private val guideData: GuideData) : SearchEntityProvide
         fun birthdayLabel(villager: VillagerRow): String? {
             val birthday = villager.birthday ?: return null
             val season = Season.entries.firstOrNull { it.raw == birthday.season } ?: return null
-            return "Birthday ${season.raw.replaceFirstChar { it.uppercaseChar() }} ${birthday.day}"
+            return "Birthday ${season.displayName} ${birthday.day}"
         }
 
         /**
