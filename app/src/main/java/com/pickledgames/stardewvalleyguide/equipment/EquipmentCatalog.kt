@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.equipment
 
+import com.pickledgames.stardewvalleyguide.achievements.AchievementsTables
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerRow
 
@@ -105,7 +106,10 @@ class EquipmentCatalog(
     val trinkets: List<TrinketRow>,
     /** The item graph's name for an item id; null when no Items row has it. */
     private val itemName: (String) -> String?,
-    /** Every achievement naming a hat, in the table's order (iOS `achievements()`, by `inGameOrder`). */
+    /**
+     * The achievements table's rows, in its order (iOS `achievements()`, by `inGameOrder`): read through
+     * [AchievementsTables], so a row the Achievements screens drop (an unknown platform or metric kind) is not here.
+     */
     private val achievements: List<AchievementHats>,
 ) {
 
@@ -234,13 +238,11 @@ class EquipmentCatalog(
         return achievements.filter { itemId in it.hatItemIds }.map { HatReward(it.id, it.name) }
     }
 
-    /** `Achievements.json` as this file needs it: the table is typed in full by ASV-310, not a dependency here. */
-    internal data class AchievementJson(
-        val id: String,
-        val name: String,
-        val inGameOrder: Int,
-        val rewardHatItemIds: List<String>?,
-    )
+    /**
+     * Whether the achievements table holds [id] (ASV-447): a "Reward for" row pushes the achievement's page only then,
+     * as iOS pushes only what `makeDetail` returns (`AppShellCoordinator.swift:1003-1010`).
+     */
+    fun hasAchievement(id: String): Boolean = achievements.any { it.id == id }
 
     companion object {
         /** A game place name: stays English (iOS SVG-462 Q8). */
@@ -276,9 +278,8 @@ class EquipmentCatalog(
         suspend fun load(guideData: GuideData): EquipmentCatalog {
             val tables = EquipmentTables(guideData)
             val graph = guideData.itemGraph()
-            val achievements = guideData.typedTable("Achievements", AchievementJson::class.java).rows
-                .sortedBy { it.inGameOrder }
-                .map { AchievementHats(it.id, it.name, it.rewardHatItemIds.orEmpty()) }
+            val achievements = AchievementsTables(guideData).achievements()
+                .map { AchievementHats(it.id, it.name, it.rewardHatItemIds) }
             return EquipmentCatalog(
                 tables.weapons(), tables.rings(), tables.boots(), tables.hats(), tables.trinkets(),
                 itemName = { graph.item(it)?.name },

@@ -3,7 +3,10 @@ package com.pickledgames.stardewvalleyguide.perfection
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcBundle
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterRooms
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumModel
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
+import com.pickledgames.stardewvalleyguide.farm.CoopRoster
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -14,9 +17,13 @@ import com.pickledgames.stardewvalleyguide.secretnotes.LostBooks
 import com.pickledgames.stardewvalleyguide.skills.SkillRow
 import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
 import com.pickledgames.stardewvalleyguide.skills.SkillsTables
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
 // ASV-318: the Perfection calculator, a port of iOS `PerfectionCategory`, `PerfectionCategoryProgress`,
@@ -177,22 +184,47 @@ data class PerfectionData(
  * Other checklists (iOS `otherGoals()`): Community Center Bundles over the **standard** bundle set on every farm,
  * a remixed one included ([CommunityCenterRooms.rooms] read as a standard farm; [standardBundles]), Museum Donations
  * ([PerfectionCounting.museumDonations]) and Lost Books ([LostBooks]).
+ *
+ * Co-op (ASV-414): on a farm with two or more players every category is the highest count any one player reached
+ * ([CoopPerfection]), whoever [playerId] is; [playerId] still decides [stardropStatuses] (the Stardrops list).
  */
 class PerfectionCalculator(
     private val store: FarmStore,
     private val guideData: GuideData,
     val data: PerfectionData,
     private val playerId: String = ProgressScope.HOST,
+    /**
+     * Farm id → its co-op players, host first ([CoopPlayers.players]; ASV-405). The default reads the same roster rows
+     * through [CoopRoster.players], so a roster change made anywhere re-emits it.
+     */
+    private val roster: (Long) -> Flow<List<PlayerRecord>> = { farmId ->
+        store.progress(farmId, CoopRoster.DOMAIN).map { CoopRoster.players(farmId, it) }
+    },
 ) {
     private val counting = PerfectionCounting(store, guideData, playerId)
     private val communityCenter = CommunityCenterRooms(store, guideData)
     private val museum = MuseumModel(store, guideData)
 
+    /** [farm]'s summary with its co-op players read from [roster]. */
+    fun summary(farm: StoredFarm): Flow<PerfectionSummary> = summary(farm, roster(farm.id))
+
     /**
-     * [farm]'s summary, re-emitted when any domain it reads changes. The Community Center row counts the standard set
-     * whatever [farm]'s Remixed Bundles setting ([standardBundles]), so no setting of [farm] changes the summary.
+     * [farm]'s summary, re-emitted when any domain it reads or the roster's player ids ([players]) change (LANES rule
+     * 3: a rename re-reads nothing). One player: the single-player summary as [playerId] sees it, as before. Two or
+     * more (at most `CoopRoster.ROW_LIMIT + 1`): each category is [CoopPerfection.highest] over every player's count
+     * (iOS `scoredCounts`, ASV-414), each player read by one [FarmStore.progressByDomain] query; the other checklists
+     * are shared, so they read the same for every player. The Community Center row counts the standard set whatever
+     * [farm]'s Remixed Bundles setting ([standardBundles]), on both paths.
      */
-    fun summary(farm: StoredFarm): Flow<PerfectionSummary> = combine(
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun summary(farm: StoredFarm, players: Flow<List<PlayerRecord>>): Flow<PerfectionSummary> =
+        players.map { roster -> roster.take(CoopRoster.ROW_LIMIT + 1).map { PlayerRecord.progressPlayerId(it.id, farm.id) } }
+            .distinctUntilChanged()
+            .flatMapLatest { ids -> if (ids.size >= 2) coopSummary(farm, ids) else singlePlayerSummary(farm) }
+            .distinctUntilChanged()
+
+    /** The farm as [playerId] sees it (the summary before co-op). */
+    private fun singlePlayerSummary(farm: StoredFarm): Flow<PerfectionSummary> = combine(
         fishMuseumStardrops(farm.id),
         perUnitCounts(farm.id),
         hostCounts(farm.id),
@@ -204,19 +236,51 @@ class PerfectionCalculator(
             put(PerfectionCategoryKind.STARDROPS, fishMuseum.stardrops)
             putAll(perUnit)
             putAll(host)
-            put(PerfectionCategoryKind.OBELISKS, buildingCount(PerfectionBuildings.OBELISK_IDS))
-            put(PerfectionCategoryKind.GOLDEN_CLOCK, buildingCount(listOf(PerfectionBuildings.GOLD_CLOCK_ID)))
-            put(PerfectionCategoryKind.GOLDEN_WALNUTS, null)
+            putAll(sharedCounts())
         }
-        val goals = listOf(
+        PerfectionSummary.of(data.categories, counts, otherGoals(bundles, fishMuseum.museum, lostBooks))
+    }
+
+    /** Every player of [playerIds] (progress ids, the host first) scored per category at the highest one reached. */
+    private fun coopSummary(farm: StoredFarm, playerIds: List<String>): Flow<PerfectionSummary> = flow {
+        val tables = PerfectionCounting.Tables.load(guideData)
+        val shared = sharedCounts()
+        val each = playerIds.map { id ->
+            store.progressByDomain(farm.id, CoopPerfection.DOMAINS, id)
+                .map { byDomain -> CoopPerfection.playerCounts(data, tables, byDomain) + shared }
+                .distinctUntilChanged()
+        }
+        emitAll(
+            combine(
+                combine(each) { it.toList() },
+                standardBundles(farm),
+                counting.museumDonations(farm.id),
+                LostBooks.observe(museum, farm),
+            ) { players, bundles, donations, lostBooks ->
+                val counts = PerfectionCategoryKind.entries.associateWith { kind ->
+                    CoopPerfection.highest(players.map { it[kind] }, kind)
+                }
+                PerfectionSummary.of(data.categories, counts, otherGoals(bundles, donations, lostBooks))
+            },
+        )
+    }
+
+    /** The categories every player shares: Obelisks, the Gold Clock (no writer yet) and Golden Walnuts (S7). */
+    private fun sharedCounts(): Map<PerfectionCategoryKind, ProgressCount?> = mapOf(
+        PerfectionCategoryKind.OBELISKS to buildingCount(PerfectionBuildings.OBELISK_IDS),
+        PerfectionCategoryKind.GOLDEN_CLOCK to buildingCount(listOf(PerfectionBuildings.GOLD_CLOCK_ID)),
+        PerfectionCategoryKind.GOLDEN_WALNUTS to null,
+    )
+
+    /** Community Center Bundles, Museum Donations, Lost Books (iOS `otherGoals()`): shared on a co-op farm. */
+    private fun otherGoals(bundles: List<CcBundle>, museum: ProgressCount?, lostBooks: LostBooks): List<ChecklistGoalProgress> =
+        listOf(
             ChecklistGoalProgress(
                 PerfectionText.COMMUNITY_CENTER_BUNDLES, ProgressCount(bundles.count { it.isCompleted }, bundles.size),
             ),
-            ChecklistGoalProgress(PerfectionText.MUSEUM_DONATIONS, fishMuseum.museum ?: ProgressCount(0, 0)),
+            ChecklistGoalProgress(PerfectionText.MUSEUM_DONATIONS, museum ?: ProgressCount(0, 0)),
             ChecklistGoalProgress(PerfectionText.LOST_BOOKS, ProgressCount(lostBooks.found, lostBooks.total)),
         )
-        PerfectionSummary.of(data.categories, counts, goals)
-    }.distinctUntilChanged()
 
     /**
      * The 31 standard bundles of [farm] with its check-offs, on a remixed farm too (BACKLOG 11.0.1: The Developer chose

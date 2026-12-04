@@ -2,22 +2,27 @@ package com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcBundle
@@ -29,9 +34,12 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
+import com.pickledgames.stardewvalleyguide.notes.TodoLink
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
+import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHeaderFooter
@@ -50,6 +58,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewReport
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.villagers.displayName
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.catch
 
 /**
  * The bundle screen (ASV-212), iOS `ItemInfoDetailViewController` (`Packages/CommunityCenterFeature/Sources/
@@ -67,6 +77,13 @@ import com.pickledgames.stardewvalleyguide.villagers.displayName
  *   then the Traveling Cart), each with a "Details" button opening its item on [tab] (none for a money row; a quality
  *   row opens its base item). The row's tap and its box both check the item off in place.
  * - "The game uses N of these" under a Remixed bundle that lists more items than the game draws.
+ * - "Add to to-do" / "Added" under the rows (ASV-431; iOS `installTodoFooter`, `todoButtonTitle`, `addToTodo`) while
+ *   the bundle is incomplete and there is a farm: linked `bundle:<name>` ([BundleScreenMetric.todoEntityId]) on the
+ *   current farm's to-dos (iOS `AppShellCoordinator.todoLink(entityId:)`; one to-do store per farm id,
+ *   [ItemDetailViewModel.currentFarmTodoLink]), titled with the bundle's name as the bar shows it. "Added" is re-read
+ *   on every link emission (a farm switch, a to-do change), every read of the bundle's progress and after each add;
+ *   the button goes as soon as the bundle completes. Every tap reaches the store, which dedupes under its lock; the
+ *   page stays open (A12).
  *
  * Progress is read through Flows, so a check-off made on the item screen shows on return. A name not in the farm's
  * rooms shows the Community Center screen in its place, on [tab] (iOS `AppShellCoordinator.swift:2236-2244`), whose
@@ -105,6 +122,24 @@ fun BundleScreen(
         return
     }
     val scope = rememberCoroutineScope()
+    // ASV-431: the current farm's link (null with no farm), one store per farm id.
+    val todoLinks = remember(deps.farmStore, name) {
+        ItemDetailViewModel.currentFarmTodoLink(deps.farmStore, BundleScreenMetric.todoEntityId(name))
+    }
+    val todoLink by produceState<TodoLink?>(null, todoLinks) {
+        todoLinks.catch { e ->
+            if (e is CancellationException) throw e
+            emit(null)
+        }.collect { value = it }
+    }
+    var todoReads by remember { mutableIntStateOf(0) }
+    // iOS `todoButtonTitle`'s read: kept between re-reads, so the button never blinks out while one runs.
+    var onTodoList by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(todoLink, bundle, todoReads) {
+        onTodoList = todoLink?.let { link -> isAdded(link) }
+    }
+    val todoTitle = onTodoList?.takeIf { todoLink != null && bundle?.isCompleted == false }
+        ?.let { added -> if (added) TodoLink.ADDED_TITLE else TodoLink.ADD_TITLE }
     // iOS `ReportableScreen`: "Community Center: Spring Crops Bundle", the bundle's name as its bar shows it (ASV-352).
     val report = stardewReport(deps.feedback) { BundleScreenMetric.reportContext(name) }
     BundleContent(
@@ -118,7 +153,33 @@ fun BundleScreen(
         onToggle = { item -> current?.let { f -> scope.launchEdit { cc.toggle(f, item) } } },
         onDetails = { itemId -> deps.openItem(itemId) },
         modifier = modifier,
+        todoTitle = todoTitle,
+        // An edit, never a check-off (R21); the store's lock decides, never the drawn title.
+        onAddToTodo = {
+            val link = todoLink
+            if (link != null && bundle?.isCompleted == false) {
+                scope.launchEdit {
+                    try {
+                        link.add(BundleScreenMetric.todoEntityId(name), name)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // Nothing written: the re-read below shows the stored state.
+                    }
+                    todoReads++
+                }
+            }
+        },
     )
+}
+
+/** [link]'s read; one that fails reads as not added. */
+private suspend fun isAdded(link: TodoLink): Boolean = try {
+    link.isAdded()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    false
 }
 
 /** One emission of the current farm: [farm] null when there is none. */
@@ -136,7 +197,8 @@ private class BundleLoaded(val rooms: List<CcRoom>, val graph: ItemGraph)
  * the list's saved options. The search keeps the rows whose name matches; when it alone leaves none, one centred row
  * says "No results for “…”" and offers no way out (clearing the field is the way out, iOS SVG-184). When the filters
  * leave none, the empty state's row shows what the menu would change (iOS `perform`). The plank and the pick-note
- * footer stay in every state, as iOS's section header and footer do.
+ * footer stay in every state, as iOS's section header and footer do. [todoTitle] ("Add to to-do" / "Added"; null draws
+ * none) is the button under them, centred at its own width (iOS's table footer), tapped through [onAddToTodo].
  */
 @Composable
 internal fun BundleContent(
@@ -149,6 +211,8 @@ internal fun BundleContent(
     onDetails: (itemId: String) -> Unit,
     modifier: Modifier = Modifier,
     onReport: (() -> Unit)? = null,
+    todoTitle: String? = null,
+    onAddToTodo: () -> Unit = {},
 ) {
     val model = remember { CommunityCenterListModel() }
     // A new screen reads the store again, so it shows what the list saved.
@@ -204,6 +268,18 @@ internal fun BundleContent(
                         StardewHeaderFooter(CommunityCenterStrings.pickNote(picks), inset = false)
                     }
                 }
+                if (todoTitle != null) {
+                    // iOS `installTodoFooter`: the table's footer, under the section's, `StardewSpace.l` round.
+                    item(key = "cc.bundle.todo") {
+                        Box(Modifier.fillMaxWidth().padding(StardewSpace.l), contentAlignment = Alignment.Center) {
+                            StardewButton(
+                                todoTitle,
+                                onClick = onAddToTodo,
+                                modifier = Modifier.width(IntrinsicSize.Max).testTag(BundleScreenMetric.ADD_TO_TODO_TAG),
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -242,6 +318,16 @@ object BundleScreenMetric {
 
     /** The "No results for …" row's test tag. */
     const val NO_RESULTS_TAG: String = "cc_bundle_no_results"
+
+    /** The "Add to to-do" / "Added" button's test tag. iOS `todoButtonIdentifier`. */
+    const val ADD_TO_TODO_TAG: String = "bundle_add_to_todo"
+
+    /**
+     * The to-do link of the bundle named [bundleName] (iOS `todoEntityID`, `"bundle:\(bundle.name)"`): the name is the
+     * bundle's Community Center progress name, `Bundles.json`'s row name, as the bar shows it: "bundle:Spring Crops
+     * Bundle". Persisted (LANES rule 10): never change.
+     */
+    fun todoEntityId(bundleName: String): String = "bundle:$bundleName"
 
     /**
      * The bar Report's context (iOS `ItemInfoDetailViewController.reportContext`, `"Community Center: \(bundle.name)"`):

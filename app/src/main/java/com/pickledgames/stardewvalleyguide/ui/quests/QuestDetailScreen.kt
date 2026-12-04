@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
 import com.pickledgames.stardewvalleyguide.quests.QuestDetailModel
 import com.pickledgames.stardewvalleyguide.quests.QuestDetailState
 import com.pickledgames.stardewvalleyguide.quests.QuestItemRow
@@ -49,6 +50,9 @@ object QuestDetailMetric {
     /** "Start". */
     const val START: String = "quests.start"
 
+    /** The "Add to to-do" / "Added" button (ASV-431). */
+    const val ADD_TO_TODO: String = "quests.add_to_todo"
+
     /** The About fact card. */
     const val ABOUT: String = "quests.detail.about"
 
@@ -68,6 +72,9 @@ object QuestDetailMetric {
  * page's own ([rememberQuestsSource]); the model is this visit's, so each appearance re-reads the store and the date,
  * as iOS `viewWillAppear` calls `reload()`, and it follows a farm switch with the source. An item row opens the item
  * on [tab]. Writes run as edits a quick Back press cannot cancel ([launchEdit]); none leaves the page, as on iOS.
+ * "Add to to-do" (ASV-431) links the current farm's to-dos by `quest:<id>` (iOS `AppShellCoordinator.todoLink(entityId:)`,
+ * one to-do store per farm id, [ItemDetailViewModel.currentFarmTodoLink]); every tap reaches the store, which dedupes
+ * under its lock.
  *
  * An id neither table holds shows the Quests list on [tab] in its place (iOS `AppShellCoordinator.swift:2192-2197`).
  * While the tables load, the backdrop alone.
@@ -80,7 +87,10 @@ fun QuestDetailScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, m
         return
     }
     val scope = rememberCoroutineScope()
-    val model = remember(source, id) { QuestDetailModel.of(id, source, scope) }
+    val model = remember(source, id) {
+        val todoLink = ItemDetailViewModel.currentFarmTodoLink(deps.farmStore, QuestDetailModel.todoEntityId(id))
+        QuestDetailModel.of(id, source, scope, todoLink)
+    }
     if (model == null) {
         QuestsListScreen(deps, tab, modifier)
         return
@@ -95,6 +105,7 @@ fun QuestDetailScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, m
         start = { scope.launchEdit { model.start() } },
         complete = { scope.launchEdit { model.complete() } },
         remove = { scope.launchEdit { model.remove() } },
+        addToTodo = { scope.launchEdit { model.addToTodo() } },
         openItem = { row -> row.itemId?.let(deps.openItem) },
         modifier = modifier,
     )
@@ -104,7 +115,8 @@ fun QuestDetailScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, m
  * The page's drawing (iOS `QuestDetailContent`), scrolling on the Stardew backdrop: the title (screen title, a
  * heading); the "Completed" box when [QuestDetailState.canToggleDone]; the order's card under way
  * ([ActiveOrdersSection], with its requirements, "Complete" and "Remove") or else "Start" when
- * [QuestDetailState.canStart]; plank "About" over the facts; plank "Requirements" over the item rows (not while the
+ * [QuestDetailState.canStart]; "Add to to-do" / "Added" when [QuestDetailState.addToTodoTitle] is set (iOS
+ * `QuestsViews.swift:227-229`, full width as "Start"); plank "About" over the facts; plank "Requirements" over the item rows (not while the
  * card lists them); plank "Rewards" over the reward lines and the reward item rows. Nothing below the title until the
  * farm's progress is read.
  */
@@ -119,6 +131,7 @@ internal fun QuestDetailContent(
     remove: () -> Unit,
     openItem: (QuestItemRow) -> Unit,
     modifier: Modifier = Modifier,
+    addToTodo: () -> Unit = {},
 ) {
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(
@@ -160,6 +173,14 @@ internal fun QuestDetailContent(
                     QuestDetailModel.START_TITLE,
                     onClick = start,
                     modifier = Modifier.fillMaxWidth().testTag(QuestDetailMetric.START),
+                )
+            }
+            state.addToTodoTitle?.let { title ->
+                // The visible words are the spoken name (iOS SVG-414).
+                StardewButton(
+                    title,
+                    onClick = addToTodo,
+                    modifier = Modifier.fillMaxWidth().testTag(QuestDetailMetric.ADD_TO_TODO),
                 )
             }
             StardewPlank(StardewPlankForm.Plain(QuestDetailModel.ABOUT_TITLE))

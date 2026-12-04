@@ -52,7 +52,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.onEach
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.currentFarmId
 import com.pickledgames.stardewvalleyguide.search.SearchState
@@ -129,7 +133,18 @@ object ShellStrings {
  * so no tab shows a screen of the old farm (Schedule keys only on the villager). A tab not shown is not composed, so
  * the pop is done when the tab is next selected: its saved screens are restored and popped to its root at once, before
  * a frame draws them; the selected tab's stack is untouched. The watch starts with the first destination that reads
- * the environment ([FarmSwitchWatch]).
+ * the environment ([ProgressKeyWatch]).
+ *
+ * A player switch (ASV-407, iOS `reloadForPlayerSwitch` → `popOtherTabsToRoot`) does the same: the watch follows the
+ * pair (current farm id, [ShellEnvironment.viewedPlayer]), each `distinctUntilChanged`, so a change of either marks the
+ * other tabs, and the visible stack stays and re-reads through its flows (README decision 9). Today's root (the
+ * default [todayRoot], [TodayRoute]) starts the watch too, as iOS always shows the switcher there: a switch made from
+ * Today right after the activity is re-created still pops the other tabs. The first pair the watch reads is the one
+ * already shown, so the viewed player seeded before the first frame (the debug shell activity, ASV-405) never pops anything; a
+ * host read after that seed would pop restored stacks on a rotation.
+ *
+ * [todayRoot] null (the default) is Today's own screen, [TodayRoute]; a host passes another (the shell goldens' settled
+ * Today), which does not start the watch, so it may draw with no [LocalShellEnvironment].
  */
 @Composable
 fun StardewShell(
@@ -137,13 +152,14 @@ fun StardewShell(
     modifier: Modifier = Modifier,
     startTab: ShellTab = ShellTab.Today,
     navController: NavHostController = rememberNavController(),
-    todayRoot: @Composable (ShellNavigator) -> Unit = { navigator -> TodayRoute(navigator) },
+    todayRoot: (@Composable (ShellNavigator) -> Unit)? = null,
 ) {
     val navigator = remember(navController) { ShellNavigator(navController) }
     // Read only inside a villager destination once it is opened, so a shell drawn without a
     // ShellEnvironment (the hub screenshots) never builds one.
-    // ASV-402: each provider also hands the farm-switch watch the environment's store (the first one opened starts it).
-    val farmSwitch = remember { FarmSwitchWatch() }
+    // ASV-402: each provider also hands the farm-switch watch the environment (the first one opened starts it); ASV-407:
+    // so does Today's own root.
+    val farmSwitch = remember { ProgressKeyWatch() }
     val villagersDependencies: VillagersDependenciesProvider =
         remember(navigator) { { tab -> farmSwitch.Attach(); rememberVillagersDependencies(tab, navigator) } }
     val checklistsDependencies: ChecklistsDependenciesProvider =
@@ -154,13 +170,15 @@ fun StardewShell(
     val selected = entry?.destination?.hierarchy
         ?.firstNotNullOfOrNull { destination -> ShellTab.entries.firstOrNull { it.route == destination.route } }
         ?: startTab
-    // ASV-402 (iOS `popOtherTabsToRoot`, BACKLOG 11.1.2): the tabs a farm switch left on the old farm's screens, by key.
+    // ASV-402 (iOS `popOtherTabsToRoot`, BACKLOG 11.1.2): the tabs a farm switch (ASV-407: or a player switch) left on
+    // the old farm's or player's screens, by key.
     var staleTabs by rememberSaveable { mutableStateOf(emptyList<String>()) }
     val selectedNow by rememberUpdatedState(selected)
-    farmSwitch.store?.let { store ->
-        LaunchedEffect(store) {
-            // The first id is the farm already shown; each later one is a switch (never a day change or a rename).
-            store.currentFarmId().drop(1).collect {
+    farmSwitch.source?.let { source ->
+        LaunchedEffect(source) {
+            // The first pair is the farm and player already shown; each later one is a farm or player switch (never a
+            // day change or a rename).
+            progressKeys(source.store, source.viewedPlayer).drop(1).collect {
                 staleTabs = (staleTabs + ShellTab.entries.filter { it != selectedNow }.map { it.key }).distinct()
             }
         }
@@ -183,7 +201,12 @@ fun StardewShell(
                 navigation(route = tab.route, startDestination = tab.rootRoute) {
                     composable(tab.rootRoute) {
                         if (tab == ShellTab.Today) {
-                            todayRoot(navigator)
+                            if (todayRoot != null) {
+                                todayRoot(navigator)
+                            } else {
+                                farmSwitch.Attach()
+                                TodayRoute(navigator)
+                            }
                         } else {
                             ShellTabRoot(tab, farmName, navigator) { row -> navController.navigate(tab.hubRowRoute(row)) }
                         }
@@ -228,21 +251,51 @@ fun StardewShell(
 }
 
 /**
- * The shell's view of the current farm for the farm-switch pop (ASV-402): [store] is the [LocalShellEnvironment]'s
- * [FarmStore], set by the first destination that reads the environment through a dependencies provider ([Attach]), so a
- * shell drawn without an environment (the hub goldens) never reads one. Every screen that can switch farms (Farms, Farm
- * Settings, a save import) is such a destination, so the watch is running before any switch.
+ * The shell's view of the current farm and viewed player for the switch pop (ASV-402, ASV-407): [source] is the
+ * [LocalShellEnvironment]'s [FarmStore] and [ShellEnvironment.viewedPlayer], set by the first destination that reads
+ * the environment through a dependencies provider, or by Today's own root ([Attach]), so a shell drawn without an
+ * environment (the hub goldens) never reads one. Every screen that can switch farms (Farms, Farm Settings, a save
+ * import) is such a destination, and Today's root is the first screen shown, so the watch is running before any
+ * switch: a player switch from Today right after a re-creation too.
  */
 @Stable
-private class FarmSwitchWatch {
-    var store: FarmStore? by mutableStateOf(null)
+private class ProgressKeyWatch {
+    /** What the watch follows: the store's current farm id and the viewed player. */
+    class Source(val store: FarmStore, val viewedPlayer: StateFlow<String>)
+
+    var source: Source? by mutableStateOf(null)
         private set
 
     @Composable
     fun Attach() {
-        val environmentStore = LocalShellEnvironment.current.farmStore
-        SideEffect { if (store !== environmentStore) store = environmentStore }
+        val environment = LocalShellEnvironment.current
+        SideEffect {
+            val now = source
+            if (now == null || now.store !== environment.farmStore || now.viewedPlayer !== environment.viewedPlayer) {
+                source = Source(environment.farmStore, environment.viewedPlayer)
+            }
+        }
     }
+}
+
+/**
+ * What a switch pop follows (ASV-407): the current farm id and the viewed player, each distinct and the pair distinct, so
+ * a day change, a rename or a roster edit that keeps the viewed player emits nothing. Each pair read is handed to
+ * [ShellProgressKeys.onRead] first (tests).
+ */
+internal fun progressKeys(store: FarmStore, viewedPlayer: StateFlow<String>) =
+    combine(store.currentFarmId(), viewedPlayer) { farmId, player -> ShellProgressKey(farmId, player) }
+        .distinctUntilChanged()
+        .onEach { key -> ShellProgressKeys.onRead?.invoke(key) }
+
+/** One pair the switch pop follows: the current farm's id (null with no farm) and its viewed player's `playerId`. */
+data class ShellProgressKey(val farmId: Long?, val playerId: String)
+
+/** Seam for tests: sees every pair the shell's switch watch reads, the first one (what is already shown) included. */
+@VisibleForTesting
+object ShellProgressKeys {
+    @Volatile
+    var onRead: ((ShellProgressKey) -> Unit)? = null
 }
 
 /**
