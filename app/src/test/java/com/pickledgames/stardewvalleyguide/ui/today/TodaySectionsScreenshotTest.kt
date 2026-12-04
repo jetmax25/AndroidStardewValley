@@ -119,7 +119,7 @@ class TodaySectionsScreenshotTest {
                     farm = MutableStateFlow(farm),
                     guideData = guide,
                     advanceDay = {},
-                    loadDay = { source.day(it) },
+                    loadDay = { date, _ -> source.day(date) },
                     sliderPreferences = preferences.also { it.edit().clear().commit() },
                     toggleTodo = {},
                     toggleGoalItem = { _, _ -> },

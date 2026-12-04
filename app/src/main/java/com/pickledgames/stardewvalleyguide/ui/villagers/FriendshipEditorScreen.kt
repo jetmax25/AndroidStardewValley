@@ -20,9 +20,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.displayName
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartsStepper
@@ -34,7 +31,6 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSwitch
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipEditorModel
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipEditorState
-import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 
 /**
  * A villager's page on the Friendship tracker (ASV-176), iOS `FriendshipEditorView` /
@@ -59,15 +55,15 @@ fun FriendshipEditorScreen(
     val villager by produceState<FriendshipEditorVillager?>(null, deps.guideData, name) {
         value = FriendshipEditorVillager(deps.guideData.villagers().rows.firstOrNull { it.name == name })
     }
-    val farm by produceState<FriendshipEditorFarm?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().collect { value = FriendshipEditorFarm(it) }
-    }
+    // ASV-411: keyed on (farm id, viewed player); a write lands on the player viewed when it runs. A pushed page: no
+    // co-op chrome (iOS mounts it on root screens only).
+    val key = rememberVillagersProgressKey(deps)
     val row = villager?.row
-    val farmId = farm?.farm?.id
+    val farmId = key?.farmId
     val openVillager by rememberUpdatedState(onOpenVillager)
-    val model = remember(row, deps.farmStore, farmId) {
+    val model = remember(row, deps, key) {
         if (row != null && farmId != null) {
-            FriendshipEditorModel(row, FriendshipProgress(deps.farmStore, farmId), showVillager = { openVillager(row.name) })
+            FriendshipEditorModel(row, deps.friendshipProgress(farmId, key.playerId), showVillager = { openVillager(row.name) })
         } else {
             null
         }
@@ -80,7 +76,7 @@ fun FriendshipEditorScreen(
     }
     FriendshipEditor(
         title = name,
-        farmName = farm?.displayName,
+        farmName = rememberVillagersFarmLine(deps),
         found = villager?.let { it.row != null },
         state = edits?.shown,
         onStepHearts = { delta -> edits?.stepHearts(delta) },
@@ -92,11 +88,6 @@ fun FriendshipEditorScreen(
 
 /** The table's row for the page's name, once read: [row] null for a name the table lacks. */
 private class FriendshipEditorVillager(val row: VillagerRow?)
-
-/** One emission of the current farm: [farm] null when there is none. */
-private class FriendshipEditorFarm(val farm: StoredFarm?) {
-    val displayName: String get() = farm?.displayName ?: farmDisplayName("")
-}
 
 /**
  * The page as drawn. [found] is null while the table loads (the bar only), false for a name it lacks (the message).

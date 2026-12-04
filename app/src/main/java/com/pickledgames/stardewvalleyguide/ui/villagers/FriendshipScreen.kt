@@ -21,9 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
-import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.displayName
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
+import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -36,6 +34,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellProgressKey
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipListModel
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipListState
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipRow
@@ -58,20 +58,22 @@ import kotlinx.coroutines.flow.flowOf
  * Ginger Island") and no box. The row opens the villager's page through [onOpenVillager] (by `Villagers.json` name).
  *
  * With no farm the list shows its header and no rows, as Heart Events and Cooking do: there is nowhere to tick a box.
+ *
+ * Co-op (ASV-411): the rows are the viewed player's, the source re-keyed on a switch; a box tick lands on the player
+ * viewed when it is written. A farm with more than one player draws the player switcher in the bar
+ * (`CoopScreen.FRIENDSHIP`).
  */
 @Composable
 fun FriendshipScreen(deps: VillagersDependencies, onOpenVillager: (name: String) -> Unit, modifier: Modifier = Modifier) {
-    // The bar's farm line, blank until the store's first emission (iOS `setStardewBarTitle(screen:farm:)`).
-    val farm by produceState<FriendshipFarm?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().collect { value = FriendshipFarm(it) }
-    }
-    val farmId = farm?.farm?.id
+    // ASV-411: keyed on (farm id, viewed player), so a co-op switch reads the new player's rows (iOS
+    // `reloadForPlayerSwitch`); the farm line is the shell's, drawn in the first frame (BACKLOG 10.1.8).
+    val key = rememberVillagersProgressKey(deps)
     var search by rememberSaveable { mutableStateOf("") }
     // A new screen (back from a villager's page) reads the store again, so it shows what the page wrote (iOS
     // `viewWillAppear`'s `menu.reload()` and `reload()`). With no farm (or none read yet) the model is over nothing:
     // it still has the menu, and its state comes at once, so the screen never waits on a farm that is not there.
-    val model = remember(deps.guideData, deps.farmStore, deps.listDisplayOptions, farmId) {
-        friendshipModel(deps, farmId).also { it.search.value = search }
+    val model = remember(deps, key) {
+        friendshipModel(deps, key).also { it.search.value = search }
     }
     // Reset on every new model, so a row of another farm is never drawn under this one's box.
     val state by produceState<FriendshipListState?>(null, model) {
@@ -83,7 +85,8 @@ fun FriendshipScreen(deps: VillagersDependencies, onOpenVillager: (name: String)
     FriendshipList(
         state = state,
         menu = model.menu,
-        farmName = farm?.displayName,
+        farmName = rememberVillagersFarmLine(deps),
+        coop = rememberVillagersCoopChrome(deps, CoopScreen.FRIENDSHIP),
         search = search,
         onSearchChange = {
             search = it
@@ -99,10 +102,18 @@ fun FriendshipScreen(deps: VillagersDependencies, onOpenVillager: (name: String)
     )
 }
 
-/** The tracker's model for farm [farmId]; with none, a model over no villagers that answers at once. */
-private fun friendshipModel(deps: VillagersDependencies, farmId: Long?): FriendshipListModel =
-    if (farmId != null) {
-        FriendshipListModel.forFarm(deps.guideData, deps.farmStore, farmId, deps.listDisplayOptions)
+/**
+ * The tracker's model for [key]'s farm as its viewed player sees it, a tick landing on the player viewed when it is
+ * written ([VillagersDependencies.writePlayer]); with no farm, a model over no villagers that answers at once.
+ */
+private fun friendshipModel(deps: VillagersDependencies, key: ShellProgressKey?): FriendshipListModel {
+    val farmId = key?.farmId
+    return if (farmId != null) {
+        FriendshipListModel.forFarm(
+            deps.guideData, deps.farmStore, farmId, deps.listDisplayOptions,
+            playerId = key.playerId,
+            writePlayer = { deps.writePlayer(farmId) },
+        )
     } else {
         FriendshipListModel(
             villagers = flowOf(emptyList()),
@@ -110,13 +121,9 @@ private fun friendshipModel(deps: VillagersDependencies, farmId: Long?): Friends
             context = flowOf(FarmContext()),
             friendship = flowOf(FriendshipSnapshot()),
             displayOptions = deps.listDisplayOptions,
-            setTalked = { _, _ -> },
+            flipTalked = { },
         )
     }
-
-/** One emission of the current farm: [farm] null when there is none. */
-private class FriendshipFarm(val farm: StoredFarm?) {
-    val displayName: String get() = farm?.displayName ?: farmDisplayName("")
 }
 
 /**
@@ -134,6 +141,7 @@ internal fun FriendshipList(
     onOpen: (FriendshipRow) -> Unit,
     onEmptyState: (ListEmptyState) -> Unit,
     modifier: Modifier = Modifier,
+    coop: CoopChrome? = null,
 ) {
     val options by menu.options.collectAsState()
     val layout = remember(menu, options) { menu.layout(FriendshipMetric.PILL_SECTIONS) }
@@ -141,7 +149,7 @@ internal fun FriendshipList(
 
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(FriendshipStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(FriendshipStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName, coop = coop)
             StardewListScreen(
                 placeholder = FriendshipListModel.PLACEHOLDER,
                 search = search,

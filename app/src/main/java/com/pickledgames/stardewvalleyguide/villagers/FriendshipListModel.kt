@@ -125,9 +125,9 @@ object FriendshipText {
 }
 
 /**
- * Every friendship domain of one farm as one player sees it, read once per domain (five store observers for the whole
- * list, never one per villager). Every [FriendshipRow] is derived from it by the same rules [FriendshipProgress]
- * applies to one villager.
+ * Every friendship domain of one farm as one player sees it, read in one store query ([FarmStore.progressByDomain], so
+ * one Room observer for the whole list, never one per villager or per domain; ASV-411, BACKLOG 10.2.8). Every
+ * [FriendshipRow] is derived from it by the same rules [FriendshipProgress] applies to one villager.
  */
 data class FriendshipSnapshot(
         val spouseId: String? = null,
@@ -137,18 +137,29 @@ data class FriendshipSnapshot(
         val talked: Set<String> = emptySet(),
         val giftStamps: Map<String, List<Int>> = emptyMap()
 ) {
+    /** [villagerId]'s stored hearts clamped to the cap ([FriendshipProgress.storedHearts]); null when nothing is stored. */
+    fun storedHearts(villagerId: String): Int? = hearts[villagerId]?.coerceIn(0, cap(villagerId))
+
+    /** 14 for the spouse or roommate, else 10 ([FriendshipProgress.cap]). */
+    fun cap(villagerId: String): Int =
+            if (spouseId == villagerId) FriendshipProgress.MAX_PARTNER_HEARTS else FriendshipProgress.MAX_HEARTS
+
     companion object {
+        /** The domains [observe] reads in its one query. */
+        val DOMAINS: List<String> = listOf(
+                TrackerDomains.SPOUSE, TrackerDomains.FRIENDSHIP_HEARTS, TrackerDomains.FRIENDSHIP_DATING,
+                TrackerDomains.FRIENDSHIP_TALKED, TrackerDomains.FRIENDSHIP_GIFTS
+        )
+
         /** Farm [farmId]'s friendship domains as [playerId] sees them, re-emitted on every write to any of them. */
         fun observe(store: FarmStore, farmId: Long, playerId: String = ProgressScope.HOST): Flow<FriendshipSnapshot> =
-                combine(
-                        store.progress(farmId, TrackerDomains.SPOUSE, playerId),
-                        store.progress(farmId, TrackerDomains.FRIENDSHIP_HEARTS, playerId),
-                        store.progress(farmId, TrackerDomains.FRIENDSHIP_DATING, playerId),
-                        store.progress(farmId, TrackerDomains.FRIENDSHIP_TALKED, playerId),
-                        store.progress(farmId, TrackerDomains.FRIENDSHIP_GIFTS, playerId)
-                ) { spouse, hearts, dating, talked, gifts ->
+                store.progressByDomain(farmId, DOMAINS, playerId).map { slots ->
+                    val hearts = slots[TrackerDomains.FRIENDSHIP_HEARTS].orEmpty()
+                    val dating = slots[TrackerDomains.FRIENDSHIP_DATING].orEmpty()
+                    val talked = slots[TrackerDomains.FRIENDSHIP_TALKED].orEmpty()
+                    val gifts = slots[TrackerDomains.FRIENDSHIP_GIFTS].orEmpty()
                     FriendshipSnapshot(
-                            spouseId = spouse[FriendshipProgress.SPOUSE_ENTRY_ID]?.textValue,
+                            spouseId = slots[TrackerDomains.SPOUSE]?.get(FriendshipProgress.SPOUSE_ENTRY_ID)?.textValue,
                             hearts = hearts.mapNotNull { (id, s) -> s.intValue?.let { id to it } }.toMap(),
                             dating = dating.filterValues { it.textValue == FriendshipProgress.DATING_ON_VALUE }.keys,
                             talked = talked.filterValues { it.completed }.keys,
@@ -189,7 +200,7 @@ data class FriendshipListState(
  * - "Needs attention" (extras [NEEDS_ATTENTION_EXTRA], [NEEDS_ATTENTION_ON] when on) keeps only villagers the farmer
  *   can still talk to or give a gift today.
  *
- * Only the box writes a check-off ([toggleTalked] through [setTalked]); search, sort and filters write display choices.
+ * Only the box writes a check-off ([toggleTalked] through [flipTalked]); search, sort and filters write display choices.
  */
 class FriendshipListModel(
         villagers: Flow<List<VillagerRow>>,
@@ -197,7 +208,11 @@ class FriendshipListModel(
         context: Flow<FarmContext>,
         friendship: Flow<FriendshipSnapshot>,
         displayOptions: ListDisplayOptionsStore,
-        private val setTalked: suspend (villagerId: String, talked: Boolean) -> Unit
+        /**
+         * Flips a villager's talked-to box, deciding from the stored box inside the write (the player it lands on is
+         * looked up then: [FriendshipProgress.toggleTalked]), never from the row as drawn.
+         */
+        private val flipTalked: suspend (villagerId: String) -> Unit
 ) {
     /** The search field's text ("Search villagers"). */
     val search = MutableStateFlow("")
@@ -227,13 +242,13 @@ class FriendshipListModel(
                     .distinctUntilChanged()
 
     /**
-     * The talked-to box: the list's one check-off, read from the store as it is now. A villager who is away has no
-     * box, so nothing is written and this returns false.
+     * The talked-to box: the list's one check-off, flipped from the box as stored when the write runs ([flipTalked]).
+     * A villager who is away has no box, so nothing is written and this returns false.
      */
     suspend fun toggleTalked(villagerId: String): Boolean {
         val row = state.first().row(villagerId) ?: return false
         if (!row.isAvailable) return false
-        setTalked(villagerId, !row.talkedToday)
+        flipTalked(villagerId)
         return true
     }
 
@@ -356,25 +371,27 @@ class FriendshipListModel(
         /**
          * The model for farm [farmId] as [playerId] sees it: villagers from [guideData], marriages from [VillagerTables],
          * the farm's date and Ginger Island from [store], every friendship domain read once ([FriendshipSnapshot]), and
-         * the talked-to box written through [FriendshipProgress.setTalked].
+         * the talked-to box flipped through [FriendshipProgress.toggleTalked] for the player [writePlayer] names when
+         * the write runs.
          */
         fun forFarm(
                 guideData: GuideData,
                 store: FarmStore,
                 farmId: Long,
                 displayOptions: ListDisplayOptionsStore,
-                playerId: String = ProgressScope.HOST
+                playerId: String = ProgressScope.HOST,
+                writePlayer: suspend () -> String = { playerId }
         ): FriendshipListModel {
-            val progress = FriendshipProgress(store, farmId, playerId)
+            val progress = FriendshipProgress(store, farmId, playerId, writePlayer)
             val context = store.farms().map { farms -> farms.firstOrNull { it.id == farmId }?.context }
                     .filterNotNull().distinctUntilChanged()
             return FriendshipListModel(
                     villagers = flow { emit(guideData.villagers().rows) },
                     marriages = flow { emit(VillagerTables(guideData).marriages()) },
                     context = context,
-                    friendship = FriendshipSnapshot.observe(store, farmId, playerId),
+                    friendship = progress.snapshot(),
                     displayOptions = displayOptions,
-                    setTalked = { id, talked -> progress.setTalked(talked, id) }
+                    flipTalked = { id -> progress.toggleTalked(id) }
             )
         }
     }

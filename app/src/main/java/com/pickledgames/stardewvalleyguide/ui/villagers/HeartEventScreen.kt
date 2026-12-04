@@ -19,9 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.displayName
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.Birthday
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -83,12 +80,17 @@ fun HeartEventScreen(
         HeartEventsScreen(deps, onOpenEvent = onOpenEvent, modifier = modifier)
         return
     }
-    val farm by produceState<HeartEventsFarm?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().collect { value = HeartEventsFarm(it) }
-    }
-    val farmId = farm?.farm?.id
-    val model = remember(deps.guideData, deps.farmStore, farmId) {
-        farmId?.let { HeartEventsModel.forFarm(deps.guideData, deps.farmStore, it) }
+    // ASV-411: the viewed player's seen flag, keyed on (farm id, viewed player); Mark Seen lands on the player viewed
+    // when it is written. A pushed page: no co-op chrome.
+    val key = rememberVillagersProgressKey(deps)
+    val model = remember(deps, key) {
+        key?.farmId?.let { farmId ->
+            HeartEventsModel.forFarm(
+                deps.guideData, deps.farmStore, farmId,
+                playerId = key.playerId,
+                writePlayer = { deps.writePlayer(farmId) },
+            )
+        }
     }
     val stateFlow: Flow<HeartEventsState?> = remember(model) { model?.state ?: flowOf(null) }
     val state by stateFlow.collectAsState(null)
@@ -105,7 +107,7 @@ fun HeartEventScreen(
         // Null for a seen event: a tick can always be undone.
         lockReason = state?.let { it.lockReason(it.current(event)) },
         showsToggle = state != null,
-        farmName = farm?.displayName,
+        farmName = rememberVillagersFarmLine(deps),
         onToggle = { if (model != null) toggleThenGoBack { model.toggle(event) } },
         modifier = modifier,
         onReport = report,
