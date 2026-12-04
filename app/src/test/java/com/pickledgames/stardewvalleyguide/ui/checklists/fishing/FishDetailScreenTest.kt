@@ -55,7 +55,6 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -278,19 +277,38 @@ class FishDetailScreenTest {
 
     // ASV-334
 
-    /** iOS sets only the page's `title`: the bar is the fish's name with no farm line under it. */
+    /**
+     * iOS sets only the page's `title`: the bar is the fish's name with no farm line under it. The bar is one heading
+     * whose content description is the title and the farm line joined ("Fishing, Test Farm"); its children's text is
+     * cleared, so the farm line is looked for in the headings (ASV-444: a text lookup of "Test Farm" could never find
+     * it). The positive control: the same host, switched to the fishing list, does draw this farm's line.
+     */
     @Test
     fun theBar_isTheFishsNameAlone_withNoFarmLine() {
         val pufferfish = row("Pufferfish")
-        show(pufferfish.id)
+        var showsList by mutableStateOf(false)
+        val deps = ChecklistsDependencies(farmStore, guideData, listOptions, { SpriteResolver.resolve(context, it) }, {}, {})
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                if (showsList) FishingScreen(deps, ShellTab.Checklists) else FishDetailScreen(deps, ShellTab.Checklists, pufferfish.id)
+            }
+        }
+        waitForDetail()
+        compose.waitForIdle()
 
-        val bars = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
-            .fetchSemanticsNodes()
-            .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
-        assertTrue("headings $bars", pufferfish.name in bars)
-        assertFalse("headings $bars", bars.any { it.startsWith("${pufferfish.name}, ") })
-        compose.onNodeWithText("Test Farm").assertDoesNotExist()
+        val bars = headings()
+        assertEquals("headings $bars", listOf(pufferfish.name), bars.filter { it.startsWith(pufferfish.name) })
+        assertTrue("headings $bars", bars.none { FARM_LINE in it })
+
+        compose.runOnUiThread { showsList = true }
+        compose.waitUntil(TIMEOUT) { headings().any { FARM_LINE in it } }
+        assertTrue(headings().toString(), "${FishingStrings.TITLE}, $FARM_LINE" in headings())
     }
+
+    /** Every heading's content description (a bar title reads "<title>, <farm line>"). */
+    private fun headings(): List<String> = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        .fetchSemanticsNodes()
+        .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
 
     /** A place the table lists twice draws twice and does not crash the list (keys by index and place). */
     @Test
@@ -393,5 +411,8 @@ class FishDetailScreenTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        /** The farm line of this class's farm, "Test". */
+        const val FARM_LINE = "Test Farm"
     }
 }
