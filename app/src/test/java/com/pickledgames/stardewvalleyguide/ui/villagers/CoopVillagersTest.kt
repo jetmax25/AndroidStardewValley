@@ -69,6 +69,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -141,6 +142,8 @@ class CoopVillagersTest {
 
     @After
     fun closeScreen() {
+        // ASV-453 (as CoopChromeTest): no co-op write left holding the process-wide roster lock for the next test.
+        compose.waitUntil(WAIT_MS) { !CoopPlayers.lockFor(home).isLocked }
         compose.waitUntil(WAIT_MS) { StardewArtCache.isIdle }
         compose.runOnIdle { composed = false }
         compose.waitForIdle()
@@ -156,14 +159,14 @@ class CoopVillagersTest {
         compose.waitForIdle()
     }
 
-    private fun addSam(): PlayerRecord = runBlocking { coop.addPlayer(home, "Sam") }
+    private fun addSam(): PlayerRecord = timed { coop.addPlayer(home, "Sam") }
 
     /** Sam's progress `playerId` ([PlayerRecord.progressPlayerId]). */
     private fun PlayerRecord.pid(): String = PlayerRecord.progressPlayerId(id, home)
 
-    private fun view(player: PlayerRecord) = runBlocking { assertTrue(coop.setViewedPlayer(home, player.id)) }
+    private fun view(player: PlayerRecord) = timed { assertTrue(coop.setViewedPlayer(home, player.id)) }
 
-    private fun setDate(day: Int, season: Season) = runBlocking { store.updateContext(home, FarmContext(day = day, season = season)) }
+    private fun setDate(day: Int, season: Season) = timed { store.updateContext(home, FarmContext(day = day, season = season)) }
 
     private fun hearts(playerId: String, villager: String = "Abigail"): Int? = db.getTrackerProgressDao().allRows(home)
         .singleOrNull { it.domain == TrackerDomains.FRIENDSHIP_HEARTS && it.entityId == villager && it.playerId == playerId }
@@ -200,7 +203,15 @@ class CoopVillagersTest {
         compose.waitForIdle()
         compose.onNodeWithTag(StardewPlayerSwitcherMetric.rowTag(player.id)).performClick()
         compose.waitForIdle()
+        // ASV-453: the chip's switch holds the co-op lock on the main thread until its publish resumes there; return
+        // only once it has let go and the farm views [player], so no blocking call of the test waits on it.
+        compose.waitUntil(WAIT_MS) {
+            !CoopPlayers.lockFor(home).isLocked && timed { coop.viewedPlayerId(home) } == player.pid()
+        }
     }
+
+    /** [block] on the test (main) thread, failing after [WAIT_MS] rather than blocking forever on a held lock (ASV-453). */
+    private fun <T> timed(block: suspend () -> T): T = runBlocking { withTimeout(WAIT_MS) { block() } }
 
     // iOS CoopSwitcherStorageTests
 
@@ -212,14 +223,14 @@ class CoopVillagersTest {
     @Test
     fun testSelectingBInTheSwitcherMakesTheFriendshipTrackerReadBsHearts() {
         val sam = addSam()
-        runBlocking { FriendshipProgress(store, home, sam.pid()).setHearts(4, "Abigail") }
+        timed { FriendshipProgress(store, home, sam.pid()).setHearts(4, "Abigail") }
         show { FriendshipScreen(deps, onOpenVillager = {}) }
         compose.waitUntil(WAIT_MS) { friendshipRow("Abigail")?.contains("Hearts not set") == true }
 
         choose(sam)
         compose.waitUntil(WAIT_MS) { friendshipRow("Abigail")?.contains("4 of 10 hearts") == true }
 
-        choose(runBlocking { coop.players(home).first() }.first { it.isHost })
+        choose(timed { coop.players(home).first() }.first { it.isHost })
         compose.waitUntil(WAIT_MS) { friendshipRow("Abigail")?.contains("Hearts not set") == true }
     }
 
@@ -227,7 +238,7 @@ class CoopVillagersTest {
     @Test
     fun samsFourHeartsOnAbigail_doNotShowForTheHost() {
         val sam = addSam()
-        runBlocking {
+        timed {
             FriendshipProgress(store, home, sam.pid()).setHearts(4, "Abigail")
             FriendshipProgress(store, home).setHearts(2, "Abigail")
         }
@@ -250,7 +261,7 @@ class CoopVillagersTest {
         val sam = addSam()
         view(sam)
         show { VillagerDetailScreen("Abigail", deps, onOpenSchedule = {}, onOpenEvents = {}, onOpenChildren = {}) }
-        val gift = runBlocking { GiftsModel.load(guide) }.gifts("Abigail")[Reaction.LOVE].orEmpty().first().itemName
+        val gift = timed { GiftsModel.load(guide) }.gifts("Abigail")[Reaction.LOVE].orEmpty().first().itemName
         val tile = compose.onNode(hasContentDescription(gift) and hasClickAction())
         compose.waitUntil(WAIT_MS) {
             compose.onAllNodes(hasContentDescription(gift) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
@@ -285,9 +296,9 @@ class CoopVillagersTest {
     fun todaysFriendshipReadFollowsTheSwitch() {
         setDate(13, Season.SUMMER)
         val sam = addSam()
-        val alex = runBlocking { guide.villagers().rows.first { it.id == "Alex" } }
+        val alex = timed { guide.villagers().rows.first { it.id == "Alex" } }
         val today = FarmDate(13, Season.SUMMER, 1).absoluteDay
-        runBlocking { assertTrue(FriendshipProgress(store, home, sam.pid()).logGift(alex, today)) }
+        timed { assertTrue(FriendshipProgress(store, home, sam.pid()).logGift(alex, today)) }
         // Held by a store the test clears, so the model's collectors stop before the database closes.
         val owner = ViewModelStore()
         val built = TodayViewModel(todayDependencies(store, guide, preferences, viewedPlayer = environment.viewedPlayer) { null })
@@ -306,7 +317,7 @@ class CoopVillagersTest {
             view(sam)
             awaitMain { alexCanGift() == false }
 
-            view(runBlocking { coop.players(home).first() }.first { it.isHost })
+            view(timed { coop.players(home).first() }.first { it.isHost })
             awaitMain { alexCanGift() == true }
         } finally {
             owner.clear()
@@ -325,8 +336,8 @@ class CoopVillagersTest {
     fun afterARecreatedShell_aSwitchStillReloadsToday() {
         setDate(13, Season.SUMMER)
         val sam = addSam()
-        val alex = runBlocking { guide.villagers().rows.first { it.id == "Alex" } }
-        runBlocking {
+        val alex = timed { guide.villagers().rows.first { it.id == "Alex" } }
+        timed {
             assertTrue(FriendshipProgress(store, home, sam.pid()).logGift(alex, FarmDate(13, Season.SUMMER, 1).absoluteDay))
         }
         val oldScope = room.scope()
@@ -368,7 +379,7 @@ class CoopVillagersTest {
     @Test
     fun afterARecreatedShell_aSwitchStillReloadsTheFriendshipRows() {
         val sam = addSam()
-        runBlocking { FriendshipProgress(store, home, sam.pid()).setHearts(4, "Abigail") }
+        timed { FriendshipProgress(store, home, sam.pid()).setHearts(4, "Abigail") }
         val oldScope = room.scope()
         val oldCoop = CoopPlayers(store, ActivePlayerPreference(preferences), oldScope)
         var shell by mutableStateOf(
@@ -406,7 +417,7 @@ class CoopVillagersTest {
     @Test
     fun aWriteAfterASwitchToSam_landsOnSam() {
         val sam = addSam()
-        runBlocking {
+        timed {
             FriendshipProgress(store, home).setHearts(2, "Abigail")
             FriendshipProgress(store, home, sam.pid()).setHearts(6, "Abigail")
         }
@@ -430,7 +441,7 @@ class CoopVillagersTest {
      * the player the source was built with (`FriendshipProgress(store, farm, playerId)` alone) landed on the host's.
      */
     @Test
-    fun aWriteReadsTheViewedPlayerAtWriteTime() = runBlocking {
+    fun aWriteReadsTheViewedPlayerAtWriteTime() = timed {
         val sam = addSam()
         val abigail = guide.villagers().rows.first { it.id == "Abigail" }
         val model = FriendshipEditorModel(abigail, deps.friendshipProgress(home, ProgressScope.HOST))
