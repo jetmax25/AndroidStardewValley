@@ -195,6 +195,13 @@ class ComponentScreenshotTest {
     // ASV-449: the button's icon form, enabled and disabled (the 48 px `Parsnip` at 96 px, exact).
     @Test fun buttonIcon_light() = capture("component_button_icon_light", dark = false) { IconButtonSection() }
 
+    // ASV-407: the co-op bar items: the player switcher in two bars (with Report and alone), "Shared" alone and in a bar,
+    // and the initials avatar (text and shapes only, exact).
+    @Test fun playerSwitcher_light() = capture("component_player_switcher_light", dark = false) { PlayerSwitcherSection() }
+    @Test fun playerSwitcher_dark() = capture("component_player_switcher_dark", dark = true) { PlayerSwitcherSection() }
+    @Test fun sharedBadge_light() = capture("component_shared_badge_light", dark = false) { SharedBadgeSection() }
+    @Test fun initialsAvatar_light() = capture("component_initials_avatar_light", dark = false) { InitialsAvatarSection() }
+
     @OptIn(ExperimentalRoborazziApi::class)
     private fun capture(
         name: String,
