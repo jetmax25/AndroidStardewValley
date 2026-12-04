@@ -45,7 +45,8 @@ object AchievementsRoutes {
      * The page of the achievement [id] (an `Achievements.json` id: `greenhorn`), on [tab]. An id the table does not
      * hold shows the Achievements list there, on [tab]: only search pushes such an id (iOS `openSearchResult` falls
      * back to `makeAchievementsScreen`, `2217-2222`). The list's row checks the id first and pushes nothing for an
-     * unknown one ([page]); Equipment's "Reward for" pushes this route directly, with ids read from the same table.
+     * unknown one ([page]); Equipment's "Reward for" does the same against the ids its catalog read through the same
+     * decoder (`openReward` in `EquipmentPageScreen.kt`, ASV-447).
      */
     fun achievement(tab: ShellTab, id: String): String = "${tab.route}/achievement/${Uri.encode(id)}"
 

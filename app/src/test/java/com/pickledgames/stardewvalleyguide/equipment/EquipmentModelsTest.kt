@@ -421,29 +421,31 @@ class EquipmentModelsTest {
     }
 
     /**
-     * The root rows' keys are their own English literals (iOS `key`, R51), whatever the titles say. Review of #166: the
-     * titles are the same English words today, so each title is swapped for a stand-in translation (its backing field,
-     * through reflection) while the keys are read: a `key` that returned `title` fails here.
+     * The shipped titles, placeholders, list ids and root-row keys of the five collections, pinned as literals (ASV-447,
+     * BACKLOG 11.9.3, replacing a case that set each title by reflection): the root rows carry each collection's key and
+     * title, then "Compare weapons". The keys are R51's own literals ([EquipmentCollection.key]); a renamed title, a
+     * moved placeholder or a key built from something else fails here.
      */
     @Test
-    fun theCollectionKeysAreStableLiterals() {
-        val title = EquipmentCollection::class.java.getDeclaredField("title").apply { isAccessible = true }
-        val english = EquipmentCollection.entries.associateWith { it.title }
-        try {
-            for (collection in EquipmentCollection.entries) title.set(collection, "Translated ${collection.raw}")
-            assertEquals("Translated weapons", EquipmentCollection.WEAPONS.title)
-            assertEquals(
-                listOf("Weapons", "Rings", "Boots", "Hats", "Trinkets"),
-                EquipmentCollection.entries.map { it.key },
-            )
-            assertEquals(
-                listOf("Weapons", "Rings", "Boots", "Hats", "Trinkets", "Compare weapons"),
-                EquipmentRootModel.rows(catalog, emptySet()).map { it.key },
-            )
-        } finally {
-            english.forEach { (collection, text) -> title.set(collection, text) }
-        }
-        assertEquals("Weapons", EquipmentCollection.WEAPONS.title)
+    fun theShippedCollectionTitles() {
+        val shipped = listOf(
+            listOf("weapons", "Weapons", "Search weapons", "equipment.weapons", "Weapons"),
+            listOf("rings", "Rings", "Search rings", "equipment.rings", "Rings"),
+            listOf("boots", "Boots", "Search boots", "equipment.boots", "Boots"),
+            listOf("hats", "Hats", "Search hats", "equipment.hats", "Hats"),
+            listOf("trinkets", "Trinkets", "Search trinkets", "equipment.trinkets", "Trinkets"),
+        )
+        assertEquals(
+            shipped,
+            EquipmentCollection.entries.map { listOf(it.raw, it.title, it.placeholder, it.listId, it.key) },
+        )
+        assertEquals(
+            listOf(
+                "Weapons" to "Weapons", "Rings" to "Rings", "Boots" to "Boots", "Hats" to "Hats",
+                "Trinkets" to "Trinkets", "Compare weapons" to "Compare weapons",
+            ),
+            EquipmentRootModel.rows(catalog, emptySet()).map { it.key to it.title },
+        )
         assertEquals("Compare weapons", CompareWeaponsModel.KEY)
     }
 
