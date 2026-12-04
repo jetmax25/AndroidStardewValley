@@ -29,7 +29,8 @@ object CommunityCenterRoutes {
     /**
      * The shopping list on [tab] (ASV-443, BACKLOG 11.1.3): the Community Center list a bundle page's unknown-name
      * fallback hosts on any tab pushes it there, as iOS pushes on the stack it was opened from
-     * (`AppShellCoordinator.swift:3017-3022`). On Checklists it is [shopping], the hub's own path.
+     * (`CommunityCenterListViewController.swift:154-158`, `openShoppingList`, on the navigation controller
+     * `AppShellCoordinator.swift:2237-2244` built the fallback list on). On Checklists it is [shopping], the hub's own path.
      */
     fun shopping(tab: ShellTab): String = "${tab.route}/${ChecklistsHubRoute.CommunityCenter.slug}/shopping"
 

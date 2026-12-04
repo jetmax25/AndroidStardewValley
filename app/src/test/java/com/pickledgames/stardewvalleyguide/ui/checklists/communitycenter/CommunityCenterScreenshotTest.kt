@@ -19,6 +19,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
@@ -117,7 +118,7 @@ class CommunityCenterScreenshotTest {
         compose.registerIdlingResource(artIdle)
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
-                CommunityCenterScreen(deps, ShellTab.Checklists)
+                WithTestShell(deps.farmStore, deps.guideData) { CommunityCenterScreen(deps, ShellTab.Checklists) }
             }
         }
         compose.waitUntil(TIMEOUT) {

@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterJoja
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.JojaProjectRow
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.JojaSnapshot
+import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -59,6 +60,7 @@ internal fun JojaChecklist(
     farmName: String?,
     onToggle: (JojaProjectRow) -> Unit,
     modifier: Modifier = Modifier,
+    coop: CoopChrome? = null,
 ) {
     val menu = remember(store) { CommunityCenterJoja.menu(store) }
     val options by menu.options.collectAsState()
@@ -77,7 +79,12 @@ internal fun JojaChecklist(
 
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(CommunityCenterStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(
+                CommunityCenterStrings.TITLE,
+                Modifier.padding(vertical = StardewSpace.s),
+                farm = farmName,
+                coop = coop,
+            )
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                 item(key = "stardew.list.header") {
                     StardewListHeader(

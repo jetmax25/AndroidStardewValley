@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.checklists.cooking
 
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
@@ -13,10 +14,12 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
 /** One ingredient of a dish: iOS `Ingredient` (`Recipe.swift` at `034ccf35`). [itemId] is null for the generic "Fish". */
@@ -163,16 +166,18 @@ data class CookingState(
  * fed by [Flow]s. Screens (ASV-219, ASV-220) collect [state] / [detail], set [search] and draw [menu].
  *
  * - Dishes: `Recipes.json` rows of kind `cooking` with all three stats (iOS `RecipeRow.dto`).
- * - Cooked: [TrackerDomains.COOKED_DISHES] (`eventIds`), entity = `legacyKey.toString()`, per-player as [playerId] sees
- *   it ([ProgressScope]).
+ * - Cooked: [TrackerDomains.COOKED_DISHES] (`eventIds`), entity = `legacyKey.toString()`, per-player ([ProgressScope]):
+ *   [state] and [detail] read the viewed player's rows and re-key on a switch ([ChecklistPlayer.viewed]); [toggle] asks
+ *   the player when it runs ([ChecklistPlayer.forWrite], ASV-412), never the player the screen drew.
  * - Display choices: saved under [LIST_ID]; Price, Energy and Health are custom sorts; High / Low is the `order` extra
  *   (`high` = high first, absent = low first), in the menu only while a metric sort is on.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class CookingModel(
     private val store: FarmStore,
     private val guideData: GuideData,
     displayOptions: ListDisplayOptionsStore,
-    private val playerId: String = ProgressScope.HOST,
+    private val player: ChecklistPlayer = ChecklistPlayer.HOST,
 ) {
     /** The search field's text ("Search dishes"). */
     val search = MutableStateFlow("")
@@ -188,9 +193,12 @@ class CookingModel(
         extraSections = { menu -> orderSections(menu) },
     )
 
-    /** The list for [farm]: re-emits on every cooked check-off of [playerId], every menu choice and every search. */
+    /**
+     * The list for [farm]: re-emits on every cooked check-off of the viewed player, every switch of player, every menu
+     * choice and every search.
+     */
     fun state(farm: StoredFarm): Flow<CookingState> =
-        combine(store.completedIds(farm.id, TrackerDomains.COOKED_DISHES, playerId), menu.options, search) { cooked, options, text ->
+        combine(cooked(farm), menu.options, search) { cooked, options, text ->
             CookingState(
                 all = dishRows(guideData).map { Dish.of(it, it.legacyKey.toString() in cooked) },
                 sort = CookingSort.of(options),
@@ -200,14 +208,22 @@ class CookingModel(
             )
         }.distinctUntilChanged()
 
-    /** Flips [dish]'s cooked flag on [farm] for [playerId], the read and the write in one transaction. iOS `toggleDish`. */
+    /**
+     * Flips [dish]'s cooked flag on [farm] for the player viewed **now** ([ChecklistPlayer.forWrite], iOS `farmhandID()`
+     * at write time), the read and the write in one transaction. iOS `toggleDish`.
+     */
     suspend fun toggle(farm: StoredFarm, dish: Dish) {
-        store.toggleCompleted(farm.id, TrackerDomains.COOKED_DISHES, dish.entityId, playerId)
+        store.toggleCompleted(farm.id, TrackerDomains.COOKED_DISHES, dish.entityId, player.forWrite(farm.id))
+    }
+
+    /** The viewed player's cooked dishes on [farm], re-keyed on every switch. */
+    private fun cooked(farm: StoredFarm): Flow<Set<String>> = player.viewed.distinctUntilChanged().flatMapLatest { playerId ->
+        store.completedIds(farm.id, TrackerDomains.COOKED_DISHES, playerId)
     }
 
     /** The detail of dish [dishId] (its `legacyKey`) on [farm], following its cooked flag; null for an unknown id. */
     fun detail(farm: StoredFarm, dishId: Int): Flow<DishDetail?> =
-        store.completedIds(farm.id, TrackerDomains.COOKED_DISHES, playerId).map { cooked ->
+        cooked(farm).map { cooked ->
             dishRows(guideData).firstOrNull { it.legacyKey == dishId }?.let { row ->
                 val dish = Dish.of(row, row.legacyKey.toString() in cooked)
                 DishDetail(

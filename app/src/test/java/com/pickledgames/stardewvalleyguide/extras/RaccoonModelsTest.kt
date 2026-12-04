@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.extras
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.checklists.CoopTestPlayers
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -305,6 +306,52 @@ class RaccoonModelsTest {
         assertEquals(listOf("1"), model.awaitState { !it.showsStumpNote }.relevantIds)
     }
 
+    // ASV-412: the Giant Stump gate reads every player (iOS `CoopChromeTests.swift:180`, `:198`)
+
+    private val coopPreferences = context.getSharedPreferences("raccoon-models-coop", Context.MODE_PRIVATE)
+        .also { it.edit().clear().commit() }
+    private val coop = CoopTestPlayers(store, coopPreferences, scope)
+
+    /** The list over the current farm (farm A) as the shell builds it: the stump gate asks [coop]'s roster. */
+    private fun coopList() = runBlocking {
+        RaccoonListModel(RaccoonSource.load(guideData, store, scope, coop.player(farmA)), displayOptions, scope)
+    }
+
+    /** iOS `testTheGiantStumpGateIsDoneWhenAnyPlayerHasDoneIt`: Sam's done stump opens the requests for the host too. */
+    @Test
+    fun testTheGiantStumpGateIsDoneWhenAnyPlayerHasDoneIt() = runBlocking {
+        coop.add(farmA, SAM)
+        runBlocking { QuestsProgress(store, farmA, SAM).toggleQuest("the-giant-stump") }
+        assertFalse("the host's own quest is not done", QuestsProgress(store, farmA).isQuestDone("the-giant-stump"))
+
+        // The host is viewed: the gate is still open, since one player's stump opens the requests for all.
+        val model = coopList()
+        val state = model.awaitState { !it.showsStumpNote }
+        assertEquals(listOf("1"), state.relevantIds)
+        assertTrue(state.rows.all { it.badge == null })
+
+        // The write's guard reads every player too: request 1 ticks (the shared row, stored under the host).
+        model.toggle("1")
+        assertEquals(setOf("1"), doneIds())
+        assertEquals(listOf(""), db.getTrackerProgressDao().allRows(farmA).filter { it.domain == ExtrasDomains.RACCOON_REQUEST }.map { it.playerId })
+
+        // The control: read as one player (the host alone, as before sprint 6), the same rows keep the gate shut.
+        val hostOnly = RaccoonListModel(RaccoonSource.load(guideData, store, scope), displayOptions, scope)
+        assertTrue(hostOnly.awaitState().showsStumpNote)
+    }
+
+    /** iOS `testTheGiantStumpGateOnASinglePlayerFarmReadsAsBefore`: the viewed (host) player's quest alone. */
+    @Test
+    fun testTheGiantStumpGateOnASinglePlayerFarmReadsAsBefore() {
+        val shut = coopList()
+        assertTrue(shut.awaitState().showsStumpNote)
+        assertTrue(shut.awaitState().rows.none { it.isToggleable })
+
+        finishStump()
+        assertEquals(listOf("1"), shut.awaitState { !it.showsStumpNote }.relevantIds)
+        assertEquals(listOf("1"), coopList().awaitState { !it.showsStumpNote }.relevantIds)
+    }
+
     @Test
     fun aFailedTableLoadThrows() {
         val broken = GuideData(GuideDataSource { path ->
@@ -316,5 +363,10 @@ class RaccoonModelsTest {
         })
         val failed = runCatching { runBlocking { RaccoonSource.load(broken, store, scope) } }
         assertTrue(failed.exceptionOrNull().toString(), failed.isFailure)
+    }
+
+    private companion object {
+        /** A farmhand's record id and progress `playerId`. */
+        const val SAM = "player-SAM"
     }
 }

@@ -1,8 +1,8 @@
 package com.pickledgames.stardewvalleyguide.secretnotes
 
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
-import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
@@ -122,16 +122,22 @@ class SecretNotesSource(
     /** The item graph's name for [id], else the raw id: no invented name. */
     fun itemName(id: String): String = items?.item(id)?.name ?: id
 
-    /** One write on the current farm; nothing with no farm. */
+    /**
+     * One write on the current farm, for the player viewed **when it runs** ([SecretNotesProgress.forWrite], ASV-412);
+     * nothing with no farm.
+     */
     suspend fun write(action: suspend (SecretNotesProgress) -> Unit) {
         writes.withLock {
-            val current = progress.first() ?: return
+            val current = progress.first()?.forWrite() ?: return
             action(current)
         }
     }
 
     companion object {
-        /** Over [store]'s current farm as [playerId] sees it: a farm switch re-reads its progress, context and books. */
+        /**
+         * Over [store]'s current farm as [player] views it: a farm switch re-reads its progress, context and books, a
+         * player switch its progress; a write lands on the player viewed when it runs.
+         */
         fun forCurrentFarm(
             notes: List<SecretNoteRow>,
             store: FarmStore,
@@ -139,13 +145,12 @@ class SecretNotesSource(
             scope: CoroutineScope,
             items: ItemGraph? = null,
             villagerNames: Map<String, String> = emptyMap(),
-            playerId: String = ProgressScope.HOST,
+            player: ChecklistPlayer = ChecklistPlayer.HOST,
         ): SecretNotesSource {
             val farm = store.currentFarm()
             return SecretNotesSource(
                 notes = notes,
-                progress = farm.map { it?.id }.distinctUntilChanged()
-                    .map { id -> id?.let { SecretNotesProgress(store, it, playerId) } },
+                progress = SecretNotesProgress.forCurrentFarm(store, player),
                 context = farm.map { it?.context ?: FarmContext.NEW_FARM_DEFAULT }.distinctUntilChanged(),
                 lostBooks = lostBooks,
                 scope = scope,
@@ -159,7 +164,7 @@ class SecretNotesSource(
             guideData: GuideData,
             store: FarmStore,
             scope: CoroutineScope,
-            playerId: String = ProgressScope.HOST,
+            player: ChecklistPlayer = ChecklistPlayer.HOST,
         ): SecretNotesSource = forCurrentFarm(
             notes = guideData.secretNoteRows(),
             store = store,
@@ -167,7 +172,7 @@ class SecretNotesSource(
             scope = scope,
             items = guideData.itemGraph(),
             villagerNames = guideData.villagers().rows.associate { it.id to it.name },
-            playerId = playerId,
+            player = player,
         )
     }
 }

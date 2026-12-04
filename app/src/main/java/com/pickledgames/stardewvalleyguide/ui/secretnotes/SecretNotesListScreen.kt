@@ -14,14 +14,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesListModel
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesSource
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
@@ -34,8 +32,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
-import kotlinx.coroutines.flow.map
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /** The notes checklist's test tags (iOS accessibility identifiers). */
 object SecretNotesListMetric {
@@ -62,12 +62,17 @@ object SecretNotesListMetric {
 @Composable
 fun SecretNotesListScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifier = Modifier) {
     val source = rememberSecretNotesSource(deps)
-    val farmName by produceState<String?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().map { farmDisplayName(it?.name.orEmpty()) }.collect { value = it }
-    }
+    // The shell's farm line, in the first frame (BACKLOG 10.1.8, ASV-412); the switcher on a co-op farm.
+    val farmName = rememberShellFarmName()
+    val coop = rememberCoopChrome(CoopScreen.SECRET_NOTES)
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(SecretNotesStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(
+                SecretNotesStrings.TITLE,
+                Modifier.padding(vertical = StardewSpace.s),
+                farm = farmName,
+                coop = coop,
+            )
             if (source != null) SecretNotesList(source, deps, tab)
         }
     }

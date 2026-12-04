@@ -37,6 +37,8 @@ import com.pickledgames.stardewvalleyguide.guidedata.RecipeRow
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
@@ -108,7 +110,7 @@ class CookingDetailScreenTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, farmStore, composer)) {
+                CompositionLocalProvider(LocalShellEnvironment provides rememberTestShellEnvironment(farmStore, guideData, composer)) {
                     StardewShell(farmName = null, startTab = tab, navController = nav)
                 }
             }
@@ -127,7 +129,7 @@ class CookingDetailScreenTest {
             push = {},
         )
         compose.setContent {
-            StardewTheme(darkTheme = false, language = "en") { CookingDetailScreen(itemId, deps, onBack = { backs++ }) }
+            StardewTheme(darkTheme = false, language = "en") { WithTestShell(deps.farmStore, deps.guideData) { CookingDetailScreen(itemId, deps, onBack = { backs++ }) } }
         }
         if (waitForPage) waitForPage()
     }

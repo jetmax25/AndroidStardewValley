@@ -31,6 +31,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.CraftingRecipeRow
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.search.providers.craftingRecipeRows
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFactCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
@@ -77,8 +78,9 @@ fun CraftingDetailScreen(
         return
     }
     val scope = rememberCoroutineScope()
-    val model = remember(loaded, recipeId, deps, tab) {
-        CraftingDetailModel.forCurrentFarm(recipeId, loaded.recipes, loaded.graph, deps.farmStore, scope)?.also { model ->
+    val player = rememberChecklistPlayer()
+    val model = remember(loaded, recipeId, deps, tab, player) {
+        CraftingDetailModel.forCurrentFarm(recipeId, loaded.recipes, loaded.graph, deps.farmStore, scope, player)?.also { model ->
             model.openItem = deps.openItem
             model.showVillager = { name -> deps.push(CraftingRoutes.villager(tab, name)) }
         }

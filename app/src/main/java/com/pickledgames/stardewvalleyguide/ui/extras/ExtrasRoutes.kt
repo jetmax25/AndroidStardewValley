@@ -15,6 +15,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.extras.BooksSource
 import com.pickledgames.stardewvalleyguide.extras.RaccoonSource
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -22,6 +23,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -137,10 +139,13 @@ fun NavGraphBuilder.extrasDestinations(tab: ShellTab, deps: ChecklistsDependenci
  * Where a books screen group keeps its one [BooksSource]: a [ViewModel] whose [viewModelScope] is the source's scope,
  * so the source's shared progress stops when the holder is cleared.
  */
-internal class BooksSourceHolder(guideData: GuideData, store: FarmStore) : ViewModel() {
-    /** Null until the tables and the item graph are read. */
+internal class BooksSourceHolder(guideData: GuideData, store: FarmStore, player: ChecklistPlayer) : ViewModel() {
+    /**
+     * Null until the tables and the item graph are read. Re-keys itself on the viewed player and writes for the player
+     * viewed at write time ([ChecklistPlayer], ASV-412).
+     */
     val source: StateFlow<BooksSource?> =
-        flow { emit(BooksSource.load(guideData, store, viewModelScope)) }
+        flow { emit(BooksSource.load(guideData, store, viewModelScope, player)) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     companion object {
@@ -166,9 +171,11 @@ internal class BooksSourceHolder(guideData: GuideData, store: FarmStore) : ViewM
 @Composable
 internal fun rememberBooksSource(deps: ChecklistsDependencies): BooksSource? {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A books screen needs a ViewModelStoreOwner" }
-    val holder = remember(deps, local) {
+    val player = rememberChecklistPlayer()
+    val holder = remember(deps, local, player) {
         val owner = deps.backStackEntry(ExtrasRoutes.booksGroup) ?: local
-        ViewModelProvider.create(owner, viewModelFactory { initializer { BooksSourceHolder(deps.guideData, deps.farmStore) } })[
+        val factory = viewModelFactory { initializer { BooksSourceHolder(deps.guideData, deps.farmStore, player) } }
+        ViewModelProvider.create(owner, factory)[
             BooksSourceHolder.KEY,
             BooksSourceHolder::class,
         ]
@@ -180,10 +187,10 @@ internal fun rememberBooksSource(deps: ChecklistsDependencies): BooksSource? {
  * Where the raccoon screen group keeps its one [RaccoonSource]: a [ViewModel] whose [viewModelScope] is the source's
  * scope, so the source's shared progress stops when the holder is cleared.
  */
-internal class RaccoonSourceHolder(guideData: GuideData, store: FarmStore) : ViewModel() {
-    /** Null until the table and the item graph are read. */
+internal class RaccoonSourceHolder(guideData: GuideData, store: FarmStore, player: ChecklistPlayer) : ViewModel() {
+    /** Null until the table and the item graph are read. The stump gate reads every player through [player] (ASV-412). */
     val source: StateFlow<RaccoonSource?> =
-        flow { emit(RaccoonSource.load(guideData, store, viewModelScope)) }
+        flow { emit(RaccoonSource.load(guideData, store, viewModelScope, player)) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     companion object {
@@ -205,9 +212,10 @@ internal class RaccoonSourceHolder(guideData: GuideData, store: FarmStore) : Vie
 @Composable
 internal fun rememberRaccoonSource(deps: ChecklistsDependencies): RaccoonSource? {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A raccoon screen needs a ViewModelStoreOwner" }
-    val holder = remember(deps, local) {
+    val player = rememberChecklistPlayer()
+    val holder = remember(deps, local, player) {
         val owner = deps.backStackEntry(ExtrasRoutes.raccoonGroup) ?: local
-        val factory = viewModelFactory { initializer { RaccoonSourceHolder(deps.guideData, deps.farmStore) } }
+        val factory = viewModelFactory { initializer { RaccoonSourceHolder(deps.guideData, deps.farmStore, player) } }
         ViewModelProvider.create(owner, factory)[RaccoonSourceHolder.KEY, RaccoonSourceHolder::class]
     }
     return holder.source.collectAsState().value

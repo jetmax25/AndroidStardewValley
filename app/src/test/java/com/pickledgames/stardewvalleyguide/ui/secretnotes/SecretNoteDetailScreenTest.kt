@@ -20,6 +20,7 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNoteRewardRow
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -111,7 +112,7 @@ class SecretNoteDetailScreenTest {
             push = {},
         )
         compose.setContent {
-            StardewTheme(darkTheme = false, language = "en") { SecretNoteDetailScreen(deps, ShellTab.Checklists, NOTE) }
+            StardewTheme(darkTheme = false, language = "en") { WithTestShell(deps.farmStore, deps.guideData) { SecretNoteDetailScreen(deps, ShellTab.Checklists, NOTE) } }
         }
         waitForTag(SecretNoteDetailMetric.REVEAL_TAG)
         compose.onNodeWithTag(SecretNoteDetailMetric.REVEAL_TAG).performScrollTo().performClick()

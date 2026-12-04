@@ -1,7 +1,7 @@
 package com.pickledgames.stardewvalleyguide.crafting
 
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
-import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.CraftingRecipeRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
@@ -94,14 +94,14 @@ class CraftingDetailModel private constructor(
     private val unlockVillager: String?
         get() = recipe.unlock.villagerId.takeIf { recipe.unlock.kind == CraftingUnlockKind.FRIENDSHIP.raw }
 
-    /** Flips Crafted as the store holds it now (a check-off); the state re-reads from the store. */
+    /** Flips Crafted as the store holds it now, for the player viewed now (a check-off); the state re-reads. */
     suspend fun toggleCrafted() {
-        progress.first()?.toggleCrafted(recipe.id)
+        progress.first()?.forWrite()?.toggleCrafted(recipe.id)
     }
 
-    /** Flips Learned as the store holds it now (a check-off, iOS D5); the state re-reads from the store. */
+    /** Flips Learned as the store holds it now, for the player viewed now (a check-off, iOS D5); the state re-reads. */
     suspend fun toggleLearned() {
-        progress.first()?.toggleLearned(recipe.id)
+        progress.first()?.forWrite()?.toggleLearned(recipe.id)
     }
 
     fun openOutput() {
@@ -136,20 +136,22 @@ class CraftingDetailModel private constructor(
         ): CraftingDetailModel? =
             recipes.firstOrNull { it.id == recipeId }?.let { CraftingDetailModel(it, items, progress, scope) }
 
-        /** [of] over the current farm ([FarmStore.currentFarm]) as [playerId] sees it; a farm switch re-reads it. */
+        /**
+         * [of] over the current farm ([FarmStore.currentFarm]) as [player] views it; a farm or player switch re-reads it,
+         * and a toggle writes for the player viewed when it runs.
+         */
         fun forCurrentFarm(
             recipeId: String,
             recipes: List<CraftingRecipeRow>,
             items: ItemGraph,
             store: FarmStore,
             scope: CoroutineScope,
-            playerId: String = ProgressScope.HOST,
+            player: ChecklistPlayer = ChecklistPlayer.HOST,
         ): CraftingDetailModel? = of(
             recipeId = recipeId,
             recipes = recipes,
             items = items,
-            progress = store.currentFarm().map { it?.id }.distinctUntilChanged()
-                .map { id -> id?.let { CraftingProgress(store, it, playerId) } },
+            progress = CraftingProgress.forCurrentFarm(store, player),
             scope = scope,
         )
 
@@ -159,8 +161,8 @@ class CraftingDetailModel private constructor(
             guideData: GuideData,
             store: FarmStore,
             scope: CoroutineScope,
-            playerId: String = ProgressScope.HOST,
+            player: ChecklistPlayer = ChecklistPlayer.HOST,
         ): CraftingDetailModel? =
-            forCurrentFarm(recipeId, guideData.craftingRecipeRows(), guideData.itemGraph(), store, scope, playerId)
+            forCurrentFarm(recipeId, guideData.craftingRecipeRows(), guideData.itemGraph(), store, scope, player)
     }
 }

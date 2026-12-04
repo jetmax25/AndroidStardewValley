@@ -27,10 +27,10 @@ import com.pickledgames.stardewvalleyguide.checklists.fishing.FishFilterChoices
 import com.pickledgames.stardewvalleyguide.checklists.fishing.FishingModel
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.FishRow
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
@@ -40,7 +40,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
  * The Fishing list (ASV-217), iOS `FishingListViewController` (`Packages/FishingFeature/Sources/FishingFeature/
@@ -49,7 +52,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  * per shown fish (box, sprite, name; no seasons line). The sheet holds Sort, Location, Weather (with the Sunny and
  * Rainy art) and Time of day, each with its default marked.
  *
- * - The box checks the fish off in place ([FishingModel.toggle] on the current farm, the viewing player's `fish` row).
+ * - The box checks the fish off in place ([FishingModel.toggle] on the current farm, the `fish` row of the player viewed
+ *   when it runs). On a co-op farm the bar carries the player switcher (ASV-412); the rows re-key on a switch.
  * - The row opens the item screen ([ChecklistsDependencies.openItem], whose "Fishing details" button leads to the fish
  *   detail) when the item graph has the fish's item, else the fish detail `fish/{id}` on [tab].
  * - The season starts at the farm's and follows it ([FishingModel.followFarmSeason] on every season the farm emits).
@@ -63,7 +67,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  */
 @Composable
 fun FishingScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifier = Modifier) {
-    // The bar's farm line: blank until the store's first emission, as every list's (iOS `installBarTitle`).
+    // The farm the rows are read from and the box writes to.
     val farm by produceState<FarmState?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = FarmState(it) }
     }
@@ -79,7 +83,8 @@ fun FishingScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifie
     var savedFarmSeason by rememberSaveable { mutableStateOf<String?>(null) }
     val loadedTables = tables
     val hasFarm = current != null
-    val model = remember(loadedTables, hasFarm, deps.farmStore, deps.listDisplayOptions) {
+    val player = rememberChecklistPlayer()
+    val model = remember(loadedTables, hasFarm, deps.farmStore, deps.listDisplayOptions, player) {
         val rows = loadedTables?.rows
         val farmSeason = current?.context?.season
         if (rows == null || farmSeason == null) {
@@ -90,6 +95,7 @@ fun FishingScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifie
                 store = deps.farmStore,
                 displayOptions = deps.listDisplayOptions,
                 farmSeason = savedFarmSeason?.let(Season::fromRaw) ?: farmSeason,
+                player = player,
             ).also { model -> savedSeason?.let { model.chooseSeason(FishingListMetric.season(it)) } }
         }
     }
@@ -97,11 +103,13 @@ fun FishingScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifie
     LaunchedEffect(model, farmSeason) {
         if (model != null && farmSeason != null) model.followFarmSeason(farmSeason)
     }
-    val farmName = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) }
+    // The bar's farm line from the shell, in the first frame (BACKLOG 10.1.8, ASV-412).
+    val farmName = rememberShellFarmName()
+    val coop = rememberCoopChrome(CoopScreen.FISHING)
 
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(FishingStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(FishingStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName, coop = coop)
             if (model != null && current != null && loadedTables != null) {
                 FishingList(
                     model = model,

@@ -1,7 +1,7 @@
 package com.pickledgames.stardewvalleyguide.crafting
 
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
-import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.CraftingRecipeRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -86,9 +86,12 @@ class MaterialsPickerModel(
             state(chips, graph::item, selected, farmSeason, text)
         }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, MaterialsPickerState())
 
-    /** Chooses or drops [chipId] on the current farm (sorted JSON text, none when empty), then tells [onChange]. */
+    /**
+     * Chooses or drops [chipId] on the current farm for the player viewed now (sorted JSON text, none when empty), then
+     * tells [onChange].
+     */
     suspend fun toggle(chipId: String) {
-        progress.first()?.toggleMaterial(chipId)
+        progress.first()?.forWrite()?.toggleMaterial(chipId)
         onChange?.invoke()
     }
 
@@ -155,22 +158,21 @@ class MaterialsPickerModel(
         }
 
         /**
-         * The picker over the current farm ([FarmStore.currentFarm]) as [playerId] sees it: its chips and its season
-         * (spring with no farm, iOS `FarmContext.newFarmDefault`); a farm switch re-reads both.
+         * The picker over the current farm ([FarmStore.currentFarm]) as [player] views it: its chips and its season
+         * (spring with no farm, iOS `FarmContext.newFarmDefault`); a farm switch re-reads both, a player switch the chips.
          */
         fun forCurrentFarm(
             recipes: Flow<List<CraftingRecipeRow>>,
             items: Flow<ItemGraph>,
             store: FarmStore,
             scope: CoroutineScope,
-            playerId: String = ProgressScope.HOST,
+            player: ChecklistPlayer = ChecklistPlayer.HOST,
         ): MaterialsPickerModel {
             val farm = store.currentFarm()
             return MaterialsPickerModel(
                 recipes = recipes,
                 items = items,
-                progress = farm.map { it?.id }.distinctUntilChanged()
-                    .map { id -> id?.let { CraftingProgress(store, it, playerId) } },
+                progress = CraftingProgress.forCurrentFarm(store, player),
                 season = farm.map { it?.context?.season ?: Season.SPRING }.distinctUntilChanged(),
                 scope = scope,
             )
@@ -181,13 +183,13 @@ class MaterialsPickerModel(
             guideData: GuideData,
             store: FarmStore,
             scope: CoroutineScope,
-            playerId: String = ProgressScope.HOST,
+            player: ChecklistPlayer = ChecklistPlayer.HOST,
         ): MaterialsPickerModel = forCurrentFarm(
             recipes = flow { emit(guideData.craftingRecipeRows()) },
             items = flow { emit(guideData.itemGraph()) },
             store = store,
             scope = scope,
-            playerId = playerId,
+            player = player,
         )
     }
 }

@@ -15,6 +15,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesSource
@@ -22,6 +23,7 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.checklists.museum.MuseumRoutes
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -94,10 +96,13 @@ fun NavGraphBuilder.secretNotesDestinations(tab: ShellTab, deps: ChecklistsDepen
  * Where the notes screens keep their one [SecretNotesSource]: a [ViewModel] whose [viewModelScope] is the source's
  * scope, so the source's shared progress stops when the holder is cleared.
  */
-internal class SecretNotesSourceHolder(guideData: GuideData, store: FarmStore) : ViewModel() {
-    /** Null until the tables, the item graph and the villagers are read. */
+internal class SecretNotesSourceHolder(guideData: GuideData, store: FarmStore, player: ChecklistPlayer) : ViewModel() {
+    /**
+     * Null until the tables, the item graph and the villagers are read. Re-keys itself on the viewed player and writes
+     * for the player viewed at write time ([ChecklistPlayer], ASV-412).
+     */
     val source: StateFlow<SecretNotesSource?> =
-        flow { emit(SecretNotesSource.load(guideData, store, viewModelScope)) }
+        flow { emit(SecretNotesSource.load(guideData, store, viewModelScope, player)) }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 }
 
@@ -114,9 +119,10 @@ internal class SecretNotesSourceHolder(guideData: GuideData, store: FarmStore) :
 @Composable
 internal fun rememberSecretNotesSource(deps: ChecklistsDependencies): SecretNotesSource? {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A secret notes screen needs a ViewModelStoreOwner" }
-    val holder = remember(deps, local) {
+    val player = rememberChecklistPlayer()
+    val holder = remember(deps, local, player) {
         val owner = deps.backStackEntry(SecretNotesRoutes.group) ?: local
-        val factory = viewModelFactory { initializer { SecretNotesSourceHolder(deps.guideData, deps.farmStore) } }
+        val factory = viewModelFactory { initializer { SecretNotesSourceHolder(deps.guideData, deps.farmStore, player) } }
         ViewModelProvider.create(owner, factory)[SOURCE_KEY, SecretNotesSourceHolder::class]
     }
     return holder.source.collectAsState().value

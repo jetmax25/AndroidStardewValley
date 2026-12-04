@@ -24,9 +24,10 @@ import com.pickledgames.stardewvalleyguide.checklists.cooking.CookingModel
 import com.pickledgames.stardewvalleyguide.checklists.cooking.CookingState
 import com.pickledgames.stardewvalleyguide.checklists.cooking.Dish
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
+import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -39,6 +40,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
  * The Cooking list (ASV-219), iOS `CookingListViewController` (`Packages/CookingFeature/Sources/CookingFeature/
@@ -55,10 +59,11 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 @Composable
 fun CookingScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
     // A new screen (back from a detail, another tab) reads the store again, so it shows what another copy saved.
-    val model = remember(deps.farmStore, deps.guideData, deps.listDisplayOptions) {
-        CookingModel(deps.farmStore, deps.guideData, deps.listDisplayOptions)
+    val player = rememberChecklistPlayer()
+    val model = remember(deps.farmStore, deps.guideData, deps.listDisplayOptions, player) {
+        CookingModel(deps.farmStore, deps.guideData, deps.listDisplayOptions, player)
     }
-    // The bar's farm line: blank until the store's first emission, as every list's (iOS `installBarTitle`).
+    // The farm the rows are read from and the box writes to.
     val farm by produceState<FarmState?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = FarmState(it) }
     }
@@ -75,7 +80,9 @@ fun CookingScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
     CookingList(
         state = loaded?.state,
         menu = model.menu,
-        farmName = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) },
+        // The bar's farm line from the shell, in the first frame (BACKLOG 10.1.8, ASV-412).
+        farmName = rememberShellFarmName(),
+        coop = rememberCoopChrome(CoopScreen.COOKING),
         sprite = { dish -> CookingListMetric.sprite(dish, loaded?.graph) },
         // An edit leaving the page cannot cancel ([launchEdit]).
         onToggle = { dish -> current?.let { farm -> scope.launchEdit { model.toggle(farm, dish) } } },
@@ -92,7 +99,8 @@ private class Loaded(val state: CookingState, val graph: ItemGraph)
 
 /**
  * The list over [state] (null while it loads, or with no farm: the header without rows), under the bar title
- * "Cooking" with [farmName] under it (null draws no farm line). Split from [CookingScreen] so the list's rules can be
+ * "Cooking" with [farmName] under it (null draws no farm line) and the co-op player switcher [coop] (null on a
+ * single-player farm, ASV-412). Split from [CookingScreen] so the list's rules can be
  * driven without a shell.
  *
  * The search text is held here and applied to [state]'s filtered, sorted dishes (iOS `applySearch`), so typing never
@@ -108,6 +116,7 @@ internal fun CookingList(
     onToggle: (Dish) -> Unit,
     onOpen: (Dish) -> Unit,
     modifier: Modifier = Modifier,
+    coop: CoopChrome? = null,
 ) {
     val options by menu.options.collectAsState()
     val layout = remember(menu, options) { menu.layout(CookingModel.PILL_SECTIONS) }
@@ -118,7 +127,7 @@ internal fun CookingList(
 
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(CookingStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(CookingStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName, coop = coop)
             StardewListScreen(
                 placeholder = CookingStrings.SEARCH_PLACEHOLDER,
                 search = search,

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-407, ASV-431, ASV-444 (lane CK4 order), ASV-441 (`checklists/museum/MuseumModel.kt` order) |
+| in-review | ui | ASV-407, ASV-431, ASV-444 (lane CK4 order), ASV-441 (`checklists/museum/MuseumModel.kt` order) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Co-op players, per-player/shared progress (and the Checklists S4 note "co-op player chip and co-op scoping (S6)")
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.8 (the sprint-4 screens' part) (deleted from the backlog by the sprint-6 plan).
@@ -23,19 +23,39 @@
 
 ## Acceptance criteria
 
-- [ ] `CoopChecklistsTest` (`RoomTestDb`, host + Sam): `testEachScreenShowsItsChromeOnlyOnACoopFarm` (each of the six switcher screens shows the chip and the four badge screens "Shared"; none on a host-only farm), `testAFarmhandFishListResolvesThePlayerOnce` (a fish caught with Sam viewed is Sam's only), `aMuseumDonationShowsForEveryPlayer`, `aCraftingTickAndAQuestTickWithSamViewedLandOnSamsRows`.
-- [ ] `RaccoonModelsTest`: `testTheGiantStumpGateIsDoneWhenAnyPlayerHasDoneIt`, `testTheGiantStumpGateOnASinglePlayerFarmReadsAsBefore`.
-- [ ] `aCheckOffAfterASwitchToSam_landsOnSam` (Cooking check-off): deterministic, no thread timing. With the host viewed, switch to Sam, wait until the screen shows Sam's values, then use a dish's check-off; the write lands on Sam's row and the host's row is unchanged (iOS: the rebuilt screen writes through the active-player store).
-- [ ] `aCheckOffReadsTheViewedPlayerAtWriteTime` (Cooking check-off, the model's write path, no recomposition): build the source with the host viewed, set `viewedPlayer` to Sam without letting the screen redraw, then invoke the write; it lands on Sam's row (iOS `farmhandID()` at write time, `SDTrackerProgressService.swift:174-193, 233-250`). It fails when the write uses a player id captured when the source or screen was built (record the run).
-- [ ] `CoopChecklistsFarmLineTest` (10.1.8): `theFarmLineDrawsInTheFirstFrame_<group>` for Cooking, Fishing, Community Center, Museum, Quests, Crafting, Secret notes, Books, Raccoon and Fish ponds: the first composed frame already shows the farm line; each fails with `produceState(null)` (record one run).
-- [ ] Every sprint-4 golden unchanged on a single-player farm.
-- [ ] Validate command green.
+- [x] `CoopChecklistsTest` (`RoomTestDb`, host + Sam): `testEachScreenShowsItsChromeOnlyOnACoopFarm` (each of the six switcher screens shows the chip and the four badge screens "Shared"; none on a host-only farm), `testAFarmhandFishListResolvesThePlayerOnce` (a fish caught with Sam viewed is Sam's only), `aMuseumDonationShowsForEveryPlayer`, `aCraftingTickAndAQuestTickWithSamViewedLandOnSamsRows`.
+- [x] `RaccoonModelsTest`: `testTheGiantStumpGateIsDoneWhenAnyPlayerHasDoneIt`, `testTheGiantStumpGateOnASinglePlayerFarmReadsAsBefore`.
+- [x] `aCheckOffAfterASwitchToSam_landsOnSam` (Cooking check-off): deterministic, no thread timing. With the host viewed, switch to Sam, wait until the screen shows Sam's values, then use a dish's check-off; the write lands on Sam's row and the host's row is unchanged (iOS: the rebuilt screen writes through the active-player store).
+- [x] `aCheckOffReadsTheViewedPlayerAtWriteTime` (Cooking check-off, the model's write path, no recomposition): build the source with the host viewed, set `viewedPlayer` to Sam without letting the screen redraw, then invoke the write; it lands on Sam's row (iOS `farmhandID()` at write time, `SDTrackerProgressService.swift:174-193, 233-250`). It fails when the write uses a player id captured when the source or screen was built (record the run).
+- [x] `CoopChecklistsFarmLineTest` (10.1.8): `theFarmLineDrawsInTheFirstFrame_<group>` for Cooking, Fishing, Community Center, Museum, Quests, Crafting, Secret notes, Books, Raccoon and Fish ponds: the first composed frame already shows the farm line; each fails with `produceState(null)` (record one run).
+- [x] Every sprint-4 golden unchanged on a single-player farm.
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
+| **Binding orchestrator decision (overrides README decision 9 and this ticket's "reads `viewedPlayer.value`" wording):** every co-op write calls `CoopPlayers.viewedPlayerId(farmId)` when it runs; it never uses `viewedPlayer.value` and never the player the screen drew. With no co-op service (a host with no shell) a write lands on the host. The test hosts therefore carry a real `CoopPlayers` (`CoopChecklistsTest`, `test/…/checklists/CoopTestPlayers.kt`), never a bare `MutableStateFlow`. | Orchestrator's decision for sprint 6a; iOS `update` → `rowPlayer` → `farmhandID()` (`SDTrackerProgressService.swift:174-193, 233-250`). |
+| One small type carries the player for every sprint-4 model: `checklists/ChecklistPlayer.kt` (`viewed`: the shell's viewed-player flow, what reads key on; `forWrite(farmId)`: the write-time lookup; `keys(store)`: farm id × player, each `distinctUntilChanged`, LANES rule 3). Screens get it from `ui/checklists/ChecklistsCoop.kt` `rememberChecklistPlayer()` (the `LocalShellEnvironment`'s `viewedPlayer` and `coop`). | `ChecklistsDependencies` lives in `ChecklistsNavGraph.kt`, ASV-400's single-writer file, so the player cannot ride on the deps; one type keeps the six models' change the same mechanical edit. |
+| Each progress class (`CraftingProgress`, `QuestsProgress`, `SecretNotesProgress`, `ExtrasProgress`) takes an optional `writer` and gains `forWrite()`: a progress for the player viewed now. Every source's `write` (and the crafting toggles) runs its fresh read and its write on `forWrite()`, inside the lock it already had. Cooking and Fishing (no progress class) re-key their read flows on `viewed` with `flatMapLatest` and write with `player.forWrite(farmId)`. | A write's guard reads the same player it writes (LANES rule 2: decide from a fresh read), even in the moment between a switch and the source's re-key. No new lock, so no new race test. |
+| The `forCurrentFarm` / `load` factories take `player: ChecklistPlayer = ChecklistPlayer.HOST` in place of `playerId: String`. The only caller that passed a player id (`SecretNotesModelsTest`) now builds a farmhand through `CoopTestPlayers`. | A fixed player id would let a write land on a captured player, which the binding decision forbids. |
+| The holders (Quests, Secret Notes, Books, Raccoon) are built with the screen's `ChecklistPlayer` and keyed on it; the source re-keys itself through the flow, so a switch never rebuilds the holder (A14). Fish Ponds' holder is unchanged (shared). | LANES rule 3. |
+| Raccoon's stump gate: `RaccoonFarm` now holds a `doneQuestIds` reader; the source's is `ChecklistPlayer.completedByAnyPlayer(store, farmId, "quest", HOST)`: the union of every roster player's done quests (at most `ROW_LIMIT + 1`, as `CoopPlayers.anyPlayerHasCompleted`), the host's alone on a single-player farm or with no co-op service. The old `RaccoonFarm(progress, QuestsProgress)` stays as a secondary constructor (one player, as before). The write's guard reads the same union fresh. | iOS `anyPlayerHasCompleted` (`AppShellCoop.swift:182-192`) as a flow, so the list redraws when any player finishes the stump. |
+| Chrome: switcher on Cooking, Fishing, Crafting, Secret Notes, Books, Quests; Shared badge on Community Center (its Joja route and its bar-only first frame too), Museum, Raccoon Requests, Fish Ponds; root screens only. | Ticket scope; `CoopScreen` table (ASV-407). |
+| 10.1.8: all 18 listed screens started their farm line from `produceState(null)` (directly, or through `rememberFarmName` / `rememberExtrasFarmName`, now deleted); all read `rememberShellFarmName()`. None was left as it was. The Community Center's bar-only first frame (before the store answers) now draws the shell's farm line and badge too. | Ticket scope. With no farm the shell's name is null, so the line is left out, where the screens drew "Unnamed Farm" before; this is the shell's (and Today's, Crops') existing behaviour. |
+| Test hosts that show a sprint-4 screen alone now wrap it in `WithTestShell` / `rememberTestShellEnvironment` (`test/…/ui/checklists/ChecklistsTestShell.kt`): an environment whose farm line follows the store as `ShellActivity` does. | The screens now read `LocalShellEnvironment`; the helper keeps every existing assertion and golden as it was. |
 
 ## Close-out
 
-(Implementer fills.)
+Files (all lane CK4): new `…/checklists/ChecklistPlayer.kt`, `…/ui/checklists/ChecklistsCoop.kt`; models `checklists/cooking/CookingModel.kt`, `checklists/fishing/FishingModel.kt`, `crafting/{CraftingProgress,CraftingListModel,CraftingDetailModel,MaterialsPickerModel}.kt`, `quests/{QuestsProgress,QuestsListModel,QuestDetailModel}.kt`, `quests/QuestsRows.kt` (top comment: the search rows are built from these rows since ASV-447), `secretnotes/{SecretNotesProgress,SecretNotesListModel}.kt`, `extras/{ExtrasProgress,BooksModels,RaccoonModels}.kt`; screens and routes under `ui/checklists/**` (Cooking, Fishing, Community Center, Joja, Bundle, Shopping, Museum, Community Center routes), `ui/quests/**`, `ui/crafting/**`, `ui/secretnotes/**`, `ui/extras/**`. Citation fix (review note 4): `AppShellCoordinator.swift:3017-3022` → `CommunityCenterListViewController.swift:154-158` with `AppShellCoordinator.swift:2237-2244` in `CommunityCenterRoutes.kt`, `BundleScreen.kt`, `BundleScreenTest.kt`. Not touched: `ChecklistsNavGraph.kt` (ASV-400's; its stale KDoc stays a backlog row). No out-of-ticket edits.
+
+Tests:
+- New `CoopChecklistsTest` (6, `RoomTestDb`, a real `CoopPlayers`, host + Sam `player-SAM`): the four named cases, `aCheckOffAfterASwitchToSam_landsOnSam` (waits on the Fried Egg row's selected state, never on time) and `aCheckOffReadsTheViewedPlayerAtWriteTime`. The chrome helpers count nodes (`fetchSemanticsNodes().size`), never `fetchSemanticsNode()` inside `waitUntil`.
+- Recorded run: with `CookingModel.toggle` writing for the player its read flow last keyed on (a captured id), `aCheckOffReadsTheViewedPlayerAtWriteTime` failed: `expected:<[eventIds/28/player-SAM]> but was:<[eventIds/28/]>`. Restored, it passes.
+- New `CoopChecklistsFarmLineTest` (10): one frame after the push, the bar reads "<title>, Sunny Farm" (the shell's name; the store's farm is "Store Farm"). Recorded run: with `CookingScreen`'s farm line back on `produceState(null)`, `theFarmLineDrawsInTheFirstFrame_Cooking` failed (`AssertionError` at the `assertExists`). Restored, it passes.
+- `RaccoonModelsTest` (+2): Sam's done stump opens request 1 with the host viewed and its tick lands on the shared (host) row; the same rows read as one player keep the gate shut (control). A single-player farm's gate opens only with the host's stump.
+- Updated: `CookingModelTest`, `FishingModelTest`, `SecretNotesModelsTest` (their farmhand cases view the farmhand through `CoopTestPlayers`); the sprint-4 screen and screenshot tests host their screens under `WithTestShell` (ASV-444's null-safe helpers kept as they were).
+
+Goldens: none re-recorded; every sprint-4 golden unchanged (`verifyRoborazziDebug` green).
+
+Validate: `assembleDebug testDebugUnitTest verifyRoborazziDebug lintDebug performanceTest` BUILD SUCCESSFUL (2728 tests, 0 failures), heap 4 GB; the four python checks exit 0.
