@@ -14,8 +14,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  * Crops' routes (ASV-400; iOS the Farm hub's "Crops" row and the `.crops` / `.crop(name:)` routes,
  * `AppShellCoordinator.swift:319-324`, Today's `openCrops` 639-642, an item's "Crops details" 2388-2391). Registered on
  * every tab's graph by `farmDestinations`. ASV-420 puts the Crops list ([CropsScreen]) on `crops`; ASV-421 the crop page
- * ([CropPageScreen]) on `crop/{itemId}` and the fruit tree page ([FruitTreePageScreen]) on `fruitTree/{id}`; the rest
- * stay Coming soon until ASV-423 (the harvest calculator) and ASV-424 (My plantings) put their screens here.
+ * ([CropPageScreen]) on `crop/{itemId}` and the fruit tree page ([FruitTreePageScreen]) on `fruitTree/{id}`; ASV-423
+ * the harvest calculator ([HarvestCalculatorScreen]) on `crop/{itemId}/calculator`; `crops/plantings` stays Coming soon
+ * until ASV-424 (My plantings) puts its screen there.
  */
 
 /** Crops' routes, each built with the tab it is pushed on. Each argument is URL-encoded with [Uri.encode]. */
@@ -54,7 +55,9 @@ fun NavGraphBuilder.cropsDestinations(tab: ShellTab, deps: FarmDependenciesProvi
     composable(CropsRoutes.cropPattern(tab), arguments = itemId) { entry ->
         CropPageScreen(deps(tab), tab, entry.arguments?.getString(CropsRoutes.ITEM_ID).orEmpty())
     }
-    farmPlaceholder(CropsRoutes.calculatorPattern(tab), FarmHubRoute.Crops, itemId)
+    composable(CropsRoutes.calculatorPattern(tab), arguments = itemId) { entry ->
+        HarvestCalculatorScreen(deps(tab), tab, entry.arguments?.getString(CropsRoutes.ITEM_ID).orEmpty())
+    }
     composable(
         CropsRoutes.fruitTreePattern(tab),
         arguments = listOf(navArgument(CropsRoutes.ID) { type = NavType.StringType }),
