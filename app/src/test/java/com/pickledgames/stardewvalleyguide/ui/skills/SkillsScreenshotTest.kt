@@ -23,6 +23,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -110,8 +112,11 @@ class SkillsScreenshotTest {
     private fun capture(name: String, dark: Boolean, waitFor: SemanticsMatcher, content: @Composable () -> Unit) {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
+        val environment = shellTestEnvironment(deps.guideData, farmStore)
         compose.setContent {
-            StardewTheme(darkTheme = dark, language = "en") { content() }
+            StardewTheme(darkTheme = dark, language = "en") {
+                WithShellEnvironment(environment) { content() }
+            }
         }
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(waitFor).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()

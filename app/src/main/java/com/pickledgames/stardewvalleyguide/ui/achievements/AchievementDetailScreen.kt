@@ -39,6 +39,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /** The achievement page's test tags (iOS accessibility identifiers). */
 object AchievementDetailTags {
@@ -81,7 +82,7 @@ fun AchievementDetailScreen(deps: ChecklistsDependencies, tab: ShellTab, id: Str
         AchievementsListScreen(deps, tab, modifier)
         return
     }
-    val farmName by rememberAchievementsFarmName(deps)
+    val farmName = rememberShellFarmName()
     // The hats' art: each item's `spriteKey` (iOS `deps.sprite(hat.itemID, hat.name)`); the graph is the one the source
     // already read (GuideData keeps it), so this is a lookup, not a second build.
     val graph by produceState<ItemGraph?>(null, deps.guideData) { value = deps.guideData.itemGraph() }

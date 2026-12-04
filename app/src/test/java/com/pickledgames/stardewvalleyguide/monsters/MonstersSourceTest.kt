@@ -101,7 +101,7 @@ class MonstersSourceTest {
             monsters = MonstersFixtures.MONSTERS,
             goals = MonstersFixtures.GOALS,
             farmId = farmId,
-            progressFor = { EradicationProgress(bed.store, it) },
+            progressFor = { id, player -> EradicationProgress(bed.store, id, player) },
             reachFor = { id -> MutableStateFlow(if (id == bed.farmA) reachA else reachB) },
             scope = bed.scope,
         )

@@ -27,6 +27,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
  * One collection's list, `equipment/list/{collection}` (ASV-315): iOS `EquipmentListView` and
@@ -48,7 +49,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 @Composable
 fun EquipmentListScreen(deps: ChecklistsDependencies, collection: EquipmentCollection?, modifier: Modifier = Modifier) {
     val source = rememberEquipmentSource(deps)
-    val farmName by rememberEquipmentFarmName(deps)
+    val farmName = rememberShellFarmName()
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(

@@ -8,8 +8,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -21,6 +21,8 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import org.junit.Before
 import org.junit.Rule
@@ -81,8 +83,11 @@ class CompareWeaponsScreenshotTest {
     private fun capture(name: String, dark: Boolean, picks: List<String>) {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
+        val environment = shellTestEnvironment(deps.guideData, farmStore)
         compose.setContent {
-            StardewTheme(darkTheme = dark, language = "en") { CompareWeaponsScreen(deps) }
+            StardewTheme(darkTheme = dark, language = "en") {
+                WithShellEnvironment(environment) { CompareWeaponsScreen(deps) }
+            }
         }
         waitForTag(CompareWeaponsTags.PROMPT)
         picks.forEach { id ->

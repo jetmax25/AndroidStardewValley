@@ -29,6 +29,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
  * The Stardrops list, `perfection/stardrops` (ASV-321): iOS `StardropsListView` and `PerfectionFeatureFactory
@@ -46,7 +47,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 @Composable
 fun StardropsListScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
     val trackers = rememberPerfectionListTrackers(deps)
-    val farmName by rememberPerfectionFarmName(deps)
+    val farmName = rememberShellFarmName()
     val data by rememberPerfectionListData(deps)
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {

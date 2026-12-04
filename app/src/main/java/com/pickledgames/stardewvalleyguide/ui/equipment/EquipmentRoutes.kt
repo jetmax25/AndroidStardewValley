@@ -26,7 +26,11 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopViewer
+import com.pickledgames.stardewvalleyguide.ui.shell.HeldCoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopViewer
+import com.pickledgames.stardewvalleyguide.ui.shell.sourcePerPlayer
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
@@ -148,11 +152,18 @@ fun NavGraphBuilder.equipmentDestinations(tab: ShellTab, deps: ChecklistsDepende
  * farm itself and keeps one `EquipmentProgress` per farm id (a day change or a context edit keeps it; a farm switch
  * makes the new farm's).
  */
-internal class EquipmentSourceHolder(guideData: GuideData, store: FarmStore) : ViewModel() {
-    /** Null until the five tables, the achievements and the item names are read. */
+internal class EquipmentSourceHolder(guideData: GuideData, store: FarmStore, viewer: CoopViewer) : ViewModel() {
+    /** The shell's latest viewer, handed in by each screen ([HeldCoopViewer]: it outlives an activity). */
+    val coop: HeldCoopViewer = HeldCoopViewer(viewer)
+
+    /**
+     * Null until the five tables, the achievements and the item names are read. Co-op (ASV-413): one source per viewed
+     * player ([sourcePerPlayer]); its box asks [CoopViewer.playerAt] at write time.
+     */
     val source: StateFlow<EquipmentScreenSource?> =
-        flow { emit(EquipmentScreenSource.load(guideData, store, viewModelScope)) }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        coop.viewer.sourcePerPlayer(viewModelScope) { scope, player ->
+            EquipmentScreenSource.load(guideData, store, scope, player, coop.viewer.playerAt)
+        }
 
     companion object {
         /** The holder's key in its owner's ViewModel store. */
@@ -174,20 +185,12 @@ internal class EquipmentSourceHolder(guideData: GuideData, store: FarmStore) : V
 @Composable
 internal fun rememberEquipmentSource(deps: ChecklistsDependencies): EquipmentScreenSource? {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "An Equipment screen needs a ViewModelStoreOwner" }
-    val holder = remember(deps, local) {
+    val viewer = rememberCoopViewer()
+    val holder = remember(deps, local, viewer) {
         val owner = deps.backStackEntry(EquipmentRoutes.group) ?: local
-        val factory = viewModelFactory { initializer { EquipmentSourceHolder(deps.guideData, deps.farmStore) } }
+        val factory = viewModelFactory { initializer { EquipmentSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(owner, factory)[EquipmentSourceHolder.KEY, EquipmentSourceHolder::class]
+            .also { it.coop.update(viewer) }
     }
     return holder.source.collectAsState().value
 }
-
-/**
- * The bar's farm line: blank until the store's first emission, as every list's (iOS `setStardewBarTitle`), then the
- * current farm's display name ("" with no farm, which draws the line empty).
- */
-@Composable
-internal fun rememberEquipmentFarmName(deps: ChecklistsDependencies): State<String?> =
-    produceState<String?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().collect { value = farmDisplayName(it?.name.orEmpty()) }
-    }
