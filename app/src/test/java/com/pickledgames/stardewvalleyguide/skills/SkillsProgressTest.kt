@@ -21,6 +21,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -518,6 +519,64 @@ class SkillsProgressTest {
         }
     }
 
+    /**
+     * ASV-423 (the ASV-422 review's lock gap): the same race starting from a **stored** toggle. Artisan is on; the Skills
+     * page turns it off on one thread while the calculator turns it on on a second, started after the first has read.
+     * A query callback holds the first writer's fresh read until a second read comes (or [GATE_MILLIS] pass). Under
+     * [SkillsProgress.lockFor], with the read inside the lock, the second writer cannot read until the first has
+     * written, so it reads "off" and writes "on": Artisan ends on, as the later tap asked. With the read moved outside
+     * the lock (or no lock) the second writer reads the stale "on", skips its write as already stored, and Artisan ends
+     * off: the assertion fails.
+     *
+     * Its own database with the store's writes on [Dispatchers.IO] (never [RoomTestDb.io]).
+     */
+    @Test
+    fun aToggleFromAStoredValue_readsInsideTheLock() {
+        val firstRead = CountDownLatch(1)
+        val secondRead = CountDownLatch(1)
+        val reads = AtomicInteger(0)
+        val gated = AtomicBoolean(false)
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+            .allowMainThreadQueries()
+            .setQueryCallback({ sql, args ->
+                if (gated.get() && sql.startsWith(LEVEL_READ) && SkillsDomains.PROFESSION_TOGGLES in args) {
+                    if (reads.incrementAndGet() == 1) {
+                        firstRead.countDown()
+                        secondRead.await(GATE_MILLIS, TimeUnit.MILLISECONDS)
+                    } else {
+                        secondRead.countDown()
+                    }
+                }
+            }, Runnable::run)
+            .build()
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val farm = racing.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            val racingStore = FarmStore(
+                racing.getFarmDao(),
+                racing.getTrackerProgressDao(),
+                context.getSharedPreferences("skills-progress-stored-toggle-race-test", Context.MODE_PRIVATE),
+                Dispatchers.IO,
+            )
+            val skillsPage = SkillsProgress(racingStore, farm, emptyList())
+            val calculator = SkillsProgress(racingStore, farm, emptyList())
+            runBlocking { skillsPage.setToggle(ProfessionToggle.ARTISAN, true) }
+            gated.set(true)
+            val off = pool.submit<Unit> { runBlocking { withTimeout(RACE_TIMEOUT) { skillsPage.setToggle(ProfessionToggle.ARTISAN, false) } } }
+            assertTrue("the first writer never read", firstRead.await(30, TimeUnit.SECONDS))
+            val on = pool.submit<Unit> { runBlocking { withTimeout(RACE_TIMEOUT) { calculator.setToggle(ProfessionToggle.ARTISAN, true) } } }
+            off.get(30, TimeUnit.SECONDS)
+            on.get(30, TimeUnit.SECONDS)
+            val artisan = racing.getTrackerProgressDao().allRows(farm)
+                .firstOrNull { it.domain == SkillsDomains.PROFESSION_TOGGLES && it.entityId == ProfessionToggle.ARTISAN.raw }
+            assertEquals("the later write decided from a stale read", ProfessionToggle.ON_VALUE, artisan?.textValue)
+        } finally {
+            secondRead.countDown()
+            pool.shutdownNow()
+            racing.close()
+        }
+    }
+
     private companion object {
         /** `TrackerProgressDao.observeDomain`: the fresh level read [SkillsProgress.step] makes under the lock. */
         const val LEVEL_READ = "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? AND playerId = ?"
@@ -526,5 +585,8 @@ class SkillsProgressTest {
         const val GATE_MILLIS = 500L
 
         const val RACE_ROUNDS = 5
+
+        /** How long a raced writer may take before the test fails instead of hanging. */
+        const val RACE_TIMEOUT = 30_000L
     }
 }

@@ -32,13 +32,6 @@ data class StardewDate(val season: Season, val day: Int) {
 }
 
 /**
- * The old home of the season name, kept so its importers compile until ASV-442 repoints them and deletes it (ASV-441).
- * The member [Season.displayName] wins over this extension wherever both are visible.
- */
-@Deprecated("Season.displayName is a member now", ReplaceWith("displayName"))
-val Season.displayName: String get() = this.displayName
-
-/**
  * The in-game calendar, Spring 1 to Winter 28. Rows on one date keep the order they came in, and rows with no date
  * follow the rest, in the order they came in. iOS `Sequence.sortedByCalendar(date:)` (`Primitives.swift:104`).
  */

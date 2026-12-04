@@ -1,0 +1,465 @@
+package com.pickledgames.stardewvalleyguide.ui.crops
+
+import android.app.Application
+import android.content.Context
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.crops.CropsText
+import com.pickledgames.stardewvalleyguide.crops.HarvestCalculatorInputs
+import com.pickledgames.stardewvalleyguide.crops.HarvestCalculatorModel
+import com.pickledgames.stardewvalleyguide.crops.HarvestChip
+import com.pickledgames.stardewvalleyguide.crops.HarvestProfessions
+import com.pickledgames.stardewvalleyguide.crops.PlantingsStore
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
+import com.pickledgames.stardewvalleyguide.farm.FarmDate
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.farmcalc.FarmCalcCatalog
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.skills.SkillsDomains
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.StardewReportButtonMetric
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
+import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
+import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * ASV-423: the harvest calculator ([HarvestCalculatorScreen]) over the bundled tables and an in-memory Room
+ * ([RoomTestDb]). It ports iOS `CropsPlanningTests.testTheCropDetailsCalculatorRowPushesTheCalculatorAndItsPlantingsRow`,
+ * `testTheCalculatorScreenComposesEveryPartAndItsControlsAct`, the calculator half of
+ * `testTheChipsAndThePlantingRowOpenTheirItems` (ASV-421 ported the fruit tree half) and `CropsBestUseTests.
+ * testTheSectionIsDrawnAndSeeAllActs` (`Packages/CropsFeature/Tests/CropsFeatureTests/` at `034ccf35`), with iOS's
+ * Cauliflower (`(O)190`, seeds `(O)474`) and Speed-Gro (`(O)465`) and Blueberry (`(O)258`) for Best use. Routes are
+ * asserted with [ShellNavigator.currentRoute]. A wait never fetches one node inside `waitUntil` (the plural fetch).
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h3000dp")
+class HarvestCalculatorScreenTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val guideData = GuideDataTestFiles.guideData()
+    private val preferences = context.getSharedPreferences("harvest-calculator-screen-test", Context.MODE_PRIVATE)
+        .also { it.edit().clear().commit() }
+    private val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
+    private val composer = FeedbackComposer(NoMail)
+
+    private lateinit var nav: NavHostController
+    private var composed by mutableStateOf(true)
+    private val opened = mutableListOf<String>()
+    private val pushed = mutableListOf<String>()
+
+    /** Disposes the screen before [RoomTestDb] closes the database under its collectors (A15). */
+    @After
+    fun closeScreen() {
+        compose.runOnIdle { composed = false }
+        compose.waitForIdle()
+    }
+
+    /** A farm on Spring 1, year 1 (or [season] [day]): the current farm. */
+    private fun farm(day: Int = 1, season: Season = Season.SPRING): Long = runBlocking {
+        val id = store.createFarm("Pelican", FarmType.Standard)
+        store.updateContext(id) { it.copy(day = day, season = season, year = 1) }
+        id
+    }
+
+    private fun deps() = FarmDependencies(
+        guideData = guideData,
+        farmStore = store,
+        feedback = composer,
+        push = { pushed += it },
+        openItem = { opened += it },
+        listDisplayOptions = ListDisplayOptionsStore.create(context),
+        sprite = { SpriteResolver.resolve(context, it) },
+    )
+
+    /** The calculator of [itemId] alone on [tab], under [environment] (no co-op by default). */
+    private fun showCalculator(
+        itemId: String = CAULIFLOWER,
+        tab: ShellTab = ShellTab.Farm,
+        environment: ShellEnvironment = ShellEnvironment(guideData, store, composer),
+    ) {
+        val deps = deps()
+        compose.setContent {
+            if (composed) {
+                StardewTheme(darkTheme = false, language = "en") {
+                    CompositionLocalProvider(LocalShellEnvironment provides environment) {
+                        HarvestCalculatorScreen(deps, tab, itemId)
+                    }
+                }
+            }
+        }
+        waitFor(hasTestTag(HarvestCalculatorMetric.SCREEN_TAG))
+    }
+
+    private fun showShell() {
+        val environment = ShellEnvironment(guideData, store, composer)
+        compose.setContent {
+            if (composed) {
+                nav = rememberNavController()
+                StardewTheme(darkTheme = false, language = "en") {
+                    CompositionLocalProvider(LocalShellEnvironment provides environment) {
+                        StardewShell(farmName = null, navController = nav)
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun route(): String? = compose.runOnIdle { ShellNavigator(nav).currentRoute() }
+
+    private fun tab(tab: ShellTab) = compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(tab.key))
+
+    /** What TalkBack reads for each node tagged [tag], top to bottom. */
+    private fun spoken(tag: String): List<String> = compose.onAllNodesWithTag(tag)
+        .fetchSemanticsNodes()
+        .map { it.config[SemanticsProperties.ContentDescription].joinToString() }
+
+
+    /** Opens the menu tagged [tag] and picks [option]. */
+    private fun choose(tag: String, option: String) {
+        compose.onNodeWithTag(tag).performScrollTo().performClick()
+        compose.onNodeWithText(option).performClick()
+        compose.waitForIdle()
+    }
+
+    private fun chooseSpeedGro() {
+        choose(HarvestCalculatorMetric.FERTILIZER_TAG, "Speed-Gro")
+        waitFor(hasContentDescription("Fertilizer: Speed-Gro"))
+    }
+
+    /** The chips' words, top to bottom (each a [com.pickledgames.stardewvalleyguide.ui.design.StardewButton], read by its text). */
+    private fun chips(): List<String> = compose.onAllNodesWithTag(HarvestCalculatorMetric.CHIP_TAG)
+        .fetchSemanticsNodes()
+        .map { it.config[SemanticsProperties.Text].joinToString() }
+
+    private fun chip(name: String) = hasTestTag(HarvestCalculatorMetric.CHIP_TAG) and hasText(name)
+
+    private fun harvests(): String = spoken(HarvestCalculatorMetric.HARVESTS_TAG).single()
+
+    // iOS CropsPlanningTests
+
+    /**
+     * iOS `testTheCropDetailsCalculatorRowPushesTheCalculatorAndItsPlantingsRow`: the crop page's "Harvest calculator"
+     * row pushes the calculator on the same tab, titled "Harvest calculator", and its "My plantings" row pushes My
+     * plantings on that tab.
+     */
+    @Test
+    fun testTheCropDetailsCalculatorRowPushesTheCalculatorAndItsPlantingsRow() {
+        farm()
+        showShell()
+        tab(ShellTab.Farm).performClick()
+        compose.runOnUiThread { ShellNavigator(nav).push(CropsRoutes.crop(ShellTab.Farm, CAULIFLOWER)) }
+        waitFor(hasTestTag(CropPageMetric.CALCULATOR_TAG))
+        compose.onNodeWithTag(CropPageMetric.CALCULATOR_TAG).performScrollTo().performClick()
+        waitFor(hasTestTag(HarvestCalculatorMetric.SCREEN_TAG))
+        assertEquals("tab/Farm/crop/(O)190/calculator", route())
+        assertTrue(compose.onAllNodes(hasContentDescription("Harvest calculator") and isHeading()).fetchSemanticsNodes().isNotEmpty())
+        compose.onNode(hasText("Cauliflower") and isHeading()).assertExists()
+        // No Report: only the crop page is a ReportableScreen (LANES rule 7).
+        compose.onNodeWithTag(StardewReportButtonMetric.TEST_TAG).assertDoesNotExist()
+
+        compose.onNodeWithTag(HarvestCalculatorMetric.PLANTINGS_TAG).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("tab/Farm/crops/plantings", route())
+    }
+
+    /**
+     * iOS `testTheCalculatorScreenComposesEveryPartAndItsControlsAct`: Cauliflower on Spring 1 with Speed-Gro. Every part
+     * draws (the chips, the inputs, the Agriculturist switch, the harvests, the profit table, Artisan, Tiller, **Add
+     * planting**; no Paddy near water for a crop that is no paddy crop) and its controls act: the Speed-Gro chip opens
+     * its item, **Add planting** stores one planting, "My plantings" pushes My plantings.
+     */
+    @Test
+    fun testTheCalculatorScreenComposesEveryPartAndItsControlsAct() {
+        val farmId = farm()
+        showCalculator()
+        chooseSpeedGro()
+        assertEquals(listOf("Open Cauliflower", "Open Cauliflower Seeds", "Open Speed-Gro"), chips())
+        for (part in listOf("Harvest calculator", "Fertilizer: Speed-Gro", "Season: Spring", "Where: Outdoors",
+            "Agriculturist", "Profit per day", "Artisan", "Tiller", "Add planting")) {
+            assertTrue("no $part", compose.onAllNodes(hasContentDescription(part) or hasText(part)).fetchSemanticsNodes().isNotEmpty())
+        }
+        assertTrue(harvests(), harvests().startsWith("10 days to grow") && harvests().contains("Spring 11, year 1"))
+        assertTrue(spoken(HarvestCalculatorMetric.PROFIT_ROW_TAG).first().startsWith("Normal quality: raw"))
+        compose.onNodeWithTag(HarvestCalculatorMetric.PADDY_TAG).assertDoesNotExist()
+        compose.onNode(chip("Open Speed-Gro")).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("(O)465"), opened)
+        compose.onNodeWithTag(HarvestCalculatorMetric.ADD_TAG).performScrollTo().performClick()
+        waitFor(hasTestTag(HarvestCalculatorMetric.CONFIRMATION_TAG))
+        assertEquals(1, runBlocking { PlantingsStore(store).plantings(farmId).first() }.size)
+        compose.onNodeWithTag(HarvestCalculatorMetric.PLANTINGS_TAG).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("tab/Farm/crops/plantings"), pushed)
+    }
+
+    /**
+     * The calculator half of iOS `testTheChipsAndThePlantingRowOpenTheirItems` (ASV-421 ported the fruit tree half; the
+     * planting row's half is My plantings', ASV-424): with Speed-Gro the chips are the item, the seed and the
+     * fertilizer, named "Open Cauliflower", "Open Cauliflower Seeds", "Open Speed-Gro", and each opens its item:
+     * `(O)190`, `(O)474`, `(O)465`.
+     */
+    @Test
+    fun testTheChipsAndThePlantingRowOpenTheirItems_theCalculatorsChips() {
+        farm()
+        showCalculator()
+        chooseSpeedGro()
+        val names = listOf("Open Cauliflower", "Open Cauliflower Seeds", "Open Speed-Gro")
+        assertEquals(names, chips())
+        for (name in names) {
+            compose.onNode(chip(name)).performClick()
+        }
+        compose.waitForIdle()
+        assertEquals(listOf("(O)190", "(O)474", "(O)465"), opened)
+        // The kinds, read from the model the page draws.
+        val model = cauliflowerModel()
+        val state = model.answers(model.inputs.value.copy(fertilizerId = "(O)465"), HarvestProfessions())
+        assertEquals(listOf(HarvestChip.Kind.ITEM, HarvestChip.Kind.SEED, HarvestChip.Kind.FERTILIZER), state.chips.map { it.kind })
+    }
+
+    /** Choosing Speed-Gro changes the "Harvest 1" line: Spring 13 with none, Spring 11 with Speed-Gro (12 days, -10%). */
+    @Test
+    fun choosingSpeedGro_changesTheFirstHarvestLine() {
+        farm()
+        showCalculator()
+        assertTrue(harvests(), harvests().contains("Harvest 1: Spring 13, year 1"))
+        assertTrue(harvests(), harvests().startsWith("12 days to grow"))
+        chooseSpeedGro()
+        waitFor(hasTestTag(HarvestCalculatorMetric.HARVESTS_TAG) and hasContentDescription("Harvest 1: Spring 11, year 1", substring = true))
+        assertFalse(harvests().contains("Spring 13"))
+    }
+
+    /** The steppers step the inputs: "Planted: Spring 2" moves the first harvest a day; the year never goes under 1. */
+    @Test
+    fun theSteppersStepTheInputs() {
+        farm()
+        showCalculator()
+        compose.onNodeWithTag(HarvestCalculatorMetric.DAY_TAG).performScrollTo()
+        compose.onAllNodesWithTag(com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard.PLUS_TAG, useUnmergedTree = true)[0]
+            .performClick()
+        waitFor(hasTestTag(HarvestCalculatorMetric.DAY_TAG) and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Spring 2"))
+        waitFor(hasTestTag(HarvestCalculatorMetric.HARVESTS_TAG) and hasContentDescription("Harvest 1: Spring 14, year 1", substring = true))
+        compose.onAllNodesWithTag(com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard.MINUS_TAG, useUnmergedTree = true)[1]
+            .performClick()
+        compose.waitForIdle()
+        compose.onNode(hasTestTag(HarvestCalculatorMetric.YEAR_TAG) and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "1")).assertExists()
+    }
+
+    /** Artisan on persists `professionToggles/artisan = on` for the host; Tiller stays off (one write, no branch rule). */
+    @Test
+    fun artisanOn_persistsForTheHost_andTillerStaysOff() {
+        val farmId = farm()
+        showCalculator()
+        compose.onNodeWithTag(HarvestCalculatorMetric.ARTISAN_TAG).performScrollTo().performClick()
+        waitUntil { slots(farmId, "artisan", ProgressScope.HOST) == "on" }
+        assertNull(slots(farmId, "tiller", ProgressScope.HOST))
+        // The page follows the store: the Artisan switch reads on.
+        waitFor(hasTestTag(HarvestCalculatorMetric.ARTISAN_TAG) and SemanticsMatcher.expectValue(
+            SemanticsProperties.ToggleableState, androidx.compose.ui.state.ToggleableState.On,
+        ))
+        assertEquals(0, room.db.getTrackerProgressDao().allRows(farmId).count { it.completed })
+    }
+
+    /** **Add planting** shows the confirmation and stores one `plantings` row (plus the index). */
+    @Test
+    fun addPlanting_showsTheConfirmationAndStoresOnePlanting() {
+        val farmId = farm()
+        showCalculator()
+        compose.onNodeWithTag(HarvestCalculatorMetric.ADD_TAG).performScrollTo().performClick()
+        waitFor(hasTestTag(HarvestCalculatorMetric.CONFIRMATION_TAG))
+        compose.onNodeWithText("Added 1 Cauliflower, planted Spring 1, year 1").assertExists()
+        val plantings = runBlocking { PlantingsStore(store).plantings(farmId).first() }
+        assertEquals(1, plantings.size)
+        assertEquals("(O)190", plantings.single().cropItemId)
+        val rows = room.db.getTrackerProgressDao().allRows(farmId).filter { it.domain == "plantings" }
+        assertEquals(listOf("index", plantings.single().id).sorted(), rows.map { it.entityId }.sorted())
+    }
+
+    /** iOS `CropsBestUseTests.testTheSectionIsDrawnAndSeeAllActs`: Blueberry's Best use, each row read as its words. */
+    @Test
+    fun testTheSectionIsDrawnAndSeeAllActs() {
+        farm(day = 1, season = Season.SUMMER)
+        showCalculator(itemId = BLUEBERRY)
+        compose.onNode(hasContentDescription(CropsText.BEST_USE_TITLE) and isHeading()).performScrollTo().assertExists()
+        val model = runBlocking {
+            val crop = guideData.crops().rows.single { it.itemId == BLUEBERRY }
+            HarvestCalculatorModel(crop, FarmCalcCatalog.load(guideData), store, 1, FarmDate(1, Season.SUMMER, 1))
+        }
+        val rows = model.bestUse(model.inputs.value.bestUseQuality, HarvestProfessions())
+        assertEquals(3, rows.size)
+        assertEquals(rows.map { it.spoken }, spoken(HarvestCalculatorMetric.BEST_USE_ROW_TAG))
+        compose.onNodeWithTag(HarvestCalculatorMetric.SEE_ALL_TAG).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("tab/Farm/machines/calculator?input=(O)258"), pushed)
+    }
+
+    /** "See all" in the shell lands on `tab/Farm/machines/calculator?input=(O)258` (Coming soon until ASV-464). */
+    @Test
+    fun seeAll_landsOnTheMachinesCalculatorOnTheSameTab() {
+        farm(day = 1, season = Season.SUMMER)
+        showShell()
+        tab(ShellTab.Farm).performClick()
+        compose.runOnUiThread { ShellNavigator(nav).push(CropsRoutes.calculator(ShellTab.Farm, BLUEBERRY)) }
+        waitFor(hasTestTag(HarvestCalculatorMetric.SEE_ALL_TAG))
+        compose.onNodeWithTag(HarvestCalculatorMetric.SEE_ALL_TAG).performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("tab/Farm/machines/calculator?input=(O)258", route())
+    }
+
+    /**
+     * Review note 7 (BACKLOG 11.1.4), with ASV-413's held-clock pattern (`SprintFiveFirstFrameTest`): only the page's
+     * **first composed frame** is drawn when it is read, and that frame's bar is already "Harvest calculator" with the
+     * farm line (no "Crops" group title, no empty bar); then the crop's name draws below it.
+     */
+    @Test
+    fun theFirstFrame_hasThePagesOwnTitle() {
+        farm()
+        val deps = deps()
+        val environment = ShellEnvironment(guideData, store, composer, MutableStateFlow("Pelican Farm"))
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            if (composed) {
+                StardewTheme(darkTheme = false, language = "en") {
+                    CompositionLocalProvider(LocalShellEnvironment provides environment) {
+                        HarvestCalculatorScreen(deps, ShellTab.Farm, CAULIFLOWER)
+                    }
+                }
+            }
+        }
+        compose.onNode(hasContentDescription(CropsText.HARVEST_CALCULATOR_TITLE, substring = true) and isHeading())
+            .assertExists()
+        compose.onNode(hasContentDescription("Pelican Farm", substring = true) and isHeading()).assertExists()
+        compose.onNode(hasContentDescription(CropsText.SCREEN_TITLE) and isHeading()).assertDoesNotExist()
+        compose.mainClock.autoAdvance = true
+        waitFor(hasTestTag(HarvestCalculatorMetric.SCREEN_TAG))
+        compose.onNode(hasText("Cauliflower") and isHeading()).assertExists()
+    }
+
+    /** An id `Crops.json` does not hold: the bar alone, no page. */
+    @Test
+    fun anUnknownId_showsTheBarAlone() {
+        farm()
+        val deps = deps()
+        compose.setContent {
+            if (composed) {
+                StardewTheme(darkTheme = false, language = "en") {
+                    CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, store, composer)) {
+                        HarvestCalculatorScreen(deps, ShellTab.Farm, "(O)99999")
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(HarvestCalculatorMetric.SCREEN_TAG).assertDoesNotExist()
+        assertTrue(compose.onAllNodes(hasContentDescription(CropsText.HARVEST_CALCULATOR_TITLE, substring = true) and isHeading())
+            .fetchSemanticsNodes().isNotEmpty())
+    }
+
+    /**
+     * Co-op: the page re-keys on the farm's viewed player, and Artisan lands on the player viewed **when the write runs**
+     * (`CoopPlayers.viewedPlayerId`): with Sam viewed, Artisan is Sam's and the host's stays off; the inputs carry over.
+     */
+    @Test
+    fun coop_artisanLandsOnThePlayerViewedAtWriteTime() {
+        val farmId = farm()
+        val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
+        runBlocking { coop.addPlayer(farmId, PlayerRecord(id = SAM, name = "Sam")) }
+        showCalculator(environment = ShellEnvironment(guideData, store, composer, coop = coop, viewedPlayer = coop.viewedPlayer()))
+        chooseSpeedGro()
+        assertTrue(runBlocking { withTimeout(TIMEOUT) { coop.setViewedPlayer(farmId, SAM) } })
+        compose.onNodeWithTag(HarvestCalculatorMetric.ARTISAN_TAG).performScrollTo().performClick()
+        waitUntil { slots(farmId, "artisan", SAM) == "on" }
+        assertNull(slots(farmId, "artisan", ProgressScope.HOST))
+        // The page shows Sam's Artisan, and the fertilizer chosen before the switch is still chosen.
+        waitFor(hasTestTag(HarvestCalculatorMetric.ARTISAN_TAG) and SemanticsMatcher.expectValue(
+            SemanticsProperties.ToggleableState, androidx.compose.ui.state.ToggleableState.On,
+        ))
+        compose.onNode(hasContentDescription("Fertilizer: Speed-Gro")).assertExists()
+    }
+
+    /** The inputs survive a saved-state round trip ([HarvestCalculatorMetric.inputsSaver], A13). */
+    @Test
+    fun theInputs_roundTripThroughSavedState() {
+        val inputs = HarvestCalculatorInputs.startingOn(FarmDate(3, Season.FALL, 2)).copy(fertilizerId = "(O)465", quantity = 12)
+        val saved = with(HarvestCalculatorMetric.inputsSaver) {
+            androidx.compose.runtime.saveable.SaverScope { true }.save(inputs)
+        }
+        assertEquals(inputs, HarvestCalculatorMetric.inputsSaver.restore(checkNotNull(saved)))
+    }
+
+    private fun cauliflowerModel(): HarvestCalculatorModel = runBlocking {
+        val crop = guideData.crops().rows.single { it.itemId == CAULIFLOWER }
+        HarvestCalculatorModel(crop, FarmCalcCatalog.load(guideData), store, 1, FarmDate(1, Season.SPRING, 1))
+    }
+
+    private fun slots(farmId: Long, toggle: String, player: String): String? =
+        runBlocking { store.slots(farmId, SkillsDomains.PROFESSION_TOGGLES, toggle, player).textValue }
+
+    private fun waitUntil(condition: () -> Boolean) {
+        compose.waitUntil(TIMEOUT) { condition() }
+    }
+
+    /** Waits until a node matches [matcher] (the plural fetch: a wait never throws on a missing node). */
+    private fun waitFor(matcher: SemanticsMatcher) {
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private companion object {
+        const val TIMEOUT = 10_000L
+        const val CAULIFLOWER = "(O)190"
+        const val BLUEBERRY = "(O)258"
+        const val SAM = "player-SAM"
+    }
+}

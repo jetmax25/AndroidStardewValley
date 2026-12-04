@@ -7,7 +7,6 @@ import com.pickledgames.stardewvalleyguide.farmcalc.FarmLocation
 import com.pickledgames.stardewvalleyguide.farmcalc.ProcessingTime
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.sign
@@ -46,8 +45,8 @@ object CropsText {
     /** The "My plantings" row's subtitle: every planting not marked Harvested. */
     fun growing(count: Int): String = "$count growing"
 
-    /** "Spring": iOS `rawValue.capitalized`. */
-    fun seasonTitle(season: Season): String = season.raw.replaceFirstChar { it.uppercaseChar() }
+    /** "Spring": iOS `rawValue.capitalized`, which is [Season.displayName] (ASV-441). */
+    fun seasonTitle(season: Season): String = season.displayName
 
     /** "Spring, Summer". */
     fun seasons(seasons: List<Season>): String = seasons.joinToString(", ", transform = ::seasonTitle)
@@ -87,9 +86,25 @@ object CropsText {
      * `Crop.goldPerDayText` (`%.2f` in `en_US_POSIX`, then the trailing `0`s and `.` dropped). Never the device's locale.
      */
     fun goldPerDay(value: Double): String {
-        val text = String.format(Locale.ROOT, "%.2f", value)
+        val text = printf(value, scale = 2)
         if (!text.contains('.')) return text
         return text.trimEnd('0').removeSuffix(".")
+    }
+
+    /**
+     * C printf's `%.<scale>f` in `en_US_POSIX` (what iOS `String(format:)` calls): the exact binary value rounded at
+     * [scale] decimals, a true tie to even ([RoundingMode.HALF_EVEN] on `BigDecimal(value)`, never Java's
+     * `String.format`, which rounds HALF_UP: 0.125 is "0.12" here and on iOS, "0.13" in Java), the sign of a negative
+     * value that rounds to zero kept ("-0.00"), and "nan" / "inf" / "-inf".
+     */
+    private fun printf(value: Double, scale: Int): String = when {
+        value.isNaN() -> "nan"
+        value.isInfinite() -> if (value > 0) "inf" else "-inf"
+        else -> {
+            val rounded = BigDecimal(value).setScale(scale, RoundingMode.HALF_EVEN)
+            val negativeZero = rounded.signum() == 0 && (value < 0 || 1.0 / value < 0)
+            (if (negativeZero) "-" else "") + rounded.toPlainString()
+        }
     }
 
     // The harvest calculator (iOS `HarvestCalculatorModel`, `HarvestCalculatorModel.swift` at `034ccf35`).
@@ -99,6 +114,54 @@ object CropsText {
     const val BEST_USE_TITLE = "Best use"
     const val SEE_ALL_TITLE = "See all"
     const val SELL_RAW_TITLE = "Sell raw"
+
+    // The calculator screen's words (iOS `HarvestCalculatorView.swift` at `034ccf35`, ASV-423).
+
+    /** The bar's title and the inputs' plank (iOS `CalculatorEntryRow.title`). */
+    const val HARVEST_CALCULATOR_TITLE = "Harvest calculator"
+    const val FERTILIZER_TITLE = "Fertilizer"
+    const val WHERE_TITLE = "Where"
+    const val QUALITY_TITLE = "Quality"
+    const val AGRICULTURIST_TITLE = "Agriculturist"
+    const val PADDY_NEAR_WATER_TITLE = "Paddy near water"
+    const val PROFIT_PER_DAY_TITLE = "Profit per day"
+    const val ARTISAN_TITLE = "Artisan"
+    const val TILLER_TITLE = "Tiller"
+
+    /** The steppers' names as TalkBack reads them, their value after ("Planted", "Spring 1"). */
+    const val PLANTED_TITLE = "Planted"
+    const val YEAR_TITLE = "Year"
+    const val HOW_MANY_TITLE = "How many"
+
+    /** The planting day's stepper: "Planted: Spring 1". */
+    fun planted(season: Season, day: Int): String = "Planted: ${seasonTitle(season)} $day"
+
+    /** The year's stepper: "Year 1". */
+    fun year(year: Int): String = "Year $year"
+
+    /** The quantity's stepper: "How many: 12". */
+    fun howMany(quantity: Int): String = "How many: $quantity"
+
+    /** A harvest's line: "Harvest 1: Spring 13, year 1" ([index] from 0). */
+    fun harvestLine(index: Int, date: String): String = "Harvest ${index + 1}: $date"
+
+    /** A menu's button words: "Season: Spring" (as Farm Settings' menus). */
+    fun menuTitle(title: String, value: String): String = "$title: $value"
+
+    /** A Best use entry's heading: "1. Keg" ([index] from 0). */
+    fun bestUseHeading(index: Int, title: String): String = "${index + 1}. $title"
+
+    /**
+     * A profit row as TalkBack reads it (iOS `HarvestCalculatorView.spoken`): "Gold quality: raw 12.5 gold a day, keg 30
+     * gold a day, jar none".
+     */
+    fun profitSpoken(row: HarvestProfitRow): String {
+        val parts = PROCESSING_TITLES.zip(row.perDay).map { (title, value) ->
+            val name = title.lowercase()
+            if (value == null) "$name none" else "$name ${figure(value)} gold a day"
+        }
+        return "${row.title} quality: ${parts.joinToString(", ")}"
+    }
 
     /** "—": a profit cell with no figure. */
     const val NO_FIGURE = "—"
@@ -155,15 +218,7 @@ object CropsText {
      */
     fun figure(value: Double?): String {
         if (value == null) return NO_FIGURE
-        val text = when {
-            value.isNaN() -> "nan"
-            value.isInfinite() -> if (value > 0) "inf" else "-inf"
-            else -> {
-                val rounded = BigDecimal(value).setScale(1, RoundingMode.HALF_EVEN)
-                val negativeZero = rounded.signum() == 0 && (value < 0 || 1.0 / value < 0)
-                (if (negativeZero) "-" else "") + rounded.toPlainString()
-            }
-        }
+        val text = printf(value, scale = 1)
         return if (text.endsWith(".0")) text.dropLast(2) else text
     }
 

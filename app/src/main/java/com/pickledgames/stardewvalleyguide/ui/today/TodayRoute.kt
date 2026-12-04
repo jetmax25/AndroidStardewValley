@@ -29,6 +29,7 @@ import com.pickledgames.stardewvalleyguide.today.TodayDependencies
 import com.pickledgames.stardewvalleyguide.today.TodayViewModel
 import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.FishingRoutes
 import com.pickledgames.stardewvalleyguide.ui.crops.CropsRoutes
+import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.notes.NotesRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
@@ -211,14 +212,12 @@ suspend fun loadTodayDay(
 }
 
 /**
- * The host's [TodaySprite] (iOS `ItemSpriteLookup.sprite(id:name:)`): an item's `Items.json`
- * `spriteKey` ([graph]; null, the blank frame, when the item has none or the graph is not read), and
- * for a row with no item id (a villager's face) the name itself. `SpriteResolver` turns either into
- * the exported drawable.
+ * The host's [TodaySprite] through [ItemSprite.of] (iOS `ItemSpriteLookup.sprite(id:name:)`): an item's
+ * `Items.json` `spriteKey` ([graph]; null, the blank frame, when the item has none or the graph is not
+ * read), and for a row with no item id (a villager's face) the name itself. `SpriteResolver` turns
+ * either into the exported drawable.
  */
-fun todayItemSprite(graph: ItemGraph?): TodaySprite = { id, name ->
-    if (id == null) name else graph?.item(id)?.spriteKey
-}
+fun todayItemSprite(graph: ItemGraph?): TodaySprite = { id, name -> ItemSprite.of(graph, id, name) }
 
 /** [todayItemSprite] over [guideData]'s item graph, read once off the main thread. */
 @Composable

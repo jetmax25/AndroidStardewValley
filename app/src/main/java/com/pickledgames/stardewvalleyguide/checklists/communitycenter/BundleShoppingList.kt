@@ -10,7 +10,6 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
-import com.pickledgames.stardewvalleyguide.villagers.displayName
 
 // ASV-204: "What can I fill this season". iOS `BundleShoppingListBuilder.swift` and
 // `CommunityCenterShoppingViewModel.swift` (SVG-207, `034ccf35`). Pure: the bundles the Community Center shows now
