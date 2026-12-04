@@ -225,11 +225,13 @@ class QuestDetailScreenTest {
     /**
      * Opened from the story list, the page reads the group's source; popping the whole group while the page is on top
      * (the tab's root) leaves the tab on its root with no quests group. A smoke test of the pop in the real shell: it
-     * does not force the fading page to redraw, so it does not tell the #135 fix from the code before it. The fix
-     * itself is pinned by [aPageRedrawn_afterItsGroupEntryIsDestroyed_neverReadsThatEntryAgain].
+     * does not force the fading page to redraw, so it does not tell the #135 fix from the code before it, and it does
+     * not count the page's reads of the group's entry (the shell builds its own
+     * [ChecklistsDependencies.backStackEntry], so a test has no seam to count through; ASV-444). The fix itself is
+     * pinned by [aPageRedrawn_afterItsGroupEntryIsDestroyed_neverReadsThatEntryAgain].
      */
     @Test
-    fun openedFromTheList_thenTheGroupPopped_theHolderIsNotReadAgain() {
+    fun openedFromTheList_thenTheGroupPopped_endsOnTheRootWithTheGroupGone() {
         showShell()
         selectTab(ShellTab.Checklists)
         compose.onNode(
@@ -281,9 +283,9 @@ class QuestDetailScreenTest {
         assertEquals(1, group.reads)
     }
 
-    /** The Completed box as TalkBack reads it: "Done" or "Not done". */
-    private fun doneState(): String? =
-        compose.onNodeWithTag(QuestDetailMetric.DONE).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+    /** The Completed box as TalkBack reads it: "Done" or "Not done"; null while it is not drawn, so a wait can poll it. */
+    private fun doneState(): String? = compose.onAllNodes(hasTestTag(QuestDetailMetric.DONE)).fetchSemanticsNodes()
+        .firstOrNull()?.config?.getOrNull(SemanticsProperties.StateDescription)
 
     /** A group entry stand-in: counts reads of its store and, once [destroyed], throws as Navigation does. */
     private class DestroyableOwner : ViewModelStoreOwner {

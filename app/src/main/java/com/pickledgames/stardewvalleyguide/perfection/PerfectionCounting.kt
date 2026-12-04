@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.perfection
 import com.pickledgames.stardewvalleyguide.checklists.cooking.CookingModel
 import com.pickledgames.stardewvalleyguide.checklists.cooking.Dish
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumCategory
+import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumModel
 import com.pickledgames.stardewvalleyguide.crafting.CraftingProgress
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
@@ -60,7 +61,7 @@ data class ProgressCount(val completed: Int, val total: Int) {
  * - [dishesCooked]: [TrackerDomains.COOKED_DISHES] (`eventIds`) over [CookingModel.dishRows], keyed by [Dish.entityId]
  *   as the Cooking list is: 81.
  * - [museumDonations]: [TrackerDomains.MUSEUM] over the `Museum.json` rows the Museum list shows (`MuseumModel`), less
- *   [MuseumCategory.LOST_BOOK]: 95.
+ *   [MuseumCategory.LOST_BOOK] ([MuseumModel.countsAsDonation]): 95.
  * - [craftedRecipes]: [CraftingProgress.craftedCount] over `CraftingRecipes.json` (`countsForPerfection`): 149.
  */
 class PerfectionCounting(
@@ -105,11 +106,9 @@ class PerfectionCounting(
         suspend fun countedFishIds(guideData: GuideData): List<String> =
             guideData.fish().rows.filter { it.name !in FISH_EXCLUDED_FROM_PERFECTION }.map { it.id }
 
-        /** The museum ids [museumDonations] counts over: every row the Museum list shows but the Lost Books. */
+        /** The museum ids [museumDonations] counts over: the rows [MuseumModel.countsAsDonation] keeps. */
         suspend fun museumDonationIds(guideData: GuideData): List<String> =
-            guideData.museum().rows.filter { row ->
-                MuseumCategory.fromRaw(row.kind).let { it != null && it != MuseumCategory.LOST_BOOK }
-            }.map { it.id }
+            guideData.museum().rows.filter(MuseumModel::countsAsDonation).map { it.id }
 
         /** [completed] ∩ [ids] of [ids] ([ProgressCount.counted]): the figure every count here makes. */
         fun count(ids: List<String>, completed: Set<String>): ProgressCount? =

@@ -58,6 +58,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -265,15 +266,28 @@ class CookingScreenTest {
 
     // Beyond the criteria
 
+    /**
+     * A row's tap opens the dish's item and writes nothing. ASV-444 (BACKLOG 11.9.10): the store is read only after
+     * the route has changed, the screen has gone idle with the clock run on past any delayed write, and Room's thread
+     * has run everything handed to it, so a write the tap started late is caught, not raced.
+     */
     @Test
     fun tappingARow_opensItsItemScreen() {
         openFromTheHub()
 
         row("Fried Egg").performClick()
+        compose.waitUntil(TIMEOUT) { ShellNavigator(nav).currentRoute() == "tab/Checklists/item/(O)194" }
+        compose.mainClock.advanceTimeBy(SETTLE_MS)
+        compose.waitForIdle()
+        drainRoom()
+        compose.waitForIdle()
 
         assertEquals("tab/Checklists/item/(O)194", route())
-        assertTrue(stored().isEmpty())
+        assertEquals(emptyList<String>(), stored())
     }
+
+    /** Waits until Room's one thread ([RoomTestDb.io]) has run every write handed to it so far. */
+    private fun drainRoom() = runBlocking { withContext(room.io) {} }
 
     @Test
     fun aSearchThatLeavesNothing_drawsNoMatches_andItsTapClearsTheSearch() {
@@ -326,5 +340,8 @@ class CookingScreenTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        /** How far the clock runs past a row tap before the store is read: longer than any write a tap could delay. */
+        const val SETTLE_MS = 5_000L
     }
 }

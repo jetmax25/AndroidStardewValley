@@ -16,8 +16,10 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -33,6 +35,11 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
 import com.pickledgames.stardewvalleyguide.itemdetail.TablePrice
+import com.pickledgames.stardewvalleyguide.notes.NotesSource
+import com.pickledgames.stardewvalleyguide.notes.TodoGroup
+import com.pickledgames.stardewvalleyguide.notes.TodoRecord
+import com.pickledgames.stardewvalleyguide.notes.TodoStore
+import com.pickledgames.stardewvalleyguide.notes.TodosListModel
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
@@ -44,9 +51,12 @@ import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.models.Farm
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,6 +72,9 @@ import org.robolectric.annotation.Config
  * - `MoreFeatureTests/FeedbackComposerTests.testReportButtonShowsItsTitleInPlaceOfTheIconAndKeepsItsLabelAndIdentifier`
  *   (the title is the words on screen and the button's TalkBack name)
  * - `MoreFeatureTests/FeedbackComposerTests.testReportButtonInstallsOnceAndLeavesOtherItemsInPlace` (one button)
+ *
+ * ASV-430 ports `AppShellTests/NotesWiringTests` `testAddToTodoOnItemDetailAddsOneToDoUnderNoDate` and
+ * `testAddToTodoIsHiddenForAnUnsourcedItem` through the shell's own wiring (the current farm's `TodoStore`).
  *
  * Not ported: `testReportButtonSendsTheContextAsItStandsWhenTapped` and `testReportContextFormatting`
  * (the navigation-bar report button and its `ReportIncorrectInfo.context` helper, which the item
@@ -312,5 +325,110 @@ class ItemDetailScreenTest {
         // ASV-200: the fish's own route on the opener's tab (the route only, so the Fishing screen ticket never edits this).
         compose.waitUntil(5_000) { ShellNavigator(nav).currentRoute() == "tab/Explore/fish/(O)128" }
         compose.runOnIdle { assertEquals("tab/Explore/fish/(O)128", ShellNavigator(nav).currentRoute()) }
+    }
+
+    // ASV-430: "Add to to-do", through the shell's wiring on the current farm
+
+    /**
+     * A store on [Dispatchers.IO] (LANES rule 2): two adds run their reads and writes on two threads, so only the
+     * store's lock keeps a quick second tap from adding a second to-do.
+     */
+    private fun ioStore(name: String) =
+        FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), context.getSharedPreferences(name, Context.MODE_PRIVATE), Dispatchers.IO)
+
+    /** The shell on Explore with [id]'s page pushed, over [store]. */
+    private fun openInShell(store: FarmStore, id: String) {
+        val environment = ShellEnvironment(guideData, store, composer)
+        lateinit var nav: NavHostController
+        compose.setContent {
+            nav = rememberNavController()
+            StardewTheme(darkTheme = false, language = "en") {
+                CompositionLocalProvider(LocalShellEnvironment provides environment) {
+                    StardewShell(farmName = null, startTab = ShellTab.Explore, navController = nav)
+                }
+            }
+        }
+        compose.runOnUiThread { ShellNavigator(nav).openItem(ShellTab.Explore, id) }
+    }
+
+    /** Farm [farmId]'s to-dos as stored. */
+    private fun storedTodos(store: FarmStore, farmId: Long): List<TodoRecord> =
+        runBlocking { TodoStore(store, farmId, today = { 0 }).all() }
+
+    /** Two taps in one frame, before either add has read the store; returns once both adds have finished. */
+    private fun tapTwice(farmId: Long) {
+        val tap = compose.onNodeWithTag(ItemDetailTags.ADD_TO_TODO).performScrollTo()
+            .fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnUiThread {
+            tap()
+            tap()
+        }
+        // The adds resume on the main thread, so this waits by polling, never by blocking it. The lock hands itself
+        // from the first add to the queued second, so it reads unlocked only once both are done.
+        val lock = TodoStore.lockFor(farmId, TodoStore.DOMAIN)
+        compose.waitUntil(10_000) { !lock.isLocked }
+        compose.waitForIdle()
+        compose.waitUntil(10_000) { !lock.isLocked }
+    }
+
+    @Test
+    fun testAddToTodoOnItemDetailAddsOneToDoUnderNoDate() {
+        val store = ioStore("item-add-to-todo-test")
+        val farmId = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
+        openInShell(store, "(O)24")
+        waitFor(text = "Add to to-do")
+
+        tapTwice(farmId)
+
+        waitFor(text = "Added")
+        compose.onAllNodesWithText("Add to to-do").assertCountEquals(0)
+        compose.onNodeWithTag(ItemDetailTags.ADD_TO_TODO)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        val todos = storedTodos(store, farmId)
+        assertEquals("a duplicate or no to-do", listOf("Parsnip"), todos.map { it.title })
+        assertEquals("(O)24", todos.single().linkedEntityId)
+        assertNull(todos.single().dueDay)
+        val today = runBlocking { NotesSource.dayOf(store.currentFarm().first()) }
+        assertEquals(TodoGroup.NO_DATE, TodosListModel.group(todos.single().state(today), today))
+    }
+
+    /** G1 / R12: an `(UNSOURCED)` item (in the shipped graph) has no "Add to to-do", even on a farm. */
+    @Test
+    fun testAddToTodoIsHiddenForAnUnsourcedItem() {
+        assertNotNull("the fixture id left the shipped graph", runBlocking { guideData.itemGraph().item("(UNSOURCED)Goby") })
+        val store = ioStore("item-add-to-todo-unsourced-test")
+        db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
+        openInShell(store, "(UNSOURCED)Goby")
+        waitFor(text = "Report incorrect info")
+        compose.onAllNodesWithTag(ItemDetailTags.ADD_TO_TODO).assertCountEquals(0)
+        compose.onAllNodesWithText("Add to to-do").assertCountEquals(0)
+    }
+
+    /** No farm, no store: the button is hidden rather than adding to a farm that does not exist. */
+    @Test
+    fun noFarm_hasNoAddToTodo() {
+        openInShell(ioStore("item-add-to-todo-no-farm-test"), "(O)24")
+        waitFor(text = "Report incorrect info")
+        compose.onAllNodesWithTag(ItemDetailTags.ADD_TO_TODO).assertCountEquals(0)
+    }
+
+    /** A14: a farm switch re-reads "Added" from the new farm's store, and the next add goes there, not to the old farm. */
+    @Test
+    fun aFarmSwitch_readsAndAddsOnTheNewFarm() {
+        val store = ioStore("item-add-to-todo-switch-test")
+        val farmA = db.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+        val farmB = db.getFarmDao().insertFarm(Farm("B", FarmType.Standard))
+        openInShell(store, "(O)24")
+        waitFor(text = "Add to to-do")
+        tapTwice(farmA)
+        waitFor(text = "Added")
+
+        runBlocking { store.selectFarm(farmB) }
+        waitFor(text = "Add to to-do")
+        tapTwice(farmB)
+        waitFor(text = "Added")
+
+        assertEquals(listOf("(O)24"), storedTodos(store, farmA).map { it.linkedEntityId })
+        assertEquals(listOf("(O)24"), storedTodos(store, farmB).map { it.linkedEntityId })
     }
 }

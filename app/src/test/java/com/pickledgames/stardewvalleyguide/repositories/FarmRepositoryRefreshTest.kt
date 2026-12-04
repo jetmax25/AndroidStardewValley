@@ -375,7 +375,10 @@ class FarmRepositoryRefreshTest {
      */
     @Test
     fun anAddedFarmReachesTheCacheEvenWhenTheCallerDisposed() {
-        // A saved farm, so the first load inserts no default farm through the blocking insert below.
+        // A saved farm, so the first load finds it and inserts no first farm. That insert is no longer the blocking
+        // `insertFarm` held below but `FarmDao.insertFirstFarmIfEmpty` (ASV-333, 11.1.6), whose count and suspend insert
+        // this fake leaves unused (they throw): the seed keeps the first load off that path, so the only `insertFarm`
+        // call the fake holds is `addFarm`'s, and the cache starts at one farm.
         farmDao.insertFarm(Farm("First", FarmType.Standard))
         val inserted = CountDownLatch(1)
         val release = CountDownLatch(1)

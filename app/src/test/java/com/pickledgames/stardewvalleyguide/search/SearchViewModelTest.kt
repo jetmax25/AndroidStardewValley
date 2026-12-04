@@ -1,5 +1,9 @@
 package com.pickledgames.stardewvalleyguide.search
 
+import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.search.providers.SearchProviders
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -16,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -223,5 +228,51 @@ class SearchViewModelTest {
         model.update("zzzz")
         advanceUntilIdle()
         assertEquals(SearchState.NoMatch("zzzz"), model.state.value)
+    }
+
+    // ASV-409: content packs
+
+    /**
+     * The app's search ([SearchProviders.viewModel]'s wiring, over every provider) keys its index on
+     * [GuideData.packGeneration] (iOS `indexVersion: { content.packGeneration }`): with the `test` fixture pack on,
+     * `pack fixture` finds its villager; turned off, it does not, on the same model (no new search screen).
+     *
+     * Also iOS `ContentPackMergeTests.testWithThePackOnItsVillagerShowsByNameAndItsOverrideApplies`'s search half,
+     * moved here by ASV-408: the pack villager is the entity `villager:<name>` titled by its name, never `<pack>:`.
+     */
+    @Test
+    fun thePreparedIndexRebuildsOnAPackGeneration() = runTest(dispatcher) {
+        val guideData = GuideData(
+            FileGuideDataSource(GuideDataTestFiles.assetsDir), Dispatchers.Unconfined, includeFixturePacks = true,
+        )
+        val model = SearchViewModel(SearchProviders.all(guideData), guideData, dispatcher)
+        fun villagerTitles(): List<String> = (model.state.value as? SearchState.Results)?.results?.entities
+            .orEmpty().filter { it.kind == SearchKind.VILLAGER }.map { it.title }
+
+        model.update("pack fixture")
+        advanceUntilIdle()
+        assertFalse(villagerTitles().contains("Pack Fixture"))
+        assertEquals(1, model.buildCount)
+
+        assertTrue(guideData.setActivePacks(listOf("test")))
+        model.update("pack fixture")
+        advanceUntilIdle()
+        assertEquals(listOf("Pack Fixture"), villagerTitles())
+        assertEquals(2, model.buildCount)
+        val villagers = CoreSearchEntities(guideData).searchEntities().filter { it.kind == SearchKind.VILLAGER }
+        assertTrue(villagers.any { it.id == "villager:Pack Fixture" && it.title == "Pack Fixture" })
+        assertFalse(villagers.any { it.id.removePrefix("villager:").contains(":") || it.title.contains(":") })
+
+        // The same set again moves no generation: the index is kept.
+        assertFalse(guideData.setActivePacks(listOf("test")))
+        model.update("pack fixture")
+        advanceUntilIdle()
+        assertEquals(2, model.buildCount)
+
+        assertTrue(guideData.setActivePacks(emptyList()))
+        model.update("pack fixture")
+        advanceUntilIdle()
+        assertFalse(villagerTitles().contains("Pack Fixture"))
+        assertEquals(3, model.buildCount)
     }
 }

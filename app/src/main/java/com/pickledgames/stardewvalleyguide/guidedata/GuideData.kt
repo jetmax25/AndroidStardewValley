@@ -181,6 +181,8 @@ class GuideData(
      */
     private suspend fun mergedView(): MergedPackView? {
         current()?.let { return it }
+        // ASV-409: no pack active reads the vanilla tables at once, never waiting behind a build of an older generation.
+        if (synchronized(packLock) { activeIds.isEmpty() }) return null
         return mergeLock.withLock {
             val (ids, gen) = synchronized(packLock) { activeIds to generation.value }
             if (ids.isEmpty()) return@withLock null

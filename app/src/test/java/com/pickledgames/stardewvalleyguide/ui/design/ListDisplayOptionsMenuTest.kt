@@ -283,6 +283,29 @@ class ListDisplayOptionsMenuTest {
         assertEquals(0, menu.layout().changedCount)
     }
 
+    /**
+     * ASV-440 (BACKLOG 11.9.7): [ListDisplayOptionsMenu.refresh] is only the redraw signal for a session filter the
+     * feature keeps outside the options: [ListDisplayOptionsMenu.revision] moves by one, and it writes nothing and calls
+     * no `onChange`.
+     */
+    @Test
+    fun refresh_movesRevision_writesNothing_callsNoOnChange() {
+        var changes = 0
+        val menu = ListDisplayOptionsMenu.saved("villagers", store, onChange = { changes++ })
+        menu.sections.first { it.key == SORT_SECTION_KEY }.choice("A–Z").select()
+        val savedBefore = preferences.all.toMap()
+        val optionsBefore = menu.options.value
+        val revisionBefore = menu.revision.value
+        changes = 0
+
+        menu.refresh()
+
+        assertEquals(revisionBefore + 1, menu.revision.value)
+        assertEquals(optionsBefore, menu.options.value)
+        assertEquals(savedBefore, preferences.all.toMap())
+        assertEquals(0, changes)
+    }
+
     @Test
     fun hiddenSections_leaveSheetEmpty() {
         val layout = ListDisplayOptionsMenu.sessionOnly(showsSortSection = false, showsCompletedSection = false).layout()
