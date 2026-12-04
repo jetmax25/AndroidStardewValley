@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -32,6 +32,13 @@ import org.robolectric.annotation.Config
  * only its initial composition runs and a farm line read the old way (`produceState(null) { farmStore.currentFarm()… }`)
  * is still null there and the test fails; the store's farm ("Home") differs from the shell's line too, so only the shell's can
  * pass.
+ *
+ * ASV-454: the v2 Compose rule (`junit4.v2.createComposeRule`, a `StandardTestDispatcher`), as every other screen test.
+ * The v1 rule this class used ran the screens' effects on an unconfined dispatcher, so a store read finishing on Room's
+ * thread (`room-test-db`) resumed the screen's coroutine there: its state write woke the recomposer off the main thread,
+ * which measured a frame while the main thread was measuring one (CI run 47328450068: `IllegalArgumentException`
+ * "performMeasureAndLayout called during measure layout" at `InlineClassHelper.kt:36`; ASV-411 met the same race once as
+ * a `SlotTable` error). Under the v2 rule every effect resumes on the main thread.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h900dp-mdpi")
