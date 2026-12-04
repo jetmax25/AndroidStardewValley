@@ -167,7 +167,7 @@ data class CookingState(
  *
  * - Dishes: `Recipes.json` rows of kind `cooking` with all three stats (iOS `RecipeRow.dto`).
  * - Cooked: [TrackerDomains.COOKED_DISHES] (`eventIds`), entity = `legacyKey.toString()`, per-player ([ProgressScope]):
- *   [state] and [detail] read the viewed player's rows and re-key on a switch ([ChecklistPlayer.viewed]); [toggle] asks
+ *   [state] and [detail] read the viewed player's rows and re-key on a switch ([ChecklistPlayer.viewedOn]); [toggle] asks
  *   the player when it runs ([ChecklistPlayer.forWrite], ASV-412), never the player the screen drew.
  * - Display choices: saved under [LIST_ID]; Price, Energy and Health are custom sorts; High / Low is the `order` extra
  *   (`high` = high first, absent = low first), in the menu only while a metric sort is on.
@@ -217,7 +217,7 @@ class CookingModel(
     }
 
     /** The viewed player's cooked dishes on [farm], re-keyed on every switch. */
-    private fun cooked(farm: StoredFarm): Flow<Set<String>> = player.viewed.distinctUntilChanged().flatMapLatest { playerId ->
+    private fun cooked(farm: StoredFarm): Flow<Set<String>> = player.viewedOn(farm.id).flatMapLatest { playerId ->
         store.completedIds(farm.id, TrackerDomains.COOKED_DISHES, playerId)
     }
 

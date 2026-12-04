@@ -61,9 +61,14 @@ import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -183,6 +188,12 @@ class CoopChecklistsTest {
         compose.waitForIdle()
     }
 
+    /** Runs every query Room was handed (its one thread is the store's), then lets the screen recompose. */
+    private fun settle() {
+        runBlocking { withContext(room.io) {} }
+        compose.waitForIdle()
+    }
+
     private fun count(tag: String): Int = compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().size
 
     /** Waits until the bar shows [chips] switchers and [badges] Shared badges (null-safe: counts, never one node). */
@@ -207,7 +218,10 @@ class CoopChecklistsTest {
             show(screen)
             // The bar has drawn: the screen's own title is there, so a missing chrome is not a frame too early.
             compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription(TITLES.getValue(screen), substring = true)).fetchSemanticsNodes().isNotEmpty() }
-            compose.waitForIdle()
+            // The roster has loaded (one player) and every Room read the bar handed off has run: a missing chrome is the
+            // host-only rule, not a roster still on its way.
+            assertEquals(1, runBlocking { withTimeout(TIMEOUT) { coop.players(home).first() } }.size)
+            settle()
             assertEquals("$screen: no switcher on a host-only farm", 0, count(StardewPlayerSwitcherMetric.TEST_TAG))
             assertEquals("$screen: no badge on a host-only farm", 0, count(StardewSharedBadgeMetric.TEST_TAG))
         }
@@ -299,15 +313,23 @@ class CoopChecklistsTest {
     }
 
     /**
+     * The player as a screen holds it while the shell has not caught up with a switch: the shell's value is still the
+     * host (a frozen flow), the co-op service is real. A write that took the shell's value, or the player a read keyed
+     * on, lands on the host; one that asks [CoopPlayers.viewedPlayerId] when it runs lands on Sam.
+     */
+    private val staleShell = ChecklistPlayer(MutableStateFlow(ProgressScope.HOST), coop)
+
+    /**
      * Cooking's write path, with no recomposition: the model is built and read with the host viewed, then Sam is viewed
-     * (the stored preference only: nothing redraws, the model's read flow is still the host's), then the write runs. It
+     * (the stored preference only: nothing redraws, and the shell's value is still the host's), then the write runs. It
      * lands on Sam's row: the write looks the player up when it runs (iOS `farmhandID()` at write time,
-     * `SDTrackerProgressService.swift:174-193, 233-250`), never the player the source or the screen was built with.
+     * `SDTrackerProgressService.swift:174-193, 233-250`), never the player the source or the screen was built with, and
+     * never `viewedPlayer.value`.
      */
     @Test
     fun aCheckOffReadsTheViewedPlayerAtWriteTime() = runBlocking {
         addSam()
-        val model = CookingModel(store, guideData, listOptions, player)
+        val model = CookingModel(store, guideData, listOptions, staleShell)
         val egg = withTimeout(TIMEOUT) { model.state(farm()).first() }.all.single { it.entityId == FRIED_EGG }
         assertFalse(egg.isCompleted)
 
@@ -316,6 +338,75 @@ class CoopChecklistsTest {
         model.toggle(farm(), egg)
 
         assertEquals(listOf("${TrackerDomains.COOKED_DISHES}/$FRIED_EGG/$SAM"), completed(TrackerDomains.COOKED_DISHES))
+    }
+
+    /** As [aCheckOffReadsTheViewedPlayerAtWriteTime], for Crafting's box (through its source's progress, `forWrite`). */
+    @Test
+    fun aCraftingTickReadsTheViewedPlayerAtWriteTime() = runBlocking {
+        addSam()
+        val recipe = guideData.craftingRecipeRows().first().id
+        val crafting = CraftingListModel.forCurrentFarm(guideData, store, listOptions, room.scope(), staleShell)
+        withTimeout(TIMEOUT) { crafting.state.first { it.isLoaded } }
+
+        assertTrue(coop.setViewedPlayer(home, SAM))
+        crafting.toggleCrafted(recipe)
+
+        assertEquals(listOf("${CraftingProgress.CRAFTING}/$recipe/$SAM"), completed(CraftingProgress.CRAFTING))
+    }
+
+    /** As [aCheckOffReadsTheViewedPlayerAtWriteTime], for a quest's box (the source's locked write, `forWrite`). */
+    @Test
+    fun aQuestTickReadsTheViewedPlayerAtWriteTime() = runBlocking {
+        addSam()
+        val scope = room.scope()
+        val quests = QuestsListModel(QuestsSource.load(guideData, store, scope, staleShell), listOptions, scope)
+        withTimeout(TIMEOUT) { quests.state.first { it.isLoaded } }
+
+        assertTrue(coop.setViewedPlayer(home, SAM))
+        quests.toggle(INTRODUCTIONS)
+
+        assertEquals(listOf("${QuestsDomains.QUEST}/$INTRODUCTIONS/$SAM"), completed(QuestsDomains.QUEST))
+    }
+
+    /**
+     * Review of #244: a screen group's source lives in a `ViewModel`, which outlives an activity recreation (rotation, a
+     * dark-mode or font change), while the shell's viewed-player `StateFlow` runs in the old activity's scope and
+     * freezes with it. After a recreation, a switch must still re-key the Quests list: Sam's done quest shows ticked.
+     */
+    @Test
+    fun aGroupSourceFollowsASwitchAfterTheActivityIsRecreated() {
+        addSam()
+        runBlocking { store.setCompleted(home, QuestsDomains.QUEST, INTRODUCTIONS, true, SAM) }
+        // The first activity: its co-op service's shell flow runs in a scope that dies with it.
+        val firstActivity = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val firstCoop = CoopPlayers(store, ActivePlayerPreference(preferences), firstActivity)
+        var shell by mutableStateOf(
+            ShellEnvironment(guideData, store, TestShell.composer, MutableStateFlow("Home Farm"), firstCoop, firstCoop.viewedPlayer()),
+        )
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                CompositionLocalProvider(LocalShellEnvironment provides shell) { QuestsListScreen(deps, ShellTab.Checklists) }
+            }
+        }
+        compose.waitUntil(TIMEOUT) { introductions(done = false) }
+
+        // Recreated: the old scope is gone, a new shell (new co-op service, new flow) is provided; the holder stays.
+        firstActivity.cancel()
+        val secondCoop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
+        compose.runOnUiThread {
+            shell = ShellEnvironment(
+                guideData, store, TestShell.composer, MutableStateFlow("Home Farm"), secondCoop, secondCoop.viewedPlayer(),
+            )
+        }
+        compose.waitForIdle()
+
+        assertTrue(runBlocking { secondCoop.setViewedPlayer(home, SAM) })
+        compose.waitUntil(TIMEOUT) { introductions(done = true) }
+    }
+
+    private fun introductions(done: Boolean): Boolean {
+        val row = hasTestTag("tracker.quests.$INTRODUCTIONS")
+        return compose.onAllNodes(if (done) row and isSelected() else row and !isSelected()).fetchSemanticsNodes().isNotEmpty()
     }
 
     private fun friedEggRow() = hasTestTag(CookingListMetric.ROW_TAG) and hasContentDescription("Fried Egg, ", substring = true)

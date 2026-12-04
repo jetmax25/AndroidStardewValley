@@ -182,7 +182,7 @@ data class FishDetail(
  * detail (ASV-218) reads [detail] with the live [caught] and writes through [toggle].
  *
  * - Rows are `Fish.json`; caught is the `fish` domain (entity = the `Fish.json` id, ASV-008), **per-player**: [caught]
- *   reads the viewed player's rows and re-keys on a switch ([ChecklistPlayer.viewed]); [toggle] asks the player when
+ *   reads the viewed player's rows and re-keys on a switch ([ChecklistPlayer.viewedOn]); [toggle] asks the player when
  *   it runs ([ChecklistPlayer.forWrite], ASV-412), never the player the screen drew.
  * - The season choice starts at the farm's season and is never saved; Time of day, Location and Weather are saved as
  *   `extras` of the [LIST_ID] entry, with Sort and Completed.
@@ -240,7 +240,7 @@ class FishingModel(
 
     /** The viewed player's caught fish on farm [farmId], by `Fish.json` id, re-keyed on every switch of player. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun caught(farmId: Long): Flow<Set<String>> = player.viewed.distinctUntilChanged().flatMapLatest { playerId ->
+    fun caught(farmId: Long): Flow<Set<String>> = player.viewedOn(farmId).flatMapLatest { playerId ->
         store.completedIds(farmId, TrackerDomains.FISH, playerId)
     }
 

@@ -340,6 +340,18 @@ class RaccoonModelsTest {
         assertTrue(hostOnly.awaitState().showsStumpNote)
     }
 
+    /** The reverse (iOS `anyPlayerHasCompleted`): the host's done stump opens the requests while Sam is viewed. */
+    @Test
+    fun theHostsDoneStumpOpensTheGateWhileAFarmhandIsViewed() {
+        coop.add(farmA, SAM)
+        coop.view(farmA, SAM)
+        finishStump()
+        assertFalse(runBlocking { QuestsProgress(store, farmA, SAM).isQuestDone("the-giant-stump") })
+
+        val state = coopList().awaitState { !it.showsStumpNote }
+        assertEquals(listOf("1"), state.relevantIds)
+    }
+
     /** iOS `testTheGiantStumpGateOnASinglePlayerFarmReadsAsBefore`: the viewed (host) player's quest alone. */
     @Test
     fun testTheGiantStumpGateOnASinglePlayerFarmReadsAsBefore() {
