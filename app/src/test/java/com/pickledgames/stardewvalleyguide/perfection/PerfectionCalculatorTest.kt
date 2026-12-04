@@ -8,6 +8,8 @@ import com.pickledgames.stardewvalleyguide.checklists.cooking.CookingModel
 import com.pickledgames.stardewvalleyguide.checklists.cooking.Dish
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumModel
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
@@ -391,5 +393,28 @@ class PerfectionCalculatorTest {
         assertEquals(ProgressCount(40, 154), after.count(PRODUCE_SHIPPED))
         assertEquals(ProgressCount.wholePercent(15.0 * 40 / 154 / 81), after.overallTrackedWholePercent)
         assertTrue("shipping 40 items moves the figure", after.overallTrackedWholePercent!! > before)
+    }
+
+    /**
+     * ASV-414: on a co-op farm Monster Slayer Hero (all-or-nothing) scores the player who completed it: the host's
+     * 11 / 12 scores nothing, the farmhand's 12 / 12 the whole weight, so the category reads 12 / 12 and adds 10 of the
+     * tracked 81.
+     */
+    @Test
+    fun aFarmhandsCompletedMonsterSlayerScoresOneWhileTheHostHasElevenOfTwelve() = runBlocking {
+        val farm = farm()
+        val goals = data.eradicationGoals
+        val host = EradicationProgress(store, farm.id)
+        goals.take(11).forEach { host.setKills(it.id, it.killTarget) }
+        val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
+        val farmhand = coop.addPlayer(farm.id, "Abigail").id
+        val theirs = EradicationProgress(store, farm.id, farmhand)
+        goals.forEach { theirs.setKills(it.id, it.killTarget) }
+
+        val summary = summary(farm)
+        val slayer = summary.progress(MONSTER_SLAYER)!!
+        assertEquals(ProgressCount(12, 12), slayer.count)
+        assertEquals(1.0, slayer.scoredFraction, 0.0)
+        assertEquals(10.0 / 81.0, summary.overallTrackedFraction!!, 1e-9)
     }
 }

@@ -1,12 +1,20 @@
 package com.pickledgames.stardewvalleyguide.search.providers
 
+import com.pickledgames.stardewvalleyguide.achievements.AchievementsTables
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.quests.questRows
+import com.pickledgames.stardewvalleyguide.quests.specialOrderRows
 
 /*
- * Minimal row types for the progress search providers (ASV-141): only the fields search reads, loaded with
- * `typedTable`. Each loader keeps the rows and the order iOS `PipelineGuideDataLoader` gives
- * (`PipelineGuideDataLoader.swift:731-750` at `034ccf35`), and drops a row whose modelled enum iOS's `dto` would
- * reject (`PipelineRows.swift:1408-1660`).
+ * Minimal row types for the progress search providers (ASV-141): only the fields search reads. Each loader keeps the
+ * rows and the order iOS `PipelineGuideDataLoader` gives (`PipelineGuideDataLoader.swift:731-750` at `034ccf35`), and
+ * drops a row whose modelled enum iOS's `dto` would reject (`PipelineRows.swift:1408-1660`). Where a screen's loader
+ * drops more than a plain filter (quests, special orders, achievements), search reads through that loader, so a search
+ * result always has its screen's row (ASV-447, BACKLOG 11.5.1 and 9.3.9).
+ *
+ * These are tables, not progress: nothing here reads a player's rows. A provider that reads per-player progress reads
+ * the host's, `ProgressScope.HOST` (`""`), which is Android's stored form of iOS's nil host player id (ASV-008), not a
+ * missing id; the co-op work (ASV-405) keys other players by their own ids beside it.
  */
 
 /** A row of `Quests.json` (iOS `GDQuest`): a story quest. */
@@ -71,26 +79,23 @@ internal data class AchievementSearchRow(
     val requirement: String,
 )
 
-/** iOS `GDQuest.Kind` raw values. */
-private val QUEST_KINDS = setOf("story")
-
 /** iOS `GDSpecialOrder.Board.allCases`, in order (the town board first). */
 internal val SPECIAL_ORDER_BOARDS = listOf("town", "qi")
 
-/** iOS `GDAchievement.Platform` raw values. */
-private val ACHIEVEMENT_PLATFORMS = setOf("inGame")
-
-/** Story quests by `inGameOrder` (iOS `cachedQuests`). */
+/**
+ * Story quests by `inGameOrder` (iOS `cachedQuests`): the Quests screen's rows ([questRows]), which also drop an
+ * unknown farm type or trigger season, not only a kind other than `story`.
+ */
 internal suspend fun GuideData.questSearchRows(): List<QuestSearchRow> =
-    typedTable("Quests", QuestSearchRow::class.java).rows
-        .filter { it.kind in QUEST_KINDS }
-        .sortedBy { it.inGameOrder }
+    questRows().map { QuestSearchRow(it.id, it.name, it.kind, it.inGameOrder, it.giverName) }
 
-/** Special orders: the town board's, then Mr. Qi's, each by `inGameOrder` (iOS `cachedSpecialOrders`). */
+/**
+ * Special orders: the town board's, then Mr. Qi's, each by `inGameOrder` (iOS `cachedSpecialOrders`): the Quests
+ * screen's rows ([specialOrderRows]), which also drop an unknown anchor, requirements mode or season, not only an
+ * unknown board.
+ */
 internal suspend fun GuideData.specialOrderSearchRows(): List<SpecialOrderSearchRow> =
-    typedTable("SpecialOrders", SpecialOrderSearchRow::class.java).rows
-        .filter { it.board in SPECIAL_ORDER_BOARDS }
-        .sortedWith(compareBy({ SPECIAL_ORDER_BOARDS.indexOf(it.board) }, { it.inGameOrder }))
+    specialOrderRows().map { SpecialOrderSearchRow(it.id, it.name, it.board.raw, it.inGameOrder, it.requesterName) }
 
 /** Secret notes by number (iOS `cachedSecretNotes`). */
 internal suspend fun GuideData.secretNoteSearchRows(): List<SecretNoteSearchRow> =
@@ -110,8 +115,10 @@ internal suspend fun GuideData.professionSearchRows(): List<ProfessionSearchRow>
 internal suspend fun GuideData.shopSearchRows(): List<ShopSearchRow> =
     typedTable("Shops", ShopSearchRow::class.java).rows.sortedBy { it.id }
 
-/** In-game achievements by `inGameOrder` (iOS `cachedAchievements`). */
+/**
+ * In-game achievements by `inGameOrder` (iOS `cachedAchievements`): the Achievements screens' rows
+ * ([AchievementsTables.achievements]), which drop an unknown metric kind as well as an unknown platform.
+ */
 internal suspend fun GuideData.achievementSearchRows(): List<AchievementSearchRow> =
-    typedTable("Achievements", AchievementSearchRow::class.java).rows
-        .filter { it.platform in ACHIEVEMENT_PLATFORMS }
-        .sortedBy { it.inGameOrder }
+    AchievementsTables(this).achievements()
+        .map { AchievementSearchRow(it.id, it.name, it.inGameOrder, it.platform.raw, it.requirement) }

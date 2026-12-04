@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import com.pickledgames.stardewvalleyguide.equipment.EquipmentCatalog
 import com.pickledgames.stardewvalleyguide.equipment.EquipmentPageModel
 import com.pickledgames.stardewvalleyguide.equipment.EquipmentPageState
 import com.pickledgames.stardewvalleyguide.ui.achievements.AchievementsRoutes
@@ -69,7 +70,8 @@ sealed interface EquipmentPageTarget {
  * box; the row's tap toggles too) or, while the farm cannot have the row, the card saying why ("Trinkets drop once the
  * Combat Mastery perk is claimed."); for a hat the "Achievement" plank with one "Reward for: X" row per achievement
  * naming it, each pushing `achievement/<id>` on this page's own [tab] (an every-tab route, so the page never pushes a
- * Checklists-only one); "Stats" (none for hats); "Where to find".
+ * Checklists-only one) for an id the achievements table holds, and nothing otherwise ([openReward]); "Stats" (none for
+ * hats); "Where to find".
  *
  * Owned stays on the page, as iOS (it reloads in place, no go-back): the write is an edit a quick Back press cannot
  * cancel ([launchEdit]). The source is the group's when the page is opened above the Equipment screens, else this
@@ -88,12 +90,12 @@ fun EquipmentPageScreen(
     val scope = rememberCoroutineScope()
     val model = remember(source, target, deps, tab) {
         source?.let {
-            when (target) {
+            val model = when (target) {
                 is EquipmentPageTarget.Row -> EquipmentPageModel.of(target.id, it, scope)
                 is EquipmentPageTarget.Item -> EquipmentPageModel.ofItem(target.id, it, scope)
             }
-        }?.also { model ->
-            model.openAchievement = { id -> deps.push(AchievementsRoutes.achievement(tab, id)) }
+            model?.openAchievement = { id -> openReward(id, tab, it.catalog, deps.push) }
+            model
         }
     }
     Box(modifier.fillMaxSize().stardewBackground()) {
@@ -116,6 +118,17 @@ fun EquipmentPageScreen(
             }
         }
     }
+}
+
+/**
+ * A "Reward for" row's tap (ASV-447): pushes the page of [achievementId] on [tab] only when [catalog]'s achievements
+ * table holds it, and nothing otherwise, as iOS (`AppShellCoordinator.swift:1003-1010`: the push happens only when
+ * `makeDetail` returns a page) and as the Achievements list's row ([AchievementsRoutes.page]). The page has no
+ * achievements source, so the id is checked against the catalog's rows, read once through the shared decoder
+ * (`AchievementsTables`), not through a source-free `page` overload.
+ */
+internal fun openReward(achievementId: String, tab: ShellTab, catalog: EquipmentCatalog, push: (String) -> Unit) {
+    if (catalog.hasAchievement(achievementId)) push(AchievementsRoutes.achievement(tab, achievementId))
 }
 
 /** The page's column (iOS `EquipmentDetailContent`): `space.l` at the sides, `space.m` on top and apart. */

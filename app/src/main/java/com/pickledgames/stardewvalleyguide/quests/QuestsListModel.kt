@@ -33,7 +33,8 @@ import kotlinx.coroutines.sync.withLock
 /*
  * The quests models (ASV-250): iOS `QuestsListViewModel`, `SpecialOrdersListViewModel` and `QuestDetailViewModel`
  * (`Packages/QuestsFeature/Sources/QuestsFeature/QuestsViewModels.swift:21-359` at `034ccf35`) over the ASV-249
- * [QuestsCatalog] and the ASV-241 tracker list. "Add to to-do" (iOS 234-326) is S6's.
+ * [QuestsCatalog] and the ASV-241 tracker list. "Add to to-do" (iOS 234-326) is the page's, in [QuestDetailModel]
+ * (ASV-431).
  */
 
 /**

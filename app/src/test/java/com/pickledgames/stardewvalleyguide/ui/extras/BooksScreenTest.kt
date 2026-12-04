@@ -12,6 +12,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -144,9 +145,12 @@ class BooksScreenTest {
     private fun top(label: String): Float =
         compose.onNode(hasContentDescription(label)).fetchSemanticsNode().boundsInRoot.top
 
-    /** A box's state as TalkBack reads it: "Done" or "Not done" (a row is `selected` only when ticked). */
+    /**
+     * A box's state as TalkBack reads it: "Done" or "Not done" (a row is `selected` only when ticked); null while no
+     * node has [tag], so a wait can poll it.
+     */
     private fun state(tag: String): String? =
-        compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+        compose.onAllNodesWithTag(tag).fetchSemanticsNodes().firstOrNull()?.config?.getOrNull(SemanticsProperties.StateDescription)
 
     private fun assertState(tag: String, expected: String) = assertEquals(tag, expected, state(tag))
 
@@ -218,9 +222,14 @@ class BooksScreenTest {
      * Opened above the list, the page reads the group's holder; popping the whole group while the page is on top (the
      * tab's root), reselecting the tab mid-fade and redrawing the fading page (a read flag written mid-fade) ends on the
      * root with the group gone, and nothing throws (as #140's quest-page test; review of PR #142).
+     *
+     * A smoke test of the pop in the real shell: it asserts where the tab ends, not how often the page reads the group's
+     * entry, since the shell builds its own [ChecklistsDependencies.backStackEntry] and gives a test no seam to count
+     * through (ASV-444, BACKLOG 11.9.3). The fix (the page reads the entry once and never after it is destroyed) is
+     * pinned by [aPageRedrawn_afterItsGroupEntryIsDestroyed_neverReadsThatEntryAgain].
      */
     @Test
-    fun openedFromTheList_thenTheGroupPopped_theHolderIsNotReadAgain() {
+    fun openedFromTheList_thenTheGroupPopped_endsOnTheRootWithTheGroupGone() {
         openFromTheHub()
         compose.runOnUiThread { ShellNavigator(nav).push(ExtrasRoutes.book(ShellTab.Checklists, PRICE_CATALOGUE)) }
         waitForRoute("tab/Checklists/book/price-catalogue")

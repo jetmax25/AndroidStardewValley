@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsSelected
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation.NavHostController
@@ -31,6 +33,9 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.notes.TodoLink
+import com.pickledgames.stardewvalleyguide.notes.TodoRecord
+import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.quests.QuestDetailModel
 import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
@@ -49,7 +54,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -103,11 +110,11 @@ class QuestDetailScreenTest {
 
     // Hosts
 
-    private fun showShell() {
+    private fun showShell(farmStore: FarmStore = store) {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, store, composer)) {
+                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, farmStore, composer)) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
@@ -119,8 +126,8 @@ class QuestDetailScreenTest {
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(tab.key)).performClick()
 
     /** The page of [id] pushed on [tab], its About card drawn. */
-    private fun openQuest(id: String, tab: ShellTab = ShellTab.Checklists) {
-        showShell()
+    private fun openQuest(id: String, tab: ShellTab = ShellTab.Checklists, farmStore: FarmStore = store) {
+        showShell(farmStore)
         selectTab(tab)
         compose.runOnUiThread { navigator().push(QuestsRoutes.quest(tab, id)) }
         compose.waitUntil(TIMEOUT) { hasTag(QuestDetailMetric.ABOUT) }
@@ -225,11 +232,13 @@ class QuestDetailScreenTest {
     /**
      * Opened from the story list, the page reads the group's source; popping the whole group while the page is on top
      * (the tab's root) leaves the tab on its root with no quests group. A smoke test of the pop in the real shell: it
-     * does not force the fading page to redraw, so it does not tell the #135 fix from the code before it. The fix
-     * itself is pinned by [aPageRedrawn_afterItsGroupEntryIsDestroyed_neverReadsThatEntryAgain].
+     * does not force the fading page to redraw, so it does not tell the #135 fix from the code before it, and it does
+     * not count the page's reads of the group's entry (the shell builds its own
+     * [ChecklistsDependencies.backStackEntry], so a test has no seam to count through; ASV-444). The fix itself is
+     * pinned by [aPageRedrawn_afterItsGroupEntryIsDestroyed_neverReadsThatEntryAgain].
      */
     @Test
-    fun openedFromTheList_thenTheGroupPopped_theHolderIsNotReadAgain() {
+    fun openedFromTheList_thenTheGroupPopped_endsOnTheRootWithTheGroupGone() {
         showShell()
         selectTab(ShellTab.Checklists)
         compose.onNode(
@@ -281,9 +290,108 @@ class QuestDetailScreenTest {
         assertEquals(1, group.reads)
     }
 
-    /** The Completed box as TalkBack reads it: "Done" or "Not done". */
-    private fun doneState(): String? =
-        compose.onNodeWithTag(QuestDetailMetric.DONE).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+    // ASV-431: "Add to to-do" (iOS `QuestsScreenTests` and `TodoLinkWiringTests` at `034ccf35`), through the shell's
+    // wiring on the current farm's to-dos.
+
+    /**
+     * A store on [Dispatchers.IO] (LANES rule 2): two adds run their reads and writes on two threads, so only the
+     * to-do store's lock keeps a quick second tap from adding a second to-do.
+     */
+    private fun ioStore(name: String) = FarmStore(
+        db.getFarmDao(), db.getTrackerProgressDao(), context.getSharedPreferences(name, Context.MODE_PRIVATE), Dispatchers.IO,
+    )
+
+    /** Whether the "Add to to-do" button is drawn reading [title] (a button's text merges into its one node). */
+    private fun button(title: String): Boolean =
+        compose.onAllNodes(hasText(title) and hasTestTag(QuestDetailMetric.ADD_TO_TODO)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitForButton(title: String) = compose.waitUntil(TIMEOUT) { button(title) }
+
+    /** The farm's to-dos as stored. */
+    private fun storedTodos(farmStore: FarmStore): List<TodoRecord> =
+        runBlocking { withTimeout(TIMEOUT) { TodoStore(farmStore, farmId, today = { 0 }).all() } }
+
+    /**
+     * Two taps on "Add to to-do" in one frame, before either add has read the store; returns once both adds have
+     * finished (the to-do lock free and a to-do stored), so no add outlives the test holding farm 1's lock.
+     */
+    private fun tapAddTwice(farmStore: FarmStore) {
+        val tap = compose.onNodeWithTag(QuestDetailMetric.ADD_TO_TODO).performScrollTo()
+            .fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnUiThread {
+            tap()
+            tap()
+        }
+        // The adds resume on the main thread, so this waits by polling, never by blocking it.
+        val lock = TodoStore.lockFor(farmId, TodoStore.DOMAIN)
+        compose.waitUntil(TIMEOUT) { !lock.isLocked && storedTodos(farmStore).isNotEmpty() }
+        compose.waitForIdle()
+        compose.waitUntil(TIMEOUT) { !lock.isLocked }
+    }
+
+    @Test
+    fun testTheRenderedPageDrawsAddToTodoWhichActs() {
+        setDate(2, Season.FALL)
+        val farmStore = ioStore("quest-add-to-todo-test")
+        openQuest(CURIOUS, farmStore = farmStore)
+        waitForButton(TodoLink.ADD_TITLE)
+        val button = compose.onNodeWithTag(QuestDetailMetric.ADD_TO_TODO).fetchSemanticsNode()
+        assertTrue("under 44 dp tall", button.size.height >= with(compose.density) { 44.dp.roundToPx() })
+        assertTrue(button.config.contains(SemanticsActions.OnClick))
+
+        tapAddTwice(farmStore)
+
+        waitForButton(TodoLink.ADDED_TITLE)
+        assertFalse(button(TodoLink.ADD_TITLE))
+        val todos = storedTodos(farmStore)
+        assertEquals("a duplicate or no to-do", listOf("A Curious Substance"), todos.map { it.title })
+        assertEquals("quest:$CURIOUS", todos.single().linkedEntityId)
+        assertFalse(
+            "adding a to-do ticked the order",
+            runBlocking { withTimeout(TIMEOUT) { QuestsProgress(farmStore, farmId).isOrderDone(CURIOUS) } },
+        )
+        assertEquals("tab/Checklists/quest/$CURIOUS", route())
+    }
+
+    /** Started on Monday Fall 8, year 1, the 7-day order is due Fall 15 (day 70): its to-do is due Fall 14 (69). */
+    @Test
+    fun testAnActiveSpecialOrdersTodoIsDueOnItsLastDay() {
+        setDate(8, Season.FALL)
+        val farmStore = ioStore("quest-add-to-todo-due-test")
+        openQuest(CURIOUS, farmStore = farmStore)
+        compose.waitUntil(TIMEOUT) { hasTag(QuestDetailMetric.START) }
+        compose.onNodeWithTag(QuestDetailMetric.START).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { shows(CURIOUS_FALL8_CARD) && button(TodoLink.ADD_TITLE) }
+
+        tapAddTwice(farmStore)
+
+        waitForButton(TodoLink.ADDED_TITLE)
+        val todo = storedTodos(farmStore).single()
+        assertEquals("A Curious Substance", todo.title)
+        assertEquals("quest:$CURIOUS", todo.linkedEntityId)
+        assertEquals("not the order's last day", 69, todo.dueDay)
+    }
+
+    /** A story quest's to-do has no due day. */
+    @Test
+    fun testAStoryQuestsTodoHasNoDueDay() {
+        setDate(8, Season.FALL)
+        val farmStore = ioStore("quest-add-to-todo-story-test")
+        openQuest(GETTING_STARTED, farmStore = farmStore)
+        waitForButton(TodoLink.ADD_TITLE)
+
+        tapAddTwice(farmStore)
+
+        waitForButton(TodoLink.ADDED_TITLE)
+        val todo = storedTodos(farmStore).single()
+        assertEquals("Getting Started", todo.title)
+        assertEquals("quest:$GETTING_STARTED", todo.linkedEntityId)
+        assertNull(todo.dueDay)
+    }
+
+    /** The Completed box as TalkBack reads it: "Done" or "Not done"; null while it is not drawn, so a wait can poll it. */
+    private fun doneState(): String? = compose.onAllNodes(hasTestTag(QuestDetailMetric.DONE)).fetchSemanticsNodes()
+        .firstOrNull()?.config?.getOrNull(SemanticsProperties.StateDescription)
 
     /** A group entry stand-in: counts reads of its store and, once [destroyed], throws as Navigation does. */
     private class DestroyableOwner : ViewModelStoreOwner {
@@ -303,6 +411,8 @@ class QuestDetailScreenTest {
         const val DARK_REAGENT = "a-dark-reagent"
         const val CURIOUS = "a-curious-substance"
         const val INTRODUCTIONS = "introductions"
+        const val GETTING_STARTED = "getting-started"
+        const val CURIOUS_FALL8_CARD = "A Curious Substance, Town board · 7 days left, Due Fall 15, year 1"
         const val VOID_ESSENCE_ROW = "Bring the Wizard a void essence"
         const val STORY_PLANK = "Story quests, 0 of 54"
         const val CARD_LABEL = "A Curious Substance, Town board · 6 days left, Due Fall 8, year 1"
