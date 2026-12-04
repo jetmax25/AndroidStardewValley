@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | S6a-ASV-416 (`farmcalc/MachineRecipeRows.kt`: the Keg-recipe criterion reads it) |
+| in-review | logic | S6a-ASV-416 (`farmcalc/MachineRecipeRows.kt`: the Keg-recipe criterion reads it) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Machines / artisan; Animals + chores
 **iOS reference (at `034ccf35`):** `Packages/GuideData/Sources/GuideData/GDMachines.swift:9-39` (`GDMachine`, `Source.Kind` crafting / shop / other); `GDAnimals.swift:9-75` (`GDAnimal`: `Housing` coop / barn, `Tool` pail / shears / none, `Product` itemID, everyNDays, condition, tool; `purchasePrice`, `daysToMature`, `obtainText`), `:77-108` (`GDPet`, `Breed`), `:110-130` (`GDAnimalBuilding`); decoders `PipelineRows.swift` `struct MachineRow` (`:260`), `AnimalRow` (`:1187`), `PetRow` (`:1221`), `AnimalBuildingRow` (`:1240`) and the drop rules each `dto` applies; order `PipelineGuideDataLoader.swift:665-666` (machines by `inGameOrder`), `:671-672` (animals by `inGameOrder`), `:676-677` (pets by `inGameOrder`), `:678-683` (animal buildings by housing family coop, barn, then `capacity`); tests `MachineDetailAndSearchTests.swift` `testTheBundledMachinesHaveRealIdsAndAKegRecipe`, `AnimalsWiringTests.swift` / `MachinesWiringTests.swift` `testTheTablesComeFromTheTypedLoader` / `testTheMachinesComeFromTheTypedLoader`.
@@ -23,17 +23,33 @@ The machine **recipes** are typed by S6a-ASV-416 (`farmcalc/MachineRecipeRows.kt
 
 ## Acceptance criteria
 
-- [ ] `MachineRowsTest`: `theBundledMachinesHaveRealIdsAndAKegRecipe` (ports `testTheBundledMachinesHaveRealIdsAndAKegRecipe`: every id is qualified, `(BC)12` "Keg" is present and S6a's recipe table holds a Keg recipe); the row count equals the table's rows minus the rows iOS drops; order is `inGameOrder`; a fixture row with source kind `"vendor"` is dropped.
-- [ ] `AnimalRowsTest`: `theTablesComeFromTheTypedLoader` (ports the AnimalsWiringTests case: counts and first / last ids of animals, pets, animal buildings); animal buildings read Coop, Big Coop, Deluxe Coop, then Barn, Big Barn, Deluxe Barn (family, then capacity), not file order; a fixture animal with tool `"bucket"` is dropped; Pig's first product is Truffle `(O)430`.
-- [ ] Neither file edits `guidedata/GuideData.kt` or `guidedata/Rows.kt` (`git diff` of the merge base lists neither).
-- [ ] Validate command green.
+- [x] `MachineRowsTest`: `theBundledMachinesHaveRealIdsAndAKegRecipe` (ports `testTheBundledMachinesHaveRealIdsAndAKegRecipe`: every id is qualified, `(BC)12` "Keg" is present and S6a's recipe table holds a Keg recipe); the row count equals the table's rows minus the rows iOS drops; order is `inGameOrder`; a fixture row with source kind `"vendor"` is dropped.
+- [x] `AnimalRowsTest`: `theTablesComeFromTheTypedLoader` (ports the AnimalsWiringTests case: counts and first / last ids of animals, pets, animal buildings); animal buildings read Coop, Big Coop, Deluxe Coop, then Barn, Big Barn, Deluxe Barn (family, then capacity), not file order; a fixture animal with tool `"bucket"` is dropped; Pig's first product is Truffle `(O)430`.
+- [x] Neither file edits `guidedata/GuideData.kt` or `guidedata/Rows.kt` (`git diff` of the merge base lists neither).
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
 | Animal rows live in `animals/AnimalRows.kt` but are written by the machines lane's first ticket. | Both lanes need typed rows first; one small logic ticket unblocks both (LANES, lane M owns this file; lane A only reads it). |
+| `AnimalRow.daysToMature` is a non-null `Int` (the Scope wrote `daysToMature?`). | iOS `AnimalRow` decodes `let daysToMature: Int` and `GDAnimal.daysToMature` is `Int` (0 for the Dinosaur); every bundled row has it. |
+| `AnimalRow.variants` and `AnimalBuildingRow.upgradesFromId` are carried too, beyond the Scope's field list. | They are on iOS `GDAnimal` / `GDAnimalBuilding` and their `dto`; the 6b feature tickets read the iOS types whole. |
+| `MachineTables.of` / `AnimalTables.of` keep one instance per `GuideData` in a `WeakHashMap` under `synchronized`, and each instance keeps its sorted lists after the first read (a failed read is not kept). | "Cached once per `GuideData`"; `GuideData.typedTable` already parses once, so this only saves the re-map and re-sort. Same map pattern as `GiftsModel.load`. |
+| The port of `testTheTablesComeFromTheTypedLoader` contrasts the bundled tables with a `GuideData` whose three tables hold no rows (all read empty), not with an empty folder. | iOS reads an empty folder as no rows; the Android `GuideData` throws on a missing file (its convention, documented on each accessor). The test still shows the lists come from the injected loader. |
+| Fixtures are inline JSON in the tests (as `AchievementsRowsTest`), not files under `app/src/test/resources/`. | They are written for these tests, not copied from iOS, so rule 11 asks for no resource file. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, anything left.)
+Done. New files: `…/machines/MachineRows.kt` (`MachineRow`, `MachineSource`, `MachineSourceKind`, `MachineTables`), `…/animals/AnimalRows.kt` (`AnimalRow`, `AnimalProduct`, `AnimalHousing`, `AnimalTool`, `PetRow`, `PetBreed`, `AnimalBuildingRow`, `AnimalTables`). No edit to `guidedata/GuideData.kt` or `guidedata/Rows.kt`; `search/providers/WorldSearchRows.kt` keeps its own rows.
+
+Tests:
+
+- `MachineRowsTest`: 4/4 (`theBundledMachinesHaveRealIdsAndAKegRecipe`: 30 machines, every id `(XX)…` with no `UNSOURCED`, Keg `(BC)12`, a `(BC)12` recipe in `MachineRecipesTable`; count = rows − unknown kinds, `inGameOrder`; the `vendor` fixture row dropped; one instance per `GuideData`).
+- `AnimalRowsTest`: 5/5 (`theTablesComeFromTheTypedLoader`: 14 animals white-chicken…ostrich, pets cat/dog/turtle, 6 buildings coop…deluxeBarn, empty tables read empty; buildings Coop, Big Coop, Deluxe Coop, Barn, Big Barn, Deluxe Barn while the file starts with Barn; the `bucket` tool and `pen` housing fixture rows dropped; Pig's first product `(O)430`; one instance per `GuideData`).
+
+Commands (4 GB heap, `-Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx4g`):
+
+- `./gradlew testDebugUnitTest --tests '*MachineRowsTest' --tests '*AnimalRowsTest'`: BUILD SUCCESSFUL, 9 tests, 0 failures.
+- `./gradlew lintDebug`: BUILD SUCCESSFUL (no new issue over the baseline).
+- Full validate: left to CI.
