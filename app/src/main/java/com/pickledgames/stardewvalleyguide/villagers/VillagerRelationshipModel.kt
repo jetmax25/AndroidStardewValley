@@ -1,10 +1,9 @@
 package com.pickledgames.stardewvalleyguide.villagers
 
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /**
  * One villager's friendship cards as they stand: iOS `VillagerRelationshipModel`'s read properties. [marriage] is the
@@ -69,9 +68,13 @@ class VillagerRelationshipModel(
         val marriage: MarriageRow?,
         private val friendship: FriendshipProgress?
 ) {
+    /** From one read of the farm's friendship ([FriendshipProgress.snapshot]: one Room observer for the cards). */
     val state: Flow<VillagerRelationshipState> = friendship?.let { progress ->
-        combine(progress.storedHearts(villagerId), progress.cap(villagerId), progress.spouseId()) { hearts, cap, spouse ->
-            VillagerRelationshipState(villagerId, villagerName, marriage, hearts, cap, spouse)
+        progress.snapshot().map { snapshot ->
+            VillagerRelationshipState(
+                    villagerId, villagerName, marriage, snapshot.storedHearts(villagerId), snapshot.cap(villagerId),
+                    snapshot.spouseId
+            )
         }.distinctUntilChanged()
     } ?: flowOf(
             VillagerRelationshipState(villagerId, villagerName, marriage, null, FriendshipProgress.MAX_HEARTS, null)
@@ -84,14 +87,14 @@ class VillagerRelationshipModel(
     }
 
     /**
-     * Sets this villager as the farm's one spouse or roommate (replacing anyone), or clears them. Writes nothing for a
-     * villager with no marriage row, or with no store.
+     * Sets this villager as the farm's one spouse or roommate (replacing anyone), or clears them, deciding from the
+     * spouse slot of the player the write lands on as stored when it runs ([FriendshipProgress.togglePartner]). Writes
+     * nothing for a villager with no marriage row, or with no store.
      */
     suspend fun togglePartner() {
         val progress = friendship ?: return
         if (marriage == null) return
-        val isPartner = progress.spouseId().first() == villagerId
-        progress.setSpouse(if (isPartner) null else villagerId)
+        progress.togglePartner(villagerId)
     }
 
     companion object {

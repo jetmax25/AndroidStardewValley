@@ -138,7 +138,7 @@ class FriendshipGoldenScreenTest {
             context = flowOf(farmContext),
             friendship = flowOf(snapshot),
             displayOptions = listOptions,
-            setTalked = { _, _ -> },
+            flipTalked = { },
         )
         model to model.state.first()
     }

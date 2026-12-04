@@ -129,7 +129,7 @@ class TodayScreenshotTest {
             farm = farm,
             guideData = guide,
             advanceDay = {},
-            loadDay = { date -> TodayDay(date, TodayAggregator(FakeDay(guide)).inputs(date, listOf(TodayViewModel.DEFAULT_SLIDER_TIME))) },
+            loadDay = { date, _ -> TodayDay(date, TodayAggregator(FakeDay(guide)).inputs(date, listOf(TodayViewModel.DEFAULT_SLIDER_TIME))) },
             sliderPreferences = ApplicationProvider.getApplicationContext<Context>()
                     .getSharedPreferences("today-screenshot", Context.MODE_PRIVATE),
             forageCheckOff = { _, id -> TodayCheckOff(isDone = id == DAFFODIL, toggle = {}) },

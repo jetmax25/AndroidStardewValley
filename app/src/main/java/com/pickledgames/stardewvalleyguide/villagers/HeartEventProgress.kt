@@ -14,11 +14,15 @@ import kotlinx.coroutines.flow.map
  *
  * Stored as a check-off: domain [TrackerDomains.VILLAGER_EVENT_IDS] (per-player), entity id = the event id as a decimal
  * string (`"133"`), the completion flag. Unseen clears the flag; no other slot is ever written.
+ *
+ * Co-op (ASV-411): reads are [playerId]'s; a write lands on the player [writePlayer] names when it runs (a co-op screen
+ * passes `CoopPlayers.viewedPlayerId(farmId)`), never a player captured when this was built.
  */
 class HeartEventProgress(
         private val store: FarmStore,
         private val farmId: Long,
-        private val playerId: String = ProgressScope.HOST
+        private val playerId: String = ProgressScope.HOST,
+        private val writePlayer: suspend () -> String = { playerId }
 ) {
 
     /** Every event id seen. Entity ids that are not a decimal number are ignored. */
@@ -30,7 +34,7 @@ class HeartEventProgress(
     fun isSeen(eventId: Int): Flow<Boolean> = seenIds().map { eventId in it }.distinctUntilChanged()
 
     suspend fun setSeen(eventId: Int, seen: Boolean) =
-            store.setCompleted(farmId, TrackerDomains.VILLAGER_EVENT_IDS, entityId(eventId), seen, playerId)
+            store.setCompleted(farmId, TrackerDomains.VILLAGER_EVENT_IDS, entityId(eventId), seen, writePlayer())
 
     /** Flips [eventId]'s seen flag; returns the new state. */
     suspend fun toggle(eventId: Int): Boolean = checkNotNull(toggleIf(eventId) { true })
@@ -41,7 +45,7 @@ class HeartEventProgress(
      * ([FarmStore.toggleCompletedIf], ASV-347), so a second tap reads what the first one wrote.
      */
     suspend fun toggleIf(eventId: Int, allow: (seen: Boolean) -> Boolean): Boolean? =
-            store.toggleCompletedIf(farmId, TrackerDomains.VILLAGER_EVENT_IDS, entityId(eventId), playerId, allow)
+            store.toggleCompletedIf(farmId, TrackerDomains.VILLAGER_EVENT_IDS, entityId(eventId), writePlayer(), allow)
 
     companion object {
         /** The entity id an event is stored under. Persisted: never change it. */

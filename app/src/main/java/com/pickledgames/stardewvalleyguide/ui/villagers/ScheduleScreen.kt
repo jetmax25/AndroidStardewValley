@@ -29,7 +29,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
 import com.pickledgames.stardewvalleyguide.farm.Season
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCard
@@ -70,13 +70,13 @@ import kotlinx.coroutines.flow.first
  */
 @Composable
 fun ScheduleScreen(name: String, deps: VillagersDependencies, modifier: Modifier = Modifier) {
-    // The bar's farm line, blank until the store's first emission (iOS `installBarTitle`).
-    val farmName by produceState<String?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().collect { value = farmDisplayName(it?.name.orEmpty()) }
-    }
+    // The bar's farm line: the shell's, drawn in the first frame (BACKLOG 10.1.8).
+    val farmName = rememberVillagersFarmLine(deps)
+    // ASV-411: hearts, seen events and the spouse are the viewed player's; a switch reads them again.
+    val viewed by deps.viewedPlayer.collectAsState()
     var choices by rememberSaveable(name, stateSaver = ScheduleChoices.Saver) { mutableStateOf<ScheduleChoices?>(null) }
-    val model by produceState<ScheduleScreenModel?>(null, deps.guideData, deps.farmStore, name) {
-        val loaded = loadScheduleModel(name, deps.guideData, deps.farmStore)
+    val model by produceState<ScheduleScreenModel?>(null, deps.guideData, deps.farmStore, name, viewed) {
+        val loaded = loadScheduleModel(name, deps.guideData, deps.farmStore, viewed)
         choices?.restore(loaded)
         value = loaded
     }
@@ -90,9 +90,14 @@ fun ScheduleScreen(name: String, deps: VillagersDependencies, modifier: Modifier
 /**
  * The model for villager [name] (the `Villagers.json` row `name`) on the current farm, its facts read once (iOS
  * `scheduleDeps(villagerID:villagerName:)` and `scheduleProgress()`). With no farm: the new-farm day (Spring 1), nothing
- * stored, no spouse.
+ * stored, no spouse. The per-player facts (hearts, events seen, the spouse) are [playerId]'s (ASV-411: the viewed player).
  */
-internal suspend fun loadScheduleModel(name: String, guideData: GuideData, store: FarmStore): ScheduleScreenModel {
+internal suspend fun loadScheduleModel(
+    name: String,
+    guideData: GuideData,
+    store: FarmStore,
+    playerId: String = ProgressScope.HOST,
+): ScheduleScreenModel {
     val villagerId = guideData.villagers().rows.firstOrNull { it.name == name }?.id ?: name
     val schedules = guideData.schedules().rows
     val farm = store.currentFarm().first()
@@ -104,10 +109,10 @@ internal suspend fun loadScheduleModel(name: String, guideData: GuideData, store
     var seen: Set<String> = emptySet()
     var spouseId: String? = null
     if (farm != null) {
-        val friendship = FriendshipProgress(store, farm.id)
+        val friendship = FriendshipProgress(store, farm.id, playerId)
         hearts = named.associateWith { friendship.storedHearts(it).first() }
         // iOS `eventSeen: { id in Int(id).map(progress.isVillagerEventCompleted) }`: the JSON names events by string id.
-        seen = HeartEventProgress(store, farm.id).seenIds().first().mapTo(HashSet()) { it.toString() }
+        seen = HeartEventProgress(store, farm.id, playerId).seenIds().first().mapTo(HashSet()) { it.toString() }
         spouseId = friendship.spouseId().first()
     }
     val resolver = ScheduleResolver(schedules, hearts = { hearts[it] }, eventSeen = { it in seen })

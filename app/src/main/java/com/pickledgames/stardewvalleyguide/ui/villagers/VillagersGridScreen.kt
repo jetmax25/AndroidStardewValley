@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -50,11 +49,9 @@ import com.pickledgames.stardewvalleyguide.villagers.VillagerRomanceFilter
 @Composable
 fun VillagersGridScreen(deps: VillagersDependencies, onOpenVillager: (name: String) -> Unit, modifier: Modifier = Modifier) {
     val rows by produceState<List<VillagerRow>?>(null, deps.guideData) { value = deps.guideData.villagers().rows }
-    // The bar's farm line: blank until the store's first emission, then the farm's display name ("Unnamed Farm"
-    // with none), as Today's bar (`TodayViewModel`).
-    val farmName by produceState<String?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().collect { farm -> value = farmDisplayName(farm?.name.orEmpty()) }
-    }
+    // The bar's farm line: the shell's, drawn in the first frame (BACKLOG 10.1.8), else the store's farm's display
+    // name ("Unnamed Farm" with none), as Today's bar (`TodayViewModel`).
+    val farmName = rememberVillagersFarmLine(deps)
     // ASV-410: a pack villager has no quick-info art, so its tile draws the initials avatar.
     val art = rememberVillagerArt(rows?.map { it.name }.orEmpty())
     VillagersGrid(rows, deps.listDisplayOptions, onOpenVillager, modifier, farmName = farmName, art = art)
