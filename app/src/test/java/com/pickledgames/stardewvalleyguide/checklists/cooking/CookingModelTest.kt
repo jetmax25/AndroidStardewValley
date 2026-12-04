@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
+import com.pickledgames.stardewvalleyguide.checklists.CoopTestPlayers
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
@@ -18,6 +20,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -50,7 +53,10 @@ class CookingModelTest {
     private val displayOptions = ListDisplayOptionsStore(listPreferences)
     private val guideData = GuideDataTestFiles.guideData()
 
-    private fun model(playerId: String = ProgressScope.HOST) = CookingModel(store, guideData, displayOptions, playerId)
+    private fun model(player: ChecklistPlayer = ChecklistPlayer.HOST) = CookingModel(store, guideData, displayOptions, player)
+
+    /** A co-op farm's players: writes ask the real [CoopPlayers] at write time (ASV-412). */
+    private val coop = CoopTestPlayers(store, farmPreferences, CoroutineScope(Dispatchers.Unconfined))
 
     @Before
     fun clear() {
@@ -70,6 +76,9 @@ class CookingModelTest {
     /** Every stored row of [farm], as "domain/entity/player completed". */
     private fun stored(farm: StoredFarm): List<String> =
         db.getTrackerProgressDao().allRows(farm.id).map { "${it.domain}/${it.entityId}/${it.playerId} ${it.completed}" }
+
+    /** [stored]'s cooked-dish rows alone (a co-op farm also stores its roster). */
+    private fun cooked(farm: StoredFarm): List<String> = stored(farm).filter { it.startsWith("${TrackerDomains.COOKED_DISHES}/") }
 
     private suspend fun state(model: CookingModel, farm: StoredFarm): CookingState = model.state(farm).first()
 
@@ -111,17 +120,18 @@ class CookingModelTest {
         assertEquals("eventIds", TrackerDomains.COOKED_DISHES)
         val farm = farm(FarmContext(playerCount = 2))
         val host = model()
-        val farmhand = model("farmhand-1")
+        // The farmhand's model writes for the player viewed when it writes: farmhand-1, viewed through CoopPlayers.
+        val farmhand = model(coop.farmhandViewed(farm.id, "farmhand-1"))
         val egg = state(host, farm).all.single { it.name == "Fried Egg" }
 
         host.toggle(farm, egg)
 
-        assertEquals(listOf("eventIds/28/ true"), stored(farm))
+        assertEquals(listOf("eventIds/28/ true"), cooked(farm))
         assertTrue(state(host, farm).current(28)!!.isCompleted)
         assertFalse(state(farmhand, farm).current(28)!!.isCompleted)
 
         farmhand.toggle(farm, egg)
-        assertEquals(listOf("eventIds/28/ true", "eventIds/28/farmhand-1 true"), stored(farm).sorted())
+        assertEquals(listOf("eventIds/28/ true", "eventIds/28/farmhand-1 true"), cooked(farm).sorted())
 
         host.toggle(farm, egg)
         assertFalse(state(host, farm).current(28)!!.isCompleted)

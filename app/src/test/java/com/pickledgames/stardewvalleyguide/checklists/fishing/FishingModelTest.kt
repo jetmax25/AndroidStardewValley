@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.checklists.CoopTestPlayers
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -21,6 +22,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -56,6 +58,13 @@ class FishingModelTest {
     )
     private val preferences = context.getSharedPreferences("fishing-model-options", Context.MODE_PRIVATE)
         .also { it.edit().clear().commit() }
+
+    /** A co-op farm's players: writes ask the real [CoopPlayers] at write time (ASV-412). */
+    private val coop = CoopTestPlayers(
+        store,
+        context.getSharedPreferences("fishing-model-coop", Context.MODE_PRIVATE).also { it.edit().clear().commit() },
+        CoroutineScope(Dispatchers.Unconfined),
+    )
     private val displayOptions = ListDisplayOptionsStore(preferences)
     private val farm = farmDao.insertFarm(Farm("A", FarmType.Standard))
 
@@ -231,7 +240,7 @@ class FishingModelTest {
     @Test
     fun theFishDomainIsPerPlayer() {
         val host = model()
-        val farmhand = FishingModel(sortRows, store, displayOptions, Season.SPRING, playerId = "farmhand-1")
+        val farmhand = FishingModel(sortRows, store, displayOptions, Season.SPRING, coop.farmhandViewed(farm, "farmhand-1"))
         runBlocking { farmhand.toggle(farm, "(O)128") }
         assertTrue(caught(host).isEmpty())
         assertEquals(setOf("(O)128"), caught(farmhand))

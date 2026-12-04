@@ -42,6 +42,8 @@ import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchKind
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -114,7 +116,7 @@ class QuestDetailScreenTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, farmStore, composer)) {
+                CompositionLocalProvider(LocalShellEnvironment provides rememberTestShellEnvironment(farmStore, guideData, composer)) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
@@ -276,7 +278,7 @@ class QuestDetailScreenTest {
             backStackEntry = { route -> if (route == QuestsRoutes.group) group else null },
         )
         compose.setContent {
-            StardewTheme(darkTheme = false, language = "en") { QuestDetailScreen(deps, ShellTab.Checklists, DARK_REAGENT) }
+            StardewTheme(darkTheme = false, language = "en") { WithTestShell(deps.farmStore, deps.guideData) { QuestDetailScreen(deps, ShellTab.Checklists, DARK_REAGENT) } }
         }
         compose.waitUntil(TIMEOUT) { hasTag(QuestDetailMetric.DONE) }
         assertEquals(1, group.reads)

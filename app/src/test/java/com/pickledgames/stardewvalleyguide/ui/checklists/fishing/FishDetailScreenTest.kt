@@ -40,6 +40,8 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
@@ -125,7 +127,7 @@ class FishDetailScreenTest {
         )
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {
-                FishDetailScreen(deps, ShellTab.Checklists, shownId)
+                WithTestShell(deps.farmStore, deps.guideData) { FishDetailScreen(deps, ShellTab.Checklists, shownId) }
             }
         }
         waitForDetail()
@@ -135,7 +137,7 @@ class FishDetailScreenTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, farmStore, composer)) {
+                CompositionLocalProvider(LocalShellEnvironment provides rememberTestShellEnvironment(farmStore, guideData, composer)) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
@@ -290,7 +292,7 @@ class FishDetailScreenTest {
         val deps = ChecklistsDependencies(farmStore, guideData, listOptions, { SpriteResolver.resolve(context, it) }, {}, {})
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {
-                if (showsList) FishingScreen(deps, ShellTab.Checklists) else FishDetailScreen(deps, ShellTab.Checklists, pufferfish.id)
+                if (showsList) WithTestShell(deps.farmStore, deps.guideData) { FishingScreen(deps, ShellTab.Checklists) } else WithTestShell(deps.farmStore, deps.guideData) { FishDetailScreen(deps, ShellTab.Checklists, pufferfish.id) }
             }
         }
         waitForDetail()
@@ -370,7 +372,7 @@ class FishDetailScreenTest {
         shownId = "(O)nope"
         val deps = ChecklistsDependencies(farmStore, guideData, listOptions, { SpriteResolver.resolve(context, it) }, {}, {})
         compose.setContent {
-            StardewTheme(darkTheme = false, language = "en") { FishDetailScreen(deps, ShellTab.Checklists, shownId) }
+            StardewTheme(darkTheme = false, language = "en") { WithTestShell(deps.farmStore, deps.guideData) { FishDetailScreen(deps, ShellTab.Checklists, shownId) } }
         }
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithTag(FishingListMetric.ROW_TAG).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(FishDetailMetric.SCREEN_TAG).assertDoesNotExist()

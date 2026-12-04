@@ -39,6 +39,8 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -113,7 +115,7 @@ class BooksScreenTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, store, composer)) {
+                CompositionLocalProvider(LocalShellEnvironment provides rememberTestShellEnvironment(store, guideData, composer)) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
@@ -269,7 +271,7 @@ class BooksScreenTest {
             backStackEntry = { route -> if (route == ExtrasRoutes.booksGroup) group else null },
         )
         compose.setContent {
-            StardewTheme(darkTheme = false, language = "en") { BookDetailScreen(deps, PRICE_CATALOGUE) }
+            StardewTheme(darkTheme = false, language = "en") { WithTestShell(deps.farmStore, deps.guideData) { BookDetailScreen(deps, PRICE_CATALOGUE) } }
         }
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(BookDetailTags.READ)).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(1, group.reads)

@@ -31,9 +31,9 @@ import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityC
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterRooms
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.JojaSnapshot
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -53,7 +53,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTextStyle
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
  * The Community Center list (ASV-211), iOS `CommunityCenterListViewController` (`Packages/CommunityCenterFeature/
@@ -82,7 +85,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifier = Modifier) {
     val cc = remember(deps.farmStore, deps.guideData) { CommunityCenterRooms(deps.farmStore, deps.guideData) }
     val joja = remember(deps.farmStore, deps.guideData) { CommunityCenterJoja(deps.farmStore, deps.guideData) }
-    // The bar's farm line: blank until the store's first emission, as every list's (iOS `installBarTitle`).
+    // The farm the rooms are read from; the bar's farm line is the shell's (BACKLOG 10.1.8, ASV-412).
     val farm by produceState<FarmState?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = FarmState(it) }
     }
@@ -113,11 +116,13 @@ fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier:
         joja.snapshot(shown).collect { value = it }
     }
     val scope = rememberCoroutineScope()
-    val farmName = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) }
+    val farmName = rememberShellFarmName()
+    // The Shared badge on a co-op farm (the bundles and the Joja projects are the farm's, ASV-412).
+    val coop = rememberCoopChrome(CoopScreen.COMMUNITY_CENTER)
     if (farm == null) {
         // The store has not answered yet, so the route is unknown: the bar alone, so neither the bundle header nor the
         // Joja one draws before the other.
-        CommunityCenterBarOnly(modifier)
+        CommunityCenterBarOnly(farmName, coop, modifier)
         return
     }
     if (showsJoja) {
@@ -128,6 +133,7 @@ fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier:
             // An edit leaving the page cannot cancel ([launchEdit]).
             onToggle = { project -> scope.launchEdit { joja.toggle(current, project) } },
             modifier = modifier,
+            coop = coop,
         )
         return
     }
@@ -147,15 +153,24 @@ fun CommunityCenterScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier:
         onOpen = { bundle -> deps.push(CommunityCenterRoutes.bundle(tab, bundle.name)) },
         onOpenShopping = { deps.push(CommunityCenterRoutes.shopping(tab)) },
         modifier = modifier,
+        coop = coop,
     )
 }
 
-/** The screen before the farm store's first emission: the bar "Community Center" alone, with no farm line. */
+/**
+ * The screen before the farm store's first emission: the bar "Community Center" alone, with the shell's farm line
+ * [farmName] (ASV-412: in the first frame) and the co-op item [coop].
+ */
 @Composable
-private fun CommunityCenterBarOnly(modifier: Modifier = Modifier) {
+private fun CommunityCenterBarOnly(farmName: String?, coop: CoopChrome?, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(CommunityCenterStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = null)
+            StardewBarTitle(
+                CommunityCenterStrings.TITLE,
+                Modifier.padding(vertical = StardewSpace.s),
+                farm = farmName,
+                coop = coop,
+            )
         }
     }
 }
@@ -176,7 +191,8 @@ private class Loaded(
 
 /**
  * The list over [rooms] (null while it loads, or with no farm: the header without rows), under the bar title
- * "Community Center" with [farmName] under it (null draws no farm line). Split from [CommunityCenterScreen] so the
+ * "Community Center" with [farmName] under it (null draws no farm line) and the co-op item [coop] (the Shared badge;
+ * null on a single-player farm). Split from [CommunityCenterScreen] so the
  * list's rules can be driven without a shell.
  *
  * The search text and the sheet's state are held in the screen's saved state; the Season and Completed choices are
@@ -199,6 +215,7 @@ internal fun CommunityCenterList(
     onOpen: (CcBundle) -> Unit,
     onOpenShopping: () -> Unit,
     modifier: Modifier = Modifier,
+    coop: CoopChrome? = null,
 ) {
     val model = remember { CommunityCenterListModel() }
     // A new screen (back from a bundle, another tab) reads the store again, so it shows what the bundle screen saved.
@@ -218,7 +235,12 @@ internal fun CommunityCenterList(
 
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(CommunityCenterStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(
+                CommunityCenterStrings.TITLE,
+                Modifier.padding(vertical = StardewSpace.s),
+                farm = farmName,
+                coop = coop,
+            )
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                 item(key = "stardew.list.header") {
                     Column {

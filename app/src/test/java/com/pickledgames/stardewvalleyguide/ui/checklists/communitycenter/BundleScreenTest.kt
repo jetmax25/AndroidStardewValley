@@ -46,6 +46,8 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.search.SearchKind
 import com.pickledgames.stardewvalleyguide.search.providers.SearchProviders
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -125,7 +127,7 @@ class BundleScreenTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, farmStore, composer)) {
+                CompositionLocalProvider(LocalShellEnvironment provides rememberTestShellEnvironment(farmStore, guideData, composer)) {
                     StardewShell(farmName = null, startTab = startTab, navController = nav)
                 }
             }
@@ -146,7 +148,7 @@ class BundleScreenTest {
         )
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {
-                BundleScreen(deps, ShellTab.Checklists, name)
+                WithTestShell(deps.farmStore, deps.guideData) { BundleScreen(deps, ShellTab.Checklists, name) }
             }
         }
         waitForRows()
@@ -334,7 +336,8 @@ class BundleScreenTest {
     @Test
     fun anUnknownBundleOnExplore_shoppingRowOpensTheShoppingListOnExplore() {
         // ASV-443 (BACKLOG 11.1.3): the fallback list hosted on Explore pushes the shopping list on Explore, as iOS
-        // pushes on the stack the page was opened from (`AppShellCoordinator.swift:3017-3022`).
+        // pushes on the stack the page was opened from (`CommunityCenterListViewController.swift:154-158` with
+        // `AppShellCoordinator.swift:2237-2244`).
         showShell(ShellTab.Explore)
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Explore.key)).performClick()
         compose.runOnUiThread { navigator().push(CommunityCenterRoutes.bundle(ShellTab.Explore, "Nope")) }
@@ -409,7 +412,7 @@ class BundleScreenTest {
         listOptions.save(ListDisplayOptions(showCompleted = false), CommunityCenterListModel.LIST_ID)
         val deps = ChecklistsDependencies(farmStore, guideData, listOptions, { 0 }, {}, {})
         compose.setContent {
-            StardewTheme(darkTheme = false, language = "en") { BundleScreen(deps, ShellTab.Checklists, SPRING_CROPS) }
+            StardewTheme(darkTheme = false, language = "en") { WithTestShell(deps.farmStore, deps.guideData) { BundleScreen(deps, ShellTab.Checklists, SPRING_CROPS) } }
         }
         compose.waitUntil(TIMEOUT) { hasText(ListEmptyState.AllDone.message) }
 

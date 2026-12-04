@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.crafting
 
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.CraftingIngredient
@@ -7,6 +8,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.CraftingRecipeRow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
@@ -34,12 +36,23 @@ data class CraftingSnapshot(
  *
  * Same `(UNSOURCED)` deviation as iOS: the recipes and chips whose ids are still `(UNSOURCED)…` are stored under
  * those ids.
+ *
+ * On a co-op screen (ASV-412) [playerId] is the viewed player the reads show, and every write goes through [forWrite],
+ * which asks [writer] for the player viewed when the write runs.
  */
 class CraftingProgress(
     private val store: FarmStore,
     val farmId: Long,
     private val playerId: String = ProgressScope.HOST,
+    /** Who a write lands on, asked at write time ([forWrite]); null writes as [playerId]. */
+    private val writer: ChecklistPlayer? = null,
 ) {
+    /**
+     * This farm's progress as the player viewed **now** holds it ([ChecklistPlayer.forWrite], iOS `farmhandID()` at
+     * write time): what a toggle reads and writes, never the player a screen drew. This one with no [writer].
+     */
+    suspend fun forWrite(): CraftingProgress = writer?.let { CraftingProgress(store, farmId, it.forWrite(farmId)) } ?: this
+
     /** Every crafted and learned flag and the chosen chips, re-emitted on every write to either domain. */
     fun snapshot(): Flow<CraftingSnapshot> =
         combine(
@@ -115,6 +128,13 @@ class CraftingProgress(
 
         /** iOS toggles on the main actor; this keeps a read-then-write from interleaving. */
         private val lock = Mutex()
+
+        /**
+         * The current farm's progress as [player] views it ([ChecklistPlayer.keys]: re-made on a farm switch or a player
+         * switch, never on a day change), writing through [forWrite]; null with no farm.
+         */
+        fun forCurrentFarm(store: FarmStore, player: ChecklistPlayer): Flow<CraftingProgress?> =
+            player.keys(store).map { key -> key?.let { CraftingProgress(store, it.farmId, it.playerId, player) } }
 
         /**
          * "Crafted X / Y": X = crafted recipes that count for Perfection, Y = the recipes that count

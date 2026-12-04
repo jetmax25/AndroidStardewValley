@@ -140,9 +140,12 @@ class QuestDetailModel private constructor(
         todoReads.value += 1
     }
 
-    /** One fresh read of the current farm's progress and date (the tables alone with no farm). */
+    /**
+     * One fresh read of the current farm's progress and date (the tables alone with no farm), as the player viewed now
+     * holds it ([QuestsProgress.forWrite]).
+     */
     private suspend fun freshCatalog(): QuestsCatalog {
-        val progress = source.progress.first()
+        val progress = source.progress.first()?.forWrite()
         return if (progress != null) source.read(progress) else source.catalogs().first()
     }
 

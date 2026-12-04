@@ -33,6 +33,8 @@ import com.pickledgames.stardewvalleyguide.notes.TodoRecord
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
@@ -115,7 +117,7 @@ class BundleTodoTest {
     private fun show(name: String = SPRING_CROPS) {
         val deps = deps()
         compose.setContent {
-            StardewTheme(darkTheme = false, language = "en") { BundleScreen(deps, ShellTab.Checklists, name) }
+            StardewTheme(darkTheme = false, language = "en") { WithTestShell(deps.farmStore, deps.guideData) { BundleScreen(deps, ShellTab.Checklists, name) } }
         }
     }
 
@@ -254,7 +256,7 @@ class BundleTodoTest {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
                 CompositionLocalProvider(
-                    LocalShellEnvironment provides ShellEnvironment(guideData, farmStore, FeedbackComposer(NoMail)),
+                    LocalShellEnvironment provides rememberTestShellEnvironment(farmStore, guideData, FeedbackComposer(NoMail)),
                 ) {
                     StardewShell(farmName = null, startTab = ShellTab.Checklists, navController = nav)
                 }

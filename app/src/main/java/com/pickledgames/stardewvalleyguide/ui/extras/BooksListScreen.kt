@@ -10,11 +10,9 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,13 +21,15 @@ import androidx.compose.ui.Modifier
 import com.pickledgames.stardewvalleyguide.extras.BookKind
 import com.pickledgames.stardewvalleyguide.extras.BooksListModel
 import com.pickledgames.stardewvalleyguide.extras.BooksSource
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import kotlinx.coroutines.flow.filter
 
 /**
@@ -48,10 +48,17 @@ import kotlinx.coroutines.flow.filter
 @Composable
 fun BooksListScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
     val source = rememberBooksSource(deps)
-    val farmName by rememberExtrasFarmName(deps)
+    // The shell's farm line, in the first frame (BACKLOG 10.1.8, ASV-412).
+    val farmName = rememberShellFarmName()
+    val coop = rememberCoopChrome(CoopScreen.BOOKS)
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(ExtrasScreenStrings.BOOKS, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(
+                ExtrasScreenStrings.BOOKS,
+                Modifier.padding(vertical = StardewSpace.s),
+                farm = farmName,
+                coop = coop,
+            )
             if (source != null) BooksList(source, deps, Modifier.weight(1f).fillMaxWidth())
         }
     }
@@ -88,13 +95,3 @@ private fun BooksList(source: BooksSource, deps: ChecklistsDependencies, modifie
         modifier = modifier,
     )
 }
-
-/**
- * The bar's farm line: blank until the store's first emission, as every list's (iOS `setStardewBarTitle`), then the
- * current farm's display name ("" with no farm, which draws the line empty).
- */
-@Composable
-internal fun rememberExtrasFarmName(deps: ChecklistsDependencies): State<String?> =
-    produceState<String?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().collect { value = farmDisplayName(it?.name.orEmpty()) }
-    }

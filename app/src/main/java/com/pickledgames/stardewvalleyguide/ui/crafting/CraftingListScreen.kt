@@ -30,9 +30,9 @@ import com.pickledgames.stardewvalleyguide.crafting.CraftingRow
 import com.pickledgames.stardewvalleyguide.crafting.CraftingStrings
 import com.pickledgames.stardewvalleyguide.crafting.CraftingUnlockKind
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFactCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
@@ -42,7 +42,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
  * The Crafting recipe list (ASV-246), iOS `CraftingListView` / `CraftingListRows` (`Packages/CraftingFeature/Sources/
@@ -63,7 +66,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  */
 @Composable
 fun CraftingListScreen(deps: ChecklistsDependencies, tab: ShellTab = ShellTab.Checklists, modifier: Modifier = Modifier) {
-    // The bar's farm line: blank until the store's first emission, as every list's (iOS `installBarTitle`).
+    // The farm the list is read from; the bar's farm line is the shell's (BACKLOG 10.1.8, ASV-412).
     val farm by produceState<FarmState?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = FarmState(it) }
     }
@@ -71,8 +74,9 @@ fun CraftingListScreen(deps: ChecklistsDependencies, tab: ShellTab = ShellTab.Ch
     var savedSearch by rememberSaveable { mutableStateOf("") }
     var savedFilters by rememberSaveable(stateSaver = CraftingListMetric.filtersSaver) { mutableStateOf(CraftingFilters()) }
     val scope = rememberCoroutineScope()
-    val model = remember(deps, tab) {
-        CraftingListModel.forCurrentFarm(deps.guideData, deps.farmStore, deps.listDisplayOptions, scope).also { model ->
+    val player = rememberChecklistPlayer()
+    val model = remember(deps, tab, player) {
+        CraftingListModel.forCurrentFarm(deps.guideData, deps.farmStore, deps.listDisplayOptions, scope, player).also { model ->
             model.search.value = savedSearch
             CraftingListMetric.restore(model, savedFilters)
             model.openRecipe = { id -> deps.push(CraftingRoutes.recipe(tab, id)) }
@@ -90,7 +94,8 @@ fun CraftingListScreen(deps: ChecklistsDependencies, tab: ShellTab = ShellTab.Ch
             StardewBarTitle(
                 CraftingStrings.TITLE,
                 Modifier.padding(vertical = StardewSpace.s),
-                farm = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) },
+                farm = rememberShellFarmName(),
+                coop = rememberCoopChrome(CoopScreen.CRAFTING),
             )
             // The rows and the graph their sprites come from arrive together, so a row never redraws its art.
             if (current != null && loadedGraph != null && state.isLoaded) {
