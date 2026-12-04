@@ -118,8 +118,10 @@ class SaveXmlReader private constructor(
          * Reads up to [PROLOG_LIMIT] leading bytes and returns a stream of the whole input. Before the root element
          * only a byte-order mark, whitespace, `<?…?>` and `<!--…-->` may come; anything else (a `<!DOCTYPE`, a
          * prolog longer than the limit, an encoding whose `<` is not followed by a name) is
-         * [SaveParseError.MalformedXml], so the check fails closed. An input that ends inside the prolog goes to the
-         * parser, which reports it.
+         * [SaveParseError.MalformedXml], so the check fails closed. A comment ends at its first `--`, which must be
+         * followed by `>` (XML's rule, as Expat and Xerces read it); a processing instruction ends at the first `?>`
+         * after `<?`. A root element whose name does not start inside the limit is malformed too. An input that ends
+         * inside the prolog goes to the parser, which reports it.
          */
         internal fun checkProlog(input: InputStream): InputStream {
             val prefix = ByteArray(PROLOG_LIMIT)
@@ -138,20 +140,27 @@ class SaveXmlReader private constructor(
             }
             if (text.startsWith('\uFEFF')) i = 1
             while (true) {
-                while (i < text.length && text[i].isWhitespace()) advanceTo(i + 1)
+                while (i < text.length && isXmlSpace(text[i])) advanceTo(i + 1)
                 if (i >= text.length) break // ends (or the prefix ends) inside the prolog: the parser decides
-                val close = when {
-                    text.startsWith("<?", i) -> "?>"
-                    text.startsWith("<!--", i) -> "-->"
+                val end = when {
+                    text.startsWith("<?", i) -> text.indexOf("?>", i + 2).let { if (it < 0) -1 else it + 2 }
+                    text.startsWith("<!--", i) -> {
+                        // XML: a comment's body has no "--"; the first "--" after the opener must be its "-->".
+                        val dashes = text.indexOf("--", i + 4)
+                        when {
+                            dashes < 0 || dashes + 2 >= text.length -> -1
+                            text[dashes + 2] == '>' -> dashes + 3
+                            else -> throw SaveParseError.MalformedXml(line)
+                        }
+                    }
                     text[i] == '<' && i + 1 < text.length && isNameStart(text[i + 1]) -> break
                     else -> throw SaveParseError.MalformedXml(line)
                 }
-                val end = text.indexOf(close, i + 2)
                 if (end < 0) {
                     if (size < prefix.size) break // the file ends inside it: the parser decides
                     throw SaveParseError.MalformedXml(line)
                 }
-                advanceTo(end + close.length)
+                advanceTo(end)
             }
             if (i >= text.length && size == prefix.size) throw SaveParseError.MalformedXml(line)
             return SequenceInputStream(ByteArrayInputStream(prefix, 0, size), input)
@@ -168,6 +177,9 @@ class SaveXmlReader private constructor(
                 else -> Charsets.UTF_8
             }
         }
+
+        /** XML's `S`: `#x20 | #x9 | #xD | #xA`, nothing wider. */
+        private fun isXmlSpace(c: Char): Boolean = c == ' ' || c == '\t' || c == '\r' || c == '\n'
 
         private fun isNameStart(c: Char): Boolean = c.isLetter() || c == '_' || c == ':'
 

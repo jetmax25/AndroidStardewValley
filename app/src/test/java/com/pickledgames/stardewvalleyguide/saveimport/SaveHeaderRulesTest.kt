@@ -174,6 +174,15 @@ class SaveHeaderRulesTest {
         } catch (e: SaveParseError) {
             assertTrue(e is SaveParseError.MalformedXml)
         }
+        // A "<!-->" or "<!--->" is not a whole comment: the parser reads on to the next "-->" (review of #254, round 2).
+        for (opener in listOf("<!-->", "<!--->")) {
+            val hidden = farmWith(
+                "<?xml version=\"1.0\"?>$opener<a --><!DOCTYPE SaveGame [<!ENTITY v \"1.6\">]>",
+            ).replace("<year>1</year>", "<year>1</year><gameVersion>&v;</gameVersion>")
+            assertEquals(opener, SaveParseError.MalformedXml(1), parseError(hidden))
+        }
+        // XML forbids "--" inside a comment; Expat refuses it.
+        assertEquals(SaveParseError.MalformedXml(1), parseError(farmWith("<!-- a -- b -->")))
     }
 
     @Test
@@ -221,8 +230,64 @@ class SaveHeaderRulesTest {
 
     @Test
     fun moneyBeyondIntReadsAsSwiftsSixtyFourBitInt() {
-        val text = farmXml().replace("<totalMoneyEarned>50<", "<totalMoneyEarned>3000000000<")
-        assertEquals(3_000_000_000L, read(write(text)).totalMoneyEarned)
+        val text = farmXml()
+            .replace("<money>5<", "<money>3000000001<")
+            .replace("<totalMoneyEarned>50<", "<totalMoneyEarned>3000000000<")
+        val header = read(write(text))
+        assertEquals(3_000_000_001L, header.money)
+        assertEquals(3_000_000_000L, header.totalMoneyEarned)
+    }
+
+    @Test
+    fun aUtf16SaveWithABomReads() {
+        val text = "\uFEFF" + farmXml().replace("encoding=\"utf-8\"", "encoding=\"utf-16\"")
+        for (charset in listOf(Charsets.UTF_16LE, Charsets.UTF_16BE)) {
+            val header = SaveFolderReader.read(ByteArrayInputStream(text.toByteArray(charset)), null)
+            assertEquals(charset.name(), "Ann", header.farmerName)
+        }
+    }
+
+    /** The farm document with its root at byte [rootAt] (ASCII, so bytes are chars). */
+    private fun farmWithRootAt(rootAt: Int): String {
+        val head = "<?xml version=\"1.0\"?>"
+        return head + " ".repeat(rootAt - head.length) + farmXml().substringAfter("?>").trimStart()
+    }
+
+    @Test
+    fun theRootAtTheEndOfThePrologCheckIsHandled() {
+        val limit = SaveXmlReader.PROLOG_LIMIT
+        // "<S" both inside the checked bytes: read.
+        assertEquals("Ann", read(write(farmWithRootAt(limit - 2))).farmerName)
+        // Only "<" inside: its name is unseen, so it fails closed.
+        assertTrue(parseError(farmWithRootAt(limit - 1)) is SaveParseError.MalformedXml)
+        // Nothing but prolog inside: fails closed (aPrologLongerThanTheCheckIsMalformed).
+        assertTrue(parseError(farmWithRootAt(limit)) is SaveParseError.MalformedXml)
+    }
+
+    /** Hands out at most [max] bytes per read, as a pipe or a provider may. */
+    private class ShortReads(input: java.io.InputStream, private val max: Int) : java.io.FilterInputStream(input) {
+        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, minOf(len, max))
+    }
+
+    @Test
+    fun aValueAcrossTheReplaySeamArrivesWholeOverShortReads() {
+        val name = "N".repeat(300)
+        val template = { pad: Int ->
+            farmXml()
+                .replace("<player>", "<pad>${"x".repeat(pad)}</pad><player>")
+                .replace("<name>Ann</name>", "<name>$name</name>")
+        }
+        // The name's text starts 150 bytes before the checked prefix ends, so it spans the seam.
+        val pad = SaveXmlReader.PROLOG_LIMIT - 150 - template(0).indexOf("<name>") - "<name>".length
+        val text = template(pad)
+        val start = text.indexOf("<name>") + "<name>".length
+        assertTrue(start < SaveXmlReader.PROLOG_LIMIT && start + name.length > SaveXmlReader.PROLOG_LIMIT)
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        for (max in listOf(Int.MAX_VALUE, 7, 1)) {
+            val header = SaveFolderReader.read(ShortReads(ByteArrayInputStream(bytes), max), null)
+            assertEquals("max $max", name, header.farmerName)
+            assertEquals("max $max", "1.6.15", header.gameVersion)
+        }
     }
 
     @Test
