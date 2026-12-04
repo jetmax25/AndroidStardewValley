@@ -23,8 +23,10 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.quests.QuestItemRow
 import com.pickledgames.stardewvalleyguide.quests.QuestsDomains
 import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
+import com.pickledgames.stardewvalleyguide.quests.QuestsSource
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -36,9 +38,15 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -210,8 +218,31 @@ class QuestsListScreenTest {
         assertEquals("tab/Checklists/quest/introductions", route())
     }
 
+    /**
+     * ASV-442 (BACKLOG 11.8.1): a requirement row whose item is in the graph with no `spriteKey` draws the blank frame
+     * (iOS `ItemSpriteLookup.sprite(id:name:)`, `QuestsFeature.swift:28-29`), never its name, even when the name is an
+     * exported sprite; a row with no item id keeps its name.
+     */
+    @Test
+    fun anItemWithNoSpriteKey_drawsTheBlankFrame_notItsName() {
+        val graph = runBlocking { guideData.itemGraph() }
+        val lostBook = checkNotNull(graph.item(LOST_BOOK))
+        assertNull(lostBook.spriteKey)
+        assertNotNull("the manifest resolves ${lostBook.name}", SpriteResolver.find(context, lostBook.name))
+        val source = QuestsSource(emptyList(), emptyList(), flowOf(null), emptyFlow(), CoroutineScope(Dispatchers.Unconfined), graph)
+        lateinit var sprite: (QuestItemRow) -> String?
+        compose.setContent { sprite = rememberQuestItemSprite(source) }
+        compose.waitForIdle()
+
+        assertNull(sprite(QuestItemRow("requirement.0", LOST_BOOK, lostBook.name, lostBook.name)))
+        assertEquals("Fish", sprite(QuestItemRow("requirement.0", null, "Fish", "Fish")))
+        assertEquals(graph.item(PARSNIP)!!.spriteKey, sprite(QuestItemRow("requirement.0", PARSNIP, "Parsnip", "Parsnip")))
+    }
+
     private companion object {
         const val TIMEOUT = 10_000L
+        const val LOST_BOOK = "(O)102"
+        const val PARSNIP = "(O)24"
         const val CURIOUS = "a-curious-substance"
         const val STORY_PLANK = "Story quests, 0 of 54"
         const val TOWN_ROW = "Town special orders, 0 of 18 done"

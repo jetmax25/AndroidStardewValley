@@ -21,7 +21,7 @@
 ## Acceptance criteria
 
 - [x] `ItemSpriteTest`: the helper returns exactly what each old copy returned for every id of `Recipes.json`, the bundle items and the gift tables (blank where the item has no `spriteKey`).
-- [x] No golden changes; `grep -n "sprite(null" app/src/main` finds nothing.
+- [x] No golden changes; `grep -rn "GiftsListSections.sprite(null" app/src` finds nothing (the Gifts default parameter is gone). Reworded by ASV-442 (BACKLOG 11.10.3): the literal `grep -n "sprite(null" app/src/main` still finds `ui/today/TodayBirthdays.kt` and `ui/today/TodaySections.kt`, which call the Today host's `TodaySprite` with `sprite(null, villager.name)` for a villager's face (no item id, so the name), correctly.
 - [x] Validate command green.
 
 ## Decisions taken by agents
