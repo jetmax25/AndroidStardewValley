@@ -57,7 +57,6 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewReport
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
-import com.pickledgames.stardewvalleyguide.villagers.displayName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.catch
 

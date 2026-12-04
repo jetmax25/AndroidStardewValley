@@ -35,6 +35,7 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -247,12 +248,13 @@ object ShoppingListMetric {
 
     /**
      * A line's sprite (iOS `ShoppingLine.sprite(_:)`, as the bundle rows draw it): a money line ("2,500g") draws the
-     * gold coin; a line with an item its `Items.json` `spriteKey` through [graph], null (the blank frame) when the item
-     * has none or while [graph] is loading; with neither, the line's name.
+     * gold coin; any other line goes through [ItemSprite.of]: an item its `Items.json` `spriteKey` through [graph], null
+     * (the blank frame) when the item has none or while [graph] is loading; with no item, the line's name. One guard
+     * stays beside [ItemSprite.of], which would answer the name: a line with no item id draws null while [graph] loads.
      */
     fun sprite(line: ShoppingLine, graph: ItemGraph?): String? {
         if (CommunityCenterListMetric.isMoneyName(line.name)) return CommunityCenterListMetric.GOLD_ART
-        val itemId = line.itemId ?: return if (graph == null) null else line.name
-        return graph?.item(itemId)?.spriteKey
+        if (line.itemId == null && graph == null) return null
+        return ItemSprite.of(graph, line.itemId, line.name)
     }
 }

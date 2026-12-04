@@ -29,6 +29,7 @@ import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
+import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -194,15 +195,9 @@ object MuseumListMetric {
 
     /**
      * A row's sprite (iOS `sprite(for:)` through the host's `deps.sprite(id, name)`): a lost book draws
-     * [LOST_BOOK_SPRITE]; a row with an item its `Items.json` `spriteKey` through [graph], null (the blank frame, as
-     * iOS) when the item has none; a row with no item its name.
+     * [LOST_BOOK_SPRITE]; any other row goes through [ItemSprite.of]: an item its `Items.json` `spriteKey` through
+     * [graph], null (the blank frame, as iOS) when the item has none; a row with no item its name.
      */
-    fun sprite(entry: MuseumEntry, graph: ItemGraph?): String? {
-        val itemId = entry.itemId
-        return when {
-            entry.category == MuseumCategory.LOST_BOOK -> LOST_BOOK_SPRITE
-            itemId != null -> graph?.item(itemId)?.spriteKey
-            else -> entry.name
-        }
-    }
+    fun sprite(entry: MuseumEntry, graph: ItemGraph?): String? =
+        if (entry.category == MuseumCategory.LOST_BOOK) LOST_BOOK_SPRITE else ItemSprite.of(graph, entry.itemId, entry.name)
 }

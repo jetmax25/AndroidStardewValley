@@ -72,7 +72,6 @@ import com.pickledgames.stardewvalleyguide.villagers.GiftsModel
 import com.pickledgames.stardewvalleyguide.villagers.Reaction
 import com.pickledgames.stardewvalleyguide.villagers.Villager
 import com.pickledgames.stardewvalleyguide.villagers.VillagerRelationshipModel
-import com.pickledgames.stardewvalleyguide.villagers.displayName
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
