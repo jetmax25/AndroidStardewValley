@@ -24,6 +24,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -119,7 +120,7 @@ class ShoppingListScreenshotTest {
         compose.registerIdlingResource(artIdle)
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
-                ShoppingListScreen(deps)
+                WithTestShell(deps.farmStore, deps.guideData) { ShoppingListScreen(deps) }
             }
         }
         compose.waitUntil(TIMEOUT) {

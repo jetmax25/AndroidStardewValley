@@ -1,8 +1,8 @@
 package com.pickledgames.stardewvalleyguide.quests
 
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
-import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
@@ -71,30 +71,35 @@ class QuestsSource(
     suspend fun read(progress: QuestsProgress): QuestsCatalog =
         QuestsCatalog.observe(progress, quests, specialOrders, context, items).first()
 
-    /** One write on the current farm, guarded by a fresh read; nothing with no farm. */
+    /**
+     * One write on the current farm, guarded by a fresh read; nothing with no farm. The write and its read are the
+     * player's viewed **when it runs** ([QuestsProgress.forWrite], ASV-412), never the player the screen drew.
+     */
     suspend fun write(action: suspend (QuestsProgress, QuestsCatalog) -> Unit) {
         writes.withLock {
-            val current = progress.first() ?: return
+            val current = progress.first()?.forWrite() ?: return
             action(current, read(current))
         }
     }
 
     companion object {
-        /** Over [store]'s current farm as [playerId] sees it: a farm switch re-reads its progress and context. */
+        /**
+         * Over [store]'s current farm as [player] views it: a farm switch re-reads its progress and context, a player
+         * switch its progress; a write lands on the player viewed when it runs.
+         */
         fun forCurrentFarm(
             quests: List<QuestRow>,
             specialOrders: List<SpecialOrderRow>,
             store: FarmStore,
             scope: CoroutineScope,
             items: ItemGraph? = null,
-            playerId: String = ProgressScope.HOST,
+            player: ChecklistPlayer = ChecklistPlayer.HOST,
         ): QuestsSource {
             val farm = store.currentFarm()
             return QuestsSource(
                 quests = quests,
                 specialOrders = specialOrders,
-                progress = farm.map { it?.id }.distinctUntilChanged()
-                    .map { id -> id?.let { QuestsProgress(store, it, playerId) } },
+                progress = QuestsProgress.forCurrentFarm(store, player),
                 context = farm.map { it?.context ?: FarmContext.NEW_FARM_DEFAULT }.distinctUntilChanged(),
                 scope = scope,
                 items = items,
@@ -106,9 +111,9 @@ class QuestsSource(
             guideData: GuideData,
             store: FarmStore,
             scope: CoroutineScope,
-            playerId: String = ProgressScope.HOST,
+            player: ChecklistPlayer = ChecklistPlayer.HOST,
         ): QuestsSource = forCurrentFarm(
-            guideData.questRows(), guideData.specialOrderRows(), store, scope, guideData.itemGraph(), playerId,
+            guideData.questRows(), guideData.specialOrderRows(), store, scope, guideData.itemGraph(), player,
         )
     }
 }

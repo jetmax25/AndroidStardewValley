@@ -30,6 +30,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /** The pond lists' test tags (iOS accessibility identifiers). */
 object PondListTags {
@@ -54,7 +55,8 @@ object PondListTags {
 @Composable
 fun PondListScreen(deps: ChecklistsDependencies, tab: ShellTab, kind: String, modifier: Modifier = Modifier) {
     val source = rememberFishPondSource(deps, tab)
-    val farmName by rememberExtrasFarmName(deps)
+    // The shell's farm line, in the first frame (BACKLOG 10.1.8, ASV-412).
+    val farmName = rememberShellFarmName()
     val destination = FishPondsRoutes.destination(kind)
     val title = when (destination) {
         PondDestination.MY_PONDS -> FishPondsRootModel.MY_PONDS_TITLE
