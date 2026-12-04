@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.farm
 
 import android.content.SharedPreferences
+import androidx.annotation.VisibleForTesting
 import com.pickledgames.stardewvalleyguide.database.FarmDao
 import com.pickledgames.stardewvalleyguide.database.TrackerProgressDao
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -23,6 +25,15 @@ data class StoredFarm(val id: Long, val name: String, val context: FarmContext)
 
 /** The three independent slots of one tracker entity (iOS `TrackerProgressServiceProtocol`). */
 data class TrackerSlots(val completed: Boolean = false, val intValue: Int? = null, val textValue: String? = null)
+
+/** Test seams of [FarmStore.applyImport] (ASV-495), set through [FarmStore.importHooks]. */
+internal interface ImportHooks {
+    /** Before the apply's write number [index] (from 0, row writes and the context alike); a throw aborts the apply. */
+    fun beforeWrite(index: Int) {}
+
+    /** At [FarmStore.ImportWrites.checkpoint] named [point]; a test may block here, holding the open transaction. */
+    fun checkpoint(point: String) {}
+}
 
 /**
  * Farms and per-farm tracker progress for the new (Compose) UI, as Kotlin Flows (ASV-006). Named to avoid the old
@@ -90,14 +101,16 @@ class FarmStore(
     /**
      * Deletes farm [id] and its tracker and legacy rows (iOS `deleteFarm`). Refuses the primary farm. The decision and
      * the delete are one transaction from a fresh read ([FarmDao.deleteFarmUnlessPrimary]); then, under the
-     * process-wide [selectionLock], a deleted current farm hands the selection to the first remaining farm (the
-     * primary). Returns whether a farm was deleted.
+     * process-wide [selectionLock], a deleted current farm hands the selection to the first remaining farm in iOS's
+     * order, by name and then by id (`SDFarmService.deleteFarm`: `allSDFarms.first`, sorted by `(name, key)`; the
+     * Farms list's [FarmsListModel.ORDER]), read fresh after the delete. Returns whether a farm was deleted.
      */
     suspend fun deleteFarm(id: Long): Boolean = withContext(io) {
         val primary = farmDao.deleteFarmUnlessPrimary(id) ?: return@withContext false
         selectionLock.withLock {
             if (preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1) == id) {
-                preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, primary).apply()
+                val first = farms().first().minWithOrNull(FarmsListModel.ORDER)?.id ?: primary
+                preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, first).apply()
             }
         }
         true
@@ -225,14 +238,22 @@ class FarmStore(
             farmId: Long, domain: String, entityId: String, playerId: String,
             change: (TrackerProgressDao.Slots) -> TrackerProgressDao.Slots
     ) {
-        // The tombstone is one-way (iOS `TrackerProgress.swift` `update`, gate N3): a removed player's roster row stays
-        // completed whatever the change returns. `before` is the row as stored, read in writeSlots' transaction.
+        withContext(io) { writeNow(farmId, domain, entityId, playerId, change) }
+    }
+
+    /**
+     * The one guarded row write, blocking: [write] runs it on [io], [ImportWrites]' three writers inside the import's
+     * transaction. The tombstone is one-way (iOS `TrackerProgress.swift` `update`, gate N3): a removed player's roster
+     * row stays completed whatever the change returns. `before` is the row as stored, read in writeSlots' transaction.
+     */
+    private fun writeNow(
+            farmId: Long, domain: String, entityId: String, playerId: String,
+            change: (TrackerProgressDao.Slots) -> TrackerProgressDao.Slots
+    ) {
         val guarded: (TrackerProgressDao.Slots) -> TrackerProgressDao.Slots =
                 if (!CoopRoster.isTombstoneDomain(domain)) change
                 else { before -> change(before).let { if (before.completed) it.copy(completed = true) else it } }
-        withContext(io) {
-            trackerDao.writeSlots(farmId, domain, entityId, ProgressScope.storedPlayerId(domain, playerId), clock(), guarded)
-        }
+        trackerDao.writeSlots(farmId, domain, entityId, ProgressScope.storedPlayerId(domain, playerId), clock(), guarded)
     }
 
     /**
@@ -271,6 +292,102 @@ class FarmStore(
             deleted
         }
     }
+
+    /**
+     * A save import's writes to farm [farmId], all or nothing (ASV-495; iOS `SaveImportApplier.apply`: one save,
+     * `context.rollback()` on a throw). [block] runs on [io] inside **one** [TrackerProgressDao.inTransaction]: every
+     * write it makes through [ImportWrites] commits together, and a throw anywhere in it (a write's or the block's own)
+     * rolls every one of them back and is rethrown.
+     *
+     * Room has one writer connection, so while the import's transaction is open every other farm-row write
+     * ([updateContext]: Farm Settings, Next day, the co-op player count) and every other tracker write waits for it, and
+     * lands wholly before or wholly after the import. There is no separate lock.
+     *
+     * Writes are sets, never toggles. Each names the player it writes for ([ProgressScope.HOST] by default): the
+     * import's own ids, or `CoopPlayers.viewedPlayerId(farmId)` read before the apply, never a screen's drawn state.
+     * [block] must not suspend or hand database work to another thread: that work would wait for this transaction.
+     */
+    suspend fun applyImport(farmId: Long, block: ImportWrites.() -> Unit) {
+        withContext(io) {
+            val writes = ImportWrites(farmId, importHooks)
+            try {
+                trackerDao.inTransaction { writes.block() }
+            } finally {
+                writes.closed = true
+            }
+        }
+    }
+
+    /**
+     * The writes of one [applyImport], usable only inside its block (a call after the block returns throws). Every
+     * call is blocking and runs on the import's transaction's connection, so [rows] sees the block's own earlier
+     * writes. The three row writers go through the same tombstone-guarded write as [setCompleted], [setValue] and
+     * [setText] (ASV-405): an import never clears a removed player's `coopPlayer` tombstone.
+     */
+    inner class ImportWrites internal constructor(
+            /** The farm every write goes to. */
+            val farmId: Long,
+            private val hooks: ImportHooks?
+    ) {
+        internal var closed = false
+        private var writes = 0
+
+        /** Sets entity [entityId] of [domain] completed or not; the other slots stay. */
+        fun setCompleted(domain: String, entityId: String, done: Boolean, playerId: String = ProgressScope.HOST) =
+                rowWrite(domain, entityId, playerId) { it.copy(completed = done) }
+
+        /** Sets the int slot (`null` clears it); the other slots stay. */
+        fun setValue(domain: String, entityId: String, value: Int?, playerId: String = ProgressScope.HOST) =
+                rowWrite(domain, entityId, playerId) { it.copy(intValue = value) }
+
+        /** Sets the text slot (`null` clears it); the other slots stay. */
+        fun setText(domain: String, entityId: String, text: String?, playerId: String = ProgressScope.HOST) =
+                rowWrite(domain, entityId, playerId) { it.copy(textValue = text) }
+
+        /**
+         * The farm row's context through its one write path ([FarmDao.updateContextAtomically], LANES rule 13): called
+         * on the import's thread, it joins the open transaction as a nested one, so [change]'s `ctx` is read fresh on
+         * the transaction's connection. Returns the stored context, or null when the farm is gone.
+         */
+        fun updateContext(change: (FarmContext) -> FarmContext): FarmContext? {
+            beforeWrite()
+            return farmDao.updateContextAtomically(farmId, change)
+        }
+
+        /**
+         * Every row of [domain] stored for [playerId] (by its [ProgressScope]), by entity id: read now and blocking, on
+         * the transaction's connection ([rowsNow]), so it includes this block's own earlier writes.
+         */
+        fun rows(domain: String, playerId: String = ProgressScope.HOST): Map<String, TrackerSlots> {
+            checkOpen()
+            return rowsNow(farmId, domain, playerId)
+        }
+
+        /** A named point in the block, where a test's [ImportHooks.checkpoint] may hold it. Does nothing in the app. */
+        fun checkpoint(point: String) {
+            checkOpen()
+            hooks?.checkpoint(point)
+        }
+
+        private fun rowWrite(
+                domain: String, entityId: String, playerId: String,
+                change: (TrackerProgressDao.Slots) -> TrackerProgressDao.Slots
+        ) {
+            beforeWrite()
+            writeNow(farmId, domain, entityId, playerId, change)
+        }
+
+        private fun beforeWrite() {
+            checkOpen()
+            hooks?.beforeWrite(writes++)
+        }
+
+        private fun checkOpen() = check(!closed) { "ImportWrites is used only inside its applyImport block" }
+    }
+
+    /** Test seams of [applyImport] (ASV-495); null in the app. */
+    @VisibleForTesting
+    internal var importHooks: ImportHooks? = null
 
     private fun selectedFarmId(): Flow<Long> = callbackFlow {
         val key = FarmRepository.SELECTED_FARM_ID
