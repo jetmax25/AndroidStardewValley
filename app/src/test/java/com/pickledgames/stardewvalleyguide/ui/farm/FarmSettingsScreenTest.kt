@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -69,7 +70,8 @@ import org.robolectric.annotation.Config
  * `ContentPackWiringTests.testWithFixturesShownThePackIsOfferedAndAboutListsItsAttribution` (`034ccf35`; its About half
  * is the S7 More screen's) are ported here. The fixture pack ("test", "Test Fixture Pack") is listed only by a
  * [GuideData] built with `includeFixturePacks` (ASV-408). The screen is read by what it shows; the store by what was
- * saved.
+ * saved. ASV-406: the Co-op plank's add, row dialog and remove, over the page's own co-op service (this shell has
+ * none, so the page makes one over the same store).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h1400dp")
@@ -201,11 +203,11 @@ class FarmSettingsScreenTest {
     @Test
     fun routeJoja_thenCommunityCenterShowsTheJojaList() {
         showSettings()
-        compose.onNode(hasContentDescription(FarmSettingsStrings.ROUTE) and hasClickAction()).performClick()
+        compose.onNode(hasContentDescription(routeTitle(FarmSettingsStrings.COMMUNITY_CENTER)) and hasClickAction()).performClick()
         compose.onNodeWithText(FarmSettingsStrings.JOJA).performClick()
 
         waitForStored { it.route == FarmRoute.JOJA }
-        waitFor(hasContentDescription(FarmSettingsStrings.ROUTE) and hasState(FarmSettingsStrings.JOJA))
+        waitFor(hasContentDescription(routeTitle(FarmSettingsStrings.JOJA)) and hasState(FarmSettingsStrings.JOJA))
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Checklists.key)).performClick()
         compose.onNode(
             hasContentDescription(CommunityCenterStrings.TITLE) and hasClickAction() and
@@ -241,6 +243,65 @@ class FarmSettingsScreenTest {
 
         waitForStored { it.day == 2 }
         waitFor(hasTestTag(FarmSettingsMetric.DAY_TAG) and hasState("2"))
+    }
+
+    private fun routeTitle(value: String) = FarmSettingsStrings.menuTitle(FarmSettingsStrings.ROUTE, value)
+
+    private fun prompt() = hasTestTag(FarmSettingsMetric.PROMPT_TAG)
+
+    private fun waitForNo(matcher: SemanticsMatcher) {
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(matcher).fetchSemanticsNodes().isEmpty() }
+    }
+
+    // ASV-406: the Co-op plank
+
+    /**
+     * "Add Player" `Sam` gives a "Sam" row captioned "Farmhand" and hides the Players stepper; the host's dialog offers
+     * Rename and no Remove; "Remove Sam" in Sam's dialog takes the farm back to one row and the stepper at 1.
+     */
+    @Test
+    fun addPlayerSam_thenTheHostCannotBeRemoved_thenRemoveSamShowsTheStepperAtOne() {
+        showSettings()
+        compose.onNode(hasContentDescription(FarmSettingsStrings.CO_OP) and isHeading()).performScrollTo()
+        waitFor(hasTestTag(FarmSettingsMetric.coopPlayerTag(0)) and hasContentDescription(PlayerRecordText.HOST))
+        compose.onNodeWithTag(FarmSettingsMetric.PLAYERS_TAG).assertExists()
+
+        compose.onNodeWithTag(FarmSettingsMetric.COOP_ADD_TAG).performScrollTo().performClick()
+        waitFor(hasTestTag(FarmSettingsMetric.COOP_NAME_TAG))
+        compose.onNode(hasText(FarmSettingsStrings.ADD_PLAYER_MESSAGE)).assertExists()
+        compose.onNodeWithTag(FarmSettingsMetric.COOP_NAME_TAG).performTextInput("Sam")
+        compose.onNode(hasText(FarmSettingsStrings.ADD) and hasClickAction()).performClick()
+
+        waitFor(hasTestTag(FarmSettingsMetric.coopPlayerTag(1)) and hasContentDescription("Sam, farmhand"))
+        compose.onNode(
+            hasText(FarmSettingsStrings.FARMHAND) and hasAnyAncestor(hasTestTag(FarmSettingsMetric.coopPlayerTag(1))),
+            useUnmergedTree = true,
+        ).assertExists()
+        waitForStored { it.playerCount == 2 }
+        waitForNo(hasTestTag(FarmSettingsMetric.PLAYERS_TAG))
+
+        compose.onNodeWithTag(FarmSettingsMetric.coopPlayerTag(0)).performScrollTo().performClick()
+        waitFor(prompt())
+        compose.onNode(hasText(FarmSettingsStrings.HOST_MESSAGE)).assertExists()
+        compose.onNode(hasText(FarmSettingsStrings.RENAME) and hasClickAction()).assertExists()
+        compose.onNode(hasText("Remove", substring = true) and hasClickAction()).assertDoesNotExist()
+        compose.onNode(hasText(FarmSettingsStrings.CANCEL) and hasClickAction()).performClick()
+        waitForNo(prompt())
+
+        compose.onNodeWithTag(FarmSettingsMetric.coopPlayerTag(1)).performScrollTo().performClick()
+        waitFor(prompt())
+        compose.onNode(hasText(FarmSettingsStrings.REMOVE_MESSAGE)).assertExists()
+        compose.onNode(hasText(FarmSettingsStrings.remove("Sam")) and hasClickAction()).performClick()
+
+        waitForStored { it.playerCount == 1 }
+        waitForNo(hasTestTag(FarmSettingsMetric.coopPlayerTag(1)))
+        waitFor(hasTestTag(FarmSettingsMetric.PLAYERS_TAG) and hasState("1"))
+        compose.onNode(hasContentDescription("Sam, farmhand")).assertDoesNotExist()
+    }
+
+    private object PlayerRecordText {
+        /** An unnamed host reads "Host", with no caption (iOS `spoken`). */
+        const val HOST = "Host"
     }
 
     private companion object {

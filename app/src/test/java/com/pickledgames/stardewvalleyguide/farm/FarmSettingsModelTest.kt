@@ -11,6 +11,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.ContentPack
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.farm.FarmSettingsStrings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -21,6 +22,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -29,6 +33,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -36,7 +41,7 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * ASV-403: [FarmSettingsModel], ported by name from iOS `FarmSettingsViewModelTests` and `FarmSettingsContentPackTests`
  * (`Packages/FarmCreationFeature/Tests/FarmCreationFeatureTests/FarmCreationFeatureTests.swift` at `034ccf35`), plus two
- * races (LANES rules 2 and 13).
+ * races (LANES rules 2 and 13). ASV-406: the Co-op section, iOS `FarmSettingsCoopTests` by name, and the add-limit race.
  *
  * iOS's stub service counts `update` calls; here a write is an `UPDATE Farm` statement, counted by a query callback on
  * a database the test opens itself ([writesDb]). Its tests never collect the model's state (it starts lazily), so no
@@ -58,6 +63,7 @@ class FarmSettingsModelTest {
 
     private val writes = AtomicInteger(0)
     private var gate: CountDownLatch? = null
+    private var rosterGate: CountDownLatch? = null
     private val writesDb = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
         .allowMainThreadQueries()
         .setQueryCallback({ sql, _ ->
@@ -67,10 +73,16 @@ class FarmSettingsModelTest {
                 reads.countDown()
                 reads.await(1, TimeUnit.SECONDS)
             }
+            val rosterReads = rosterGate
+            if (rosterReads != null && sql.startsWith(ROSTER_READ) && rosterReads.count > 0) {
+                rosterReads.countDown()
+                rosterReads.await(1, TimeUnit.SECONDS)
+            }
         }, Runnable::run)
         .build()
     private val pool = Executors.newFixedThreadPool(2)
     private val io = Executors.newFixedThreadPool(2)
+    private val racerPools = ArrayList<ExecutorService>()
     private val store = FarmStore(writesDb.getFarmDao(), writesDb.getTrackerProgressDao(), preferences, io.asCoroutineDispatcher())
     private val farm = writesDb.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
@@ -81,8 +93,10 @@ class FarmSettingsModelTest {
         scope.cancel()
         pool.shutdownNow()
         io.shutdownNow()
+        racerPools.forEach { it.shutdownNow() }
         writesDb.close()
         preferences.edit().clear().commit()
+        coopPreferences.edit().clear().commit()
     }
 
     private fun stored(): FarmContext = FarmContext.of(writesDb.getFarmDao().farmById(farm)!!)
@@ -195,6 +209,243 @@ class FarmSettingsModelTest {
         assertEquals(all.dropLast(1), FarmSettingsModel.farmRows(players = 2))
     }
 
+    // ASV-406: iOS FarmSettingsCoopTests (`FarmCreationFeatureTests/FarmSettingsCoopTests.swift` at `034ccf35`), by name.
+    // The roster is the farm's `coopPlayer` rows in the writes database, written through [CoopPlayers] (the iOS test's
+    // `InMemoryCoopPlayerService`); iOS's `service.updates` is [writes], each `UPDATE Farm` statement.
+
+    private val coopPreferences = context.getSharedPreferences("farm-settings-coop-test", Context.MODE_PRIVATE)
+    private val coop = CoopPlayers(store, ActivePlayerPreference(coopPreferences), scope)
+    private val coopModel = FarmSettingsModel(store, { emptyList() }, scope, coop = coop)
+    private val baseRows = listOf(
+        FarmSettingsRow.FARM_TYPE, FarmSettingsRow.ROUTE, FarmSettingsRow.REMIXED_BUNDLES,
+        FarmSettingsRow.GINGER_ISLAND_UNLOCKED,
+    )
+
+    /** The roster as stored now. */
+    private fun roster(): List<PlayerRecord> = runBlocking { CoopRoster.players(farm, store.rows(farm, CoopRoster.DOMAIN)) }
+
+    /**
+     * [coopModel]'s state once it shows the roster and the farm as stored now (iOS reads `viewModel.players` after each
+     * synchronous write; here the state follows the store). Collected on [scope], cancelled before the database closes.
+     */
+    private fun shown(model: FarmSettingsModel = coopModel): FarmSettingsState {
+        scope.launch { model.state.collect {} }
+        val deadline = System.currentTimeMillis() + 10_000
+        while (true) {
+            val state = model.state.value
+            val players = if (model === coopModel) roster() else emptyList()
+            if (state != null && state.players == players && state.context == stored()) return state
+            check(System.currentTimeMillis() < deadline) { "timed out; last state $state" }
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(5)
+        }
+    }
+
+    private fun join(job: kotlinx.coroutines.Job) = runBlocking { job.join() }
+
+    /** An imported farmhand's row written straight into the roster (a save import or another device), not by hand. */
+    private fun imported(umid: String, name: String) = runBlocking {
+        val record = PlayerRecord(PlayerRecord.farmhandId(umid), name, uniqueMultiplayerId = umid)
+        store.setText(farm, CoopRoster.DOMAIN, record.id, CoopRoster.encode(record))
+    }
+
+    /**
+     * The role caption follows whether the host has a name, not what the name says: a host really called "Host" is
+     * captioned, a blank one is not, a farmhand always is.
+     */
+    @Test
+    fun testTheHostCaptionFollowsABlankNameNotTheWordHost() {
+        val hostId = PlayerRecord.hostId(farm)
+        val unnamed = PlayerRecord(hostId, "  ", isHost = true)
+        val calledHost = PlayerRecord(hostId, PlayerRecord.UNNAMED_HOST_NAME, isHost = true)
+        val mira = PlayerRecord(hostId, "Mira", isHost = true)
+        val ben = PlayerRecord("player-ben", "Ben")
+        assertNull(FarmSettingsStrings.role(unnamed))
+        assertEquals(PlayerRecord.UNNAMED_HOST_NAME, FarmSettingsStrings.spoken(unnamed))
+        assertNotNull("named \"Host\": still the host's caption", FarmSettingsStrings.role(calledHost))
+        assertNotNull(FarmSettingsStrings.role(mira))
+        assertNotNull(FarmSettingsStrings.role(ben))
+        assertNotEquals("farmhand, not host", FarmSettingsStrings.role(ben), FarmSettingsStrings.role(mira))
+        assertEquals("Ben, farmhand", FarmSettingsStrings.spoken(ben))
+        assertEquals("Mira, host", FarmSettingsStrings.spoken(mira))
+    }
+
+    /** With two players, adding a third writes `playerCount == 3` and the stepper is not a row. */
+    @Test
+    fun testAddingAThirdPlayerWritesThreeAndHidesTheStepper() {
+        runBlocking { coop.addPlayer(farm, "Ben") }
+        join(coopModel.reload())
+        assertEquals("reload applies the rule to the roster it finds", 2, stored().playerCount)
+        writes.set(0)
+
+        join(coopModel.addPlayer(" Ana "))
+
+        val state = shown()
+        assertEquals("the host first", "Host", state.players.first().displayName)
+        assertEquals("trimmed; ids order the rest", listOf("Ana", "Ben"), state.players.drop(1).map { it.displayName }.sorted())
+        assertEquals(3, stored().playerCount)
+        assertEquals("one context write per roster change", 1, writes.get())
+        assertEquals("no stepper with more than one player", baseRows, state.farmRows)
+        assertFalse(state.farmRows.contains(FarmSettingsRow.PLAYER_COUNT))
+    }
+
+    /** Removing back to one player shows the stepper again, at 1. */
+    @Test
+    fun testRemovingBackToOnePlayerShowsTheStepperAtOne() {
+        join(coopModel.addPlayer("Ben"))
+        join(coopModel.addPlayer("Ana"))
+        assertEquals(3, stored().playerCount)
+
+        for (player in shown().players.filter { !it.isHost }) join(coopModel.removePlayer(player.id))
+
+        val state = shown()
+        assertEquals(1, state.players.size)
+        assertEquals(1, stored().playerCount)
+        assertEquals(baseRows + FarmSettingsRow.PLAYER_COUNT, state.farmRows)
+        assertNull(coopModel.rosterError.value)
+    }
+
+    /**
+     * A single-player farm's settings are as before: the stepper is a row, its range is 1…8, the value the user set
+     * stays (no write on load or reload), and the stepper still writes. Without a roster there is no Co-op section.
+     */
+    @Test
+    fun testASinglePlayerFarmsSettingsAreUnchanged() {
+        for (shownModel in listOf(model, coopModel)) {
+            runBlocking { store.updateContext(farm) { it.copy(playerCount = 4) } }
+            writes.set(0)
+            join(shownModel.reload())
+            val state = shown(shownModel)
+            assertEquals(baseRows + FarmSettingsRow.PLAYER_COUNT, state.farmRows)
+            assertEquals(1..8, FarmSettingsModel.PLAYER_COUNT_RANGE)
+            assertEquals("loading a single-player farm writes nothing", 0, writes.get())
+            assertEquals(4, state.context.playerCount)
+            join(shownModel.set(FarmSettingsChange.PlayerCount(5)))
+            assertEquals(5, stored().playerCount)
+        }
+        assertFalse(shown(model).showsCoop)
+        assertTrue(shown(coopModel).showsCoop)
+    }
+
+    /**
+     * 8 players is the game's limit: "Add Player" stops there. A farm imported with more (the roster takes up to 65)
+     * reads `playerCount` 8, with no stepper and no add.
+     */
+    @Test
+    fun testAddStopsAtTheGamesLimitAndALargerImportReadsEight() {
+        for (index in 1..7) join(coopModel.addPlayer("P$index"))
+        assertEquals(8, shown().players.size)
+        assertFalse(shown().canAddPlayer)
+        join(coopModel.addPlayer("Ninth"))
+        assertEquals("no ninth player by hand", 8, roster().size)
+        assertEquals(8, stored().playerCount)
+
+        for (index in 9..10) {
+            runBlocking {
+                coop.addPlayer(farm, PlayerRecord("farmhand-$index", "Import $index", uniqueMultiplayerId = "$index"))
+            }
+        }
+        join(coopModel.reload())
+        val state = shown()
+        assertEquals(10, state.players.size)
+        assertEquals("clamped to the game's limit", 8, stored().playerCount)
+        assertFalse(state.farmRows.contains(FarmSettingsRow.PLAYER_COUNT))
+        assertFalse(state.canAddPlayer)
+    }
+
+    @Test
+    fun testRenameKeepsTheCountAndTheHostCannotBeRemoved() {
+        join(coopModel.addPlayer("Ben"))
+        val host = shown().players.first()
+        val ben = shown().players[1]
+        join(coopModel.renamePlayer(ben.id, "Benny"))
+        join(coopModel.renamePlayer(host.id, "Mira"))
+        assertEquals(listOf("Mira", "Benny"), shown().players.map { it.displayName })
+        assertEquals(2, stored().playerCount)
+
+        join(coopModel.removePlayer(host.id))
+        assertEquals("The host can't be removed.", coopModel.rosterError.value)
+        assertEquals(2, shown().players.size)
+    }
+
+    /**
+     * Players a save import (or another device) wrote straight into the roster rows are counted when the settings
+     * screen reloads (iOS `reload()` on appear; here [FarmSettingsModel.reload], which the screen runs on appear).
+     */
+    @Test
+    fun testReloadAppliesTheRuleToPlayersAddedElsewhere() {
+        assertTrue(shown().farmRows.contains(FarmSettingsRow.PLAYER_COUNT))
+        imported("111111", "Ben")
+        imported("222222", "Ana")
+        assertEquals("rows written straight: the count is not yet applied", 1, stored().playerCount)
+
+        join(coopModel.reload())
+
+        assertEquals(3, stored().playerCount)
+        assertFalse(shown().farmRows.contains(FarmSettingsRow.PLAYER_COUNT))
+    }
+
+    /**
+     * A hand-added "Ben" next to the save's "ben" is named, with what to do; distinct names, or two imported players,
+     * are not.
+     */
+    @Test
+    fun testAHandAddedPlayerNamedLikeAnImportedOneIsWarnedAbout() {
+        join(coopModel.addPlayer("Ana"))
+        runBlocking { coop.addPlayer(farm, PlayerRecord("farmhand-111111", "Ben", uniqueMultiplayerId = "111111")) }
+        join(coopModel.reload())
+        assertNull(shown().duplicateWarning)
+
+        join(coopModel.addPlayer("ben"))
+        val warning = checkNotNull(shown().duplicateWarning)
+        assertTrue(warning, warning.startsWith("ben is listed twice"))
+        assertTrue(warning, warning.contains("remove the other"))
+        assertFalse(warning.contains("Ana"))
+    }
+
+    /**
+     * Roster writes never check anything off: after an add, a rename and a remove the only completion flag stored is
+     * the removed player's roster tombstone.
+     */
+    @Test
+    fun rosterWritesSetNoCompletionFlagButTheTombstone() {
+        join(coopModel.addPlayer("Ben"))
+        val ben = shown().players[1]
+        join(coopModel.renamePlayer(ben.id, "Benny"))
+        join(coopModel.removePlayer(ben.id))
+
+        val completed = writesDb.getTrackerProgressDao().rowsOfDomainNow(farm, CoopRoster.DOMAIN).filter { it.completed }
+        assertEquals(listOf(ben.id), completed.map { it.entityId })
+        val others = writesDb.query("SELECT COUNT(*) FROM tracker_progress WHERE completed = 1 AND domain != ?", arrayOf(CoopRoster.DOMAIN))
+        others.use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+    }
+
+    /**
+     * Two "Add Player" taps at 7 players, from two pages on two threads (each its own [FarmStore], [CoopPlayers] and
+     * model, as two tabs), stop at 8: the limit is checked inside the process-wide add lock
+     * ([FarmSettingsModel.addLockFor]). The gate holds each roster read until both adds have read (or 1 s). Without the
+     * lock both read 7 players, both pass `canAdd`, and the roster ends with 9.
+     */
+    @Test
+    fun twoAddsAtSevenPlayersOnTwoThreads_stopAtEight() {
+        for (index in 1..6) runBlocking { coop.addPlayer(farm, "P$index") }
+        assertEquals(7, roster().size)
+        val racers = (0..1).map {
+            val racerIo = Executors.newFixedThreadPool(2).also { pool -> racerPools += pool }
+            val racerStore = FarmStore(writesDb.getFarmDao(), writesDb.getTrackerProgressDao(), preferences, racerIo.asCoroutineDispatcher())
+            FarmSettingsModel(racerStore, { emptyList() }, scope, coop = CoopPlayers(racerStore, ActivePlayerPreference(coopPreferences), scope))
+        }
+        rosterGate = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val calls = racers.mapIndexed { i, racer -> pool.submit { start.await(); runBlocking { racer.addPlayer("Racer $i").join() } } }
+        start.countDown()
+        calls.forEach { it.get(10, TimeUnit.SECONDS) }
+        rosterGate = null
+
+        assertEquals(8, roster().size)
+        assertEquals(8, stored().playerCount)
+    }
+
     // Races (LANES rule 2): two writers on two real threads, each farm-row read held until both have read.
 
     /**
@@ -261,6 +512,9 @@ class FarmSettingsModelTest {
 
         /** Every farm-row read: the write's fresh read of the current farm and the transaction's `farmById`. */
         const val FARM_READ = "SELECT * FROM Farm"
+
+        /** Every roster read (`TrackerProgressDao.rowsOfDomainNow`): the add's limit check and the service's own read. */
+        const val ROSTER_READ = "SELECT * FROM tracker_progress WHERE farmId"
 
         val PACK = ContentPack("test", "Test Fixture Pack", "1.0.0", "Fixture", "1.6.15", isFixture = true)
         val OTHER = ContentPack("sve", "Expanded", "1.0.0", "Someone", "1.6.15", isFixture = false)
