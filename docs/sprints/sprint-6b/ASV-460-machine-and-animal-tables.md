@@ -12,7 +12,7 @@ The machine **recipes** are typed by S6a-ASV-416 (`farmcalc/MachineRecipeRows.kt
 ## Scope
 
 - `…/machines/MachineRows.kt` (new): `MachineRow` (id, name, source kind + text, inGameOrder; a row whose source kind is not one of the three is dropped, as the iOS `dto`), typed with `GuideData.typedTable("Machines")`, sorted by `inGameOrder`; ~~`MachineTables.of(guideData)` cached once per `GuideData` (as `SkillsTables`)~~ — corrected in review: `SkillsTables` (and `MachineRecipesTable`) have a public constructor and no registry; this ticket follows them (`MachineTables(guideData)`, `AnimalTables(guideData)`, lists kept in the instance; see Decisions).
-- `…/animals/AnimalRows.kt` (new): `AnimalRow` (id, name, housing, buildingId, products with itemId / everyNDays / condition / tool, purchasePrice?, daysToMature?, obtainText, inGameOrder), `PetRow` (with breeds), `AnimalBuildingRow` (id, name, housing, capacity); iOS's drop rules (unknown housing or tool drops the row); orders as cited above; `AnimalTables.of(guideData)`.
+- `…/animals/AnimalRows.kt` (new): `AnimalRow` (id, name, housing, buildingId, products with itemId / everyNDays / condition / tool, purchasePrice?, daysToMature?, obtainText, inGameOrder), `PetRow` (with breeds), `AnimalBuildingRow` (id, name, housing, capacity); iOS's drop rules (unknown housing or tool drops the row); orders as cited above; ~~`AnimalTables.of(guideData)`~~ — corrected in review: a plain constructor, `AnimalTables(guideData)`, lists kept in the instance (see Decisions).
 - Constants for the item ids the features name (Keg `(BC)12`, Truffle `(O)430`) live where they are used (461, 465), not here.
 
 ## Out of scope
@@ -48,10 +48,10 @@ Done. New files: `…/machines/MachineRows.kt` (`MachineRow`, `MachineSource`, `
 Tests:
 
 - `MachineRowsTest`: 5/5 (`theBundledMachinesHaveRealIdsAndAKegRecipe`: 30 machines, every id `(BC)…` with no `UNSOURCED`, Keg `(BC)12`, a `(BC)12` recipe in `MachineRecipesTable`; count = rows − unknown kinds, `inGameOrder`; the `vendor` fixture row dropped; `theMachinesComeFromTheTypedLoader`; the instance keeps its list).
-- `AnimalRowsTest`: 5/5 (`theTablesComeFromTheTypedLoader`: 14 animals white-chicken…ostrich, pets cat/dog/turtle, 6 buildings coop…deluxeBarn, empty tables read empty; buildings Coop, Big Coop, Deluxe Coop, Barn, Big Barn, Deluxe Barn while the file starts with Barn; the `bucket` tool and `pen` housing fixture rows dropped; Pig's first product `(O)430`; the instance keeps each list).
+- `AnimalRowsTest`: 6/6 (`theTablesComeFromTheTypedLoader`: 14 animals white-chicken…ostrich, pets cat/dog/turtle, 6 buildings coop…deluxeBarn, empty tables read empty; buildings Coop, Big Coop, Deluxe Coop, Barn, Big Barn, Deluxe Barn while the file starts with Barn; the `bucket` tool and `pen` housing fixture rows dropped; Pig's first product `(O)430`; the instance keeps each list; a first read that throws is not kept and the next call retries).
 
 Commands (4 GB heap, `-Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx4g`):
 
-- `./gradlew testDebugUnitTest --tests '*MachineRowsTest' --tests '*AnimalRowsTest'`: BUILD SUCCESSFUL, 9 tests, 0 failures.
+- `./gradlew testDebugUnitTest --tests '*MachineRowsTest' --tests '*AnimalRowsTest'`: BUILD SUCCESSFUL, 11 tests (`MachineRowsTest` 5, `AnimalRowsTest` 6), 0 failures; CI `build` also passed at `fc120567` (run 47367452054) with 10 before the retry test was added.
 - `./gradlew lintDebug`: BUILD SUCCESSFUL (no new issue over the baseline).
 - Full validate (CI `build`, which runs the validate command): pass on `b8297284` (run 47359877424, 12m23s) and, after the review fix and the merge of origin/master, on `08a0d9bf` (run 47364764754, 14m10s).

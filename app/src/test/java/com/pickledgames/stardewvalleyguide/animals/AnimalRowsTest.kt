@@ -87,6 +87,19 @@ class AnimalRowsTest {
         assertSame(tables.animalBuildings(), tables.animalBuildings())
     }
 
+    @Test
+    fun aFirstReadThatThrowsIsNotKeptAndTheNextCallRetries() = runBlocking {
+        var petsOpens = 0
+        val tables = AnimalTables(GuideData(GuideDataSource { path ->
+            if (path == "Pets.json" && petsOpens++ == 0) throw java.io.IOException("first read fails")
+            File(GuideDataTestFiles.assetsDir, path).inputStream()
+        }))
+        val first = runCatching { tables.pets() }
+        assertTrue(first.toString(), first.exceptionOrNull() is java.io.IOException)
+        assertEquals(listOf("cat", "dog", "turtle"), tables.pets().map { it.id })
+        assertEquals(2, petsOpens)
+    }
+
     /** The bundled assets with each of [tables] (name → rows JSON) replaced. */
     private fun fixture(tables: Map<String, String>): GuideData = GuideData(GuideDataSource { path ->
         val name = path.removeSuffix(".json")

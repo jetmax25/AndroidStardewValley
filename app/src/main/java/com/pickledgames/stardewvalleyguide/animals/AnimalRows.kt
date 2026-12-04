@@ -117,7 +117,8 @@ class AnimalTables(private val guideData: GuideData) {
 
     /*
      * Each list is built once and kept. A file that cannot be read or decoded throws (the Android [GuideData]
-     * convention), where iOS reads no rows; a failure is not kept, so the next call retries.
+     * convention), where iOS reads no rows; a failure is not kept, so the next call retries. Two first readers at
+     * once may both build; the lists are equal and the last write is kept.
      */
 
     /** iOS `animals()`: a row with an unknown housing, or a product with an unknown tool, drops; by `inGameOrder`. */

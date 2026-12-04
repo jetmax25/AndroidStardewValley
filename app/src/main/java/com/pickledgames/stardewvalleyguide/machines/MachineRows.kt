@@ -49,7 +49,8 @@ class MachineTables(private val guideData: GuideData) {
     /**
      * iOS `machines()`: a row whose source kind is not crafting, shop or other is dropped; the rest by `inGameOrder`.
      * Built once and kept. A file that cannot be read or decoded throws here (the Android [GuideData] convention),
-     * where iOS reads no rows; a failure is not kept, so the next call retries.
+     * where iOS reads no rows; a failure is not kept, so the next call retries. Two first readers at once may both
+     * build; the lists are equal and the last write is kept.
      */
     suspend fun machines(): List<MachineRow> =
         machines ?: guideData.typedTable(MACHINES, MachineJson::class.java).rows
