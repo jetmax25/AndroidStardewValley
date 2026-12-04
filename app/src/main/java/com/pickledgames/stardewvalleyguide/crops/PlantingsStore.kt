@@ -23,8 +23,9 @@ import java.util.concurrent.ConcurrentHashMap
  *
  * Unlike `TrackerDomainIndex`'s union read, the index is read alone, as iOS's `indexedIDs`.
  *
- * [add] and [remove] read the index and rewrite it: both run under one process-wide lock per farm ([lockFor], LANES
- * rule 2) and read the rows fresh inside it, so two writers on two screens never drop each other's id.
+ * [add] and [remove] read the index and rewrite it, and [toggleHarvested] reads the flag and flips it: all three run
+ * under one process-wide lock per farm ([lockFor], LANES rule 2) and read the rows fresh inside it, so two writers on
+ * two screens never drop each other's id or undo each other's tick.
  */
 class PlantingsStore(private val store: FarmStore) {
 
@@ -42,6 +43,22 @@ class PlantingsStore(private val store: FarmStore) {
     /** A check-off: the completed slot of the planting's id. */
     suspend fun setHarvested(farmId: Long, id: String, harvested: Boolean) =
             store.setCompleted(farmId, CropsDomains.PLANTINGS, id, harvested)
+
+    /**
+     * The "Harvested" box (ASV-424, iOS `PlantingsViewModel.toggleHarvested`): flips planting [id]'s completed slot,
+     * deciding from the rows read **fresh under [lockFor]**, never from a row a screen drew, so two quick taps (or two
+     * screens) each act on what the other wrote. Nothing is written when [id] is no longer a listed, readable planting
+     * or [allow] refuses it (a regrowing crop has no box). Returns the new flag, or null when nothing was written.
+     */
+    suspend fun toggleHarvested(farmId: Long, id: String, allow: (Planting) -> Boolean = { true }): Boolean? =
+            lockFor(farmId).withLock {
+                val rows = fresh(farmId)
+                val planting = plantings(rows).firstOrNull { it.id == id }
+                if (planting == null || !allow(planting)) return@withLock null
+                val harvested = rows[id]?.completed != true
+                store.setCompleted(farmId, CropsDomains.PLANTINGS, id, harvested)
+                harvested
+            }
 
     /** An edit (text), not a check-off: the planting's text, then the index with its id last. */
     suspend fun add(farmId: Long, planting: Planting) = lockFor(farmId).withLock {

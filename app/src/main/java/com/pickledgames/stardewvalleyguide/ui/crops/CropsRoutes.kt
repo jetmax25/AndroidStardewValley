@@ -6,8 +6,6 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependenciesProvider
-import com.pickledgames.stardewvalleyguide.ui.farm.FarmHubRoute
-import com.pickledgames.stardewvalleyguide.ui.farm.farmPlaceholder
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 
 /*
@@ -15,8 +13,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  * `AppShellCoordinator.swift:319-324`, Today's `openCrops` 639-642, an item's "Crops details" 2388-2391). Registered on
  * every tab's graph by `farmDestinations`. ASV-420 puts the Crops list ([CropsScreen]) on `crops`; ASV-421 the crop page
  * ([CropPageScreen]) on `crop/{itemId}` and the fruit tree page ([FruitTreePageScreen]) on `fruitTree/{id}`; ASV-423
- * the harvest calculator ([HarvestCalculatorScreen]) on `crop/{itemId}/calculator`; `crops/plantings` stays Coming soon
- * until ASV-424 (My plantings) puts its screen there.
+ * the harvest calculator ([HarvestCalculatorScreen]) on `crop/{itemId}/calculator`; ASV-424 My plantings
+ * ([PlantingsScreen]) on `crops/plantings` (pushed from the Crops list's "My plantings" row and the calculator's).
  */
 
 /** Crops' routes, each built with the tab it is pushed on. Each argument is URL-encoded with [Uri.encode]. */
@@ -51,7 +49,7 @@ object CropsRoutes {
 fun NavGraphBuilder.cropsDestinations(tab: ShellTab, deps: FarmDependenciesProvider) {
     val itemId = listOf(navArgument(CropsRoutes.ITEM_ID) { type = NavType.StringType })
     composable(CropsRoutes.crops(tab)) { CropsScreen(deps(tab), tab) }
-    farmPlaceholder(CropsRoutes.plantings(tab), FarmHubRoute.Crops)
+    composable(CropsRoutes.plantings(tab)) { PlantingsScreen(deps(tab), tab) }
     composable(CropsRoutes.cropPattern(tab), arguments = itemId) { entry ->
         CropPageScreen(deps(tab), tab, entry.arguments?.getString(CropsRoutes.ITEM_ID).orEmpty())
     }
