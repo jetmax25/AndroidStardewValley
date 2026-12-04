@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| in-review | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/SaveImport/Sources/SaveImport/SaveXMLReader.swift:9-71` (one SAX pass, elements matched by full path, `localName` drops a `xsi:` / `p3:` prefix at 39-42, a parse error gives `malformedXML(line)`); `SaveFolderReader.swift:9-150` (header paths `readFarmFile` 96-126: `gameVersion`, `player/name|farmName|money|totalMoneyEarned|UniqueMultiplayerID`, `dayOfMonth`, `currentSeason`, `year`, `whichFarm`; `isSupported(version:)` 129-131, "1.5" / "1.6" and their dotted versions only; `resolveFarmType(whichFarm:)` 135, 0–6 by table and `meadowlandsFarmId = "MeadowlandsFarm"` 13, anything else nil plus a warning; the folder form `files(in:)` 38-48, the farm file named like its folder; `preview(saveGameInfo:)` 69-86, root `<Farmer>` `name`, `farmName`, `money`, `dayOfMonthForSaveGame`, `seasonForSaveGame` as an index, `yearForSaveGame`, used only for the `saveGameInfoMismatch` warning); `SaveHeader.swift:5-90` (`SaveSeason`, `SaveFarmType`, `SaveHeader`, `SavePreview`, `SaveParseError` 72-79: `notASaveFolder`, `unsupportedVersion(found:)`, `malformedXML(line:)`; `SaveParseWarning` 81-); fixtures `StardewValleyGuide/StardewValleyGuideTests/Fixtures/Saves/` (7 files); tests `Packages/SaveImport/Tests/SaveImportTests/SaveHeaderRulesTests.swift`, `StardewValleyGuide/StardewValleyGuideTests/SaveImportHeaderTests.swift`.
@@ -25,9 +25,9 @@ New package `…/saveimport/`:
 
 ## Acceptance criteria
 
-- [ ] `SaveHeaderRulesTest` ports every `SaveHeaderRulesTests` case by name: `testOnly15And16VersionsAreAccepted`, `testTheFarmTypeTable`, `testSeasonIndex`, `testAMissingOrInvalidRequiredFieldIsNotASaveFolder`, `testAMissingFileIsNotASaveFolder`, `testTheFolderReaderPicksOnlyTheFileNamedLikeTheFolder`, `testUnbalancedXMLIsMalformed`, `testLocalNameDropsThePrefix`.
-- [ ] Each fixture's size in bytes (`wc -c app/src/test/resources/saves/*`) equals the list above, and its sha256 (`shasum -a 256`) equals the one recorded in the resources `README.md`.
-- [ ] No test reads the iOS repo; no new Gradle dependency (`app/build.gradle` unchanged).
+- [x] `SaveHeaderRulesTest` ports every `SaveHeaderRulesTests` case by name: `testOnly15And16VersionsAreAccepted`, `testTheFarmTypeTable`, `testSeasonIndex`, `testAMissingOrInvalidRequiredFieldIsNotASaveFolder`, `testAMissingFileIsNotASaveFolder`, `testTheFolderReaderPicksOnlyTheFileNamedLikeTheFolder`, `testUnbalancedXMLIsMalformed`, `testLocalNameDropsThePrefix`.
+- [x] Each fixture's size in bytes (`wc -c app/src/test/resources/saves/*`) equals the list above, and its sha256 (`shasum -a 256`) equals the one recorded in the resources `README.md`.
+- [x] No test reads the iOS repo; no new Gradle dependency (`app/build.gradle` unchanged).
 - [ ] Validate command green.
 
 ## Decisions taken by agents
@@ -35,8 +35,21 @@ New package `…/saveimport/`:
 | Decision | Why |
 |---|---|
 | (Planning) The reader takes streams, not paths; the folder form takes named entries. | Android's pickers give `content://` URIs, not files (README decision 2: both iOS picks are ported); tests pass `FileInputStream`s of the copied fixtures. |
+| The stream form also has an opener overload, `read(openFarm, openSaveGameInfo)`, which opens, reads and closes; an opener that returns null or throws `IOException` / `SecurityException` is `NotASaveFolder`. The folder form takes `SaveFolderEntry(displayName, isDirectory, open)` and calls it. | iOS's unreadable-file rule (`SaveXMLReader.read` guard) and `testAMissingFileIsNotASaveFolder` need a file that fails to open; `ContentResolver.openInputStream` can return null. ASV-490's items rule can call the folder form as is (no hook needed). |
+| `money` and `totalMoneyEarned` are `Long`; day, year and season index are `Int` (a value outside `Int` is `NotASaveFolder`). | Swift's `Int` is 64-bit; money can pass 2^31 on a long save, a day or year cannot. |
+| `SaveParseWarning.MissingSection(section)` is declared here though only ASV-488 emits it. | iOS declares it in `SaveHeader.swift`; ASV-488's Files line does not include `SaveHeader.kt`. |
+| The sink gets the reader's live stack (valid during the call) and attribute names as written (`xsi:type`); it is the `SaveXmlEventSink` interface, `characters(text)` for iOS `foundCharacters`. | One pass over multi-megabyte files with no per-element copy; iOS's `attributeDict` keys are qualified names too. |
+| External entities and DTDs are never fetched: the three SAX features are turned off where the parser knows them, and `resolveEntity` returns empty input. | iOS `shouldResolveExternalEntities = false`; Android's parser knows few features, so the resolver is the floor. |
 | (Planning) The picked-items rule and the fixture header and reader tests moved to ASV-490. This ticket ports about 400 iOS lines (`SaveXMLReader` 69, `SaveHeader` 89, `SaveFolderReader` without `snapshot` about 126, `SaveHeaderRulesTests` 115) plus the fixture copy. | Plan review of #204 (round 2, finding 3): about 770 iOS lines in one ticket. |
 
 ## Close-out
 
-(Implementer fills.)
+Done. New files:
+
+- `…/saveimport/SaveXmlReader.kt`: `SaveXmlReader.read(input, wanted, sink)`, `localName`, the `SaveXmlEventSink` seam.
+- `…/saveimport/SaveHeader.kt`: `SaveSeason`, `SaveFarmType`, `SaveHeader`, `SavePreview`, `SaveParseError`, `SaveParseWarning`.
+- `…/saveimport/SaveFolderReader.kt`: the folder form (`read(folderName, entries)`), the files form (`read(farm, saveGameInfo)` over streams and `read(openFarm, openSaveGameInfo)` over openers), `preview`, `isSupported`, `resolveFarmType`, and `internal readFarmFile(input, sink)` for ASV-488.
+- `test/…/saveimport/SaveHeaderRulesTest.kt`: the 8 iOS cases by name, 8/8 green.
+- `app/src/test/resources/saves/`: the 7 fixtures, byte for byte (sizes and git blob ids equal iOS's at `034ccf35`), and `README.md` with path, commits, blob ids and sha256. Values are invented (farmer "Mira", farm "Willow"), shipped as is by iOS.
+
+No dependency added; `app/build.gradle` unchanged.

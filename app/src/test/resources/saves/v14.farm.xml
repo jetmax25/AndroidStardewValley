@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.4 PC farm file: gameVersion 1.4.5 must be rejected (unsupportedVersion). SVG-406 fixture. Paths from MouseyPounds/stardew-checkup (stardew-checkup.js) and the Italian wiki "Giochi salvati" page; Decision (autonomous) until a real 1.6 save is checked (sprint-9 exit step 6). -->
+<SaveGame xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <player>
+    <name>Mira</name>
+    <farmName>Willow</farmName>
+    <money>123456</money>
+    <totalMoneyEarned>987654</totalMoneyEarned>
+    <UniqueMultiplayerID>-5713268417227356204</UniqueMultiplayerID>
+    <stats><year>99</year></stats>
+  </player>
+  <locations>
+    <GameLocation xsi:type="Farm">
+      <name>Farm</name>
+      <characters><NPC><name>Robin</name><dayOfMonth>9</dayOfMonth></NPC></characters>
+    </GameLocation>
+    <GameLocation xsi:type="FarmHouse">
+      <name>FarmHouse</name>
+    </GameLocation>
+  </locations>
+  <currentSeason>summer</currentSeason>
+  <dayOfMonth>17</dayOfMonth>
+  <year>3</year>
+  <whichFarm>4</whichFarm>
+
+  <gameVersion>1.4.5</gameVersion>
+</SaveGame>
