@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.ui.design
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -32,19 +33,39 @@ import androidx.compose.ui.text.style.TextAlign
  * as a data-issue email: `feedback.present(FeedbackKind.DATA_ISSUE, context)` with the shell's composer, whose
  * `FeedbackAlertHost` the page also places. Null (the default) draws the bar as before, with no button.
  *
+ * With [coop] (ASV-407, iOS `installCoopChrome`), the bar also carries the co-op item ([CoopChromeItem]: the player
+ * switcher or the Shared badge) at its trailing edge, placed before the Report button in iOS's `rightBarButtonItems`
+ * order (`items.insert(coopItem, at: 0)`), which puts it outermost: Report, then the co-op item, then the edge. The
+ * title keeps the same centring between two margins as wide as the trailing items. The shell builds it
+ * (`rememberCoopChrome`) only on a farm with more than one player; null (the default) draws exactly the bar without it.
+ *
  * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/StardewBarTitle.swift` (`StardewBarTitle`); the button:
- * `Packages/MoreFeature/Sources/MoreFeature/FeedbackComposer.swift` (`installReportIncorrectInfoButton`).
+ * `Packages/MoreFeature/Sources/MoreFeature/FeedbackComposer.swift` (`installReportIncorrectInfoButton`); the co-op
+ * item: `Packages/AppShell/Sources/AppShell/AppShellCoop.swift` (`installCoopChrome`).
  */
 @Composable
-fun StardewBarTitle(screen: String, modifier: Modifier = Modifier, farm: String? = null, onReport: (() -> Unit)? = null) {
-    if (onReport == null) {
+fun StardewBarTitle(
+    screen: String,
+    modifier: Modifier = Modifier,
+    farm: String? = null,
+    onReport: (() -> Unit)? = null,
+    coop: CoopChrome? = null,
+) {
+    if (onReport == null && coop == null) {
         BarTitleText(screen, farm, modifier)
         return
     }
     Layout(
         content = {
             BarTitleText(screen, farm, Modifier)
-            StardewReportButton(onReport, Modifier.padding(end = StardewSpace.s))
+            if (coop == null) {
+                StardewReportButton(checkNotNull(onReport), Modifier.padding(end = StardewSpace.s))
+            } else {
+                Row(Modifier.padding(end = StardewSpace.s), verticalAlignment = Alignment.CenterVertically) {
+                    if (onReport != null) StardewReportButton(onReport)
+                    CoopChromeItem(coop)
+                }
+            }
         },
         modifier = modifier.fillMaxWidth(),
     ) { measurables, constraints ->
