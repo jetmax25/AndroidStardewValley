@@ -133,6 +133,25 @@ class FarmStoreFarmsTest {
         assertEquals(primary, store.currentFarm().first()?.id)
     }
 
+    /**
+     * ASV-495 housekeeping (iOS `SDFarmService.deleteFarm`: `allSDFarms.first`, sorted by `(name, key)`): the selection
+     * goes to the first remaining farm by name, then by id, not to the primary farm. Fails with the primary rule.
+     */
+    @Test
+    fun deletingTheCurrentFarmMakesTheFirstByNameCurrent() = runBlocking {
+        newFarm("Zed")
+        val doomed = newFarm("Middle")
+        val apple = newFarm("Apple")
+        val secondApple = newFarm("Apple")
+        assertTrue(secondApple > apple)
+        select(doomed)
+
+        assertTrue(store.deleteFarm(doomed))
+
+        assertEquals("first by name, then by id", apple, selected())
+        assertEquals(apple, store.currentFarm().first()?.id)
+    }
+
     @Test
     fun deletingAnotherFarmKeepsTheCurrent() = runBlocking {
         newFarm("A")
