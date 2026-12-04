@@ -26,8 +26,11 @@ import com.pickledgames.stardewvalleyguide.perfection.PerfectionSource
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopViewer
+import com.pickledgames.stardewvalleyguide.ui.shell.sourcePerPlayer
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersDependencies
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersGridScreen
 import kotlinx.coroutines.CoroutineScope
@@ -119,34 +122,44 @@ private fun PerfectionVillagersScreen(deps: ChecklistsDependencies) {
  *
  * A load that throws (an unreadable table) is caught and logged, and [loadFailed] turns true, so the screen draws its
  * failure row instead of a blank group forever (ASV-448, BACKLOG 11.6.1); [source] then stays null.
+ *
+ * Co-op (ASV-413): the group is keyed on the farm id (inside the source) and on the viewed player ([viewer]): one
+ * source and one pair of list trackers per player ([sourcePerPlayer]), so the switcher changes whose Stardrops,
+ * Shipping and next-step candidates show, while the overall counts stay the highest player's (ASV-414). The ticks ask
+ * [CoopViewer.playerAt] at write time.
  */
-internal class PerfectionSourceHolder(guideData: GuideData, store: FarmStore) : ViewModel() {
+internal class PerfectionSourceHolder(guideData: GuideData, store: FarmStore, viewer: CoopViewer) : ViewModel() {
     private val failed = MutableStateFlow(false)
 
     /** True once the tables failed to load; the group then never gets a source. */
     val loadFailed: StateFlow<Boolean> = failed.asStateFlow()
 
-    /** Null until the tables are read, and for good when they fail to ([loadFailed]). */
-    val source: StateFlow<PerfectionSource?> =
-        flow { emit(PerfectionSource.load(guideData, store, viewModelScope, PLAYER_ID)) }
-            .catch { error ->
+    /** One viewed player's source and the lists' trackers over it. */
+    private class Group(val source: PerfectionSource, val trackers: PerfectionListTrackers)
+
+    private val group: StateFlow<Group?> =
+        viewer.sourcePerPlayer(
+            viewModelScope,
+            onFailure = { error ->
                 Log.e(TAG, "Perfection tables failed to load", error)
                 failed.value = true
-            }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+            },
+        ) { scope, player ->
+            val source = PerfectionSource.load(guideData, store, scope, player, viewer.playerAt)
+            Group(source, PerfectionSourceListTrackers.create(source, store, guideData, scope, player, viewer.playerAt))
+        }
+
+    /** Null until the tables are read, and for good when they fail to ([loadFailed]). */
+    val source: StateFlow<PerfectionSource?> =
+        group.map { it?.source }.stateIn(viewModelScope, SharingStarted.Eagerly, group.value?.source)
 
     /** The two lists' trackers over [source] ([PerfectionSourceListTrackers]); null until the source is read. */
     val listTrackers: StateFlow<PerfectionListTrackers?> =
-        source.filterNotNull().take(1)
-            .map { PerfectionSourceListTrackers.create(it, store, guideData, viewModelScope, PLAYER_ID) }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        group.map { it?.trackers }.stateIn(viewModelScope, SharingStarted.Eagerly, group.value?.trackers)
 
     companion object {
         /** The holder's key in its owner's ViewModel store. */
         const val KEY: String = "perfection/source"
-
-        /** Whose progress the group reads and writes, the source and the lists alike: the host. */
-        const val PLAYER_ID: String = ProgressScope.HOST
 
         private const val TAG = "PerfectionSource"
     }
@@ -160,9 +173,10 @@ internal class PerfectionSourceHolder(guideData: GuideData, store: FarmStore) : 
  *   exposes no spouse or museum count). It runs only while a list collects it and drops its last value when none does,
  *   so a list opened later never starts from an older visit's read.
  * - [snapshot]: a fresh cold read, `forCurrentFarm(…).first()` on a new flow, never [snapshots]' replay: the box's guard
- *   reads it under [PerfectionListModels.toggleLock], so a second tap sees the first tap's write.
+ *   reads it under [PerfectionListModels.toggleLock], so a second tap sees the first tap's write. It reads the player
+ *   viewed at write time ([playerAt], ASV-413), the one the write then lands on.
  * - The writes are the source's [PerfectionSource.toggleStardrop] / [PerfectionSource.toggleShipped], so a tick and the
- *   Perfection screen's counts come from one place. Reads use the source's player ([playerId]).
+ *   Perfection screen's counts come from one place. The lists' reads use the source's player.
  *
  * The guard reads the store's current farm afresh, while the source's write uses the farm its `farm` flow last
  * replayed. Only during a farm switch (made on another screen) could the two differ, for the instant before the source
@@ -172,33 +186,39 @@ internal class PerfectionSourceListTrackers private constructor(
     private val source: PerfectionSource,
     private val store: FarmStore,
     private val guideData: GuideData,
-    private val playerId: String,
+    private val playerAt: suspend (farmId: Long) -> String,
     private val shared: Flow<PerfectionListSnapshot>,
 ) : PerfectionListTrackers {
     override fun snapshots(): Flow<PerfectionListSnapshot> = shared
 
-    override suspend fun snapshot(): PerfectionListSnapshot =
-        PerfectionListSnapshot.forCurrentFarm(store, guideData, playerId).first()
+    override suspend fun snapshot(): PerfectionListSnapshot {
+        val farmId = store.currentFarm().first()?.id ?: return PerfectionListSnapshot()
+        return PerfectionListSnapshot.forCurrentFarm(store, guideData, playerAt(farmId)).first()
+    }
 
     override suspend fun toggleStardrop(id: String) = source.toggleStardrop(id)
 
     override suspend fun toggleShipped(id: String) = source.toggleShipped(id)
 
     companion object {
-        /** Over [source], its [snapshots] shared in [scope] (the holder's); [playerId] is the source's. */
+        /**
+         * Over [source], its [snapshots] shared in [scope] (the source's); [playerId] is the source's, [playerAt] the
+         * write-time lookup the guard reads with.
+         */
         fun create(
             source: PerfectionSource,
             store: FarmStore,
             guideData: GuideData,
             scope: CoroutineScope,
             playerId: String,
+            playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
         ): PerfectionSourceListTrackers {
             val shared = PerfectionListSnapshot.forCurrentFarm(store, guideData, playerId).shareIn(
                 scope,
                 SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0),
                 replay = 1,
             )
-            return PerfectionSourceListTrackers(source, store, guideData, playerId, shared)
+            return PerfectionSourceListTrackers(source, store, guideData, playerAt, shared)
         }
     }
 }
@@ -215,9 +235,10 @@ internal class PerfectionSourceListTrackers private constructor(
 @Composable
 internal fun rememberPerfectionHolder(deps: ChecklistsDependencies): PerfectionSourceHolder {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A Perfection screen needs a ViewModelStoreOwner" }
-    return remember(deps, local) {
+    val viewer = rememberCoopViewer()
+    return remember(deps, local, viewer) {
         val owner = deps.backStackEntry(PerfectionRoutes.group) ?: local
-        val factory = viewModelFactory { initializer { PerfectionSourceHolder(deps.guideData, deps.farmStore) } }
+        val factory = viewModelFactory { initializer { PerfectionSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(owner, factory)[PerfectionSourceHolder.KEY, PerfectionSourceHolder::class]
     }
 }
@@ -231,10 +252,3 @@ internal fun rememberPerfectionSource(deps: ChecklistsDependencies): PerfectionS
 @Composable
 internal fun rememberPerfectionListTrackers(deps: ChecklistsDependencies): PerfectionListTrackers? =
     rememberPerfectionHolder(deps).listTrackers.collectAsState().value
-
-/** The bar's farm line: blank until the store's first emission, as every list's (iOS `setStardewBarTitle`). */
-@Composable
-internal fun rememberPerfectionFarmName(deps: ChecklistsDependencies): State<String?> =
-    produceState<String?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().collect { value = farmDisplayName(it?.name.orEmpty()) }
-    }

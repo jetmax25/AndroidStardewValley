@@ -27,6 +27,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
  * The Mastery checklist, `skills/mastery` on the Checklists tab (ASV-308): iOS `MasteryListView` and
@@ -46,7 +47,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 @Composable
 fun MasteryListScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
     val source = rememberSkillsSource(deps, ShellTab.Checklists)
-    val farmName by rememberSkillsFarmName(deps)
+    val farmName = rememberShellFarmName()
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(MasteryListModel.SCREEN_TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)

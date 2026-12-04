@@ -33,6 +33,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /** The Skills root's test tags (iOS accessibility identifiers). */
 object SkillsRootTags {
@@ -57,7 +58,7 @@ object SkillsRootTags {
 @Composable
 fun SkillsRootScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
     val source = rememberSkillsSource(deps, ShellTab.Checklists)
-    val farmName by rememberSkillsFarmName(deps)
+    val farmName = rememberShellFarmName()
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(SkillsRootModel.SKILLS_TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
@@ -106,10 +107,3 @@ private fun SkillsRootContent(source: SkillsSource, deps: ChecklistsDependencies
         )
     }
 }
-
-/** The bar's farm line: the current farm's display name, null before the first read. */
-@Composable
-internal fun rememberSkillsFarmName(deps: ChecklistsDependencies): State<String?> =
-    produceState<String?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().collect { value = farmDisplayName(it?.name.orEmpty()) }
-    }

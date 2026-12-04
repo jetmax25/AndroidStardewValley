@@ -21,11 +21,11 @@ import com.pickledgames.stardewvalleyguide.skills.SkillsSource
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
-import kotlinx.coroutines.flow.SharingStarted
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopViewer
+import com.pickledgames.stardewvalleyguide.ui.shell.sourcePerPlayer
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.stateIn
 
 /*
  * Skills' routes (ASV-300; iOS the Checklists hub's "Skills" row `AppShellCoordinator.swift:237`, its builders
@@ -86,14 +86,18 @@ fun NavGraphBuilder.skillsDestinations(tab: ShellTab, deps: ChecklistsDependenci
 }
 
 /**
- * Where a Skills screen group keeps its one [SkillsSource]: a [ViewModel] whose [viewModelScope] is the source's scope,
- * so the source's shared progress (one `SkillsProgress` per farm id) stops when the holder is cleared.
+ * Where a Skills screen group keeps its one [SkillsSource]: a [ViewModel] whose [viewModelScope] holds the source's
+ * scope, so the source's shared progress (one `SkillsProgress` per farm id) stops when the holder is cleared.
+ *
+ * Co-op (ASV-413): the source is keyed on the farm id (inside it) and on the viewed player ([viewer], one source per
+ * player, [sourcePerPlayer]); its writes ask [CoopViewer.playerAt] at write time.
  */
-internal class SkillsSourceHolder(guideData: GuideData, store: FarmStore) : ViewModel() {
+internal class SkillsSourceHolder(guideData: GuideData, store: FarmStore, viewer: CoopViewer) : ViewModel() {
     /** Null until the tables are read. */
     val source: StateFlow<SkillsSource?> =
-        flow { emit(SkillsSource.load(guideData, store, viewModelScope)) }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        viewer.sourcePerPlayer(viewModelScope) { scope, player ->
+            SkillsSource.load(guideData, store, scope, player, viewer.playerAt)
+        }
 
     companion object {
         /** The holder's key in its owner's ViewModel store. */
@@ -115,9 +119,10 @@ internal class SkillsSourceHolder(guideData: GuideData, store: FarmStore) : View
 @Composable
 internal fun rememberSkillsSource(deps: ChecklistsDependencies, tab: ShellTab): SkillsSource? {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A Skills screen needs a ViewModelStoreOwner" }
-    val holder = remember(deps, tab, local) {
+    val viewer = rememberCoopViewer()
+    val holder = remember(deps, tab, local, viewer) {
         val group = if (tab == ShellTab.Checklists) deps.backStackEntry(SkillsRoutes.group) else null
-        val factory = viewModelFactory { initializer { SkillsSourceHolder(deps.guideData, deps.farmStore) } }
+        val factory = viewModelFactory { initializer { SkillsSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(group ?: local, factory)[SkillsSourceHolder.KEY, SkillsSourceHolder::class]
     }
     return holder.source.collectAsState().value

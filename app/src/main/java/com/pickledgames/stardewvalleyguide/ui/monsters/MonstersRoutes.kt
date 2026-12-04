@@ -2,9 +2,7 @@ package com.pickledgames.stardewvalleyguide.ui.monsters
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -18,17 +16,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.monsters.MonstersSource
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
-import kotlinx.coroutines.flow.SharingStarted
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopViewer
+import com.pickledgames.stardewvalleyguide.ui.shell.sourcePerPlayer
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.stateIn
 
 /*
  * Monsters' routes (ASV-300; iOS the Checklists hub's "Monsters" row `AppShellCoordinator.swift:230`, its builders
@@ -112,14 +109,18 @@ object MonstersStrings {
 }
 
 /**
- * Where a Monsters screen group keeps its one [MonstersSource]: a [ViewModel] whose [viewModelScope] is the source's
+ * Where a Monsters screen group keeps its one [MonstersSource]: a [ViewModel] whose [viewModelScope] holds the source's
  * scope, so the source's shared progress stops when the holder is cleared.
+ *
+ * Co-op (ASV-413): the source is keyed on the farm id (inside it) and on the viewed player ([viewer], one source per
+ * player, [sourcePerPlayer]); its writes ask [CoopViewer.playerAt] at write time.
  */
-internal class MonstersSourceHolder(guideData: GuideData, store: FarmStore) : ViewModel() {
+internal class MonstersSourceHolder(guideData: GuideData, store: FarmStore, viewer: CoopViewer) : ViewModel() {
     /** Null until the tables and the item graph are read. */
     val source: StateFlow<MonstersSource?> =
-        flow { emit(MonstersSource.load(guideData, store, viewModelScope)) }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        viewer.sourcePerPlayer(viewModelScope) { scope, player ->
+            MonstersSource.load(guideData, store, scope, player, viewer.playerAt)
+        }
 
     companion object {
         /** The holder's key in its owner's ViewModel store. */
@@ -141,17 +142,11 @@ internal class MonstersSourceHolder(guideData: GuideData, store: FarmStore) : Vi
 @Composable
 internal fun rememberMonstersSource(deps: ChecklistsDependencies): MonstersSource? {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A Monsters screen needs a ViewModelStoreOwner" }
-    val holder = remember(deps, local) {
+    val viewer = rememberCoopViewer()
+    val holder = remember(deps, local, viewer) {
         val owner = deps.backStackEntry(MonstersRoutes.group) ?: local
-        val factory = viewModelFactory { initializer { MonstersSourceHolder(deps.guideData, deps.farmStore) } }
+        val factory = viewModelFactory { initializer { MonstersSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(owner, factory)[MonstersSourceHolder.KEY, MonstersSourceHolder::class]
     }
     return holder.source.collectAsState().value
 }
-
-/** The bar's farm line: blank until the store's first emission, as every list's (iOS `setStardewBarTitle`). */
-@Composable
-internal fun rememberMonstersFarmName(deps: ChecklistsDependencies): State<String?> =
-    produceState<String?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().collect { value = farmDisplayName(it?.name.orEmpty()) }
-    }

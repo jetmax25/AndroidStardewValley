@@ -32,6 +32,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /** The skill page's test tags (iOS accessibility identifiers). */
 object SkillPageTags {
@@ -55,7 +56,8 @@ object SkillPageTags {
  *
  * Every write stays on the page, as iOS (each reloads in place, no pop): a step and a card's tap are edits a quick Back
  * press cannot cancel ([launchEdit]). A step hands only its direction to [SkillPageModel.step], which reads the level
- * under its lock, so two quick taps move two levels. A card's tap hands its id to [SkillPageModel.toggle], which
+ * fresh under `SkillsProgress.lockFor` (the farm's and player's process-wide lock, ASV-446), so two quick taps move two
+ * levels, even from two pages on two tabs. A card's tap hands its id to [SkillPageModel.toggle], which
  * alone decides choose or un-choose. The source is the Skills group's when the page is pushed from the root, else
  * this page's own ([rememberSkillsSource]); the model is this page's. The route id is a skill id or a search result's
  * `profession.<id>`; an id the tables name neither way shows the bar "Skills" over the backdrop alone.
@@ -63,7 +65,7 @@ object SkillPageTags {
 @Composable
 fun SkillPageScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, modifier: Modifier = Modifier) {
     val source = rememberSkillsSource(deps, tab)
-    val farmName by rememberSkillsFarmName(deps)
+    val farmName = rememberShellFarmName()
     val scope = rememberCoroutineScope()
     val model = remember(source, id) { source?.let { SkillPageModel.of(id, it, scope) } }
     Box(modifier.fillMaxSize().stardewBackground()) {

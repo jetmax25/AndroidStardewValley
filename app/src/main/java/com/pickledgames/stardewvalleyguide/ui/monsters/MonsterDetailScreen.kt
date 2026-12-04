@@ -42,6 +42,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /** The monster page's test tags (iOS accessibility identifiers). */
 object MonsterDetailTags {
@@ -82,7 +83,7 @@ object MonsterDetailTags {
 @Composable
 fun MonsterDetailScreen(deps: ChecklistsDependencies, id: String, modifier: Modifier = Modifier) {
     val source = rememberMonstersSource(deps)
-    val farmName by rememberMonstersFarmName(deps)
+    val farmName = rememberShellFarmName()
     val scope = rememberCoroutineScope()
     val model = remember(source, id, deps) {
         source?.let { MonsterDetailModel.of(id, it, scope) }?.also { it.openItem = deps.openItem }

@@ -58,12 +58,13 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
-import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.monsters.MonstersRoutes
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import com.pickledgames.stardewvalleyguide.ui.skills.SkillsRoutes
 
 /** Where a tap on the Perfection screen goes (iOS `PerfectionDestination`). */
@@ -161,7 +162,7 @@ object PerfectionTags {
  */
 @Composable
 fun PerfectionScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
-    val farmName by rememberPerfectionFarmName(deps)
+    val farmName = rememberShellFarmName()
     // One holder read (A14: the group entry is read once); the source and the failed flag both come from it.
     val holder = rememberPerfectionHolder(deps)
     val source = holder.source.collectAsState().value
