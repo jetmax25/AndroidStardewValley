@@ -72,9 +72,6 @@ class FarmSettingsModelTest {
 
     /** Runs on every roster read, on the reading thread (the reload race's hold). */
     @Volatile private var onRosterRead: (() -> Unit)? = null
-
-    /** Runs on every statement, on the thread that runs it (the reload roster race's hold at `BEGIN`). */
-    @Volatile private var onStatement: ((String) -> Unit)? = null
     private val roomThreads: ExecutorService = Executors.newFixedThreadPool(2) { task ->
         Thread(task, ROOM_THREAD).apply { isDaemon = true }
     }
@@ -98,7 +95,6 @@ class FarmSettingsModelTest {
                 reads.countDown()
                 reads.await(1, TimeUnit.SECONDS)
             }
-            onStatement?.invoke(sql)
             if (sql.startsWith(ROSTER_READ)) onRosterRead?.invoke()
             val rosterReads = rosterGate
             if (rosterReads != null && sql.startsWith(ROSTER_READ) && rosterReads.count > 0) {
@@ -496,41 +492,55 @@ class FarmSettingsModelTest {
 
     /**
      * The reload counts the roster as its transaction reads it, not as its check read it: a farmhand added between the
-     * check and the transaction is counted. Here the reload's check reads 3 players (count 1, so it writes); the reload
-     * is held at its `BEGIN … TRANSACTION` (Room reports the statement before it runs, so no lock is held while the
-     * test waits; `BEGIN`s on Room's own pool threads are not held), a third farmhand is written straight into the
-     * roster meanwhile, and then the reload's transaction stores 4. A reload that counted the roster its check read
-     * (`playerCount(players, …)` in the transaction) stores 3; the same mistake lets a remove that committed 3 players
-     * and a count of 3 in between be overwritten with the check's 4.
+     * check and the transaction is counted. The reload's check reads 3 players (count 1, so it goes on to write); the
+     * reload is then held at the hand-off of its farm-row write to its store's thread ([gatedStore]: the first task
+     * that store is handed after the check's roster read), outside any transaction and holding no connection; a third
+     * farmhand is written straight into the roster meanwhile; then the reload's transaction stores 4. A reload that
+     * counted the roster its check read (`playerCount(players, …)` in the transaction) stores 3; the same mistake lets
+     * a remove that committed 3 players and a count of 3 in between be overwritten with the check's 4.
+     *
+     * Not held at `BEGIN … TRANSACTION`: with Room 2.8.5 the query callback reports `BEGIN` after the transaction took
+     * the connection, so a write waiting there would wait for the reload (tried: it read 3 with and without the fix).
      */
     @Test
     fun aReloadCountsTheRosterItsTransactionReads() {
         imported("111111", "Ben")
         imported("222222", "Ana")
         assertEquals(1, stored().playerCount)
+        val checked = AtomicBoolean(false)
         val held = AtomicBoolean(false)
-        val reloadAtBegin = CountDownLatch(1)
+        val reloadAtGate = CountDownLatch(1)
         val added = CountDownLatch(1)
-        onStatement = { sql ->
-            if (sql.startsWith(BEGIN) && !Thread.currentThread().name.startsWith(ROOM_THREAD) &&
-                held.compareAndSet(false, true)
-            ) {
-                reloadAtBegin.countDown()
+        val reloadStore = gatedStore { task ->
+            if (checked.get() && held.compareAndSet(false, true)) {
+                reloadAtGate.countDown()
                 added.await(10, TimeUnit.SECONDS)
             }
+            task.run()
         }
+        val reloader = FarmSettingsModel(
+            reloadStore, { emptyList() }, scope, coop = CoopPlayers(reloadStore, ActivePlayerPreference(coopPreferences), scope),
+        )
+        onRosterRead = { checked.set(true) }
 
-        val reload = pool.submit { runBlocking { coopModel.reload().join() } }
-        assertTrue("the reload reached its transaction", reloadAtBegin.await(10, TimeUnit.SECONDS))
+        val reload = pool.submit { runBlocking { reloader.reload().join() } }
+        assertTrue("the reload reached its write", reloadAtGate.await(10, TimeUnit.SECONDS))
+        onRosterRead = null
         val record = PlayerRecord(PlayerRecord.farmhandId("333333"), "Cy", uniqueMultiplayerId = "333333")
         // Straight to the rows through a store of its own, while the reload waits outside its transaction.
         runBlocking { adderStore().setText(farm, CoopRoster.DOMAIN, record.id, CoopRoster.encode(record)) }
         added.countDown()
         reload.get(10, TimeUnit.SECONDS)
-        onStatement = null
 
         assertEquals(4, roster().size)
         assertEquals("the roster the transaction read", 4, stored().playerCount)
+    }
+
+    /** A store whose thread pool runs each task through [run] (on a pool thread), so a test can hold one hand-off. */
+    private fun gatedStore(run: (Runnable) -> Unit): FarmStore {
+        val gatedIo = Executors.newFixedThreadPool(2).also { racerPools += it }
+        val dispatcher = Executor { task -> gatedIo.execute { run(task) } }.asCoroutineDispatcher()
+        return FarmStore(writesDb.getFarmDao(), writesDb.getTrackerProgressDao(), preferences, dispatcher)
     }
 
     /** A store of its own pool, so a write made while a reload holds one of [io]'s threads never waits for it. */
@@ -637,9 +647,6 @@ class FarmSettingsModelTest {
 
         /** Every roster read (`TrackerProgressDao.rowsOfDomainNow`): the add's limit check and the service's own read. */
         const val ROSTER_READ = "SELECT * FROM tracker_progress WHERE farmId"
-
-        /** A transaction's start, as Room reports it to the query callback before running it. */
-        const val BEGIN = "BEGIN"
 
         /** The name of [roomThreads]' threads. */
         const val ROOM_THREAD = "farm-settings-writes-db"
