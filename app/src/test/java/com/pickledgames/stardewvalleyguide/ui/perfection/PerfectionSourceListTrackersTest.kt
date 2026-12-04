@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
@@ -71,9 +72,9 @@ class PerfectionSourceListTrackersTest {
     }
 
     private val source = PerfectionSource.forCurrentFarm(
-        runBlocking { PerfectionData.load(guideData) }, store, guideData, scope, PerfectionSourceHolder.PLAYER_ID,
+        runBlocking { PerfectionData.load(guideData) }, store, guideData, scope, ProgressScope.HOST,
     )
-    private val trackers = PerfectionSourceListTrackers.create(source, store, guideData, scope, PerfectionSourceHolder.PLAYER_ID)
+    private val trackers = PerfectionSourceListTrackers.create(source, store, guideData, scope, ProgressScope.HOST)
 
     @After
     fun close() {

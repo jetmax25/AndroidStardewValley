@@ -89,6 +89,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import kotlinx.coroutines.CoroutineScope
 
 /** The Kill goals screen's test tags (iOS accessibility identifiers) and fixed values. */
@@ -141,7 +142,7 @@ object KillGoalsTags {
 @Composable
 fun KillGoalsScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
     val source = rememberMonstersSource(deps)
-    val farmName by rememberMonstersFarmName(deps)
+    val farmName = rememberShellFarmName()
     Box(modifier.fillMaxSize().stardewBackground()) {
         if (source == null) {
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) { KillGoalsBar(farmName) }

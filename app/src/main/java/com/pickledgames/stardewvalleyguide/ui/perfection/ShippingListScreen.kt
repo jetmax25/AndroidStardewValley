@@ -27,6 +27,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
  * The Shipping Collection list, `perfection/shipping` (ASV-321): iOS `ShippingListView` and `PerfectionFeatureFactory
@@ -44,7 +45,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 @Composable
 fun ShippingListScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
     val trackers = rememberPerfectionListTrackers(deps)
-    val farmName by rememberPerfectionFarmName(deps)
+    val farmName = rememberShellFarmName()
     val data by rememberPerfectionListData(deps)
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {

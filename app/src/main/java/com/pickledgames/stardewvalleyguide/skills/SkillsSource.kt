@@ -78,50 +78,74 @@ data class SkillsSnapshot(
  * [snapshots] and write through [write], over one [SkillsProgress] per current farm.
  *
  * [progress] is shared once per farm id ([forCurrentFarm] maps the current farm to its id and drops repeats, so a day
- * change on the same farm keeps the instance), and the profession lock is per farm and player anyway
- * ([SkillsProgress.lockFor]). A farm switch moves every reader and writer to the new farm. The source adds no lock of
- * its own: the multi-row writes (choices) and the stepper's read-then-write ([SkillsProgress.step]) run under
- * [SkillsProgress.lockFor], the farm's and player's process-wide lock, so two sources (two tabs) share it; a mastery
- * claim is one row, flipped in one transaction.
+ * change on the same farm keeps the instance). A farm switch moves every reader and writer to the new farm. The source
+ * adds no lock of its own: the multi-row writes (choices) and the stepper's read-then-write ([SkillsProgress.step]) run
+ * under [SkillsProgress.lockFor], the farm's and player's process-wide lock, so two sources (two tabs) share it; a
+ * mastery claim is one row, flipped in one transaction.
+ *
+ * Co-op (ASV-413): the reads show [playerId], the player viewed when the group's holder built the source (the holder
+ * builds a new one when the viewed player changes). A write never takes that player: [write] asks [playerAt] at write
+ * time which player is viewed now (`CoopPlayers.viewedPlayerId`; iOS resolves `farmhandID()` in each
+ * `SDTrackerProgressService.update`, `SDTrackerProgressService.swift:174-193, 233-250`) and writes that player's rows,
+ * its guard reading that player's rows fresh.
  *
  * Lifecycle: [scope] belongs to the screen group (its holder's `viewModelScope`), not to one screen.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SkillsSource(
     val data: SkillsData,
-    progress: Flow<SkillsProgress?>,
+    /** The current farm's id (null with no farm). */
+    farmId: Flow<Long?>,
+    /** Farm [Long]'s progress as player [String] sees it: once per farm id for the reads, and once per write. */
+    private val progressFor: (farmId: Long, playerId: String) -> SkillsProgress,
     scope: CoroutineScope,
+    /** Whose rows the reads show: the viewed player when the source was built. */
+    private val playerId: String = ProgressScope.HOST,
+    /** The viewed player of a farm, asked at write time (`CoopPlayers.viewedPlayerId`); the host with no co-op. */
+    private val playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
 ) {
-    /** The current farm's progress (null with no farm): one instance per farm, shared by reads and writes. */
-    val progress: SharedFlow<SkillsProgress?> = progress.shareIn(scope, SharingStarted.Eagerly, replay = 1)
+    private val farm: SharedFlow<Pair<Long, SkillsProgress>?> =
+        farmId.distinctUntilChanged()
+            .map { id -> id?.let { it to progressFor(it, playerId) } }
+            .shareIn(scope, SharingStarted.Eagerly, replay = 1)
+
+    /** The current farm's progress (null with no farm) as [playerId] sees it: one instance per farm id. */
+    val progress: Flow<SkillsProgress?> = farm.map { it?.second }
 
     /** Levels, chosen professions and claims as the farm and its rows change; with no farm, an empty read. */
     fun snapshots(): Flow<SkillsSnapshot> = progress.flatMapLatest { it?.let(::snapshots) ?: flowOf(SkillsSnapshot()) }
 
     /**
-     * One write on the current farm, handed a fresh read to guard it (a card not offered, a box not drawn); nothing
-     * with no farm.
+     * One write on the current farm, as the player viewed **now** ([playerAt], asked at write time, never [playerId]),
+     * handed a fresh read of that player's rows to guard it (a card not offered, a box not drawn); nothing with no farm.
      */
     suspend fun write(action: suspend (SkillsProgress, SkillsSnapshot) -> Unit) {
-        val current = progress.first() ?: return
-        action(current, snapshots(current).first())
+        val id = farm.first()?.first ?: return
+        val writer = progressFor(id, playerAt(id))
+        action(writer, snapshots(writer).first())
     }
 
     companion object {
         private fun snapshots(progress: SkillsProgress): Flow<SkillsSnapshot> =
             combine(progress.levels(), progress.chosenIds(), progress.masteredIds(), ::SkillsSnapshot)
 
-        /** Over [store]'s current farm as [playerId] sees it: a farm switch reads the new farm's progress. */
+        /**
+         * Over [store]'s current farm as [playerId] sees it: a farm switch reads the new farm's progress. Writes go to
+         * the player [playerAt] names at write time.
+         */
         fun forCurrentFarm(
             data: SkillsData,
             store: FarmStore,
             scope: CoroutineScope,
             playerId: String = ProgressScope.HOST,
+            playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
         ): SkillsSource = SkillsSource(
             data = data,
-            progress = store.currentFarm().map { it?.id }.distinctUntilChanged()
-                .map { id -> id?.let { SkillsProgress(store, it, data.professions, playerId) } },
+            farmId = store.currentFarm().map { it?.id },
+            progressFor = { id, player -> SkillsProgress(store, id, data.professions, player) },
             scope = scope,
+            playerId = playerId,
+            playerAt = playerAt,
         )
 
         /** [forCurrentFarm] with the bundled tables. Throws when any of them fails to load. */
@@ -130,6 +154,7 @@ class SkillsSource(
             store: FarmStore,
             scope: CoroutineScope,
             playerId: String = ProgressScope.HOST,
-        ): SkillsSource = forCurrentFarm(SkillsData.load(guideData), store, scope, playerId)
+            playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
+        ): SkillsSource = forCurrentFarm(SkillsData.load(guideData), store, scope, playerId, playerAt)
     }
 }

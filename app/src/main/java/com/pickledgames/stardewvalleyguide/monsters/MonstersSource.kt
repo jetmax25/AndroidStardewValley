@@ -38,9 +38,14 @@ data class MonstersSnapshot(
  * tracker store and `reload()` on a farm-change notification (`MonstersViewModels.swift:20-32` at `034ccf35`); here
  * one source per screen group (DECISIONS A14) follows the current farm instead.
  *
- * [progress] holds **one** [EradicationProgress] per farm id: a new one only when the farm id changes, never on another
- * emission of the current farm (a day change, a context edit), so the instance's lock keeps serializing every write
- * made on that farm (ASV-301 review of #158).
+ * [progress] holds **one** [EradicationProgress] per farm id for the reads: a new one only when the farm id changes, never
+ * on another emission of the current farm (a day change, a context edit) (ASV-301 review of #158). Writes are serialized
+ * by the farm's and player's process-wide lock ([EradicationProgress.lockFor], ASV-445), which every instance shares.
+ *
+ * Co-op (ASV-413): the source reads as [playerId], the player viewed when the group's holder built it (the holder
+ * builds a new source when the viewed player changes). A write never takes that player: [write] asks [playerAt] at
+ * write time which player is viewed now (`CoopPlayers.viewedPlayerId`, iOS `farmhandID()` in
+ * `SDTrackerProgressService.update`), and writes that player's rows.
  *
  * A farm's progress and its reach switch together (ASV-304, amendment (a) of the #168 / #178 reviews): [snapshots]
  * reads kills, claims **and** reach inside one switch on the farm, so a farm switch never draws one farm's goal line
@@ -57,20 +62,24 @@ class MonstersSource internal constructor(
     val goals: List<EradicationGoalRow>,
     /** The current farm's id (null with no farm). */
     farmId: Flow<Long?>,
-    /** Farm [Long]'s progress: called once per farm id. */
-    progressFor: (Long) -> EradicationProgress,
+    /** Farm [Long]'s progress as player [String] sees it: called once per farm id for the reads, and once per write. */
+    private val progressFor: (Long, String) -> EradicationProgress,
     /** Farm [Long]'s reach as it changes. */
     reachFor: (Long) -> Flow<MonsterReach>,
     scope: CoroutineScope,
     /** An item's display name from the item graph; null falls back to its id. */
     private val itemNames: (String) -> String? = { null },
+    /** Whose rows the reads show: the viewed player when the source was built. */
+    private val playerId: String = ProgressScope.HOST,
+    /** The viewed player of a farm, asked at write time (`CoopPlayers.viewedPlayerId`); the host with no co-op. */
+    private val playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
 ) {
     /** One farm's progress and reach, built together on a farm id change. */
-    private class Farm(val progress: EradicationProgress, val reach: Flow<MonsterReach>)
+    private class Farm(val id: Long, val progress: EradicationProgress, val reach: Flow<MonsterReach>)
 
     private val farm: SharedFlow<Farm?> =
         farmId.distinctUntilChanged()
-            .map { id -> id?.let { Farm(progressFor(it), reachFor(it)) } }
+            .map { id -> id?.let { Farm(it, progressFor(it, playerId), reachFor(it)) } }
             .shareIn(scope, SharingStarted.Eagerly, replay = 1)
 
     /** The current farm's progress (null with no farm): one instance per farm id, shared by reads and writes. */
@@ -101,14 +110,20 @@ class MonstersSource internal constructor(
         } ?: flowOf(MonstersSnapshot())
     }.distinctUntilChanged()
 
-    /** One write on the current farm's [EradicationProgress] (its lock serializes them); nothing with no farm. */
+    /**
+     * One write on the current farm, through the [EradicationProgress] of the player viewed **now** ([playerAt], asked
+     * at write time, never [playerId]); its farm's and player's lock serializes it. Nothing with no farm.
+     */
     suspend fun write(action: suspend (EradicationProgress) -> Unit) {
-        val current = progress.first() ?: return
-        action(current)
+        val id = farm.first()?.id ?: return
+        action(progressFor(id, playerAt(id)))
     }
 
     companion object {
-        /** Over [store]'s current farm as [playerId] sees it: a farm switch reads the other farm's progress and reach. */
+        /**
+         * Over [store]'s current farm as [playerId] sees it: a farm switch reads the other farm's progress and reach.
+         * Writes go to the player [playerAt] names at write time.
+         */
         fun forCurrentFarm(
             monsters: List<MonsterRow>,
             goals: List<EradicationGoalRow>,
@@ -116,15 +131,18 @@ class MonstersSource internal constructor(
             scope: CoroutineScope,
             itemNames: (String) -> String? = { null },
             playerId: String = ProgressScope.HOST,
+            playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
         ): MonstersSource {
             return MonstersSource(
                 monsters = monsters,
                 goals = goals,
                 farmId = store.currentFarm().map { it?.id },
-                progressFor = { id -> EradicationProgress(store, id, playerId) },
+                progressFor = { id, player -> EradicationProgress(store, id, player) },
                 reachFor = { id -> MonsterReach.observe(store, id) },
                 scope = scope,
                 itemNames = itemNames,
+                playerId = playerId,
+                playerAt = playerAt,
             )
         }
 
@@ -134,11 +152,13 @@ class MonstersSource internal constructor(
             store: FarmStore,
             scope: CoroutineScope,
             playerId: String = ProgressScope.HOST,
+            playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
         ): MonstersSource {
             val tables = MonstersTables(guideData)
             val items = guideData.itemGraph()
             return forCurrentFarm(
                 tables.monsters(), tables.eradicationGoals(), store, scope, { id -> items.item(id)?.name }, playerId,
+                playerAt,
             )
         }
     }

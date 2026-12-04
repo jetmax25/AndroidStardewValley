@@ -6,8 +6,10 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -129,6 +131,11 @@ class MonsterDetailModelTest {
         bed.switchFarm(bed.farmB)
         // Farm B's line, and before it no line mixing farm B's kills with farm A's claim (they switch together).
         slime.awaitState { it.goalText == "Slimes: 0 / 500 kills · 500 to go" }
+        // The recorder collects on its own thread: wait until it has recorded farm B's line too, or cancelling it now
+        // could drop that line and fail the list below (ASV-413, review of #228).
+        runBlocking {
+            withTimeout(5_000) { while ("Slimes: 0 / 500 kills · 500 to go" !in lines) delay(10) }
+        }
         recorder.cancel()
         modelScope.cancel()
         assertFalse("a line mixed farm B's kills with farm A's claim: $lines", "Slimes: 0 / 500 kills · Reward claimed" in lines)

@@ -39,6 +39,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /** Compare weapons' test tags (iOS accessibility identifiers), its inline pills and its saved state. */
 object CompareWeaponsTags {
@@ -89,7 +90,7 @@ object CompareWeaponsTags {
 @Composable
 fun CompareWeaponsScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
     val source = rememberEquipmentSource(deps)
-    val farmName by rememberEquipmentFarmName(deps)
+    val farmName = rememberShellFarmName()
     var session by rememberSaveable(stateSaver = CompareWeaponsTags.sessionSaver) {
         mutableStateOf(CompareWeaponsSession())
     }

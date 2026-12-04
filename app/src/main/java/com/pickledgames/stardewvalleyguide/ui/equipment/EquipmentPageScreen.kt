@@ -38,6 +38,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /** The equipment page's test tags (iOS accessibility identifiers, `EquipmentViews.swift:225-255`). */
 object EquipmentPageTags {
@@ -86,7 +87,7 @@ fun EquipmentPageScreen(
     modifier: Modifier = Modifier,
 ) {
     val source = rememberEquipmentSource(deps)
-    val farmName by rememberEquipmentFarmName(deps)
+    val farmName = rememberShellFarmName()
     val scope = rememberCoroutineScope()
     val model = remember(source, target, deps, tab) {
         source?.let {

@@ -29,7 +29,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
  * The Achievements hub row's screen (ASV-311): iOS `AchievementsListView` and `AchievementsFeatureFactory.make`
@@ -49,10 +52,15 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 @Composable
 fun AchievementsListScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifier = Modifier) {
     val source = rememberAchievementsSource(deps)
-    val farmName by rememberAchievementsFarmName(deps)
+    val farmName = rememberShellFarmName()
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(AchievementsScreenStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(
+                AchievementsScreenStrings.TITLE,
+                Modifier.padding(vertical = StardewSpace.s),
+                farm = farmName,
+                coop = rememberCoopChrome(CoopScreen.ACHIEVEMENTS),
+            )
             if (source != null) AchievementsList(source, deps, tab, Modifier.weight(1f).fillMaxWidth())
         }
     }
@@ -89,13 +97,3 @@ private fun AchievementsList(
         modifier = modifier,
     )
 }
-
-/**
- * The bar's farm line: blank until the store's first emission, as every list's (iOS `setStardewBarTitle`), then the
- * current farm's display name ("" with no farm, which draws the line empty).
- */
-@Composable
-internal fun rememberAchievementsFarmName(deps: ChecklistsDependencies): State<String?> =
-    produceState<String?>(null, deps.farmStore) {
-        deps.farmStore.currentFarm().collect { value = farmDisplayName(it?.name.orEmpty()) }
-    }
