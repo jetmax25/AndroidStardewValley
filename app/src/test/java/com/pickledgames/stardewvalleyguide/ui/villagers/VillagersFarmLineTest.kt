@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.test.core.app.ApplicationProvider
@@ -29,9 +28,9 @@ import org.robolectric.annotation.Config
 
 /**
  * ASV-411, BACKLOG 10.1.8: each villager screen's bar draws the shell's farm line ([VillagersDependencies.farmName],
- * ASV-346's `rememberShellFarmName`) in its **first** composed frame. The screen is pushed, then exactly one frame runs
- * with the clock held, so a farm line read the old way (`produceState(null) { farmStore.currentFarm()… }`) is still null
- * in that frame and the test fails; the store's farm ("Home") differs from the shell's line too, so only the shell's can
+ * ASV-346's `rememberShellFarmName`) in its **first** composed frame. The screen is composed with the clock held, so
+ * only its initial composition runs and a farm line read the old way (`produceState(null) { farmStore.currentFarm()… }`)
+ * is still null there and the test fails; the store's farm ("Home") differs from the shell's line too, so only the shell's can
  * pass.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -75,19 +74,22 @@ class VillagersFarmLineTest {
         compose.waitForIdle()
     }
 
-    /** Pushes [screen] and runs exactly its first frame; its bar then reads "[title], Shell Farm". */
+    /**
+     * Composes [screen] with the clock held, so only its initial composition runs (no frame advances, so no store read
+     * can land); its bar then reads "[title], Shell Farm". The clock is let go before the test ends, so teardown
+     * disposes a settled composition.
+     */
     private fun assertFirstFrameFarmLine(title: String, screen: @Composable () -> Unit) {
-        var pushed by mutableStateOf(false)
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            StardewTheme(darkTheme = false, language = "en") { if (composed && pushed) screen() }
+            StardewTheme(darkTheme = false, language = "en") { if (composed) screen() }
         }
-        compose.runOnUiThread {
-            pushed = true
-            Snapshot.sendApplyNotifications()
+        try {
+            compose.onNodeWithContentDescription("$title, $SHELL_FARM").assertExists()
+        } finally {
+            compose.mainClock.autoAdvance = true
+            compose.waitForIdle()
         }
-        compose.mainClock.advanceTimeByFrame()
-        compose.onNodeWithContentDescription("$title, $SHELL_FARM").assertExists()
     }
 
     @Test
