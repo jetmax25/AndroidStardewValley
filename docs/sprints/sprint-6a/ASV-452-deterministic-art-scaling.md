@@ -62,5 +62,5 @@ Goldens re-recorded ("deterministic scaling at tie pixels"; whole-pixel changes 
 - `museum_detail_lost_book_light.png`: 185 px on 4 rows, the detail header's 48 px art in 138 px.
 
 What was seen:
-- Local: `verifyRoborazziDebug` (whole suite, so every `ui.design.*` test) and `lintDebug` green with the four goldens re-recorded.
+- Local (after merging `origin/master` at `19de3eb4`): `verifyRoborazziDebug` over the whole suite (2675 tests, every `ui.design.*` test and every golden) passed but for one non-screenshot test per run, a different one each time under the full-suite load (`FishPondsScreenTest.theCriteriaWalk…` line 150, then `EquipmentScreenTest.tickingGalaxySword…` line 164), each green when re-run alone; `lintDebug` green (no new error; two `UseKtx` warnings on `Bitmap.createBitmap`, as the rest of the tree).
 - With the exact-tie rounding (`((2d + 1) × src) / (2 × dst)`) a full record changed 133 goldens (up to 22 919 px in `heart_events_light`); with the lower-pixel rule only these four fail verify.
