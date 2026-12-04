@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * What the Equipment models read (ASV-313): the [catalog], the current farm's [EquipmentProgress] (owned flags and the
@@ -27,23 +28,39 @@ import kotlinx.coroutines.sync.withLock
  *
  * Named `EquipmentScreenSource`, not `EquipmentSource`: that name is a row's "where to find" line (`EquipmentRows.kt`).
  *
- * Every write goes through [toggle]: one lock and a fresh read of the farm's flags to guard it, so a fast double tap
- * on an owned row the farm can no longer have unticks it once and never ticks it back (the second tap reads the untick
- * and finds no box).
+ * Every write goes through [toggle]: under the farm's and player's process-wide lock ([lockFor], sprint-6a LANES rule
+ * 2, BACKLOG 12.1's equipment part), it reads the player's flags fresh and decides there, so a fast double tap on an
+ * owned row the farm can no longer have unticks it once and never ticks it back (the second tap reads the untick and
+ * finds no box), even from two sources on two tabs.
+ *
+ * Co-op (ASV-413): the reads show [playerId], the player viewed when the group's holder built the source (the holder
+ * builds a new one when the viewed player changes). A write never takes that player: [toggle] asks [playerAt] at write
+ * time which player is viewed now (`CoopPlayers.viewedPlayerId`; iOS resolves `farmhandID()` in each
+ * `SDTrackerProgressService.update`) and writes, and guards on, that player's rows.
  *
  * Lifecycle: [scope] belongs to the screen group, not to one screen; cancel it when the group closes.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class EquipmentScreenSource(
     val catalog: EquipmentCatalog,
-    progress: Flow<EquipmentProgress?>,
+    /** The current farm's id (null with no farm). */
+    farmId: Flow<Long?>,
+    /** Farm [Long]'s progress as player [String] sees it: once per farm id for the reads, and once per write. */
+    private val progressFor: (farmId: Long, playerId: String) -> EquipmentProgress,
     private val context: Flow<FarmContext>,
     scope: CoroutineScope,
+    /** Whose rows the reads show: the viewed player when the source was built. */
+    private val playerId: String = ProgressScope.HOST,
+    /** The viewed player of a farm, asked at write time (`CoopPlayers.viewedPlayerId`); the host with no co-op. */
+    private val playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
 ) {
-    /** The current farm's progress (null with no farm): one instance per farm, shared by reads and writes. */
-    val progress: SharedFlow<EquipmentProgress?> = progress.shareIn(scope, SharingStarted.Eagerly, replay = 1)
+    private val farm: SharedFlow<Pair<Long, EquipmentProgress>?> =
+        farmId.distinctUntilChanged()
+            .map { id -> id?.let { it to progressFor(it, playerId) } }
+            .shareIn(scope, SharingStarted.Eagerly, replay = 1)
 
-    private val writes = Mutex()
+    /** The current farm's progress (null with no farm) as [playerId] sees it: one instance per farm id. */
+    val progress: Flow<EquipmentProgress?> = farm.map { it?.second }
 
     /** The farm's owned flags, `combat` mastery and Ginger Island as they change; with no farm nothing is owned. */
     fun states(): Flow<EquipmentFarmState> =
@@ -59,38 +76,56 @@ class EquipmentScreenSource(
     /**
      * A box (a check-off, the only write): flips [rowId]'s owned flag when the farm can have the row now or already
      * owns it (iOS `EquipmentViewModels.swift:105-109, 324-329`). Nothing for an id no table holds, a row outside
-     * [collection] (when given), a row the farm cannot have, or no farm.
+     * [collection] (when given), a row the farm cannot have, or no farm. The player is the one viewed now ([playerAt]);
+     * under that farm's and player's [lockFor], the flags are read fresh and the decision is made there.
      */
     suspend fun toggle(rowId: String, collection: EquipmentCollection? = null) {
-        writes.withLock {
-            val current = progress.first() ?: return
-            val entry = catalog.entry(rowId) ?: return
-            if (collection != null && entry.collection != collection) return
+        val entry = catalog.entry(rowId) ?: return
+        if (collection != null && entry.collection != collection) return
+        val id = farm.first()?.first ?: return
+        val player = playerAt(id)
+        val writer = progressFor(id, player)
+        lockFor(id, player).withLock {
             val state = EquipmentFarmState(
-                owned = current.ownedIds().first(),
-                hasCombatMastery = current.hasCombatMastery().first(),
+                owned = writer.ownedIds().first(),
+                hasCombatMastery = writer.hasCombatMastery().first(),
                 gingerIslandUnlocked = context.first().gingerIslandUnlocked,
             )
             if (!catalog.isToggleable(entry, state)) return
-            current.toggle(rowId)
+            writer.toggle(rowId)
         }
     }
 
     companion object {
-        /** Over [store]'s current farm as [playerId] sees it: a farm switch re-reads its flags and context. */
+        /** One lock per farm and player, kept for as long as the process runs (as `SkillsProgress.lockFor`). */
+        private val locks = ConcurrentHashMap<Pair<Long, String>, Mutex>()
+
+        /**
+         * The lock every [EquipmentScreenSource] toggles farm [farmId]'s rows of [playerId] under: process-wide, so two
+         * sources (two screen groups, two tabs) share it.
+         */
+        internal fun lockFor(farmId: Long, playerId: String): Mutex = locks.computeIfAbsent(farmId to playerId) { Mutex() }
+
+        /**
+         * Over [store]'s current farm as [playerId] sees it: a farm switch re-reads its flags and context. Writes go to
+         * the player [playerAt] names at write time.
+         */
         fun forCurrentFarm(
             catalog: EquipmentCatalog,
             store: FarmStore,
             scope: CoroutineScope,
             playerId: String = ProgressScope.HOST,
+            playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
         ): EquipmentScreenSource {
             val farm = store.currentFarm()
             return EquipmentScreenSource(
                 catalog = catalog,
-                progress = farm.map { it?.id }.distinctUntilChanged()
-                    .map { id -> id?.let { EquipmentProgress(store, it, playerId) } },
+                farmId = farm.map { it?.id },
+                progressFor = { id, player -> EquipmentProgress(store, id, player) },
                 context = farm.map { it?.context ?: FarmContext.NEW_FARM_DEFAULT }.distinctUntilChanged(),
                 scope = scope,
+                playerId = playerId,
+                playerAt = playerAt,
             )
         }
 
@@ -100,6 +135,7 @@ class EquipmentScreenSource(
             store: FarmStore,
             scope: CoroutineScope,
             playerId: String = ProgressScope.HOST,
-        ): EquipmentScreenSource = forCurrentFarm(EquipmentCatalog.load(guideData), store, scope, playerId)
+            playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
+        ): EquipmentScreenSource = forCurrentFarm(EquipmentCatalog.load(guideData), store, scope, playerId, playerAt)
     }
 }

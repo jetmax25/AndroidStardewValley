@@ -35,6 +35,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /** The monster list's test tags (iOS accessibility identifiers). */
 object MonsterListTags {
@@ -61,7 +62,7 @@ object MonsterListTags {
 @Composable
 fun MonsterListScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
     val source = rememberMonstersSource(deps)
-    val farmName by rememberMonstersFarmName(deps)
+    val farmName = rememberShellFarmName()
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(MonsterListModel.SCREEN_NAME, Modifier.padding(vertical = StardewSpace.s), farm = farmName)

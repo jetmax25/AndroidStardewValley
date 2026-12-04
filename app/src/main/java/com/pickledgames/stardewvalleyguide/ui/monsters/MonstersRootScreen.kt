@@ -21,6 +21,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 
 /** One row of the Monsters root: its title (the bar title of the screen it opens) and that screen's route. */
 data class MonstersRootRow(val key: String, val title: String, val route: String)
@@ -49,7 +51,11 @@ object MonstersRoot {
 fun MonstersRootScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(MonstersStrings.TITLE, Modifier.padding(vertical = StardewSpace.s))
+            StardewBarTitle(
+                MonstersStrings.TITLE,
+                Modifier.padding(vertical = StardewSpace.s),
+                coop = rememberCoopChrome(CoopScreen.MONSTERS),
+            )
             Column(
                 Modifier
                     .weight(1f)

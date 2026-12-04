@@ -101,20 +101,36 @@ data class AchievementTrackerRow(
  * [counts] is asked once per farm for each metric kind the table holds, never for a row with no metric (iOS asks the
  * provider only for `metric.kind`).
  *
+ * Co-op (ASV-413): the reads (flags and counts) show [playerId], the player viewed when the group's holder built the
+ * source (the holder builds a new one, with that player's [counts], when the viewed player changes). A write never
+ * takes that player: [write] asks [playerAt] at write time which player is viewed now (`CoopPlayers.viewedPlayerId`;
+ * iOS resolves `farmhandID()` in each `SDTrackerProgressService.update`) and writes that player's row.
+ *
  * Lifecycle: [scope] belongs to the screen group (its holder's `viewModelScope`), not to one screen.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AchievementsSource(
     /** In-game order. */
     val achievements: List<AchievementRow>,
-    progress: Flow<AchievementsProgress?>,
+    /** The current farm's id (null with no farm). */
+    farmId: Flow<Long?>,
+    /** Farm [Long]'s progress as player [String] sees it: once per farm id for the reads, and once per write. */
+    private val progressFor: (farmId: Long, playerId: String) -> AchievementsProgress,
+    /** [playerId]'s counts. */
     private val counts: AchievementCounts,
     scope: CoroutineScope,
     /** An item's display name from the item graph; null when the graph lacks it. */
     private val itemNames: (String) -> String? = { null },
+    /** Whose rows the reads show: the viewed player when the source was built. */
+    private val playerId: String = ProgressScope.HOST,
+    /** The viewed player of a farm, asked at write time (`CoopPlayers.viewedPlayerId`); the host with no co-op. */
+    private val playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
 ) {
-    /** The current farm's progress (null with no farm): one instance per farm id, shared by reads and writes. */
-    val progress: SharedFlow<AchievementsProgress?> = progress.shareIn(scope, SharingStarted.Eagerly, replay = 1)
+    /** The current farm's progress (null with no farm) as [playerId] sees it: one instance per farm id. */
+    val progress: SharedFlow<AchievementsProgress?> =
+        farmId.distinctUntilChanged()
+            .map { id -> id?.let { progressFor(it, playerId) } }
+            .shareIn(scope, SharingStarted.Eagerly, replay = 1)
 
     /** The kinds the table's goals count, each asked once per farm. */
     private val kinds: List<AchievementMetricKind> = achievements.mapNotNull { it.metric?.kind }.distinct()
@@ -128,10 +144,13 @@ class AchievementsSource(
     fun snapshots(): Flow<AchievementsSnapshot> =
         progress.flatMapLatest { it?.let(::snapshots) ?: flowOf(AchievementsSnapshot()) }.distinctUntilChanged()
 
-    /** One write on the current farm; nothing with no farm. */
+    /**
+     * One write on the current farm, through the progress of the player viewed **now** ([playerAt], asked at write
+     * time, never [playerId]); nothing with no farm.
+     */
     suspend fun write(action: suspend (AchievementsProgress) -> Unit) {
-        val current = progress.first() ?: return
-        action(current)
+        val id = progress.first()?.farmId ?: return
+        action(progressFor(id, playerAt(id)))
     }
 
     private fun snapshots(progress: AchievementsProgress): Flow<AchievementsSnapshot> {
@@ -146,7 +165,10 @@ class AchievementsSource(
     }
 
     companion object {
-        /** Over [store]'s current farm as [playerId] sees it: a farm switch reads the other farm's flags and counts. */
+        /**
+         * Over [store]'s current farm as [playerId] sees it: a farm switch reads the other farm's flags and counts.
+         * Writes go to the player [playerAt] names at write time.
+         */
         fun forCurrentFarm(
             achievements: List<AchievementRow>,
             store: FarmStore,
@@ -154,13 +176,16 @@ class AchievementsSource(
             scope: CoroutineScope,
             itemNames: (String) -> String? = { null },
             playerId: String = ProgressScope.HOST,
+            playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
         ): AchievementsSource = AchievementsSource(
             achievements = achievements,
-            progress = store.currentFarm().map { it?.id }.distinctUntilChanged()
-                .map { id -> id?.let { AchievementsProgress(store, it, playerId) } },
+            farmId = store.currentFarm().map { it?.id },
+            progressFor = { id, player -> AchievementsProgress(store, id, player) },
             counts = counts,
             scope = scope,
             itemNames = itemNames,
+            playerId = playerId,
+            playerAt = playerAt,
         )
 
         /** [forCurrentFarm] with the bundled table, the item graph and [AchievementCounter]. Throws when one fails to load. */
@@ -169,6 +194,7 @@ class AchievementsSource(
             store: FarmStore,
             scope: CoroutineScope,
             playerId: String = ProgressScope.HOST,
+            playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
         ): AchievementsSource {
             val items = guideData.itemGraph()
             return forCurrentFarm(
@@ -178,6 +204,7 @@ class AchievementsSource(
                 scope = scope,
                 itemNames = { id -> items.item(id)?.name },
                 playerId = playerId,
+                playerAt = playerAt,
             )
         }
     }

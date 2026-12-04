@@ -56,7 +56,7 @@ class EquipmentModelsTest {
     private val displayOptions = ListDisplayOptionsStore(optionsPreferences)
     private val farmA = db.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
     private val farmB = db.getFarmDao().insertFarm(Farm("B", FarmType.Standard))
-    private val currentProgress = MutableStateFlow<EquipmentProgress?>(EquipmentProgress(store, farmA))
+    private val currentFarm = MutableStateFlow<Long?>(farmA)
     private val farm = MutableStateFlow(FarmContext.NEW_FARM_DEFAULT)
     private val scope = room.scope()
 
@@ -70,7 +70,7 @@ class EquipmentModelsTest {
     }
 
     private fun source(catalog: EquipmentCatalog = this.catalog) =
-        EquipmentScreenSource(catalog, currentProgress, farm, scope)
+        EquipmentScreenSource(catalog, currentFarm, { id, player -> EquipmentProgress(store, id, player) }, farm, scope)
 
     private fun list(collection: EquipmentCollection, source: EquipmentScreenSource = source()) =
         EquipmentListModel(collection, source, displayOptions, scope)
@@ -314,7 +314,7 @@ class EquipmentModelsTest {
 
     @Test
     fun withNoFarmNothingIsOwnedAndTheBoxWritesNothing() = runBlocking {
-        currentProgress.value = null
+        currentFarm.value = null
         val weapons = list(EquipmentCollection.WEAPONS)
         assertEquals(0, weapons.awaitState().progress!!.numerator)
         weapons.toggle("galaxy-sword")

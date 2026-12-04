@@ -33,6 +33,12 @@ import kotlinx.coroutines.flow.shareIn
  *
  * No lock: a stardrop or shipped toggle is one [FarmStore.toggleCompleted], whose read and write are one Room
  * transaction, and nothing here reads then writes (ASV-318 Decisions: "N/A — single-transaction writes").
+ *
+ * Co-op (ASV-413): the Stardrops, Shipping and next-step candidates show [playerId], the player viewed when the group's
+ * holder built the source (the holder builds a new one when the viewed player changes); the overall counts are the
+ * highest player's on a co-op farm whoever is viewed ([PerfectionCalculator], ASV-414). A write never takes [playerId]:
+ * [toggleStardrop] and [toggleShipped] ask [playerAt] at write time which player is viewed now
+ * (`CoopPlayers.viewedPlayerId`; iOS resolves `farmhandID()` in each `SDTrackerProgressService.update`).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PerfectionSource(
@@ -41,6 +47,8 @@ class PerfectionSource(
     scope: CoroutineScope,
     private val nextStepFeed: NextBestStepFeed,
     private val playerId: String = ProgressScope.HOST,
+    /** The viewed player of a farm, asked at write time (`CoopPlayers.viewedPlayerId`); the host with no co-op. */
+    private val playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
 ) {
     val data: PerfectionData get() = calculator.data
 
@@ -85,30 +93,31 @@ class PerfectionSource(
     fun shippedIds(): Flow<Set<String>> =
         farmId.flatMapLatest { id -> id?.let { ShippedProgress(store, it, playerId).shippedIds() } ?: flowOf(emptySet()) }
 
-    /** Flips stardrop [id]'s hand tick on the current farm: a check-off. Nothing with no farm. */
+    /** Flips stardrop [id]'s hand tick on the current farm for the player viewed now: a check-off. Nothing with no farm. */
     suspend fun toggleStardrop(id: String) {
         val current = farm.first() ?: return
-        StardropProgress(store, current.id, playerId).toggle(id)
+        StardropProgress(store, current.id, playerAt(current.id)).toggle(id)
     }
 
-    /** Flips shipping slot [id] on the current farm: a check-off. Nothing with no farm. */
+    /** Flips shipping slot [id] on the current farm for the player viewed now: a check-off. Nothing with no farm. */
     suspend fun toggleShipped(id: String) {
         val current = farm.first() ?: return
-        ShippedProgress(store, current.id, playerId).toggle(id)
+        ShippedProgress(store, current.id, playerAt(current.id)).toggle(id)
     }
 
     companion object {
-        /** Over [store]'s current farm as [playerId] sees it. */
+        /** Over [store]'s current farm as [playerId] sees it; writes go to the player [playerAt] names at write time. */
         fun forCurrentFarm(
             data: PerfectionData,
             store: FarmStore,
             guideData: GuideData,
             scope: CoroutineScope,
             playerId: String = ProgressScope.HOST,
+            playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
         ): PerfectionSource {
             val calculator = PerfectionCalculator(store, guideData, data, playerId)
             return PerfectionSource(
-                calculator, store, scope, NextBestStepFeed(store, guideData, calculator, playerId), playerId,
+                calculator, store, scope, NextBestStepFeed(store, guideData, calculator, playerId), playerId, playerAt,
             )
         }
 
@@ -118,6 +127,7 @@ class PerfectionSource(
             store: FarmStore,
             scope: CoroutineScope,
             playerId: String = ProgressScope.HOST,
-        ): PerfectionSource = forCurrentFarm(PerfectionData.load(guideData), store, guideData, scope, playerId)
+            playerAt: suspend (farmId: Long) -> String = { ProgressScope.HOST },
+        ): PerfectionSource = forCurrentFarm(PerfectionData.load(guideData), store, guideData, scope, playerId, playerAt)
     }
 }
