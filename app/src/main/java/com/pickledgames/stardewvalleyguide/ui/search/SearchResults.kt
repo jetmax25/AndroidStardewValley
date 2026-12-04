@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
+import com.pickledgames.stardewvalleyguide.search.SearchKind
 import com.pickledgames.stardewvalleyguide.search.SearchState
 import com.pickledgames.stardewvalleyguide.search.SearchStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewMessage
@@ -30,6 +31,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
+import com.pickledgames.stardewvalleyguide.ui.villagers.ProvideVillagerArt
+import com.pickledgames.stardewvalleyguide.ui.villagers.rememberVillagerArt
 
 /**
  * The results under the global search field for a [SearchState]: the prompt before anything is typed, the
@@ -39,7 +42,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
  * Every row draws the art frame, blank when there is no art, so the titles line up: [sprite] names the art
  * (an iOS asset name or `spriteKey`) for an entity's item id and title, or null for the blank frame. iOS
  * passes the item's sprite by id, and with no id the asset named after the title (a villager's portrait, a
- * bundle's picture). Each row has the arrow, since every result opens a screen ([onOpen]), and reads
+ * bundle's picture); a villager result with no portrait (a content pack's villager) draws the initials avatar instead
+ * (ASV-410, iOS `villagerAwareSprite`). Each row has the arrow, since every result opens a screen ([onOpen]), and reads
  * "title, subtitle, kind" to TalkBack. New results put the list back at its top; a drag hides the keyboard.
  *
  * iOS source (at `034ccf35`): `Packages/SearchFeature/Sources/SearchFeature/SearchResultsViewController.swift`.
@@ -77,6 +81,11 @@ private fun ResultList(
     contentPadding: PaddingValues,
 ) {
     val listState = rememberLazyListState()
+    // ASV-410 (iOS `villagerAwareSprite`): a result with no item id whose title is a villager the index lists (merged
+    // with the farm's packs, ASV-409) and has no portrait draws the initials avatar.
+    val villagerArt = rememberVillagerArt(
+        remember(state) { state.results.groups.filter { it.kind == SearchKind.VILLAGER }.flatMap { it.entities }.map { it.title } },
+    )
     // iOS `render`: new results start at the top. Keyed on the state, so the same results keep the place.
     LaunchedEffect(state) { listState.scrollToItem(0) }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -101,7 +110,10 @@ private fun ResultList(
             }
             group.entities.forEach { entity ->
                 item(key = "search.row.${entity.id}") {
-                    ResultRow(entity, sprite(entity.itemId, entity.title), onOpen = { onOpen(entity) })
+                    // An item id never gets initials (iOS `guard id == nil`).
+                    ProvideVillagerArt(villagerArt.takeIf { entity.itemId == null }) {
+                        ResultRow(entity, sprite(entity.itemId, entity.title), onOpen = { onOpen(entity) })
+                    }
                 }
             }
         }

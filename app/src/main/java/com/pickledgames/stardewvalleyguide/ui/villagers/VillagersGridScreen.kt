@@ -55,13 +55,17 @@ fun VillagersGridScreen(deps: VillagersDependencies, onOpenVillager: (name: Stri
     val farmName by produceState<String?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { farm -> value = farmDisplayName(farm?.name.orEmpty()) }
     }
-    VillagersGrid(rows, deps.listDisplayOptions, onOpenVillager, modifier, farmName = farmName)
+    // ASV-410: a pack villager has no quick-info art, so its tile draws the initials avatar.
+    val art = rememberVillagerArt(rows?.map { it.name }.orEmpty())
+    VillagersGrid(rows, deps.listDisplayOptions, onOpenVillager, modifier, farmName = farmName, art = art)
 }
 
 /**
  * The grid over [rows] (`Villagers.json` order; null while they load: the header without tiles or the
  * empty row), under the bar title "Villagers" with [farmName] under it (iOS `installBarTitle`; null draws no
- * farm line). Split from [VillagersGridScreen] so tests and goldens hand over the rows and the farm.
+ * farm line). A villager [art] lists with no quick-info art (a content pack's) draws its initials avatar, square, as
+ * iOS's tile takes the image's own aspect (ASV-410); null draws every tile's art by name. Split from
+ * [VillagersGridScreen] so tests and goldens hand over the rows, the farm and the art.
  */
 @Composable
 internal fun VillagersGrid(
@@ -70,6 +74,7 @@ internal fun VillagersGrid(
     onOpenVillager: (name: String) -> Unit,
     modifier: Modifier = Modifier,
     farmName: String? = null,
+    art: VillagerArt? = null,
 ) {
     // A new screen (back from a villager, another tab) reads the store again, so it shows what another copy saved.
     val menu = remember(store) { villagersMenu(store) }
@@ -85,7 +90,9 @@ internal fun VillagersGrid(
     val shown = villagers?.filter { listSearch.matches(it.name) }
     val emptyState = if (shown != null && shown.isEmpty()) ListEmptyState.NoMatches else null
     // iOS `tileSections`: one section, no plank, a composite tile per villager shown (`VillagersListViewController.swift:104`).
-    val sections = remember(shown, onOpenVillager) { listOf(StardewTileSection(shown.orEmpty().map { villagerTile(it.name, onOpenVillager) })) }
+    val sections = remember(shown, onOpenVillager, art) {
+        listOf(StardewTileSection(shown.orEmpty().map { villagerTile(it.name, onOpenVillager, art) }))
+    }
     // The columns are counted over the tiles shown, as iOS counts them over `tileSections`
     // (`StardewTileTableViewController.swift:131-135`).
     val forms = remember(sections) { sections.flatMap { section -> section.items.map { it.form } } }
@@ -95,26 +102,28 @@ internal fun VillagersGrid(
             StardewBarTitle(VillagersGridStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val columns = rememberStardewTileColumns(forms, maxWidth)
-                StardewListScreen(
-                    placeholder = VillagersGridStrings.SEARCH_PLACEHOLDER,
-                    search = search,
-                    onSearchChange = { search = it },
-                    changedCount = layout.changedCount,
-                    onOpenSheet = { sheetOpen = true },
-                    pills = layout.pillSections(),
-                    onSelectPill = { section, choice -> layout.select(section, choice) },
-                    emptyState = emptyState,
-                    onEmptyState = {
-                        // iOS `takeTheWayOut`: the search first; with the field empty, Romance back to All.
-                        if (listSearch.isActive) {
-                            search = ""
-                        } else {
-                            menu.update { it.withExtra(VillagerRomanceFilter.EXTRA_KEY, null) }
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    stardewTileItems(sections, columns, keyPrefix = VillagersGridMetric.LIST_ID)
+                ProvideVillagerArt(art) {
+                    StardewListScreen(
+                        placeholder = VillagersGridStrings.SEARCH_PLACEHOLDER,
+                        search = search,
+                        onSearchChange = { search = it },
+                        changedCount = layout.changedCount,
+                        onOpenSheet = { sheetOpen = true },
+                        pills = layout.pillSections(),
+                        onSelectPill = { section, choice -> layout.select(section, choice) },
+                        emptyState = emptyState,
+                        onEmptyState = {
+                            // iOS `takeTheWayOut`: the search first; with the field empty, Romance back to All.
+                            if (listSearch.isActive) {
+                                search = ""
+                            } else {
+                                menu.update { it.withExtra(VillagerRomanceFilter.EXTRA_KEY, null) }
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        stardewTileItems(sections, columns, keyPrefix = VillagersGridMetric.LIST_ID)
+                    }
                 }
             }
         }
@@ -155,10 +164,11 @@ private fun romanceSection(menu: ListDisplayOptionsMenu): ListDisplayOptionsMenu
  * A villager's tile as iOS's list draws it (`StardewTileView`, the `.villager` case with no gifts, SVG-170): the
  * name over legacy's `Villager_<Name>` quick-info art (portrait and two gifts in its own frame), unframed
  * ([StardewTileForm.VillagerComposite]). One TalkBack button named by the villager, tagged [VillagersGridMetric.TILE_TAG].
+ * A villager with no quick-info art whom [art] lists draws its square initials avatar instead (ASV-410).
  */
-private fun villagerTile(name: String, onOpenVillager: (String) -> Unit): StardewTileItem =
+private fun villagerTile(name: String, onOpenVillager: (String) -> Unit, art: VillagerArt?): StardewTileItem =
     StardewTileItem(
-        StardewTileForm.VillagerComposite(name, VillagersGridMetric.quickInfoArt(name), VillagersGridMetric.QUICK_INFO_ASPECT),
+        StardewTileForm.VillagerComposite(name, VillagersGridMetric.quickInfoArt(name), VillagersGridMetric.aspect(name, art)),
         onClick = { onOpenVillager(name) },
         testTag = VillagersGridMetric.TILE_TAG,
     )
@@ -185,7 +195,14 @@ object VillagersGridMetric {
     const val QUICK_INFO_ASPECT: Float = 300f / 152f
 
     /** The tile's art: legacy's quick-info composite (iOS `VillagerQuickInfo.xcassets`), not the plain portrait. */
-    fun quickInfoArt(name: String): String = "Villager_$name"
+    fun quickInfoArt(name: String): String = "${VillagerArt.VILLAGER_ART_PREFIX}$name"
+
+    /** Width over height of [name]'s tile art: 1 for the square initials avatar [art] draws, else [QUICK_INFO_ASPECT]. */
+    fun aspect(name: String, art: VillagerArt?): Float =
+        if (art?.initialsFor(quickInfoArt(name)) != null) INITIALS_ASPECT else QUICK_INFO_ASPECT
+
+    /** The initials avatar is square (iOS `StardewInitialsAvatar.image(for:)`, `side` × `side`). */
+    const val INITIALS_ASPECT: Float = 1f
 }
 
 /** The words the grid says. English only until the languages ticket (S9, decision D9). */
