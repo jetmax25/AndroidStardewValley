@@ -10,6 +10,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmSettingsState
+import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.ContentPack
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
@@ -24,9 +25,11 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Farm Settings' goldens (ASV-403, decision A4): the form light and dark with no pack installed (`farm_settings_light`,
- * `farm_settings_dark`: the Date and Farm planks only), and light with two packs, one on (`farm_settings_packs_light`:
- * the Content Packs plank too). "Home Farm" on Summer 12 of year 3, a Four Corners farm on the Community Center route
- * with Remixed Bundles on. Drawn from a fixed state, with no database. The screen draws no sprite: only the backdrop
+ * `farm_settings_dark`: the Date and Farm planks, then the Co-op plank with the unnamed host and "Add Player", as on
+ * every farm since ASV-406), and light with two packs, one on (`farm_settings_packs_light`: the Content Packs plank
+ * too). ASV-406: `farm_settings_coop_light`, a host named "Mira" and a farmhand "Ben" (both captioned, no Players
+ * stepper). "Home Farm" on Summer 12 of year 3, a Four Corners farm on the Community Center route with Remixed Bundles
+ * on. Drawn from a fixed state, with no database. The screen draws no sprite: only the backdrop
  * and the planks' sign, as `FarmsScreenshotTest`'s exact goldens at the same density. Goldens live in
  * `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them. Exact on every platform: no threshold.
  */
@@ -54,7 +57,18 @@ class FarmSettingsScreenshotTest {
         waitFor = EXPANDED.name,
     )
 
-    private fun state(packs: List<ContentPack>, enabled: List<String> = emptyList()) = FarmSettingsState(
+    @Test fun settings_coop_light() = capture(
+        "farm_settings_coop_light",
+        dark = false,
+        state(packs = emptyList(), players = listOf(PlayerRecord.host(1).copy(name = "Mira"), PlayerRecord("player-ben", "Ben"))),
+        waitFor = FarmSettingsStrings.ADD_PLAYER,
+    )
+
+    private fun state(
+        packs: List<ContentPack>,
+        enabled: List<String> = emptyList(),
+        players: List<PlayerRecord> = listOf(PlayerRecord.host(1)),
+    ) = FarmSettingsState(
         farmId = 1,
         farmName = "Home Farm",
         context = FarmContext(
@@ -66,6 +80,7 @@ class FarmSettingsScreenshotTest {
             enabledPacks = enabled,
         ),
         packs = packs,
+        players = players,
     )
 
     private fun capture(name: String, dark: Boolean, state: FarmSettingsState, waitFor: String = FarmSettingsStrings.PLAYERS) {
