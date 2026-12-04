@@ -19,11 +19,15 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.notes.TodoRepeat
+import com.pickledgames.stardewvalleyguide.notes.TodoStore
+import com.pickledgames.stardewvalleyguide.notes.TodoToggle
 import com.pickledgames.stardewvalleyguide.quests.QuestsDomains
 import com.pickledgames.stardewvalleyguide.quests.specialOrderRows
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -302,6 +306,98 @@ class FarmTodayDataSourceTest {
         assertEquals(emptyList<TodayHarvest>(), source.harvests(day(Season.SPRING, 5)))
     }
 
+    // To-dos (ASV-429)
+
+    /** Farm [farm]'s to-do store, its today the farm's own day. */
+    private fun todoStore(farm: StoredFarm) = TodoStore(store, farm.id, today = { FarmDate.of(farm.context).absoluteDay })
+
+    /** [runBlocking] that fails after [TODO_TIMEOUT] instead of hanging the run on a held to-do lock. */
+    private fun <T> blocking(block: suspend () -> T): T = runBlocking { withTimeout(TODO_TIMEOUT) { block() } }
+
+    @Test
+    fun testOverdueAndDueToDosAppearAndADoneOneDoesNot() = blocking {
+        val farm = farm(FarmContext(day = 10, season = Season.SPRING, year = 1))
+        val todos = todoStore(farm)
+        val today = day(Season.SPRING, 10).absoluteDay
+        todos.add("Someday")
+        todos.add("Water crops", dueDay = today)
+        todos.add("Ship parsnips", linkedEntityId = PARSNIP, dueDay = today - 1)
+        todos.add("Pet the cat", repeat = TodoRepeat.WEEKLY)
+        val done = todos.add("Done already", dueDay = today)!!
+        assertEquals(TodoToggle.TICKED, todos.toggleDone(done.id))
+
+        val shown = snapshot(day(Season.SPRING, 10), farm = farm).todos
+        assertEquals(listOf("Ship parsnips", "Water crops", "Pet the cat"), shown.map { it.title })
+        assertTrue(shown[0].isOverdue)
+        assertEquals("Parsnip", shown[0].linkedItem?.name)
+        assertTrue("a never-ticked weekly task with no due day reads due today", shown[2].isDueToday)
+    }
+
+    @Test
+    fun openToDosRankOverdueThenDueTodayThenTheRest_eachInTheStoresOrder() = blocking {
+        val farm = farm(FarmContext(day = 10, season = Season.SPRING, year = 1))
+        val todos = todoStore(farm)
+        val today = day(Season.SPRING, 10).absoluteDay
+        todos.add("Later A", dueDay = today + 3)
+        todos.add("Due A", dueDay = today)
+        todos.add("Late A", dueDay = today - 2)
+        todos.add("Someday")
+        todos.add("Due B", dueDay = today)
+        todos.add("Late B", dueDay = today - 1)
+        todos.add("Later B", dueDay = today + 1)
+
+        val entries = source(farm).todos(day(Season.SPRING, 10))
+        assertEquals(
+                listOf("Late A", "Late B", "Due A", "Due B", "Later A", "Someday", "Later B"),
+                entries.map { it.title },
+        )
+        assertEquals(listOf(true, true, false, false, false, false, false), entries.map { it.isOverdue })
+        assertEquals(listOf(false, false, true, true, false, false, false), entries.map { it.isDueToday })
+        assertEquals("the aggregator keeps the overdue and due ones", entries.take(4),
+                snapshot(day(Season.SPRING, 10), farm = farm).todos)
+    }
+
+    @Test
+    fun aNeverTickedWeeklyToDoShowsTodayAndSevenDaysLater_andNotBetweenOrBefore() = blocking {
+        val farm = farm(FarmContext(day = 10, season = Season.SPRING, year = 1))
+        todoStore(farm).add("Pet the cat", repeat = TodoRepeat.WEEKLY)
+        val source = source(farm)
+        fun titlesOn(spring: Int) = blocking { source.day(day(Season.SPRING, spring)).snapshot(900).todos.map { it.title } }
+
+        assertEquals(listOf("Pet the cat"), titlesOn(10))
+        assertEquals(listOf("Pet the cat"), titlesOn(17))
+        assertEquals(listOf("Pet the cat"), titlesOn(24))
+        assertEquals(emptyList<String>(), titlesOn(11))
+        assertEquals(emptyList<String>(), titlesOn(16))
+        assertEquals("never before the farm's own day", emptyList<String>(), titlesOn(3))
+    }
+
+    @Test
+    fun anItemLinkResolvesToItsItem_andABundleOrQuestLinkToNone() = blocking {
+        val farm = farm(FarmContext(day = 10, season = Season.SPRING, year = 1))
+        val todos = todoStore(farm)
+        val today = day(Season.SPRING, 10).absoluteDay
+        todos.add("Ship parsnips", linkedEntityId = PARSNIP, dueDay = today)
+        todos.add("Finish the bundle", linkedEntityId = "bundle:Spring Crops", dueDay = today)
+        todos.add("Do the quest", linkedEntityId = "quest:1", dueDay = today)
+        todos.add("Unknown item", linkedEntityId = "(O)0-no-such-item", dueDay = today)
+
+        val entries = source(farm).todos(day(Season.SPRING, 10)).associateBy { it.title }
+        assertEquals(TodayItemRef(PARSNIP, "Parsnip"), entries.getValue("Ship parsnips").linkedItem)
+        assertNull(entries.getValue("Finish the bundle").linkedItem)
+        assertNull(entries.getValue("Do the quest").linkedItem)
+        assertNull(entries.getValue("Unknown item").linkedItem)
+    }
+
+    @Test
+    fun aFailingStoreGivesNoToDos() = blocking {
+        val farm = farm(FarmContext(day = 10, season = Season.SPRING, year = 1))
+        todoStore(farm).add("Water crops", dueDay = day(Season.SPRING, 10).absoluteDay)
+        val source = FarmTodayDataSource(store, guideData, farm)
+        db.close()
+        assertEquals(emptyList<TodayTodo>(), source.todos(day(Season.SPRING, 10)))
+    }
+
     // Stores that ship later
 
     @Test
@@ -362,5 +458,10 @@ class FarmTodayDataSourceTest {
         val spring13 = source.day(day(Season.SPRING, 13)).snapshot(900)
         assertEquals(listOf(TodayFestival("egg-festival", "Egg Festival")), spring13.festivals)
         assertEquals(10, spring13.shopClosures.size)
+    }
+
+    private companion object {
+        const val PARSNIP = "(O)24"
+        const val TODO_TIMEOUT = 10_000L
     }
 }
