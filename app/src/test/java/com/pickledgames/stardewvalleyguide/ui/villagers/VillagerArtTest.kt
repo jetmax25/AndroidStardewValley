@@ -222,8 +222,8 @@ class VillagerArtTest {
         )
         show { ItemDetailScreen(viewModel, composer, onOpenItem = {}) }
         compose.waitUntil(WAIT_MS) { FIXTURE in viewModel.state.value.lovedBy }
-        // Abigail loves Amethyst too, and keeps her portrait.
-        assertTrue("Abigail" in viewModel.state.value.lovedBy)
+        // Emily loves Amethyst too, and keeps her portrait (the fixture pack overrides Abigail's taste for it).
+        assertTrue(viewModel.state.value.lovedBy.toString(), "Emily" in viewModel.state.value.lovedBy)
         assertOnlyInitialsOf(FIXTURE)
     }
 
