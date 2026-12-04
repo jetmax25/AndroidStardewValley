@@ -1,7 +1,6 @@
 package com.pickledgames.stardewvalleyguide.machines
 
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
-import java.util.WeakHashMap
 
 // ASV-460: the Machines table, typed through `GuideData.typedTable`. Field names are the JSON's; the types are iOS
 // `GDMachine` (`Packages/GuideData/Sources/GuideData/GDMachines.swift` at `034ccf35`), the drop rule its
@@ -34,8 +33,15 @@ data class MachineRow(
     val inGameOrder: Int,
 )
 
-/** The Machines table in iOS `PipelineGuideDataLoader` order; one instance per [GuideData] through [of]. */
-class MachineTables private constructor(private val guideData: GuideData) {
+/**
+ * The Machines table in iOS `PipelineGuideDataLoader` order. Built with a plain constructor, as
+ * `farmcalc.MachineRecipesTable` and `SkillsTables`; the instance keeps its sorted list after the first read (iOS
+ * `lazy var cachedMachines`).
+ *
+ * Vanilla-only: content packs merge only Villagers, GiftTastes and Items (iOS `ContentPacks`), so the kept list cannot
+ * go stale when the farm's packs change. Item names a feature shows still come from `itemGraph()`, never from here.
+ */
+class MachineTables(private val guideData: GuideData) {
 
     @Volatile
     private var machines: List<MachineRow>? = null
@@ -64,12 +70,5 @@ class MachineTables private constructor(private val guideData: GuideData) {
 
     companion object {
         const val MACHINES = "Machines"
-
-        /** Read and written only under `synchronized(tables)`; an entry lives while its [GuideData] does. */
-        private val tables = WeakHashMap<GuideData, MachineTables>()
-
-        /** The tables over [guideData], made once per [GuideData] and shared by every caller. */
-        fun of(guideData: GuideData): MachineTables =
-            synchronized(tables) { tables.getOrPut(guideData) { MachineTables(guideData) } }
     }
 }

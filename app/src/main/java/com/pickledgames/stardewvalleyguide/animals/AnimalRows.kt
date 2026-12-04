@@ -1,7 +1,6 @@
 package com.pickledgames.stardewvalleyguide.animals
 
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
-import java.util.WeakHashMap
 
 // ASV-460: the Animals, Pets and AnimalBuildings tables, typed through `GuideData.typedTable`. Field names are the
 // JSON's (`itemId`, `buildingId`, not iOS's `itemID`, `buildingID`); the types are iOS `GDAnimal`, `GDPet`,
@@ -97,8 +96,15 @@ data class AnimalBuildingRow(
     val upgradesFromId: String?,
 )
 
-/** The animal tables in iOS `PipelineGuideDataLoader` order; one instance per [GuideData] through [of]. */
-class AnimalTables private constructor(private val guideData: GuideData) {
+/**
+ * The animal tables in iOS `PipelineGuideDataLoader` order. Built with a plain constructor, as
+ * `farmcalc.MachineRecipesTable` and `SkillsTables`; the instance keeps each sorted list after its first read (iOS
+ * `lazy var cachedAnimals`, `cachedPets`, `cachedAnimalBuildings`).
+ *
+ * Vanilla-only: content packs merge only Villagers, GiftTastes and Items (iOS `ContentPacks`), so the kept lists cannot
+ * go stale when the farm's packs change. Product item names still come from `itemGraph()`, never from here.
+ */
+class AnimalTables(private val guideData: GuideData) {
 
     @Volatile
     private var animals: List<AnimalRow>? = null
@@ -114,7 +120,7 @@ class AnimalTables private constructor(private val guideData: GuideData) {
      * convention), where iOS reads no rows; a failure is not kept, so the next call retries.
      */
 
-    /** iOS `animals()`: a row with an unknown housing, or any product with an unknown tool, is dropped; by `inGameOrder`. */
+    /** iOS `animals()`: a row with an unknown housing, or a product with an unknown tool, drops; by `inGameOrder`. */
     suspend fun animals(): List<AnimalRow> =
         animals ?: guideData.typedTable(ANIMALS, AnimalJson::class.java).rows
             .mapNotNull(AnimalJson::toRow)
@@ -191,12 +197,5 @@ class AnimalTables private constructor(private val guideData: GuideData) {
         const val ANIMALS = "Animals"
         const val PETS = "Pets"
         const val ANIMAL_BUILDINGS = "AnimalBuildings"
-
-        /** Read and written only under `synchronized(tables)`; an entry lives while its [GuideData] does. */
-        private val tables = WeakHashMap<GuideData, AnimalTables>()
-
-        /** The tables over [guideData], made once per [GuideData] and shared by every caller. */
-        fun of(guideData: GuideData): AnimalTables =
-            synchronized(tables) { tables.getOrPut(guideData) { AnimalTables(guideData) } }
     }
 }

@@ -23,7 +23,7 @@ class AnimalRowsTest {
      */
     @Test
     fun theTablesComeFromTheTypedLoader() = runBlocking {
-        val tables = AnimalTables.of(GuideDataTestFiles.guideData())
+        val tables = AnimalTables(GuideDataTestFiles.guideData())
         val animals = tables.animals()
         assertEquals(14, animals.size)
         assertEquals("white-chicken", animals.first().id)
@@ -37,7 +37,7 @@ class AnimalRowsTest {
         assertEquals("coop", buildings.first().id)
         assertEquals("deluxeBarn", buildings.last().id)
 
-        val empty = AnimalTables.of(
+        val empty = AnimalTables(
             fixture(mapOf("Animals" to "[]", "Pets" to "[]", "AnimalBuildings" to "[]")),
         )
         assertEquals(0, empty.animals().size)
@@ -47,7 +47,7 @@ class AnimalRowsTest {
 
     @Test
     fun animalBuildingsReadByFamilyThenCapacityNotFileOrder() = runBlocking {
-        val buildings = AnimalTables.of(GuideDataTestFiles.guideData()).animalBuildings()
+        val buildings = AnimalTables(GuideDataTestFiles.guideData()).animalBuildings()
         assertEquals(
             listOf("Coop", "Big Coop", "Deluxe Coop", "Barn", "Big Barn", "Deluxe Barn"),
             buildings.map { it.name },
@@ -62,7 +62,7 @@ class AnimalRowsTest {
 
     @Test
     fun aBucketToolOrAnUnknownHousingDropsTheRow() = runBlocking {
-        val tables = AnimalTables.of(fixture(mapOf("Animals" to ANIMALS, "AnimalBuildings" to BUILDINGS)))
+        val tables = AnimalTables(fixture(mapOf("Animals" to ANIMALS, "AnimalBuildings" to BUILDINGS)))
         val animals = tables.animals()
         assertEquals(listOf("duck", "goat"), animals.map { it.id })
         assertEquals(AnimalHousing.COOP, animals[0].housing)
@@ -74,15 +74,17 @@ class AnimalRowsTest {
 
     @Test
     fun pigsFirstProductIsTruffle() = runBlocking {
-        val pig = AnimalTables.of(GuideDataTestFiles.guideData()).animals().single { it.name == "Pig" }
+        val pig = AnimalTables(GuideDataTestFiles.guideData()).animals().single { it.name == "Pig" }
         assertEquals("(O)430", pig.products.first().itemId)
         assertEquals(AnimalHousing.BARN, pig.housing)
     }
 
     @Test
-    fun oneTablesInstancePerGuideData() {
-        val guideData = GuideDataTestFiles.guideData()
-        assertSame(AnimalTables.of(guideData), AnimalTables.of(guideData))
+    fun theInstanceKeepsEachListAfterTheFirstRead() = runBlocking {
+        val tables = AnimalTables(GuideDataTestFiles.guideData())
+        assertSame(tables.animals(), tables.animals())
+        assertSame(tables.pets(), tables.pets())
+        assertSame(tables.animalBuildings(), tables.animalBuildings())
     }
 
     /** The bundled assets with each of [tables] (name → rows JSON) replaced. */

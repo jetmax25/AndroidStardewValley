@@ -6,7 +6,6 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,9 +21,9 @@ class MachineRowsTest {
     @Test
     fun theBundledMachinesHaveRealIdsAndAKegRecipe() = runBlocking {
         val guideData = GuideDataTestFiles.guideData()
-        val machines = MachineTables.of(guideData).machines()
+        val machines = MachineTables(guideData).machines()
         assertEquals(30, machines.size)
-        // iOS `MachinesProgress.isPersistable`: no `(UNSOURCED)` id; and every id is a qualified `(BC)` item id.
+        // iOS `MachinesProgress.isPersistable`: no `(UNSOURCED)` id; and every id is a qualified big-craftable `(BC)` id.
         assertTrue(machines.map { it.id }.toString(), machines.all { QUALIFIED.matches(it.id) && "UNSOURCED" !in it.id })
         val keg = machines.single { it.name == "Keg" }
         assertEquals("(BC)12", keg.id)
@@ -36,7 +35,7 @@ class MachineRowsTest {
         val guideData = GuideDataTestFiles.guideData()
         val raw = guideData.untypedTable("Machines.json").rows
         val dropped = raw.count { row -> (row["source"] as Map<*, *>)["kind"] !in setOf("crafting", "shop", "other") }
-        val machines = MachineTables.of(guideData).machines()
+        val machines = MachineTables(guideData).machines()
         assertEquals(raw.size - dropped, machines.size)
         assertEquals(machines.map { it.inGameOrder }.sorted(), machines.map { it.inGameOrder })
         assertEquals("Bee House", machines.first { it.inGameOrder == 2 }.name)
@@ -45,7 +44,7 @@ class MachineRowsTest {
 
     @Test
     fun aVendorSourceKindDropsTheRowAndEveryIosKindIsKept() = runBlocking {
-        val machines = MachineTables.of(fixture(FIXTURE)).machines()
+        val machines = MachineTables(fixture(FIXTURE)).machines()
         assertEquals(listOf("(BC)13", "(BC)12", "(BC)21"), machines.map { it.id })
         assertEquals(
             listOf(MachineSourceKind.OTHER, MachineSourceKind.CRAFTING, MachineSourceKind.SHOP),
@@ -54,11 +53,20 @@ class MachineRowsTest {
         assertEquals("Crafting recipe learned at Farming level 8", machines[1].source.text)
     }
 
+    /**
+     * Ports `MachinesWiringTests.testTheMachinesComeFromTheTypedLoader`: the bundled 30 are the contrast, and a
+     * GuideData whose Machines table holds no rows reads none.
+     */
     @Test
-    fun oneTablesInstancePerGuideData() {
-        val guideData = GuideDataTestFiles.guideData()
-        assertSame(MachineTables.of(guideData), MachineTables.of(guideData))
-        assertNotSame(MachineTables.of(guideData), MachineTables.of(GuideDataTestFiles.guideData()))
+    fun theMachinesComeFromTheTypedLoader() = runBlocking {
+        assertEquals(30, MachineTables(GuideDataTestFiles.guideData()).machines().size)
+        assertEquals(0, MachineTables(fixture("[]")).machines().size)
+    }
+
+    @Test
+    fun theInstanceKeepsItsListAfterTheFirstRead() = runBlocking {
+        val tables = MachineTables(GuideDataTestFiles.guideData())
+        assertSame(tables.machines(), tables.machines())
     }
 
     private fun fixture(rows: String): GuideData {
@@ -70,7 +78,7 @@ class MachineRowsTest {
     }
 
     private companion object {
-        val QUALIFIED = Regex("""\([A-Z]+\)\S+""")
+        val QUALIFIED = Regex("""\(BC\)\S+""")
 
         /** Out of order; one `vendor` source kind iOS does not know. */
         const val FIXTURE = """
