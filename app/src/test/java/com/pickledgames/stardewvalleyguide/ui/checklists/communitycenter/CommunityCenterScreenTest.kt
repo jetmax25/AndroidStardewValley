@@ -10,7 +10,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
@@ -319,18 +318,38 @@ class CommunityCenterScreenTest {
     /**
      * ASV-334: Remixed needs the setting and a non-empty slot table (iOS: no slots is the Standard set). With
      * `BundleSlots.json` empty a Remixed farm shows the standard bundles, without the Remixed line or a "Change".
+     *
+     * ASV-444: the absence is read only once the standard plank has drawn, and by the button's content description (its
+     * text is cleared from the tree, so a text lookup never finds it); [aRemixedFarmWithSlots_showsChange] pins that the
+     * same lookup finds the buttons on a farm that has them.
      */
     @Test
     fun aRemixedFarmWithAnEmptySlotTable_showsTheStandardBundles_andNoPicker() {
         remix()
         show(emptySlotTable())
+        compose.waitUntil(TIMEOUT) { hasPlank("Spring Crops Bundle, 0 of 4") }
+        compose.waitForIdle()
 
-        assertTrue(hasPlank("Spring Crops Bundle, 0 of 4"))
         assertTrue(rows().contains("Parsnip"))
         compose.onNodeWithTag(CommunityCenterListMetric.REMIXED_TAG).assertDoesNotExist()
         compose.onNodeWithText(CommunityCenterStrings.REMIXED_LINE).assertDoesNotExist()
-        compose.onAllNodesWithText(CommunityCenterStrings.CHANGE).assertCountEquals(0)
+        assertEquals(0, changeButtons())
     }
+
+    /** The control for the case above: a Remixed farm over the real slot table draws a "Change" per slot. */
+    @Test
+    fun aRemixedFarmWithSlots_showsChange() {
+        remix()
+        show()
+        compose.waitUntil(TIMEOUT) { changeButtons() > 0 }
+
+        compose.onNodeWithTag(CommunityCenterListMetric.REMIXED_TAG).assertExists()
+        assertTrue(changeButtons() > 0)
+    }
+
+    /** How many "Change" buttons are drawn, by what TalkBack reads (the button clears its text's semantics). */
+    private fun changeButtons(): Int =
+        compose.onAllNodes(hasContentDescription(CommunityCenterStrings.CHANGE)).fetchSemanticsNodes().size
 
     /** The real tables with `BundleSlots.json`'s rows emptied. */
     private fun emptySlotTable(): GuideData {
