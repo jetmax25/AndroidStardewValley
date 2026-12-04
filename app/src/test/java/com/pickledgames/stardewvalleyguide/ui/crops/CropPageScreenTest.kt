@@ -473,35 +473,36 @@ class CropPageScreenTest {
     }
 
     /**
-     * BACKLOG 11.1.4: a known id's bar is its own from its first frame. Every frame until the page draws is watched for
-     * a "Crops" heading (the group title the bar used to show while the table loaded); none appears, and the first bar
-     * drawn carries the crop's name with its Report.
+     * BACKLOG 11.1.4, with ASV-413's first-frame pattern (`SprintFiveFirstFrameTest`): the clock is held
+     * (`autoAdvance = false`), so only the page's **first composed frame** is drawn when it is read. That frame has no
+     * "Crops" heading (the group title the bar used to show while the table loaded): it is the backdrop alone. Then the
+     * clock runs and the first bar drawn is the crop's own name, with its Report.
      */
     @Test
-    fun aKnownId_neverShowsTheGroupTitleFirst() {
-        showShell()
-        tab(ShellTab.Explore).performClick()
-        var sawGroupTitle = false
-        compose.runOnUiThread { navigator().push(CropsRoutes.crop(ShellTab.Explore, "(O)24")) }
-        compose.waitUntil(TIMEOUT) {
-            if (compose.onAllNodes(hasContentDescription(CropsText.SCREEN_TITLE) and isHeading()).fetchSemanticsNodes().isNotEmpty()) {
-                sawGroupTitle = true
-            }
-            compose.onAllNodes(hasTestTag(CropPageMetric.SCREEN_TAG)).fetchSemanticsNodes().isNotEmpty()
+    fun aKnownCrop_firstFrameHasNoGroupTitle() {
+        val deps = deps()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            if (composed) StardewTheme(darkTheme = false, language = "en") { CropPageScreen(deps, ShellTab.Explore, "(O)24") }
         }
-        assertEquals(false, sawGroupTitle)
+        compose.onNode(hasContentDescription(CropsText.SCREEN_TITLE) and isHeading()).assertDoesNotExist()
+        compose.mainClock.autoAdvance = true
+        waitFor(hasTestTag(CropPageMetric.SCREEN_TAG))
         compose.onNode(hasContentDescription("Parsnip") and isHeading()).assertExists()
         compose.onNodeWithTag(StardewReportButtonMetric.TEST_TAG).assertExists()
+    }
 
-        sawGroupTitle = false
-        compose.runOnUiThread { navigator().push(CropsRoutes.fruitTree(ShellTab.Explore, "(O)613")) }
-        compose.waitUntil(TIMEOUT) {
-            if (compose.onAllNodes(hasContentDescription(CropsText.SCREEN_TITLE) and isHeading()).fetchSemanticsNodes().isNotEmpty()) {
-                sawGroupTitle = true
-            }
-            compose.onAllNodes(hasTestTag(FruitTreePageMetric.SCREEN_TAG)).fetchSemanticsNodes().isNotEmpty()
+    /** The same for the fruit tree page: its first frame has no "Crops" heading, and its first bar is the tree's. */
+    @Test
+    fun aKnownFruitTree_firstFrameHasNoGroupTitle() {
+        val deps = deps()
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            if (composed) StardewTheme(darkTheme = false, language = "en") { FruitTreePageScreen(deps, ShellTab.Explore, "(O)613") }
         }
-        assertEquals(false, sawGroupTitle)
+        compose.onNode(hasContentDescription(CropsText.SCREEN_TITLE) and isHeading()).assertDoesNotExist()
+        compose.mainClock.autoAdvance = true
+        waitFor(hasTestTag(FruitTreePageMetric.SCREEN_TAG))
         compose.onNode(hasContentDescription("Apple Tree") and isHeading()).assertExists()
     }
 
