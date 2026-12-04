@@ -239,8 +239,8 @@ class FarmSettingsModel(
     private fun rosterEdit(write: suspend (farmId: Long, coop: CoopPlayers) -> Unit): Job = scope.launchEdit {
         val coop = coop ?: return@launchEdit
         withContext(io) {
-            val farm = store.currentFarm().first() ?: return@withContext
             try {
+                val farm = store.currentFarm().first() ?: return@withContext
                 write(farm.id, coop)
                 rosterErrorState.value = null
             } catch (e: CoopWriteException) {

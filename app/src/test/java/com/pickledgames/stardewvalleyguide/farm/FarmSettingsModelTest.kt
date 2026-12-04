@@ -72,8 +72,11 @@ class FarmSettingsModelTest {
 
     /** Runs on every roster read, on the reading thread (the reload race's hold). */
     @Volatile private var onRosterRead: (() -> Unit)? = null
+
+    /** Runs on every statement, on the thread that runs it (the reload roster race's hold at `BEGIN`). */
+    @Volatile private var onStatement: ((String) -> Unit)? = null
     private val roomThreads: ExecutorService = Executors.newFixedThreadPool(2) { task ->
-        Thread(task, "farm-settings-writes-db").apply { isDaemon = true }
+        Thread(task, ROOM_THREAD).apply { isDaemon = true }
     }
 
     /** [roomThreads], dropping any task handed after teardown shut it down (the database is closed by then). */
@@ -95,6 +98,7 @@ class FarmSettingsModelTest {
                 reads.countDown()
                 reads.await(1, TimeUnit.SECONDS)
             }
+            onStatement?.invoke(sql)
             if (sql.startsWith(ROSTER_READ)) onRosterRead?.invoke()
             val rosterReads = rosterGate
             if (rosterReads != null && sql.startsWith(ROSTER_READ) && rosterReads.count > 0) {
@@ -491,6 +495,51 @@ class FarmSettingsModelTest {
     }
 
     /**
+     * The reload counts the roster as its transaction reads it, not as its check read it: a farmhand added between the
+     * check and the transaction is counted. Here the reload's check reads 3 players (count 1, so it writes); the reload
+     * is held at its `BEGIN … TRANSACTION` (Room reports the statement before it runs, so no lock is held while the
+     * test waits; `BEGIN`s on Room's own pool threads are not held), a third farmhand is written straight into the
+     * roster meanwhile, and then the reload's transaction stores 4. A reload that counted the roster its check read
+     * (`playerCount(players, …)` in the transaction) stores 3; the same mistake lets a remove that committed 3 players
+     * and a count of 3 in between be overwritten with the check's 4.
+     */
+    @Test
+    fun aReloadCountsTheRosterItsTransactionReads() {
+        imported("111111", "Ben")
+        imported("222222", "Ana")
+        assertEquals(1, stored().playerCount)
+        val held = AtomicBoolean(false)
+        val reloadAtBegin = CountDownLatch(1)
+        val added = CountDownLatch(1)
+        onStatement = { sql ->
+            if (sql.startsWith(BEGIN) && !Thread.currentThread().name.startsWith(ROOM_THREAD) &&
+                held.compareAndSet(false, true)
+            ) {
+                reloadAtBegin.countDown()
+                added.await(10, TimeUnit.SECONDS)
+            }
+        }
+
+        val reload = pool.submit { runBlocking { coopModel.reload().join() } }
+        assertTrue("the reload reached its transaction", reloadAtBegin.await(10, TimeUnit.SECONDS))
+        val record = PlayerRecord(PlayerRecord.farmhandId("333333"), "Cy", uniqueMultiplayerId = "333333")
+        // Straight to the rows through a store of its own, while the reload waits outside its transaction.
+        runBlocking { adderStore().setText(farm, CoopRoster.DOMAIN, record.id, CoopRoster.encode(record)) }
+        added.countDown()
+        reload.get(10, TimeUnit.SECONDS)
+        onStatement = null
+
+        assertEquals(4, roster().size)
+        assertEquals("the roster the transaction read", 4, stored().playerCount)
+    }
+
+    /** A store of its own pool, so a write made while a reload holds one of [io]'s threads never waits for it. */
+    private fun adderStore(): FarmStore {
+        val adderIo = Executors.newFixedThreadPool(2).also { racerPools += it }
+        return FarmStore(writesDb.getFarmDao(), writesDb.getTrackerProgressDao(), preferences, adderIo.asCoroutineDispatcher())
+    }
+
+    /**
      * Two "Add Player" taps at 7 players, from two pages on two threads (each its own [FarmStore], [CoopPlayers] and
      * model, as two tabs), stop at 8: the limit is checked inside the process-wide add lock
      * ([FarmSettingsModel.addLockFor]). The gate holds each roster read until both adds have read (or 1 s). Without the
@@ -588,6 +637,12 @@ class FarmSettingsModelTest {
 
         /** Every roster read (`TrackerProgressDao.rowsOfDomainNow`): the add's limit check and the service's own read. */
         const val ROSTER_READ = "SELECT * FROM tracker_progress WHERE farmId"
+
+        /** A transaction's start, as Room reports it to the query callback before running it. */
+        const val BEGIN = "BEGIN"
+
+        /** The name of [roomThreads]' threads. */
+        const val ROOM_THREAD = "farm-settings-writes-db"
 
         val PACK = ContentPack("test", "Test Fixture Pack", "1.0.0", "Fixture", "1.6.15", isFixture = true)
         val OTHER = ContentPack("sve", "Expanded", "1.0.0", "Someone", "1.6.15", isFixture = false)
