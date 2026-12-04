@@ -46,7 +46,6 @@ import com.pickledgames.stardewvalleyguide.ui.design.rememberStardewBitmap
 import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
 import com.pickledgames.stardewvalleyguide.villagers.BirthdayDay
 import com.pickledgames.stardewvalleyguide.villagers.BirthdayEntry
-import com.pickledgames.stardewvalleyguide.villagers.displayName
 import com.pickledgames.stardewvalleyguide.villagers.nextSeason
 import com.pickledgames.stardewvalleyguide.villagers.previousSeason
 

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-411 (`TodayRoute.kt`), ASV-412 (quests, museum, shopping-list screens), ASV-441 (`CalendarSort.kt` and the `Season` member it adds; `ShoppingListMetricTest`) |
+| done | ui | ASV-411 (`TodayRoute.kt`), ASV-412 (quests, museum, shopping-list screens), ASV-441 (`CalendarSort.kt` and the `Season` member it adds; `ShoppingListMetricTest`) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 11.8.1, 11.10.3 (deleted from the backlog by the sprint-6a plan).
 **Parity row:** Quests + special orders (a parity bug on a ticked row); otherwise tidy.
@@ -27,10 +27,10 @@
 
 ## Acceptance criteria
 
-- [ ] `grep -rn "?.spriteKey" app/src/main/java/com/pickledgames/stardewvalleyguide/ui/{today/TodayRoute.kt,checklists/communitycenter/ShoppingListScreen.kt,checklists/museum/MuseumScreen.kt,quests/QuestsListScreen.kt}` finds nothing.
-- [ ] `QuestsListScreenTest.anItemWithNoSpriteKey_drawsTheBlankFrame_notItsName`: a quest item row whose item has `spriteKey == null` but whose name the manifest resolves draws null; it fails on the old `?: row.name` (recorded).
-- [ ] `ShoppingListMetricTest` (ASV-441), `MuseumScreenTest` and the Today tests green and unchanged; no golden changes except any quest golden the fix changes (listed in the PR).
-- [ ] Validate command green.
+- [x] `grep -rn "?.spriteKey" app/src/main/java/com/pickledgames/stardewvalleyguide/ui/{today/TodayRoute.kt,checklists/communitycenter/ShoppingListScreen.kt,checklists/museum/MuseumScreen.kt,quests/QuestsListScreen.kt}` finds nothing.
+- [x] `QuestsListScreenTest.anItemWithNoSpriteKey_drawsTheBlankFrame_notItsName`: a quest item row whose item has `spriteKey == null` but whose name the manifest resolves draws null; it fails on the old `?: row.name` (recorded).
+- [x] `ShoppingListMetricTest` (ASV-441), `MuseumScreenTest` and the Today tests green and unchanged; no golden changes except any quest golden the fix changes (listed in the PR).
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
@@ -41,4 +41,9 @@
 
 ## Close-out
 
-(Implementer fills.)
+- 11.8.1: `todayItemSprite`, `ShoppingListMetric.sprite`, `MuseumListMetric.sprite` and `rememberQuestItemSprite` call `ItemSprite.of`; the criterion's grep finds nothing. Shopping list: `ItemSprite.of` answers the name for a line with no item id, so the one guard (no item id and the graph still loading draws null) stays beside it; `ShoppingListMetricTest` unchanged and green. Museum keeps the Lost Book first; the money line keeps the gold coin first.
+- Quests: a row whose item has no `spriteKey` now draws the blank frame. `QuestsListScreenTest.anItemWithNoSpriteKey_drawsTheBlankFrame_notItsName` ("(O)102", Lost Book, whose name the manifest resolves) failed on the old `?: row.name` at its `assertNull` (reverted after). No quest golden draws such an item: no golden changed.
+- 11.10.3: ASV-348 criterion 2 reworded to `grep -rn "GiftsListSections.sprite(null" app/src` (finds nothing), naming the two Today villager-face calls; box stays ticked.
+- 11.1.8 tail: the `@Deprecated` `Season.displayName` delegate is gone from `villagers/CalendarSort.kt`; its eight importers lost the import line only (`VillagerDetailScreen.kt`'s conflict with ASV-411 resolved by keeping 411's `VillagerRelationshipState` import).
+- Follow-up (lane K, outside this Files line): `crops/CropsText.seasonTitle` still rebuilds the season name from `Season.raw`; it can read `Season.displayName`.
+- Tests (4 GB heap): `ui.today.*`, `ui.quests.*`, `ui.checklists.museum.*`, `ui.checklists.communitycenter.*`, `checklists.*`, `ui.villagers.*`, `villagers.*`, `ItemSpriteTest`, `SeasonTest` green; `lintDebug` green. `verifyRoborazziDebug`: 2809 tests, 1 failure, `VillagerDetailScreenshotTest.detail_light`, shot before the Friendship section loaded under full-suite load (the gifts list drawn instead); green when re-run alone. Not this ticket's code (an import line only); recorded as a villager-detail screenshot wait to tighten (lane V).

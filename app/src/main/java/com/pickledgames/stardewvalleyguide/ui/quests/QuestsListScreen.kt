@@ -26,6 +26,7 @@ import com.pickledgames.stardewvalleyguide.quests.QuestsBoardRow
 import com.pickledgames.stardewvalleyguide.quests.QuestsListModel
 import com.pickledgames.stardewvalleyguide.quests.QuestsSource
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
@@ -142,11 +143,11 @@ object QuestsListMetric {
 }
 
 /**
- * A requirement row's art: the item's `spriteKey`, else its name (iOS `deps.sprite(id, name)`), looked up in the
- * source's item graph.
+ * A requirement row's art through [ItemSprite.of] (iOS `deps.sprite(id, name)`, `QuestsFeature.swift:28-29`) over the
+ * source's item graph: an item its `spriteKey`, null (the blank frame) when it has none; a row with no item its name.
  */
 @Composable
 internal fun rememberQuestItemSprite(source: QuestsSource): (QuestItemRow) -> String? =
     remember(source) {
-        { row -> row.itemId?.let { source.items?.item(it)?.spriteKey } ?: row.name }
+        { row -> ItemSprite.of(source.items, row.itemId, row.name) }
     }

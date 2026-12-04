@@ -9,7 +9,6 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
-import com.pickledgames.stardewvalleyguide.villagers.displayName
 
 /**
  * One bundle of the Community Center list with the rows it shows now. [rows] is never empty in
