@@ -54,4 +54,4 @@ Commands (4 GB heap, `-Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx4g
 
 - `./gradlew testDebugUnitTest --tests '*MachineRowsTest' --tests '*AnimalRowsTest'`: BUILD SUCCESSFUL, 9 tests, 0 failures.
 - `./gradlew lintDebug`: BUILD SUCCESSFUL (no new issue over the baseline).
-- Full validate: left to CI.
+- Full validate (CI `build`, which runs the validate command): pass on `b8297284` (run 47359877424, 12m23s) and, after the review fix and the merge of origin/master, on `08a0d9bf` (run 47364764754, 14m10s).
