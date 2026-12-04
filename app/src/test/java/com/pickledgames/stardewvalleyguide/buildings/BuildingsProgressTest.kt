@@ -52,9 +52,11 @@ class BuildingsProgressTest {
     private val farmB = db.getFarmDao().insertFarm(Farm("B", FarmType.Standard))
     private val tables = runBlocking { BuildingsTables.of(GuideDataTestFiles.guideData()) }
 
-    private fun progress(farmId: Long = farmA, playerId: String = ProgressScope.HOST, writePlayer: (suspend () -> String)? = null) =
-        if (writePlayer == null) BuildingsProgress(store, farmId, tables.buildings, tables.toolUpgrades, playerId)
-        else BuildingsProgress(store, farmId, tables.buildings, tables.toolUpgrades, playerId, writePlayer)
+    private fun progress(
+        farmId: Long = farmA,
+        playerId: String = ProgressScope.HOST,
+        writePlayer: suspend () -> String = { ProgressScope.HOST },
+    ) = BuildingsProgress(store, farmId, tables.buildings, tables.toolUpgrades, playerId, writePlayer)
 
     private fun tool(id: String) = tables.toolUpgrades.single { it.id == id }
 
@@ -183,6 +185,10 @@ class BuildingsProgressTest {
         assertTrue(progress.isPlanned(BIG_COOP).first())
         progress.setPlanned(BIG_COOP, false)
         assertNull(store.slots(farmA, "buildingPlan", "building:bigCoop").textValue)
+        assertTrue(progress.togglePlanned(BIG_COOP))
+        assertEquals("on", store.slots(farmA, "buildingPlan", "building:bigCoop").textValue)
+        assertFalse(progress.togglePlanned(BIG_COOP))
+        assertNull(store.slots(farmA, "buildingPlan", "building:bigCoop").textValue)
         progress.setPlanned(UpgradeRef(UpgradeKind.TOOL_UPGRADE, "pickaxe.iridium"), true)
         progress.toggleTool(tool("pickaxe.iridium"))
         progress.toggleTool(tool("axe.copper"))
@@ -227,6 +233,24 @@ class BuildingsProgressTest {
     }
 
     /**
+     * [BuildingsProgress.toggleTool] decides from the write player's level, not the reader's: the host at gold (3), the
+     * farmhand at the basic tool; a page reading the host's rows toggles gold for the farmhand and stores 3 for the
+     * farmhand (un-marking from the host's 3 would store 2), leaving the host at 3.
+     */
+    @Test
+    fun toggleToolReadsTheWritePlayersLevel() = runBlocking {
+        store.setValue(farmA, BuildingsDomains.TOOL_UPGRADE, "pickaxe", 3, ProgressScope.HOST)
+        val page = progress(playerId = ProgressScope.HOST, writePlayer = { FARMHAND })
+        assertEquals(3, page.toggleTool(tool("pickaxe.gold")))
+        assertEquals(3, store.slots(farmA, BuildingsDomains.TOOL_UPGRADE, "pickaxe", FARMHAND).intValue)
+        assertEquals(3, store.slots(farmA, BuildingsDomains.TOOL_UPGRADE, "pickaxe", ProgressScope.HOST).intValue)
+        assertEquals(
+            setOf(ProgressScope.HOST to 3, FARMHAND to 3),
+            trackerDao.allRows(farmA).map { it.playerId to it.intValue }.toSet(),
+        )
+    }
+
+    /**
      * Two `toggleTool(pickaxe.gold)` on two real threads, from the basic tool: the first marks gold (3) and the second,
      * reading inside the lock after the first's write, un-marks it (gold − 1 = 2, iOS `toggleTool`). A query callback
      * holds the first level read of each call until both have read (as `HeartEventsModelRoomTest`
@@ -254,7 +278,7 @@ class BuildingsProgressTest {
             val farm = racing.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
             val racingStore = FarmStore(racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, io.asCoroutineDispatcher())
             // Two pages (two tabs), each its own instance: the lock is the process's, not the instance's.
-            val pages = List(2) { BuildingsProgress(racingStore, farm, tables.buildings, tables.toolUpgrades) }
+            val pages = List(2) { BuildingsProgress(racingStore, farm, tables.buildings, tables.toolUpgrades, ProgressScope.HOST) { ProgressScope.HOST } }
             val start = CountDownLatch(1)
             val calls = pages.map { page ->
                 pool.submit<Int> {

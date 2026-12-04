@@ -99,7 +99,11 @@ data class BuildingsSnapshot(
     fun tickedLaterTier(buildingId: String): String? =
         BuildingsProgress.laterTiers(buildings, buildingId).firstOrNull(::isTicked)
 
-    /** Every built building id: ticked, or under a ticked later tier (what co-op Perfection counts). */
+    /**
+     * Every built building id: ticked, or under a ticked later tier. A ticked id no longer in [buildings] stays in the
+     * set (where iOS's per-id `isBuilt` lookups never ask about it). Co-op Perfection (ASV-473) does not read this: it
+     * reads the shared `building` flag in `PerfectionCalculator`.
+     */
     val builtIds: Set<String> get() = buildings.map { it.id }.filterTo(LinkedHashSet(), ::isBuilt) + tickedBuildings
 
     /** The tool's highest level done, 0 for the basic tool. */
@@ -152,8 +156,11 @@ class BuildingsProgress(
     private val buildings: List<BuildingRow>,
     private val toolUpgrades: List<ToolUpgradeRow>,
     val playerId: String = ProgressScope.HOST,
-    /** The player a write lands on, asked at each write. */
-    private val writePlayer: suspend () -> String = { playerId },
+    /**
+     * The player a write lands on, asked at each write: a co-op screen passes `{ coop.viewedPlayerId(farmId) }`. No
+     * default, so a write never silently takes the player this was built for.
+     */
+    private val writePlayer: suspend () -> String,
 ) {
     /**
      * Every Buildings domain of the farm as [forPlayer] sees it, in one store query (one Room observer): what a
@@ -224,6 +231,19 @@ class BuildingsProgress(
     suspend fun setPlanned(ref: UpgradeRef, planned: Boolean) =
         store.setText(farmId, BuildingsDomains.BUILDING_PLAN, ref.rowId, if (planned) PLANNED_VALUE else null, writePlayer())
 
+    /**
+     * Flips a planner target, deciding from the text read fresh under the shared domain's lock (`lockFor(farmId,
+     * HOST)`), never from what a screen drew; an edit. Returns whether [ref] is planned now.
+     */
+    suspend fun togglePlanned(ref: UpgradeRef): Boolean {
+        val player = writePlayer()
+        return lockFor(farmId, ProgressScope.storedPlayerId(BuildingsDomains.BUILDING_PLAN, player)).withLock {
+            val planned = store.slots(farmId, BuildingsDomains.BUILDING_PLAN, ref.rowId, player).textValue == PLANNED_VALUE
+            store.setText(farmId, BuildingsDomains.BUILDING_PLAN, ref.rowId, if (planned) null else PLANNED_VALUE, player)
+            !planned
+        }
+    }
+
     private fun <T> read(answer: (BuildingsSnapshot) -> T): Flow<T> = snapshot().map(answer).distinctUntilChanged()
 
     companion object {
@@ -252,7 +272,7 @@ class BuildingsProgress(
         /** One lock per farm and stored player, for the whole process (as `SkillsProgress.lockFor`). */
         private val locks = ConcurrentHashMap<Pair<Long, String>, Mutex>()
 
-        /** The lock every [BuildingsProgress] on farm [farmId] for [playerId] steps a tool level under. */
+        /** The lock every [BuildingsProgress] on farm [farmId] for stored player [playerId] steps a tool level (or, for [ProgressScope.HOST], flips a plan) under. */
         internal fun lockFor(farmId: Long, playerId: String): Mutex = locks.computeIfAbsent(farmId to playerId) { Mutex() }
     }
 }
