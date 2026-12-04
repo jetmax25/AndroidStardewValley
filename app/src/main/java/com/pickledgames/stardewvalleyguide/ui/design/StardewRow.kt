@@ -325,7 +325,7 @@ fun StardewRow(
             StardewCheckbox(label = title, isChecked = isChecked, onToggle = onToggle)
         }
         if (showsSprite) {
-            StardewArtImage(sprite, Modifier.size(spriteSide))
+            StardewPortraitArt(sprite, Modifier.size(spriteSide))
         }
         Column(
             verticalArrangement = Arrangement.spacedBy(StardewRowMetric.lineSpacing),
