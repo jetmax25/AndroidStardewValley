@@ -72,9 +72,7 @@ class FarmSettingsModelTest {
 
     /** Runs on every roster read, on the reading thread (the reload race's hold). */
     @Volatile private var onRosterRead: (() -> Unit)? = null
-    private val roomThreads: ExecutorService = Executors.newFixedThreadPool(2) { task ->
-        Thread(task, ROOM_THREAD).apply { isDaemon = true }
-    }
+    private val roomThreads: ExecutorService = daemonPool(ROOM_THREAD)
 
     /** [roomThreads], dropping any task handed after teardown shut it down (the database is closed by then). */
     private val roomExecutor = Executor { task ->
@@ -103,8 +101,8 @@ class FarmSettingsModelTest {
             }
         }, Runnable::run)
         .build()
-    private val pool = Executors.newFixedThreadPool(2)
-    private val io = Executors.newFixedThreadPool(2)
+    private val pool = daemonPool("farm-settings-race")
+    private val io = daemonPool("farm-settings-io")
     private val racerPools = ArrayList<ExecutorService>()
     private val store = FarmStore(writesDb.getFarmDao(), writesDb.getTrackerProgressDao(), preferences, io.asCoroutineDispatcher())
     private val farm = writesDb.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
@@ -120,10 +118,12 @@ class FarmSettingsModelTest {
         try {
             scope.cancel()
             shadowOf(Looper.getMainLooper()).idle()
-            (listOf(pool, io) + racerPools + roomThreads).forEach { it.shutdown() }
-            (listOf(pool, io) + racerPools + roomThreads).forEach {
-                check(it.awaitTermination(DRAIN_SECONDS, TimeUnit.SECONDS)) { "a pool still ran after $DRAIN_SECONDS s" }
-            }
+            val pools = listOf(pool, io) + racerPools + roomThreads
+            pools.forEach { it.shutdown() }
+            val stuck = pools.filterNot { it.awaitTermination(DRAIN_SECONDS, TimeUnit.SECONDS) }
+            // A pool still running is interrupted, and its threads are daemons, so it can never keep the test JVM alive.
+            stuck.forEach { it.shutdownNow() }
+            check(stuck.isEmpty()) { "${stuck.size} pool(s) still ran after $DRAIN_SECONDS s" }
         } finally {
             writesDb.close()
             preferences.edit().clear().commit()
@@ -467,7 +467,7 @@ class FarmSettingsModelTest {
         imported("111111", "Ben")
         imported("222222", "Ana")
         assertEquals(1, stored().playerCount)
-        val dayIo = Executors.newFixedThreadPool(2).also { racerPools += it }
+        val dayIo = daemonPool("farm-settings-day").also { racerPools += it }
         val dayStore = FarmStore(writesDb.getFarmDao(), writesDb.getTrackerProgressDao(), preferences, dayIo.asCoroutineDispatcher())
         val held = AtomicBoolean(false)
         val reloadAtGate = CountDownLatch(1)
@@ -538,14 +538,14 @@ class FarmSettingsModelTest {
 
     /** A store whose thread pool runs each task through [run] (on a pool thread), so a test can hold one hand-off. */
     private fun gatedStore(run: (Runnable) -> Unit): FarmStore {
-        val gatedIo = Executors.newFixedThreadPool(2).also { racerPools += it }
+        val gatedIo = daemonPool("farm-settings-gated").also { racerPools += it }
         val dispatcher = Executor { task -> gatedIo.execute { run(task) } }.asCoroutineDispatcher()
         return FarmStore(writesDb.getFarmDao(), writesDb.getTrackerProgressDao(), preferences, dispatcher)
     }
 
     /** A store of its own pool, so a write made while a reload holds one of [io]'s threads never waits for it. */
     private fun adderStore(): FarmStore {
-        val adderIo = Executors.newFixedThreadPool(2).also { racerPools += it }
+        val adderIo = daemonPool("farm-settings-adder").also { racerPools += it }
         return FarmStore(writesDb.getFarmDao(), writesDb.getTrackerProgressDao(), preferences, adderIo.asCoroutineDispatcher())
     }
 
@@ -560,7 +560,7 @@ class FarmSettingsModelTest {
         for (index in 1..6) runBlocking { coop.addPlayer(farm, "P$index") }
         assertEquals(7, roster().size)
         val racers = (0..1).map {
-            val racerIo = Executors.newFixedThreadPool(2).also { pool -> racerPools += pool }
+            val racerIo = daemonPool("farm-settings-racer").also { pool -> racerPools += pool }
             val racerStore = FarmStore(writesDb.getFarmDao(), writesDb.getTrackerProgressDao(), preferences, racerIo.asCoroutineDispatcher())
             FarmSettingsModel(racerStore, { emptyList() }, scope, coop = CoopPlayers(racerStore, ActivePlayerPreference(coopPreferences), scope))
         }
@@ -641,6 +641,10 @@ class FarmSettingsModelTest {
 
         /** Every farm-row read: the write's fresh read of the current farm and the transaction's `farmById`. */
         const val FARM_READ = "SELECT * FROM Farm"
+
+        /** A two-thread pool of daemon threads named [name]: a test that leaves one blocked never holds the JVM open. */
+        fun daemonPool(name: String): ExecutorService =
+            Executors.newFixedThreadPool(2) { task -> Thread(task, name).apply { isDaemon = true } }
 
         /** The longest teardown waits for a pool to finish what it was handed. */
         const val DRAIN_SECONDS = 30L
