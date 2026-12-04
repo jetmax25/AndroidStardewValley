@@ -15,7 +15,7 @@
 
 ## Out of scope
 
-- The switcher on sprint 2–5 screens (S6a-411, 412, 413). Any change to the models themselves: a model that has no `playerId` parameter is a gap in its own ticket, recorded here as an out-of-ticket edit if one line is needed (PROCESS "Edits outside the ticket").
+- The switcher on sprint 2–5 screens (S6a-411, 412, 413). Any change to the models themselves: a model that does not read through ASV-496's helper (`ChecklistPlayer.viewedOn` / `forWrite`) is a gap in its own ticket, recorded here as an out-of-ticket edit if one line is needed (PROCESS "Edits outside the ticket"). (Rewritten at the sprint-6a close.)
 
 **Files:** `ui/shell/CoopScreens.kt` (only if a row is missing); `ui/crops/CropsRoutes.kt`, `ui/crops/CropsScreen.kt`, `ui/machines/MachinesRoutes.kt`, `ui/machines/MachinesRootScreen.kt`, `ui/animals/AnimalsRoutes.kt`, `ui/animals/AnimalChoresScreen.kt`, `ui/buildings/BuildingsRoutes.kt`, `ui/buildings/BuildingsListScreen.kt`; new `test/…/ui/shell/SprintSixCoopChromeTest.kt`; `crops_coop_light`, `buildings_coop_light` goldens. About 300 lines.
 

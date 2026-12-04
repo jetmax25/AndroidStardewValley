@@ -24,13 +24,14 @@
 - [ ] `ChainCalculatorModelTest` ports by name: `theRowsAreTheCalculatorsOutputForTheFixtureItem`, `theArtisanToggleChangesTheRowsAndPersistsPerFarm`, `theQualityChangesTheRows`, `theSearchOffersOnlyItemsAMachineTakes`, `anUnpricedInputShowsNoRowsAndNoRawPrice`, `aSubDayRunReadsInMinutesWithItsGainPerRun`, `aRowOpensItsOutputAndArtisanIsNotACompletion`.
 - [ ] Same test: `artisanIsOneRawWrite`: with Tiller and Agriculturist unchosen, turning Artisan on stores exactly `professionToggles/artisan = "on"` and nothing else (Tiller stays absent, Agriculturist untouched), unlike `SkillsProgress.toggle`.
 - [ ] Same test: `aPresetInputOpensOnItsRows` (iOS `testSeeAllPushesTheCalculatorPresetToTheCropsItem`'s model half: preset `(O)454` Ancient Fruit shows Keg first, then the Keg → Cask chain).
+- [ ] Same test: `artisanFlipsForThePlayerViewedAtTheTap` (copied from ASV-496): with Sam viewed after the model was built for the host, a flip lands on Sam's `professionToggles/artisan`; fails when the `SkillsProgress` is built once with the build-time player (recorded).
 - [ ] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
-| Artisan is a raw single write through `setToggle`. | S6a README decision 6 (D1). |
+| Artisan is one raw write through ASV-496's `SkillsProgress.flipToggle`, which reads the stored value under `lockFor`, on a `SkillsProgress` built for the player looked up at the tap (`ChecklistPlayer.forWrite`); rewritten at the sprint-6a close, was `setToggle`. | S6a README decision 6 (D1), as superseded by ASV-496; LANES rule 2. |
 
 ## Close-out
 
