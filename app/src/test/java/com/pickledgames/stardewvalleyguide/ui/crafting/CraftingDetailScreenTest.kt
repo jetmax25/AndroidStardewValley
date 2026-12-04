@@ -33,6 +33,8 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.search.providers.craftingRecipeRows
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
@@ -105,7 +107,7 @@ class CraftingDetailScreenTest {
             push = { pushed += it },
         )
         compose.setContent {
-            StardewTheme(darkTheme = false, language = "en") { CraftingDetailScreen(recipeId, ShellTab.Checklists, deps) }
+            StardewTheme(darkTheme = false, language = "en") { WithTestShell(deps.farmStore, deps.guideData) { CraftingDetailScreen(recipeId, ShellTab.Checklists, deps) } }
         }
     }
 
@@ -123,7 +125,7 @@ class CraftingDetailScreenTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, farmStore, composer)) {
+                CompositionLocalProvider(LocalShellEnvironment provides rememberTestShellEnvironment(farmStore, guideData, composer)) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }

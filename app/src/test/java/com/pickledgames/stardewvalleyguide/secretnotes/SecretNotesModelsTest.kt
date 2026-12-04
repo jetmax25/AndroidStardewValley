@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
+import com.pickledgames.stardewvalleyguide.checklists.CoopTestPlayers
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumModel
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -105,9 +107,12 @@ internal class SecretNotesTestBed(room: RoomTestDb) {
     fun source(
         notes: List<SecretNoteRow> = SecretNotesFixtures.notes,
         lostBooks: Flow<LostBooks> = LostBooks.forCurrentFarm(store, guideData),
-        playerId: String = ProgressScope.HOST,
+        player: ChecklistPlayer = ChecklistPlayer.HOST,
     ): SecretNotesSource =
-        SecretNotesSource.forCurrentFarm(notes, store, lostBooks, scope, items, villagerNames, playerId)
+        SecretNotesSource.forCurrentFarm(notes, store, lostBooks, scope, items, villagerNames, player)
+
+    /** A co-op farm's players: writes ask the real [CoopPlayers] at write time (ASV-412). */
+    val coop = CoopTestPlayers(store, farmPreferences, scope)
 
     fun list(source: SecretNotesSource = source()) = SecretNotesListModel(source, displayOptions, scope)
 
@@ -305,13 +310,16 @@ class SecretNotesModelsTest {
     @Test
     fun aFarmhandsFlagsAreItsOwn() = runBlocking {
         val host = bed.list(bed.source())
-        val farmhandSource = bed.source(playerId = "player-2")
+        val farmhandSource = bed.source(player = bed.coop.farmhandViewed(bed.farmA, "player-2"))
         val farmhand = bed.list(farmhandSource)
         farmhand.awaitState()
         farmhand.toggle("note-3")
         assertTrue(farmhand.awaitState { it.row("note-3").isCompleted }.row("note-3").isCompleted)
         assertFalse("a farmhand's found shows for the host", host.awaitState().row("note-3").isCompleted)
-        assertEquals(listOf("player-2"), bed.db.getTrackerProgressDao().allRows(bed.farmA).map { it.playerId })
+        assertEquals(
+            listOf("player-2"),
+            bed.db.getTrackerProgressDao().allRows(bed.farmA).filter { it.domain.startsWith("secretNote") }.map { it.playerId },
+        )
     }
 
     @Test

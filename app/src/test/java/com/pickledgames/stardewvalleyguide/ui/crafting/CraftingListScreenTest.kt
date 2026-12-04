@@ -42,6 +42,8 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.search.providers.craftingRecipeRows
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
@@ -124,7 +126,7 @@ class CraftingListScreenTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, farmStore, composer)) {
+                CompositionLocalProvider(LocalShellEnvironment provides rememberTestShellEnvironment(farmStore, guideData, composer)) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
@@ -149,7 +151,7 @@ class CraftingListScreenTest {
             push = { pushed += it },
         )
         compose.setContent {
-            StardewTheme(darkTheme = false, language = "en") { CraftingListScreen(deps) }
+            StardewTheme(darkTheme = false, language = "en") { WithTestShell(deps.farmStore, deps.guideData) { CraftingListScreen(deps) } }
         }
         waitForRows()
     }
@@ -363,7 +365,7 @@ class CraftingListScreenTest {
             emptyRoom.io,
         )
         val deps = ChecklistsDependencies(noFarms, guideData, listOptions, { 0 }, {}, { pushed += it })
-        compose.setContent { StardewTheme(darkTheme = false, language = "en") { CraftingListScreen(deps) } }
+        compose.setContent { StardewTheme(darkTheme = false, language = "en") { WithTestShell(deps.farmStore, deps.guideData) { CraftingListScreen(deps) } } }
         compose.waitForIdle()
 
         compose.onNodeWithContentDescription(CraftingStrings.TITLE, substring = true).assertExists()

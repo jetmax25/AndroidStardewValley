@@ -44,6 +44,8 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -119,7 +121,7 @@ class FishPondsScreenTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, store, composer)) {
+                CompositionLocalProvider(LocalShellEnvironment provides rememberTestShellEnvironment(store, guideData, composer)) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
@@ -303,7 +305,7 @@ class FishPondsScreenTest {
             backStackEntry = { route -> if (route == FishPondsRoutes.group(ShellTab.Farm)) group else null },
         )
         compose.setContent {
-            StardewTheme(darkTheme = false, language = "en") { FishPondScreen(deps, ShellTab.Farm, "goby") }
+            StardewTheme(darkTheme = false, language = "en") { WithTestShell(deps.farmStore, deps.guideData) { FishPondScreen(deps, ShellTab.Farm, "goby") } }
         }
         waitForTag(FishPondTags.ADD)
         assertEquals(1, group.reads)

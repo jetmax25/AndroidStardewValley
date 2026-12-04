@@ -26,9 +26,9 @@ import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.crafting.ChipRow
 import com.pickledgames.stardewvalleyguide.crafting.MaterialsPickerModel
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
@@ -38,6 +38,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
  * "Ingredients I have" (ASV-247), iOS `MaterialsPickerView` / `MaterialsPickerContent` (`Packages/CraftingFeature/
@@ -61,8 +62,9 @@ fun MaterialsPickerScreen(deps: ChecklistsDependencies, modifier: Modifier = Mod
     val graph by produceState<ItemGraph?>(null, deps.guideData) { value = deps.guideData.itemGraph() }
     var savedSearch by rememberSaveable { mutableStateOf("") }
     val scope = rememberCoroutineScope()
-    val model = remember(deps.farmStore, deps.guideData) {
-        MaterialsPickerModel.forCurrentFarm(deps.guideData, deps.farmStore, scope).also { it.search.value = savedSearch }
+    val player = rememberChecklistPlayer()
+    val model = remember(deps.farmStore, deps.guideData, player) {
+        MaterialsPickerModel.forCurrentFarm(deps.guideData, deps.farmStore, scope, player).also { it.search.value = savedSearch }
     }
     LaunchedEffect(model) { model.search.collect { savedSearch = it } }
     val state by model.state.collectAsState()
@@ -75,7 +77,8 @@ fun MaterialsPickerScreen(deps: ChecklistsDependencies, modifier: Modifier = Mod
             StardewBarTitle(
                 MaterialsPickerModel.SCREEN_NAME,
                 Modifier.padding(vertical = StardewSpace.s),
-                farm = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) },
+                // The shell's farm line, in the first frame (BACKLOG 10.1.8, ASV-412).
+                farm = rememberShellFarmName(),
             )
             if (current != null && loadedGraph != null && state.isLoaded) {
                 LazyColumn(

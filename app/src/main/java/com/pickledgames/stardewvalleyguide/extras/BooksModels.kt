@@ -1,8 +1,8 @@
 package com.pickledgames.stardewvalleyguide.extras
 
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
-import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.BooksellerVisitRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -151,31 +151,36 @@ class BooksSource(
             BooksCatalog(books, booksellerVisits, ids, farm.season, items)
         }
 
-    /** One write on the current farm, guarded by a fresh read; nothing with no farm. */
+    /**
+     * One write on the current farm, guarded by a fresh read; nothing with no farm. The read and the write are the
+     * player's viewed **when it runs** ([ExtrasProgress.forWrite], ASV-412), never the player the screen drew.
+     */
     suspend fun write(action: suspend (ExtrasProgress, BooksCatalog) -> Unit) {
         writes.withLock {
-            val current = progress.first() ?: return
+            val current = progress.first()?.forWrite() ?: return
             val catalog = BooksCatalog(books, booksellerVisits, current.readIds().first(), context.first().season, items)
             action(current, catalog)
         }
     }
 
     companion object {
-        /** Over [store]'s current farm as [playerId] sees it: a farm switch re-reads its flags and season. */
+        /**
+         * Over [store]'s current farm as [player] views it: a farm switch re-reads its flags and season, a player switch
+         * its flags; a write lands on the player viewed when it runs.
+         */
         fun forCurrentFarm(
             books: List<BookRow>,
             booksellerVisits: List<BooksellerVisitRow>,
             store: FarmStore,
             scope: CoroutineScope,
             items: ItemGraph? = null,
-            playerId: String = ProgressScope.HOST,
+            player: ChecklistPlayer = ChecklistPlayer.HOST,
         ): BooksSource {
             val farm = store.currentFarm()
             return BooksSource(
                 books = books,
                 booksellerVisits = booksellerVisits,
-                progress = farm.map { it?.id }.distinctUntilChanged()
-                    .map { id -> id?.let { ExtrasProgress(store, it, playerId) } },
+                progress = ExtrasProgress.forCurrentFarm(store, player),
                 context = farm.map { it?.context ?: FarmContext.NEW_FARM_DEFAULT }.distinctUntilChanged(),
                 scope = scope,
                 items = items,
@@ -187,10 +192,10 @@ class BooksSource(
             guideData: GuideData,
             store: FarmStore,
             scope: CoroutineScope,
-            playerId: String = ProgressScope.HOST,
+            player: ChecklistPlayer = ChecklistPlayer.HOST,
         ): BooksSource {
             val tables = ExtrasTables(guideData)
-            return forCurrentFarm(tables.books(), tables.booksellerVisits(), store, scope, guideData.itemGraph(), playerId)
+            return forCurrentFarm(tables.books(), tables.booksellerVisits(), store, scope, guideData.itemGraph(), player)
         }
     }
 }

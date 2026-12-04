@@ -12,7 +12,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
-import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -23,6 +22,7 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
 import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
@@ -44,7 +44,7 @@ import org.robolectric.annotation.GraphicsMode
  * (so a box shows checked), light and dark with nothing saved, and light with the Sort & filter sheet open (Location,
  * Weather with its Sunny and Rainy art, Time of day; `captureScreenRoboImage`, as the sheet is its own window). ASV-218:
  * the fish detail of the Pufferfish (not caught) light and dark, and the legendary Angler light, scrolled to its two
- * location pictures. Goldens
+ * location pictures. Every shot is exact on Linux CI: no threshold (ASV-452, LANES rule 4). Goldens
  * live in `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -105,9 +105,8 @@ class FishingScreenshotTest {
     /**
      * 400 dp at xhdpi is 800 px, the Angler close-up's own width (800 x 400), so the picture draws 1:1 and Linux CI
      * samples the same pixels as the Mac (ASV-335, backlog 9.2.6). At the class's 410 dp it drew 820 wide, a
-     * non-integer scale that needed a 0.6% threshold for this shot. Both pictures now match Linux CI exactly; the only
-     * pixels CI draws differently are the stats block's small scaled sprites (183 px on the first run), so the shot is
-     * held to the same [SPRITES] threshold as the other detail shots.
+     * non-integer scale that needed a 0.6% threshold for this shot. Both pictures now match Linux CI exactly, and since
+     * ASV-452 the stats block's scaled sprites do too (pre-scaled in integer arithmetic), so the shot is exact.
      */
     @Test
     @Config(qualifiers = "w400dp-h1000dp-xhdpi")
@@ -117,7 +116,7 @@ class FishingScreenshotTest {
         compose.registerIdlingResource(artIdle)
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
-                FishDetailScreen(deps, ShellTab.Checklists, id)
+                WithTestShell(deps.farmStore, deps.guideData) { FishDetailScreen(deps, ShellTab.Checklists, id) }
             }
         }
         compose.waitUntil(TIMEOUT) {
@@ -128,7 +127,7 @@ class FishingScreenshotTest {
                 .performScrollToNode(hasTestTag(FishDetailMetric.PICTURE_TAG))
         }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = SPRITES)
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
     private fun capture(name: String, dark: Boolean) {
@@ -141,7 +140,7 @@ class FishingScreenshotTest {
         compose.registerIdlingResource(artIdle)
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
-                FishingScreen(deps, ShellTab.Checklists)
+                WithTestShell(deps.farmStore, deps.guideData) { FishingScreen(deps, ShellTab.Checklists) }
             }
         }
         compose.waitUntil(TIMEOUT) {
@@ -153,9 +152,6 @@ class FishingScreenshotTest {
     private companion object {
         const val TIMEOUT = 10_000L
         const val PUFFERFISH = "(O)128"
-
-        /** As `TodayScreenshotTest.SPRITES`: nearest-neighbour sprites may sample differently on Linux CI (70 px seen). */
-        val SPRITES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0005f))
 
         const val ANGLER = "(O)160"
 

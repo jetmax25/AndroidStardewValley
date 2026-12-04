@@ -14,15 +14,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.quests.ActiveOrderCard
 import com.pickledgames.stardewvalleyguide.quests.QuestItemRow
 import com.pickledgames.stardewvalleyguide.quests.QuestsBoardRow
@@ -36,9 +33,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
  * The Quests hub row's screen (ASV-252): iOS `QuestsListView`, `QuestsListHeader` and `QuestsListHostingController`
@@ -55,10 +53,17 @@ import kotlinx.coroutines.flow.map
 @Composable
 fun QuestsListScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier: Modifier = Modifier) {
     val source = rememberQuestsSource(deps)
-    val farmName by rememberFarmName(deps)
+    // The shell's farm line, in the first frame (BACKLOG 10.1.8, ASV-412); the switcher on a co-op farm.
+    val farmName = rememberShellFarmName()
+    val coop = rememberCoopChrome(CoopScreen.QUESTS)
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(QuestsScreenStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(
+                QuestsScreenStrings.TITLE,
+                Modifier.padding(vertical = StardewSpace.s),
+                farm = farmName,
+                coop = coop,
+            )
             if (source != null) QuestsList(source, deps, tab)
         }
     }
@@ -135,18 +140,6 @@ object QuestsListMetric {
     /** A board's row: `quests.board.<town|qi>`. */
     fun boardTag(board: QuestsBoardRow): String = "quests.board.${board.board.raw}"
 }
-
-/**
- * The bar's farm line: blank until the store's first emission, as every list's (iOS `setStardewBarTitle`), then the
- * current farm's display name ("" with no farm, which draws the line empty).
- */
-@Composable
-internal fun rememberFarmName(deps: ChecklistsDependencies) =
-    produceState<String?>(null, deps.farmStore) {
-        farmNames(deps.farmStore.currentFarm()).collect { value = it }
-    }
-
-private fun farmNames(farms: Flow<StoredFarm?>): Flow<String> = farms.map { farmDisplayName(it?.name.orEmpty()) }
 
 /**
  * A requirement row's art: the item's `spriteKey`, else its name (iOS `deps.sprite(id, name)`), looked up in the

@@ -36,6 +36,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /** The pond page's test tags (iOS accessibility identifiers). */
 object FishPondTags {
@@ -71,7 +72,8 @@ object FishPondTags {
 @Composable
 fun FishPondScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, modifier: Modifier = Modifier) {
     val source = rememberFishPondSource(deps, tab)
-    val farmName by rememberExtrasFarmName(deps)
+    // The shell's farm line, in the first frame (BACKLOG 10.1.8, ASV-412).
+    val farmName = rememberShellFarmName()
     val scope = rememberCoroutineScope()
     val model = remember(source, id) {
         source?.let { FishPondDetailModel.of(id, it, scope) }?.also { it.openItem = deps.openItem }

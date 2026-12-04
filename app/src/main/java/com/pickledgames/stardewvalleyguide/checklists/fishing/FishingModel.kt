@@ -1,7 +1,7 @@
 package com.pickledgames.stardewvalleyguide.checklists.fishing
 
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
-import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.FishRow
@@ -17,12 +17,14 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
 import com.pickledgames.stardewvalleyguide.villagers.displayName
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 
 /**
  * One fish as the list and its detail read it: iOS `Fish` (`Packages/FishingFeature/Sources/FishingFeature/Fish.swift`
@@ -179,8 +181,9 @@ data class FishDetail(
  * each snapshot with the companion's `state`, draws [menu] and calls [followFarmSeason] on every farm season; the
  * detail (ASV-218) reads [detail] with the live [caught] and writes through [toggle].
  *
- * - Rows are `Fish.json`; caught is the `fish` domain (entity = the `Fish.json` id, ASV-008), **per-player**: the
- *   viewing player is [playerId], the host until S6.
+ * - Rows are `Fish.json`; caught is the `fish` domain (entity = the `Fish.json` id, ASV-008), **per-player**: [caught]
+ *   reads the viewed player's rows and re-keys on a switch ([ChecklistPlayer.viewedOn]); [toggle] asks the player when
+ *   it runs ([ChecklistPlayer.forWrite], ASV-412), never the player the screen drew.
  * - The season choice starts at the farm's season and is never saved; Time of day, Location and Weather are saved as
  *   `extras` of the [LIST_ID] entry, with Sort and Completed.
  */
@@ -189,7 +192,7 @@ class FishingModel(
     private val store: FarmStore,
     displayOptions: ListDisplayOptionsStore,
     farmSeason: Season,
-    private val playerId: String = ProgressScope.HOST,
+    private val player: ChecklistPlayer = ChecklistPlayer.HOST,
 ) {
     private val seasonChoice = MutableStateFlow<Season?>(farmSeason)
     private val lastFarmSeason = MutableStateFlow(farmSeason)
@@ -235,8 +238,11 @@ class FishingModel(
     /** What the season choice shows, in words ("Summer", "All seasons"). */
     val seasonTitle: String get() = seasonChoice.value?.let(::seasonTitle) ?: ALL_SEASONS_TITLE
 
-    /** The viewing player's caught fish on farm [farmId], by `Fish.json` id. */
-    fun caught(farmId: Long): Flow<Set<String>> = store.completedIds(farmId, TrackerDomains.FISH, playerId)
+    /** The viewed player's caught fish on farm [farmId], by `Fish.json` id, re-keyed on every switch of player. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun caught(farmId: Long): Flow<Set<String>> = player.viewedOn(farmId).flatMapLatest { playerId ->
+        store.completedIds(farmId, TrackerDomains.FISH, playerId)
+    }
 
     /** Every fish with its catch per [caught], in `Fish.json` order. */
     fun allFish(caught: Set<String>): List<Fish> = rows.map { Fish.of(it, it.id in caught) }
@@ -265,9 +271,12 @@ class FishingModel(
         }
     }
 
-    /** Checks [fishId] (a `Fish.json` id) off or back on, for the viewing player on farm [farmId]. */
+    /**
+     * Checks [fishId] (a `Fish.json` id) off or back on on farm [farmId], for the player viewed **now**
+     * ([ChecklistPlayer.forWrite], looked up once per write; iOS `farmhandID()` at write time).
+     */
     suspend fun toggle(farmId: Long, fishId: String) {
-        store.toggleCompleted(farmId, TrackerDomains.FISH, fishId, playerId)
+        store.toggleCompleted(farmId, TrackerDomains.FISH, fishId, player.forWrite(farmId))
     }
 
     /** The detail of [fishId] (a `Fish.json` id or its item id) with its catch per [caught]; null for no such fish. */
@@ -376,8 +385,8 @@ class FishingModel(
             store: FarmStore,
             displayOptions: ListDisplayOptionsStore,
             farmSeason: Season,
-            playerId: String = ProgressScope.HOST,
-        ): FishingModel = FishingModel(guideData.fish().rows, store, displayOptions, farmSeason, playerId)
+            player: ChecklistPlayer = ChecklistPlayer.HOST,
+        ): FishingModel = FishingModel(guideData.fish().rows, store, displayOptions, farmSeason, player)
 
         /** The list for [all] under [options], [filters] and [searchText]: iOS `reloadRows`. */
         fun state(all: List<Fish>, options: ListDisplayOptions, filters: FishFilterChoices, searchText: String): FishingListState {

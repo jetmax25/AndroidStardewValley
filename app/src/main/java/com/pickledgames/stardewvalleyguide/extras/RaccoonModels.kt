@@ -1,9 +1,11 @@
 package com.pickledgames.stardewvalleyguide.extras
 
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.quests.QuestsDomains
 import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
@@ -58,8 +60,9 @@ data class RaccoonTrackerRow(
 ) : TrackerRow
 
 /**
- * The requests table with one read of the farm's flags (iOS `RaccoonCatalog`): [doneRequestIds] and the viewing player's
- * finished quests ([doneQuestIds], for the Giant Stump gate; co-op "any player" is S6's). Pure: every write goes through
+ * The requests table with one read of the farm's flags (iOS `RaccoonCatalog`): [doneRequestIds] and the quests **any**
+ * player of the farm has finished ([doneQuestIds], for the Giant Stump gate: one player's done stump opens the requests
+ * for all, iOS `anyPlayerHasCompleted`, `AppShellCoop.swift:182-192`; ASV-412). Pure: every write goes through
  * [RaccoonSource.write].
  */
 class RaccoonCatalog(
@@ -77,7 +80,7 @@ class RaccoonCatalog(
     /** The quest the first request waits for (`"the-giant-stump"`), read from the table. */
     val stumpQuestId: String? get() = numbered.firstNotNullOfOrNull { it.questId }
 
-    /** Gate G1: the Giant Stump quest is done on this farm (a table with no quest has no gate). */
+    /** Gate G1: the Giant Stump quest is done on this farm by any player (a table with no quest has no gate). */
     val isStumpDone: Boolean get() = stumpQuestId?.let { it in doneQuestIds } ?: true
 
     fun isRequestDone(id: String): Boolean = id in doneRequestIds
@@ -132,8 +135,15 @@ class RaccoonCatalog(
     }
 }
 
-/** The farm a [RaccoonSource] reads: its request flags and the viewing player's quest flags (the stump gate). */
-class RaccoonFarm(val progress: ExtrasProgress, val quests: QuestsProgress)
+/**
+ * The farm a [RaccoonSource] reads: its request flags (shared) and the quests any of its players has done
+ * ([doneQuestIds], the stump gate: [ChecklistPlayer.completedByAnyPlayer], ASV-412). Each call of [doneQuestIds] reads
+ * afresh, so a write's guard sees the store as it is now.
+ */
+class RaccoonFarm(val progress: ExtrasProgress, val doneQuestIds: () -> Flow<Set<String>>) {
+    /** A farm whose stump gate reads [quests]' player alone (a single-player farm, as before sprint 6). */
+    constructor(progress: ExtrasProgress, quests: QuestsProgress) : this(progress, quests::doneQuestIds)
+}
 
 /**
  * What the raccoon models read: the table, the current farm's [RaccoonFarm] and the item graph. Every model reads
@@ -162,7 +172,7 @@ class RaccoonSource(
         if (current == null) {
             flowOf(RaccoonCatalog(requests, items = items))
         } else {
-            combine(current.progress.doneRequestIds(), current.quests.doneQuestIds()) { done, quests ->
+            combine(current.progress.doneRequestIds(), current.doneQuestIds()) { done, quests ->
                 RaccoonCatalog(requests, done, quests, items)
             }
         }
@@ -173,24 +183,33 @@ class RaccoonSource(
         writes.withLock {
             val current = farm.first() ?: return
             val catalog = RaccoonCatalog(
-                requests, current.progress.doneRequestIds().first(), current.quests.doneQuestIds().first(), items,
+                requests, current.progress.doneRequestIds().first(), current.doneQuestIds().first(), items,
             )
             action(current.progress, catalog)
         }
     }
 
     companion object {
-        /** Over [store]'s current farm as [playerId] sees it: a farm switch re-reads its flags. */
+        /**
+         * Over [store]'s current farm: a farm switch re-reads its flags. The requests are shared (the host's rows,
+         * whoever is viewed); the Giant Stump gate reads every player of the farm through [player]'s co-op service
+         * ([ChecklistPlayer.completedByAnyPlayer]), and a single-player farm (or no co-op service) the host's quests as
+         * before.
+         */
         fun forCurrentFarm(
             requests: List<RaccoonRequestRow>,
             store: FarmStore,
             scope: CoroutineScope,
             items: ItemGraph? = null,
-            playerId: String = ProgressScope.HOST,
+            player: ChecklistPlayer = ChecklistPlayer.HOST,
         ): RaccoonSource = RaccoonSource(
             requests = requests,
             farm = store.currentFarm().map { it?.id }.distinctUntilChanged().map { id ->
-                id?.let { RaccoonFarm(ExtrasProgress(store, it, playerId), QuestsProgress(store, it, playerId)) }
+                id?.let { farmId ->
+                    RaccoonFarm(ExtrasProgress(store, farmId)) {
+                        player.completedByAnyPlayer(store, farmId, QuestsDomains.QUEST, ProgressScope.HOST)
+                    }
+                }
             },
             scope = scope,
             items = items,
@@ -201,9 +220,9 @@ class RaccoonSource(
             guideData: GuideData,
             store: FarmStore,
             scope: CoroutineScope,
-            playerId: String = ProgressScope.HOST,
+            player: ChecklistPlayer = ChecklistPlayer.HOST,
         ): RaccoonSource =
-            forCurrentFarm(ExtrasTables(guideData).raccoonRequests(), store, scope, guideData.itemGraph(), playerId)
+            forCurrentFarm(ExtrasTables(guideData).raccoonRequests(), store, scope, guideData.itemGraph(), player)
     }
 }
 
