@@ -26,9 +26,9 @@
 ## Acceptance criteria
 
 - [x] `BundleScreenTest.anUnknownBundleOnExplore_shoppingRowOpensTheShoppingListOnExplore`: route `tab/Explore/communityCenter/shopping` (or the pattern chosen), asserted with `ShellNavigator.currentRoute()`; it fails on the old push (recorded). The Checklists hub's shopping row still opens the Checklists route (`PartBChecklistsRoutesTest` green, updated only if it asserts the builder's signature). **Close-out:** the test exists on `master` and the Close-out records it red on the old code; CI `build` green on PR #224's head `e105f9cf`.
-- [x] `MuseumDetailScreenTest`: the bar reads the item's name (a heading node) with the Report button beside it; `museum_detail_*` goldens re-recorded and listed in the PR. **Close-out:** the test exists on `master` and the Close-out records it red on the old code; CI `build` green on PR #224's head `e105f9cf`.
+- [x] `MuseumDetailScreenTest`: the bar reads the item's name (a heading node) with the Report button beside it; `museum_detail_*` goldens re-recorded and listed in the PR. **Close-out:** the test exists on `master` (`MuseumDetailScreenTest.kt:342`, `theBar_isTheItemsName_withTheReportButtonBesideIt`); #224 re-recorded `museum_detail_light`, `museum_detail_dark` and `museum_detail_lost_book_light` and listed them in its body; CI `build` green on PR #224's head `e105f9cf`.
 - [x] `BooksModelsTest.setKind_refreshesTheMenu`: `menu.revision` moves by one on `setKind`; fails without the call (recorded). **Close-out:** the test exists on `master` and the Close-out records it red on the old code; CI `build` green on PR #224's head `e105f9cf`.
-- [x] No other golden changes. Validate command green. **Close-out:** the test exists on `master` and the Close-out records it red on the old code; CI `build` green on PR #224's head `e105f9cf`.
+- [x] No other golden changes. Validate command green. **Close-out:** #224's file list holds only the three `museum_detail_*` goldens; CI `build` green on PR #224's head `e105f9cf`.
 
 ## Decisions taken by agents
 

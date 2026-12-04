@@ -16,18 +16,18 @@ On the new shell, the Farm hub's Machines, Animals, Buildings and Import from Sa
 |--------|-------|-------|------------|--------|----|
 | ASV-460 | Type the machine, animal, pet and animal-building tables | logic | S6a-ASV-416 (`farmcalc/MachineRecipeRows.kt`: the Keg-recipe criterion reads it) | todo | |
 | ASV-461 | Store owned machines, and port the Machine list and machine page models | logic | ASV-460, S6a-ASV-416 (`farmcalc/MachineRecipeRows.kt`: the Recipes plank and the recipe-output search) | todo | |
-| ASV-462 | Port the chain calculator model | logic | ASV-460, S6a-ASV-417, S6a-ASV-422 (`SkillsProgress.setToggle`) | todo | |
+| ASV-462 | Port the chain calculator model | logic | ASV-460, S6a-ASV-417, S6a-ASV-422 (`SkillsProgress.setToggle`), ASV-496 (viewed-player helper, `SkillsProgress.flipToggle`) | todo | |
 | ASV-463 | Build the Machines root, the Machine list and the machine page | ui | ASV-461, S6a-ASV-400 (`ui/machines/MachinesRoutes.kt` placeholders, `FarmNavGraph.kt`) | todo | |
 | ASV-464 | Build the chain calculator | ui | ASV-462, ASV-463 (`MachinesRoutes.kt`), S6a-ASV-423 (the harvest calculator's "See all" that `seeAllFromTheHarvestCalculatorLandsHere` taps) | todo | |
 | ASV-465 | Store the animal roster and chores as iOS does, with chores cleared on Next day | logic | ASV-460 | todo | |
-| ASV-466 | Port the My animals, animal editor and animal page models | logic | ASV-465, S6a-ASV-417 (best use), S6a-ASV-422 (`SkillsProgress.setToggle`) | todo | |
+| ASV-466 | Port the My animals, animal editor and animal page models | logic | ASV-465, S6a-ASV-417 (best use), S6a-ASV-422 (`SkillsProgress.setToggle`), ASV-496 (viewed-player helper, `SkillsProgress.flipToggle`) | todo | |
 | ASV-467 | Build the Animals root (today's chores) and My animals | ui | ASV-466, S6a-ASV-400 (`ui/animals/AnimalsRoutes.kt` placeholders) | todo | |
 | ASV-468 | Build the animal page and the animal editor | ui | ASV-467 (`AnimalsRoutes.kt`), ASV-471 (the building page "Lives in" opens) | todo | |
 | ASV-469 | Type the buildings, tool upgrade and renovation tables, and store builds, tool levels, renovations and plans | logic | — | todo | |
-| ASV-470 | Port the Buildings list model, the upgrade page facts and the upgrade planner | logic | ASV-469 | todo | |
+| ASV-470 | Port the Buildings list model, the upgrade page facts and the upgrade planner | logic | ASV-469, ASV-496 (viewed-player helper) | todo | |
 | ASV-471 | Build the Buildings list and the upgrade page | ui | ASV-470, S6a-ASV-400 (`ui/buildings/BuildingsRoutes.kt` placeholders) | todo | |
 | ASV-472 | Build the upgrade planner | ui | ASV-471 (`BuildingsRoutes.kt`) | todo | |
-| ASV-473 | Count Perfection's Obelisks and Golden Clock, and open Buildings from them | ui | ASV-469, ASV-471 (the Buildings list route), S6a-ASV-413 (`PerfectionRoutes.kt`), S6a-ASV-414 (`PerfectionCalculator.kt`) | todo | |
+| ASV-473 | Count Perfection's Obelisks and Golden Clock, and open Buildings from them | ui | ASV-469, ASV-471 (the Buildings list route), S6a-ASV-413 (`PerfectionRoutes.kt`), S6a-ASV-414 (`PerfectionCalculator.kt`), ASV-496 (`PerfectionRoutes.kt` order) | todo | |
 | ASV-474 | Read a save's header: the XML reader, the version gate and the farm type | logic | — | todo | |
 | ASV-490 | Read a picked folder or picked files as iOS does, and pin the header on the fixtures | logic | ASV-474 (`SaveFolderReader.kt`, the fixtures) | todo | |
 | ASV-475 | Type a save's snapshot and port its value rules: item ids, hearts, statuses, bundle definitions | logic | ASV-474 (`SaveHeader.kt`'s types, which the snapshot embeds) | todo | |
@@ -49,13 +49,14 @@ On the new shell, the Farm hub's Machines, Animals, Buildings and Import from Sa
 | ASV-486 | Build the Import from Save screen, its help sheet and both pickers | ui | ASV-492 (the model, read and apply sides; ASV-479's words and ASV-491 under it), ASV-485 (applier and `createFarm` to wire in), S6a-ASV-400 (`ui/saveimport/SaveImportRoutes.kt`, the hub row) | todo | |
 | ASV-480 | Import co-op farmhands: the known players and the farmhand writes | logic | ASV-485 (`SaveImportApplier.kt`), ASV-493 (`SaveImportFarmState.kt`), ASV-484 (`FarmhandImport`), ASV-482 (the co-op fixture), S6a-ASV-405 (the roster service; its player count written through S6a-ASV-401's `updateContextAtomically`), ASV-495 (`ImportWrites.rows`) | todo | |
 | ASV-487 | Show a co-op save's players in the import preview, each with its own switch | ui | ASV-480 (known players, farmhand writes), ASV-486 (`SaveImportScreen.kt`, `SaveImportRoutes.kt`; ASV-492 and ASV-479 under it) | todo | |
-| ASV-481 | Put the player switcher on Crops, Machines, Animals and Buildings | ui | S6a-ASV-407 (switcher, badge, `CoopScreens.kt`), S6a-ASV-424 (`CropsRoutes.kt`), ASV-464 (`MachinesRoutes.kt`), ASV-468 (`AnimalsRoutes.kt`), ASV-472 (`BuildingsRoutes.kt`) | todo | |
+| ASV-481 | Put the player switcher on Crops, Machines, Animals and Buildings | ui | S6a-ASV-407 (switcher, badge, `CoopScreens.kt`), S6a-ASV-424 (`CropsRoutes.kt`), ASV-464 (`MachinesRoutes.kt`), ASV-468 (`AnimalsRoutes.kt`), ASV-472 (`BuildingsRoutes.kt`), ASV-496 (viewed-player helper) | todo | |
+| ASV-496 | Converge the viewed-player mechanisms on `coop.viewedPlayer(farmId)` plus a write-time `viewedPlayerId(farmId)`, and flip Artisan and Tiller under the lock (BACKLOG 13.0.1, 13.0.2, 13.9.1; added at the sprint-6a close, review of #256) | logic | S6a-ASV-411, S6a-ASV-412, S6a-ASV-413, S6a-ASV-423 (all merged) | todo | |
 
-36 tickets, all feature tickets (every BACKLOG row marked S6 is in sprint 6a). The save-import lane was split at the plan review of #204 (rounds 1 to 3); its new tickets are ASV-482–495, listed beside the ticket they follow. Every save-import ticket ports about 500 iOS lines or fewer except ASV-476 (about 575), ASV-480 (about 600) and ASV-491 (about 590), each re-budgeted with its reason in its Decisions table.
+37 tickets: 36 feature tickets and ASV-496, added at the sprint-6a close (review of #256) to own BACKLOG 13.0.1, 13.0.2 and 13.9.1; it lands before ASV-462, 466, 470 and 481 (every BACKLOG row marked S6 is in sprint 6a). The save-import lane was split at the plan review of #204 (rounds 1 to 3); its new tickets are ASV-482–495, listed beside the ticket they follow. Every save-import ticket ports about 500 iOS lines or fewer except ASV-476 (about 575), ASV-480 (about 600) and ASV-491 (about 590), each re-budgeted with its reason in its Decisions table.
 
 ## Exit demo (run by the orchestrator, PROCESS "Sprint exit")
 
-On the emulator (`Medium_Phone_API_35`, PROCESS emulator lock; debug build, "Try the new app"), on the sprint-6a demo's database or a fresh install. Restart before any untick.
+On the emulator (`Medium_Phone_API_35`, PROCESS emulator lock; debug build, "Try the new app"), on a fresh install (corrected at the sprint-6a close: the 6b demo does not rely on the 6a demo's database; the 6a rows are recorded in `docs/sprints/sprint-6a/demo/final-db.txt`). Restart before any untick. Step 8's read-back lists this sprint's domains; sprint 6a's `coopPlayer`, `plantings`, `todo` and `note` rows are not expected unless steps 1–7 make them.
 
 1. **Machines** → Machine list → Keg → tick **Owned**; back: the row is ticked; **Chain calculator** → `Ancient Fruit` → Keg first, then "Keg → Cask"; turn **Artisan** on → the Wine value rises by 40 % (screenshot).
 2. **Animals** → **My animals** → **Add animal** → White Chicken, name `Hen` → **Add**; back on today's chores: "Pet Hen" and "Collect Egg from Hen"; tick both → "All chores done today" (Winter adds "Feed Hen"); on the Today tab tap **Next day** → back on Animals the chores are open again; the Hen page shows "Lives in: Coop", which opens the Coop's Buildings page (screenshot).
