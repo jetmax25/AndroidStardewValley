@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -48,13 +49,17 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
-import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
+import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
+import com.pickledgames.stardewvalleyguide.ui.shell.liveShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersGridMetric
+import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,8 +71,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.io.File
-import java.io.IOException
 
 /**
  * ASV-320: the Perfection screen ([PerfectionScreen]) in the shell, opened from the Checklists hub, over the bundled
@@ -116,7 +119,7 @@ class PerfectionScreenTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, store, composer)) {
+                CompositionLocalProvider(LocalShellEnvironment provides remember { liveShellEnvironment(guideData, store, composer, room.scope()) }) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
@@ -301,8 +304,9 @@ class PerfectionScreenTest {
             push = {},
             backStackEntry = { route -> if (route == PerfectionRoutes.group) group else null },
         )
+        val environment = shellTestEnvironment(guideData, store)
         compose.setContent {
-            StardewTheme(darkTheme = false, language = "en") { PerfectionScreen(deps) }
+            StardewTheme(darkTheme = false, language = "en") { WithShellEnvironment(environment) { PerfectionScreen(deps) } }
         }
         waitForSpoken(PerfectionTags.category(GREAT_FRIENDS), "0 / 34")
         assertEquals(1, group.reads)
@@ -335,8 +339,9 @@ class PerfectionScreenTest {
             push = {},
             backStackEntry = { null },
         )
+        val environment = shellTestEnvironment(guideData, store)
         compose.setContent {
-            StardewTheme(darkTheme = false, language = "en") { PerfectionScreen(deps) }
+            StardewTheme(darkTheme = false, language = "en") { WithShellEnvironment(environment) { PerfectionScreen(deps) } }
         }
         waitForTag(PerfectionTags.LOAD_FAILED)
         assertEquals(PerfectionStrings.LOAD_FAILED, spoken(PerfectionTags.LOAD_FAILED))

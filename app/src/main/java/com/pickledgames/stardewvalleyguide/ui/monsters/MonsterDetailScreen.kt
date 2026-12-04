@@ -44,6 +44,16 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
+/**
+ * The page's own title before its source has read the table (ASV-413, BACKLOG 11.1.4): the route id's words, each
+ * capitalised (`green-slime` → "Green Slime"), so the bar draws the monster's name in its first frame instead of the
+ * group's "Monsters". Every `Monsters.json` id is its name so written (`SprintFiveFirstFrameTest` pins each row);
+ * once the source has read the table the row's own name is drawn, and an id the table lacks draws "Monsters".
+ */
+internal fun monsterTitleFromId(id: String): String =
+    id.split('-').filter { it.isNotEmpty() }.joinToString(" ") { word -> word.replaceFirstChar(Char::uppercaseChar) }
+        .ifEmpty { MonstersStrings.TITLE }
+
 /** The monster page's test tags (iOS accessibility identifiers). */
 object MonsterDetailTags {
     /** The page's scrolling column. */
@@ -91,7 +101,7 @@ fun MonsterDetailScreen(deps: ChecklistsDependencies, id: String, modifier: Modi
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(
-                model?.title ?: MonstersStrings.TITLE,
+                model?.title ?: if (source == null) monsterTitleFromId(id) else MonstersStrings.TITLE,
                 Modifier.padding(vertical = StardewSpace.s),
                 farm = farmName,
             )

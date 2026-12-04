@@ -29,7 +29,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
@@ -53,7 +55,12 @@ fun AchievementsListScreen(deps: ChecklistsDependencies, tab: ShellTab, modifier
     val farmName = rememberShellFarmName()
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(AchievementsScreenStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(
+                AchievementsScreenStrings.TITLE,
+                Modifier.padding(vertical = StardewSpace.s),
+                farm = farmName,
+                coop = rememberCoopChrome(CoopScreen.ACHIEVEMENTS),
+            )
             if (source != null) AchievementsList(source, deps, tab, Modifier.weight(1f).fillMaxWidth())
         }
     }

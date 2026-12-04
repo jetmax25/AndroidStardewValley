@@ -26,6 +26,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /** The Equipment root's test tags (iOS accessibility identifiers). */
@@ -51,7 +53,12 @@ fun EquipmentRootScreen(deps: ChecklistsDependencies, modifier: Modifier = Modif
     val farmName = rememberShellFarmName()
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(EquipmentScreenStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(
+                EquipmentScreenStrings.TITLE,
+                Modifier.padding(vertical = StardewSpace.s),
+                farm = farmName,
+                coop = rememberCoopChrome(CoopScreen.EQUIPMENT),
+            )
             if (source != null) EquipmentRootRows(source, deps, Modifier.weight(1f).fillMaxWidth())
         }
     }

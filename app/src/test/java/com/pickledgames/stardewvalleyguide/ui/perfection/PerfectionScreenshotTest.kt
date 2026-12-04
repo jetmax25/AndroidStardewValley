@@ -25,6 +25,8 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -97,8 +99,11 @@ class PerfectionScreenshotTest {
     private fun capture(name: String, dark: Boolean, farmer: String = "0 / 25") {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
+        val environment = shellTestEnvironment(deps.guideData, farmStore)
         compose.setContent {
-            StardewTheme(darkTheme = dark, language = "en") { PerfectionScreen(deps) }
+            StardewTheme(darkTheme = dark, language = "en") {
+                WithShellEnvironment(environment) { PerfectionScreen(deps) }
+            }
         }
         val row = PerfectionTags.category(PerfectionCategoryKind.FARMER_LEVEL)
         compose.waitUntil(TIMEOUT) {

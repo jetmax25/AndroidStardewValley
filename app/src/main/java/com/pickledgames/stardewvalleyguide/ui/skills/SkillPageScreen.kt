@@ -34,6 +34,16 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
+/**
+ * The page's own title before its source has read the tables (ASV-413, BACKLOG 11.1.4): a skill id capitalised
+ * (`farming` → "Farming"), so the bar draws the skill's name in its first frame instead of the group's "Skills". Every
+ * `Skills.json` id is its name so written (`SprintFiveFirstFrameTest` pins each row). A search result's
+ * `profession.<id>` names no skill until the professions are read, so it keeps "Skills" until then; once the source
+ * has read the tables the row's own name is drawn, and an id the tables lack draws "Skills".
+ */
+internal fun skillTitleFromId(id: String): String =
+    if (id.isEmpty() || '.' in id) SkillsRootModel.SKILLS_TITLE else id.replaceFirstChar(Char::uppercaseChar)
+
 /** The skill page's test tags (iOS accessibility identifiers). */
 object SkillPageTags {
     /** The page's scrolling column. */
@@ -71,7 +81,7 @@ fun SkillPageScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, mod
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(
-                model?.title ?: SkillsRootModel.SKILLS_TITLE,
+                model?.title ?: if (source == null) skillTitleFromId(id) else SkillsRootModel.SKILLS_TITLE,
                 Modifier.padding(vertical = StardewSpace.s),
                 farm = farmName,
             )

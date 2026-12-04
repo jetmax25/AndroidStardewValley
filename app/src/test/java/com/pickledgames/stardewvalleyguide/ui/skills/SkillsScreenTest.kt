@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -43,11 +44,12 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.search.SearchRouting
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
-import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
+import com.pickledgames.stardewvalleyguide.ui.shell.liveShellEnvironment
+import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -62,7 +64,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import kotlin.reflect.KClass
 
 /**
  * ASV-307: the Skills root ([SkillsRootScreen]) and a skill's page ([SkillPageScreen]) in the shell, opened from the
@@ -109,7 +110,7 @@ class SkillsScreenTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, store, composer)) {
+                CompositionLocalProvider(LocalShellEnvironment provides remember { liveShellEnvironment(guideData, store, composer, room.scope()) }) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
@@ -142,19 +143,26 @@ class SkillsScreenTest {
 
     private fun waitForRoute(expected: String) = compose.waitUntil(TIMEOUT) { route() == expected }
 
-    /** What TalkBack reads for the node tagged [tag] (a row: "title, subtitle"). */
+    /**
+     * What TalkBack reads for the node tagged [tag] (a row: "title, subtitle"); null while no such node is drawn.
+     * Polled inside `waitUntil`, so a missing node must not throw (ASV-413, the Mastery fix of ASV-446):
+     * `fetchSemanticsNode` throws, and compose-ui-test does not catch it, so a root still recomposing after Back failed
+     * the test instead of being waited for.
+     */
     private fun label(tag: String): String? =
-        compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)
-            ?.joinToString()
+        node(tag)?.config?.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
 
-    /** The level card's value as TalkBack reads it ("5"). */
+    /** The level card's value as TalkBack reads it ("5"); null while the card is not drawn. */
     private fun levelValue(): String? = stateOf(SkillPageTags.LEVEL)
 
-    private fun stateOf(tag: String): String? =
-        compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+    /** The state TalkBack reads for the node tagged [tag]; null while no such node is drawn (polled in waits). */
+    private fun stateOf(tag: String): String? = node(tag)?.config?.getOrNull(SemanticsProperties.StateDescription)
+
+    /** The one node tagged [tag], or null while none is drawn: never throws, so it can be polled inside `waitUntil`. */
+    private fun node(tag: String) = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().singleOrNull()
 
     private fun isSelected(tag: String): Boolean? =
-        compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected)
+        node(tag)?.config?.getOrNull(SemanticsProperties.Selected)
 
     /** The cards drawn under the tier tagged [tierTag], by profession id. */
     private fun cardsIn(tierTag: String): Set<String> =
@@ -217,6 +225,7 @@ class SkillsScreenTest {
 
         back()
         waitForRoute("tab/Checklists/skills")
+        waitForTag(SkillsRootTags.row("farming"))
         compose.waitUntil(TIMEOUT) { label(SkillsRootTags.row("farming")) == "Farming, Level 10 · Tiller, Artisan" }
         assertEquals("Farmer level 5", label(SkillsRootTags.FARMER_LEVEL))
     }
