@@ -26,6 +26,8 @@ import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDomain
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemStatus
 import com.pickledgames.stardewvalleyguide.itemdetail.TablePrice
+import com.pickledgames.stardewvalleyguide.notes.TodoLink
+import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -45,7 +47,8 @@ import org.robolectric.annotation.GraphicsMode
  * out of season (light and dark), Parsnip with "Show all seasons" on, Fried Egg (a price from the
  * recipe table, no source) and an id the guide does not have; Pufferfish's "Your status" (ASV-133, light
  * and dark) on a new farm with "Caught" checked; ASV-132's "Loved by" and "Needed for" on Prismatic Shard
- * (33 tiles), Parsnip and Coffee Bean (nothing needed, no plank). Each item has its domain button. A phone's width, tall
+ * (33 tiles), Parsnip and Coffee Bean (nothing needed, no plank). Each item has its domain button and, beside it, ASV-430's
+ * "Add to to-do" over the farm's to-dos (none added). A phone's width, tall
  * enough for the whole screen. Goldens live in `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug`
  * rewrites them.
  */
@@ -122,6 +125,7 @@ class ItemDetailScreenshotTest {
             status = itemStatus.entries(farm, id),
             toggleStatus = itemStatus::toggle,
             domainName = { ItemDomain(guideData).name(it) },
+            todoLink = flowOf(TodoLink.forEntity(TodoStore(store, created, today = { 0 }), id)),
         )
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)

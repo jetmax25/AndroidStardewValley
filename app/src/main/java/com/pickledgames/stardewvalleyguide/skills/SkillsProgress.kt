@@ -118,6 +118,22 @@ class SkillsProgress(
     }
 
     /**
+     * One toggle on or off, alone (iOS `ProfessionToggle.set`, `TrackerProgress.swift:82-85` at `034ccf35`): the text
+     * [ProfessionToggle.ON_VALUE] or no text, with **no** parent or branch rule, so Artisan on with no Tiller stays alone
+     * (sprint 6a README decision 6). The Crops calculator's Artisan and Tiller (and in 6b the Machines and Animals
+     * pages) write through here; the Skills page's cards keep [toggle]. Under the farm's and player's lock ([lockFor]),
+     * the stored text is read fresh and written only when it differs, so a choice running on another page (its read
+     * and its several writes) is never split by this write. An edit, never a check-off.
+     */
+    suspend fun setToggle(toggle: ProfessionToggle, on: Boolean) {
+        writes.withLock {
+            val text = if (on) ProfessionToggle.ON_VALUE else null
+            val stored = store.progress(farmId, SkillsDomains.PROFESSION_TOGGLES, playerId).first()[toggle.raw]?.textValue
+            if (stored != text) store.setText(farmId, SkillsDomains.PROFESSION_TOGGLES, toggle.raw, text, playerId)
+        }
+    }
+
+    /**
      * Under the lock: a fresh read, [plan] made from the chosen ids it holds, then only the toggles whose stored text
      * differs from the plan.
      */

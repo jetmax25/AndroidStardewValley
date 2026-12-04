@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.ui.crops
 import android.net.Uri
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
+import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmHubRoute
@@ -12,8 +13,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 /*
  * Crops' routes (ASV-400; iOS the Farm hub's "Crops" row and the `.crops` / `.crop(name:)` routes,
  * `AppShellCoordinator.swift:319-324`, Today's `openCrops` 639-642, an item's "Crops details" 2388-2391). Registered on
- * every tab's graph by `farmDestinations`. Coming soon until ASV-420 (the list), ASV-421 (the crop and fruit tree
- * pages), ASV-423 (the harvest calculator) and ASV-424 (My plantings) put their screens here.
+ * every tab's graph by `farmDestinations`. ASV-420 puts the Crops list ([CropsScreen]) on `crops`; the rest stay Coming
+ * soon until ASV-421 (the crop and fruit tree pages), ASV-423 (the harvest calculator) and ASV-424 (My plantings) put
+ * their screens here.
  */
 
 /** Crops' routes, each built with the tab it is pushed on. Each argument is URL-encoded with [Uri.encode]. */
@@ -41,10 +43,13 @@ object CropsRoutes {
     internal fun fruitTreePattern(tab: ShellTab): String = "${tab.route}/fruitTree/{$ID}"
 }
 
-/** `crops`, `crops/plantings`, `crop/{itemId}`, `crop/{itemId}/calculator` and `fruitTree/{id}` on [tab]. */
+/**
+ * `crops` (the Crops list, ASV-420: the Farm hub's row on the Farm tab, Today's `openCrops` on Today), `crops/plantings`,
+ * `crop/{itemId}`, `crop/{itemId}/calculator` and `fruitTree/{id}` on [tab], each registered once.
+ */
 fun NavGraphBuilder.cropsDestinations(tab: ShellTab, deps: FarmDependenciesProvider) {
     val itemId = listOf(navArgument(CropsRoutes.ITEM_ID) { type = NavType.StringType })
-    farmPlaceholder(CropsRoutes.crops(tab), FarmHubRoute.Crops)
+    composable(CropsRoutes.crops(tab)) { CropsScreen(deps(tab), tab) }
     farmPlaceholder(CropsRoutes.plantings(tab), FarmHubRoute.Crops)
     farmPlaceholder(CropsRoutes.cropPattern(tab), FarmHubRoute.Crops, itemId)
     farmPlaceholder(CropsRoutes.calculatorPattern(tab), FarmHubRoute.Crops, itemId)

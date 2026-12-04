@@ -18,10 +18,12 @@ import com.pickledgames.stardewvalleyguide.guidedata.RecipeIngredient
 import com.pickledgames.stardewvalleyguide.guidedata.RecipeRow
 import com.pickledgames.stardewvalleyguide.guidedata.StatRow
 import com.pickledgames.stardewvalleyguide.guidedata.TimeRange
+import com.pickledgames.stardewvalleyguide.notes.TodoLink
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -40,8 +42,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * ASV-129: ports iOS `ItemDetailViewModelTests.swift` (`034ccf35`) by name, except map, to-do and UIKit hosting
- * (S6, S7); ASV-133 adds status and the domain row. Every expected string is a literal, never the view model's own
+ * ASV-129: ports iOS `ItemDetailViewModelTests.swift` (`034ccf35`) by name, except map and UIKit hosting
+ * (S7); ASV-133 adds status and the domain row; ASV-430 the to-do button. Every expected string is a literal, never the view model's own
  * expression. The fake graph is a real [ItemGraph] over hand-made rows.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -499,6 +501,99 @@ class ItemDetailViewModelTest {
 
         assertTrue(cancelled)
         assertFalse(model.now.loaded)
+    }
+
+    // Add to to-do (ASV-430; iOS `addToTodoTitle`, `addToTodo`, `isOnTodoList`)
+
+    private fun todoModel(link: Flow<TodoLink?>, itemId: String = id) =
+        ItemDetailViewModel(itemId, context, loadGraph = { graph(item()) }, tablePrice = { null }, todoLink = link)
+
+    @Test
+    fun testAddToTodoAppearsOnlyWithALinkAddsTheItemAndReadsAdded() = runBlocking {
+        context.value = FarmContext(season = Season.FALL)
+        val without = ItemDetailViewModel(id, context, loadGraph = { graph(item()) }, tablePrice = { null })
+        assertNull(without.now.addToTodoTitle)
+
+        val added = mutableListOf<String>()
+        val stored = mutableSetOf<String>()
+        val link = TodoLink.withoutDueDay(isAdded = { "(O)1" in stored }, add = { id, title -> added += "$id $title"; stored += id })
+        val with = todoModel(flowOf(link))
+        assertEquals("Add to to-do", with.now.addToTodoTitle)
+        with.addToTodo()
+        assertEquals(listOf("(O)1 Test Fish"), added)
+        assertEquals("Added", with.now.addToTodoTitle)
+        with.addToTodo()
+        assertEquals("the second tap goes to the host, which dedupes", 2, added.size)
+        assertEquals(setOf("(O)1"), stored)
+
+        val reopened = todoModel(flowOf(link))
+        assertEquals("a reopened screen forgot the open to-do", "Added", reopened.now.addToTodoTitle)
+        stored.clear()
+        // iOS `reload`: a farm emission (here a day's season change) re-reads the link.
+        setSeason(Season.WINTER)
+        assertEquals("reload did not re-read the link", "Add to to-do", reopened.now.addToTodoTitle)
+    }
+
+    /** R12: an `(UNSOURCED)` id is designed to change, so it never gets the button, even with a link. */
+    @Test
+    fun testAddToTodoIsHiddenForAnUnsourcedID() = runBlocking {
+        var added = 0
+        val link = TodoLink.withoutDueDay(isAdded = { false }, add = { _, _ -> added++ })
+        val unsourced = ItemRow("(UNSOURCED)Goby", "Goby", "Fish", null, noPrices, emptyList(), emptyList())
+        context.value = FarmContext(season = Season.FALL)
+        val model = ItemDetailViewModel(
+            "(UNSOURCED)Goby", context, loadGraph = { ItemGraph(listOf(unsourced), emptyList(), emptyList(), emptyList(), emptyList()) },
+            tablePrice = { null }, todoLink = flowOf(link),
+        )
+        assertEquals("Goby", model.now.title)
+        assertNull(model.now.addToTodoTitle)
+        model.addToTodo()
+        assertEquals(0, added)
+    }
+
+    /** iOS `addToTodoLink(for:)` is nil for an id the graph does not know. */
+    @Test
+    fun anUnknownIdHasNoButtonAndAddsNothing() = runBlocking {
+        var added = 0
+        val link = TodoLink.withoutDueDay(isAdded = { false }, add = { _, _ -> added++ })
+        val model = todoModel(flowOf(link), itemId = "(O)no-such-item")
+        assertTrue(model.now.loaded)
+        assertNull(model.now.addToTodoTitle)
+        model.addToTodo()
+        assertEquals(0, added)
+    }
+
+    /** A farm switch hands the model the new farm's link: the title re-reads from it and the add goes to it. */
+    @Test
+    fun aNewLinkIsReReadAndTakesTheNextAdd() = runBlocking {
+        val farmA = mutableListOf<String>()
+        val farmB = mutableListOf<String>()
+        val links = MutableStateFlow<TodoLink?>(
+            TodoLink.withoutDueDay(isAdded = { farmA.isNotEmpty() }, add = { id, _ -> farmA += id }),
+        )
+        val model = todoModel(links)
+        model.addToTodo()
+        assertEquals("Added", model.now.addToTodoTitle)
+
+        links.value = TodoLink.withoutDueDay(isAdded = { farmB.isNotEmpty() }, add = { id, _ -> farmB += id })
+        assertEquals("Add to to-do", model.now.addToTodoTitle)
+        model.addToTodo()
+        assertEquals(listOf("(O)1"), farmA)
+        assertEquals(listOf("(O)1"), farmB)
+
+        links.value = null
+        assertNull("no farm, no link", model.now.addToTodoTitle)
+    }
+
+    @Test
+    fun aLinkReadOrAddThatFailsChangesNothing() = runBlocking {
+        val reading = todoModel(flowOf(TodoLink.withoutDueDay(isAdded = { error("closed") }, add = { _, _ -> })))
+        assertEquals("Add to to-do", reading.now.addToTodoTitle)
+
+        val adding = todoModel(flowOf(TodoLink.withoutDueDay(isAdded = { false }, add = { _, _ -> error("disk full") })))
+        adding.addToTodo()
+        assertEquals("Add to to-do", adding.now.addToTodoTitle)
+        assertEquals("Test Fish", adding.now.title)
     }
 
     // Real data (ticket acceptance criteria)

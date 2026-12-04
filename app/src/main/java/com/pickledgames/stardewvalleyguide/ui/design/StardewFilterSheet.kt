@@ -88,7 +88,8 @@ fun StardewFilterSheet(
 /**
  * The sheet's sections without the sheet around them (iOS `StardewFilterSheetContent`): each section's title in the
  * body role as a heading, `space.s` above its pills; `space.xl` between sections; `space.l` around. Redrawn whenever
- * [menu]'s options change or the feature calls [ListDisplayOptionsMenu.refresh] (a session filter changed). Tagged [StardewFilterSheetMetric.TEST_TAG] (iOS `list_display_options_sheet`).
+ * [menu]'s options change or the feature calls [ListDisplayOptionsMenu.refresh] (a session filter changed). Tagged
+ * [StardewFilterSheetMetric.TEST_TAG] (iOS `list_display_options_sheet`).
  */
 @Composable
 fun StardewFilterSheetContent(

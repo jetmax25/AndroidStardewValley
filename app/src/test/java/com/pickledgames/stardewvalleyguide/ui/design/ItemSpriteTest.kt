@@ -74,6 +74,9 @@ class ItemSpriteTest {
         val content = GiftsListContent.load(guideData)
         val pairs = content.model.uniqueItems.map { content.itemIdForName(it.name) to it.name }
         assertTrue(pairs.size > 100)
+        // ASV-449 (BACKLOG 11.9.12): the Items table's own spriteKey, not the graph built from it, so a count that the
+        // data catch-up changes is not pinned.
+        val table = guideData.items().rows.associate { it.id to it.spriteKey }
         var blank = 0
         for ((id, name) in pairs) {
             for (g in listOf(graph, null)) {
@@ -82,10 +85,15 @@ class ItemSpriteTest {
                 assertEquals("$id $name", old, GiftsListSections.sprite(g, id, name))
             }
             assertEquals("$id $name", oldGifts(graph, id, name), content.sprite(id, name))
-            if (id != null && ItemSprite.of(graph, id, name) == null) blank++
+            if (id != null) assertEquals("$id $name draws its Items row's spriteKey", table[id], ItemSprite.of(graph, id, name))
+            if (id != null && ItemSprite.of(graph, id, name) == null) {
+                blank++
+                // A gift item draws blank only when its row has no spriteKey, as on iOS (BACKLOG 9.1.8).
+                assertTrue("$id $name is in the Items table", table.containsKey(id))
+                assertNull("$id $name draws blank, so its row has no spriteKey", table[id])
+            }
         }
-        // 49 gift items have no spriteKey and draw blank, as on iOS (BACKLOG 9.1.8).
-        assertEquals(49, blank)
+        assertTrue("some gift items have no spriteKey", blank > 0)
     }
 
     @Test
