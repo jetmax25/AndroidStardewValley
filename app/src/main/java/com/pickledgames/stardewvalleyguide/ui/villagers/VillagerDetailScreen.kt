@@ -189,6 +189,8 @@ private fun VillagerDetailBody(
     modifier: Modifier = Modifier,
 ) {
     val villager = remember(row) { Villager.of(row) }
+    // ASV-410: the page's row is one `GuideData.villagers()` lists (merged with the farm's packs).
+    val villagerArt = rememberVillagerArt(listOf(row.name))
     val scope = rememberCoroutineScope()
 
     // The farm's friendship facts: the spouse (for the events count) and whether a gift can be logged today.
@@ -249,18 +251,21 @@ private fun VillagerDetailBody(
         val columns = rememberStardewTileColumns(measure, maxWidth)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = StardewSpace.xl)) {
             item(key = "villager.header") {
-                StardewDetailHeader(
-                    name = villager.name,
-                    art = StardewDetailArt.Portrait(villager.name),
-                    line = villager.birthdayDisplay,
-                    lineIcon = villager.birthday?.season?.displayName,
-                    // iOS `VillagerDetailViewController.swift:86`: the heart after a marriage candidate's name.
-                    badge = if (villager.canMarry) {
-                        StardewDetailBadge(StardewHeartMeter.HEART_ICON, VillagerDetailStrings.CAN_BE_MARRIED)
-                    } else {
-                        null
-                    },
-                )
+                // ASV-410: a pack villager (no portrait art) draws its initials avatar in the frame.
+                ProvideVillagerArt(villagerArt) {
+                    StardewDetailHeader(
+                        name = villager.name,
+                        art = StardewDetailArt.Portrait(villager.name),
+                        line = villager.birthdayDisplay,
+                        lineIcon = villager.birthday?.season?.displayName,
+                        // iOS `VillagerDetailViewController.swift:86`: the heart after a marriage candidate's name.
+                        badge = if (villager.canMarry) {
+                            StardewDetailBadge(StardewHeartMeter.HEART_ICON, VillagerDetailStrings.CAN_BE_MARRIED)
+                        } else {
+                            null
+                        },
+                    )
+                }
             }
             item(key = "villager.links") {
                 Row(

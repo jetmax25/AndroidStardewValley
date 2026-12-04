@@ -35,6 +35,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /** The book page's test tags (iOS accessibility identifiers). */
 object BookDetailTags {
@@ -62,7 +63,8 @@ object BookDetailTags {
 @Composable
 fun BookDetailScreen(deps: ChecklistsDependencies, id: String, modifier: Modifier = Modifier) {
     val source = rememberBooksSource(deps)
-    val farmName by rememberExtrasFarmName(deps)
+    // The shell's farm line, in the first frame (BACKLOG 10.1.8, ASV-412).
+    val farmName = rememberShellFarmName()
     val scope = rememberCoroutineScope()
     val model = remember(source, id) { source?.let { BookDetailModel.of(id, it, scope) } }
     Box(modifier.fillMaxSize().stardewBackground()) {

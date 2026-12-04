@@ -28,6 +28,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
  * A special orders board's list (ASV-252), `quests/orders/{town|qi}`: iOS `SpecialOrdersListView`,
@@ -46,7 +47,8 @@ fun SpecialOrdersListScreen(
     modifier: Modifier = Modifier,
 ) {
     val source = rememberQuestsSource(deps)
-    val farmName by rememberFarmName(deps)
+    // The shell's farm line, in the first frame (BACKLOG 10.1.8, ASV-412).
+    val farmName = rememberShellFarmName()
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(

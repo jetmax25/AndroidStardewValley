@@ -36,6 +36,8 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -112,7 +114,7 @@ class RaccoonScreenTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, store, composer)) {
+                CompositionLocalProvider(LocalShellEnvironment provides rememberTestShellEnvironment(store, guideData, composer)) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
@@ -285,7 +287,7 @@ class RaccoonScreenTest {
             backStackEntry = { route -> if (route == ExtrasRoutes.raccoonGroup) group else null },
         )
         compose.setContent {
-            StardewTheme(darkTheme = false, language = "en") { RaccoonRequestScreen(deps, "1") }
+            StardewTheme(darkTheme = false, language = "en") { WithTestShell(deps.farmStore, deps.guideData) { RaccoonRequestScreen(deps, "1") } }
         }
         waitForTag(RaccoonRequestTags.DONE)
         assertEquals(1, group.reads)

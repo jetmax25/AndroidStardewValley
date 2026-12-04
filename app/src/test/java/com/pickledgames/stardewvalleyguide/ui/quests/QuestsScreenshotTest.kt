@@ -17,6 +17,7 @@ import com.pickledgames.stardewvalleyguide.quests.QuestsDomains
 import com.pickledgames.stardewvalleyguide.quests.SpecialOrderBoard
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -110,7 +111,7 @@ class QuestsScreenshotTest {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
         compose.setContent {
-            StardewTheme(darkTheme = dark, language = "en") { content() }
+            StardewTheme(darkTheme = dark, language = "en") { WithTestShell(deps.farmStore, deps.guideData) { content() } }
         }
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription(waitFor)).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()

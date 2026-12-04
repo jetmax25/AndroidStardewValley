@@ -33,7 +33,6 @@ import com.pickledgames.stardewvalleyguide.checklists.communitycenter.ShoppingSe
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.ShoppingSectionKind
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
-import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -52,6 +51,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextStyle
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
  * "What can I fill this season" (ASV-214), iOS `CommunityCenterShoppingListViewController` (`Packages/
@@ -97,7 +97,8 @@ fun ShoppingListScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifi
     ShoppingListContent(
         list = list,
         store = deps.listDisplayOptions,
-        farmName = farm?.let { farmDisplayName(it.farm?.name.orEmpty()) },
+        // The shell's farm line, in the first frame (BACKLOG 10.1.8, ASV-412).
+        farmName = rememberShellFarmName(),
         sprite = { line -> ShoppingListMetric.sprite(line, shown?.graph) },
         onOpen = { itemId -> deps.openItem(itemId) },
         modifier = modifier,

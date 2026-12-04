@@ -29,6 +29,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /** The raccoon list's pinned cards' test tags (iOS accessibility identifiers). */
 object RaccoonListTags {
@@ -52,10 +55,17 @@ object RaccoonListTags {
 @Composable
 fun RaccoonListScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
     val source = rememberRaccoonSource(deps)
-    val farmName by rememberExtrasFarmName(deps)
+    // The shell's farm line, in the first frame (BACKLOG 10.1.8, ASV-412).
+    val farmName = rememberShellFarmName()
+    val coop = rememberCoopChrome(CoopScreen.RACCOON)
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(ExtrasScreenStrings.RACCOON, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(
+                ExtrasScreenStrings.RACCOON,
+                Modifier.padding(vertical = StardewSpace.s),
+                farm = farmName,
+                coop = coop,
+            )
             if (source != null) RaccoonList(source, deps, Modifier.weight(1f).fillMaxWidth())
         }
     }

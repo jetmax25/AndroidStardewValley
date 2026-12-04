@@ -16,8 +16,9 @@ class SignTextView : RelativeLayout {
         setup(attrs)
     }
 
+    // attachToParent = true adds the sign to this view (ASV-451): inflated unattached, the header was empty.
     private val binding: SignTextViewBinding =
-        SignTextViewBinding.bind(LayoutInflater.from(context).inflate(R.layout.sign_text_view, this, false))
+        SignTextViewBinding.inflate(LayoutInflater.from(context), this, true)
     private fun setup(attrs: AttributeSet?) {
         context.theme.obtainStyledAttributes(
                 attrs,

@@ -390,7 +390,7 @@ private fun StardewTileContent(form: StardewTileForm) {
                         horizontalArrangement = Arrangement.spacedBy(StardewTileMetric.hairline, Alignment.CenterHorizontally),
                         modifier = Modifier.height(IntrinsicSize.Min).padding(pad),
                     ) {
-                        StardewArtImage(form.portrait, Modifier.weight(1f, fill = false).heightIn(max = portrait).aspectRatio(1f))
+                        StardewPortraitArt(form.portrait, Modifier.weight(1f, fill = false).heightIn(max = portrait).aspectRatio(1f))
                         if (gifts.isNotEmpty()) {
                             Column(
                                 Modifier
@@ -417,7 +417,7 @@ private fun StardewTileContent(form: StardewTileForm) {
                     TileText(form.name, form.nameRole, Modifier.fillMaxWidth())
                 }
                 Spacer(Modifier.height(StardewTileMetric.hairline))
-                StardewArtImage(form.art, Modifier.fillMaxWidth().aspectRatio(form.drawnAspect))
+                StardewPortraitArt(form.art, Modifier.fillMaxWidth().aspectRatio(form.drawnAspect))
             }
         }
     }

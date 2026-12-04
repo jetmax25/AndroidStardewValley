@@ -12,6 +12,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
+import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
@@ -20,6 +22,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.villagers.VillagerRomanceFilter
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -67,6 +70,23 @@ class VillagersGridScreenshotTest {
 
     @Test fun grid_dark() = capture("villagers_grid_dark", dark = true)
 
+    /**
+     * ASV-410: the `test` fixture pack on, so "Pack Fixture" (no art) draws its square initials avatar. Its name wraps,
+     * so its row is taller than its neighbours: ASV-449's layout puts every tile's art at the bottom and centres the name
+     * in the slack. The avatar is drawn, not a scaled sprite; the other tiles keep their tie-free size.
+     */
+    @Test fun pack_light() {
+        val packData = GuideData(FileGuideDataSource(GuideDataTestFiles.assetsDir), Dispatchers.Unconfined, includeFixturePacks = true)
+        val packRows = runBlocking {
+            assertTrue(packData.setActivePacks(listOf("test")))
+            packData.villagers().rows
+        }
+        assertTrue(packRows.any { it.name == "Pack Fixture" })
+        val art = VillagerArt(packRows.mapTo(HashSet()) { it.name }, VillagerArt.spriteExists(context))
+        show(dark = false, villagers = packRows, art = art)
+        compose.onRoot().captureRoboImage("src/test/screenshots/villagers_grid_pack_light.png")
+    }
+
     @Test fun romanceable_light() {
         store.save(
             ListDisplayOptions().withExtra(VillagerRomanceFilter.EXTRA_KEY, VillagerRomanceFilter.ROMANCEABLE.raw),
@@ -108,12 +128,12 @@ class VillagersGridScreenshotTest {
 
     private tailrec fun gcd(a: Int, b: Int): Int = if (b == 0) a else gcd(b, a % b)
 
-    private fun show(dark: Boolean) {
+    private fun show(dark: Boolean, villagers: List<VillagerRow> = rows, art: VillagerArt? = null) {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
-                VillagersGrid(rows, store, onOpenVillager = {}, farmName = farmDisplayName(""))
+                VillagersGrid(villagers, store, onOpenVillager = {}, farmName = farmDisplayName(""), art = art)
             }
         }
         compose.waitForIdle()

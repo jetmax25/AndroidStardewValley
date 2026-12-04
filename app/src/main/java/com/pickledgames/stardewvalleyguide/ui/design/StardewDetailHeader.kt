@@ -114,7 +114,7 @@ fun StardewDetailHeader(
             .padding(StardewSpace.s),
     ) {
         StardewTileFrame(Modifier.size(frameSide)) {
-            StardewArtImage(art.image, Modifier.fillMaxSize().padding(frameSide * art.inset))
+            StardewPortraitArt(art.image, Modifier.fillMaxSize().padding(frameSide * art.inset))
         }
         Column(
             verticalArrangement = Arrangement.spacedBy(StardewSpace.xxs),

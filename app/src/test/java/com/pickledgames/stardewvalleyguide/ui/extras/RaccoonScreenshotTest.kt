@@ -16,6 +16,7 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -74,16 +75,16 @@ class RaccoonScreenshotTest {
     }
 
     @Test fun list_light() = capture("raccoon_list_light", dark = false, RaccoonListTags.STUMP_NOTE) {
-        RaccoonListScreen(deps)
+        WithTestShell(deps.farmStore, deps.guideData) { RaccoonListScreen(deps) }
     }
 
     @Test fun list_dark() = capture("raccoon_list_dark", dark = true, RaccoonListTags.STUMP_NOTE) {
-        RaccoonListScreen(deps)
+        WithTestShell(deps.farmStore, deps.guideData) { RaccoonListScreen(deps) }
     }
 
     @Test fun request_light() {
         runBlocking { QuestsProgress(farmStore, farmId).toggleQuest("the-giant-stump") }
-        capture("raccoon_request_light", dark = false, RaccoonRequestTags.DONE) { RaccoonRequestScreen(deps, "1") }
+        capture("raccoon_request_light", dark = false, RaccoonRequestTags.DONE) { WithTestShell(deps.farmStore, deps.guideData) { RaccoonRequestScreen(deps, "1") } }
     }
 
     private fun capture(name: String, dark: Boolean, waitForTag: String, content: @Composable () -> Unit) {

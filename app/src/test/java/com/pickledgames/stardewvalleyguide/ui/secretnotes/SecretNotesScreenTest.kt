@@ -36,6 +36,7 @@ import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesDomains
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesListModel
 import com.pickledgames.stardewvalleyguide.secretnotes.secretNoteRows
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
@@ -109,7 +110,7 @@ class SecretNotesScreenTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, store, composer)) {
+                CompositionLocalProvider(LocalShellEnvironment provides rememberTestShellEnvironment(store, guideData, composer)) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }

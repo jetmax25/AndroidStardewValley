@@ -43,6 +43,7 @@ import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.FishRow
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtImage
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
@@ -105,8 +106,9 @@ fun FishDetailScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, mo
         return
     }
     // The detail never reads the season choice, which only the list uses.
-    val model = remember(loaded, deps.farmStore, deps.listDisplayOptions) {
-        FishingModel(loaded.rows, deps.farmStore, deps.listDisplayOptions, Season.entries.first())
+    val player = rememberChecklistPlayer()
+    val model = remember(loaded, deps.farmStore, deps.listDisplayOptions, player) {
+        FishingModel(loaded.rows, deps.farmStore, deps.listDisplayOptions, Season.entries.first(), player)
     }
     val farmId = farm?.farm?.id
     val caught by produceState<Set<String>?>(null, model, farmId) {
