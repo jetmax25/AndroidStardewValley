@@ -7,6 +7,7 @@ import java.nio.IntBuffer
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -73,8 +74,8 @@ class StardewArtScalerTest {
     }
 
     @Test
-    fun scale_aBitmap_copiesItsPremultipliedWordsUntouched() {
-        // A half-transparent pixel: an unpremultiply-and-back round trip could change its words.
+    fun scale_aBitmap_copiesItsWordsUntouched() {
+        // Half-transparent pixels too: each destination word is a source word, unchanged.
         val words = intArrayOf(0x7F102030, 0xFF00FF00.toInt(), 0x00000000, 0x40010203)
         val bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
         bitmap.copyPixelsFromBuffer(IntBuffer.wrap(words))
@@ -84,6 +85,14 @@ class StardewArtScalerTest {
         // Columns and rows both [0, 0, 1] (2 → 3).
         val (a, b, c, d) = words.toList()
         assertArrayEquals(intArrayOf(a, a, b, a, a, b, c, c, d), out)
+    }
+
+    @Test
+    fun theArtCachesClear_dropsThePrescales() {
+        val art = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImageBitmap()
+        val first = StardewArtScaler.prescaled(art, 3, 3)
+        StardewArtCache.clear()
+        assertNotSame("cleared, so scaled again", first, StardewArtScaler.prescaled(art, 3, 3))
     }
 
     @Test

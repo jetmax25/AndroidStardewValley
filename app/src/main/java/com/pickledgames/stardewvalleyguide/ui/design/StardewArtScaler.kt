@@ -65,7 +65,7 @@ object StardewArtScaler {
 
     /**
      * [image] scaled to [width] × [height] by [scale]. The words are copied raw
-     * ([Bitmap.copyPixelsToBuffer]), so premultiplied alpha is never converted and back.
+     * ([Bitmap.copyPixelsToBuffer]): no per-pixel conversion, and cheaper than `getPixels`/`setPixels`.
      */
     fun scale(image: Bitmap, width: Int, height: Int): Bitmap {
         val source = if (image.config == Bitmap.Config.ARGB_8888) image else image.copy(Bitmap.Config.ARGB_8888, false)
@@ -89,8 +89,13 @@ object StardewArtScaler {
     /** Bounded by bytes, as [StardewArtCache]: a sixteenth of the heap. */
     private val maximumBytes: Int = (Runtime.getRuntime().maxMemory() / 16).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
 
+    /**
+     * An entry is weighed with the source art its key holds, as the key keeps that art alive after
+     * [StardewArtCache] has let it go.
+     */
     private val cache = object : LruCache<Key, ImageBitmap>(maximumBytes) {
-        override fun sizeOf(key: Key, value: ImageBitmap): Int = value.asAndroidBitmap().allocationByteCount
+        override fun sizeOf(key: Key, value: ImageBitmap): Int =
+            value.asAndroidBitmap().allocationByteCount + key.image.asAndroidBitmap().allocationByteCount
     }
 
     /** [image] at [width] × [height], pre-scaled once per art and size and shared; null when the scale fails. */

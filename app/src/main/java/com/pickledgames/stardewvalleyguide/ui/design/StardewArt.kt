@@ -20,6 +20,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -395,9 +396,18 @@ internal fun DrawScope.drawFitted(image: ImageBitmap, colorFilter: ColorFilter? 
         dstOffset = IntOffset(((size.width - width) / 2).roundToInt(), ((size.height - height) / 2).roundToInt()),
         dstSize = IntSize(width, height),
         filterQuality = StardewArtTokens.HubIcon.filterQuality,
-        colorFilter = colorFilter,
+        colorFilter = colorFilter ?: if (drawn !== image) IDENTITY_FILTER else null,
     )
 }
+
+/**
+ * A no-op colour filter for the pre-scaled 1:1 draw (ASV-452). Without one, Skia draws an unscaled,
+ * unfiltered bitmap with its sprite blitter, whose blend moves half-transparent edges by ±1 from the
+ * scaled draw's; under a sheet's scrim, Linux's own ±1 then made ±2, past Roborazzi's per-pixel
+ * margin (PR #241's first CI run). With it, the draw takes the same pipeline as a scaled sprite, so
+ * only the tie pixels change.
+ */
+private val IDENTITY_FILTER = ColorFilter.colorMatrix(ColorMatrix())
 
 /**
  * [base] grown with the text size as iOS's `UIFontMetrics(forTextStyle: style)` grows it, capped at
