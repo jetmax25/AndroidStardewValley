@@ -10,6 +10,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.guidedata.MuseumRow
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
@@ -164,6 +165,28 @@ class MuseumModelTest {
     fun aRowOfAKindIosDoesNotKnowIsDropped() {
         assertNull(MuseumCategory.fromRaw("fossil"))
         assertEquals(MuseumCategory.LOST_BOOK, MuseumCategory.fromRaw("lostBook"))
+    }
+
+    /**
+     * ASV-441 (BACKLOG 11.6.5): the one rule Perfection counts museum donations by, one case per [MuseumCategory]
+     * (a new kind fails here until it is decided), and a kind iOS does not know.
+     */
+    @Test
+    fun theDonationFilter_coversEveryCategory() {
+        val expected = mapOf(
+            MuseumCategory.MINERAL to true,
+            MuseumCategory.LOST_BOOK to false,
+            MuseumCategory.ARTIFACT to true,
+        )
+        assertEquals(MuseumCategory.entries.toSet(), expected.keys)
+        fun row(kind: String) = MuseumRow(
+            id = "row", name = "Row", kind = kind, itemId = null, description = "", locations = emptyList(),
+            price = null, mines = null,
+        )
+        for ((category, counts) in expected) {
+            assertEquals(category.name, counts, MuseumModel.countsAsDonation(row(category.raw)))
+        }
+        assertFalse("a kind iOS does not know", MuseumModel.countsAsDonation(row("fossil")))
     }
 
     @Test

@@ -14,6 +14,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.BooksellerVisitRow
 import com.pickledgames.stardewvalleyguide.guidedata.FestivalRow
+import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.guidedata.QueenOfSauceRow
 import com.pickledgames.stardewvalleyguide.guidedata.QueenOfSauceRulesRow
@@ -433,5 +435,26 @@ class CalendarEngineTest {
         assertNotNull(next)
         assertEquals(Triple(Season.SPRING, 13, 2), Triple(next!!.season, next.day, next.year))
         assertEquals(listOf(Festival("egg-festival")), next.entriesOf(CalendarEntryKind.FESTIVAL))
+    }
+
+    // ASV-409 (BACKLOG 8.2.5)
+
+    /**
+     * No engine edit: [CalendarEngine.from] reads the loader's villagers, so with the `test` fixture pack on, its villager
+     * "Pack Fixture" (`Packs/test/Villagers.json`: Summer 9) has a birthday on Summer 9; with it off, none. Today builds
+     * the engine per load, and reloads on the pack generation (TodayViewModelTest).
+     */
+    @Test
+    fun aPackVillagersBirthdayShowsWhileItsPackIsOn() = runBlocking {
+        val guideData = GuideData(FileGuideDataSource(GuideDataTestFiles.assetsDir), includeFixturePacks = true)
+        val packVillager = Birthday("Pack Fixture")
+        assertFalse(CalendarEngine.from(guideData).day(Season.SUMMER, 9, 1).entries.contains(packVillager))
+
+        assertTrue(guideData.setActivePacks(listOf("test")))
+        assertTrue(CalendarEngine.from(guideData).day(Season.SUMMER, 9, 1).entries.contains(packVillager))
+        assertFalse(CalendarEngine.from(guideData).day(Season.SUMMER, 10, 1).entries.contains(packVillager))
+
+        assertTrue(guideData.setActivePacks(emptyList()))
+        assertFalse(CalendarEngine.from(guideData).day(Season.SUMMER, 9, 1).entries.contains(packVillager))
     }
 }

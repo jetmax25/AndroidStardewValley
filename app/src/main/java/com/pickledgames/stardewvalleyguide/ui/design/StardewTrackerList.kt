@@ -34,6 +34,9 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
  *
  * The list never toggles a row on its own: search, sort, filters and the empty state's way out ([trackerResolve])
  * change only display choices (iOS R21). Completion is the feature's; the search text is the caller's state.
+ *
+ * A session filter (one the feature holds outside [menu]'s stored options) is the feature's too: a feature that
+ * changes one calls [ListDisplayOptionsMenu.refresh] so the sheet and the [pills] redraw.
  */
 @Composable
 fun <R : TrackerRow> StardewTrackerList(

@@ -49,9 +49,18 @@ class SearchViewModel(
 ) : ViewModel() {
 
     /** The app's wiring for the tables' own entities; ASV-140 and ASV-141 add the feature providers. */
-    constructor(guideData: GuideData) : this(CoreSearchEntities(guideData))
+    constructor(guideData: GuideData) : this(listOf(CoreSearchEntities(guideData)), guideData)
 
-    private constructor(core: CoreSearchEntities) : this(listOf(core), core::synonyms)
+    /**
+     * [providers] over [guideData] and its `Synonyms.json`, rebuilt on every [GuideData.packGeneration] (ASV-409: a
+     * farm's content packs change the villagers the providers read; iOS `indexVersion: { content.packGeneration }`,
+     * `AppShellCoordinator.swift:2125-2127`).
+     */
+    constructor(
+        providers: List<SearchEntityProvider>,
+        guideData: GuideData,
+        dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    ) : this(providers, CoreSearchEntities(guideData)::synonyms, { guideData.packGeneration.value }, dispatcher)
 
     private val _state = MutableStateFlow<SearchState>(SearchState.Prompt)
     val state: StateFlow<SearchState> = _state.asStateFlow()

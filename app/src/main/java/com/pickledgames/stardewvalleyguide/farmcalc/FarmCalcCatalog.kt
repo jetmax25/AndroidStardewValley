@@ -47,15 +47,14 @@ class FarmCalcCatalog(
         /**
          * The bundled content tables (iOS `init(loader:)`).
          *
-         * [items] is the seam for content packs: iOS builds the catalog from `loader.allItems`, which is the
-         * pack-merged item list once a farm's content pack is active (`PipelineGuideDataLoader.swift` `allItems`).
-         * Until the pack merge (ASV-408 / ASV-409) hands its merged list here, a caller passes nothing and the plain
-         * Items table is read, so a pack-only item has no price in FarmCalc.
+         * The items are iOS's `loader.allItems` (`PipelineGuideDataLoader.swift` `allItems`): the pack-merged list,
+         * [GuideData.itemGraph]'s `allItems` (ASV-408), so an item an active content pack adds has a price in FarmCalc;
+         * with no pack active it is the Items table. A caller may pass its own [items] (a fixture).
          */
         suspend fun load(guideData: GuideData, items: List<ItemRow>? = null): FarmCalcCatalog {
             val skills = SkillsTables(guideData)
             return FarmCalcCatalog(
-                items = items ?: guideData.items().rows,
+                items = items ?: guideData.itemGraph().allItems,
                 machineRecipes = MachineRecipesTable(guideData).machineRecipes(),
                 professionModifiers = skills.professionModifiers(),
                 growthModifierRows = skills.growthModifiers(),
