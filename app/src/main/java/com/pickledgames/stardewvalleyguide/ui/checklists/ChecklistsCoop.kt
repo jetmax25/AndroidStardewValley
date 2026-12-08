@@ -6,12 +6,13 @@ import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 
 /**
- * The [ChecklistPlayer] of the shell being drawn (ASV-412): reads key on its viewed player
- * ([com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment.viewedPlayer]); writes ask its co-op service at write
- * time. Remembered per environment, so a screen's source is built once and re-keys through the flow.
+ * The [ChecklistPlayer] over the shell's co-op service (ASV-412, ASV-496): reads come from that service's per-farm flow
+ * (`CoopPlayers.viewedPlayer(farmId)`, [ChecklistPlayer.viewedOn]), never the shell's own viewed-player flow; writes
+ * call `CoopPlayers.viewedPlayerId(farmId)` at write time ([ChecklistPlayer.forWrite]). Remembered per environment; a
+ * source built on an earlier one keeps following the switch, since the per-farm flow is process-lived.
  */
 @Composable
 fun rememberChecklistPlayer(): ChecklistPlayer {
     val environment = LocalShellEnvironment.current
-    return remember(environment) { ChecklistPlayer(environment.viewedPlayer, environment.coop) }
+    return remember(environment) { ChecklistPlayer(environment.coop) }
 }

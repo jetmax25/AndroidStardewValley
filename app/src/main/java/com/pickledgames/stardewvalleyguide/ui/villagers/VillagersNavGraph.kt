@@ -12,10 +12,10 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
-import com.pickledgames.stardewvalleyguide.farm.currentFarmId
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -34,8 +34,8 @@ import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /*
  * The Villagers feature's routes in one place (ASV-167), as iOS's `AppShellCoordinator` builds the
@@ -61,11 +61,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  *
  * Co-op and the farm line (ASV-411), from the shell's [ShellEnvironment]; their defaults are a host with no shell:
  * - [farmName]: the shell's farm line ([ShellEnvironment.farmName], ASV-346), there in a screen's first frame.
- * - [viewedPlayer]: the viewed player's progress `playerId` ([ShellEnvironment.viewedPlayer]); a screen keys its source
- *   on (farm id, viewed player) ([rememberVillagersProgressKey]) and reads that player's rows.
- * - [coop]: the co-op players service. A write asks it for the player **at write time** ([writePlayer], iOS
- *   `farmhandID()` in `SDTrackerProgressService.update`), never the player a screen drew. Null: the host. A root
- *   screen's bar draws [rememberCoopChrome] only when it is set (so a host with no shell draws none).
+ * - [coop]: the co-op players service, read through the one viewed-player helper [player] (ASV-496). A screen keys its
+ *   source on (farm id, viewed player) ([rememberVillagersProgressKey]: the farm's own `CoopPlayers.viewedPlayer(farmId)`,
+ *   never the shell's flow) and reads that player's rows. A write asks for the player **at write time**
+ *   ([writePlayer]: `CoopPlayers.viewedPlayerId(farmId)`, iOS `farmhandID()` in `SDTrackerProgressService.update`),
+ *   never the player a screen drew. Null: the host. A root screen's bar draws [rememberCoopChrome] only when it is set
+ *   (so a host with no shell draws none).
  */
 @Immutable
 class VillagersDependencies(
@@ -77,14 +78,16 @@ class VillagersDependencies(
     val showOnMap: ((villagerName: String) -> Unit)? = null,
     val feedback: FeedbackComposer? = null,
     val farmName: StateFlow<String?> = MutableStateFlow(null),
-    val viewedPlayer: StateFlow<String> = MutableStateFlow(ProgressScope.HOST),
     val coop: CoopPlayers? = null,
 ) {
+    /** The viewed-player helper over [coop]: reads per farm, writes looked up at write time. */
+    val player: ChecklistPlayer = ChecklistPlayer(coop)
+
     /**
-     * The player a write on farm [farmId] lands on, asked when the write runs: [CoopPlayers.viewedPlayerId], or the
-     * host with no co-op service.
+     * The player a write on farm [farmId] lands on, asked when the write runs ([ChecklistPlayer.forWrite]:
+     * [CoopPlayers.viewedPlayerId]), or the host with no co-op service.
      */
-    suspend fun writePlayer(farmId: Long): String = coop?.viewedPlayerId(farmId) ?: ProgressScope.HOST
+    suspend fun writePlayer(farmId: Long): String = player.forWrite(farmId)
 
     /**
      * Farm [farmId]'s friendship as a villager screen uses it: [playerId]'s rows read (the key the screen drew), every
@@ -101,8 +104,9 @@ class VillagersDependencies(
  */
 @Composable
 internal fun rememberVillagersProgressKey(deps: VillagersDependencies): ShellProgressKey? {
-    val key by remember(deps.farmStore, deps.viewedPlayer) {
-        combine(deps.farmStore.currentFarmId(), deps.viewedPlayer) { farmId, player -> ShellProgressKey(farmId, player) }
+    val key by remember(deps.farmStore, deps.player) {
+        deps.player.keys(deps.farmStore)
+            .map { ShellProgressKey(it?.farmId, it?.playerId ?: ProgressScope.HOST) }
             .distinctUntilChanged()
     }.collectAsState(initial = null)
     return key
@@ -145,7 +149,6 @@ fun rememberVillagersDependencies(tab: ShellTab, navigator: ShellNavigator): Vil
             showOnMap = null,
             feedback = environment.feedback,
             farmName = environment.farmName,
-            viewedPlayer = environment.viewedPlayer,
             coop = environment.coop,
         )
     }

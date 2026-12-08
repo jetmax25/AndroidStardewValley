@@ -72,10 +72,12 @@ import kotlinx.coroutines.flow.first
 fun ScheduleScreen(name: String, deps: VillagersDependencies, modifier: Modifier = Modifier) {
     // The bar's farm line: the shell's, drawn in the first frame (BACKLOG 10.1.8).
     val farmName = rememberVillagersFarmLine(deps)
-    // ASV-411: hearts, seen events and the spouse are the viewed player's; a switch reads them again.
-    val viewed by deps.viewedPlayer.collectAsState()
+    // ASV-411: hearts, seen events and the spouse are the viewed player's; a switch reads them again. The player is
+    // the farm's own (ASV-496, [rememberVillagersProgressKey]), never the shell's flow; null until the first read.
+    val viewed = rememberVillagersProgressKey(deps)?.playerId
     var choices by rememberSaveable(name, stateSaver = ScheduleChoices.Saver) { mutableStateOf<ScheduleChoices?>(null) }
     val model by produceState<ScheduleScreenModel?>(null, deps.guideData, deps.farmStore, name, viewed) {
+        if (viewed == null) return@produceState
         val loaded = loadScheduleModel(name, deps.guideData, deps.farmStore, viewed)
         choices?.restore(loaded)
         value = loaded
