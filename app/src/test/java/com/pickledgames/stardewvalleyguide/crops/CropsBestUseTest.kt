@@ -21,6 +21,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
 import com.pickledgames.stardewvalleyguide.guidedata.QualityPrices
 import com.pickledgames.stardewvalleyguide.skills.ModifierGroup
 import com.pickledgames.stardewvalleyguide.skills.ModifierProfession
+import com.pickledgames.stardewvalleyguide.skills.ProfessionToggle
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -99,11 +100,11 @@ class CropsBestUseTest {
         val model = model()
         model.update { it.copy(bestUseQuality = CropQuality.GOLD) }
         assertEquals(rank(CropQuality.GOLD).take(3), bestUse(model).map { it.entry })
-        model.setArtisan(true)
+        model.flipProfession(ProfessionToggle.ARTISAN, model.playerId)
         val artisan = bestUse(model)
         assertEquals(rank(CropQuality.GOLD, artisan = true).take(3), artisan.map { it.entry })
         assertTrue("Artisan did not raise Keg", artisan[0].entry.best.value > rank(CropQuality.GOLD)[0].best.value)
-        model.setTiller(true)
+        model.flipProfession(ProfessionToggle.TILLER, model.playerId)
         model.update { it.copy(bestUseQuality = CropQuality.NORMAL) }
         assertEquals(rank(artisan = true, tiller = true).take(3), bestUse(model).map { it.entry })
     }
