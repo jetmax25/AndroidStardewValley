@@ -107,6 +107,26 @@ class MachineDetailModelTest {
         assertEquals(ArtisanFixtures.JELLY, rows[1].outputItemId)
     }
 
+    /**
+     * "Owned" writes on the farm current **when the write runs**: farm B is selected while the main looper is paused,
+     * so the page still shows farm A's flag when the box is ticked; a write keyed on `state.value.farmId` would land on
+     * A and fail here.
+     */
+    @Test
+    fun theBoxWritesOnTheFarmCurrentWhenTheWriteRuns() {
+        val model = detail(ArtisanFixtures.KEG)!!
+        assertFalse(model.owned(farmA))
+        timed { store.selectFarm(farmB) }
+        assertEquals("the page already showed farm B: the test would not tell the two reads apart", farmA,
+            model.state.value.farmId)
+        timed { model.toggleOwned() }
+        assertTrue("Owned did not land on the farm current at write time",
+            timed { store.slots(farmB, MachinesProgress.MACHINES, ArtisanFixtures.KEG).completed })
+        assertFalse("Owned landed on the farm the page last showed",
+            timed { store.slots(farmA, MachinesProgress.MACHINES, ArtisanFixtures.KEG).completed })
+        assertTrue(model.owned(farmB))
+    }
+
     @Test
     fun ownedOnTheDetailIsTheListsFlagPerFarm() {
         val model = detail(ArtisanFixtures.JAR)!!

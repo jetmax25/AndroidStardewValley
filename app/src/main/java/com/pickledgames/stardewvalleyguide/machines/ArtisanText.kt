@@ -28,8 +28,8 @@ object ArtisanText {
 
     /**
      * "1650", "12.5": rounded half away from zero to one decimal, none when whole (iOS `number`: Swift's `rounded()` is
-     * `.toNearestOrAwayFromZero`). Kotlin's `roundToInt` and `Math.round` round a half otherwise, so the rounding is
-     * written out: `2.25` reads "2.3" and `-2.25` reads "-2.3".
+     * `.toNearestOrAwayFromZero`). Kotlin's `roundToInt` and `Math.round` round a half up (`-2.5` → `-2`) and
+     * `kotlin.math.round` rounds it to even, so the rounding is written out: `2.25` reads "2.3" and `-2.25` reads "-2.3".
      */
     fun number(value: Double): String {
         val tenths = roundHalfAwayFromZero(value * 10)

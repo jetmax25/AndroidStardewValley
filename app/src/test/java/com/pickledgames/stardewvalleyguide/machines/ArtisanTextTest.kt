@@ -39,6 +39,13 @@ class ArtisanTextTest {
         assertEquals("2", ArtisanText.multiplier(2.0))
     }
 
+    /** iOS `ArtisanFeatureLocalizationTests.testPluralKeysReadSingularAndPluralFromTheCatalog`. */
+    @Test
+    fun pluralKeysReadSingularAndPluralFromTheCatalog() {
+        assertEquals("1 hour 1 minute", ArtisanText.duration(61))
+        assertEquals("2 hours 10 minutes", ArtisanText.duration(130))
+    }
+
     @Test
     fun aHalfRoundsAwayFromZero() {
         assertEquals("2.3", ArtisanText.number(2.25))

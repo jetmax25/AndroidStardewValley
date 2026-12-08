@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farmcalc.FarmCalcCatalog
 import com.pickledgames.stardewvalleyguide.farmcalc.MachineFixture
 import com.pickledgames.stardewvalleyguide.farmcalc.MachineValue
@@ -180,7 +181,7 @@ class MachineListModelTest {
         val model = model()
         timed { model.toggleOwned(ArtisanFixtures.ODD) }
         assertEquals("an (UNSOURCED) id was persisted (R12)", emptySet<String>(), ownedIds(farmA))
-        assertEquals(0, timed { room.db.getTrackerProgressDao().observeDomain(farmA, MachinesProgress.MACHINES, "").first() }.size)
+        assertEquals(0, timed { room.db.getTrackerProgressDao().observeDomain(farmA, MachinesProgress.MACHINES, ProgressScope.HOST).first() }.size)
         assertFalse(MachinesProgress.isPersistable(ArtisanFixtures.ODD))
         assertTrue(MachinesProgress.isPersistable(ArtisanFixtures.KEG))
     }
@@ -209,6 +210,24 @@ class MachineListModelTest {
         model.resolve(ListEmptyState.NoMatches)
         assertEquals("", model.search.value)
         assertEquals(4, model.until { it.search == "" }.rows.size)
+    }
+
+    /**
+     * The box writes on the farm current **when the write runs**, never the farm the list last drew. Farm B is selected
+     * while the main looper is paused, so the list still draws farm A ([MachineListState.farmId]) when the box is
+     * ticked: a write keyed on `state.value.farmId` would land on A and fail here. Then the list catches up to B.
+     */
+    @Test
+    fun theBoxWritesOnTheFarmCurrentWhenTheWriteRuns() {
+        val model = model()
+        model.until { it.farmId == farmA }
+        timed { store.selectFarm(farmB) }
+        assertEquals("the list already drew farm B: the test would not tell the two reads apart", farmA,
+            model.state.value.farmId)
+        timed { model.toggleOwned(ArtisanFixtures.KEG) }
+        assertTrue("Owned did not land on the farm current at write time", stored(ArtisanFixtures.KEG, farmB))
+        assertFalse("Owned landed on the farm the list last drew", stored(ArtisanFixtures.KEG, farmA))
+        assertEquals(true, model.owned(ArtisanFixtures.KEG, farmB))
     }
 
     @Test

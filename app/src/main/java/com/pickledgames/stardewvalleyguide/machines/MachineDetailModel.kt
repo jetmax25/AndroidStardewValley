@@ -36,7 +36,8 @@ data class MachineDetailState(
 
 /**
  * A machine's page: iOS `MachineDetailViewModel` (`MachineViewModels.swift:111-182` at `034ccf35`) without the view.
- * Built through [of], which gives no model for an id the table does not hold (the page shows its empty state).
+ * Built through [of], which gives no model for an id the table does not hold: the route then shows the Machines root
+ * instead (iOS `openSearchResult`, `AppShellCoordinator.swift:2168-2173`; ASV-463).
  *
  * - "Owned" ([ArtisanText.OWNED_TITLE]) is the Machine list's flag on the current farm ([MachinesProgress]); its box
  *   ([toggleOwned]) is a check-off, flipped from the stored flag on the farm current **when the write runs**.

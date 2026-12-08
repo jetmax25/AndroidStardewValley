@@ -10,7 +10,7 @@
 ## Scope
 
 - `…/machines/MachinesProgress.kt` (new): domain constant `MACHINES = "machines"` (a test asserts the string and `ProgressScope.of(...) == SHARED`); `isOwned(farmId, id)`, `toggleOwned` through `FarmStore.toggleCompleted` (one Room transaction: no lock needed, LANES rule 2 applies only to multi-row writes); an id containing `UNSOURCED` is never written.
-- `…/machines/ArtisanText.kt` (new): the iOS words and rounding; Kotlin rounds half away from zero explicitly (`sign(x) * floor(abs(x) * 10 + 0.5) / 10`), never `roundToInt`'s half-even.
+- `…/machines/ArtisanText.kt` (new): the iOS words and rounding; Kotlin rounds half away from zero explicitly (`sign(x) * floor(abs(x) * 10 + 0.5) / 10`), never `roundToInt` (a half rounds up: `-2.5` → `-2`) or `kotlin.math.round` (a half rounds to even).
 - `…/machines/MachineListModel.kt` (new): list id `artisan.machines` (already in `ListDisplayOptions.kt`, S6a-ASV-400), placeholder, the two sorts, search over names and outputs, subtitles, hide-completed, `ListEmptyState`-style empty states, rows open `machine/{id}`; one source per farm id (LANES rule 3).
 - `…/machines/MachineDetailModel.kt` (new): Owned, the "Open <machine>" row (the machine's item page), the Recipes plank rows from S6a's `MachineRecipeRows` in recipe-id order (`PipelineGuideDataLoader.swift:667-668`), each opening its output item.
 
@@ -22,9 +22,9 @@
 
 ## Acceptance criteria
 
-- [x] `MachineListModelTest` ports by name: `theListIdAndPlaceholderAreFixed`, `ownedPersistsPerFarmUnderTheMachinesItemId`, `hideCompletedHidesOwnedMachines`, `anUnsourcedIdIsNeverStored`, `inGameOrAlphabeticalAndTheRowsWords`, `searchMatchesANameOrWhatTheMachineMakes`, `aRowOpensItsMachine` (`MachineListViewModelTests.swift:18-94`). Evidence: `MachineListModelTest` 7/7 pass locally (`testDebugUnitTest --tests 'com.pickledgames.stardewvalleyguide.machines.*'`).
-- [x] `MachineDetailModelTest` ports `theDetailShowsTheMachinesRecipesAndOpensTheirOutputs`, `ownedOnTheDetailIsTheListsFlagPerFarm` (`MachineDetailAndSearchTests.swift:17-32`); an unknown machine id yields no model (the page shows its empty state). Evidence: 3/3 pass (the two ports, `assertNull(detail("(BC)nope"))` inside the first, plus `aRecipeRowSaysItsInputCountPriceAndFuel` for the fixed-price, addend, fuel and quantity words).
-- [x] `ArtisanTextTest` ports `aRunUnderADayReadsInHoursAndMinutes`, `wholeAndLongRunsReadInDays`, `aMultiplierKeepsItsDigits`; plus `aHalfRoundsAwayFromZero` (`2.25` → "2.3", `-2.25` → "-2.3"). Evidence: 4/4 pass.
+- [x] `MachineListModelTest` ports by name: `theListIdAndPlaceholderAreFixed`, `ownedPersistsPerFarmUnderTheMachinesItemId`, `hideCompletedHidesOwnedMachines`, `anUnsourcedIdIsNeverStored`, `inGameOrAlphabeticalAndTheRowsWords`, `searchMatchesANameOrWhatTheMachineMakes`, `aRowOpensItsMachine` (`MachineListViewModelTests.swift:18-94`). Evidence: `MachineListModelTest` 8/8 pass locally (the ports plus `theBoxWritesOnTheFarmCurrentWhenTheWriteRuns`) (`testDebugUnitTest --tests 'com.pickledgames.stardewvalleyguide.machines.*'`).
+- [x] `MachineDetailModelTest` ports `theDetailShowsTheMachinesRecipesAndOpensTheirOutputs`, `ownedOnTheDetailIsTheListsFlagPerFarm` (`MachineDetailAndSearchTests.swift:17-32`); an unknown machine id yields no model (the route shows the Machines root instead, as iOS `openSearchResult` and ASV-463). Evidence: 4/4 pass (the two ports, `assertNull(detail("(BC)nope"))` inside the first, plus `aRecipeRowSaysItsInputCountPriceAndFuel` for the fixed-price, addend, fuel and quantity words, and `theBoxWritesOnTheFarmCurrentWhenTheWriteRuns`).
+- [x] `ArtisanTextTest` ports `aRunUnderADayReadsInHoursAndMinutes`, `wholeAndLongRunsReadInDays`, `aMultiplierKeepsItsDigits`; plus `aHalfRoundsAwayFromZero` (`2.25` → "2.3", `-2.25` → "-2.3"). Evidence: 5/5 pass (with `pluralKeysReadSingularAndPluralFromTheCatalog`, iOS `ArtisanFeatureLocalizationTests`).
 - [x] `MachinesProgressTest`: the domain string and scope; Owned is the completion slot (a check-off) under `(BC)12`. Evidence: 4/4 pass (`theDomainIsMachinesAndShared`, `ownedIsACheckOffInTheCompletionSlotUnderTheItemId`, `aFarmhandWritesTheHostsRow`, `anUnsourcedIdIsNeverWritten`).
 - [x] Validate command green. Evidence: locally the ticket's tests and `lintDebug` (BUILD SUCCESSFUL), `check_reference_data.py` and `sync_ios_content.py --check` exit 0; the full validate command runs in CI on the PR.
 
@@ -42,4 +42,4 @@
 
 ## Close-out
 
-New `machines/{MachinesProgress,ArtisanText,MachineListModel,MachineDetailModel}.kt` and their four tests (18 tests, all green locally). No lock: the one write is a single-row `toggleCompleted` transaction. Every acceptance criterion is ticked with evidence above.
+New `machines/{MachinesProgress,ArtisanText,MachineListModel,MachineDetailModel}.kt` and their four tests (21 tests, all green locally). Review round 1 added the write-time farm tests (each fails when the write reads `state.value.farmId`) and the plural-key port. No lock: the one write is a single-row `toggleCompleted` transaction. Every acceptance criterion is ticked with evidence above.
