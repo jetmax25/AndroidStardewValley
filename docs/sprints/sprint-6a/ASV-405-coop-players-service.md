@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-404 (and ASV-401 for `FarmStore.kt` order) |
+| done | logic | ASV-404 (and ASV-401 for `FarmStore.kt` order) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Co-op players, per-player/shared progress
 **iOS reference (at `034ccf35`):** `Packages/FarmStorage/Sources/FarmStorage/CoopPlayers.swift:224-243` (`CoopPlayerService`: `players`, `activePlayer`, `addPlayer(named:)`, `renamePlayer`, `removePlayer` → rows deleted, `setActivePlayer`; `.activePlayerDidChange`), `:296-371` (`InMemoryCoopPlayerService`, the reference behaviour: names trimmed; rename keeps the record; remove refuses the host, tombstones the row, clears the preference if it named the player, posts when the viewed player was removed; `setActivePlayer` stores nil for the host, posts only on a change); `AppShellCoop.swift:182-192` (`anyPlayerHasCompleted`), `:196-202` (`switchPlayer`: a refused id changes nothing; never a check-off); tests `StardewValleyGuideTests/CoopProgressStorageTests.swift` (`testOnePlayersHeartsAndFishAreNotAnothersButAMuseumDonationIs`, `testASinglePlayerFarmReadsAndWritesTodaysRows`, `testRemovingAPlayerDeletesExactlyTheirRows`, `testTheWritePathForbidsASecondHostAndAFarmhandUnderTheHostID`, `testNoResetOrClearBringsARemovedPlayerBack`, `testADayAdvanceClearsEveryPlayersDailyFlags`, `testAnUnknownActivePlayerReadsAsTheHost`), `CoopSwitcherStorageTests.swift` (`testRemovingTheViewedPlayerReadsTheHostAtOnce`, `testAddingTheViewedPlayerHereIsReadAtOnce`).

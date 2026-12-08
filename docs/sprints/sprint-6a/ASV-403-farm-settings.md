@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-400, ASV-401, ASV-402 (`FarmRoutes.kt`), ASV-408 (installed packs) |
+| done | ui | ASV-400, ASV-401, ASV-402 (`FarmRoutes.kt`), ASV-408 (installed packs) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Farms list, farm settings (date, type, route, remixed, island, players, packs); Content packs toggle
 **iOS reference (at `034ccf35`):** `Packages/FarmCreationFeature/Sources/FarmCreationFeature/FarmSettingsViewModel.swift:14-16` (day 1…28, year 1…99,999, players 1…8), `:47-50` (`farmRows`: the Players stepper only while the roster has at most one player), `:52-61` (`isPackOn`, `setPack`: the farm's list deduplicated and sorted), `:63-69` (`set`: saves at once, a no-op change saves nothing), `:74-79` (`reload` on appear); `FarmSettingsView.swift:15` ("Content Packs"), `:51-60` (plank "Date": "Day N" stepper, "Season" menu, "Year N" stepper), `:63-69, 110-133` (plank "Farm": "Farm Type" and "Route" menus — "Community Center" / "Joja" —, "Remixed Bundles", "Ginger Island Unlocked", "Players N"), `:72-87` (one switch per installed pack, only when there are packs); `AppShellCoordinator.swift:2012-2018` (title "Farm Settings", no backdrop), `:243-251` (the hub row's subtitle is the current farm's display name); tests `FarmCreationFeatureTests.swift`.

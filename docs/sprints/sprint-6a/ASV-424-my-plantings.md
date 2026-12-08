@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-423 (`CropsRoutes.kt`) |
+| done | ui | ASV-423 (`CropsRoutes.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crops (my plantings)
 **iOS reference (at `034ccf35`):** `Packages/CropsFeature/Sources/CropsFeature/PlantingsViewModel.swift:8-170` (list id `crops.plantings` :42, placeholder "Search plantings", screen "My plantings" :44; sorts "Next harvest" (stored as in-game) / A–Z; hide-completed is the default; row "Crop ×N"; statuses :125-140 "Ready today", "Ready in N days", "Ready to harvest", "Next regrow: X (in N days)", "Season over", "Harvested"; the Harvested box only on a one-shot crop :17, :37; `toggleHarvested` :146, a check-off; `remove` :152 "Remove planting"; a row opens its crop item; empty text "No plantings yet. Add one from a crop's harvest calculator."), `PlantingsView.swift:7-110` (`StardewListScreen` with a context-menu remove; bar = screen name + farm line); tests `CropsPlanningTests.swift` (`testReadyTodayArrivesWithTheFarmsDate`, `testARegrowingPlantingShowsItsNextRegrowAndAnOutdoorOneEndsWithItsSeason`, `testAHarvestedOneShotIsHiddenByHideCompleted`, `testTheListsPlantingsRowPushesMyPlantingsWithTheFarmLine`, `testAPlantingRowIsOneElementWithItsActions`).

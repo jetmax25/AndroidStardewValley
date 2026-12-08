@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-400, ASV-401 |
+| done | ui | ASV-400, ASV-401 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Farms list, farm settings
 **Backlog:** `docs/sprints/BACKLOG.md` 11.1.2 (deleted from the backlog by the sprint-6 plan).

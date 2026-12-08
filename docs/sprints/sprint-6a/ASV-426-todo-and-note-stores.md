@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-425 |
+| done | logic | ASV-425 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Notes & to-dos
 **iOS reference (at `034ccf35`):** `Packages/FarmStorage/Sources/FarmStorage/NotesTodos.swift` (domains `todo` :16, `note` :22; `TodoLink` :118-145, "Add to to-do" / "Added" :120-121, `add(entityId, title, dueDay:)` :142; `TodoStore` :197-349: `Payload` :202-207 `{title, linkedEntityId?, dueDay?, repeat}`; `add` :235, a blank (trimmed) title adds nothing, an `UNSOURCED` or empty link is dropped, an open to-do with the same link is returned instead of a second, else payload then index (`liveIDs − id + id`); `update` :250, a done-but-reopened repeat first clears its value; `remove` :265, index first, then text and value, the flag stays; `toggleDone` :273, on open a reopened task anchors `dueDay` first, then value = today and flag = true, on done both clear; `openTask(linkedTo:)` :292; `dueOn` :300, with an unanchored repeat due only today; `overdue` :316; `liveIDs` :346 keeps ids whose text this build cannot decode; `NotesStore` :353-444: `Payload` :358-361 `{text, created, edited}` ISO-8601 to the second; `add` :387, `update` :397 stamps `edited`, `remove` :405), the sorted-key encoder; tests `Packages/FarmStorage/Tests/FarmStorageTests/{NotesTodosStoreTests,TodoLinkTests}.swift`, `AppShellTests/NotesTodosCheckOffTests.swift`.

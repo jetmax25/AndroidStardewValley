@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 11.6.1, 11.6.2 (second half: the seven live queries; the label strings stay S9), 11.9.4, and the `PerfectionSource.kt` part of 11.10.2 (deleted from the backlog by the sprint-6a plan; 11.6.2's first half stays as its own row).
 **Parity row:** Perfection calculator (fixes on a ticked row)

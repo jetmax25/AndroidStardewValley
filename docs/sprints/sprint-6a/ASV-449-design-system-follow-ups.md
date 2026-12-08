@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — |
+| done | ui | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 11.7.2, 11.8.7, 11.9.12, 11.10.1 (deleted from the backlog by the sprint-6a plan).
 **Parity row:** — (design system on ticked rows)

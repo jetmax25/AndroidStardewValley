@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-416 |
+| done | logic | ASV-416 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crops (best use); read by Machines / artisan and Animals (sprint 6b)
 **iOS reference (at `034ccf35`):** `Packages/FarmCalc/Sources/FarmCalc/MachineChainCalculator.swift:5-137` (`MachineStep` :5; `MachineOption` :22, value per input unit, days = minutes / 1600; `maxDepth = 2` :46; `outputs` :52; `chains` :64, a step never repeats the previous recipe; `firstSteps` :79; `extend` :87, the next step takes the last output's base price and quality; `step` :105, cask days from the input's quality; `option` :118, × out / in quantity per step; `machines(in:)` :133, machines in the order of their first recipe), `BestUse.swift:6-93` (`Option` :8, `Entry` :32, `allOptions` :50 raw + outputs + chains, `rank` :67 grouped by first machine, `sorted` :86 value desc, days asc, id asc); tests `MachineChainCalculatorTests.swift`, `BestUseTests.swift`.
@@ -21,7 +21,7 @@
 
 - [x] `MachineChainCalculatorTest` ports every `MachineChainCalculatorTests` case by name (13, `testAFruitsOutputsIncludeKegWineAndJarJellyWithTheirValuesAndTimes` … `testBundledBrownEggsMakeMayonnaiseLikeWhiteEggs`).
 - [x] `BestUseTest` ports every `BestUseTests` case by name: `testAllOptionsSortsEveryOptionByValuePerUnitAndIncludesRaw`, `testATieGoesToTheShorterTime`, `testRankGroupsByFirstMachineWithKegFirstAndTheCaskChainShown`, `testTillerRaisesOnlyTheRawOptionOfAFruit`, `testTillerLeavesAnAnimalProductAlone`, `testAnItemNoMachineTakesGivesOnlyTheRawOption`, `testAncientFruitPutsKegFirstWithTheCaskChain`, `testBundledEggIsUnchangedByTiller`.
-- [ ] Validate command green (CI runs the full command; locally the `farmcalc.*` tests and `lintDebug` are green).
+- [x] Validate command green (CI runs the full command; locally the `farmcalc.*` tests and `lintDebug` are green). **Close-out:** CI `build` green on PR #220's head `f32bfe07` (the full validate command on Linux).
 
 ## Decisions taken by agents
 

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-407, ASV-431, ASV-444 (lane CK4 order), ASV-441 (`checklists/museum/MuseumModel.kt` order) |
+| done | ui | ASV-407, ASV-431, ASV-444 (lane CK4 order), ASV-441 (`checklists/museum/MuseumModel.kt` order) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Co-op players, per-player/shared progress (and the Checklists S4 note "co-op player chip and co-op scoping (S6)")
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.8 (the sprint-4 screens' part) (deleted from the backlog by the sprint-6 plan).

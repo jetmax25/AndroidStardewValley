@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | infra | — |
+| done | infra | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 11.9.8, 11.10.4 (deleted from the backlog by the sprint-6a plan).
 **Parity row:** — (tests and planning config)
@@ -27,7 +27,7 @@
 - [x] `aSliceScoresAsTheWholeWord` fails under the offset-ignoring mutation (the close-out records the mutation and the failure, and whether the test changed).
 - [x] `SearchKeystrokePerformanceTest` fails when the measured CPU time is forced to 0 (a seam or a local edit, recorded) and still passes in `./gradlew performanceTest`.
 - [x] `python3 -c "import json; json.load(open('.claude/sprint-config.json'))"` succeeds; only `layers.ui` changed.
-- [ ] Validate command green.
+- [x] Validate command green. **Close-out:** CI `build` green on PR #233's head `bbbe2f34` (the full validate command on Linux).
 
 ## Decisions taken by agents
 

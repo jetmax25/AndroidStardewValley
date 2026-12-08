@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-405 (`ShellActivity.kt`), ASV-408 |
+| done | logic | ASV-405 (`ShellActivity.kt`), ASV-408 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Content packs toggle
 **Backlog:** `docs/sprints/BACKLOG.md` 8.2.5 (content-pack birthdays in the calendar; deleted from the backlog by the sprint-6 plan).

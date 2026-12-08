@@ -33,7 +33,7 @@
   - `CookingScreenTest.tappingARow_opensItsItemScreen` fails on a row tap that writes a completion after a delay;
   - `BooksScreenTest` and `QuestDetailScreenTest` `openedFromTheList_thenTheGroupPopped_…`: either a read-count assertion that fails when the page reads the popped group entry (recorded), or the rename with the KDoc naming the pinning test.
 - [x] The same six test classes pass on `master`'s code; no production file in the diff (`git diff $(git merge-base HEAD origin/master)..HEAD --stat` lists only the six test files and this ticket).
-- [ ] Validate command green. (Locally: the six classes and `lintDebug`; the full suite, Roborazzi and the data checks run on CI.)
+- [x] Validate command green. (Locally: the six classes and `lintDebug`; the full suite, Roborazzi and the data checks run on CI.) **Close-out:** CI `build` green on PR #231's head `487ea7e2` (the full validate command on Linux).
 
 ## Decisions taken by agents
 

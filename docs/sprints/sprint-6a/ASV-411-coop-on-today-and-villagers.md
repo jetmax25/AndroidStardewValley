@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-407, ASV-410 (villager files), ASV-429 (`FarmTodayDataSource.kt`, `TodayRoute.kt`), ASV-441 (`villagers/CalendarSort.kt` order) |
+| done | ui | ASV-407, ASV-410 (villager files), ASV-429 (`FarmTodayDataSource.kt`, `TodayRoute.kt`), ASV-441 (`villagers/CalendarSort.kt` order) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Co-op players, per-player/shared progress
 **Backlog:** `docs/sprints/BACKLOG.md` 10.1.8 (the villager and Today screens' part), 10.2.8 (deleted from the backlog by the sprint-6 plan).
