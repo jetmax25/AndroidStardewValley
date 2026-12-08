@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-407 (`StardewInitialsAvatar`), ASV-409, ASV-430 (`ItemDetailScreen.kt` order) |
+| done | ui | ASV-407 (`StardewInitialsAvatar`), ASV-409, ASV-430 (`ItemDetailScreen.kt` order) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Content packs toggle
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellContentPacks.swift:47-55` (`villagerAwareSprite`: the sprite, else — for a name with no item id — the initials avatar), `:57-61` (`villagerPortrait`, item detail's "Loved by"), `:64-70` (`initialsPortrait`: only for a name the loader lists as a villager, `Villager_<name>` prefix dropped; an item stays blank); wired at `AppShellCoordinator.swift:1277` (Gifts), `:2125` (search results), `:2441` (item detail "Loved by"), `:2601` (Villagers); test `AppShellTests/ContentPackWiringTests.swift:162` `testAPackVillagerWithNoArtGetsTheInitialsAvatarAndAnItemStaysBlank`.

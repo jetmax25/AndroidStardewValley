@@ -16,7 +16,7 @@
 
 ## Out of scope
 
-- Screens (ASV-463). The chain calculator (ASV-462). Co-op switcher (ASV-481): the viewed player is read through `ShellEnvironment.viewedPlayer` but `machines` is shared.
+- Screens (ASV-463). The chain calculator (ASV-462). Co-op switcher (ASV-481): `machines` is shared, so no viewed player is read here (a per-player read would go through ASV-496's helper, never `ShellEnvironment.viewedPlayer`; corrected at the sprint-6a close).
 
 **Files:** new `…/machines/{MachinesProgress,ArtisanText,MachineListModel,MachineDetailModel}.kt`; tests `test/…/machines/{MachinesProgressTest,ArtisanTextTest,MachineListModelTest,MachineDetailModelTest}.kt`. About 500 lines.
 

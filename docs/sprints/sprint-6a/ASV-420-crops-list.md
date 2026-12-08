@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-400, ASV-419 |
+| done | ui | ASV-400, ASV-419 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crops
 **iOS reference (at `034ccf35`):** `Packages/CropsFeature/Sources/CropsFeature/CropsListViewController.swift` (bar title "Crops" :108, placeholder "Search crops"; pills: Season only, sort, High / Low and the toggles in the sheet :65-66, :168-221; sections :59-62, :234-246: crops, "Fruit trees", then the "My plantings" `.opens` row; taps :340-380: a crop opens its item page with the crop page as its domain detail, a fruit tree opens its fruit's item page with the fruit-tree page as its domain detail); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:256` (hub row), `:639-642` (Today `openCrops`), `:711` (`makeCropsScreen`, `coopScoped(.crops, …)`); tests `CropsDisplayOptionsTests.swift` (screen cases), `CropsPlanningTests.swift` (`testTheListsPlantingsRowPushesMyPlantingsWithTheFarmLine`), `CropsFeatureTests.swift` (`testARowTapCallsOpenItemOnceWithItsIDAndABuilderForTheOldDetail`).

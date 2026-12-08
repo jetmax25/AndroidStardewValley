@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | test | — |
+| done | logic | — |
 
 **Origin:** an orchestrator-created sprint-6a follow-up, added mid-sprint: three screen tests that intermittently fail CI or the full suite under load.
 **Parity row:** — (test only)
@@ -33,7 +33,7 @@
 - [x] The Close-out records how each failed before (CI run where there is one).
 - [x] No `fetchSemanticsNode()` inside `waitUntil`; every `runBlocking` that takes a store lock is in `withTimeout`.
 - [x] `ui.villagers.*` and `ui.notes.*` tests (goldens verified) and `lintDebug` green locally (4 GB heap).
-- [ ] CI green on the PR head. (Ticked when CI is green.)
+- [x] CI green on the PR head. (Ticked when CI is green.) **Close-out:** CI `build` green on PR #250's head `88d8cc19` (the full validate command on Linux).
 
 ## Decisions taken by agents
 

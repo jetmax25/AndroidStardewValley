@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Farms list, farm settings
 **Backlog:** `docs/sprints/BACKLOG.md` 11.1.6 (deleted from the backlog by the sprint-6 plan).

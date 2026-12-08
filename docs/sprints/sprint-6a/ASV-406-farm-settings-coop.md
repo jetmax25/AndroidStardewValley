@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-403, ASV-405 |
+| done | ui | ASV-403, ASV-405 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Co-op players, per-player/shared progress
 **iOS reference (at `034ccf35`):** `Packages/FarmCreationFeature/Sources/FarmCreationFeature/FarmSettingsView.swift:16` ("Co-op"), `:23-29` (role caption "Host" — none for an unnamed host — or "Farmhand"), `:137-231` (rows; duplicate-name warning row; "Add Player" disabled at 8; add alert "Name", "Add" / "Cancel" with the message that a player added here is not matched to a save import; row tap → dialog "Rename", "Remove <name>" (not for the host), "Cancel", message "The host can be renamed, not removed." / "Removing deletes this player's progress on this farm. It can't be undone."; rename alert "Save" / "Cancel"; error alert "Couldn't change the players"); `FarmSettingsViewModel.swift:84-145` (`duplicateWarning` 92-99, writes 101-116, re-read and the count rule 129-136, error messages 138-145); `AppShellCoordinator.swift:2031` (the section always shows in the app); tests `FarmCreationFeatureTests/FarmSettingsCoopTests.swift`.

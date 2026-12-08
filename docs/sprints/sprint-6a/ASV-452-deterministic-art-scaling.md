@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — |
+| done | ui | — |
 
 **Origin:** an orchestrator-created design-lane follow-up to ASV-449, added to sprint 6a mid-sprint. It unblocks ASV-421 (PR #236, the crop page), whose goldens differ on Linux CI and which must not add a threshold.
 **Parity row:** — (design system on ticked rows)
@@ -36,9 +36,9 @@
 ## Acceptance criteria
 
 - [x] `StardewArtScalerTest`: the pre-scaler's output for a fixed small bitmap and size equals a hand-computed pixel grid; the source indices at known ties (2 → 3, 4 → 3, 48 → 138) are the lower pixel; whole multiples skip the pre-scale; a bitmap's words are copied untouched; `StardewArtCache.clear()` drops the pre-scales.
-- [ ] `FishingScreenshotTest` has no threshold, and its goldens pass on Linux CI. (Threshold removed; ticked when CI is green on the head.)
+- [x] `FishingScreenshotTest` has no threshold, and its goldens pass on Linux CI. (Threshold removed; ticked when CI is green on the head.) **Close-out:** CI `build` green on PR #241's head `5d94fcc4` (the full validate command on Linux).
 - [x] Every golden whose pixels change on the Mac is re-recorded and listed in the PR ("deterministic scaling at tie pixels"; 45 goldens).
-- [ ] `verifyRoborazziDebug`, the `ui.design.*` tests and `lintDebug` green locally; Linux CI green with no threshold for these components. (Ticked when CI is green on the head.)
+- [x] `verifyRoborazziDebug`, the `ui.design.*` tests and `lintDebug` green locally; Linux CI green with no threshold for these components. (Ticked when CI is green on the head.) **Close-out:** CI `build` green on PR #241's head `5d94fcc4` (the full validate command on Linux).
 
 ## Decisions taken by agents
 

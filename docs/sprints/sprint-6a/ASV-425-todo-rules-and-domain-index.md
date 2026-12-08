@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Notes & to-dos
 **iOS reference (at `034ccf35`):** `Packages/FarmStorage/Sources/FarmStorage/TodoRules.swift` (`TodoRepeat` :4-5 raw values `none`, `daily`, `weekly`, `seasonal`; `period(of:)` :32-37 → nil, 1, 7, 28; `nextDue` :43, counted from the due day, missed periods never roll forward; `state` :53, done only when the flag is set **and** a completion day exists; `isOverdue` :63; `upcomingDue` :70), `NotesTodos.swift:168-193` (`TrackerDomainIndex`: text id `index` :170 = JSON array of ids oldest first; the read is the stored index, then any live text row it lacks appended in sorted order (the union, SVG-530); an empty index writes nil); tests `Packages/FarmStorage/Tests/FarmStorageTests/{TodoRulesTests,IndexUnionTests}.swift`.
