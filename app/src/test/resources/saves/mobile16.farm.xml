@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.6 mobile farm file: same content as pc16.farm.xml, but the type attributes use the p3: prefix as the iOS/Android build writes them (stardew-checkup switches on p3:type), and xmlns:p3 is declared on each element that uses it, not on the root, as real mobile saves do (SVG-406 gate). Exercises SaveGame/gameVersion, player/name, player/farmName, player/money, player/totalMoneyEarned, player/UniqueMultiplayerID, dayOfMonth, currentSeason, year, whichFarm 4 (Wilderness). Decoy name/year/dayOfMonth sit under player/stats and locations. SVG-406 fixture. Paths from MouseyPounds/stardew-checkup (stardew-checkup.js) and the Italian wiki "Giochi salvati" page; Decision (autonomous) until a real 1.6 save is checked (sprint-9 exit step 6). -->
+<!-- SVG-407 progress sections (host player only; values invented, shapes per the ticket's field-path table): item ids as 1.6 writes them per gate G3 (fishCaught qualified; basicShipped, recipesCooked and museumPieces bare); bundle flag arrays 3 per slot per gate G4 (Pantry/0 has 2 stray true flags past its 4 slots, which must not count); Penny Married with RoommateMarriage false; player/mailReceived (JojaMember), fishCaught, cookingRecipes, recipesCooked, craftingRecipes, basicShipped, secretNotesSeen, friendshipData (Points 0/249/250/2499/3600), achievements, stats/specificMonstersKilled, stats/Values (MasteryExp, mastery_0, mastery_2); CommunityCenter bundles + areasComplete; LibraryMuseum museumPieces; bundleData (Pantry/0 all 4 required, Crafts Room/14 4 slots required 3, Vault/23 money slot -1); collectedNutTracker; goldenWalnutsFound. Decoys that must not count: a farmhand (farmhands/Farmer) with its own fishCaught, mailReceived JojaMember and friendshipData; bundles under the Farm location; a CommunityCenter interior nested under a building. -->
+<SaveGame xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <player>
+    <name>Mira</name>
+    <farmName>Willow</farmName>
+    <money>123456</money>
+    <totalMoneyEarned>987654</totalMoneyEarned>
+    <UniqueMultiplayerID>-5713268417227356204</UniqueMultiplayerID>
+    <mailReceived><string>ccDoorUnlock</string><string>JojaMember</string></mailReceived>
+    <fishCaught>
+      <item><key><string>(O)145</string></key><value><ArrayOfInt><int>3</int><int>12</int></ArrayOfInt></value></item>
+      <item><key><string>(O)128</string></key><value><ArrayOfInt><int>1</int><int>30</int></ArrayOfInt></value></item>
+    </fishCaught>
+    <cookingRecipes>
+      <item><key><string>Fried Egg</string></key><value><int>0</int></value></item>
+      <item><key><string>Salad</string></key><value><int>0</int></value></item>
+    </cookingRecipes>
+    <recipesCooked>
+      <item><key><string>194</string></key><value><int>2</int></value></item>
+    </recipesCooked>
+    <craftingRecipes>
+      <item><key><string>Chest</string></key><value><int>4</int></value></item>
+      <item><key><string>Scarecrow</string></key><value><int>0</int></value></item>
+    </craftingRecipes>
+    <basicShipped>
+      <item><key><string>24</string></key><value><int>15</int></value></item>
+      <item><key><string>388</string></key><value><int>200</int></value></item>
+    </basicShipped>
+    <secretNotesSeen><int>1</int><int>7</int></secretNotesSeen>
+    <friendshipData>
+      <item><key><string>Abigail</string></key><value><Friendship><Points>0</Points><GiftsThisWeek>0</GiftsThisWeek><Status>Friendly</Status></Friendship></value></item>
+      <item><key><string>Alex</string></key><value><Friendship><Points>249</Points><GiftsThisWeek>1</GiftsThisWeek><Status>Friendly</Status></Friendship></value></item>
+      <item><key><string>Haley</string></key><value><Friendship><Points>250</Points><GiftsThisWeek>0</GiftsThisWeek><Status>Dating</Status></Friendship></value></item>
+      <item><key><string>Sam</string></key><value><Friendship><Points>2499</Points><GiftsThisWeek>2</GiftsThisWeek><Status>Friendly</Status></Friendship></value></item>
+      <item><key><string>Penny</string></key><value><Friendship><Points>3600</Points><GiftsThisWeek>0</GiftsThisWeek><Status>Married</Status><RoommateMarriage>false</RoommateMarriage></Friendship></value></item>
+    </friendshipData>
+    <achievements><int>0</int><int>5</int></achievements>
+    <stats>
+      <year>99</year>
+      <specificMonstersKilled>
+        <item><key><string>Green Slime</string></key><value><int>42</int></value></item>
+        <item><key><string>Bat</string></key><value><int>7</int></value></item>
+      </specificMonstersKilled>
+      <Values>
+        <item><key><string>daysPlayed</string></key><value><unsignedInt>120</unsignedInt></value></item>
+        <item><key><string>MasteryExp</string></key><value><unsignedInt>15000</unsignedInt></value></item>
+        <item><key><string>mastery_0</string></key><value><unsignedInt>1</unsignedInt></value></item>
+        <item><key><string>mastery_2</string></key><value><unsignedInt>1</unsignedInt></value></item>
+      </Values>
+    </stats>
+  </player>
+  <farmhands>
+    <Farmer>
+      <name>Decoy</name>
+      <mailReceived><string>JojaMember</string></mailReceived>
+      <fishCaught>
+        <item><key><string>(O)999</string></key><value><ArrayOfInt><int>9</int><int>9</int></ArrayOfInt></value></item>
+      </fishCaught>
+      <friendshipData>
+        <item><key><string>Kent</string></key><value><Friendship><Points>1000</Points><Status>Friendly</Status></Friendship></value></item>
+      </friendshipData>
+    </Farmer>
+  </farmhands>
+  <locations>
+    <GameLocation xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" p3:type="Farm">
+      <name>Farm</name>
+      <characters><NPC><name>Robin</name><dayOfMonth>9</dayOfMonth></NPC></characters>
+      <bundles><item><key><int>98</int></key><value><ArrayOfBoolean><boolean>true</boolean></ArrayOfBoolean></value></item></bundles>
+      <buildings>
+        <Building>
+          <indoors xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" p3:type="CommunityCenter">
+            <bundles><item><key><int>99</int></key><value><ArrayOfBoolean><boolean>true</boolean></ArrayOfBoolean></value></item></bundles>
+          </indoors>
+        </Building>
+      </buildings>
+    </GameLocation>
+    <GameLocation xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" p3:type="FarmHouse">
+      <name>FarmHouse</name>
+    </GameLocation>
+    <GameLocation xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" p3:type="CommunityCenter">
+      <name>CommunityCenter</name>
+      <bundles>
+        <item><key><int>0</int></key><value><ArrayOfBoolean><boolean>true</boolean><boolean>true</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>true</boolean><boolean>true</boolean><boolean>false</boolean><boolean>false</boolean></ArrayOfBoolean></value></item>
+        <item><key><int>14</int></key><value><ArrayOfBoolean><boolean>true</boolean><boolean>true</boolean><boolean>true</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean></ArrayOfBoolean></value></item>
+        <item><key><int>23</int></key><value><ArrayOfBoolean><boolean>true</boolean><boolean>false</boolean><boolean>false</boolean></ArrayOfBoolean></value></item>
+      </bundles>
+      <areasComplete><boolean>true</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean><boolean>false</boolean></areasComplete>
+    </GameLocation>
+    <GameLocation xmlns:p3="http://www.w3.org/2001/XMLSchema-instance" p3:type="LibraryMuseum">
+      <name>ArchaeologyHouse</name>
+      <museumPieces>
+        <item><key><Vector2><X>26</X><Y>5</Y></Vector2></key><value><string>100</string></value></item>
+        <item><key><Vector2><X>27</X><Y>5</Y></Vector2></key><value><string>60</string></value></item>
+      </museumPieces>
+    </GameLocation>
+  </locations>
+  <currentSeason>summer</currentSeason>
+  <dayOfMonth>17</dayOfMonth>
+  <year>3</year>
+  <whichFarm>4</whichFarm>
+  <bundleData>
+    <item><key><string>Pantry/0</string></key><value><string>Spring Crops/O 465 20/24 1 0 188 1 0 190 1 0 192 1 0/0//0/Spring Crops</string></value></item>
+    <item><key><string>Crafts Room/14</string></key><value><string>Construction/BO 114 1/388 99 0 388 99 0 390 99 0 709 10 0/4/3/14/Construction</string></value></item>
+    <item><key><string>Vault/23</string></key><value><string>2,500g/O 220 3/-1 2500 2500/4//23/2,500g</string></value></item>
+  </bundleData>
+  <collectedNutTracker><string>Bush_IslandEast_17_37</string><string>Buried_IslandNorth_19_39</string></collectedNutTracker>
+  <goldenWalnutsFound>12</goldenWalnutsFound>
+  <gameVersion>1.6.15</gameVersion>
+</SaveGame>

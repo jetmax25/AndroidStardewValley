@@ -1,0 +1,240 @@
+package com.pickledgames.stardewvalleyguide.saveimport
+
+import org.xml.sax.Attributes
+import org.xml.sax.InputSource
+import org.xml.sax.SAXException
+import org.xml.sax.SAXParseException
+import org.xml.sax.helpers.DefaultHandler
+import java.io.ByteArrayInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.SequenceInputStream
+import java.io.StringReader
+import java.nio.charset.Charset
+import javax.xml.parsers.SAXParserFactory
+
+/**
+ * Receives every element of the one streaming pass (iOS `SaveXMLEventSink`, `SaveProgressCollector.swift` 4-8), so
+ * the progress sections (ASV-488) ride the header read. [didStart] and [didEnd] get the element stack as local names,
+ * root first (the reader's own list: valid only during the call, copy it to keep it); the attribute names are as
+ * written (with any `xsi:` / `p3:` prefix), as iOS's `attributeDict`.
+ *
+ * A sink must not throw (iOS's collector never does): the JDK parser wraps a handler's exception in a
+ * `SAXException`, Android's passes it through. [SaveXmlReader.read] unwraps a [SaveParseError] either way; any other
+ * exception is not a contract.
+ */
+interface SaveXmlEventSink {
+    fun didStart(stack: List<String>, attributes: Map<String, String>)
+
+    fun characters(text: String)
+
+    fun didEnd(stack: List<String>)
+}
+
+/**
+ * One streaming (SAX) pass over a save XML file (iOS `SaveXMLReader.swift` at `034ccf35`). Never builds a DOM: farm
+ * files are multi-megabyte. Text is kept only for the element paths asked for, matched on the full path from the
+ * root, so a `<name>` or `<year>` nested inside `<locations>` never counts. Element names are compared by local name
+ * (any `prefix:` dropped). The PC (`xsi:`) and mobile (`p3:`) prefixes sit on attributes, which the header pass does
+ * not read, so both files read alike.
+ *
+ * The parser is the JDK / Android `SAXParserFactory`, namespace-unaware (iOS `shouldProcessNamespaces = false`), with
+ * external entities and DTDs never fetched (iOS `shouldResolveExternalEntities = false`).
+ *
+ * Android only, not iOS: a document type declaration is refused ([SaveParseError.MalformedXml]) before any byte
+ * reaches the parser ([checkProlog]). Android 10–12 parse with a libexpat that has no entity-expansion limit
+ * (CVE-2013-0340, fixed in Expat 2.4.0, Android 13), so an internal-entity bomb would exhaust memory or pin the
+ * thread instead of failing; parser features cannot stop it there. A game save (.NET `XmlSerializer`) never has one.
+ * The prolog must also be ASCII, because that Expat misreads some malformed UTF-8 in names (CVE-2022-25235).
+ */
+class SaveXmlReader private constructor(
+    private val wanted: Set<String>,
+    private val sink: SaveXmlEventSink?,
+) : DefaultHandler() {
+    /** The root element's local name and the first trimmed text of each wanted path (`SaveGame/player/name`). */
+    data class Result(val root: String?, val values: Map<String, String>)
+
+    private val stack = ArrayList<String>()
+    private val buffer = StringBuilder()
+    private var capturing = false
+    private var root: String? = null
+    private val values = HashMap<String, String>()
+
+    /**
+     * No wanted path is deeper than this, so a deeper element is never joined into a path: deep nesting stays linear.
+     */
+    private val maxDepth = wanted.maxOfOrNull { path -> path.count { it == '/' } + 1 } ?: 0
+
+    override fun startElement(uri: String?, localName: String?, qName: String, attributes: Attributes) {
+        val name = localName(qName)
+        if (root == null) root = name
+        stack.add(name)
+        if (sink != null) {
+            val map = LinkedHashMap<String, String>(attributes.length)
+            for (i in 0 until attributes.length) map[attributes.getQName(i)] = attributes.getValue(i)
+            sink.didStart(stack, map)
+        }
+        capturing = stack.size <= maxDepth && stack.joinToString("/").let { it in wanted && it !in values }
+        buffer.setLength(0)
+    }
+
+    override fun characters(ch: CharArray, start: Int, length: Int) {
+        if (capturing) buffer.appendRange(ch, start, start + length)
+        sink?.characters(String(ch, start, length))
+    }
+
+    override fun endElement(uri: String?, localName: String?, qName: String?) {
+        if (capturing) {
+            values[stack.joinToString("/")] = buffer.toString().trim()
+            capturing = false
+        }
+        sink?.didEnd(stack)
+        stack.removeAt(stack.lastIndex)
+    }
+
+    /** Never fetch an external entity or DTD: it reads as empty. */
+    override fun resolveEntity(publicId: String?, systemId: String?): InputSource = InputSource(StringReader(""))
+
+    companion object {
+        /**
+         * Reads [input] to the end and returns the root and the first text of each [wanted] path; [sink], when given,
+         * also receives every element. The caller closes [input]. A document type declaration or a parse error is
+         * [SaveParseError.MalformedXml] with its line. An [IOException] while reading is [SaveParseError.NotASaveFolder]
+         * (Android only: iOS reads a local copy, so it has no mid-read failure).
+         */
+        fun read(input: InputStream, wanted: Set<String>, sink: SaveXmlEventSink? = null): Result {
+            val reader = SaveXmlReader(wanted, sink)
+            try {
+                val checked = checkProlog(input)
+                newParserFactory().newSAXParser().parse(InputSource(checked), reader)
+            } catch (e: SAXException) {
+                (e.exception as? SaveParseError)?.let { throw it }
+                throw SaveParseError.MalformedXml((e as? SAXParseException)?.lineNumber ?: 0)
+            } catch (e: IOException) {
+                throw SaveParseError.NotASaveFolder
+            }
+            return Result(reader.root, reader.values.toMap())
+        }
+
+        /** How many leading bytes [checkProlog] reads to find the root element. */
+        internal const val PROLOG_LIMIT = 64 * 1024
+
+        /**
+         * Reads up to [PROLOG_LIMIT] leading bytes and returns a stream of the whole input; anything it refuses is
+         * [SaveParseError.MalformedXml] with its line, so the check fails closed.
+         *
+         * - Before the root element only a byte-order mark, XML whitespace, `<?…?>` and `<!--…-->` may come: a
+         *   `<!DOCTYPE`, anything else, or a prolog that does not reach the root inside the limit is refused.
+         * - Every character from the start up to the root's first name character is printable ASCII or XML
+         *   whitespace. Android 10–12's Expat (before 2.4.5, CVE-2022-25235) reads some malformed UTF-8 in a name as
+         *   one name character, so a `?>` this check sees could be inside a PI target there and hide a DOCTYPE behind
+         *   it; with ASCII only, both read the same bytes the same way. It also refuses control characters (an
+         *   ISO-2022-JP escape).
+         * - The XML declaration's `encoding`, if any, is UTF-8 or UTF-16 (the encodings this check decodes).
+         * - A comment ends at its first `--`, which must be followed by `>` (XML 1.0 allows no `--` inside a comment);
+         *   a processing instruction ends at the first `?>` after `<?`. A comment or PI left open is refused.
+         * - When the input ends inside the limit, the bytes read are all the parser gets: a stream that has said EOF
+         *   is not read again.
+         */
+        internal fun checkProlog(input: InputStream): InputStream {
+            val prefix = ByteArray(PROLOG_LIMIT)
+            var size = 0
+            while (size < prefix.size) {
+                val n = input.read(prefix, size, prefix.size - size)
+                if (n < 0) break
+                size += n
+            }
+            val text = String(prefix, 0, size, charsetOf(prefix, size))
+            var i = 0
+            var line = 1
+            fun advanceTo(end: Int) {
+                for (k in i until end) {
+                    val c = text[k]
+                    if (!isXmlSpace(c) && c !in ' '..'~') throw SaveParseError.MalformedXml(line)
+                    if (c == '\n') line++
+                }
+                i = end
+            }
+            if (text.startsWith('\uFEFF')) i = 1
+            var first = true
+            while (true) {
+                while (i < text.length && isXmlSpace(text[i])) advanceTo(i + 1)
+                if (i >= text.length) {
+                    // Only whitespace after the prolog read so far: a whole short file goes to the parser, which
+                    // reports it; a full prefix never reached the root.
+                    if (size == prefix.size) throw SaveParseError.MalformedXml(line)
+                    break
+                }
+                val start = i
+                val end = when {
+                    text.startsWith("<?", i) -> text.indexOf("?>", i + 2).let { if (it < 0) -1 else it + 2 }
+                    text.startsWith("<!--", i) -> {
+                        val dashes = text.indexOf("--", i + 4)
+                        when {
+                            dashes < 0 || dashes + 2 >= text.length -> -1
+                            text[dashes + 2] == '>' -> dashes + 3
+                            else -> throw SaveParseError.MalformedXml(line)
+                        }
+                    }
+                    text[i] == '<' && i + 1 < text.length && isNameStart(text[i + 1]) -> {
+                        advanceTo(i + 2)
+                        break
+                    }
+                    else -> throw SaveParseError.MalformedXml(line)
+                }
+                if (end < 0) throw SaveParseError.MalformedXml(line)
+                advanceTo(end)
+                if (first && text.startsWith("<?xml", start) && isXmlSpace(text.getOrElse(start + 5) { 'x' })) {
+                    checkEncoding(text.substring(start, end), line)
+                }
+                first = false
+            }
+            if (size < prefix.size) return ByteArrayInputStream(prefix, 0, size)
+            return SequenceInputStream(ByteArrayInputStream(prefix, 0, size), input)
+        }
+
+        private val encodingAttribute = Regex("""\sencoding\s*=\s*(["'])([^"']*)\1""")
+
+        /** The XML declaration names UTF-8 or UTF-16, or no encoding. */
+        private fun checkEncoding(declaration: String, line: Int) {
+            val name = encodingAttribute.find(declaration)?.groupValues?.get(2) ?: return
+            if (name.lowercase() !in setOf("utf-8", "utf-16")) throw SaveParseError.MalformedXml(line)
+        }
+
+        /** A BOM, or XML's autodetection of a BOM-less UTF-16 `<?`; otherwise UTF-8. */
+        private fun charsetOf(b: ByteArray, size: Int): Charset {
+            fun at(k: Int) = if (k < size) b[k].toInt() and 0xFF else -1
+            return when {
+                at(0) == 0xFE && at(1) == 0xFF -> Charsets.UTF_16BE
+                at(0) == 0xFF && at(1) == 0xFE -> Charsets.UTF_16LE
+                at(0) == 0x00 && at(1) == 0x3C && at(2) == 0x00 && at(3) == 0x3F -> Charsets.UTF_16BE
+                at(0) == 0x3C && at(1) == 0x00 && at(2) == 0x3F && at(3) == 0x00 -> Charsets.UTF_16LE
+                else -> Charsets.UTF_8
+            }
+        }
+
+        /** XML's `S`: `#x20 | #x9 | #xD | #xA`, nothing wider. */
+        private fun isXmlSpace(c: Char): Boolean = c == ' ' || c == '\t' || c == '\r' || c == '\n'
+
+        /** An ASCII name start (`A-Z`, `a-z`, `_`, `:`): narrower than XML's, so the check stays closed. */
+        private fun isNameStart(c: Char): Boolean = c in 'A'..'Z' || c in 'a'..'z' || c == '_' || c == ':'
+
+        /** The part after the last `:` (`p3:type` and `xsi:type` are both `type`). */
+        fun localName(name: String): String = name.substringAfterLast(':')
+
+        private fun newParserFactory(): SAXParserFactory =
+            SAXParserFactory.newInstance().apply {
+                isNamespaceAware = false
+                isValidating = false
+                // Not every parser knows every feature (Android's Expat-backed one knows few); resolveEntity covers
+                // the rest.
+                for (feature in listOf(
+                    "http://xml.org/sax/features/external-general-entities",
+                    "http://xml.org/sax/features/external-parameter-entities",
+                    "http://apache.org/xml/features/nonvalidating/load-external-dtd",
+                )) {
+                    runCatching { setFeature(feature, false) }
+                }
+            }
+    }
+}
