@@ -43,9 +43,9 @@ import org.robolectric.annotation.GraphicsMode
  * The Machines screens' goldens (ASV-463) on the farm "Test" ("Test Farm" on the bar) with Keg owned and nothing else
  * saved: the root (light), the Machine list (light and dark: the bar with its farm line, the header, the rows with
  * their sprites, words and boxes, Keg's ticked) and Keg's page (light: title, source card, Owned ticked, "Open Keg", the
- * Recipes plank and rows). At xhdpi the 48 dp row sprite is 96 px; a machine's 16 × 32 art fits it at 48 × 96, a whole
- * 3×, and every other size goes through `StardewArtScaler`, so the Mac and Linux CI draw the same pixels (LANES rule 4);
- * no threshold. Goldens live in `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them.
+ * Recipes plank and rows). At xhdpi the 48 dp row sprite frame is 96 px, and Keg's drawable (`sv_keg.png`, 48 × 96)
+ * fits it at 1:1; any other size goes through `StardewArtScaler`, so the Mac and Linux CI draw the same pixels (LANES
+ * rule 4); no threshold. Goldens live in `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

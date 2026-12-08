@@ -133,8 +133,10 @@ internal class MachinesSourceHolder(
 /**
  * The Machines group's one [MachinesSourceHolder] (A14, as `rememberFarmsModel`): it lives in the back-stack entry of
  * the nested graph [MachinesRoutes.group] on [tab], so the root and the list pushed over it share it, Back reuses it
- * (the list's model keeps its search and its options), and popping the group clears it. A screen outside the group (the
- * root drawn in place of an unknown machine, a test hosting a screen alone) keeps it in its own entry. The **holder
+ * (the list's model keeps its search and its options), and popping the group clears it. A screen outside the group
+ * keeps it in its own entry: a test hosting a screen alone, or the root drawn in place of an unknown machine when no
+ * `machinesGroup` entry is on that tab's stack; when one is (the group opened earlier on that tab), that root shares
+ * the group's holder. The **holder
  * itself** is remembered, once per screen: the entry is looked up on first composition only, so a screen recomposing
  * while it fades out after its group was popped never reads that destroyed entry.
  */

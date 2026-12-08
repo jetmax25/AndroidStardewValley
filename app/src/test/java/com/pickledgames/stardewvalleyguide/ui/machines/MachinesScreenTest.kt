@@ -6,7 +6,6 @@ import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
@@ -47,10 +46,12 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.machines.ArtisanTables
 import com.pickledgames.stardewvalleyguide.machines.ArtisanText
+import com.pickledgames.stardewvalleyguide.machines.MachineListModel
 import com.pickledgames.stardewvalleyguide.machines.MachinesProgress
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.search.providers.MachineSearchProvider
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewReportButtonMetric
@@ -238,6 +239,7 @@ class MachinesScreenTest {
     fun activatingEachRootRowPushesItsOwnScreen() {
         openTheRoot()
         assertEquals("tab/Farm/machines", route())
+        assertEquals("Machines", MachinesRootMetric.TITLE)
         compose.onNodeWithContentDescription("${MachinesRootMetric.TITLE}, Test Farm").assertExists()
         assertTrue(compose.onAllNodes(hasContentDescription(StardewReportButtonMetric.LABEL)).fetchSemanticsNodes().isEmpty())
 
@@ -355,7 +357,8 @@ class MachinesScreenTest {
         assertEquals("tab/Farm/machine/$KEG", route())
         back()
         waitFor(machineRow(KEG))
-        machineRow(KEG).performScrollTo().assertIsSelected()
+        machineRow(KEG).performScrollTo()
+        compose.waitUntil(TIMEOUT) { runCatching { machineRow(KEG).assertIsSelected() }.isSuccess }
 
         // A recipe row opens its output's item page on the Farm tab.
         machineRow(KEG).performClick()
@@ -368,6 +371,94 @@ class MachinesScreenTest {
         assertEquals("tab/Farm/item/$KEG", route())
         tab(ShellTab.Farm).assertIsSelected()
     }
+
+    /**
+     * The empty-state row (iOS `resolve`): a search that matches nothing draws "Nothing matches…", whose tap clears the
+     * field and brings every machine back; with Completed hidden and every machine owned it draws "All done…", whose tap
+     * shows the completed machines again (and saves that choice).
+     */
+    @Test
+    fun theEmptyRowClearsTheSearchOrShowsTheCompleted() {
+        openTheList()
+        val all = drawnIds()
+        search().performTextInput("zzz")
+        val noMatches = emptyRow(StardewComponentStrings.NO_MATCHES)
+        waitFor(noMatches)
+        assertTrue(drawnIds().isEmpty())
+        noMatches.performClick()
+        compose.waitUntil(TIMEOUT) { drawnIds() == all }
+        compose.onNode(hasSetTextAction() and hasText("zzz")).assertDoesNotExist()
+        assertEquals("", timed { checkNotNull(heldInTheGroup().source.value).list.search.first() })
+
+        // Every machine owned, Completed hidden: "All done".
+        timed { tables.machines.forEach { MachinesProgress(farmStore).setOwned(farmId, it.id, true) } }
+        listOptions.save(ListDisplayOptions(showCompleted = false), MachineListModel.LIST_ID)
+        back()
+        waitFor(rootRow(ArtisanText.LIST_SCREEN_NAME))
+        rootRow(ArtisanText.LIST_SCREEN_NAME).performClick()
+        val allDone = emptyRow(StardewComponentStrings.ALL_DONE)
+        waitFor(allDone)
+        assertTrue(drawnIds().isEmpty())
+        allDone.performClick()
+        compose.waitUntil(TIMEOUT) { drawnIds() == all }
+        assertEquals(true, listOptions.options(MachineListModel.LIST_ID).showCompleted)
+    }
+
+    /**
+     * The group's model outlives a list entry, so a list opened again can find it still holding an earlier visit's
+     * search. Drawn with such a stale state ("wine": Keg and Cask) and a field that is empty, the list draws its header
+     * alone, never those rows; once the state carries the field's search, the rows draw. In the shell, the list opened
+     * again after "wine" shows every machine and an empty field.
+     */
+    @Test
+    fun aListOpenedAgainNeverShowsTheLastSearch() {
+        val stale = MachineListModel.state(tables, farmId, emptySet(), ListDisplayOptions(), "wine")
+        assertEquals(listOf("Keg", "Cask"), stale.names)
+        val fresh = MachineListModel.state(tables, farmId, emptySet(), ListDisplayOptions(), "")
+        var state by mutableStateOf(stale)
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                MachineList(
+                    state = state,
+                    menu = null,
+                    farmName = "Test Farm",
+                    graph = null,
+                    onSearch = {},
+                    onResolve = {},
+                    onToggle = {},
+                    onOpen = {},
+                )
+            }
+        }
+        compose.waitForIdle()
+        search().assertExists()
+        assertTrue("the stale search's rows never draw", drawnIds().isEmpty())
+        state = fresh
+        compose.waitForIdle()
+        assertEquals(tables.machines.map { it.id }.take(drawnIds().size), drawnIds())
+        assertTrue(drawnIds().isNotEmpty())
+    }
+
+    /** In the shell: after "wine", Back and the list again shows every machine and an empty field. */
+    @Test
+    fun aListOpenedAgainStartsWithAnEmptySearch() {
+        openTheList()
+        val all = drawnIds()
+        search().performTextInput("wine")
+        compose.waitUntil(TIMEOUT) { drawnNames() == listOf("Keg", "Cask") }
+        back()
+        waitFor(rootRow(ArtisanText.LIST_SCREEN_NAME))
+        rootRow(ArtisanText.LIST_SCREEN_NAME).performClick()
+        compose.waitUntil(TIMEOUT) { drawnIds() == all }
+        compose.onNode(hasSetTextAction() and hasText("wine")).assertDoesNotExist()
+        assertEquals("", checkNotNull(heldInTheGroup().source.value).list.search.value)
+    }
+
+    private fun emptyRow(message: String) = compose.onNode(hasText(message) and hasClickAction())
+
+    /** The Machines group's holder on the Farm tab (the screens put it there). */
+    private fun heldInTheGroup(): MachinesSourceHolder =
+        heldIn(compose.runOnIdle { nav.getBackStackEntry(MachinesRoutes.group(ShellTab.Farm)) })
 
     /** iOS `openSearchResult`'s `.machine`: a result searched on Explore opens the page on Explore. */
     @Test
@@ -423,12 +514,14 @@ class MachinesScreenTest {
             backStackEntry = { route -> lookups += route; group },
         )
         var showsList by mutableStateOf(false)
-        var recompose by mutableIntStateOf(0)
-        val environment = environment()
+        // The bar's farm line: both screens' bodies read it (rememberShellFarmName), so each change recomposes the
+        // screen itself, the call to rememberMachinesSource included (not only this host lambda, which strong skipping
+        // would let the screens skip).
+        val farmName = MutableStateFlow<String?>("Test Farm")
+        val environment = ShellEnvironment(guideData, farmStore, composer, farmName = farmName)
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {
-                    recompose.let { }
                     if (showsList) MachineListScreen(deps, ShellTab.Farm) else MachinesRootScreen(deps, ShellTab.Farm)
                 }
             }
@@ -436,23 +529,35 @@ class MachinesScreenTest {
         compose.waitForIdle()
         val held = heldIn(group)
         compose.waitUntil(TIMEOUT) { compose.runOnIdle { held.source.value } != null }
-        repeat(3) {
-            recompose++
-            compose.waitForIdle()
-        }
-        assertEquals(listOf(MachinesRoutes.group(ShellTab.Farm)), lookups)
+        val one = listOf(MachinesRoutes.group(ShellTab.Farm))
+        recomposeThroughTheFarmLine(farmName, MachinesRootMetric.TITLE, "root")
+        assertEquals(one, lookups)
 
         showsList = true
         waitForRows()
-        repeat(3) {
-            recompose++
-            compose.waitForIdle()
-        }
-        assertEquals(List(2) { MachinesRoutes.group(ShellTab.Farm) }, lookups)
+        val two = List(2) { MachinesRoutes.group(ShellTab.Farm) }
+        assertEquals(two, lookups)
+        recomposeThroughTheFarmLine(farmName, ArtisanText.LIST_SCREEN_NAME, "list")
+        assertEquals(two, lookups)
         assertSame(held, heldIn(group))
         search().performTextInput("wine")
         compose.waitUntil(TIMEOUT) { drawnNames() == listOf("Keg", "Cask") }
         assertEquals("wine", checkNotNull(held.source.value).list.search.value)
+        assertEquals(two, lookups)
+        recomposeThroughTheFarmLine(farmName, ArtisanText.LIST_SCREEN_NAME, "searched")
+        assertEquals(two, lookups)
+        assertSame(held, heldIn(group))
+    }
+
+    /** Renames the bar's farm line three times, each time waiting for [title]'s bar to draw the new name. */
+    private fun recomposeThroughTheFarmLine(farmName: MutableStateFlow<String?>, title: String, tag: String) {
+        repeat(3) { index ->
+            val name = "Farm $tag $index"
+            farmName.value = name
+            compose.waitUntil(TIMEOUT) {
+                compose.onAllNodes(hasContentDescription("$title, $name")).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
     }
 
     /** In the shell, the Machines group's entry holds the one source for the root and the list, and Back keeps it. */

@@ -50,7 +50,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  * - Owned stays on the page, as iOS reloads in place (DECISIONS A12): the write is an edit a quick Back press cannot
  *   cancel ([launchEdit]); the row follows the stored flag (the model reads it per farm id).
  * - The tables are the page's own ([rememberMachinePageHolder], A18), as search pushes the page on any tab with no list
- *   under it; while they load, the backdrop alone. The model is this visit's.
+ *   under it; while they load, the backdrop alone, then the bar alone until the farm's Owned flag is read. The model
+ *   is this visit's.
  * - An id the table does not hold draws the Machines root in place, on this route (iOS `openSearchResult`:
  *   "an id the table no longer holds falls back to Machines").
  *
@@ -77,20 +78,21 @@ fun MachinePageScreen(deps: FarmDependencies, tab: ShellTab, id: String, modifie
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(model.machine.name, Modifier.padding(vertical = StardewSpace.s))
-            MachinePage(
-                model = model,
-                state = state,
-                onToggleOwned = { scope.launchEdit { model.toggleOwned() } },
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            )
+            // The page waits for the farm's flag (as `AchievementDetailScreen`), so nothing below the bar jumps when the
+            // Owned row arrives and its box never shows empty first.
+            if (state.isLoaded) {
+                MachinePage(
+                    model = model,
+                    state = state,
+                    onToggleOwned = { scope.launchEdit { model.toggleOwned() } },
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                )
+            }
         }
     }
 }
 
-/**
- * The page's column (iOS `MachineDetailContent`): `space.l` at the sides, `space.m` on top and apart. The Owned row
- * waits for the farm's flag to be read, so it never shows an empty box first.
- */
+/** The page's column (iOS `MachineDetailContent`): `space.l` at the sides, `space.m` on top and apart. */
 @Composable
 internal fun MachinePage(
     model: MachineDetailModel,
@@ -115,16 +117,14 @@ internal fun MachinePage(
             Text(model.machine.source.text, style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = textColor))
         }
         Column {
-            if (state.isLoaded) {
-                StardewRow(
-                    title = ArtisanText.OWNED_TITLE,
-                    isChecked = state.isOwned,
-                    accessory = StardewRowAccessory.InPlace,
-                    onToggle = onToggleOwned,
-                    onOpen = onToggleOwned,
-                    modifier = Modifier.testTag(MachinePageMetric.OWNED_TAG),
-                )
-            }
+            StardewRow(
+                title = ArtisanText.OWNED_TITLE,
+                isChecked = state.isOwned,
+                accessory = StardewRowAccessory.InPlace,
+                onToggle = onToggleOwned,
+                onOpen = onToggleOwned,
+                modifier = Modifier.testTag(MachinePageMetric.OWNED_TAG),
+            )
             StardewRow(
                 title = model.openTitle,
                 onOpen = model::openMachineItem,

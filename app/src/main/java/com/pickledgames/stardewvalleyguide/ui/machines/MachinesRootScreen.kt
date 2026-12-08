@@ -19,6 +19,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
+import com.pickledgames.stardewvalleyguide.ui.farm.FarmHubRoute
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
@@ -81,7 +82,7 @@ enum class MachinesDestination {
 /** The root's words and tags. English until the languages ticket (S9, D9). */
 object MachinesRootMetric {
     /** The root's bar title, the Farm hub row's title (iOS `ArtisanFeatureFactory.title`). */
-    const val TITLE: String = "Machines"
+    val TITLE: String = FarmHubRoute.Machines.title
 
     /** The second row and the calculator's bar title (iOS `ChainCalculatorViewModel.screenName`). */
     const val CALCULATOR_TITLE: String = "Chain calculator"

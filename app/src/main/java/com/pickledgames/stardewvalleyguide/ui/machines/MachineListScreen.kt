@@ -55,7 +55,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
  * - The model is the Machines group's ([rememberMachinesSource], A14), so Back from a page keeps the search, the
  *   options and the scroll. Each time the screen comes into view it re-reads its saved options
  *   ([ListDisplayOptionsMenu.reload], iOS `viewWillAppear`), as the list can be live on two tabs.
- * - While the tables load only the bar and the list's header draw (LANES rule 6).
+ * - While the tables load only the bar and the list's header draw (LANES rule 6); so too on a list entry opened again,
+ *   until the shared model has taken this entry's (empty) search, so an earlier visit's results never flash.
  *
  * No Report button (LANES rule 7); no co-op item (ASV-481): `machines` is shared.
  */
@@ -106,6 +107,11 @@ internal fun MachineList(
     var search by rememberSaveable { mutableStateOf("") }
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     SideEffect { onSearch(search) }
+    // The model is the group's, so a list entry opened again can find it still holding an earlier entry's search: until
+    // the model has caught up with this screen's field once, only the header draws (never another visit's results).
+    var caughtUp by remember { mutableStateOf(false) }
+    val shown = state?.takeIf { caughtUp || it.search == search }
+    if (shown != null && !caughtUp) SideEffect { caughtUp = true }
     val layout = menu?.let { rememberLayout(it) }
 
     Box(modifier.fillMaxSize().stardewBackground()) {
@@ -117,14 +123,14 @@ internal fun MachineList(
                 onSearchChange = { search = it },
                 changedCount = layout?.changedCount ?: 0,
                 onOpenSheet = { if (menu != null) sheetOpen = true },
-                emptyState = state?.emptyState,
+                emptyState = shown?.emptyState,
                 onEmptyState = { empty ->
                     if (empty == ListEmptyState.NoMatches) search = "" else onResolve(empty)
                 },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                if (state == null) return@StardewListScreen
-                items(state.rows, key = { "artisan.machines.${it.id}" }) { row ->
+                if (shown == null) return@StardewListScreen
+                items(shown.rows, key = { "artisan.machines.${it.id}" }) { row ->
                     StardewRow(
                         title = row.name,
                         subtitle = row.subtitle,
