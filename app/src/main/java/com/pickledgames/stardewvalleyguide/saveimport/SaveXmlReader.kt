@@ -45,6 +45,7 @@ interface SaveXmlEventSink {
  * reaches the parser ([checkProlog]). Android 10–12 parse with a libexpat that has no entity-expansion limit
  * (CVE-2013-0340, fixed in Expat 2.4.0, Android 13), so an internal-entity bomb would exhaust memory or pin the
  * thread instead of failing; parser features cannot stop it there. A game save (.NET `XmlSerializer`) never has one.
+ * The prolog must also be ASCII, because that Expat misreads some malformed UTF-8 in names (CVE-2022-25235).
  */
 class SaveXmlReader private constructor(
     private val wanted: Set<String>,
@@ -59,6 +60,11 @@ class SaveXmlReader private constructor(
     private var root: String? = null
     private val values = HashMap<String, String>()
 
+    /**
+     * No wanted path is deeper than this, so a deeper element is never joined into a path: deep nesting stays linear.
+     */
+    private val maxDepth = wanted.maxOfOrNull { path -> path.count { it == '/' } + 1 } ?: 0
+
     override fun startElement(uri: String?, localName: String?, qName: String, attributes: Attributes) {
         val name = localName(qName)
         if (root == null) root = name
@@ -68,8 +74,7 @@ class SaveXmlReader private constructor(
             for (i in 0 until attributes.length) map[attributes.getQName(i)] = attributes.getValue(i)
             sink.didStart(stack, map)
         }
-        val path = stack.joinToString("/")
-        capturing = path in wanted && path !in values
+        capturing = stack.size <= maxDepth && stack.joinToString("/").let { it in wanted && it !in values }
         buffer.setLength(0)
     }
 
@@ -115,13 +120,21 @@ class SaveXmlReader private constructor(
         internal const val PROLOG_LIMIT = 64 * 1024
 
         /**
-         * Reads up to [PROLOG_LIMIT] leading bytes and returns a stream of the whole input. Before the root element
-         * only a byte-order mark, whitespace, `<?…?>` and `<!--…-->` may come; anything else (a `<!DOCTYPE`, a
-         * prolog longer than the limit, an encoding whose `<` is not followed by a name) is
-         * [SaveParseError.MalformedXml], so the check fails closed. A comment ends at its first `--`, which must be
-         * followed by `>` (XML's rule, as Expat and Xerces read it); a processing instruction ends at the first `?>`
-         * after `<?`. A root element whose name does not start inside the limit is malformed too. An input that ends
-         * inside the prolog goes to the parser, which reports it.
+         * Reads up to [PROLOG_LIMIT] leading bytes and returns a stream of the whole input; anything it refuses is
+         * [SaveParseError.MalformedXml] with its line, so the check fails closed.
+         *
+         * - Before the root element only a byte-order mark, XML whitespace, `<?…?>` and `<!--…-->` may come: a
+         *   `<!DOCTYPE`, anything else, or a prolog that does not reach the root inside the limit is refused.
+         * - Every character from the start up to the root's first name character is printable ASCII or XML
+         *   whitespace. Android 10–12's Expat (before 2.4.5, CVE-2022-25235) reads some malformed UTF-8 in a name as
+         *   one name character, so a `?>` this check sees could be inside a PI target there and hide a DOCTYPE behind
+         *   it; with ASCII only, both read the same bytes the same way. It also refuses control characters (an
+         *   ISO-2022-JP escape).
+         * - The XML declaration's `encoding`, if any, is UTF-8 or UTF-16 (the encodings this check decodes).
+         * - A comment ends at its first `--`, which must be followed by `>` (XML 1.0 allows no `--` inside a comment);
+         *   a processing instruction ends at the first `?>` after `<?`. A comment or PI left open is refused.
+         * - When the input ends inside the limit, the bytes read are all the parser gets: a stream that has said EOF
+         *   is not read again.
          */
         internal fun checkProlog(input: InputStream): InputStream {
             val prefix = ByteArray(PROLOG_LIMIT)
@@ -135,17 +148,27 @@ class SaveXmlReader private constructor(
             var i = 0
             var line = 1
             fun advanceTo(end: Int) {
-                for (k in i until end) if (text[k] == '\n') line++
+                for (k in i until end) {
+                    val c = text[k]
+                    if (!isXmlSpace(c) && c !in ' '..'~') throw SaveParseError.MalformedXml(line)
+                    if (c == '\n') line++
+                }
                 i = end
             }
             if (text.startsWith('\uFEFF')) i = 1
+            var first = true
             while (true) {
                 while (i < text.length && isXmlSpace(text[i])) advanceTo(i + 1)
-                if (i >= text.length) break // ends (or the prefix ends) inside the prolog: the parser decides
+                if (i >= text.length) {
+                    // Only whitespace after the prolog read so far: a whole short file goes to the parser, which
+                    // reports it; a full prefix never reached the root.
+                    if (size == prefix.size) throw SaveParseError.MalformedXml(line)
+                    break
+                }
+                val start = i
                 val end = when {
                     text.startsWith("<?", i) -> text.indexOf("?>", i + 2).let { if (it < 0) -1 else it + 2 }
                     text.startsWith("<!--", i) -> {
-                        // XML: a comment's body has no "--"; the first "--" after the opener must be its "-->".
                         val dashes = text.indexOf("--", i + 4)
                         when {
                             dashes < 0 || dashes + 2 >= text.length -> -1
@@ -153,17 +176,29 @@ class SaveXmlReader private constructor(
                             else -> throw SaveParseError.MalformedXml(line)
                         }
                     }
-                    text[i] == '<' && i + 1 < text.length && isNameStart(text[i + 1]) -> break
+                    text[i] == '<' && i + 1 < text.length && isNameStart(text[i + 1]) -> {
+                        advanceTo(i + 2)
+                        break
+                    }
                     else -> throw SaveParseError.MalformedXml(line)
                 }
-                if (end < 0) {
-                    if (size < prefix.size) break // the file ends inside it: the parser decides
-                    throw SaveParseError.MalformedXml(line)
-                }
+                if (end < 0) throw SaveParseError.MalformedXml(line)
                 advanceTo(end)
+                if (first && text.startsWith("<?xml", start) && isXmlSpace(text.getOrElse(start + 5) { 'x' })) {
+                    checkEncoding(text.substring(start, end), line)
+                }
+                first = false
             }
-            if (i >= text.length && size == prefix.size) throw SaveParseError.MalformedXml(line)
+            if (size < prefix.size) return ByteArrayInputStream(prefix, 0, size)
             return SequenceInputStream(ByteArrayInputStream(prefix, 0, size), input)
+        }
+
+        private val encodingAttribute = Regex("""\sencoding\s*=\s*(["'])([^"']*)\1""")
+
+        /** The XML declaration names UTF-8 or UTF-16, or no encoding. */
+        private fun checkEncoding(declaration: String, line: Int) {
+            val name = encodingAttribute.find(declaration)?.groupValues?.get(2) ?: return
+            if (name.lowercase() !in setOf("utf-8", "utf-16")) throw SaveParseError.MalformedXml(line)
         }
 
         /** A BOM, or XML's autodetection of a BOM-less UTF-16 `<?`; otherwise UTF-8. */
@@ -181,7 +216,8 @@ class SaveXmlReader private constructor(
         /** XML's `S`: `#x20 | #x9 | #xD | #xA`, nothing wider. */
         private fun isXmlSpace(c: Char): Boolean = c == ' ' || c == '\t' || c == '\r' || c == '\n'
 
-        private fun isNameStart(c: Char): Boolean = c.isLetter() || c == '_' || c == ':'
+        /** An ASCII name start (`A-Z`, `a-z`, `_`, `:`): narrower than XML's, so the check stays closed. */
+        private fun isNameStart(c: Char): Boolean = c in 'A'..'Z' || c in 'a'..'z' || c == '_' || c == ':'
 
         /** The part after the last `:` (`p3:type` and `xsi:type` are both `type`). */
         fun localName(name: String): String = name.substringAfterLast(':')

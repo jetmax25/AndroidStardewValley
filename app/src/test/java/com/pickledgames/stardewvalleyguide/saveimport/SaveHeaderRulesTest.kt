@@ -181,8 +181,103 @@ class SaveHeaderRulesTest {
             ).replace("<year>1</year>", "<year>1</year><gameVersion>&v;</gameVersion>")
             assertEquals(opener, SaveParseError.MalformedXml(1), parseError(hidden))
         }
-        // XML forbids "--" inside a comment; Expat refuses it.
-        assertEquals(SaveParseError.MalformedXml(1), parseError(farmWith("<!-- a -- b -->")))
+        // XML forbids "--" inside a comment: the check itself refuses it, not only the parser.
+        assertEquals(SaveParseError.MalformedXml(1), checkError(farmWith("<!-- a -- b -->").toByteArray()))
+    }
+
+    /** What [SaveXmlReader.checkProlog] alone throws for [bytes], or null when it passes them on. */
+    private fun checkError(bytes: ByteArray): SaveParseError? =
+        try {
+            SaveXmlReader.checkProlog(ByteArrayInputStream(bytes))
+            null
+        } catch (e: SaveParseError) {
+            e
+        }
+
+    private fun ascii(text: String) = text.toByteArray(Charsets.ISO_8859_1)
+
+    /**
+     * Review of #254, round 3: Android 10-12's Expat (CVE-2022-25235) reads `E4 3F 3E` in a PI target as one name
+     * character, so the PI runs on and the DOCTYPE after it is parsed. The JVM refuses that UTF-8 by itself, so these
+     * call the check directly.
+     */
+    @Test
+    fun aNonAsciiPrologIsMalformed() {
+        val min = ascii("<?a\u00E4?> <S ?><!DOCTYPE a [<!ENTITY v \"EXPANDED\">]><a>&v;</a>")
+        assertEquals(SaveParseError.MalformedXml(1), checkError(min))
+        val save = ascii(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<?a\u00E4?> <SaveGame ?>\n" +
+                "<!DOCTYPE SaveGame [<!ENTITY v \"1.6.15\">]>\n",
+        ) + farmXml().substringAfter("?>").trimStart().toByteArray()
+        assertEquals(SaveParseError.MalformedXml(2), checkError(save))
+        // Well-formed UTF-8 is refused too: the prolog is ASCII only.
+        assertTrue(checkError(farmWith("<!-- caf\u00E9 -->").toByteArray(Charsets.UTF_8)) is SaveParseError.MalformedXml)
+        // A control character: the JDK-only ISO-2022-JP case hides "-->" behind an escape.
+        val iso2022 = ascii(
+            "<?xml version=\"1.0\" encoding=\"ISO-2022-JP\"?><!-- \u001B\$B0--><a\u001B(B -->" +
+                "<!DOCTYPE a [<!ENTITY v \"EXPANDED\">]><a>&v;</a>",
+        )
+        assertTrue(checkError(iso2022) is SaveParseError.MalformedXml)
+        assertTrue(checkError(ascii("<!-- \u0001 --><SaveGame/>")) is SaveParseError.MalformedXml)
+        // The plain-PI control still passes the prolog check (and the root's DOCTYPE comes after it, in content).
+        assertNull(checkError(ascii("<?a b?> <S ?>")))
+    }
+
+    @Test
+    fun anEncodingOtherThanUtf8Or16IsMalformed() {
+        for (encoding in listOf("ISO-8859-1", "ISO-2022-JP", "windows-1252", "UTF-7")) {
+            val text = farmXml().replace("encoding=\"utf-8\"", "encoding=\"$encoding\"")
+            assertEquals(encoding, SaveParseError.MalformedXml(1), checkError(text.toByteArray()))
+        }
+        for (encoding in listOf("utf-8", "UTF-8", "utf-16", "UTF-16")) {
+            val text = farmXml().replace("encoding=\"utf-8\"", "encoding='$encoding'")
+            assertNull(encoding, checkError(text.toByteArray()))
+        }
+    }
+
+    /** A stream that ends once, then (wrongly) has more: the check does not read past its first EOF. */
+    private class ReopensAfterEof(private val first: ByteArray, private val after: ByteArray) : java.io.InputStream() {
+        private var stage = 0
+        private var pos = 0
+
+        override fun read(): Int = throw UnsupportedOperationException()
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            val source = if (stage == 0) first else after
+            if (pos >= source.size) {
+                if (stage == 0) {
+                    stage = 1
+                    pos = 0
+                }
+                return -1
+            }
+            val n = minOf(len, source.size - pos)
+            System.arraycopy(source, pos, b, off, n)
+            pos += n
+            return n
+        }
+    }
+
+    @Test
+    fun aStreamIsNotReadPastItsFirstEof() {
+        val input = ReopensAfterEof(
+            ascii("<?xml version=\"1.0\"?>\n"),
+            ascii("<!DOCTYPE SaveGame [<!ENTITY v \"1.6\">]><SaveGame/>"),
+        )
+        try {
+            SaveFolderReader.read(input, null)
+            fail("expected MalformedXml")
+        } catch (e: SaveParseError) {
+            assertTrue("$e", e is SaveParseError.MalformedXml)
+        }
+    }
+
+    @Test
+    fun aBomLessUtf16SaveReads() {
+        val text = farmXml().replace("encoding=\"utf-8\"", "encoding=\"utf-16\"")
+        for (charset in listOf(Charsets.UTF_16LE, Charsets.UTF_16BE)) {
+            assertEquals(charset.name(), "Ann", SaveFolderReader.read(ByteArrayInputStream(text.toByteArray(charset)), null).farmerName)
+        }
     }
 
     @Test
@@ -271,18 +366,21 @@ class SaveHeaderRulesTest {
 
     @Test
     fun aValueAcrossTheReplaySeamArrivesWholeOverShortReads() {
-        val name = "N".repeat(300)
+        // "€" is three UTF-8 bytes; the seam at byte PROLOG_LIMIT falls inside one of them.
+        val name = "\u20AC".repeat(100)
         val template = { pad: Int ->
             farmXml()
                 .replace("<player>", "<pad>${"x".repeat(pad)}</pad><player>")
                 .replace("<name>Ann</name>", "<name>$name</name>")
         }
-        // The name's text starts 150 bytes before the checked prefix ends, so it spans the seam.
-        val pad = SaveXmlReader.PROLOG_LIMIT - 150 - template(0).indexOf("<name>") - "<name>".length
+        // The pad and everything before the name are ASCII, so chars before it are bytes.
+        val pad = SaveXmlReader.PROLOG_LIMIT - 151 - template(0).indexOf("<name>") - "<name>".length
         val text = template(pad)
-        val start = text.indexOf("<name>") + "<name>".length
-        assertTrue(start < SaveXmlReader.PROLOG_LIMIT && start + name.length > SaveXmlReader.PROLOG_LIMIT)
         val bytes = text.toByteArray(Charsets.UTF_8)
+        val start = text.indexOf("<name>") + "<name>".length
+        val nameBytes = name.toByteArray(Charsets.UTF_8).size
+        assertTrue(start < SaveXmlReader.PROLOG_LIMIT && start + nameBytes > SaveXmlReader.PROLOG_LIMIT)
+        assertTrue((SaveXmlReader.PROLOG_LIMIT - start) % 3 != 0) // mid-character
         for (max in listOf(Int.MAX_VALUE, 7, 1)) {
             val header = SaveFolderReader.read(ShortReads(ByteArrayInputStream(bytes), max), null)
             assertEquals("max $max", name, header.farmerName)
