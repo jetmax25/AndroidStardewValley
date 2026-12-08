@@ -128,7 +128,7 @@ class UpgradePlannerTest {
         bed.plan(BuildingsFixtures.ADD_ATTIC)
         assertEquals("2 targets · 104,000g", list.state.awaitState { it.plannerSummary.startsWith("2") }.plannerSummary)
         assertEquals("1 target · Free",
-            UpgradePlannerModel.summary(listOf(UpgradeCost(BuildingsFixtures.ADD_ATTIC, "Remove Crib", 0, emptyList()))))
+            UpgradePlannerModel.summary(listOf(UpgradeCost(UpgradeRef(UpgradeKind.RENOVATION, "removeCrib"), "Remove Crib", 0, emptyList()))))
     }
 
     /** A target already done still counts (no inventory) and reads "Done". */

@@ -96,9 +96,8 @@ class BuildingsCatalog(
     fun isToggleable(ref: UpgradeRef, snapshot: BuildingsSnapshot): Boolean =
         ref.kind != UpgradeKind.BUILDING || !snapshot.isBuiltByLaterTier(ref.id)
 
-    /** The level below [upgrade] at Clint's, when the table has it (iOS `lowerLevel(of:)`). */
-    fun lowerLevel(upgrade: ToolUpgradeRow): ToolUpgradeRow? =
-        tables.toolUpgrades.firstOrNull { it.tool == upgrade.tool && it.level.tier == upgrade.level.tier - 1 }
+    /** The level below [upgrade] at Clint's, when the table has it ([BuildingsProgress.lowerLevel]'s one rule). */
+    fun lowerLevel(upgrade: ToolUpgradeRow): ToolUpgradeRow? = BuildingsProgress.lowerLevel(tables.toolUpgrades, upgrade)
 
     /**
      * The box's write (iOS `toggle`): a building's or a renovation's flag (a check-off), a tool's level (an edit,

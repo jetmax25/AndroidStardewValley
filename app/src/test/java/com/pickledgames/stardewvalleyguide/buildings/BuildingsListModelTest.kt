@@ -9,6 +9,7 @@ import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -22,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -181,6 +183,15 @@ class BuildingsListModelTest {
     val room = RoomTestDb()
 
     private val bed = BuildingsTestBed(room, "buildings-list-test")
+
+    /** The boxes take `BuildingsProgress.lockFor` (process-wide, held across Room hops): wait (bounded) before the database closes. */
+    @After
+    fun waitForTheLock() {
+        var polls = 0
+        val lock = BuildingsProgress.lockFor(bed.farm, ProgressScope.HOST)
+        while (lock.isLocked && polls++ < 500) Thread.sleep(10)
+        assertFalse("the tool lock never freed", lock.isLocked)
+    }
 
     private fun BuildingsListModel.until(check: (BuildingsListState) -> Boolean): BuildingsListState =
         state.awaitState { it.isLoaded && it.farmId != null && check(it) }

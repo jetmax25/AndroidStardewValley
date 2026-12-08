@@ -18,7 +18,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -151,7 +152,8 @@ class UpgradePageModelTest {
             assertNull("two flips left Big Coop planned",
                 runBlocking { withTimeout(RACE_TIMEOUT) { racingStore.slots(farm, BuildingsDomains.BUILDING_PLAN, BuildingsFixtures.BIG_COOP.rowId) } }.textValue)
         } finally {
-            scope.cancel()
+            // A15: the models' collectors stop before their database closes.
+            runBlocking { withTimeout(RACE_TIMEOUT) { scope.coroutineContext.job.cancelAndJoin() } }
             pool.shutdownNow()
             io.shutdownNow()
             racing.close()
