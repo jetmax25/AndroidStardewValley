@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-400, ASV-427 |
+| done | ui | ASV-400, ASV-427 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Notes & to-dos
 **iOS reference (at `034ccf35`):** `Packages/NotesFeature/Sources/NotesFeature/NotesFeature.swift:45-66` (root title "Notes & To-dos" :48; pushes the notes list and the editors), `NotesViews.swift` (to-dos list :32 with the "Notes" and "Add to-do" rows and the group planks; notes list :86; delete: a swipe left past 50 pt reveals "Delete" :18, plus a long-press menu and an accessibility action, :123-170, no confirmation; editor forms), `NotesEditorModels.swift` (fields and buttons); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:265-266` (hub row, Planning, after Fish Ponds), `:1283-1298` (`makeNotesScreen`, `notesDeps`); tests `NotesFeatureTests/NotesScreenTests.swift` (`testTheRootIsTitledNotesAndToDosAndItsRowsPushTheirScreens`, `testTheRenderedToDosComposeEveryPartAndTheirControlsAct`, `testTheRenderedNotesListAndFormsAct`), `AppShellTests/NotesWiringTests.swift` (`testTheHubRowPushesTheToDosTitledAsTheRow`, `testToDosAndNotesArePerFarm`, `testTheScreensDeleteAndFormsNeverFireOnCheckOffAndTheBoxDoes`).
@@ -25,7 +25,7 @@
 
 - [x] `NotesScreenTest` (`RoomTestDb`): ports `testTheRootIsTitledNotesAndToDosAndItsRowsPushTheirScreens`, `testTheRenderedToDosComposeEveryPartAndTheirControlsAct`, `testTheRenderedNotesListAndFormsAct`, `testTheHubRowPushesTheToDosTitledAsTheRow` (Farm hub row → `tab/Farm/notes`, `ShellNavigator.currentRoute()`), `testToDosAndNotesArePerFarm`, `testTheScreensDeleteAndFormsNeverFireOnCheckOffAndTheBoxDoes`; swipe, long-press and accessibility delete each remove one row; Back from an editor keeps the list's search and scroll.
 - [x] Goldens listed above.
-- [ ] Validate command green.
+- [x] Validate command green. **Close-out:** CI `build` green on PR #227's head `4f719bb1` (the full validate command on Linux).
 
 ## Decisions taken by agents
 

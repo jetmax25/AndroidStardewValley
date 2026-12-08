@@ -2,11 +2,11 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — |
+| done | ui | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 11.1.3, 11.8.9, 11.8.2, 11.10.5, 11.10.6, and the Crafting / Quests part of 11.10.2 (deleted from the backlog by the sprint-6a plan).
 **Parity row:** Community Center, Museum, Raccoon requests, books, fish ponds (fixes on ticked rows)
-**iOS reference (at `034ccf35`):** `Packages/MuseumFeature/Sources/MuseumFeature/MuseumDetailViewController.swift:65` (`title = item.name`); `Packages/ExtrasFeature/Sources/ExtrasFeature/ExtrasViewModels.swift:85-88` (`setKind` then `menu.refresh()`); `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/CommunityCenterViewModel.swift:46-51` (`isRemixed`); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:3017-3022` (`makeBundleDetail(name:on:)`, pushed on the stack it was opened from).
+**iOS reference (at `034ccf35`):** `Packages/MuseumFeature/Sources/MuseumFeature/MuseumDetailViewController.swift:65` (`title = item.name`); `Packages/ExtrasFeature/Sources/ExtrasFeature/ExtrasViewModels.swift:85-88` (`setKind` then `menu.refresh()`); `Packages/CommunityCenterFeature/Sources/CommunityCenterFeature/CommunityCenterViewModel.swift:46-51` (`isRemixed`); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:3017-3022` (`makeBundleDetail(name:on:)`, pushed on the stack it was opened from). **Sprint close:** the right citation for the shopping push is `CommunityCenterListViewController.swift:154-158`, as the code cites since #244.
 
 ## Scope
 
@@ -25,10 +25,10 @@
 
 ## Acceptance criteria
 
-- [ ] `BundleScreenTest.anUnknownBundleOnExplore_shoppingRowOpensTheShoppingListOnExplore`: route `tab/Explore/communityCenter/shopping` (or the pattern chosen), asserted with `ShellNavigator.currentRoute()`; it fails on the old push (recorded). The Checklists hub's shopping row still opens the Checklists route (`PartBChecklistsRoutesTest` green, updated only if it asserts the builder's signature).
-- [ ] `MuseumDetailScreenTest`: the bar reads the item's name (a heading node) with the Report button beside it; `museum_detail_*` goldens re-recorded and listed in the PR.
-- [ ] `BooksModelsTest.setKind_refreshesTheMenu`: `menu.revision` moves by one on `setKind`; fails without the call (recorded).
-- [ ] No other golden changes. Validate command green.
+- [x] `BundleScreenTest.anUnknownBundleOnExplore_shoppingRowOpensTheShoppingListOnExplore`: route `tab/Explore/communityCenter/shopping` (or the pattern chosen), asserted with `ShellNavigator.currentRoute()`; it fails on the old push (recorded). The Checklists hub's shopping row still opens the Checklists route (`PartBChecklistsRoutesTest` green, updated only if it asserts the builder's signature). **Close-out:** the test exists on `master` and the Close-out records it red on the old code; CI `build` green on PR #224's head `e105f9cf`.
+- [x] `MuseumDetailScreenTest`: the bar reads the item's name (a heading node) with the Report button beside it; `museum_detail_*` goldens re-recorded and listed in the PR. **Close-out:** the test exists on `master` (`MuseumDetailScreenTest.kt:342`, `theBar_isTheItemsName_withTheReportButtonBesideIt`); #224 re-recorded `museum_detail_light`, `museum_detail_dark` and `museum_detail_lost_book_light` and listed them in its body; CI `build` green on PR #224's head `e105f9cf`.
+- [x] `BooksModelsTest.setKind_refreshesTheMenu`: `menu.revision` moves by one on `setKind`; fails without the call (recorded). **Close-out:** the test exists on `master` and the Close-out records it red on the old code; CI `build` green on PR #224's head `e105f9cf`.
+- [x] No other golden changes. Validate command green. **Close-out:** #224's file list holds only the three `museum_detail_*` goldens; CI `build` green on PR #224's head `e105f9cf`.
 
 ## Decisions taken by agents
 

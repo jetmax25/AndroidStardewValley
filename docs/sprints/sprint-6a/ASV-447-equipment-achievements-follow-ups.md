@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 11.4.1, 11.5.1, 9.3.9, 11.9.3 (deleted from the backlog by the sprint-6a plan).
 **Parity row:** Equipment, Achievements (fixes on ticked rows)
@@ -42,7 +42,7 @@
 | Decision | Why |
 |---|---|
 | (Plan) Layer `logic`: no golden changes and no new shot; the screen changes are one push guard, pinned by `EquipmentScreenTest`. | The `ui` layer check asks for a Roborazzi shot (`.claude/sprint-config.json`). |
-| (Plan) The host keeps `""`; 9.3.9's second half is a KDoc note, not a migration. | ASV-008 persisted format; DECISIONS D10 (never change a stored format); README decision 8 keeps the host's `playerId = ""`. |
+| (Plan) The host keeps `""`; 9.3.9's second half is a KDoc note, not a migration. | ASV-006 persisted format (corrected from ASV-008 at the sprint close); DECISIONS D10 (never change a stored format); README decision 8 keeps the host's `playerId = ""`. |
 | The reward guard checks the id against the equipment catalog's achievement rows (`EquipmentCatalog.hasAchievement`), read once through `AchievementsTables`; no source-free `AchievementsRoutes.page` overload. | The catalog already holds the table's rows (it builds the "Reward for" rows from them); an overload would read the table a second time or need a source the page does not have. `AchievementsRoutes.achievement` KDoc now names the guard. |
 | The guard is an `internal fun openReward(achievementId, tab, catalog, push)` in `EquipmentPageScreen.kt`, which the screen's `openAchievement` calls; the unknown-id test calls it with the page's own catalog. | With one decoder, every reward row names an id the table holds, so no data reaches the guard with an unknown id: the test injects the id at the guard. The known row's tap in the same test goes through the screen's wiring. |
 | The catalog's achievements now drop an unknown platform or metric kind (the shared decoder), where the private copy kept every row. | iOS's equipment reads `achievements()`, which drops them; a hat's "Reward for" row can no longer name an achievement the Achievements screens do not show. |
@@ -53,7 +53,7 @@
 
 ## Close-out
 
-**Changes.** `EquipmentCatalog.load` reads `AchievementsTables(guideData).achievements()`; its private `AchievementJson` is gone; new `hasAchievement(id)`. `EquipmentPageScreen`: a "Reward for" tap goes through `openReward`, which pushes `achievement/<id>` on the page's tab only for an id the catalog holds. `AchievementsRoutes.achievement` KDoc updated. `ProgressSearchRows.kt`: quest, special-order and achievement search rows map the screens' loaders (`questRows`, `specialOrderRows`, `AchievementsTables.achievements`); the file comment says per-player reads are the host's `ProgressScope.HOST` (`""`, iOS nil, ASV-008). Tests: `EquipmentScreenTest` (`aRewardForAnUnknownAchievement_pushesNothing`, `aTrinketPage_showsItsStatsPlank`, the holder test now checks for a second holder), `EquipmentModelsTest.theShippedCollectionTitles` (replaces the reflection case), `CompareWeaponsScreenTest.aRecreation_keepsThePicksTheTypeAndTheSearch` (types `galaxy` before the recreation), `ProgressSearchProvidersTest.anAchievementWithAnUnknownMetricKind_isNotAResult` (fixture table).
+**Changes.** `EquipmentCatalog.load` reads `AchievementsTables(guideData).achievements()`; its private `AchievementJson` is gone; new `hasAchievement(id)`. `EquipmentPageScreen`: a "Reward for" tap goes through `openReward`, which pushes `achievement/<id>` on the page's tab only for an id the catalog holds. `AchievementsRoutes.achievement` KDoc updated. `ProgressSearchRows.kt`: quest, special-order and achievement search rows map the screens' loaders (`questRows`, `specialOrderRows`, `AchievementsTables.achievements`); the file comment says per-player reads are the host's `ProgressScope.HOST` (`""`, iOS nil, ASV-006; the code comment still says ASV-008, BACKLOG 13.9.3). Tests: `EquipmentScreenTest` (`aRewardForAnUnknownAchievement_pushesNothing`, `aTrinketPage_showsItsStatsPlank`, the holder test now checks for a second holder), `EquipmentModelsTest.theShippedCollectionTitles` (replaces the reflection case), `CompareWeaponsScreenTest.aRecreation_keepsThePicksTheTypeAndTheSearch` (types `galaxy` before the recreation), `ProgressSearchProvidersTest.anAchievementWithAnUnknownMetricKind_isNotAResult` (fixture table).
 
 **How each new or changed test fails on a broken version** (all breaks applied together, the four test classes run, then reverted; 8 failures):
 

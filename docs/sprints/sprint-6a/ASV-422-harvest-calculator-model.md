@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-416, ASV-417, ASV-418, ASV-419 (`CropsText.kt`), ASV-446 (`SkillsProgress.kt`) |
+| done | logic | ASV-416, ASV-417, ASV-418, ASV-419 (`CropsText.kt`), ASV-446 (`SkillsProgress.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crops (profit, best use)
 **iOS reference (at `034ccf35`):** `Packages/CropsFeature/Sources/CropsFeature/HarvestCalculatorModel.swift:18-316` (inputs: day, season, year defaulting to the farm's today, fertilizer row id, Agriculturist, paddy near water offered only for a paddy crop, location, quantity; `bestUseQuality` :68; `harvestTexts` :115 "Summer 3, year 1"; `lastSafeText` :122 "Last safe planting day: Spring 15" / "…: none in Spring"; `harvestSummary` :128 "N days to grow · N harvests" / "No harvest before the crop dies"; `profitRows` :141, 4 qualities × Raw / Keg / Jar, `%.1f` with a trailing ".0" trimmed, "—" where there is no figure; `setArtisan` :171 and `setTiller` :176, one raw toggle write each; `addPlanting` :209 and its confirmation "Added N Crop, planted …"; `bestUse` :265, the top 3 of `BestUse.rank` at `bestUseQuality`, rows "Sell raw" "550g each" or the machine with "Wine 1650g each · 6.3 days" and "→ Cask: …"; `duration` :302, hours and minutes under a day, else "N days" / "1 day"; "Outdoors", "Greenhouse", "Ginger Island"), `:41-48` ("Add planting", "My plantings", "See all" only when the host gives a chain-calculator opener); `Packages/FarmStorage/Sources/FarmStorage/TrackerProgress.swift:64-86` (`ProfessionToggle.set` :82, a single text write with no branch rules); tests `CropsPlanningTests.swift`, `CropsBestUseTests.swift`, `AppShellTests/CropsWiringTests.swift`.
@@ -25,7 +25,7 @@
 - [x] `CropsBestUseTest` ports `testBestUseIsTheTopThreeOfTheRankingAndSeeAllOpensTheCropsItem`, `testBestUseFollowsTheQualityAndTheFarmsArtisanAndTiller`, `testRawShowsWhenItRanksAndNothingShowsWithoutAPrice`, `testBestUseTimesReadInMinutesUnderADay`, `testAncientFruitPutsKegFirstOnTheBundledTables`.
 - [x] `HarvestCalculatorModelTest.profitFiguresRoundLikePrintf_daysRoundHalfAwayFromZero`: `text(of: 2.25)` = "2.2", `text(of: -2.25)` = "-2.2" (as printf), `text(of: 12.0)` = "12", `text(of: -0.03)` = "-0" and `text(of: -0.0)` = "-0" (printf's negative zero), `text(of: 0.03)` = "0", `text(of: null)` = "—"; `duration(days: 6.25)` = "6.3 days" (half away), and a sub-day run's minutes round half away. Fails with `String.format("%.1f")`, a half-away figure rounding, or a plain `BigDecimal` that drops the sign of a negative zero (record which).
 - [x] `SkillsProgressTest.setToggleWritesOneToggleWithNoBranchRule` (Artisan on with no Tiller stays alone), and ports `CropsWiringTests.testHarvestedIsACheckOffAndAddingAndProfessionsAreNot` (no completion slot is written by adding or by the toggles).
-- [ ] Validate command green.
+- [x] Validate command green. **Close-out:** CI `build` green on PR #226's head `4c993241` (the full validate command on Linux).
 
 ## Decisions taken by agents
 
