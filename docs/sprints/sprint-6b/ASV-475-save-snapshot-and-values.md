@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-474 (`SaveHeader.kt`'s types, which the snapshot embeds) |
+| review | logic | ASV-474 (`SaveHeader.kt`'s types, which the snapshot embeds) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/SaveImport/Sources/SaveImport/SaveSnapshot.swift:7-125` (`SaveSnapshot`: the header, the host's per-player sections, the world sections, `warnings`, `unmappedKeys`; the farmhand types `SaveFarmhand` about 95 and `SaveSkippedFarmhand.Reason` about 110-119); `SaveProgressValues.swift` (`SaveItemID.normalise` 4-23 → `(O)<id>`, `SaveFriendshipStatus` 26-44, `SaveFriendship.hearts(points:)` 59-62 = points / 250 floored and clamped 0–14, `SaveBundleSlot` 65, `SaveBundleDefinition` 80-130 with `isComplete(flags:)` 124); tests `Packages/SaveImport/Tests/SaveImportTests/SaveProgressRulesTests.swift` (the five cases that call these types directly: 40-52, 70-75, 77-84, 86-112, 114-120).
@@ -22,15 +22,27 @@ Under `…/saveimport/`:
 
 ## Acceptance criteria
 
-- [ ] `SaveProgressValuesTest` ports the five `SaveProgressRulesTests` cases that test these types directly, by name: `testBareIdsQualifyAndQualifiedIdsAreKept`, `testHeartsAreQuarterThousandPointsFlooredAndClamped`, `testAnUnknownStatusIsKeptAsWritten`, `testABundleDefinitionParsesSlotsAndRequiredCount`, `testFourSlotsRequiredThreeCompleteWithThreeFlagsNotTwo` (the other seven, which read a save, are ASV-488's).
-- [ ] Validate command green.
+- [x] `SaveProgressValuesTest` ports the five `SaveProgressRulesTests` cases that test these types directly, by name: `testBareIdsQualifyAndQualifiedIdsAreKept`, `testHeartsAreQuarterThousandPointsFlooredAndClamped`, `testAnUnknownStatusIsKeptAsWritten`, `testABundleDefinitionParsesSlotsAndRequiredCount`, `testFourSlotsRequiredThreeCompleteWithThreeFlagsNotTwo` (the other seven, which read a save, are ASV-488's). Evidence: `TEST-…SaveProgressValuesTest.xml` 10 tests, 0 failures (the five by name plus five Android-only edges).
+- [x] Validate command green. Evidence: `./gradlew testDebugUnitTest --tests '*.saveimport.*' lintDebug` BUILD SUCCESSFUL locally; full validate on CI.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
 | (Planning) The snapshot types and value rules are split from the collector (ASV-488) and the fixture tests (ASV-489); the farmhand types live in `SaveSnapshot.kt` here so ASV-482 edits only the collector. | Plan review of #204 (round 2, finding 3): the snapshot ticket still ported about 1,050 iOS lines. This ticket ports about 330 (127 + 128 + about 75 of tests). |
+| `SaveBundleDefinition(key, value)` is `SaveBundleDefinition.parse(key, value)`, and `SaveFriendshipStatus(raw:)` is `SaveFriendshipStatus.fromRaw(raw)`. | A data class's constructor cannot return null; `fromRaw` matches ASV-474's `SaveSeason.fromRaw`. |
+| `SaveSnapshot` is an immutable data class whose fields all default to empty (`SaveSnapshot(header)` is iOS `init(header:)`); the collector builds it with named arguments or `copy`. | iOS mutates a `var` struct; Kotlin data with `val` is the project's style and keeps structural equality. |
+| `farmhandLimit` lives on `SaveSnapshot` as `FARMHAND_LIMIT = 64`; iOS keeps the value on `SaveProgressCollector` and forwards. ASV-482 reads (or aliases) this one. | The collector does not exist yet (ASV-488); one source for the bound. |
+| The skip reasons are `SaveSkippedFarmhand.Reason.{BLANK_CABIN, NO_UNIQUE_MULTIPLAYER_ID, DUPLICATE_ID, OVER_LIMIT}`. | Kotlin enum naming, as `SaveSeason` / `SaveFarmType`. |
+| The ticket's "mail received" section is iOS's `isJojaMember` (the only fact iOS keeps from `mailReceived`); "recipes cooked" is `cookingKnown` plus `cooked`. Field names and types follow `SaveSnapshot.swift`, plus `completedBundles`. | Parity with the pinned iOS file. |
+| Counts, points, quantities, qualities and bundle indexes are `Int`; a number past `Int` is unreadable on Android where iOS's 64-bit `Int` reads it. `SaveItemId.normalise` reads numbers as `Long`, as Swift does. | No in-game count, quantity or index reaches 2^31; money (`Long`) is in the header. |
+| The item list is split on spaces with empty words dropped (`doubledSpacesInTheItemListAreIgnored`). | Swift's `split(separator:)` omits empty subsequences; Kotlin's `split` keeps them. |
+| Five Android-only cases follow the five iOS cases in `SaveProgressValuesTest`. | Edges the iOS cases leave implicit (short values, bracket ids, `completedBundles`). |
 
 ## Close-out
 
-(Implementer fills.)
+Done. New files:
+
+- `…/saveimport/SaveSnapshot.kt`: `SaveSnapshot` (header, host and world sections, `warnings`, `unmappedKeys`, `farmhands`, `skippedFarmhands`, `completedBundles`, `FARMHAND_LIMIT`), `SaveFarmhand`, `SaveSkippedFarmhand` with its four reasons.
+- `…/saveimport/SaveProgressValues.kt`: `SaveItemId.normalise`, `SaveFriendshipStatus` (`Other(raw)`), `SaveFriendship.hearts`, `SaveBundleSlot`, `SaveBundleDefinition.parse` and `isComplete`.
+- `test/…/saveimport/SaveProgressValuesTest.kt`: the five iOS cases by name plus five Android-only edges, 10/10 green.
