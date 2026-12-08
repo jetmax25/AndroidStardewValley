@@ -364,8 +364,11 @@ class CoopSprintFiveTest {
         setLevel(ProgressScope.HOST, 2)
         setLevel(sam, 5)
         val viewer = viewer()
+        // The source is built for the player the viewer reads now: the host (ASV-496).
+        val built = runBlocking { withTimeout(TIMEOUT) { viewer.viewedPlayer.first() } }
+        assertEquals(ProgressScope.HOST, built)
         val source = runBlocking {
-            withTimeout(TIMEOUT) { SkillsSource.load(guideData, store, scope, ProgressScope.HOST, viewer.playerAt) }
+            withTimeout(TIMEOUT) { SkillsSource.load(guideData, store, scope, built, viewer.playerAt) }
         }
         val page = SkillPageModel.of(FARMING, source, scope)!!
         runBlocking { withTimeout(TIMEOUT) { page.state.first { it.isLoaded && it.level == 2 } } }

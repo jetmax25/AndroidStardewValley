@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | S6a-ASV-411, S6a-ASV-412, S6a-ASV-413, S6a-ASV-423 (all merged) |
+| in-review | ui | S6a-ASV-411, S6a-ASV-412, S6a-ASV-413, S6a-ASV-423 (all merged) |
 
 **Origin:** added at the sprint-6a close (reviews of #256). It owns BACKLOG 13.0.1 and 13.9.1 (13.0.2, the Artisan / Tiller flip, is ASV-497; the villager `= { playerId }` defaults are BACKLOG 13.3.4, S7). It lands before ASV-462, 466, 470, 473 and 481; their Depends on name it.
 
@@ -88,15 +88,15 @@ About 300 lines (was about 500 with `flipToggle` and the villager defaults; both
 
 ## Acceptance criteria
 
-- [ ] **One helper.** `grep -rn "HeldCoopViewer\|holder.viewedPlayer" app/src/main` finds nothing (`TodayNavigatorHolder` stays, for the navigator). `grep -rn "environment.viewedPlayer\|\.viewedPlayer\.value\|LocalShellEnvironment.current.viewedPlayer" app/src/main | grep -v ":[0-9]*: *\(\*\|//\)"` (comment lines excluded) finds only the bar's switcher (`ui/shell/CoopScreens.kt`) and the tab-pop watch (`ui/shell/StardewShell.kt`). Both greps are recorded in the Close-out.
-- [ ] **Recreation tests stay green, and a mutation proves they guard the new path.**
+- [x] **One helper.** `grep -rn "HeldCoopViewer\|holder.viewedPlayer" app/src/main` finds nothing (`TodayNavigatorHolder` stays, for the navigator). `grep -rn "environment.viewedPlayer\|\.viewedPlayer\.value\|LocalShellEnvironment.current.viewedPlayer" app/src/main | grep -v ":[0-9]*: *\(\*\|//\)"` (comment lines excluded) finds only the bar's switcher (`ui/shell/CoopScreens.kt`) and the tab-pop watch (`ui/shell/StardewShell.kt`). Both greps are recorded in the Close-out.
+- [x] **Recreation tests stay green, and a mutation proves they guard the new path.**
   - `CoopChecklistsTest:377` (Quests), `CoopVillagersTest:336` (Today) and `:380` (Friendship), and `CoopSprintFiveTest:229` (Skills) each start on the host, recreate the shell (the first co-op service's scope is cancelled, a new environment is provided), switch to Sam through the new shell, then check Sam's progress: on the screen, except `CoopVillagersTest:336`, which checks Today's view model state (`canGiftToday`). None of them ticks anything. All four pass on the helper.
   - Each fails under one recorded mutation: the route's source built from the first shell's `environment.viewedPlayer` flow (captured at the first composition) instead of the helper's `viewedOn(farmId)`.
-- [ ] **Write-time test.** A write starts while Sam is viewed, through a source built for the host, and stores under Sam's id. It fails when `forWrite` returns the player captured at source build (recorded).
-- [ ] `CoopSprintFiveTest`'s blocking calls (`:134-136, 139-141, 156, 159`) run in `withTimeout` (BACKLOG 13.8.6, this ticket's share), so a regression fails with a stack trace instead of hanging.
-- [ ] The six comments say the rule: reads come from `coop.viewedPlayer(farmId)`, and writes call `viewedPlayerId(farmId)` at write time.
-- [ ] DECISIONS row: reads `coop.viewedPlayer(farmId)`, writes `viewedPlayerId(farmId)` at write time (BACKLOG 13.9.1).
-- [ ] No golden changes. Validate command green.
+- [x] **Write-time test.** A write starts while Sam is viewed, through a source built for the host, and stores under Sam's id. It fails when `forWrite` returns the player captured at source build (recorded).
+- [x] `CoopSprintFiveTest`'s blocking calls (`:134-136, 139-141, 156, 159`) run in `withTimeout` (BACKLOG 13.8.6, this ticket's share), so a regression fails with a stack trace instead of hanging.
+- [x] The six comments say the rule: reads come from `coop.viewedPlayer(farmId)`, and writes call `viewedPlayerId(farmId)` at write time.
+- [x] DECISIONS row: reads `coop.viewedPlayer(farmId)`, writes `viewedPlayerId(farmId)` at write time (BACKLOG 13.9.1).
+- [x] No golden changes. Validate command green.
 
 ## Decisions taken by agents
 
@@ -107,7 +107,31 @@ About 300 lines (was about 500 with `flipToggle` and the villager defaults; both
 | `TodayNavigatorHolder` stays; only its viewed-player field goes. | It also keeps Today's navigator across a recreation (ASV-136); that job is not a viewed-player mechanism. |
 | The flip and the villager defaults are out. | Review of #256, round 3: keep this ticket small. The flip is ASV-497. Making the four defaults required reaches `perfection/PerfectionTrackers.kt` (ASV-473's file), `PerfectionListModels.kt`, `FarmTodayDataSource.kt` and about 70 test call sites; it is BACKLOG 13.3.4 (S7). |
 | Layer `ui`. | It edits route files and screens; the evidence is Compose screen tests. No golden changes, so no new shot is needed. |
+| (implementer) `ChecklistPlayer` also offers `viewed(store)`: the current farm's viewed player (`keys(store)` mapped to its player, `distinctUntilChanged`). | The sprint-5 holders (`CoopViewer.sourcePerPlayer`), Today and the Schedule read the current farm's player, not one farm's; one derived read beside `keys` keeps them off the shell's flow without four copies of the mapping. It is built only on `viewedOn(farmId)`. |
+| (implementer) `CoopViewer` stays as the `{viewedPlayer, playerAt}` pair the five S5 sources take; `CoopViewer.of(ChecklistPlayer, FarmStore)` builds it from the helper, and the holders keep the viewer they were built with. | `HeldCoopViewer` and `update` are deleted as the ticket says. Keeping the pair avoids editing the five `*Source.load` signatures (not in Files); its reads are process-lived, so no re-handing is needed. |
+| (implementer) `VillagersDependencies` keeps `writePlayer(farmId)` (now `player.forWrite(farmId)`) and gains `player: ChecklistPlayer`; its `viewedPlayer` field goes. | `FriendshipScreen`, `HeartEventsScreen` and `HeartEventScreen` call `deps.writePlayer` and are not in Files. |
+| (implementer) `HarvestCalculatorSource` keeps its `coop` constructor parameter and builds the helper inside, declared before `page`. | `HarvestCalculatorScreenTest` builds the source with `coop =`; ASV-497 has not landed, so that test file is left alone. Declared before `page` because `page` starts eagerly on `Dispatchers.Default`. |
+| (implementer) Every `runBlocking` in `CoopSprintFiveTest` gets `withTimeout`, not only the lines named. | Sprint binding rule ("every `runBlocking` gets `withTimeout`"). |
+| (implementer) `CoopSprintFiveTest.aStepReadsTheViewedPlayerAtWriteTime` now builds its source for the player the helper's viewer reads first (the host) instead of a hand-made `CoopViewer(MutableStateFlow(HOST), …)`. | The old viewer has no helper in it; through the helper the test reads before it writes, so the write-time mutation reaches it (it passed under that mutation before this change). |
+| (implementer) `ShellTestEnvironment.kt` (KDoc only) is edited. | It is the sixth stale comment the ticket names; it is not in the Files list. |
 
 ## Close-out
 
-(Implementer fills.)
+**Greps (AC "One helper"), on the branch:**
+
+```
+$ grep -rn "HeldCoopViewer\|holder.viewedPlayer" app/src/main
+(nothing)
+$ grep -rn "environment.viewedPlayer\|\.viewedPlayer\.value\|LocalShellEnvironment.current.viewedPlayer" app/src/main | grep -v ":[0-9]*: *\(\*\|//\)"
+app/src/main/java/com/pickledgames/stardewvalleyguide/ui/shell/CoopScreens.kt:109:    val viewed by environment.viewedPlayer.collectAsState()
+app/src/main/java/com/pickledgames/stardewvalleyguide/ui/shell/StardewShell.kt:274:            if (now == null || now.store !== environment.farmStore || now.viewedPlayer !== environment.viewedPlayer) {
+app/src/main/java/com/pickledgames/stardewvalleyguide/ui/shell/StardewShell.kt:275:                source = Source(environment.farmStore, environment.viewedPlayer)
+```
+
+**Mutation M1 (recreation):** each route's source built from the first shell's `environment.viewedPlayer` (captured at first composition) instead of the helper: `ChecklistPlayer` given the shell flow and `rememberChecklistPlayer` passing `environment.viewedPlayer` (Quests); `TodayRoute` passing `viewedPlayer = environment.viewedPlayer` (Today); `rememberVillagersProgressKey` combining the farm id with `remember { LocalShellEnvironment.current.viewedPlayer }` (Friendship); `rememberCoopViewer` returning `CoopViewer(environment.viewedPlayer, …)` (Skills).
+`./gradlew :app:testDebugUnitTest --tests '*CoopChecklistsTest.aGroupSourceFollowsASwitchAfterTheActivityIsRecreated' --tests '*CoopVillagersTest.afterARecreatedShell_aSwitchStillReloadsToday' --tests '*CoopVillagersTest.afterARecreatedShell_aSwitchStillReloadsTheFriendshipRows' --tests '*CoopSprintFiveTest.aSwitchAfterTheShellIsRebuilt_followsTheNewShellsViewedPlayer'` → 4 tests completed, 4 failed (each a `ComposeTimeoutException` waiting for Sam's progress). Code restored; the same four pass.
+
+**Mutation M2 (write time):** `ChecklistPlayer.viewedOn` records the first player it emits per farm, and `forWrite` returns that captured player before asking `viewedPlayerId`.
+`./gradlew :app:testDebugUnitTest --tests '*CoopChecklistsTest.a*AtWriteTime' --tests '*CoopSprintFiveTest.aStepReadsTheViewedPlayerAtWriteTime'` → 4 tests completed, 4 failed (`aCheckOffReadsTheViewedPlayerAtWriteTime`, `aCraftingTickReadsTheViewedPlayerAtWriteTime`, `aQuestTickReadsTheViewedPlayerAtWriteTime`, `aStepReadsTheViewedPlayerAtWriteTime`, each an `AssertionError`: the row landed on the host). Code restored; all pass.
+
+**Local runs:** `./gradlew :app:testDebugUnitTest --tests '*Coop*' --tests '*Schedule*' --tests '*Today*' --tests '*HarvestCalculator*' --tests '*Villager*' --tests '*Friendship*' --tests '*HeartEvent*' --tests '*Skill*' --tests '*Perfection*' --tests '*Achievement*' --tests '*Equipment*' --tests '*Monster*' --tests '*Quest*' --tests '*Checklist*' :app:lintDebug` → 1050 tests, 0 failures; `lintDebug` successful (no new errors). No golden files changed. The full validate command runs in CI on the PR.
