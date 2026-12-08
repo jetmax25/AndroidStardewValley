@@ -71,6 +71,7 @@ data class SaveSnapshot(
         /**
          * The most farmhands one read imports (a fixed bound). iOS `SaveSnapshot.farmhandLimit`, which forwards to
          * `SaveProgressCollector.farmhandLimit` (64); the collector here (ASV-488, ASV-482) reads this one.
+         * 64 matches `CoopRoster.ROW_LIMIT` (`farm/CoopRoster.kt`).
          */
         const val FARMHAND_LIMIT = 64
     }
@@ -79,7 +80,8 @@ data class SaveSnapshot(
 /**
  * One farmhand of a co-op save (1.6 `SaveGame/farmhands/Farmer`, or a pre-1.6 cabin's `farmhand`), read by the same
  * readers as the host. iOS `SaveFarmhand`. [snapshot] holds the farmhand's own (per-player) sections only: its header
- * is the save's with this farmhand's name and id, its world fields (bundles, museum, walnuts) are empty because the
+ * is the save's with this farmhand's name and id and no warnings (the header's warnings stay on the host's;
+ * iOS `SaveProgressCollector.swift:232-235`), its world fields (bundles, museum, walnuts) are empty because the
  * world is shared and read once on the host's snapshot, and its warnings name missing player sections only.
  */
 data class SaveFarmhand(

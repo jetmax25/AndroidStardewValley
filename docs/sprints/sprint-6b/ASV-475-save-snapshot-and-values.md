@@ -5,7 +5,7 @@
 | review | logic | ASV-474 (`SaveHeader.kt`'s types, which the snapshot embeds) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
-**iOS reference (at `034ccf35`):** `Packages/SaveImport/Sources/SaveImport/SaveSnapshot.swift:7-125` (`SaveSnapshot`: the header, the host's per-player sections, the world sections, `warnings`, `unmappedKeys`; the farmhand types `SaveFarmhand` about 95 and `SaveSkippedFarmhand.Reason` about 110-119); `SaveProgressValues.swift` (`SaveItemID.normalise` 4-23 → `(O)<id>`, `SaveFriendshipStatus` 26-44, `SaveFriendship.hearts(points:)` 59-62 = points / 250 floored and clamped 0–14, `SaveBundleSlot` 65, `SaveBundleDefinition` 80-130 with `isComplete(flags:)` 124); tests `Packages/SaveImport/Tests/SaveImportTests/SaveProgressRulesTests.swift` (the five cases that call these types directly: 40-52, 70-75, 77-84, 86-112, 114-120).
+**iOS reference (at `034ccf35`):** `Packages/SaveImport/Sources/SaveImport/SaveSnapshot.swift:7-125` (`SaveSnapshot`: the header, the host's per-player sections, the world sections, `warnings`, `unmappedKeys`; the farmhand types `SaveFarmhand` about 95 and `SaveSkippedFarmhand.Reason` about 110-119); `SaveProgressValues.swift` (`SaveItemID.normalise` 4-23 → `(O)<id>`, `SaveFriendshipStatus` 25-42, `SaveFriendship.hearts(points:)` 59-62 = points / 250 floored and clamped 0–14, `SaveBundleSlot` 65, `SaveBundleDefinition` 78-127 with `isComplete(flags:)` 124); tests `Packages/SaveImport/Tests/SaveImportTests/SaveProgressRulesTests.swift` (the five cases that call these types directly: 40-52, 70-75, 77-84, 86-112, 114-120).
 
 ## Scope
 
@@ -34,10 +34,10 @@ Under `…/saveimport/`:
 | `SaveSnapshot` is an immutable data class whose fields all default to empty (`SaveSnapshot(header)` is iOS `init(header:)`); the collector builds it with named arguments or `copy`. | iOS mutates a `var` struct; Kotlin data with `val` is the project's style and keeps structural equality. |
 | `farmhandLimit` lives on `SaveSnapshot` as `FARMHAND_LIMIT = 64`; iOS keeps the value on `SaveProgressCollector` and forwards. ASV-482 reads (or aliases) this one. | The collector does not exist yet (ASV-488); one source for the bound. |
 | The skip reasons are `SaveSkippedFarmhand.Reason.{BLANK_CABIN, NO_UNIQUE_MULTIPLAYER_ID, DUPLICATE_ID, OVER_LIMIT}`. | Kotlin enum naming, as `SaveSeason` / `SaveFarmType`. |
-| The ticket's "mail received" section is iOS's `isJojaMember` (the only fact iOS keeps from `mailReceived`); "recipes cooked" is `cookingKnown` plus `cooked`. Field names and types follow `SaveSnapshot.swift`, plus `completedBundles`. | Parity with the pinned iOS file. |
+| The ticket's "mail received" section is iOS's `isJojaMember` (the only fact iOS keeps from `mailReceived`); "recipes cooked" is `cookingKnown` plus `cooked`. Field names and types follow `SaveSnapshot.swift`, including its `completedBundles` (`SaveSnapshot.swift:84`). | Parity with the pinned iOS file. |
 | Counts, points, quantities, qualities and bundle indexes are `Int`; a number past `Int` is unreadable on Android where iOS's 64-bit `Int` reads it. `SaveItemId.normalise` reads numbers as `Long`, as Swift does. | No in-game count, quantity or index reaches 2^31; money (`Long`) is in the header. |
 | The item list is split on spaces with empty words dropped (`doubledSpacesInTheItemListAreIgnored`). | Swift's `split(separator:)` omits empty subsequences; Kotlin's `split` keeps them. |
-| Five Android-only cases follow the five iOS cases in `SaveProgressValuesTest`. | Edges the iOS cases leave implicit (short values, bracket ids, `completedBundles`). |
+| Five Android-only cases follow the five iOS cases in `SaveProgressValuesTest`. | Edges the iOS cases leave implicit (short values, bracket ids, `completedBundles`); `normalise`'s `Long` read is pinned by `testBareIdsQualifyAndQualifiedIdsAreKept`'s two Android-only asserts (`-3000000000` is null, which fails with `toIntOrNull`; `-99999999999999999999`, past `Long`, qualifies as Swift's `Int(text) ?? 0`, and passes with either). |
 
 ## Close-out
 

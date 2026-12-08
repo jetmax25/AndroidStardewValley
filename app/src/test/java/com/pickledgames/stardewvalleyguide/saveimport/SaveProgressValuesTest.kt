@@ -38,6 +38,10 @@ class SaveProgressValuesTest {
         assertNull(SaveItemId.normalise(""))
         assertNull(SaveItemId.normalise("()"))
         assertNull(SaveItemId.normalise("-1"))
+        // Android only: numbers are read as Swift's 64-bit Int, so past Int a negative is still negative, and past
+        // Long it is not a number (iOS `Int(text) ?? 0`) and qualifies.
+        assertNull(SaveItemId.normalise("-3000000000"))
+        assertEquals("(O)-99999999999999999999", SaveItemId.normalise("-99999999999999999999"))
     }
 
     // Hearts
