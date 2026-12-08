@@ -22,7 +22,7 @@ Sprint 6a shipped four mechanisms for a screen to know the viewed player. On `ma
    - `CoopViewer.of` passes `coop::viewedPlayerId` (`:46`).
    - `HeldCoopViewer` (`:57`) follows the latest viewer through `update`, which each route calls from `rememberCoopViewer` (`:76`). It reads the activity-scoped shell flow, re-handed after a recreation.
 3. **ASV-411**:
-   - `ui/villagers/VillagersNavGraph.kt`: `VillagersDependencies` is rebuilt per environment (`:87, :137`) and takes `environment.viewedPlayer` (`:148`). `ui/villagers/ScheduleScreen.kt:76` reads `deps.viewedPlayer`.
+   - `ui/villagers/VillagersNavGraph.kt`: `VillagersDependencies` takes a `writePlayer` (`:87`) and is remembered per environment (`:138`) and takes `environment.viewedPlayer` (`:148`). `ui/villagers/ScheduleScreen.kt:76` reads `deps.viewedPlayer`.
    - `ui/today/TodayRoute.kt`: the `TodayNavigatorHolder` keeps Today's navigator across a recreation (ASV-136, `:64-78, 91, 108-110`) and also a `viewedPlayer` field (`:113`), fed from a `DisposableEffect` (`:80-81`). `today/TodayViewModel.kt:79, 175` reads `TodayDependencies.viewedPlayer`, the shell's flow.
 4. **The harvest calculator** (`ui/crops/HarvestCalculatorScreen.kt:248-263`):
    - reads `coop.viewedPlayer(farmId)` with `distinctUntilChanged`;
@@ -36,10 +36,11 @@ The cost is the number of mechanisms, not a live bug:
   - `ui/shell/CoopScreens.kt:97`
   - `ui/checklists/ChecklistsCoop.kt:9-10`
   - `buildings/BuildingsProgress.kt:144` (cites sprint-6a LANES rule 12, superseded by README decision 9)
+  - `test/…/ui/shell/ShellTestEnvironment.kt:24` (names `rememberCoopViewer` as the screens' viewed-player read)
 
 ## Scope
 
-- **The binding rule** (sprint-6a README decision 9):
+- **The binding rule** (the write half is sprint-6a README decision 9; the read half, `coop.viewedPlayer(farmId)`, is recorded by the new DECISIONS row below):
   - A model reads the per-farm flow `coop.viewedPlayer(farmId)`, keyed with `distinctUntilChanged` (LANES rule 3).
   - A write looks up `CoopPlayers.viewedPlayerId(farmId)` inside the write.
   - Never `ShellEnvironment.viewedPlayer.value`.
@@ -58,7 +59,7 @@ The cost is the number of mechanisms, not a live bug:
   - The harvest calculator's private pair.
 
   The shell's flow stays only for the bar's switcher (`ui/shell/CoopScreens.kt:107`) and the tab-pop watch (`ui/shell/StardewShell.kt:274-275`; BACKLOG 13.1.7, S7).
-- **Comments.** Rewrite the five comments above to the rule.
+- **Comments.** Rewrite the six comments above to the rule.
 - **DECISIONS row (BACKLOG 13.9.1).** Add a row to `docs/parity/DECISIONS.md`: "Co-op viewed player: a model reads `coop.viewedPlayer(farmId)`; a write looks up `CoopPlayers.viewedPlayerId(farmId)` at write time; never the shell's `viewedPlayer` value, never a player captured when the source was built; one helper (`ChecklistPlayer`)". Cite #244 and this ticket.
 
 ## Out of scope
@@ -73,7 +74,7 @@ The cost is the number of mechanisms, not a live bug:
 - **Shell:** `ui/shell/CoopViewer.kt`, and the five S5 route files that build it: `ui/achievements/AchievementsRoutes.kt`, `ui/equipment/EquipmentRoutes.kt`, `ui/monsters/MonstersRoutes.kt`, `ui/skills/SkillsRoutes.kt`, `ui/perfection/PerfectionRoutes.kt`.
 - **Villagers:** `ui/villagers/VillagersNavGraph.kt`, `ui/villagers/ScheduleScreen.kt`.
 - **Today:** `ui/today/TodayRoute.kt`, `today/TodayViewModel.kt`.
-- **Crops:** `ui/crops/HarvestCalculatorScreen.kt` (the private pair at `:248-263`; ASV-497 edits the same file, never at once).
+- **Crops:** `ui/crops/HarvestCalculatorScreen.kt` (the private pair at `:248-263`; ASV-497 edits the same file, never at once), and `test/…/ui/crops/HarvestCalculatorScreenTest.kt` if ASV-497 landed first (its flip tests build the calculator source).
 - **KDoc only:** `ui/shell/ShellEnvironment.kt`, `farm/CoopPlayers.kt`, `ui/shell/CoopScreens.kt`, `buildings/BuildingsProgress.kt`.
 - **Docs:** `docs/parity/DECISIONS.md`, one row.
 
@@ -87,12 +88,13 @@ About 300 lines (was about 500 with `flipToggle` and the villager defaults; both
 
 ## Acceptance criteria
 
-- [ ] **One helper.** `grep -rn "HeldCoopViewer\|holder.viewedPlayer" app/src/main` finds nothing (`TodayNavigatorHolder` stays, for the navigator). `grep -rn "environment.viewedPlayer\|\.viewedPlayer\.value\|LocalShellEnvironment.current.viewedPlayer" app/src/main` finds only the bar's switcher (`ui/shell/CoopScreens.kt`) and the tab-pop watch (`ui/shell/StardewShell.kt`). Both greps are recorded in the Close-out.
+- [ ] **One helper.** `grep -rn "HeldCoopViewer\|holder.viewedPlayer" app/src/main` finds nothing (`TodayNavigatorHolder` stays, for the navigator). `grep -rn "environment.viewedPlayer\|\.viewedPlayer\.value\|LocalShellEnvironment.current.viewedPlayer" app/src/main | grep -v ":[0-9]*: *\(\*\|//\)"` (comment lines excluded) finds only the bar's switcher (`ui/shell/CoopScreens.kt`) and the tab-pop watch (`ui/shell/StardewShell.kt`). Both greps are recorded in the Close-out.
 - [ ] **Recreation tests stay green, and a mutation proves they guard the new path.**
-  - `CoopChecklistsTest:377` (Quests), `CoopVillagersTest:336` (Today) and `:380` (Friendship), and `CoopSprintFiveTest:229` (Skills) each start on the host, recreate the shell (the first co-op service's scope is cancelled, a new environment is provided), switch to Sam through the new shell, then check that the screen shows Sam's progress. None of them ticks anything. All four pass on the helper.
+  - `CoopChecklistsTest:377` (Quests), `CoopVillagersTest:336` (Today) and `:380` (Friendship), and `CoopSprintFiveTest:229` (Skills) each start on the host, recreate the shell (the first co-op service's scope is cancelled, a new environment is provided), switch to Sam through the new shell, then check Sam's progress: on the screen, except `CoopVillagersTest:336`, which checks Today's view model state (`canGiftToday`). None of them ticks anything. All four pass on the helper.
   - Each fails under one recorded mutation: the route's source built from the first shell's `environment.viewedPlayer` flow (captured at the first composition) instead of the helper's `viewedOn(farmId)`.
 - [ ] **Write-time test.** A write starts while Sam is viewed, through a source built for the host, and stores under Sam's id. It fails when `forWrite` returns the player captured at source build (recorded).
-- [ ] The five comments say the rule: reads come from `coop.viewedPlayer(farmId)`, and writes call `viewedPlayerId(farmId)` at write time.
+- [ ] `CoopSprintFiveTest`'s blocking calls (`:134-136, 139-141, 156, 159`) run in `withTimeout` (BACKLOG 13.8.6, this ticket's share), so a regression fails with a stack trace instead of hanging.
+- [ ] The six comments say the rule: reads come from `coop.viewedPlayer(farmId)`, and writes call `viewedPlayerId(farmId)` at write time.
 - [ ] DECISIONS row: reads `coop.viewedPlayer(farmId)`, writes `viewedPlayerId(farmId)` at write time (BACKLOG 13.9.1).
 - [ ] No golden changes. Validate command green.
 

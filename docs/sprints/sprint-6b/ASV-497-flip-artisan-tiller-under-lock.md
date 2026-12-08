@@ -29,9 +29,12 @@ Artisan and Tiller have a lost-tap bug:
 - **The harvest calculator's write.** Its switches call a flip, not `setProfession(toggle, !drawn)`:
   - the `SkillsProgress` it runs on is built for the write player, looked up at write time (`CoopPlayers.viewedPlayerId(farmId)`, today the calculator's `setProfession` lookup at `:257`; after ASV-496, the helper's `forWrite`);
   - `HarvestCalculatorModel.setArtisan` / `setTiller` become flips (or give way to one `flipProfession(toggle)`).
-- `setToggle(on)` stays for callers that set an absolute value (save import, ASV-478).
+- `setToggle(on)` stays as the absolute write. After this ticket it has no caller in main (kept for tests).
 - Sprint 6b's chain calculator (ASV-462) and animal page (ASV-466) call `flipToggle`.
-- **Comment.** Rewrite the `setToggle` KDoc (`skills/SkillsProgress.kt:121-126`): it cites sprint-6a README decision 6 and names the calculator and 6b's pages as its writers; after this ticket they flip through `flipToggle`, and `setToggle` is for absolute writes.
+- **Comments.** Rewrite the comments that name `setToggle` as the calculator's write or cite sprint-6a LANES rule 12:
+  - the `setToggle` KDoc (`skills/SkillsProgress.kt:121-126`): it cites sprint-6a README decision 6 and names the calculator and 6b's pages as its writers; after this ticket they flip through `flipToggle`;
+  - `crops/HarvestCalculatorModel.kt:162-165` (class KDoc: `setArtisan` / `setTiller` through `setToggle`, LANES rule 12) and `:188` (`professionWrites` "writes only `setToggle`");
+  - `ui/crops/HarvestCalculatorScreen.kt:109` (cites LANES rule 12).
 
 ## Out of scope
 
@@ -40,13 +43,14 @@ Artisan and Tiller have a lost-tap bug:
 
 **Files:**
 - `skills/SkillsProgress.kt` (`flipToggle`, the `setToggle` KDoc)
-- `crops/HarvestCalculatorModel.kt`
-- `ui/crops/HarvestCalculatorScreen.kt` (the switches and `setProfession`; ASV-496 edits the same file, never at once)
+- `crops/HarvestCalculatorModel.kt` (the flips; the KDoc at `:162-165, 188`)
+- `ui/crops/HarvestCalculatorScreen.kt` (the switches, `setProfession`, the KDoc at `:109`; ASV-496 edits the same file, never at once)
 
 **Tests:**
 - `test/…/skills/SkillsProgressTest.kt`
 - `test/…/crops/HarvestCalculatorModelTest.kt`
 - `test/…/ui/crops/HarvestCalculatorScreenTest.kt`
+- `test/…/crops/CropsBestUseTest.kt` (`:102`, `:106` call `setArtisan` / `setTiller`)
 
 About 200 lines.
 
@@ -59,15 +63,15 @@ About 200 lines.
   - It runs in `withTimeout`.
 - [ ] The race test runs its writers on two real threads: each `FarmStore` it races is built with `io = Dispatchers.IO` (or over a database the test opens itself), never with `io = RoomTestDb.io`, which is one thread (`RoomTestDb.kt` about lines 48–71): a store built on it queues the second write behind the first, hiding the race (sprint-6a LANES rule 2).
 - [ ] **The flip's player is looked up at write time.** With Sam viewed after a calculator built for the host, a flip lands on Sam's `professionToggles/artisan` row. It fails when the `SkillsProgress` is built once with the build-time player (recorded).
-- [ ] `HarvestCalculatorScreenTest`: two quick taps on Artisan end where they began (off → on → off) on the stored row.
-- [ ] The `setToggle` KDoc names its absolute-value callers and points flips at `flipToggle`.
+- [ ] `HarvestCalculatorScreenTest`: two quick taps on Artisan end where they began (off → on → off) on the stored row. The test first waits until both flips have written (two writes seen, for example through the store's row history or a write counter), then checks that the row ends off; a check that runs before the second write lands proves nothing.
+- [ ] The KDoc says flips go through `flipToggle`; `setToggle` is the absolute write, with no caller in main after this ticket (kept for tests). The calculator's comments above no longer name `setToggle` or LANES rule 12.
 - [ ] No golden changes. Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
-| `flipToggle` is new; `setToggle(on)` stays. | A flip must read the stored value under the lock (LANES rule 2). The save import writes absolute values (ASV-478). |
+| `flipToggle` is new; `setToggle(on)` stays. | A flip must read the stored value under the lock (LANES rule 2). `setToggle` is the absolute write; it has no caller in main after this ticket and is kept for tests. |
 | Split from ASV-496, with no sprint-6b dependency. | Review of #256, round 3: ASV-496 stays small, and the flip does not need the helper (the calculator already looks the player up at write time). The two share `ui/crops/HarvestCalculatorScreen.kt`, so they run one at a time in either order (LANES hotspots). |
 | Layer `logic`. | The evidence is the store race test and the model test; the screen test is a two-tap check with no golden change. |
 
