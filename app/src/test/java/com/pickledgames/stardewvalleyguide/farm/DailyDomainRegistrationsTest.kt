@@ -2,7 +2,9 @@ package com.pickledgames.stardewvalleyguide.farm
 
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.animals.AnimalsDomains
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +30,21 @@ class DailyDomainRegistrationsTest {
                 "DOMAINS lists each domain once",
                 DailyDomainRegistrations.DOMAINS.size, DailyDomainRegistrations.DOMAINS.toSet().size
         )
+    }
+
+    /**
+     * Ports iOS `AnimalsWiringTests.testTheCoordinatorRegistersTheAnimalChoresAsDaily` (ASV-465): today's chores clear on
+     * Next day; the roster and the Animals texts (kept inside, last-collected days) do not.
+     */
+    @Test
+    fun theAnimalChoresAreDailyAndTheRosterAndAnimalsTextsAreNot() {
+        ApplicationProvider.getApplicationContext<RecordingStardewApp>()
+        assertTrue(AnimalsDomains.ANIMAL_CHORES in DailyDomainRegistrations.DOMAINS)
+        assertTrue("animalChores" in DailyDomains.all)
+        assertFalse(AnimalsDomains.ANIMAL_ROSTER in DailyDomainRegistrations.DOMAINS)
+        assertFalse(AnimalsDomains.ANIMALS in DailyDomainRegistrations.DOMAINS)
+        assertFalse("animals" in DailyDomains.all)
+        assertFalse("animalRoster" in DailyDomains.all)
     }
 
     /** The real app, with the ads SDK call stubbed and the registration call counted. */
