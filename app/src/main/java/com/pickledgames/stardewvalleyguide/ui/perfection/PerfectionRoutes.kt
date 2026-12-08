@@ -27,7 +27,6 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopViewer
-import com.pickledgames.stardewvalleyguide.ui.shell.HeldCoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopViewer
@@ -128,11 +127,11 @@ private fun PerfectionVillagersScreen(deps: ChecklistsDependencies) {
  * source and one pair of list trackers per player ([sourcePerPlayer]), so the switcher changes whose Stardrops,
  * Shipping and next-step candidates show, while the overall counts stay the highest player's (ASV-414). The ticks ask
  * [CoopViewer.playerAt] at write time.
+ *
+ * The holder keeps the [CoopViewer] it was built with across an activity recreation: its reads are the farm's own
+ * `CoopPlayers.viewedPlayer(farmId)` ([rememberCoopViewer], ASV-496), never the shell's flow.
  */
 internal class PerfectionSourceHolder(guideData: GuideData, store: FarmStore, viewer: CoopViewer) : ViewModel() {
-    /** The shell's latest viewer, handed in by each screen ([HeldCoopViewer]: it outlives an activity). */
-    val coop: HeldCoopViewer = HeldCoopViewer(viewer)
-
     private val failed = MutableStateFlow(false)
 
     /** True once the tables failed to load; the group then never gets a source. */
@@ -142,15 +141,15 @@ internal class PerfectionSourceHolder(guideData: GuideData, store: FarmStore, vi
     private class Group(val source: PerfectionSource, val trackers: PerfectionListTrackers)
 
     private val group: StateFlow<Group?> =
-        coop.viewer.sourcePerPlayer(
+        viewer.sourcePerPlayer(
             viewModelScope,
             onFailure = { error ->
                 Log.e(TAG, "Perfection tables failed to load", error)
                 failed.value = true
             },
         ) { scope, player ->
-            val source = PerfectionSource.load(guideData, store, scope, player, coop.viewer.playerAt)
-            Group(source, PerfectionSourceListTrackers.create(source, store, guideData, scope, player, coop.viewer.playerAt))
+            val source = PerfectionSource.load(guideData, store, scope, player, viewer.playerAt)
+            Group(source, PerfectionSourceListTrackers.create(source, store, guideData, scope, player, viewer.playerAt))
         }
 
     /** Null until the tables are read, and for good when they fail to ([loadFailed]). */
@@ -240,11 +239,10 @@ internal class PerfectionSourceListTrackers private constructor(
 internal fun rememberPerfectionHolder(deps: ChecklistsDependencies): PerfectionSourceHolder {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A Perfection screen needs a ViewModelStoreOwner" }
     val viewer = rememberCoopViewer()
-    return remember(deps, local, viewer) {
+    return remember(deps, local) {
         val owner = deps.backStackEntry(PerfectionRoutes.group) ?: local
         val factory = viewModelFactory { initializer { PerfectionSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(owner, factory)[PerfectionSourceHolder.KEY, PerfectionSourceHolder::class]
-            .also { it.coop.update(viewer) }
     }
 }
 

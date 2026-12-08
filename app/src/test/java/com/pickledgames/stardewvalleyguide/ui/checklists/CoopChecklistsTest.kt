@@ -122,7 +122,7 @@ class CoopChecklistsTest {
     )
 
     /** The checklist player as the shell hands it to a screen ([rememberChecklistPlayer]). */
-    private val player = ChecklistPlayer(environment.viewedPlayer, coop)
+    private val player = ChecklistPlayer(coop)
 
     @After
     fun clear() {
@@ -313,15 +313,15 @@ class CoopChecklistsTest {
     }
 
     /**
-     * The player as a screen holds it while the shell has not caught up with a switch: the shell's value is still the
-     * host (a frozen flow), the co-op service is real. A write that took the shell's value, or the player a read keyed
-     * on, lands on the host; one that asks [CoopPlayers.viewedPlayerId] when it runs lands on Sam.
+     * The helper a source is built with while the host is viewed (ASV-496: no shell flow at all). A write that took the
+     * player captured when the source was built, or the player a read keyed on, lands on the host; one that asks
+     * [CoopPlayers.viewedPlayerId] when it runs ([ChecklistPlayer.forWrite]) lands on Sam.
      */
-    private val staleShell = ChecklistPlayer(MutableStateFlow(ProgressScope.HOST), coop)
+    private val builtForHost = ChecklistPlayer(coop)
 
     /**
      * Cooking's write path, with no recomposition: the model is built and read with the host viewed, then Sam is viewed
-     * (the stored preference only: nothing redraws, and the shell's value is still the host's), then the write runs. It
+     * (the stored preference only: nothing redraws), then the write runs. It
      * lands on Sam's row: the write looks the player up when it runs (iOS `farmhandID()` at write time,
      * `SDTrackerProgressService.swift:174-193, 233-250`), never the player the source or the screen was built with, and
      * never `viewedPlayer.value`.
@@ -329,7 +329,7 @@ class CoopChecklistsTest {
     @Test
     fun aCheckOffReadsTheViewedPlayerAtWriteTime() = runBlocking {
         addSam()
-        val model = CookingModel(store, guideData, listOptions, staleShell)
+        val model = CookingModel(store, guideData, listOptions, builtForHost)
         val egg = withTimeout(TIMEOUT) { model.state(farm()).first() }.all.single { it.entityId == FRIED_EGG }
         assertFalse(egg.isCompleted)
 
@@ -345,7 +345,7 @@ class CoopChecklistsTest {
     fun aCraftingTickReadsTheViewedPlayerAtWriteTime() = runBlocking {
         addSam()
         val recipe = guideData.craftingRecipeRows().first().id
-        val crafting = CraftingListModel.forCurrentFarm(guideData, store, listOptions, room.scope(), staleShell)
+        val crafting = CraftingListModel.forCurrentFarm(guideData, store, listOptions, room.scope(), builtForHost)
         withTimeout(TIMEOUT) { crafting.state.first { it.isLoaded } }
 
         assertTrue(coop.setViewedPlayer(home, SAM))
@@ -359,7 +359,7 @@ class CoopChecklistsTest {
     fun aQuestTickReadsTheViewedPlayerAtWriteTime() = runBlocking {
         addSam()
         val scope = room.scope()
-        val quests = QuestsListModel(QuestsSource.load(guideData, store, scope, staleShell), listOptions, scope)
+        val quests = QuestsListModel(QuestsSource.load(guideData, store, scope, builtForHost), listOptions, scope)
         withTimeout(TIMEOUT) { quests.state.first { it.isLoaded } }
 
         assertTrue(coop.setViewedPlayer(home, SAM))

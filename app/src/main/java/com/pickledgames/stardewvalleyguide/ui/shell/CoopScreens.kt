@@ -94,9 +94,11 @@ enum class CoopScreen(val sources: List<String>) {
  * ([ShellEnvironment.viewedPlayer]) checked, re-read on every roster change, switch or farm switch. Choosing another
  * player views them on this device ([CoopPlayers.setViewedPlayer] on the farm current **at the choice**), never a
  * check-off, and never the farm row (no day hook). The shell then pops the other tabs to their roots
- * ([StardewShell]), and the visible screen re-keys its source on [ShellEnvironment.viewedPlayer].
+ * ([StardewShell]), and the visible screen re-keys its source on the farm's own `CoopPlayers.viewedPlayer(farmId)`
+ * (through `ChecklistPlayer`, ASV-496); only this switcher and the tab-pop watch read [ShellEnvironment.viewedPlayer].
  *
- * A co-op screen's **writes** never take the player this draws: they ask [CoopPlayers.viewedPlayerId] at write time.
+ * A co-op screen's **writes** never take the player this draws: they call `CoopPlayers.viewedPlayerId(farmId)` at
+ * write time.
  */
 @Composable
 fun rememberCoopChrome(screen: CoopScreen): CoopChrome? {
