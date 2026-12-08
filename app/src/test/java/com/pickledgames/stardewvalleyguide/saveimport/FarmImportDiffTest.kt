@@ -238,4 +238,23 @@ class FarmImportDiffTest {
         assertTrue(diff.isEmpty)
         assertEquals("applying information changes nothing", farm(), farm().applying(diff))
     }
+
+    // Android only
+
+    /** `applying` writes only the selected categories: museum applied, fish (also in the diff) untouched. */
+    @Test
+    fun applyingOnlyTheSelectedCategoryLeavesTheOthersUntouched() {
+        val current = farm().copy(fish = CategoryState(done = setOf("A")), museum = CategoryState(done = setOf("mineral|Emerald")))
+        val diff =
+            FarmImportDiff.make(
+                current = current,
+                incoming = snapshot().copy(fishCaught = mapOf("(O)3" to 1), museumDonations = setOf("(O)100")),
+                mapping = mapping,
+            )
+        assertEquals(setOf("C"), diff[ImportCategory.FISH].toComplete)
+        val applied = current.applying(diff, categories = setOf(ImportCategory.MUSEUM))
+        assertEquals(setOf("artifact|Chipped Amphora"), applied.museum.done)
+        assertEquals("fish is not selected", setOf("A"), applied.fish.done)
+        assertEquals(setOf("C"), current.applying(diff).fish.done)
+    }
 }

@@ -133,16 +133,16 @@ data class CurrentFarmState(
     val mastery: CategoryState = CategoryState(),
 ) {
     /**
-     * The farm after [diff] is applied to the [selected] categories, without storage: the pure model of the applier
+     * The farm after [diff] is applied to the selected [categories], without storage: the pure model of the applier
      * (ASV-478), so that diffing the result against the same save again is empty. iOS `applying(_:categories:)`.
      */
     fun applying(
         diff: FarmImportDiff,
-        selected: Set<ImportCategory> = ImportCategory.entries.toSet(),
+        categories: Set<ImportCategory> = ImportCategory.entries.toSet(),
     ): CurrentFarmState {
         var farm = this
         for (category in ImportCategory.entries) {
-            if (category !in selected) continue
+            if (category !in categories) continue
             val part = diff.categories[category] ?: continue
             farm =
                 when (category) {
@@ -327,11 +327,10 @@ data class FarmImportDiff(
         }
 
         /**
-         * Save is truth over the keys some save id can map to ([reachable]). iOS `flagDiff` (472-477); the
-         * ASV-484 categories call it.
+         * Save is truth over the keys some save id can map to ([reachable]). iOS `flagDiff` (472-477), internal so
+         * ASV-484's tracker diffs (`TrackerImportDiff.kt`) call it.
          */
-        @Suppress("unused") // ASV-484's crafting, shipped, secret note and mastery diffs call it.
-        private fun flagDiff(
+        internal fun flagDiff(
             state: CategoryState,
             done: Set<String>,
             reachable: Set<String>,
