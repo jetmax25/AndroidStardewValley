@@ -120,10 +120,10 @@ class SkillsProgress(
     /**
      * One toggle on or off, alone (iOS `ProfessionToggle.set`, `TrackerProgress.swift:82-85` at `034ccf35`): the text
      * [ProfessionToggle.ON_VALUE] or no text, with **no** parent or branch rule, so Artisan on with no Tiller stays alone
-     * (sprint 6a README decision 6). The Crops calculator's Artisan and Tiller (and in 6b the Machines and Animals
-     * pages) write through here; the Skills page's cards keep [toggle]. Under the farm's and player's lock ([lockFor]),
-     * the stored text is read fresh and written only when it differs, so a choice running on another page (its read
-     * and its several writes) is never split by this write. An edit, never a check-off.
+     * (sprint 6a README decision 6). The absolute write: since ASV-497 it has no caller in main (kept for tests); a
+     * switch's tap flips through [flipToggle], never `setToggle(!drawn)`. Under the farm's and player's lock
+     * ([lockFor]), the stored text is read fresh and written only when it differs, so a choice running on another page
+     * (its read and its several writes) is never split by this write. An edit, never a check-off.
      */
     suspend fun setToggle(toggle: ProfessionToggle, on: Boolean) {
         writes.withLock {
@@ -131,6 +131,22 @@ class SkillsProgress(
             val stored = store.progress(farmId, SkillsDomains.PROFESSION_TOGGLES, playerId).first()[toggle.raw]?.textValue
             if (stored != text) store.setText(farmId, SkillsDomains.PROFESSION_TOGGLES, toggle.raw, text, playerId)
         }
+    }
+
+    /**
+     * A switch's tap on one toggle, alone (ASV-497; iOS `ProfessionToggle.set`, with no parent or branch rule, sprint 6a
+     * README decision 6): under the farm's and player's lock ([lockFor]) it reads the stored text fresh and writes its
+     * opposite, [ProfessionToggle.ON_VALUE] or no text, as one raw text write. The decision is the stored value's, never
+     * the value a screen drew, so two quick taps end where they began (on → off → on), and a choice running on another
+     * page is never split by it. The Crops calculator's Artisan and Tiller and sprint 6b's Machines and Animals pages
+     * flip through here; the Skills page's cards keep [toggle]. Returns whether the toggle is now on. An edit, never a
+     * check-off.
+     */
+    suspend fun flipToggle(toggle: ProfessionToggle): Boolean = writes.withLock {
+        val stored = store.progress(farmId, SkillsDomains.PROFESSION_TOGGLES, playerId).first()[toggle.raw]?.textValue
+        val on = stored != ProfessionToggle.ON_VALUE
+        store.setText(farmId, SkillsDomains.PROFESSION_TOGGLES, toggle.raw, if (on) ProfessionToggle.ON_VALUE else null, playerId)
+        on
     }
 
     /**
