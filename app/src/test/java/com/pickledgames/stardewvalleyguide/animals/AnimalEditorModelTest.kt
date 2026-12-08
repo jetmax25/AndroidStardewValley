@@ -1,0 +1,148 @@
+package com.pickledgames.stardewvalleyguide.animals
+
+import android.app.Application
+import android.content.Context
+import android.os.Looper
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/**
+ * ASV-466: [AnimalEditorModel] over a Room [FarmStore]: iOS `AnimalRosterTests.testTheFormAddsAGroupOrANamedAnimalAndEditsInPlace`
+ * (`AnimalRosterTests.swift:115` at `034ccf35`) by name with iOS's assertions, plus the ticket's two cases (a blank
+ * name keeps its count; editing keeps the type). iOS's check-off hook is the completion flags: a save leaves every one
+ * unset. The model has no live collector; every `runBlocking` is under a timeout and [waitForTheLock] holds the test
+ * until the farm's animals lock is free.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+class AnimalEditorModelTest {
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val book: AnimalsBook = timed { AnimalsBook.load(GuideDataTestFiles.guideData()) }
+    private val preferences = context.getSharedPreferences("animal-editor-model-test", Context.MODE_PRIVATE)
+        .also { it.edit().clear().commit() }
+    private val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
+    private val roster = AnimalRosterStore(store)
+    private val farm: Long = timed { store.createFarm("Pelican", FarmType.Standard) }.also {
+        timed { store.selectFarm(it) }
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @After
+    fun waitForTheLock() {
+        timed { AnimalRosterStore.lockFor(farm).withLock { } }
+    }
+
+    private fun <T> timed(block: suspend () -> T): T = runBlocking { withTimeout(TIMEOUT) { block() } }
+
+    private fun editor(entryId: String?): AnimalEditorModel = timed { AnimalEditorModel.load(store, book, entryId) }
+    private fun all(): List<RosterEntry> = timed { roster.entries(farm).first() }
+    private fun checkOffs(): Set<String> = timed {
+        listOf(AnimalsDomains.ANIMAL_ROSTER, AnimalsDomains.ANIMALS, AnimalsDomains.ANIMAL_CHORES)
+            .flatMap { domain -> store.completedIds(farm, domain).first().map { "$domain/$it" } }.toSet()
+    }
+
+    @Test
+    fun theFormAddsAGroupOrANamedAnimalAndEditsInPlace() {
+        val add = editor(null)
+        assertEquals("Add animal", add.title)
+        assertEquals(book.animals.minByOrNull { it.inGameOrder }?.name, add.choices.first().name)
+        assertEquals("pets after the farm animals", listOf("Cat", "Dog", "Turtle"), add.choices.takeLast(3).map { it.name })
+        var done = 0
+        add.onDone = { done += 1 }
+        add.selection.value = add.choices.first { it.id == "white-chicken" }
+        add.count.value = 2
+        assertTrue(add.asksCount)
+        timed { add.save() }
+        assertEquals("saving did not leave the form", 1, done)
+        val entry = all().first()
+        assertEquals(2, entry.count)
+        assertNull(entry.name)
+
+        val edit = editor(entry.id)
+        assertEquals("Edit animal", edit.title)
+        assertEquals("white-chicken", edit.selection.value.id)
+        assertEquals(2, edit.count.value)
+        edit.name.value = "  Clucky "
+        assertFalse("a named animal is one: no count", edit.asksCount)
+        timed { edit.save() }
+        val edited = checkNotNull(timed { roster.entry(farm, entry.id) })
+        assertEquals("Clucky", edited.name)
+        assertEquals(1, edited.count)
+        assertEquals("an edit added an entry", 1, all().size)
+        assertEquals(emptySet<String>(), checkOffs())
+    }
+
+    /** RosterEntry's rule through the form: a blank name keeps the count; a name forces 1 (ticket AC). */
+    @Test
+    fun aBlankNameWithCountThreeStoresCountThree() {
+        val add = editor(null)
+        add.selection.value = add.choices.first { it.id == "goat" }
+        add.name.value = "   "
+        add.setCount(3)
+        assertTrue(add.asksCount)
+        timed { add.save() }
+        val entry = all().single()
+        assertEquals(3, entry.count)
+        assertNull("a blank name is no name", entry.name)
+        assertEquals("Goat ×3", book.resolve(entry)?.displayName)
+    }
+
+    /** The type is fixed once added: an edit keeps the stored type, its id and its place, whatever the selection. */
+    @Test
+    fun editingKeepsTheType() {
+        val first = RosterEntry(RosterEntry.newId(), RosterEntry.Kind.ANIMAL, "white-chicken", null, 2)
+        val second = RosterEntry(RosterEntry.newId(), RosterEntry.Kind.PET, "cat", "Tom", 1)
+        timed { roster.add(farm, first) }
+        timed { roster.add(farm, second) }
+        val edit = editor(first.id)
+        assertEquals("Save", edit.saveTitle)
+        edit.selection.value = edit.choices.first { it.id == "dog" }
+        edit.setCount(4)
+        timed { edit.save() }
+        assertEquals(
+            "an edit changed the type or the order",
+            listOf(RosterEntry(first.id, RosterEntry.Kind.ANIMAL, "white-chicken", null, 4), second),
+            all(),
+        )
+    }
+
+    /** The stepper stays in 1…99 (iOS `Stepper(in: 1...99)`), and the form's words are iOS's. */
+    @Test
+    fun theCountStaysInOneToNinetyNineAndTheWordsAreIos() {
+        val add = editor(null)
+        add.setCount(0)
+        assertEquals(1, add.count.value)
+        add.setCount(120)
+        assertEquals(99, add.count.value)
+        assertEquals("Add", add.saveTitle)
+        assertEquals("Type", AnimalsText.TYPE)
+        assertEquals("Name (optional)", AnimalsText.NAME_OPTIONAL)
+        assertEquals("How many: 99", AnimalsText.howMany(add.count.value))
+    }
+
+    private companion object {
+        const val TIMEOUT = 10_000L
+    }
+}
