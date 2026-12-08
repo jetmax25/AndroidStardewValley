@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.crops.CropsText
 import com.pickledgames.stardewvalleyguide.crops.HarvestCalculatorInputs
 import com.pickledgames.stardewvalleyguide.crops.HarvestCalculatorModel
@@ -39,7 +40,6 @@ import com.pickledgames.stardewvalleyguide.crops.HarvestChip
 import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
-import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farmcalc.CropQuality
@@ -78,7 +78,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
@@ -185,8 +184,9 @@ internal sealed interface HarvestCalculatorPage {
  * figures are FarmCalc's work, never the main thread's). It lives in its own child of [parent] (the page's
  * [rememberCoroutineScope]) until [close].
  *
- * The viewed player is read per farm from [CoopPlayers.viewedPlayer] (never the activity's flow); with no co-op service
- * it is the host.
+ * The viewed player is read per farm from [CoopPlayers.viewedPlayer] through the one viewed-player helper
+ * ([ChecklistPlayer.viewedOn], never the activity's flow), and a write looks it up at write time
+ * ([ChecklistPlayer.forWrite]); with no co-op service it is the host.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class HarvestCalculatorSource(
@@ -200,6 +200,9 @@ internal class HarvestCalculatorSource(
     private val openItem: (String) -> Unit,
 ) {
     private val scope = CoroutineScope(parent.coroutineContext + SupervisorJob(parent.coroutineContext[Job]))
+
+    /** The viewed-player helper (ASV-496): reads per farm, writes looked up at write time. Set before [page] starts. */
+    private val viewer = ChecklistPlayer(coop)
 
     /** The inputs the next model starts from: the saved ones, then the last the page showed. */
     @Volatile
@@ -245,8 +248,7 @@ internal class HarvestCalculatorSource(
             }
         }
 
-    private fun viewedPlayer(farmId: Long): Flow<String> =
-        (coop?.viewedPlayer(farmId) ?: flowOf(ProgressScope.HOST)).distinctUntilChanged()
+    private fun viewedPlayer(farmId: Long): Flow<String> = viewer.viewedOn(farmId)
 
     /**
      * Artisan or Tiller on or off for the player viewed on [model]'s farm **now** (`CoopPlayers.viewedPlayerId`, iOS
@@ -254,7 +256,7 @@ internal class HarvestCalculatorSource(
      * player looked up. An edit, under the farm's and player's lock ([SkillsProgress.setToggle]).
      */
     suspend fun setProfession(model: HarvestCalculatorModel, toggle: ProfessionToggle, on: Boolean) {
-        val player = coop?.viewedPlayerId(model.farmId) ?: ProgressScope.HOST
+        val player = viewer.forWrite(model.farmId)
         when {
             player != model.playerId ->
                 SkillsProgress(store, model.farmId, professions = emptyList(), playerId = player).setToggle(toggle, on)

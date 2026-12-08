@@ -22,7 +22,6 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopViewer
-import com.pickledgames.stardewvalleyguide.ui.shell.HeldCoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.sourcePerPlayer
@@ -105,15 +104,15 @@ fun NavGraphBuilder.achievementsDestinations(tab: ShellTab, deps: ChecklistsDepe
  *
  * Co-op (ASV-413): the source is keyed on the farm id (inside it) and on the viewed player ([viewer], one source per
  * player with that player's counts, [sourcePerPlayer]); its writes ask [CoopViewer.playerAt] at write time.
+ *
+ * The holder keeps the [CoopViewer] it was built with across an activity recreation: its reads are the farm's own
+ * `CoopPlayers.viewedPlayer(farmId)` ([rememberCoopViewer], ASV-496), never the shell's flow.
  */
 internal class AchievementsSourceHolder(guideData: GuideData, store: FarmStore, viewer: CoopViewer) : ViewModel() {
-    /** The shell's latest viewer, handed in by each screen ([HeldCoopViewer]: it outlives an activity). */
-    val coop: HeldCoopViewer = HeldCoopViewer(viewer)
-
     /** Null until the table and the item graph are read. */
     val source: StateFlow<AchievementsSource?> =
-        coop.viewer.sourcePerPlayer(viewModelScope) { scope, player ->
-            AchievementsSource.load(guideData, store, scope, player, coop.viewer.playerAt)
+        viewer.sourcePerPlayer(viewModelScope) { scope, player ->
+            AchievementsSource.load(guideData, store, scope, player, viewer.playerAt)
         }
 
     companion object {
@@ -137,11 +136,10 @@ internal class AchievementsSourceHolder(guideData: GuideData, store: FarmStore, 
 internal fun rememberAchievementsSource(deps: ChecklistsDependencies): AchievementsSource? {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "An achievements screen needs a ViewModelStoreOwner" }
     val viewer = rememberCoopViewer()
-    val holder = remember(deps, local, viewer) {
+    val holder = remember(deps, local) {
         val owner = deps.backStackEntry(AchievementsRoutes.group) ?: local
         val factory = viewModelFactory { initializer { AchievementsSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(owner, factory)[AchievementsSourceHolder.KEY, AchievementsSourceHolder::class]
-            .also { it.coop.update(viewer) }
     }
     return holder.source.collectAsState().value
 }

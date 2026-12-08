@@ -37,8 +37,9 @@ class CoopWriteException(val error: CoopRoster.WriteError) : Exception("Co-op ro
  *
  * Never a check-off: no write here sets a completion flag on a progress domain (only the roster's tombstone).
  *
- * A co-op writer looks up the viewed player at write time ([viewedPlayerId]), never from [viewedPlayer]'s value; a
- * screen re-keys its source on [viewedPlayer] with `distinctUntilChanged`.
+ * A co-op writer looks up the viewed player at write time ([viewedPlayerId]`(farmId)`), never from a read's value; a
+ * screen re-keys its source on the farm's own `viewedPlayer(farmId)` with `distinctUntilChanged`. Screens go through
+ * the one helper `ChecklistPlayer` (ASV-496).
  */
 class CoopPlayers(
         private val store: FarmStore,
@@ -48,7 +49,8 @@ class CoopPlayers(
 ) {
     /**
      * Farm [farmId]'s players (iOS `players()`, [CoopRoster.players]): host first, then by id. Follows the roster rows,
-     * and gets the fresh roster at once after a write made through any [CoopPlayers] of this process.
+     * and gets the fresh roster at once after a write made through any [CoopPlayers] of this process. Cold; never uses
+     * [scope], so it keeps working after that scope's activity is gone (a holder keeps the first instance, ASV-496).
      */
     fun players(farmId: Long): Flow<List<PlayerRecord>> = rosterUpdates(farmId).distinctUntilChanged()
 
@@ -56,6 +58,8 @@ class CoopPlayers(
      * The `playerId` progress rows of farm [farmId] are read and written under for the viewed player
      * ([PlayerRecord.progressPlayerId]: the host is [ProgressScope.HOST]): the stored preference when it is on the
      * roster, else the host. Distinct; a switch, an add or a remove made through any [CoopPlayers] reads at once.
+     * Cold; never uses [scope], so it keeps working after that scope's activity is gone (a holder keeps the first
+     * instance across a recreation, ASV-496): keep it so.
      */
     fun viewedPlayer(farmId: Long): Flow<String> =
             // Not through players(): a switch publishes an unchanged roster, which must still re-read the preference.
@@ -75,8 +79,9 @@ class CoopPlayers(
     /**
      * The viewed player of the current farm as a progress `playerId` (as [viewedPlayer] of that farm reads it), keyed
      * on the current farm's id (`distinctUntilChanged`, LANES rule 3): a day change or a rename never re-emits it. For
-     * a screen to re-key its source on; a write never takes its value, it looks the player up at write time
-     * ([viewedPlayerId]).
+     * the shell's bar switcher and tab-pop watch only: it is kept hot in [scope] and freezes when that activity is
+     * recreated. A screen reads the farm's own `viewedPlayer(farmId)` and a write calls [viewedPlayerId]`(farmId)` at
+     * write time, both through `ChecklistPlayer` (ASV-496); never this flow's value.
      *
      * One flow per instance, made by the first call; that call's [seed] ([currentViewed], read before the first frame)
      * is its first value, so a re-created shell views the farmhand from its first frame. Without a seed it starts as
@@ -112,7 +117,8 @@ class CoopPlayers(
     /**
      * The viewed player's progress `playerId` on farm [farmId], read fresh now: [ProgressScope.HOST] (`""`) for the
      * host, else the farmhand's record id. A co-op write passes it as the store's `playerId` at write time (a shared
-     * domain still stores under the host, [ProgressScope.storedPlayerId]).
+     * domain still stores under the host, [ProgressScope.storedPlayerId]). Never uses [scope], so it works after that
+     * scope's activity is gone (a holder keeps the first instance across a recreation, ASV-496): keep it so.
      */
     suspend fun viewedPlayerId(farmId: Long): String = resolve(farmId, roster(farmId))
 

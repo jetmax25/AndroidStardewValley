@@ -72,9 +72,11 @@ class TodayDependencies(
         /** A "where is everyone" row: the villager's schedule (villager id, name). */
         val openSchedule: (villagerId: String, name: String) -> Unit,
         /**
-         * The current farm's viewed player as a progress `playerId` (ASV-411; the shell's `ShellEnvironment.viewedPlayer`):
-         * Today re-reads the day on each distinct one, as iOS's `reloadForPlayerSwitch` rebuilds Today's root. The host
-         * by default. Today writes no per-player row, so nothing writes through it.
+         * The current farm's viewed player as a progress `playerId` (ASV-411; ASV-496: the viewed-player helper's
+         * `ChecklistPlayer.viewed`, the farm's own `CoopPlayers.viewedPlayer(farmId)`, never the shell's flow, which
+         * stops with its activity while this view model lives on): Today re-reads the day on each distinct one, as
+         * iOS's `reloadForPlayerSwitch` rebuilds Today's root. The host by default. Today writes no per-player row, so
+         * nothing writes through it.
          */
         val viewedPlayer: Flow<String> = flowOf(ProgressScope.HOST),
 )
