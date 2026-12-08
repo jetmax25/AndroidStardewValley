@@ -167,12 +167,10 @@ class SaveHeaderRulesTest {
             "<!DOCTYPE SaveGame [<!ENTITY x SYSTEM \"file:///etc/hosts\">]>",
         ).replace("<year>1</year>", "<year>1</year><whichFarm>&x;</whichFarm>")
         assertEquals(SaveParseError.MalformedXml(1), parseError(external))
-        val utf16 = "<?xml version=\"1.0\" encoding=\"UTF-16LE\"?><!DOCTYPE SaveGame [<!ENTITY v \"1.6\">]><SaveGame/>"
-        try {
-            SaveFolderReader.read(ByteArrayInputStream(utf16.toByteArray(Charsets.UTF_16LE)), null)
-            fail("expected MalformedXml")
-        } catch (e: SaveParseError) {
-            assertTrue(e is SaveParseError.MalformedXml)
+        // BOM-less UTF-16, declared with an encoding the encoding rule accepts, so only the DOCTYPE rule refuses it.
+        val utf16 = "<?xml version=\"1.0\" encoding=\"utf-16\"?><!DOCTYPE SaveGame [<!ENTITY v \"1.6\">]><SaveGame/>"
+        for (charset in listOf(Charsets.UTF_16LE, Charsets.UTF_16BE)) {
+            assertEquals(charset.name(), SaveParseError.MalformedXml(1), checkError(utf16.toByteArray(charset)))
         }
         // A "<!-->" or "<!--->" is not a whole comment: the parser reads on to the next "-->" (review of #254, round 2).
         for (opener in listOf("<!-->", "<!--->")) {
@@ -221,6 +219,22 @@ class SaveHeaderRulesTest {
         assertTrue(checkError(ascii("<!-- \u0001 --><SaveGame/>")) is SaveParseError.MalformedXml)
         // The plain-PI control still passes the prolog check (and the root's DOCTYPE comes after it, in content).
         assertNull(checkError(ascii("<?a b?> <S ?>")))
+    }
+
+    @Test
+    fun anUnclosedCommentOrProcessingInstructionIsMalformed() {
+        assertEquals(SaveParseError.MalformedXml(1), checkError(ascii("<?xml version=\"1.0\"?><!-- never closed <S/>")))
+        assertEquals(SaveParseError.MalformedXml(2), checkError(ascii("<?xml version=\"1.0\"?>\n<?pi never closed <S/>")))
+    }
+
+    /** Joining every element's path made this quadratic; it reads in well under a second with the depth bound. */
+    @Test(timeout = 20_000)
+    fun deepNestingReadsInLinearTime() {
+        val depth = 200_000
+        val text = "<SaveGame><gameVersion>1.6</gameVersion>" + "<a>".repeat(depth) + "</a>".repeat(depth) + "</SaveGame>"
+        val result = SaveXmlReader.read(bytes(text), setOf("SaveGame/gameVersion"))
+        assertEquals("SaveGame", result.root)
+        assertEquals(mapOf("SaveGame/gameVersion" to "1.6"), result.values)
     }
 
     @Test
