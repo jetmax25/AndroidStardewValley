@@ -19,8 +19,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
@@ -170,6 +171,9 @@ class AnimalChoresModelTest {
         timed { store.advanceDay(farm) } // D+3
         val due = model.until("not due on D+3") { "Collect Wool from Woolly" in it.titles(sheep) }
         assertEquals(false, due.row(collect)?.isChecked)
+        // The boundary itself: the list checks above cannot tell D+2 from D+1.
+        assertFalse("due on D+2", AnimalChoresModel.isDue(last = 3, everyNDays = 3, today = 5))
+        assertTrue("not due on D+3", AnimalChoresModel.isDue(last = 3, everyNDays = 3, today = 6))
     }
 
     @Test
@@ -333,6 +337,25 @@ class AnimalChoresModelTest {
         assertEquals(emptySet<String>(), completedChores())
     }
 
+    /** iOS R12: a product id the pipeline marks `(UNSOURCED)` gets no Collect chore (it would be stored). */
+    @Test
+    fun anUnsourcedProductHasNoCollectChore() {
+        val cow = book.animal("white-cow")!!
+        val unsourced = cow.copy(
+            id = "test-unsourced", name = "Test Beast",
+            products = listOf(cow.products.first().copy(itemId = "(O)UNSOURCED_test")),
+        )
+        val withIt = AnimalsBook(book.animals + unsourced, book.pets, book.buildings, book::itemName)
+        val resolved = withIt.resolve(RosterEntry("E", RosterEntry.Kind.ANIMAL, "test-unsourced", null, 1))!!
+        val rows = AnimalChoresModel.chores(resolved, today = 0, needsFeeding = false, book = withIt, isChecked = { false }) { _, _ -> null }
+        assertEquals(listOf("Pet Test Beast"), rows.map { it.title })
+        val usual = withIt.resolve(RosterEntry("F", RosterEntry.Kind.ANIMAL, "white-cow", null, 1))!!
+        assertEquals(
+            listOf("Pet White Cow", "Collect Milk from White Cow"),
+            AnimalChoresModel.chores(usual, today = 0, needsFeeding = false, book = withIt, isChecked = { false }) { _, _ -> null }.map { it.title },
+        )
+    }
+
     /**
      * The lock (LANES rule 2): two quick taps on one Collect, from two models on two real threads. A Room query
      * callback holds each fresh `animalChores` read inside [AnimalChoresModel.toggle] until both writers have read it.
@@ -379,7 +402,8 @@ class AnimalChoresModelTest {
             assertFalse("two quick toggles end unticked", flag)
             assertNull("and with no last-collected day", day)
         } finally {
-            scope.cancel()
+            // A15: the models' collectors stop before their database closes.
+            runBlocking { withTimeout(TIMEOUT) { scope.coroutineContext.job.cancelAndJoin() } }
             pool.shutdownNow()
             racing.close()
         }

@@ -43,6 +43,8 @@ class DailyDomainRegistrationsTest {
         assertTrue("animalChores" in DailyDomains.all)
         assertFalse(AnimalsDomains.ANIMAL_ROSTER in DailyDomainRegistrations.DOMAINS)
         assertFalse(AnimalsDomains.ANIMALS in DailyDomainRegistrations.DOMAINS)
+        assertFalse("animals" in DailyDomains.all)
+        assertFalse("animalRoster" in DailyDomains.all)
     }
 
     /** The real app, with the ads SDK call stubbed and the registration call counted. */
