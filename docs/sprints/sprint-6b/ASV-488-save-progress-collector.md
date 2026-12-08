@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| done | logic | ASV-475 (`SaveSnapshot.kt`, `SaveProgressValues.kt`), ASV-490 (`SaveImportItems.kt`; `SaveFolderReader.kt` order) |
+| in-review | logic | ASV-475 (`SaveSnapshot.kt`, `SaveProgressValues.kt`), ASV-490 (`SaveImportItems.kt`; `SaveFolderReader.kt` order) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/SaveImport/Sources/SaveImport/SaveProgressCollector.swift` (the `SaveXMLEventSink` 4-8 riding ASV-474's pass; `Section` 24-32 in warning order: `CommunityCenter`, `LibraryMuseum`, `bundleData`, `mailReceived`, `fishCaught`, `cookingRecipes`, `recipesCooked`, `craftingRecipes`, `basicShipped`, `goldenWalnutsFound`, `collectedNutTracker`, `secretNotesSeen`, `friendshipData`, `specificMonstersKilled`, `achievements`, then the never-warned `bundles`, `areasComplete`, `museumPieces`, `Values`; `playerRoot` 148-157 for the host root `SaveGame/player`; `build` 247-360: item ids qualified, bundle flags trimmed to the slot count 314-322, hearts, roommate 339-349, mastery nil on 1.5 at 354-356); `SaveFolderReader.snapshot(…)` (the header and the snapshot from one pass); `Packages/SaveImportFeature/Sources/SaveImportFeature/SaveImportReader.swift:55-65` (`read(_ items:) throws -> SaveSnapshot`); tests `Packages/SaveImport/Tests/SaveImportTests/SaveProgressRulesTests.swift` (the seven cases that read a save through its `snapshot(player:root:version:)` helper, 21-34).
@@ -41,6 +41,7 @@ Under `…/saveimport/`:
 | Divergence: numbers are parsed as Swift's `Int(text)` (sign + ASCII digits, 64-bit, `swiftInt`). A count past Kotlin's `Int` range (a `uint` stat, a points or walnut value) is clamped to it; an id past it (secret note, achievement, bundle index) goes to `unmappedKeys`. iOS keeps the 64-bit value. | `SaveSnapshot`'s fields are `Int` (ASV-475); no real save reaches 2^31. |
 | Divergence (no effect on a game save): `unmappedKeys` sorts by UTF-16 code unit (Kotlin `sorted()`); Swift sorts `String` by Unicode canonical order. They differ only on non-ASCII text with canonically equivalent forms or characters past U+FFFF. | No portable equivalent in the JDK without a collator; save keys are ASCII. |
 | iOS reads an item's first `key/…` and `value/…` leaf from an unordered Swift dictionary; Android takes the first in document order (`LinkedHashMap`). Same result for every save shape (one key, one value). | Determinism. |
+| Divergence (Android only, hardening against a crafted file): an item leaf is recorded only within `MAX_ITEM_LEAF_DEPTH` = 4 elements below the section (`item` plus three; every path the snapshot reads fits: `value/Friendship/Points`, `value/ArrayOfInt/int`, `value/ArrayOfBoolean/boolean`, `key/Vector2/X`), and no path is joined for a deeper leaf; a leaf's text is read only at a leaf. iOS joins every leaf's path. **ASV-482 must keep the cap when it edits `didEnd`.** | Review of #267 (B1): a 330 KB staircase (`<a><b/>` × 30 000 in an item's key) cost the square of its size and ran out of memory on a 512 MB heap, breaking `SaveXmlReader`'s "deep nesting stays linear". Same precedent as ASV-474's `checkProlog`. Every other per-element step is bounded by depth already (the player-section join only within 2 levels, the root-section join only within 4). |
 | Until ASV-482 adds farmhand roots, a farmhand's `goldenWalnutsFound` is not excluded (the walnut read skips only a farmhand player root, which this ticket does not yet recognise); farmhand sections (`SaveGame/farmhands/Farmer/fishCaught`) are never read, as no path matches them. | Scope: farmhands are ASV-482's. |
 
 ## Close-out
@@ -48,6 +49,7 @@ Under `…/saveimport/`:
 - Files: new `saveimport/SaveProgressCollector.kt`; `SaveFolderReader.kt` (`snapshot` × 3, one `opening`); `SaveImportItems.kt` (`read(items): SaveSnapshot`); new tests `SaveProgressRulesTest.kt`, `SaveFixtures.kt` (moved); `SaveImportReaderTest.kt` (reads the snapshot, `theItemsRuleReturnsTheSnapshot`); `SaveImportHeaderTest.kt` (fixture object moved out).
 - `playerRoot(stack): Boolean?` returns true for `SaveGame/player` and null otherwise; `Player(isHost, isCapped)`, the walnut rule (`player?.isHost != false`) and the `isCapped` guard are in place, so ASV-482 adds the farmhand cases to `playerRoot`, the farmhand list and `snapshot`'s farmhand loop.
 - Sanity read of `pc16.farm.xml` and `mobile16.farm.xml` through `SaveFolderReader.snapshot` (a throwaway test, deleted): the same snapshot for both, no warnings, no unmapped keys, decoys excluded (farmhand fish, the Farm-location bundles, the nested `CommunityCenter`), `Pantry/0` trimmed to 4 flags, mastery 15000 with perks {0, 2}. ASV-489 pins these.
+- Review of #267 (B1): `SaveProgressRulesTest.aDeepStaircaseInsideAnItemSnapshotsAndLeavesTheOtherItemsAlone` (Android only) reads a 30 000-deep staircase inside a `fishCaught` item without error; the item beside it and `friendshipData` read as before.
 - Mutation proof (each applied to `SaveProgressCollector.kt`, run against `SaveProgressRulesTest` + `SaveImportReaderTest`, then reverted; the file was compared byte for byte with the original after):
 
 | Mutation | Result |
@@ -56,5 +58,6 @@ Under `…/saveimport/`:
 | Roommate rule removed (`RoommateMarriage` check → `false`) | `testRoommateMarriageReadsAsRoommate` fails |
 | An empty section treated as missing (warn when a seen section holds nothing) | `testAnEmptySectionIsNoWarningAndAnAbsentOneIs` fails |
 | Flags trimmed before `bundleData` is parsed (the two loops swapped) | `testBundleFlagsAreTrimmedToTheSlotCount` fails |
+| Item-leaf depth cap removed (review B1) | `aDeepStaircaseInsideAnItemSnapshotsAndLeavesTheOtherItemsAlone` fails with `OutOfMemoryError: Java heap space` |
 
 - Validate: `./gradlew assembleDebug testDebugUnitTest verifyRoborazziDebug lintDebug performanceTest` green locally (`-Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx4g`).

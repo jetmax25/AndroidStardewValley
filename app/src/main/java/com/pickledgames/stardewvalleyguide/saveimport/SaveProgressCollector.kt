@@ -182,15 +182,17 @@ internal class SaveProgressCollector : SaveXmlEventSink {
             sectionOwner = null
             return
         }
-        val text = buffer.toString().trim()
+        // The text is read only at a leaf (the buffer then holds that leaf's text alone), and an item leaf only within
+        // MAX_ITEM_LEAF_DEPTH: per-element work stays bounded however deep a crafted file nests (Android only).
         if (depth == sectionDepth + 1) {
             if (stack[depth - 1] == "item") {
                 owner.items.getOrPut(reading) { mutableListOf() }.add(item)
             } else if (isLeaf) {
-                owner.list.getOrPut(reading) { mutableListOf() }.add(text)
+                owner.list.getOrPut(reading) { mutableListOf() }.add(buffer.toString().trim())
             }
-        } else if (isLeaf && stack[sectionDepth] == "item") {
-            item.getOrPut(stack.subList(sectionDepth + 1, depth).joinToString("/")) { mutableListOf() }.add(text)
+        } else if (isLeaf && depth - sectionDepth <= MAX_ITEM_LEAF_DEPTH && stack[sectionDepth] == "item") {
+            val path = stack.subList(sectionDepth + 1, depth).joinToString("/")
+            item.getOrPut(path) { mutableListOf() }.add(buffer.toString().trim())
         }
     }
 
@@ -201,6 +203,15 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         build(header, listOf(world, host?.sections ?: Sections()), walnuts, WARNED_SECTIONS)
 
     companion object {
+        /**
+         * The deepest item leaf recorded, in elements below the section: `item` plus a three-part path inside it. Every
+         * path the snapshot reads fits (`item/value/Friendship/Points`, `item/value/ArrayOfInt/int`,
+         * `item/value/ArrayOfBoolean/boolean`, `item/key/Vector2/X`). Android only, not iOS (which joins every leaf's
+         * path): a crafted staircase of nested elements inside an item would otherwise cost the square of its size
+         * (ASV-488 review of #267). ASV-482 keeps this cap when it edits [didEnd].
+         */
+        internal const val MAX_ITEM_LEAF_DEPTH = 4
+
         /** Player sections, by path relative to the player root. */
         private val PLAYER_SECTIONS: Map<String, Section> = mapOf(
             "mailReceived" to Section.MAIL_RECEIVED,

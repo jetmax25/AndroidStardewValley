@@ -95,6 +95,34 @@ class SaveProgressRulesTest {
         )
     }
 
+    /**
+     * Android only (ticket Decisions, review of #267): a crafted staircase of 30 000 nested elements inside an item's
+     * key is read in linear time and memory ([SaveProgressCollector.MAX_ITEM_LEAF_DEPTH]); without the cap its leaf
+     * paths cost the square of its size (an `OutOfMemoryError` on a 512 MB heap). The items around it read as before.
+     */
+    @Test
+    fun aDeepStaircaseInsideAnItemSnapshotsAndLeavesTheOtherItemsAlone() {
+        val depth = 30_000
+        val staircase = StringBuilder(depth * 11)
+        repeat(depth) { staircase.append("<a><b/>") }
+        repeat(depth) { staircase.append("</a>") }
+        val result = snapshot(
+            player = """
+                <fishCaught>
+                  <item><key>$staircase</key><value><ArrayOfInt><int>9</int></ArrayOfInt></value></item>
+                  <item><key><string>(O)145</string></key><value><ArrayOfInt><int>3</int><int>20</int></ArrayOfInt></value></item>
+                </fishCaught>
+                <friendshipData>
+                  <item><key><string>Krobus</string></key><value><Friendship><Points>2500</Points><Status>Married</Status><RoommateMarriage>true</RoommateMarriage></Friendship></value></item>
+                </friendshipData>
+            """,
+        )
+        assertEquals(mapOf("(O)145" to 3), result.fishCaught)
+        assertEquals("the staircase's first leaf (key/a/b) is an empty key", listOf("fishCaught:"), result.unmappedKeys)
+        assertEquals(SaveFriendship(2500, SaveFriendshipStatus.Roommate), result.friendship["Krobus"])
+        assertFalse(result.warnings.contains(SaveParseWarning.MissingSection("fishCaught")))
+    }
+
     // iOS gates G4, G5
 
     /**
