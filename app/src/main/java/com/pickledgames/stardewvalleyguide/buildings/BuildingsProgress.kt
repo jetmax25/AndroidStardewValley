@@ -213,8 +213,7 @@ class BuildingsProgress(
     }
 
     /** The level below [upgrade] at Clint's, when the table has it (a pan starts at copper, so its steel has none). */
-    fun lowerLevel(upgrade: ToolUpgradeRow): ToolUpgradeRow? =
-        toolUpgrades.firstOrNull { it.tool == upgrade.tool && it.level.tier == upgrade.level.tier - 1 }
+    fun lowerLevel(upgrade: ToolUpgradeRow): ToolUpgradeRow? = lowerLevel(toolUpgrades, upgrade)
 
     // Renovations
 
@@ -269,6 +268,10 @@ class BuildingsProgress(
             }
             return found
         }
+
+        /** The level below [upgrade] in [toolUpgrades], when the table has it (iOS `lowerLevel(of:)`). */
+        fun lowerLevel(toolUpgrades: List<ToolUpgradeRow>, upgrade: ToolUpgradeRow): ToolUpgradeRow? =
+            toolUpgrades.firstOrNull { it.tool == upgrade.tool && it.level.tier == upgrade.level.tier - 1 }
 
         /** One lock per farm and stored player, for the whole process (as `SkillsProgress.lockFor`). */
         private val locks = ConcurrentHashMap<Pair<Long, String>, Mutex>()
