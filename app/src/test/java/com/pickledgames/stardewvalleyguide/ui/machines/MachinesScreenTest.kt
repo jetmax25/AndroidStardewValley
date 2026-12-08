@@ -439,6 +439,36 @@ class MachinesScreenTest {
         assertTrue(drawnIds().isNotEmpty())
     }
 
+    /**
+     * The header-only gate latches: once the state has carried the field's search, a keystroke the model has not yet
+     * answered (here never, `onSearch = {}`) keeps the rows drawn, so typing never blanks the list between keystrokes.
+     */
+    @Test
+    fun onceCaughtUpTheRowsStayWhileTheModelCatchesUpWithAKeystroke() {
+        val fresh = MachineListModel.state(tables, farmId, emptySet(), ListDisplayOptions(), "")
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                MachineList(
+                    state = fresh,
+                    menu = null,
+                    farmName = "Test Farm",
+                    graph = null,
+                    onSearch = {},
+                    onResolve = {},
+                    onToggle = {},
+                    onOpen = {},
+                )
+            }
+        }
+        compose.waitForIdle()
+        val drawn = drawnIds()
+        assertTrue(drawn.isNotEmpty())
+        search().performTextInput("w")
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction() and hasText("w")).assertExists()
+        assertEquals(drawn, drawnIds())
+    }
+
     /** In the shell: after "wine", Back and the list again shows every machine and an empty field. */
     @Test
     fun aListOpenedAgainStartsWithAnEmptySearch() {

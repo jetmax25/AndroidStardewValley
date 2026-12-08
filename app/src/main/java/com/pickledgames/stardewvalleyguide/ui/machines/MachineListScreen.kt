@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -56,7 +58,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
  *   options and the scroll. Each time the screen comes into view it re-reads its saved options
  *   ([ListDisplayOptionsMenu.reload], iOS `viewWillAppear`), as the list can be live on two tabs.
  * - While the tables load only the bar and the list's header draw (LANES rule 6); so too on a list entry opened again,
- *   until the shared model has taken this entry's (empty) search, so an earlier visit's results never flash.
+ *   until the shared model's state carries this entry's (empty) search, so the new entry never draws an earlier
+ *   visit's results. The field reaches the model only when it changes, so a popped list fading out never writes its
+ *   old search over the new entry's.
  *
  * No Report button (LANES rule 7); no co-op item (ASV-481): `machines` is shared.
  */
@@ -106,9 +110,13 @@ internal fun MachineList(
 ) {
     var search by rememberSaveable { mutableStateOf("") }
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
-    SideEffect { onSearch(search) }
+    // The field goes to the model only when it changes (or the model arrives, [menu] being the model's): a popped list
+    // still composed through the NavHost crossfade never writes its own text again over the new entry's.
+    val currentOnSearch by rememberUpdatedState(onSearch)
+    LaunchedEffect(menu, search) { currentOnSearch(search) }
     // The model is the group's, so a list entry opened again can find it still holding an earlier entry's search: until
-    // the model has caught up with this screen's field once, only the header draws (never another visit's results).
+    // the model's state carries this screen's field once, only the header draws, so this entry never draws another
+    // visit's results.
     var caughtUp by remember { mutableStateOf(false) }
     val shown = state?.takeIf { caughtUp || it.search == search }
     if (shown != null && !caughtUp) SideEffect { caughtUp = true }
