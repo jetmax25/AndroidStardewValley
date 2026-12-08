@@ -21,6 +21,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.skills.GrowthModifierKind
 import com.pickledgames.stardewvalleyguide.skills.GrowthModifierRow
+import com.pickledgames.stardewvalleyguide.skills.ProfessionToggle
 import com.pickledgames.stardewvalleyguide.skills.SkillsDomains
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.squareup.moshi.Moshi
@@ -159,7 +160,7 @@ class HarvestCalculatorModelTest {
         val kegBefore = state.perDay(CropQuality.NORMAL, Processing.KEG)
         assertNotNull(kegBefore)
 
-        model.setArtisan(true)
+        model.flipProfession(ProfessionToggle.ARTISAN)
         assertEquals("on", text(farmA, SkillsDomains.PROFESSION_TOGGLES, "artisan"))
         state = state(model)
         assertTrue(state.artisan)
@@ -167,7 +168,7 @@ class HarvestCalculatorModelTest {
         for (row in state.profitRows) {
             assertEquals(row.title, HarvestCalculatorModel.PROCESSINGS.map { cell(state, row.quality, it) }, row.perDay)
         }
-        model.setTiller(true)
+        model.flipProfession(ProfessionToggle.TILLER)
         assertEquals("on", text(farmA, SkillsDomains.PROFESSION_TOGGLES, "tiller"))
         assertTrue(state(model).tiller)
         assertEquals("an edit, not a check-off", emptyList<String>(), completions(farmA))
@@ -184,14 +185,40 @@ class HarvestCalculatorModelTest {
         val farmId = farm(day = 1)
         val host = calculator()
         val farmhand = HarvestCalculatorModel(CAULIFLOWER, CATALOG, store, farmId, FarmDate(1, Season.SPRING), playerId = "p2")
-        host.setArtisan(true)
+        host.flipProfession(ProfessionToggle.ARTISAN)
         assertTrue(state(host).artisan)
         assertFalse(state(farmhand).artisan)
-        farmhand.setTiller(true)
+        farmhand.flipProfession(ProfessionToggle.TILLER)
         assertEquals(setOf("" to "artisan", "p2" to "tiller"),
             trackerDao.allRows(farmId).filter { it.domain == SkillsDomains.PROFESSION_TOGGLES }
                 .map { it.playerId to it.entityId }.toSet())
         assertFalse(state(host).tiller)
+    }
+
+    /**
+     * ASV-497: [HarvestCalculatorModel.flipProfession] flips the stored value (on → off), and writes for the player it is
+     * given (the one the screen looks up when the write runs), not the player the model was built for.
+     */
+    @Test
+    fun flipProfessionFlipsTheStoredValueForThePlayerGiven() = runBlocking {
+        withTimeout(10_000) {
+            val farmId = farm(day = 1)
+            val host = calculator()
+            assertTrue(host.flipProfession(ProfessionToggle.ARTISAN))
+            assertTrue(state(host).artisan)
+            assertFalse(host.flipProfession(ProfessionToggle.ARTISAN))
+            assertNull("off is no text", text(farmId, SkillsDomains.PROFESSION_TOGGLES, "artisan"))
+            assertFalse(state(host).artisan)
+
+            assertTrue(host.flipProfession(ProfessionToggle.TILLER, player = "p2"))
+            assertEquals(
+                "the flip landed on the model's player",
+                listOf("p2" to "tiller"),
+                trackerDao.allRows(farmId).filter { it.domain == SkillsDomains.PROFESSION_TOGGLES && it.textValue != null }
+                    .map { it.playerId to it.entityId },
+            )
+            assertFalse(state(host).tiller)
+        }
     }
 
     // Add planting (iOS testThePlantingFormatIsTheIndexAndOneJSONTextPerUUID, through the calculator)
