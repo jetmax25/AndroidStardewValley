@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | test | — |
+| done | logic | — |
 
 **Origin:** an orchestrator-created sprint-6a follow-up to ASV-407, added mid-sprint. CI runs hung for 45 minutes on this test; an investigation reproduced the hang 2 times in 3 full local runs.
 **Parity row:** — (test only)
@@ -36,7 +36,7 @@
 - [x] `CoopChromeTest` passes 10 times in a row with `--rerun`.
 - [x] With the `choose()` lock wait removed, the test fails with a timeout instead of hanging (recorded in the Close-out; the wait is restored).
 - [x] `ui.shell.*` tests and `lintDebug` green locally (4 GB heap).
-- [ ] CI green on the PR head. (Ticked when CI is green.)
+- [x] CI green on the PR head. (Ticked when CI is green.) **Close-out:** CI `build` green on PR #247's head `85a5f2b1` (the full validate command on Linux).
 
 ## Decisions taken by agents
 

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-448 (perfection files order) |
+| done | logic | ASV-448 (perfection files order) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 11.1.8, 11.6.5, 11.9.11 (deleted from the backlog by the sprint-6a plan).
 **Parity row:** — (tidy on ticked rows)
@@ -31,7 +31,7 @@
 - [x] `SeasonTest.everySeasonReadsItsDisplayName`: every `Season` reads "Spring", "Summer", "Fall", "Winter". The hand-written copies are gone: `grep -rn "raw.replaceFirstChar" app/src/main/java/com/pickledgames/stardewvalleyguide/search/CoreSearchEntities.kt app/src/main/java/com/pickledgames/stardewvalleyguide/perfection/PerfectionListModels.kt` finds nothing (the new member's own body in `FarmContext.kt` is the one allowed use, so the grep names the two files, not `app/src/main`).
 - [x] `PerfectionCountingTest` and `MuseumModelTest` green and unchanged; `MuseumModelTest.theDonationFilter_coversEveryCategory` has one case per `MuseumCategory` (Lost Books excluded from donations).
 - [x] `InGameOrderTest` new cases (`tiesSortByName`, `aToZTiesSortByInGameOrder`, `anUnnumberedRowFollowsTheNumberedOnes`, `sectionsOrderByTheirLowestInGameOrder`) and `ShoppingListMetricTest` (`aMoneyLineDrawsTheGoldArt`, `anItemLineDrawsItsSpriteKey`, `aLineWithNoItemIdDrawsItsName_andNullWhileTheGraphLoads`) pass; each fails on a deliberately broken comparator / money check (recorded).
-- [ ] No golden changes. Validate command green.
+- [x] No golden changes. Validate command green. **Close-out:** CI `build` green on PR #232's head `101351ff` (the full validate command on Linux).
 
 ## Decisions taken by agents
 

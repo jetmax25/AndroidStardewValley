@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-415, ASV-418 |
+| done | logic | ASV-415, ASV-418 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crops (fruit trees, list)
 **iOS reference (at `034ccf35`):** `Packages/CropsFeature/Sources/CropsFeature/CropsViewModel.swift:6-133` (`CropSort` in-game / alphabetical / price / growth / goldPerDay over the table's base price, summed growth days and **table** `goldPerDay`, a missing value counting as 0; ties A–Z in both directions, `highFirst` flips; `followFarmSeason` :69-74; the "plantable now" cut :76-96 while the season filter is the farm's season, a crop whose `lastSafePlantingDay` with no modifiers is before the farm's day is hidden unless `showsTooLate`; `giantOnly`; `regrowingOnly` :45, :82; `fruitTreeRows` :109-115 by season, none while a crop-only filter is on), `CropsListViewController.swift:46-62` (list id `crops` :46, extras `order` = `high`, `tooLate`, `giant`, `regrowing` = `on`), `:75-79` (custom sorts "Price", "Time", "Gold/Day"), `:168-221` (the sheet's sections: Season "All seasons" / four seasons; "Too late to plant" Hide / Show only while the cut applies; "Giant crops" All crops / Giant only; "Regrowing" All crops / Regrowing only), `:225-256` ("My plantings" row, subtitle "N growing" counting every planting not marked Harvested; hidden while a search is on), `:288-337` (row figures: seed price, sell price, days "10 (3)" for a regrowing crop, "X/day" only under Gold/Day, "Last safe day: N" on the farm's season; a missing figure is left out, never 0; fruit-tree figures: seasons, days to mature, sapling price); tests `CropSortOrderTests.swift`, `CropsDisplayOptionsTests.swift`, `CropsPlanningTests.swift`, `CropsFeatureTests.swift`.

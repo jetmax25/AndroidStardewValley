@@ -1,0 +1,17 @@
+== Farm (id|name|farmType|day|season|year|route|remixedBundles|playerCount)
+1|Unnamed|Standard|1|spring|1|communityCenter|0|1
+2|Demo|Forest|16|summer|2|joja|1|2
+== tracker_progress, sprint-6a domains (farmId|domain|entityId|completed|intValue|textValue|playerId)
+2|coopPlayer|player-1361B7D9-5CC6-4A2C-8702-BA9E75921D99|0||{"isHost":false,"name":"Sam"}|""
+2|friendshipHearts|Abigail|0|4||"player-1361B7D9-5CC6-4A2C-8702-BA9E75921D99"
+2|note|CCD19E25-F248-4704-A6FF-7EF3791D0BC4|0||{"created":"2026-12-04T15:42:05Z","edited":"2026-12-04T15:42:05Z","text":"Sam likes melons"}|""
+2|note|index|0||["CCD19E25-F248-4704-A6FF-7EF3791D0BC4"]|""
+2|plantings|FD165EB4-C717-4DD3-86B4-7A313272A3DA|0||{"cropItemId":"(O)258","id":"FD165EB4-C717-4DD3-86B4-7A313272A3DA","location":"outdoor","modifiers":{"agriculturist":false,"fertilizerId":"(O)465","paddyNearWater":false},"plantedOn":{"day":5,"season":"summer","year":2},"quantity":1}|""
+2|plantings|index|0||["FD165EB4-C717-4DD3-86B4-7A313272A3DA"]|""
+2|professionToggles|artisan|0||on|""
+2|skillLevel|farming|0|10||"player-1361B7D9-5CC6-4A2C-8702-BA9E75921D99"
+2|todo|1D5DAA7F-F9DC-42E2-974A-5A66D3823F09|0||{"linkedEntityId":"quest:robins-lost-axe","repeat":"none","title":"Robin's Lost Axe"}|""
+2|todo|9947B292-2527-4062-B061-E820AD6C84A5|1|155|{"dueDay":155,"repeat":"weekly","title":"Buy seeds"}|""
+2|todo|A6A38B30-9696-432D-A6B3-AF26C93190FF|0||{"linkedEntityId":"bundle:Spring Crops Bundle","repeat":"none","title":"Spring Crops Bundle"}|""
+2|todo|DF7F7AC2-FF73-4873-9071-8DC48F510E5F|0||{"linkedEntityId":"(O)24","repeat":"none","title":"Parsnip"}|""
+2|todo|index|0||["9947B292-2527-4062-B061-E820AD6C84A5","DF7F7AC2-FF73-4873-9071-8DC48F510E5F","A6A38B30-9696-432D-A6B3-AF26C93190FF","1D5DAA7F-F9DC-42E2-974A-5A66D3823F09"]|""

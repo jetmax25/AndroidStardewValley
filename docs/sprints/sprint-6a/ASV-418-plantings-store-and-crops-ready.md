@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-415 |
+| done | logic | ASV-415 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crops (my plantings); Today (crops ready, MATRIX Today row note)
 **iOS reference (at `034ccf35`):** `Packages/CropsFeature/Sources/CropsFeature/Planting.swift:12` (domain `plantings`), `:17-77` (`Planting`: `id` UUID, `cropItemId`, `plantedOn{day, season, year}`, `modifiers{fertilizerId?, agriculturist, paddyNearWater}`, `location` `outdoor` / `greenhouse` / `island`, `quantity?`), `:86-156` (`PlantingsStore`: text id `index` :89 = JSON array of ids oldest first; each planting a sorted-key text under its UUID; `add` :121 writes the planting then the index; `remove` :130 writes the index then clears the text, leaving the completed flag on purpose; "Harvested" = the completed slot; an unreadable id is skipped and pruned on the next write), `PlantingHarvests.swift:7-44` (`init?` :19 maps the stored modifiers back to rows through `catalog.fertilizers`; `isReady(on:isHarvested:)` :39: a one-shot crop is ready from its harvest day until its season ends unless Harvested, a regrowing one on harvest days only); `Packages/AppShell/Sources/AppShell/AppShellTodayDataSource.swift:128-138` (`harvests(on:)`); tests `CropsFeatureTests/PlantingHarvestsTests.swift`, `CropsPlanningTests.swift` (`testAPlantingIsKeptPerFarm`, `testThePlantingFormatIsTheIndexAndOneJSONTextPerUUID`), `AppShellTests/TodayDataSourceWiringTests.swift` (`testPlantingsReadyFollowTheirHarvestDays`), `CropsWiringTests.swift` (`testHarvestedIsACheckOffAndAddingAndProfessionsAreNot`).

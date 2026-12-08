@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-420 (`CropsRoutes.kt`) |
+| done | ui | ASV-420 (`CropsRoutes.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crops (fruit trees)
 **iOS reference (at `034ccf35`):** `Packages/CropsFeature/Sources/CropsFeature/CropDetailViewController.swift` (title = the crop name :59; figure lines :98-113 "N Gold/Day", "Seeds: Ng", a missing figure left out; growth strip :116-131 "Planting", "Day: N", "Harvest: N Days", "Regrowth: N Days"; the "Harvest calculator" `.opens` row :189-196; `ReportableScreen` :247-249, context "Crop: <name>"), `FruitTreeDetail.swift:9-73` ("Fruits in X" / "Fruits in no season", "N days to mature", "Sapling: Ng"; chips "Open <fruit>", "Open <sapling>"); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:2388-2391` (item page domain "Crops" → the crop page), `:2547` (`makeRoutedScreen(…, domainName: "Crops")`); tests `CropsFeatureTests.swift` (`CropDetailTests`: `testTheHeaderIsTheNameInTheDisplayFaceOverTheFrameWithTheSeason`, `testTheStatsFiguresAndGrowthAreLegacysWithLegacysArt`, `testAMissingFigureIsLeftOut`, `testTheNameStartsBelowTheBar`; `testMakeDetailBuildsTheCropsDetail`), `CropsPlanningTests.swift` (`testTheChipsAndThePlantingRowOpenTheirItems`).

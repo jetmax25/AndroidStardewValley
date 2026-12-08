@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Content packs toggle
 **Backlog:** `docs/sprints/BACKLOG.md` 5.6, 8.3.8 (deleted from the backlog by the sprint-6 plan).

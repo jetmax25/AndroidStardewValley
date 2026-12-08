@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-426 |
+| done | ui | ASV-426 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Notes & to-dos ("Add to to-do" deferred on the S2 item page)
 **iOS reference (at `034ccf35`):** `Packages/ItemDetailFeature/Sources/ItemDetailFeature/ItemDetailViewModel.swift:54-87` (`isOnTodoList`, re-read on reload), `:267-280` (`addToTodoTitle`: "Add to to-do" / "Added", nil without a link or for an id holding `UNSOURCED`), `ItemDetailView.swift:149, 183-203` (the button shares a line with the domain button, stacked at accessibility sizes); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:1361-1367` (`addToTodoLink(for:)`: nil for unknown or `UNSOURCED` ids; link = the raw item id, e.g. `(O)128`, title = the item name, no due day; "Added" stays tappable and the store's dedupe makes a repeat tap a no-op); tests `ItemDetailFeatureTests/ItemDetailViewModelTests.swift` (`testAddToTodoAppearsOnlyWithALinkAddsTheItemAndReadsAdded`, `testAddToTodoIsHiddenForAnUnsourcedID`), `AppShellTests/NotesWiringTests.swift` (`testAddToTodoOnItemDetailAddsOneToDoUnderNoDate`, `testAddToTodoIsHiddenForAnUnsourcedItem`).

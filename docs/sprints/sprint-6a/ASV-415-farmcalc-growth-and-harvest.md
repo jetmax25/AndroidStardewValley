@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crops (profit, my plantings, fruit trees, best use)
 **iOS reference (at `034ccf35`):** `Packages/FarmCalc/Sources/FarmCalc/FarmCalcCatalog.swift:6-45` (items by id, first wins; `fertilizers` = the `kind == fertilizer` rows in table order; `growthModifiers(fertilizer:agriculturist:paddyNearWater:)` :33, the first `profession` and first `paddy` row; `profession(_:)` :42), `GrowthCalculator.swift:7-85` (`GrowthModifiers` :7; `growthDays` :43; `speed` :49-61 summed in **Float**: fertilizer, then Agriculturist, then paddy only for a paddy crop; `reducedPhases` :64-80: drop phases ≤ 0, `daysToRemove = ceil(Double(total) * Double(speed))`, at most 3 passes taking a day off every phase with `index > 0 || phase > 1`, no zero floor; `fraction` :82), `HarvestPlanner.swift:6-100` (`FarmLocation` :6; `harvests` :20; `replantedHarvests` :45; `lastGrowingDay` :65, greenhouse and island capped at one year; `lastSafePlantingDay` :81, `seasons*28 − growthDays` clamped to 28, nil below 1; `consecutiveSeasons` :91); tests `Packages/FarmCalc/Tests/FarmCalcTests/{GrowthCalculatorGoldenTests,HarvestPlannerTests,ReplantedHarvestsTests,Bundled}.swift`.
