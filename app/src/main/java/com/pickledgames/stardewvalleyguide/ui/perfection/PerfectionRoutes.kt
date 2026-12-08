@@ -239,7 +239,7 @@ internal class PerfectionSourceListTrackers private constructor(
 internal fun rememberPerfectionHolder(deps: ChecklistsDependencies): PerfectionSourceHolder {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A Perfection screen needs a ViewModelStoreOwner" }
     val viewer = rememberCoopViewer()
-    return remember(deps, local, viewer) {
+    return remember(deps, local) {
         val owner = deps.backStackEntry(PerfectionRoutes.group) ?: local
         val factory = viewModelFactory { initializer { PerfectionSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(owner, factory)[PerfectionSourceHolder.KEY, PerfectionSourceHolder::class]

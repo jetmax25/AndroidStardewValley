@@ -123,7 +123,7 @@ internal class SkillsSourceHolder(guideData: GuideData, store: FarmStore, viewer
 internal fun rememberSkillsSource(deps: ChecklistsDependencies, tab: ShellTab): SkillsSource? {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A Skills screen needs a ViewModelStoreOwner" }
     val viewer = rememberCoopViewer()
-    val holder = remember(deps, tab, local, viewer) {
+    val holder = remember(deps, tab, local) {
         val group = if (tab == ShellTab.Checklists) deps.backStackEntry(SkillsRoutes.group) else null
         val factory = viewModelFactory { initializer { SkillsSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(group ?: local, factory)[SkillsSourceHolder.KEY, SkillsSourceHolder::class]

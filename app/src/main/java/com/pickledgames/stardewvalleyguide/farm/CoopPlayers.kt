@@ -49,7 +49,8 @@ class CoopPlayers(
 ) {
     /**
      * Farm [farmId]'s players (iOS `players()`, [CoopRoster.players]): host first, then by id. Follows the roster rows,
-     * and gets the fresh roster at once after a write made through any [CoopPlayers] of this process.
+     * and gets the fresh roster at once after a write made through any [CoopPlayers] of this process. Cold; never uses
+     * [scope], so it keeps working after that scope's activity is gone (a holder keeps the first instance, ASV-496).
      */
     fun players(farmId: Long): Flow<List<PlayerRecord>> = rosterUpdates(farmId).distinctUntilChanged()
 
@@ -57,6 +58,8 @@ class CoopPlayers(
      * The `playerId` progress rows of farm [farmId] are read and written under for the viewed player
      * ([PlayerRecord.progressPlayerId]: the host is [ProgressScope.HOST]): the stored preference when it is on the
      * roster, else the host. Distinct; a switch, an add or a remove made through any [CoopPlayers] reads at once.
+     * Cold; never uses [scope], so it keeps working after that scope's activity is gone (a holder keeps the first
+     * instance across a recreation, ASV-496): keep it so.
      */
     fun viewedPlayer(farmId: Long): Flow<String> =
             // Not through players(): a switch publishes an unchanged roster, which must still re-read the preference.
@@ -114,7 +117,8 @@ class CoopPlayers(
     /**
      * The viewed player's progress `playerId` on farm [farmId], read fresh now: [ProgressScope.HOST] (`""`) for the
      * host, else the farmhand's record id. A co-op write passes it as the store's `playerId` at write time (a shared
-     * domain still stores under the host, [ProgressScope.storedPlayerId]).
+     * domain still stores under the host, [ProgressScope.storedPlayerId]). Never uses [scope], so it works after that
+     * scope's activity is gone (a holder keeps the first instance across a recreation, ASV-496): keep it so.
      */
     suspend fun viewedPlayerId(farmId: Long): String = resolve(farmId, roster(farmId))
 

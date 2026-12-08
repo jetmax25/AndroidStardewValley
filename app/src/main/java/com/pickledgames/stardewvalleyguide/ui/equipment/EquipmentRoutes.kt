@@ -185,7 +185,7 @@ internal class EquipmentSourceHolder(guideData: GuideData, store: FarmStore, vie
 internal fun rememberEquipmentSource(deps: ChecklistsDependencies): EquipmentScreenSource? {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "An Equipment screen needs a ViewModelStoreOwner" }
     val viewer = rememberCoopViewer()
-    val holder = remember(deps, local, viewer) {
+    val holder = remember(deps, local) {
         val owner = deps.backStackEntry(EquipmentRoutes.group) ?: local
         val factory = viewModelFactory { initializer { EquipmentSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(owner, factory)[EquipmentSourceHolder.KEY, EquipmentSourceHolder::class]

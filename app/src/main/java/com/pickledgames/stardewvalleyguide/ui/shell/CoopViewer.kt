@@ -5,7 +5,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
-import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
@@ -16,7 +15,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -36,15 +34,15 @@ import kotlinx.coroutines.flow.stateIn
  * With no co-op service (a host with no shell, [ShellEnvironment.coop] null) both are the host's.
  */
 @Immutable
-class CoopViewer(
+class CoopViewer private constructor(
     val viewedPlayer: Flow<String>,
     val playerAt: suspend (farmId: Long) -> String,
 ) {
     companion object {
-        /** The host reads and writes: no co-op service. */
-        val HOST: CoopViewer = CoopViewer(flowOf(ProgressScope.HOST)) { ProgressScope.HOST }
-
-        /** The viewer over [player] for [store]'s current farm: its reads ([ChecklistPlayer.viewed]) and writes. */
+        /**
+         * The viewer over [player] for [store]'s current farm: its reads ([ChecklistPlayer.viewed]) and writes. The
+         * only way to build one, so no viewer reads the shell's flow ([ChecklistPlayer.HOST] for a host with no shell).
+         */
         fun of(player: ChecklistPlayer, store: FarmStore): CoopViewer = CoopViewer(player.viewed(store), player::forWrite)
     }
 }

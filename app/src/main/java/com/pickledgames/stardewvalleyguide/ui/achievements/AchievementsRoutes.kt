@@ -136,7 +136,7 @@ internal class AchievementsSourceHolder(guideData: GuideData, store: FarmStore, 
 internal fun rememberAchievementsSource(deps: ChecklistsDependencies): AchievementsSource? {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "An achievements screen needs a ViewModelStoreOwner" }
     val viewer = rememberCoopViewer()
-    val holder = remember(deps, local, viewer) {
+    val holder = remember(deps, local) {
         val owner = deps.backStackEntry(AchievementsRoutes.group) ?: local
         val factory = viewModelFactory { initializer { AchievementsSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(owner, factory)[AchievementsSourceHolder.KEY, AchievementsSourceHolder::class]

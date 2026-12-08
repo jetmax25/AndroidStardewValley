@@ -146,7 +146,7 @@ internal class MonstersSourceHolder(guideData: GuideData, store: FarmStore, view
 internal fun rememberMonstersSource(deps: ChecklistsDependencies): MonstersSource? {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A Monsters screen needs a ViewModelStoreOwner" }
     val viewer = rememberCoopViewer()
-    val holder = remember(deps, local, viewer) {
+    val holder = remember(deps, local) {
         val owner = deps.backStackEntry(MonstersRoutes.group) ?: local
         val factory = viewModelFactory { initializer { MonstersSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(owner, factory)[MonstersSourceHolder.KEY, MonstersSourceHolder::class]
