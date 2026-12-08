@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-469, ASV-496 (viewed-player helper) |
+| in-review | logic | ASV-469, ASV-496 (viewed-player helper) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Buildings, tools, renovations
 **iOS reference (at `034ccf35`):** `Packages/BuildingsFeature/Sources/BuildingsFeature/BuildingsRows.swift:24-31` (sections "Buildings", "Tool upgrades", "House & renovations"; badges "Planned", "Upgraded"; `islandObelisk`), `:48-54` (`allRefs`: non-house buildings, tools, house buildings, renovations, each by `inGameOrder`), `:67-74` (`isDone`), `:77-91` (`relevantNow`: Island Obelisk needs Ginger Island; a building its `upgradesFromID` built; a tool its lower level done; a renovation its `requiresID` built), `:94` (`isToggleable`: no box on a tier shown built by a later one), `:99-111` (`toggle`), `:115-145` (cost and "4,000g · Wood × 300, Stone × 100", "Free" at 0 gold), `:149-170` (rows); `BuildingsText.swift:7-38` (en-US gold grouping, "Name × N" only above 1, "Built by Robin in 3 days" / "overnight" / "in 1 day", "Clint keeps the tool for N days"); `UpgradePlanner.swift:7-47` (`UpgradeCost`, `ShoppingList`: materials summed in first-seen order; a done target still counts), `:51-68` (`ClintReminder`: "ready on Summer 1", ", year 2" when the year differs); `BuildingsViewModels.swift:22-86` (list: `listID = "buildings"` `:24`, "Search buildings", progress plank "Built", the pinned "Upgrade planner" row with "No targets yet" / "N targets · 14,000g" `:248-253`), `:93-201` (page: the done row titled "Built" / "Upgraded" / "Done" by kind, hidden when not toggleable; "In upgrade plan"; planks "About", "Materials"; the facts), `:210-280` (planner: "Upgrade planner", "Targets", "Clint's Blacksmith", "Shopping list", "Gold: Xg", the empty text); tests `BuildingsListViewModelTests.swift:23-169` (10 cases), `UpgradePlannerTests.swift:26-100` (7 cases).
@@ -22,19 +22,30 @@
 
 ## Acceptance criteria
 
-- [ ] `BuildingsListModelTest` ports by name: `theListIdAndPlaceholderAreFixed`, `threeSectionsInTheirOrderWithEachRowsCost`, `bigCoopBecomesRelevantOnceCoopIsTicked`, `toolLevelsAndRenovationsWaitForTheirPrerequisite`, `theIslandObeliskWaitsForGingerIsland`, `searchAndProgress`, `theBundledTablesMakeEveryRowAndNameEveryMaterial`.
-- [ ] `UpgradePageModelTest` ports `theDetailStatesItsFacts`; plus `twoConcurrentPlanFlipsEndWhereTheyStarted` (two flips on **two threads** end un-planned; fails without the lock or with the decision taken outside it).
-- [ ] `UpgradePlannerTest` ports by name: `coopAndBigCoopSumTheirMaterialsAndGoldAndRemovingBigCoopTakesOnlyItsShare`, `theShoppingListSumsEveryKindOfTarget`, `clintOnSpring27WithTwoDaysReadsReadyOnSummer1`, `clintRollsOverTheYearAndFollowsTheFarmDate`, `noToolTargetShowsNoReminderAndNoTargetsSaysSo`, `aDoneTargetStillCountsAndSaysDone`, `aMaterialOpensItsItemAndATargetItsDetail`.
-- [ ] `UpgradePageModelTest.aToolTickWritesForThePlayerViewedAtTheTap`: with Sam viewed after the page model was built for the host, ticking a tool level writes Sam's `toolUpgrade` row; fails with `writePlayer = { playerId }` (recorded).
-- [ ] Validate command green.
-- [ ] Every race test in this ticket runs its writers on two real threads: each `FarmStore` it races is built with `io = Dispatchers.IO` (or over a database the test opens itself), never with `io = RoomTestDb.io`, which is one thread (`RoomTestDb.kt` about lines 48–71): a store built on it queues the second write behind the first, hiding the race (sprint-6a LANES rule 2).
+- [x] `BuildingsListModelTest` ports by name: `theListIdAndPlaceholderAreFixed`, `threeSectionsInTheirOrderWithEachRowsCost`, `bigCoopBecomesRelevantOnceCoopIsTicked`, `toolLevelsAndRenovationsWaitForTheirPrerequisite`, `theIslandObeliskWaitsForGingerIsland`, `searchAndProgress`, `theBundledTablesMakeEveryRowAndNameEveryMaterial`.
+- [x] `UpgradePageModelTest` ports `theDetailStatesItsFacts`; plus `twoConcurrentPlanFlipsEndWhereTheyStarted` (two flips on **two threads** end un-planned; fails without the lock or with the decision taken outside it).
+- [x] `UpgradePlannerTest` ports by name: `coopAndBigCoopSumTheirMaterialsAndGoldAndRemovingBigCoopTakesOnlyItsShare`, `theShoppingListSumsEveryKindOfTarget`, `clintOnSpring27WithTwoDaysReadsReadyOnSummer1`, `clintRollsOverTheYearAndFollowsTheFarmDate`, `noToolTargetShowsNoReminderAndNoTargetsSaysSo`, `aDoneTargetStillCountsAndSaysDone`, `aMaterialOpensItsItemAndATargetItsDetail`.
+- [x] `UpgradePageModelTest.aToolTickWritesForThePlayerViewedAtTheTap`: with Sam viewed after the page model was built for the host, ticking a tool level writes Sam's `toolUpgrade` row; fails with `writePlayer = { playerId }` (recorded).
+- [x] Validate command green.
+- [x] Every race test in this ticket runs its writers on two real threads: each `FarmStore` it races is built with `io = Dispatchers.IO` (or over a database the test opens itself), never with `io = RoomTestDb.io`, which is one thread (`RoomTestDb.kt` about lines 48–71): a store built on it queues the second write behind the first, hiding the race (sprint-6a LANES rule 2).
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
 | `testTheFactoryPushesTheDetailAndThePlanner` and `testTheSearchProviderListsEveryRow` are not ported here: the first is ASV-471's route test, the second is already covered by the existing `BuildingsSearchProvider` tests. | One owner per test. |
+| The three models share one source and one write path, `BuildingsReads` (in `BuildingsCatalog.kt`, no new file): reads key on `ChecklistPlayer.keys(store)` (farm id and viewed player, each `distinctUntilChanged`) with the farm's context beside it; every `BuildingsProgress` is built in one place, `BuildingsReads.progress`, with `writePlayer = { player.forWrite(farmId) }`. | LANES rule 3, DECISIONS A20; one place for a later screen to copy. |
+| A write (a box, the done row, "In upgrade plan") runs on a `BuildingsProgress` of the farm current **when the write runs** (`store.currentFarm().first()`), as the Machines models (ASV-461), never the farm the state last drew. That write-only progress reads the host's rows, which only the shared `building` answer a write consults (the later-tier check in `BuildingsCatalog.toggle`) uses. | iOS writes on the current farm; the write's player is `forWrite`, not a read key. |
+| The page's done box is ignored, on a fresh read, while the row is shown built by a later tier (iOS `toggle`'s `isToggleable` guard). | Parity; the drawn box is never the decision. |
+| Item names come from `GuideData.itemGraph()` (the active packs' graph), else the raw id (iOS `items.item(id)?.name ?? id`). | Parity; the bundled test checks no row shows `(O)`. |
+| The fixtures (`BuildingsFixtures`, iOS's) and the test bed live in `BuildingsListModelTest.kt` and are shared by the other two tests. | The ticket's Files list has no fixtures file. |
+| `UpgradeMaterialRow` (page and planner) lives in `UpgradePageModel.kt`; the iOS-named words are constants on each model (`PLACEHOLDER`, `PROGRESS_TITLE`, `PLAN_TITLE`, `EMPTY_TEXT` …) and `BuildingsCatalog`'s section and badge words. | No resources for 6b's words (alpha; D9's translation pass). |
+| iOS's catalog plurals are written as English branches: "1 day", "1 target". | Parity with the en string catalog. |
 
 ## Close-out
 
-(Implementer fills.)
+- Tests: `./gradlew testDebugUnitTest --tests 'com.pickledgames.stardewvalleyguide.buildings.*'`: `BuildingsListModelTest` 7, `UpgradePageModelTest` 3, `UpgradePlannerTest` 7, all pass (with ASV-469's 11).
+- Validate command run locally: `assembleDebug testDebugUnitTest verifyRoborazziDebug lintDebug performanceTest` BUILD SUCCESSFUL (7 m 12 s); `check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check` (79 files match), `build_v4_id_map.py --check` (up to date) all pass.
+- `aToolTickWritesForThePlayerViewedAtTheTap`, mutation `writePlayer = { readPlayer }` (the progress's own `playerId`) in `BuildingsReads.progress`: failed `the tick did not land on the player viewed at the tap expected:<[(player-SAM, 1)]> but was:<[(, 1)]>` (the host's row). Restored.
+- `twoConcurrentPlanFlipsEndWhereTheyStarted` runs two page models on its own database, a two-thread `io` and a two-thread pool, gated by a query callback on `TrackerProgressDao.find` for `buildingPlan`; each flip is `runBlocking { withTimeout(…) }`; `@After` waits (counted polls) for `BuildingsProgress.lockFor` and `CoopPlayers.lockFor`. Failed both ways: with the page deciding outside the lock (`setPlanned(ref, !snapshot().first().isPlanned(ref))`) `each flip acts on the other's write expected:<[true, false]> but was:<[true]>`; with `BuildingsProgress.togglePlanned`'s `withLock` replaced by `run` (temporary, reverted) the same. Restored.
+- No file outside the ticket's Files was edited (besides this ticket).
