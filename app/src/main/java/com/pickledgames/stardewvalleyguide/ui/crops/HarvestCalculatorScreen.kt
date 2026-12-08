@@ -105,10 +105,11 @@ import kotlinx.coroutines.flow.stateIn
  *   (`crops/plantings` on [tab]).
  * - The inputs are the page's: `rememberSaveable` (A13), kept across a player switch; nothing about them is stored.
  * - The page's model is its own (A14 "a page's own model": [rememberCoroutineScope], [HarvestCalculatorSource]), keyed
- *   on the current farm's id and that farm's viewed player (`CoopPlayers.viewedPlayer(farmId)`, LANES rules 3 and 12),
- *   and its state is worked out on [Dispatchers.Default], never on the main thread.
- * - Writes go through [launchEdit] and the page stays open (iOS reloads in place, A12). Artisan and Tiller are written
- *   for the player viewed **when the write runs** (`CoopPlayers.viewedPlayerId`), never the one the page drew.
+ *   on the current farm's id and that farm's viewed player (`CoopPlayers.viewedPlayer(farmId)`, LANES rule 3; sprint 6a
+ *   README decision 9), and its state is worked out on [Dispatchers.Default], never on the main thread.
+ * - Writes go through [launchEdit] and the page stays open (iOS reloads in place, A12). A tap on Artisan or Tiller
+ *   flips the stored value ([SkillsProgress.flipToggle], never the value the switch drew) for the player viewed **when
+ *   the write runs** (`CoopPlayers.viewedPlayerId`), never the one the page drew.
  */
 @Composable
 fun HarvestCalculatorScreen(deps: FarmDependencies, tab: ShellTab, itemId: String, modifier: Modifier = Modifier) {
@@ -145,7 +146,7 @@ fun HarvestCalculatorScreen(deps: FarmDependencies, tab: ShellTab, itemId: Strin
                     actions = HarvestCalculatorActions(
                         update = model::update,
                         openChip = model::open,
-                        setProfession = { toggle, on -> scope.launchEdit { source.setProfession(model, toggle, on) } },
+                        flipProfession = { toggle -> scope.launchEdit { source.flipProfession(model, toggle) } },
                         addPlanting = { scope.launchEdit { model.addPlanting() } },
                         seeAll = if (model.offersSeeAll) model::seeAllMachineChains else null,
                         openPlantings = { deps.push(CropsRoutes.plantings(tab)) },
@@ -163,7 +164,8 @@ fun HarvestCalculatorScreen(deps: FarmDependencies, tab: ShellTab, itemId: Strin
 internal class HarvestCalculatorActions(
     val update: ((HarvestCalculatorInputs) -> HarvestCalculatorInputs) -> Unit,
     val openChip: (HarvestChip) -> Unit,
-    val setProfession: (ProfessionToggle, Boolean) -> Unit,
+    /** A tap on Artisan or Tiller: flips the stored value, whatever the switch drew. */
+    val flipProfession: (ProfessionToggle) -> Unit,
     val addPlanting: () -> Unit,
     /** Null hides "See all". */
     val seeAll: (() -> Unit)?,
@@ -251,19 +253,13 @@ internal class HarvestCalculatorSource(
     private fun viewedPlayer(farmId: Long): Flow<String> = viewer.viewedOn(farmId)
 
     /**
-     * Artisan or Tiller on or off for the player viewed on [model]'s farm **now** (`CoopPlayers.viewedPlayerId`, iOS
-     * `farmhandID()` at write time): through the model when that is the player it draws, else a single write for the
-     * player looked up. An edit, under the farm's and player's lock ([SkillsProgress.setToggle]).
+     * Artisan or Tiller flipped for the player viewed on [model]'s farm **now** (`CoopPlayers.viewedPlayerId` through
+     * [ChecklistPlayer.forWrite], iOS `farmhandID()` at write time), whichever player [model] draws: one path, a
+     * [SkillsProgress] built for that player ([HarvestCalculatorModel.flipProfession]), which reads the stored value
+     * under that farm's and player's lock and writes its opposite ([SkillsProgress.flipToggle]). An edit.
      */
-    suspend fun setProfession(model: HarvestCalculatorModel, toggle: ProfessionToggle, on: Boolean) {
-        val player = viewer.forWrite(model.farmId)
-        when {
-            player != model.playerId ->
-                SkillsProgress(store, model.farmId, professions = emptyList(), playerId = player).setToggle(toggle, on)
-            toggle == ProfessionToggle.ARTISAN -> model.setArtisan(on)
-            else -> model.setTiller(on)
-        }
-    }
+    suspend fun flipProfession(model: HarvestCalculatorModel, toggle: ProfessionToggle): Boolean =
+        model.flipProfession(toggle, player = viewer.forWrite(model.farmId))
 
     fun close() = scope.cancel()
 
@@ -440,13 +436,13 @@ private fun Profit(state: HarvestCalculatorState, actions: HarvestCalculatorActi
         StardewSwitch(
             CropsText.ARTISAN_TITLE,
             state.artisan,
-            { on -> actions.setProfession(ProfessionToggle.ARTISAN, on) },
+            { _ -> actions.flipProfession(ProfessionToggle.ARTISAN) },
             Modifier.testTag(HarvestCalculatorMetric.ARTISAN_TAG),
         )
         StardewSwitch(
             CropsText.TILLER_TITLE,
             state.tiller,
-            { on -> actions.setProfession(ProfessionToggle.TILLER, on) },
+            { _ -> actions.flipProfession(ProfessionToggle.TILLER) },
             Modifier.testTag(HarvestCalculatorMetric.TILLER_TAG),
         )
     }
