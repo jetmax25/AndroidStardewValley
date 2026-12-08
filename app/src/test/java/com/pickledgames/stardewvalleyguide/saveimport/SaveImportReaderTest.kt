@@ -14,7 +14,8 @@ import java.io.InputStream
  * (`Packages/SaveImportFeature/Tests/SaveImportFeatureTests/SaveImportReaderTests.swift`), by name. iOS copies each
  * picked URL inside its security scope; Android streams the documents, so there is no copy and no scope:
  * `testAFolderIsReadFromACopyAndEveryScopeIsClosed` and `testAThrowStillStopsEveryStartedScope` become
- * [everyOpenedStreamIsClosed] and [aThrowStillClosesEveryOpenedStream].
+ * [everyOpenedStreamIsClosed] and [aThrowStillClosesEveryOpenedStream]. Each case reads the items rule's
+ * [SaveSnapshot] (ASV-488), as iOS's `read` returns it; [theItemsRuleReturnsTheSnapshot] pins it on `pc16`.
  */
 class SaveImportReaderTest {
     private fun farmFile(version: String): String =
@@ -89,9 +90,9 @@ class SaveImportReaderTest {
     @Test
     fun testTheFarmFileAndSaveGameInfoPickedAsFiles() {
         val streams = Streams()
-        val header = SaveImportReader.header(
+        val header = SaveImportReader.read(
             listOf(streams.file("SaveGameInfo", info), streams.file("Mira_1", farmFile("1.6.15"))),
-        )
+        ).header
         assertEquals("Mira", header.farmerName)
         assertEquals(
             "the SaveGameInfo picked beside the farm file was not read",
@@ -104,7 +105,7 @@ class SaveImportReaderTest {
     @Test
     fun testA14SaveIsUnsupportedNotACrash() {
         val streams = Streams()
-        val error = parseError { SaveImportReader.header(listOf(folder(streams, version = "1.4.5"))) }
+        val error = parseError { SaveImportReader.read(listOf(folder(streams, version = "1.4.5"))) }
         assertEquals(SaveParseError.UnsupportedVersion("1.4.5"), error)
     }
 
@@ -127,7 +128,7 @@ class SaveImportReaderTest {
             "nothing" to emptyList(),
         )
         for ((case, items) in cases) {
-            assertSame(case, SaveParseError.NotASaveFolder, parseError { SaveImportReader.header(items) })
+            assertSame(case, SaveParseError.NotASaveFolder, parseError { SaveImportReader.read(items) })
         }
         assertEquals("a refused pick opened a stream", emptyList<String>(), streams.openedNames)
     }
@@ -139,7 +140,7 @@ class SaveImportReaderTest {
         val picked = folder(folderStreams, withInfo = true).let {
             it.copy(children = it.children + folderStreams.entry("Mira_1_old", farmFile("1.6.15")))
         }
-        val header = SaveImportReader.header(listOf(picked))
+        val header = SaveImportReader.read(listOf(picked)).header
         assertEquals("Mira", header.farmerName)
         assertEquals("Willow", header.farmName)
         assertEquals(17, header.day)
@@ -147,7 +148,7 @@ class SaveImportReaderTest {
         folderStreams.assertAllClosed()
 
         val fileStreams = Streams()
-        SaveImportReader.header(
+        SaveImportReader.read(
             listOf(fileStreams.file("Mira_1", farmFile("1.6.15")), fileStreams.file("SaveGameInfo", info)),
         )
         assertEquals(listOf("Mira_1", "SaveGameInfo"), fileStreams.openedNames)
@@ -161,15 +162,19 @@ class SaveImportReaderTest {
     @Test
     fun aThrowStillClosesEveryOpenedStream() {
         val unsupported = Streams()
-        val error = parseError { SaveImportReader.header(listOf(folder(unsupported, version = "1.4.5", withInfo = true))) }
+        val error = parseError { SaveImportReader.read(listOf(folder(unsupported, version = "1.4.5", withInfo = true))) }
         assertEquals(SaveParseError.UnsupportedVersion("1.4.5"), error)
-        assertEquals(listOf("Mira_1", "SaveGameInfo"), unsupported.openedNames)
+        assertEquals(
+            "SaveGameInfo was opened after the farm file failed (iOS reads it after the farm file)",
+            listOf("Mira_1"),
+            unsupported.openedNames,
+        )
         unsupported.assertAllClosed()
 
         for (failure in listOf<() -> InputStream?>({ throw IOException("gone") }, { null }, { throw SecurityException() })) {
             val streams = Streams()
             val items = listOf(streams.file("Mira_1", farmFile("1.6.15")), SaveImportItem.File("SaveGameInfo", failure))
-            assertSame(SaveParseError.NotASaveFolder, parseError { SaveImportReader.header(items) })
+            assertSame(SaveParseError.NotASaveFolder, parseError { SaveImportReader.read(items) })
             assertEquals(listOf("Mira_1"), streams.openedNames)
             streams.assertAllClosed()
         }
@@ -178,7 +183,7 @@ class SaveImportReaderTest {
         val gone = SaveImportItem.File("Mira_1") { null }
         assertSame(
             SaveParseError.NotASaveFolder,
-            parseError { SaveImportReader.header(listOf(gone, refused.file("SaveGameInfo", info))) },
+            parseError { SaveImportReader.read(listOf(gone, refused.file("SaveGameInfo", info))) },
         )
         assertEquals("the SaveGameInfo was opened after the farm file failed", emptyList<String>(), refused.openedNames)
 
@@ -191,5 +196,41 @@ class SaveImportReaderTest {
         }
         assertEquals(listOf("Mira_1", "SaveGameInfo"), caller.openedNames)
         caller.assertAllClosed()
+    }
+
+    /** The files form over `pc16` returns the same snapshot as [SaveFolderReader.snapshot] over the same streams. */
+    @Test
+    fun theItemsRuleReturnsTheSnapshot() {
+        val farm = SaveFixtures.text("pc16.farm")
+        val saveGameInfo = SaveFixtures.text("pc16.SaveGameInfo")
+        val streams = Streams()
+        val snapshot = SaveImportReader.read(
+            listOf(streams.file("Mira_413298771", farm), streams.file("SaveGameInfo", saveGameInfo)),
+        )
+        val expected = SaveFolderReader.snapshot(
+            ByteArrayInputStream(farm.toByteArray(Charsets.UTF_8)),
+            ByteArrayInputStream(saveGameInfo.toByteArray(Charsets.UTF_8)),
+        )
+        assertEquals(expected, snapshot)
+        assertEquals(SaveFixtures.pcHeader, snapshot.header)
+        assertTrue("pc16's progress was not read", snapshot.fishCaught.isNotEmpty() && snapshot.bundles.isNotEmpty())
+        assertEquals(listOf("Mira_413298771", "SaveGameInfo"), streams.openedNames)
+        streams.assertAllClosed()
+
+        val folder = Streams()
+        val fromFolder = SaveImportReader.read(
+            listOf(
+                SaveImportItem.Folder(
+                    "Mira_413298771",
+                    listOf(folder.entry("Mira_413298771", farm), folder.entry("SaveGameInfo", saveGameInfo)),
+                ),
+            ),
+        )
+        assertEquals("the folder form reads another snapshot", expected, fromFolder)
+        folder.assertAllClosed()
+        val direct = Streams()
+        val entries = listOf(direct.entry("Mira_413298771", farm), direct.entry("SaveGameInfo", saveGameInfo))
+        assertEquals(expected, SaveFolderReader.snapshot("Mira_413298771", entries))
+        direct.assertAllClosed()
     }
 }

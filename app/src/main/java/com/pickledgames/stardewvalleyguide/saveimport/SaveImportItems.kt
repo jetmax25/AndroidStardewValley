@@ -42,24 +42,31 @@ object SaveImportReader {
     private const val SAVE_GAME_INFO = "SaveGameInfo"
 
     /**
-     * Resolves [items] by iOS's rule, opens the farm file and the optional `SaveGameInfo`, and lends both to [block];
-     * both are closed when it returns or throws. An opener that returns null or throws an [IOException] /
-     * [SecurityException] is [SaveParseError.NotASaveFolder]; a stream opened before it is still closed.
-     *
-     * ASV-488 makes the items rule return the `SaveSnapshot`, as iOS's `read` does; until then the caller reads the
-     * streams ([header] reads the header).
+     * The snapshot (header inside) of the save in [items]: iOS `read(_ items:) throws -> SaveSnapshot`. The one entry
+     * the import model (ASV-491) calls. The farm file is read and closed before `SaveGameInfo` is opened, as iOS reads
+     * them ([SaveFolderReader.snapshot]); an opener that returns null or throws an [IOException] /
+     * [SecurityException] is [SaveParseError.NotASaveFolder].
      */
-    fun <T> read(items: List<SaveImportItem>, block: (farm: InputStream, saveGameInfo: InputStream?) -> T): T {
+    fun read(items: List<SaveImportItem>): SaveSnapshot {
         val (openFarm, openSaveGameInfo) = resolve(items)
-        return opening(openFarm).use { farm ->
-            val info = openSaveGameInfo?.let { opening(it) }
-            info.use { block(farm, it) }
-        }
+        return SaveFolderReader.snapshot(openFarm, openSaveGameInfo)
     }
 
-    /** The header of the save in [items] ([SaveFolderReader.read] over the resolved streams). */
-    fun header(items: List<SaveImportItem>): SaveHeader =
-        read(items) { farm, saveGameInfo -> SaveFolderReader.read(farm, saveGameInfo) }
+    /**
+     * Resolves [items] by iOS's rule, opens the farm file and the optional `SaveGameInfo`, and lends both to [block];
+     * both are closed when it returns or throws, and a stream opened before a failing opener is still closed. Kept
+     * for the streams-closed test; the app reads [read].
+     */
+    internal fun <T> read(items: List<SaveImportItem>, block: (farm: InputStream, saveGameInfo: InputStream?) -> T): T {
+        val (openFarm, openSaveGameInfo) = resolve(items)
+        return SaveFolderReader.opening(openFarm) { farm ->
+            if (openSaveGameInfo == null) {
+                block(farm, null)
+            } else {
+                SaveFolderReader.opening(openSaveGameInfo) { block(farm, it) }
+            }
+        }
+    }
 
     /** The farm file's and the optional `SaveGameInfo`'s openers, by iOS's items rule. Nothing is opened. */
     internal fun resolve(items: List<SaveImportItem>): Pair<() -> InputStream?, (() -> InputStream?)?> {
@@ -76,13 +83,4 @@ object SaveImportReader {
         if (farmFiles.size != 1 || info.size > 1) throw SaveParseError.NotASaveFolder
         return farmFiles.single().open to info.firstOrNull()?.open
     }
-
-    private fun opening(open: () -> InputStream?): InputStream =
-        try {
-            open()
-        } catch (e: IOException) {
-            null
-        } catch (e: SecurityException) {
-            null
-        } ?: throw SaveParseError.NotASaveFolder
 }

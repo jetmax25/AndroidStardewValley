@@ -1,0 +1,415 @@
+package com.pickledgames.stardewvalleyguide.saveimport
+
+import java.util.EnumMap
+import java.util.EnumSet
+
+/**
+ * Collects the host player's progress sections and the world's during the header pass (iOS `SaveProgressCollector`,
+ * `Packages/SaveImport/Sources/SaveImport/SaveProgressCollector.swift` at `034ccf35`; SVG-407).
+ *
+ * The player sections are read relative to a **player root** ([playerRoot]): the host's is `SaveGame/player`.
+ * ASV-482 adds the farmhands' roots (1.6 `SaveGame/farmhands/Farmer`, a pre-1.6 cabin's `…/indoors/farmhand`) and
+ * their snapshots; a farmhand has the same children as `<player>`. World sections stay anchored at the root and are
+ * read once: `SaveGame/bundleData`, `SaveGame/collectedNutTracker`, the `CommunityCenter` and `LibraryMuseum`
+ * locations (told apart by their `type` attribute, compared by local name: `xsi:type` on PC, `p3:type` on mobile), and
+ * `goldenWalnutsFound`, whose parent changed across versions, so the first element of that name at any depth outside
+ * a farmhand is read. A `CommunityCenter` interior nested under a building never counts.
+ *
+ * A section the file lacks is a [SaveParseWarning.MissingSection] (in [Section] order, the first 15 only) and its
+ * value stays empty; a section present but empty is no warning. A key or value the snapshot cannot use goes to
+ * [SaveSnapshot.unmappedKeys] as `<field>:<raw>`. On a repeated key the last entry wins, as iOS's dictionaries.
+ *
+ * Numbers are read as Swift's `Int(text)` reads them ([swiftInt]: an optional sign and ASCII digits, 64-bit). The
+ * snapshot's counts are Kotlin `Int`s, so a count past the `Int` range (a `uint` stat over 2^31) is clamped to it;
+ * an id past it (a secret note, an achievement, a bundle index) is unmapped (iOS keeps the 64-bit value; ticket
+ * Decisions).
+ */
+internal class SaveProgressCollector : SaveXmlEventSink {
+    /** The order is the order of the missing-section warnings; the last four are read when present, never warned about. */
+    enum class Section(val raw: String) {
+        COMMUNITY_CENTER("CommunityCenter"),
+        LIBRARY_MUSEUM("LibraryMuseum"),
+        BUNDLE_DATA("bundleData"),
+        MAIL_RECEIVED("mailReceived"),
+        FISH_CAUGHT("fishCaught"),
+        COOKING_RECIPES("cookingRecipes"),
+        RECIPES_COOKED("recipesCooked"),
+        CRAFTING_RECIPES("craftingRecipes"),
+        BASIC_SHIPPED("basicShipped"),
+        GOLDEN_WALNUTS_FOUND("goldenWalnutsFound"),
+        COLLECTED_NUT_TRACKER("collectedNutTracker"),
+        SECRET_NOTES_SEEN("secretNotesSeen"),
+        FRIENDSHIP_DATA("friendshipData"),
+        SPECIFIC_MONSTERS_KILLED("specificMonstersKilled"),
+        ACHIEVEMENTS("achievements"),
+        BUNDLES("bundles"),
+        AREAS_COMPLETE("areasComplete"),
+        MUSEUM_PIECES("museumPieces"),
+        STAT_VALUES("Values"),
+    }
+
+    /** Leaf texts of one `<item>`, by path inside the item (`key/int`, `value/ArrayOfInt/int`), in document order. */
+    private class Item : LinkedHashMap<String, MutableList<String>>()
+
+    /** The sections read for one owner (the world, or one player). */
+    class Sections {
+        val seen: MutableSet<Section> = EnumSet.noneOf(Section::class.java)
+        val list: MutableMap<Section, MutableList<String>> = EnumMap(Section::class.java)
+        val items: MutableMap<Section, MutableList<Map<String, List<String>>>> = EnumMap(Section::class.java)
+    }
+
+    /** One player root and what was read under it. */
+    class Player(
+        val isHost: Boolean,
+        /** Past the farmhand limit (ASV-482): only its name and id are read. Never true for the host. */
+        val isCapped: Boolean,
+    ) {
+        val sections = Sections()
+        var name: String? = null
+        var uniqueMultiplayerId: String? = null
+    }
+
+    private val world = Sections()
+    private var host: Player? = null
+
+    /** The player root being read, and its stack depth. */
+    private var player: Player? = null
+    private var playerDepth = 0
+
+    /** A direct `name` / `UniqueMultiplayerID` child of the player root being read. */
+    private var playerField: String? = null
+
+    private var locationType: String? = null
+
+    /** The section being read, the stack depth of its element, and whose it is. */
+    private var section: Section? = null
+    private var sectionDepth = 0
+    private var sectionOwner: Sections? = null
+    private var readingWalnuts = false
+    private val buffer = StringBuilder()
+    private var lastStartedDepth = -1
+    private var item = Item()
+    private var walnuts: String? = null
+
+    override fun didStart(stack: List<String>, attributes: Map<String, String>) {
+        val depth = stack.size
+        lastStartedDepth = depth
+        buffer.setLength(0)
+        val name = stack[depth - 1]
+        if (walnuts == null && !readingWalnuts && player?.isHost != false && name == "goldenWalnutsFound") {
+            readingWalnuts = true
+        }
+
+        if (section != null) {
+            if (depth == sectionDepth + 1 && name == "item") item = Item()
+            return
+        }
+        val current = player
+        if (current != null) {
+            if (depth == playerDepth + 1 && (name == "name" || name == "UniqueMultiplayerID")) playerField = name
+            if (current.isCapped || depth > playerDepth + 2) return
+            val found = PLAYER_SECTIONS[stack.subList(playerDepth, depth).joinToString("/")] ?: return
+            begin(found, depth, current.sections)
+            return
+        }
+        val isHost = playerRoot(stack)
+        if (isHost != null) {
+            // ASV-482: a farmhand root (isHost false) is appended to the farmhands, capped past the limit.
+            val started = Player(isHost = isHost, isCapped = false)
+            if (isHost) host = host ?: started
+            player = started
+            playerDepth = depth
+            return
+        }
+        if (depth == 3 && stack[1] == "locations" && stack[2] == "GameLocation" && stack[0] == "SaveGame") {
+            locationType = attributes.entries.firstOrNull { SaveXmlReader.localName(it.key) == "type" }?.value
+            if (locationType == "CommunityCenter") world.seen += Section.COMMUNITY_CENTER
+            if (locationType == "LibraryMuseum") world.seen += Section.LIBRARY_MUSEUM
+            return
+        }
+        var found: Section? = null
+        if (depth == 4 && stack[0] == "SaveGame" && stack[1] == "locations" && stack[2] == "GameLocation") {
+            if (locationType == "CommunityCenter") found = COMMUNITY_CENTER_SECTIONS[name]
+            if (locationType == "LibraryMuseum") found = MUSEUM_SECTIONS[name]
+        } else if (depth <= 4 && stack[0] == "SaveGame") {
+            found = ROOT_SECTIONS[stack.joinToString("/")]
+        }
+        if (found != null) begin(found, depth, world)
+    }
+
+    private fun begin(found: Section, depth: Int, owner: Sections) {
+        section = found
+        sectionDepth = depth
+        sectionOwner = owner
+        owner.seen += found
+    }
+
+    override fun characters(text: String) {
+        if (section != null || readingWalnuts || playerField != null) buffer.append(text)
+    }
+
+    override fun didEnd(stack: List<String>) {
+        val depth = stack.size
+        val isLeaf = depth == lastStartedDepth
+        lastStartedDepth = -1
+        if (readingWalnuts && stack[depth - 1] == "goldenWalnutsFound") {
+            readingWalnuts = false
+            walnuts = buffer.toString().trim()
+            world.seen += Section.GOLDEN_WALNUTS_FOUND
+        }
+        val field = playerField
+        val current = player
+        if (field != null && current != null && depth == playerDepth + 1) {
+            val text = buffer.toString().trim()
+            if (field == "name") {
+                current.name = current.name ?: text
+            } else {
+                current.uniqueMultiplayerId = current.uniqueMultiplayerId ?: text
+            }
+            playerField = null
+        }
+        if (current != null && section == null && depth == playerDepth) {
+            player = null
+            return
+        }
+        if (depth == 3 && section == null && player == null && stack[1] == "locations" && stack[2] == "GameLocation") {
+            locationType = null
+        }
+        val reading = section ?: return
+        val owner = sectionOwner ?: return
+        if (depth == sectionDepth) {
+            section = null
+            sectionOwner = null
+            return
+        }
+        val text = buffer.toString().trim()
+        if (depth == sectionDepth + 1) {
+            if (stack[depth - 1] == "item") {
+                owner.items.getOrPut(reading) { mutableListOf() }.add(item)
+            } else if (isLeaf) {
+                owner.list.getOrPut(reading) { mutableListOf() }.add(text)
+            }
+        } else if (isLeaf && stack[sectionDepth] == "item") {
+            item.getOrPut(stack.subList(sectionDepth + 1, depth).joinToString("/")) { mutableListOf() }.add(text)
+        }
+    }
+
+    // Snapshot
+
+    /** The host's snapshot, world sections included (ASV-482 adds every farmhand's on [SaveSnapshot.farmhands]). */
+    fun snapshot(header: SaveHeader): SaveSnapshot =
+        build(header, listOf(world, host?.sections ?: Sections()), walnuts, WARNED_SECTIONS)
+
+    companion object {
+        /** Player sections, by path relative to the player root. */
+        private val PLAYER_SECTIONS: Map<String, Section> = mapOf(
+            "mailReceived" to Section.MAIL_RECEIVED,
+            "fishCaught" to Section.FISH_CAUGHT,
+            "cookingRecipes" to Section.COOKING_RECIPES,
+            "recipesCooked" to Section.RECIPES_COOKED,
+            "craftingRecipes" to Section.CRAFTING_RECIPES,
+            "basicShipped" to Section.BASIC_SHIPPED,
+            "secretNotesSeen" to Section.SECRET_NOTES_SEEN,
+            "friendshipData" to Section.FRIENDSHIP_DATA,
+            "achievements" to Section.ACHIEVEMENTS,
+            "stats/specificMonstersKilled" to Section.SPECIFIC_MONSTERS_KILLED,
+            "stats/Values" to Section.STAT_VALUES,
+        )
+
+        /** World sections, by full path from the root. */
+        private val ROOT_SECTIONS: Map<String, Section> = mapOf(
+            "SaveGame/bundleData" to Section.BUNDLE_DATA,
+            "SaveGame/collectedNutTracker" to Section.COLLECTED_NUT_TRACKER,
+        )
+        private val COMMUNITY_CENTER_SECTIONS = mapOf("bundles" to Section.BUNDLES, "areasComplete" to Section.AREAS_COMPLETE)
+        private val MUSEUM_SECTIONS = mapOf("museumPieces" to Section.MUSEUM_PIECES)
+
+        /** The sections whose absence is a [SaveParseWarning.MissingSection], in warning order. */
+        internal val WARNED_SECTIONS: List<Section> = Section.entries.take(15)
+
+        /**
+         * true = the host's root (`SaveGame/player`), false = a farmhand's (ASV-482 adds 1.6 `SaveGame/farmhands/Farmer`
+         * and a pre-1.6 cabin's `…/locations/…/indoors/farmhand`), null = not a player root.
+         */
+        internal fun playerRoot(stack: List<String>): Boolean? {
+            if (stack.firstOrNull() != "SaveGame") return null
+            if (stack.size == 2 && stack[1] == "player") return true
+            return null
+        }
+
+        private val SWIFT_INT = Regex("[+-]?[0-9]+")
+
+        /** Swift's `Int(text)`: an optional sign and ASCII digits, in the 64-bit range; anything else is null. */
+        internal fun swiftInt(text: String): Long? = if (SWIFT_INT.matches(text)) text.toLongOrNull() else null
+
+        /** A count: [swiftInt] clamped to Kotlin's `Int` range (Swift's `Int` is 64-bit). */
+        private fun count(text: String?): Int? =
+            text?.let(::swiftInt)?.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())?.toInt()
+
+        /** An id: [swiftInt] inside Kotlin's `Int` range, else null. */
+        private fun id(text: String): Int? =
+            swiftInt(text)?.takeIf { it in Int.MIN_VALUE..Int.MAX_VALUE }?.toInt()
+
+        /**
+         * One player's snapshot from [owners]' sections (their sections never overlap). [warned] = the sections whose
+         * absence is a missing-section warning.
+         */
+        private fun build(
+            header: SaveHeader,
+            owners: List<Sections>,
+            walnuts: String?,
+            warned: List<Section>,
+        ): SaveSnapshot {
+            val list = EnumMap<Section, MutableList<String>>(Section::class.java)
+            val items = EnumMap<Section, MutableList<Map<String, List<String>>>>(Section::class.java)
+            val seen = EnumSet.noneOf(Section::class.java)
+            for (owner in owners) {
+                owner.list.forEach { (section, values) -> list.getOrPut(section) { mutableListOf() }.addAll(values) }
+                owner.items.forEach { (section, values) -> items.getOrPut(section) { mutableListOf() }.addAll(values) }
+                seen += owner.seen
+            }
+            val unmapped = HashSet<String>()
+
+            /** Records [raw] as `<field>:<raw>`, the field being the section it came from. */
+            fun unmap(section: Section, raw: String) {
+                unmapped += "${section.raw}:$raw"
+            }
+
+            fun key(item: Map<String, List<String>>): String? =
+                item.entries.firstOrNull { it.key.startsWith("key/") }?.value?.firstOrNull()
+
+            fun value(item: Map<String, List<String>>, path: String? = null): String? {
+                if (path != null) return item["value/$path"]?.firstOrNull()
+                return item.entries.firstOrNull { it.key.startsWith("value/") || it.key == "value" }?.value?.firstOrNull()
+            }
+
+            fun entries(section: Section): List<Map<String, List<String>>> = items[section].orEmpty()
+
+            /** Item id → count (`fishCaught`, `recipesCooked`, `basicShipped`). */
+            fun idCounts(section: Section, valuePath: String? = null): Map<String, Int> {
+                val result = LinkedHashMap<String, Int>()
+                for (entry in entries(section)) {
+                    val raw = key(entry) ?: continue
+                    val id = SaveItemId.normalise(raw)
+                    val count = count(value(entry, valuePath))
+                    if (id == null || count == null) {
+                        unmap(section, raw)
+                        continue
+                    }
+                    result[id] = count
+                }
+                return result
+            }
+
+            /** Name → count (`craftingRecipes`, `specificMonstersKilled`, stat `Values`). */
+            fun nameCounts(section: Section): Map<String, Int> {
+                val result = LinkedHashMap<String, Int>()
+                for (entry in entries(section)) {
+                    val name = key(entry) ?: continue
+                    val count = count(value(entry))
+                    if (count == null) {
+                        unmap(section, name)
+                        continue
+                    }
+                    result[name] = count
+                }
+                return result
+            }
+
+            fun ints(section: Section): Set<Int> =
+                list[section].orEmpty().mapNotNullTo(LinkedHashSet()) { text ->
+                    id(text) ?: run {
+                        unmap(section, text)
+                        null
+                    }
+                }
+
+            val bundleDefinitions = LinkedHashMap<String, String>()
+            val bundles = LinkedHashMap<Int, SaveBundleDefinition>()
+            for (entry in entries(Section.BUNDLE_DATA)) {
+                val raw = key(entry) ?: continue
+                val definition = value(entry, "string") ?: continue
+                bundleDefinitions[raw] = definition
+                val parsed = SaveBundleDefinition.parse(raw, definition)
+                if (parsed != null) bundles[parsed.index] = parsed else unmap(Section.BUNDLE_DATA, raw)
+            }
+            // Real saves size each flag array at 3 per slot (NetWorldState.SetBundleData) and a donation sets
+            // flag[slot] (Bundle.cs), so the array is trimmed to the slot count when the definition parses: flag i =
+            // slot i (iOS gate G4). The definitions are parsed first, so the trim sees them.
+            val bundleProgress = LinkedHashMap<Int, List<Boolean>>()
+            for (entry in entries(Section.BUNDLES)) {
+                val raw = key(entry) ?: continue
+                val index = id(raw)
+                if (index == null) {
+                    unmap(Section.BUNDLES, raw)
+                    continue
+                }
+                var flags = entry["value/ArrayOfBoolean/boolean"].orEmpty().map { it == "true" }
+                val slots = bundles[index]?.slots?.size
+                if (slots != null && flags.size > slots) flags = flags.take(slots)
+                bundleProgress[index] = flags
+            }
+            val museumDonations = LinkedHashSet<String>()
+            for (entry in entries(Section.MUSEUM_PIECES)) {
+                val raw = value(entry) ?: continue
+                val id = SaveItemId.normalise(raw)
+                if (id != null) museumDonations += id else unmap(Section.MUSEUM_PIECES, raw)
+            }
+            var goldenWalnutsFound = 0
+            if (walnuts != null) {
+                val parsed = count(walnuts)
+                if (parsed != null) goldenWalnutsFound = parsed else unmap(Section.GOLDEN_WALNUTS_FOUND, walnuts)
+            }
+            val friendship = LinkedHashMap<String, SaveFriendship>()
+            for (entry in entries(Section.FRIENDSHIP_DATA)) {
+                val name = key(entry) ?: continue
+                val points = count(value(entry, "Friendship/Points"))
+                if (points == null) {
+                    unmap(Section.FRIENDSHIP_DATA, name)
+                    continue
+                }
+                // Krobus is saved as Married plus RoommateMarriage true (Friendship.cs; iOS gate G5).
+                var status = SaveFriendshipStatus.fromRaw(value(entry, "Friendship/Status") ?: "Friendly")
+                if (status == SaveFriendshipStatus.Married && value(entry, "Friendship/RoommateMarriage") == "true") {
+                    status = SaveFriendshipStatus.Roommate
+                }
+                friendship[name] = SaveFriendship(points = points, status = status)
+            }
+
+            val fishCaught = idCounts(Section.FISH_CAUGHT, valuePath = "ArrayOfInt/int")
+            val cooked = idCounts(Section.RECIPES_COOKED)
+            val craftingKnown = nameCounts(Section.CRAFTING_RECIPES)
+            val shipped = idCounts(Section.BASIC_SHIPPED)
+            val secretNotesSeen = ints(Section.SECRET_NOTES_SEEN)
+            val monsterKills = nameCounts(Section.SPECIFIC_MONSTERS_KILLED)
+            val achievements = ints(Section.ACHIEVEMENTS)
+            val stats = nameCounts(Section.STAT_VALUES)
+            val is15 = header.gameVersion == "1.5" || header.gameVersion.startsWith("1.5.")
+
+            return SaveSnapshot(
+                header = header,
+                bundleProgress = bundleProgress,
+                bundleDefinitions = bundleDefinitions,
+                bundles = bundles,
+                completedRooms = list[Section.AREAS_COMPLETE].orEmpty().map { it == "true" },
+                isJojaMember = "JojaMember" in list[Section.MAIL_RECEIVED].orEmpty(),
+                museumDonations = museumDonations,
+                fishCaught = fishCaught,
+                cookingKnown = entries(Section.COOKING_RECIPES).mapNotNullTo(LinkedHashSet()) { key(it) },
+                cooked = cooked,
+                craftingKnown = craftingKnown,
+                shipped = shipped,
+                goldenWalnutsFound = goldenWalnutsFound,
+                walnutsCollected = list[Section.COLLECTED_NUT_TRACKER].orEmpty().toSet(),
+                secretNotesSeen = secretNotesSeen,
+                friendship = friendship,
+                monsterKills = monsterKills,
+                achievements = achievements,
+                masteryExp = if (is15) null else stats["MasteryExp"] ?: 0,
+                masteryClaimed = (0..4).filterTo(LinkedHashSet()) { (stats["mastery_$it"] ?: 0) != 0 },
+                unmappedKeys = unmapped.sorted(),
+                warnings = warned.filter { it !in seen }.map { SaveParseWarning.MissingSection(it.raw) },
+            )
+        }
+    }
+}

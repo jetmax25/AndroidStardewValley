@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-475 (`SaveSnapshot.kt`, `SaveProgressValues.kt`), ASV-490 (`SaveImportItems.kt`; `SaveFolderReader.kt` order) |
+| done | logic | ASV-475 (`SaveSnapshot.kt`, `SaveProgressValues.kt`), ASV-490 (`SaveImportItems.kt`; `SaveFolderReader.kt` order) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/SaveImport/Sources/SaveImport/SaveProgressCollector.swift` (the `SaveXMLEventSink` 4-8 riding ASV-474's pass; `Section` 24-32 in warning order: `CommunityCenter`, `LibraryMuseum`, `bundleData`, `mailReceived`, `fishCaught`, `cookingRecipes`, `recipesCooked`, `craftingRecipes`, `basicShipped`, `goldenWalnutsFound`, `collectedNutTracker`, `secretNotesSeen`, `friendshipData`, `specificMonstersKilled`, `achievements`, then the never-warned `bundles`, `areasComplete`, `museumPieces`, `Values`; `playerRoot` 148-157 for the host root `SaveGame/player`; `build` 247-360: item ids qualified, bundle flags trimmed to the slot count 314-322, hearts, roommate 339-349, mastery nil on 1.5 at 354-356); `SaveFolderReader.snapshot(…)` (the header and the snapshot from one pass); `Packages/SaveImportFeature/Sources/SaveImportFeature/SaveImportReader.swift:55-65` (`read(_ items:) throws -> SaveSnapshot`); tests `Packages/SaveImport/Tests/SaveImportTests/SaveProgressRulesTests.swift` (the seven cases that read a save through its `snapshot(player:root:version:)` helper, 21-34).
@@ -23,9 +23,9 @@ Under `…/saveimport/`:
 
 ## Acceptance criteria
 
-- [ ] `SaveProgressRulesTest` ports the seven `SaveProgressRulesTests` cases that read a save, by name, with iOS's inline-XML helper: `testAWordIdQualifiesAndAnUnusableKeyGoesToUnmappedKeysWithItsField`, `testAnUnparsableBundleDefinitionIsKeptRawAndListedUnmapped`, `testAnEmptySectionIsNoWarningAndAnAbsentOneIs`, `testMasteryIsNilOn15AndZeroOn16WithoutTheStat`, `testTheHeaderReadIsTheSameWithAndWithoutTheProgressPass`, `testBundleFlagsAreTrimmedToTheSlotCount`, `testRoommateMarriageReadsAsRoommate`.
-- [ ] `SaveImportReaderTest` (ASV-490's cases) still passes with `read(items)` returning a `SaveSnapshot`; `theItemsRuleReturnsTheSnapshot`: the files form over `pc16` returns the same snapshot as `SaveFolderReader.snapshot` over the same streams.
-- [ ] Validate command green.
+- [x] `SaveProgressRulesTest` ports the seven `SaveProgressRulesTests` cases that read a save, by name, with iOS's inline-XML helper: `testAWordIdQualifiesAndAnUnusableKeyGoesToUnmappedKeysWithItsField`, `testAnUnparsableBundleDefinitionIsKeptRawAndListedUnmapped`, `testAnEmptySectionIsNoWarningAndAnAbsentOneIs`, `testMasteryIsNilOn15AndZeroOn16WithoutTheStat`, `testTheHeaderReadIsTheSameWithAndWithoutTheProgressPass`, `testBundleFlagsAreTrimmedToTheSlotCount`, `testRoommateMarriageReadsAsRoommate`.
+- [x] `SaveImportReaderTest` (ASV-490's cases) still passes with `read(items)` returning a `SaveSnapshot`; `theItemsRuleReturnsTheSnapshot`: the files form over `pc16` returns the same snapshot as `SaveFolderReader.snapshot` over the same streams.
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
@@ -33,7 +33,28 @@ Under `…/saveimport/`:
 |---|---|
 | (Planning) Split from the value rules (ASV-475) and the fixture tests (ASV-489). About 440 iOS lines: the collector without the farmhand roots about 310, seven rules cases about 115, the snapshot read about 14. | Plan review of #204 (round 2, finding 3). |
 | (Planning) ASV-490 lands the items rule returning the resolved streams; this ticket makes it return the snapshot. | The snapshot does not exist before this ticket; iOS's `read` returns a `SaveSnapshot` (`SaveImportReader.swift:55`). |
+| `SaveImportReader.read(items): SaveSnapshot` is the public entry; ASV-490's lending form `read(items, block)` stays, `internal`, for the streams-closed test; `header(items)` is removed (its tests read `read(items).header`). | Orchestrator note: the ticket's "resolved streams" wording was stale; iOS has one `read`. |
+| The items rule now reads the farm file and closes it before `SaveGameInfo` is opened (through `SaveFolderReader.snapshot(openFarm, openSaveGameInfo)`), so an unsupported farm file never opens `SaveGameInfo`; `aThrowStillClosesEveryOpenedStream` now expects `["Mira_1"]`. | iOS `read(saveGameInfo:farmFile:sink:)` reads the farm file first and the preview only after it succeeds. |
+| One `opening` helper (`SaveFolderReader.opening`, `internal`) serves the folder, files and items forms; `SaveImportItems.kt`'s copy is gone. | Orchestrator note: two copies of one opener. |
+| `SaveFolderReader` gets a `snapshot` twin of each `read` form (folder, openers, streams); the items rule resolves its own openers (`resolve` → `files`) and calls the openers form, so there is one folder-form entry. | iOS `snapshot(folderURL:)` / `snapshot(saveGameInfo:farmFile:)`. |
+| `SaveFixtures` moved from `SaveImportHeaderTest.kt` to its own `test/…/saveimport/SaveFixtures.kt` (an out-of-ticket edit to `SaveImportHeaderTest.kt`: the block is moved, nothing else changes). | `SaveImportReaderTest.theItemsRuleReturnsTheSnapshot` reuses it (orchestrator note). |
+| Divergence: numbers are parsed as Swift's `Int(text)` (sign + ASCII digits, 64-bit, `swiftInt`). A count past Kotlin's `Int` range (a `uint` stat, a points or walnut value) is clamped to it; an id past it (secret note, achievement, bundle index) goes to `unmappedKeys`. iOS keeps the 64-bit value. | `SaveSnapshot`'s fields are `Int` (ASV-475); no real save reaches 2^31. |
+| Divergence (no effect on a game save): `unmappedKeys` sorts by UTF-16 code unit (Kotlin `sorted()`); Swift sorts `String` by Unicode canonical order. They differ only on non-ASCII text with canonically equivalent forms or characters past U+FFFF. | No portable equivalent in the JDK without a collator; save keys are ASCII. |
+| iOS reads an item's first `key/…` and `value/…` leaf from an unordered Swift dictionary; Android takes the first in document order (`LinkedHashMap`). Same result for every save shape (one key, one value). | Determinism. |
+| Until ASV-482 adds farmhand roots, a farmhand's `goldenWalnutsFound` is not excluded (the walnut read skips only a farmhand player root, which this ticket does not yet recognise); farmhand sections (`SaveGame/farmhands/Farmer/fishCaught`) are never read, as no path matches them. | Scope: farmhands are ASV-482's. |
 
 ## Close-out
 
-(Implementer fills.)
+- Files: new `saveimport/SaveProgressCollector.kt`; `SaveFolderReader.kt` (`snapshot` × 3, one `opening`); `SaveImportItems.kt` (`read(items): SaveSnapshot`); new tests `SaveProgressRulesTest.kt`, `SaveFixtures.kt` (moved); `SaveImportReaderTest.kt` (reads the snapshot, `theItemsRuleReturnsTheSnapshot`); `SaveImportHeaderTest.kt` (fixture object moved out).
+- `playerRoot(stack): Boolean?` returns true for `SaveGame/player` and null otherwise; `Player(isHost, isCapped)`, the walnut rule (`player?.isHost != false`) and the `isCapped` guard are in place, so ASV-482 adds the farmhand cases to `playerRoot`, the farmhand list and `snapshot`'s farmhand loop.
+- Sanity read of `pc16.farm.xml` and `mobile16.farm.xml` through `SaveFolderReader.snapshot` (a throwaway test, deleted): the same snapshot for both, no warnings, no unmapped keys, decoys excluded (farmhand fish, the Farm-location bundles, the nested `CommunityCenter`), `Pantry/0` trimmed to 4 flags, mastery 15000 with perks {0, 2}. ASV-489 pins these.
+- Mutation proof (each applied to `SaveProgressCollector.kt`, run against `SaveProgressRulesTest` + `SaveImportReaderTest`, then reverted; the file was compared byte for byte with the original after):
+
+| Mutation | Result |
+|---|---|
+| No flag trim (the `flags.take(slots)` line disabled) | `testBundleFlagsAreTrimmedToTheSlotCount` fails |
+| Roommate rule removed (`RoommateMarriage` check → `false`) | `testRoommateMarriageReadsAsRoommate` fails |
+| An empty section treated as missing (warn when a seen section holds nothing) | `testAnEmptySectionIsNoWarningAndAnAbsentOneIs` fails |
+| Flags trimmed before `bundleData` is parsed (the two loops swapped) | `testBundleFlagsAreTrimmedToTheSlotCount` fails |
+
+- Validate: `./gradlew assembleDebug testDebugUnitTest verifyRoborazziDebug lintDebug performanceTest` green locally (`-Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx4g`).
