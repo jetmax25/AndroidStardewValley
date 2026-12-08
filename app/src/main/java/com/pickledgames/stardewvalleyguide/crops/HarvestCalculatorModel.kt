@@ -291,12 +291,12 @@ class HarvestCalculatorModel(
 
     /**
      * Artisan or Tiller flipped for [player] on this farm ([SkillsProgress.flipToggle]): under the farm's and [player]'s
-     * lock, the stored value is read and its opposite written, one text write with no branch rule. The [SkillsProgress]
-     * is built for [player] on each call, so a caller that looks the player up when the write runs (the screen's
-     * `ChecklistPlayer.forWrite`) writes for that player, never the one this model was built for. Returns whether the
-     * toggle is now on. An edit.
+     * lock, the stored value is read and its opposite written, one text write with no branch rule. [player] has no
+     * default: every caller passes the player it looks up when the write runs (the screen's `ChecklistPlayer.forWrite`),
+     * never this model's [playerId], the player it was built for. The [SkillsProgress] is built for [player] on each
+     * call. Returns whether the toggle is now on. An edit.
      */
-    suspend fun flipProfession(toggle: ProfessionToggle, player: String = playerId): Boolean =
+    suspend fun flipProfession(toggle: ProfessionToggle, player: String): Boolean =
         SkillsProgress(store, farmId, professions = emptyList(), playerId = player).flipToggle(toggle)
 
     // Best use (iOS SVG-228)

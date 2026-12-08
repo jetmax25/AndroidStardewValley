@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farmcalc.CropQuality
 import com.pickledgames.stardewvalleyguide.farmcalc.FarmCalcBundled
@@ -160,7 +161,7 @@ class HarvestCalculatorModelTest {
         val kegBefore = state.perDay(CropQuality.NORMAL, Processing.KEG)
         assertNotNull(kegBefore)
 
-        model.flipProfession(ProfessionToggle.ARTISAN)
+        model.flipProfession(ProfessionToggle.ARTISAN, model.playerId)
         assertEquals("on", text(farmA, SkillsDomains.PROFESSION_TOGGLES, "artisan"))
         state = state(model)
         assertTrue(state.artisan)
@@ -168,7 +169,7 @@ class HarvestCalculatorModelTest {
         for (row in state.profitRows) {
             assertEquals(row.title, HarvestCalculatorModel.PROCESSINGS.map { cell(state, row.quality, it) }, row.perDay)
         }
-        model.flipProfession(ProfessionToggle.TILLER)
+        model.flipProfession(ProfessionToggle.TILLER, model.playerId)
         assertEquals("on", text(farmA, SkillsDomains.PROFESSION_TOGGLES, "tiller"))
         assertTrue(state(model).tiller)
         assertEquals("an edit, not a check-off", emptyList<String>(), completions(farmA))
@@ -185,10 +186,10 @@ class HarvestCalculatorModelTest {
         val farmId = farm(day = 1)
         val host = calculator()
         val farmhand = HarvestCalculatorModel(CAULIFLOWER, CATALOG, store, farmId, FarmDate(1, Season.SPRING), playerId = "p2")
-        host.flipProfession(ProfessionToggle.ARTISAN)
+        host.flipProfession(ProfessionToggle.ARTISAN, ProgressScope.HOST)
         assertTrue(state(host).artisan)
         assertFalse(state(farmhand).artisan)
-        farmhand.flipProfession(ProfessionToggle.TILLER)
+        farmhand.flipProfession(ProfessionToggle.TILLER, "p2")
         assertEquals(setOf("" to "artisan", "p2" to "tiller"),
             trackerDao.allRows(farmId).filter { it.domain == SkillsDomains.PROFESSION_TOGGLES }
                 .map { it.playerId to it.entityId }.toSet())
@@ -204,9 +205,9 @@ class HarvestCalculatorModelTest {
         withTimeout(10_000) {
             val farmId = farm(day = 1)
             val host = calculator()
-            assertTrue(host.flipProfession(ProfessionToggle.ARTISAN))
+            assertTrue(host.flipProfession(ProfessionToggle.ARTISAN, ProgressScope.HOST))
             assertTrue(state(host).artisan)
-            assertFalse(host.flipProfession(ProfessionToggle.ARTISAN))
+            assertFalse(host.flipProfession(ProfessionToggle.ARTISAN, ProgressScope.HOST))
             assertNull("off is no text", text(farmId, SkillsDomains.PROFESSION_TOGGLES, "artisan"))
             assertFalse(state(host).artisan)
 
