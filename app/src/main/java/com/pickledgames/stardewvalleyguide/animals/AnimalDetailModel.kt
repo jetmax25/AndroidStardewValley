@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import java.util.concurrent.atomic.AtomicReference
 
 /** A product's value at one quality (iOS `AnimalProductValue`, `AnimalDetailViewModels.swift:83-104` at `034ccf35`). */
 data class AnimalProductValue(
@@ -78,12 +79,15 @@ data class AnimalDetailState(
     /** The farm and the viewed player the values were read for; null with no farm. */
     val farmId: Long? = null,
     val playerId: String? = null,
-    /** The entry's display name ("Clucky", "White Chicken ×2"), else the type's name. */
+    /** The entry's display name ("Clucky", "White Chicken ×2"), kept once it is gone; else the type's name. */
     val title: String = "",
     /** The viewed player's Artisan (`professionToggles/artisan`). */
     val artisan: Boolean = false,
     val products: List<AnimalProductRow> = emptyList(),
-    /** The entry this page shows is gone (removed here or elsewhere): the host leaves the page. */
+    /**
+     * The entry this page shows is gone (removed here or elsewhere, or another farm is current): the host leaves the
+     * page. Not sticky: it reads false again if the current farm holds the entry again (a switch back).
+     */
     val isRemoved: Boolean = false,
 )
 
@@ -129,6 +133,9 @@ class AnimalDetailModel private constructor(
     private val roster = AnimalRosterStore(store)
     private val removedHere = MutableStateFlow(false)
 
+    /** The last title resolved: the type's name until the entry is read, then its display name, kept once it is gone. */
+    private val lastTitle = AtomicReference(if (entryId == null) typeNameOf(animal, pet) else "")
+
     /** The host's edit form for [entryId] (iOS `openEditor`). */
     var openEditor: (() -> Unit)? = null
 
@@ -136,7 +143,7 @@ class AnimalDetailModel private constructor(
     var onRemoved: (() -> Unit)? = null
 
     /** "White Chicken", "Cat". */
-    val typeName: String get() = animal?.name ?: pet?.kind.orEmpty()
+    val typeName: String get() = typeNameOf(animal, pet)
 
     val obtainText: String get() = animal?.obtainText ?: pet?.obtainText.orEmpty()
 
@@ -166,21 +173,21 @@ class AnimalDetailModel private constructor(
                 removedHere.map { removed ->
                     AnimalDetailState(
                         isLoaded = true,
-                        title = typeName,
+                        title = lastTitle.get(),
                         products = products(artisan = false),
                         isRemoved = removed || entryId != null,
                     )
                 }
             } else {
-                combine(artisan(key), title(key.farmId), removedHere) { artisan, title, removed ->
+                combine(artisan(key), title(key.farmId), removedHere) { artisan, (title, gone), removed ->
                     AnimalDetailState(
                         isLoaded = true,
                         farmId = key.farmId,
                         playerId = key.playerId,
-                        title = title ?: "",
+                        title = title,
                         artisan = artisan,
                         products = products(artisan),
-                        isRemoved = removed || title == null,
+                        isRemoved = removed || gone,
                     )
                 }
             }
@@ -254,15 +261,25 @@ class AnimalDetailModel private constructor(
             .map { ProfessionToggle.ARTISAN.raw in it }
             .distinctUntilChanged()
 
-    /** The page's title on farm [farmId]: the entry's display name, null when it is gone; the type's name without one. */
-    private fun title(farmId: Long): Flow<String?> {
-        val entryId = entryId ?: return flowOf(typeName)
+    /**
+     * The page's title on farm [farmId] and whether its entry is gone: the entry's display name while the farm holds it;
+     * once it is gone (removed, or another farm is current) the last name resolved stays, as iOS's `reload()` sets only
+     * `isRemoved` (`AnimalDetailViewModels.swift:187-199`). Without an entry, the type's name.
+     */
+    private fun title(farmId: Long): Flow<Pair<String, Boolean>> {
+        val entryId = entryId ?: return flowOf(typeName to false)
         return roster.entries(farmId)
-            .map { entries -> entries.firstOrNull { it.id == entryId }?.let { book.resolve(it)?.displayName } }
+            .map { entries ->
+                val name = entries.firstOrNull { it.id == entryId }?.let { book.resolve(it)?.displayName }
+                if (name != null) lastTitle.set(name)
+                lastTitle.get() to (name == null)
+            }
             .distinctUntilChanged()
     }
 
     companion object {
+        private fun typeNameOf(animal: AnimalRow?, pet: PetRow?): String = animal?.name ?: pet?.kind.orEmpty()
+
         /**
          * The page of [kind] [typeId] (from search, [entryId] null) or of roster entry [entryId]; null for a type the
          * tables do not hold (iOS `init?`). [showBuilding] is the host's Buildings page, null when it has none.

@@ -241,7 +241,23 @@ class AnimalDetailModelTest {
         assertEquals(1, left)
         assertEquals(emptyList<RosterEntry>(), timed { roster.entries(farm).first() })
         assertEquals("removing from the detail reported a check-off", before, checkOffs())
-        assertTrue(model.until { it.isRemoved }.isRemoved)
+        val gone = model.until { it.isRemoved }
+        assertEquals("the page lost its title when its entry went", "Clucky", gone.title)
+    }
+
+    /** An entry removed elsewhere (My animals, another page) marks the page removed; its title stays (iOS `reload()`). */
+    @Test
+    fun anEntryRemovedElsewhereMarksThePageRemovedAndKeepsItsTitle() {
+        val hen = RosterEntry(RosterEntry.newId(), RosterEntry.Kind.ANIMAL, "white-chicken", "Clucky", 1)
+        timed { roster.add(farm, hen) }
+        val model = checkNotNull(detail(hen.typeId, entryId = hen.id))
+        var left = 0
+        model.onRemoved = { left += 1 }
+        model.until { it.title == "Clucky" && !it.isRemoved }
+        timed { roster.remove(farm, hen.id) }
+        val gone = model.until("a removal elsewhere did not reach the page") { it.isRemoved }
+        assertEquals("Clucky", gone.title)
+        assertEquals("the page's own remove ran", 0, left)
     }
 
     @Test

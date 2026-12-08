@@ -2,7 +2,10 @@ package com.pickledgames.stardewvalleyguide.animals
 
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * The add or edit form (ASV-466): iOS `AnimalEditorModel` (`AnimalDetailViewModels.swift:16-78` at `034ccf35`): the
@@ -37,8 +40,13 @@ class AnimalEditorModel private constructor(
     /** The name field's text, as typed (the entry trims it). */
     val name = MutableStateFlow(name)
 
-    /** How many, [COUNT_RANGE]; asked only while the name is blank ([asksCount]). */
-    val count = MutableStateFlow(count)
+    private val countState = MutableStateFlow(count.coerceIn(COUNT_RANGE))
+
+    /** How many, always in [COUNT_RANGE] (only [setCount] changes it); asked only while the name is blank ([asksCount]). */
+    val count: StateFlow<Int> = countState.asStateFlow()
+
+    /** Set by the first [save] that writes: the form is done, so a second tap (or a second concurrent call) writes nothing. */
+    private val saving = AtomicBoolean(false)
 
     /** The host leaves the form here (iOS `onDone`). */
     var onDone: (() -> Unit)? = null
@@ -58,17 +66,23 @@ class AnimalEditorModel private constructor(
 
     /** The stepper's value, kept in [COUNT_RANGE] (iOS `Stepper(in: 1...99)`). */
     fun setCount(value: Int) {
-        count.value = value.coerceIn(COUNT_RANGE)
+        countState.value = value.coerceIn(COUNT_RANGE)
     }
 
     /**
      * Writes the form (iOS `save`): an edit of the stored entry (its name and count; its type and place stay) when
      * editing an entry the current farm still holds, else a new entry of [selection]. Nothing without a type or a farm.
-     * Then [onDone].
+     * Then [onDone]. Once a save has started, every later or concurrent call writes nothing and does not call [onDone]
+     * (iOS's form pops on the first save; a double tap on Android must not add two entries).
      */
     suspend fun save() {
         if (!canSave) return
-        val farmId = store.currentFarm().first()?.id ?: return
+        if (!saving.compareAndSet(false, true)) return
+        val farmId = store.currentFarm().first()?.id
+        if (farmId == null) {
+            saving.set(false)
+            return
+        }
         val existing = entryId?.let { roster.entry(farmId, it) }
         val updated = existing != null && roster.update(farmId, existing.renamed(name.value, count.value))
         if (!updated) {

@@ -23,6 +23,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * ASV-466: [AnimalEditorModel] over a Room [FarmStore]: iOS `AnimalRosterTests.testTheFormAddsAGroupOrANamedAnimalAndEditsInPlace`
@@ -44,20 +48,26 @@ class AnimalEditorModelTest {
         .also { it.edit().clear().commit() }
     private val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
     private val roster = AnimalRosterStore(store)
-    private val farm: Long = timed { store.createFarm("Pelican", FarmType.Standard) }.also {
-        timed { store.selectFarm(it) }
-        shadowOf(Looper.getMainLooper()).idle()
-    }
+    private val farms = mutableListOf<Long>()
+    private val farm: Long = newFarm().also { switchFarm(it) }
 
     @After
     fun waitForTheLock() {
-        timed { AnimalRosterStore.lockFor(farm).withLock { } }
+        timed { farms.forEach { AnimalRosterStore.lockFor(it).withLock { } } }
+    }
+
+    private fun newFarm(): Long = timed { store.createFarm("Pelican", FarmType.Standard) }.also { farms += it }
+
+    /** The farm switch the app makes; the preference listener [FarmStore.currentFarm] follows runs on the main looper. */
+    private fun switchFarm(id: Long) {
+        timed { store.selectFarm(id) }
+        shadowOf(Looper.getMainLooper()).idle()
     }
 
     private fun <T> timed(block: suspend () -> T): T = runBlocking { withTimeout(TIMEOUT) { block() } }
 
     private fun editor(entryId: String?): AnimalEditorModel = timed { AnimalEditorModel.load(store, book, entryId) }
-    private fun all(): List<RosterEntry> = timed { roster.entries(farm).first() }
+    private fun all(farmId: Long = farm): List<RosterEntry> = timed { roster.entries(farmId).first() }
     private fun checkOffs(): Set<String> = timed {
         listOf(AnimalsDomains.ANIMAL_ROSTER, AnimalsDomains.ANIMALS, AnimalsDomains.ANIMAL_CHORES)
             .flatMap { domain -> store.completedIds(farm, domain).first().map { "$domain/$it" } }.toSet()
@@ -72,7 +82,7 @@ class AnimalEditorModelTest {
         var done = 0
         add.onDone = { done += 1 }
         add.selection.value = add.choices.first { it.id == "white-chicken" }
-        add.count.value = 2
+        add.setCount(2)
         assertTrue(add.asksCount)
         timed { add.save() }
         assertEquals("saving did not leave the form", 1, done)
@@ -126,6 +136,56 @@ class AnimalEditorModelTest {
             listOf(RosterEntry(first.id, RosterEntry.Kind.ANIMAL, "white-chicken", null, 4), second),
             all(),
         )
+    }
+
+    /**
+     * iOS `save`'s `else` branch: editing an entry the current farm no longer holds adds a new entry of the form's type,
+     * name and count, on the farm current **when the save runs**; the farm the form was opened on is left as it was.
+     */
+    @Test
+    fun editingAnEntryTheCurrentFarmNoLongerHoldsAddsANewEntry() {
+        val hen = RosterEntry(RosterEntry.newId(), RosterEntry.Kind.ANIMAL, "white-chicken", "Clucky", 1)
+        timed { roster.add(farm, hen) }
+        val edit = editor(hen.id)
+        edit.name.value = "Henrietta"
+        val other = newFarm()
+        switchFarm(other)
+        var done = 0
+        edit.onDone = { done += 1 }
+        timed { edit.save() }
+        assertEquals(1, done)
+        val added = all(other).singleOrNull() ?: error("editing a missing entry added nothing: ${all(other)}")
+        assertTrue("the new entry reused the old id", added.id != hen.id)
+        assertEquals(RosterEntry(added.id, RosterEntry.Kind.ANIMAL, "white-chicken", "Henrietta", 1), added)
+        assertEquals("the save wrote the farm the form was opened on", listOf(hen), all(farm))
+    }
+
+    /**
+     * Two saves of one add form running at once (a double tap; two real threads, released together) store one entry
+     * and leave the form once.
+     */
+    @Test
+    fun twoConcurrentSavesOfAnAddFormStoreOneEntry() {
+        val add = editor(null)
+        add.selection.value = add.choices.first { it.id == "goat" }
+        val done = AtomicInteger(0)
+        add.onDone = { done.incrementAndGet() }
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val start = CountDownLatch(1)
+            val runs = List(2) {
+                pool.submit {
+                    start.await()
+                    runBlocking { withTimeout(TIMEOUT) { add.save() } }
+                }
+            }
+            start.countDown()
+            runs.forEach { it.get(TIMEOUT, TimeUnit.MILLISECONDS) }
+        } finally {
+            pool.shutdownNow()
+        }
+        assertEquals("two saves stored two entries", 1, all().size)
+        assertEquals("the form was left twice", 1, done.get())
     }
 
     /** The stepper stays in 1…99 (iOS `Stepper(in: 1...99)`), and the form's words are iOS's. */

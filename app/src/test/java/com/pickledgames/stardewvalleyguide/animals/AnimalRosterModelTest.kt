@@ -184,6 +184,17 @@ class AnimalRosterModelTest {
         assertEquals("", model.search.value)
     }
 
+    /** Search matches the type's name as well as the display name: `cow` finds the cow named Zelda. */
+    @Test
+    fun aTypeNameSearchFindsANamedEntry() {
+        add("white-cow", name = "Zelda")
+        add("white-chicken", name = "Moe")
+        val model = model()
+        model.until { it.rows.size == 2 }
+        model.search.value = "cow"
+        assertEquals(listOf("Zelda"), model.until { it.search == "cow" }.shownTitles)
+    }
+
     /**
      * A row opens its entry and "Add animal" opens the form, through the host's callbacks (iOS `open`, `openAdd`); the
      * sheet has no "Show completed" (`AnimalRosterViewModel.swift:46`).
