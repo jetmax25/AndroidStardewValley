@@ -14,31 +14,28 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /**
- * Whose progress rows a sprint-4 checklist reads and writes on a co-op farm (ASV-412; iOS `SDTrackerProgressService`
- * built with `player = .active(...)`, `StardewValleyGuide/SwiftData/SDTrackerProgressService.swift:52-62` at
- * `034ccf35`).
+ * Whose progress rows a screen reads and writes on a co-op farm: the app's one viewed-player helper (ASV-412,
+ * generalised by ASV-496; iOS `SDTrackerProgressService` built with `player = .active(...)`,
+ * `StardewValleyGuide/SwiftData/SDTrackerProgressService.swift:52-62` at `034ccf35`, and the viewed player stored per
+ * farm, `Packages/FarmStorage/Sources/FarmStorage/CoopPlayers.swift:375-408`). Every co-op screen (checklists, the
+ * sprint-5 groups through `CoopViewer`, Villagers, Today, the harvest calculator) goes through it (DECISIONS, co-op
+ * viewed player).
  *
- * - **Reads** key on the viewed player of the farm they show ([viewedOn]), through [keys]: the current farm's id and
- *   that farm's viewed player, each `distinctUntilChanged` (LANES rule 3), so a switch re-keys the source and a day
- *   change or a rename never rebuilds it. With a co-op service the player comes from [CoopPlayers.viewedPlayer] of that
- *   farm: a cold flow over the store and the process-wide roster publishes, never the shell's `StateFlow`, which runs in
- *   one activity's `lifecycleScope` and freezes when that activity is recreated. A screen group's source lives in a
- *   `ViewModel` that outlives the activity (rotation, a dark-mode or font change), so it must not hold that `StateFlow`
- *   (review of #244).
- * - **Writes** never take [viewed]'s value nor the player a screen drew: they ask [forWrite] when they run, which reads
- *   [CoopPlayers.viewedPlayerId] fresh (iOS `update` → `rowPlayer` → `farmhandID()`, `:174-193, 233-250`; the
- *   orchestrator's binding decision for sprint 6a). With no co-op service (a host with no shell) a write lands on the
- *   host, as before sprint 6.
+ * - **Reads** come from the farm's own flow, [CoopPlayers.viewedPlayer]`(farmId)`, `distinctUntilChanged` (LANES
+ *   rule 3): [viewedOn] for one farm, [keys] and [viewed] for the current farm. That flow is cold, over the store and
+ *   the process-wide roster publishes, so it follows a switch made through any [CoopPlayers] of the process, whatever
+ *   activity built this object. Never the shell's `ShellEnvironment.viewedPlayer`: it runs in one activity's
+ *   `lifecycleScope` and freezes when that activity is recreated, while a source built on this lives in a `ViewModel`
+ *   that outlives it (review of #244).
+ * - **Writes** never take a read's value nor the player a screen drew: they ask [forWrite] when they run, which reads
+ *   [CoopPlayers.viewedPlayerId]`(farmId)` fresh (iOS `update` → `rowPlayer` → `farmhandID()`, `:174-193, 233-250`;
+ *   sprint-6a README decision 9). Never a player captured when the source was built.
+ * - With no co-op service (a host with no shell) every read and write is the host's, as before sprint 6.
  *
  * A shared domain still stores under the host ([ProgressScope.storedPlayerId]), so a shared screen may pass any player.
  */
 class ChecklistPlayer(
-    /**
-     * The viewed player's progress `playerId` ([ProgressScope.HOST] for the host) as the shell holds it: what reads key
-     * on only when there is no [coop] service (a host with no shell). With [coop], [viewedOn] reads the farm's own flow.
-     */
-    private val viewed: Flow<String>,
-    /** The co-op service a write asks at write time; null writes as the host. */
+    /** The co-op service reads follow and writes ask at write time; null reads and writes as the host. */
     private val coop: CoopPlayers?,
 ) {
     /** One read key: the farm and the player whose rows it shows. */
@@ -57,9 +54,17 @@ class ChecklistPlayer(
     /**
      * The viewed player of farm [farmId] as a progress `playerId`, distinct: [CoopPlayers.viewedPlayer] of that farm
      * (process-lived: it follows a switch made through any [CoopPlayers], whatever activity built this object), else
-     * [viewed]. For reads only; a write asks [forWrite].
+     * [ProgressScope.HOST]. For reads only; a write asks [forWrite].
      */
-    fun viewedOn(farmId: Long): Flow<String> = (coop?.viewedPlayer(farmId) ?: viewed).distinctUntilChanged()
+    fun viewedOn(farmId: Long): Flow<String> =
+        (coop?.viewedPlayer(farmId) ?: flowOf(ProgressScope.HOST)).distinctUntilChanged()
+
+    /**
+     * The current farm's viewed player ([viewedOn] of the farm [keys] names), distinct; [ProgressScope.HOST] with no
+     * farm. For a source keyed on the player alone (it follows the current farm itself). For reads only.
+     */
+    fun viewed(store: FarmStore): Flow<String> =
+        keys(store).map { it?.playerId ?: ProgressScope.HOST }.distinctUntilChanged()
 
     /** The player a write on farm [farmId] lands on, looked up now ([CoopPlayers.viewedPlayerId]); the host with no co-op. */
     suspend fun forWrite(farmId: Long): String = coop?.viewedPlayerId(farmId) ?: ProgressScope.HOST
@@ -88,6 +93,6 @@ class ChecklistPlayer(
 
     companion object {
         /** The host alone: no co-op service, every read and write on the host's rows (single-player hosts, tests). */
-        val HOST: ChecklistPlayer = ChecklistPlayer(flowOf(ProgressScope.HOST), null)
+        val HOST: ChecklistPlayer = ChecklistPlayer(null)
     }
 }

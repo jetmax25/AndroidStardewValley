@@ -27,7 +27,8 @@ class CoopTestPlayers(store: FarmStore, preferences: SharedPreferences, scope: C
     }
 
     /** The checklist player of farm [farmId]: reads key on its viewed player, writes ask [coop] when they run. */
-    fun player(farmId: Long): ChecklistPlayer = ChecklistPlayer(coop.viewedPlayer(farmId), coop)
+    @Suppress("UNUSED_PARAMETER")
+    fun player(farmId: Long): ChecklistPlayer = ChecklistPlayer(coop)
 
     /** Adds farmhand [id] to farm [farmId], views them, and returns [player]. */
     fun farmhandViewed(farmId: Long, id: String, name: String = "Sam"): ChecklistPlayer {

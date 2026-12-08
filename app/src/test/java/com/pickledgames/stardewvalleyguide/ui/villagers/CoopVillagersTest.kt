@@ -29,6 +29,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
 import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
@@ -133,7 +134,6 @@ class CoopVillagersTest {
         sprite = { 0 },
         openItem = {},
         farmName = environment.farmName,
-        viewedPlayer = environment.viewedPlayer,
         coop = coop,
     )
 
@@ -289,7 +289,7 @@ class CoopVillagersTest {
     /**
      * Today's per-player reads follow the switch (iOS `reloadForPlayerSwitch` re-reads Today's root): on Alex's birthday
      * (Summer 13) Sam has already given Alex a gift, the host has not. Through the real host wiring
-     * ([todayDependencies] with the shell's viewed player), Alex's birthday card offers a gift for the host, none for Sam,
+     * ([todayDependencies] with the helper's viewed player, ASV-496), Alex's birthday card offers a gift for the host, none for Sam,
      * and the host's again. (Android's Today has no talked-to count; its per-player friendship read is the gift log.)
      */
     @Test
@@ -301,7 +301,8 @@ class CoopVillagersTest {
         timed { assertTrue(FriendshipProgress(store, home, sam.pid()).logGift(alex, today)) }
         // Held by a store the test clears, so the model's collectors stop before the database closes.
         val owner = ViewModelStore()
-        val built = TodayViewModel(todayDependencies(store, guide, preferences, viewedPlayer = environment.viewedPlayer) { null })
+        val viewed = ChecklistPlayer(coop).viewed(store)
+        val built = TodayViewModel(todayDependencies(store, guide, preferences, viewedPlayer = viewed) { null })
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = built as T
@@ -328,9 +329,9 @@ class CoopVillagersTest {
      * PR #244 review: Today's view model outlives an activity re-creation, the shell's viewed-player flow does not (it is
      * kept hot in the old activity's `lifecycleScope`, which stops). Here the first shell's co-op service and flow live
      * in a scope the test then cancels, and a second shell (a new [CoopPlayers], a new flow) is provided to the same
-     * Today root, as a rotation does. A switch made after that re-reads Today as Sam: the view model follows the shell
-     * drawn now ([TodayRoute]'s holder), never the frozen flow it was built with. With the first flow captured, Alex
-     * stayed giftable.
+     * Today root, as a rotation does. A switch made after that re-reads Today as Sam: the view model reads the farm's
+     * own `CoopPlayers.viewedPlayer(farmId)` through the helper (ASV-496), never the frozen shell flow. With the first
+     * shell's flow captured, Alex stayed giftable.
      */
     @Test
     fun afterARecreatedShell_aSwitchStillReloadsToday() {
