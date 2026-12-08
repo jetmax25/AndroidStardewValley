@@ -262,8 +262,9 @@ class ChainCalculatorModelTest {
         assertEquals(true, timed { model.flipArtisan() })
         assertEquals("on", stored(farmA, SAM))
         assertNull("the flip wrote the build-time player", stored(farmA, ProgressScope.HOST))
-        // The page follows the viewed player: Sam's Artisan reads on.
-        assertTrue(model.until { it.playerId == SAM }.artisan)
+        // The page follows the viewed player: Sam's Artisan reads on (waits on what it asserts: Sam's key can be read
+        // before the flip lands, so a wait on the player alone could return Sam's pre-flip state).
+        assertTrue(model.until { it.playerId == SAM && it.artisan }.artisan)
     }
 
     /**
@@ -273,13 +274,17 @@ class ChainCalculatorModelTest {
      */
     @Test
     fun aPresetInputOpensOnItsRows() {
-        val tables = timed { ArtisanTables.load(GuideDataTestFiles.guideData()) }
+        // The bundled tables' first read parses every guide-data file: a cold read on a loaded machine has taken over
+        // [TIMEOUT] (1 of 10 review runs), so it gets its own bound.
+        val tables = runBlocking { withTimeout(LOAD_TIMEOUT) { ArtisanTables.load(GuideDataTestFiles.guideData()) } }
         val state = model(ANCIENT_FRUIT, tables).until()
         assertEquals("Ancient Fruit", state.input?.name)
         val titles = state.rows.map { it.title }
         assertTrue("no Keg row for Ancient Fruit", "Keg" in titles)
         assertTrue("no Keg → Cask chain for Ancient Fruit", "Keg → Cask" in titles)
         assertTrue("a chain came before a single step", titles.indexOf("Keg → Cask") > titles.indexOfLast { " → " !in it })
+        // FarmCalc's table `id` order, the same on iOS: Dehydrator, not Keg, is first.
+        assertEquals(listOf("Dehydrator", "Keg", "Preserves Jar", "Keg → Cask"), titles)
         assertEquals(
             MachineChainCalculator.outputs(ANCIENT_FRUIT, CropQuality.NORMAL, false, catalog = tables.catalog) +
                 MachineChainCalculator.chains(ANCIENT_FRUIT, CropQuality.NORMAL, false, catalog = tables.catalog),
@@ -287,11 +292,80 @@ class ChainCalculatorModelTest {
         )
     }
 
+    /** iOS `candidates`: A–Z by name, then by id for one name (not the Items table's order). */
+    @Test
+    fun theCandidatesAreSortedByNameThenId() {
+        val items = listOf(
+            MachineFixture.item("(O)fx-z-apple", "Fruit", 50).copy(name = "Apple"),
+            MachineFixture.item("(O)fx-a-apple", "Fruit", 60).copy(name = "Apple"),
+        ) + CATALOG.items.values
+        val tables = ArtisanTables(
+            ArtisanFixtures.machines,
+            FarmCalcCatalog(items, CATALOG.machineRecipes, CATALOG.professionModifiers, emptyList()),
+        )
+        assertEquals(
+            listOf("(O)fx-a-apple", "(O)fx-z-apple", ArtisanFixtures.BERRY),
+            model(tables = tables).candidates.map { it.id },
+        )
+    }
+
+    /** Tiller has no switch here and moves only the raw baseline: a 550g fruit sells raw for 605g (+10%). */
+    @Test
+    fun tillerMovesOnlyTheRawBaseline() {
+        val melon = "(O)fx-melon"
+        val tables = ArtisanTables(
+            ArtisanFixtures.machines,
+            FarmCalcCatalog(
+                CATALOG.items.values.toList() + MachineFixture.item(melon, "Fruit", 550).copy(name = "Melon"),
+                CATALOG.machineRecipes, CATALOG.professionModifiers, emptyList(),
+            ),
+        )
+        val model = model(melon, tables)
+        val plain = model.until { it.farmId == farmA }
+        assertEquals("Sell raw: 550g each", plain.rawText)
+        timed { SkillsProgress(store, farmA, emptyList()).setToggle(ProfessionToggle.TILLER, true) }
+        val tilled = model.until { it.tiller }
+        assertFalse(tilled.artisan)
+        assertEquals("Sell raw: 605g each", tilled.rawText)
+        assertEquals("Tiller moved a machine's value", plain.rows.map { it.option.value }, tilled.rows.map { it.option.value })
+    }
+
+    /**
+     * The switch writes on the farm current **when the write runs**: farm B is selected while the main looper is paused,
+     * so the page still shows farm A when the switch is tapped; a write keyed on the drawn `farmId` would land on A.
+     */
+    @Test
+    fun theFlipWritesOnTheFarmCurrentWhenTheWriteRuns() {
+        val model = model(ArtisanFixtures.BERRY)
+        assertFalse(model.until { it.farmId == farmA }.artisan)
+        timed { store.selectFarm(farmB) }
+        assertEquals("the page already showed farm B: the test would not tell the two reads apart", farmA,
+            model.state.value.farmId)
+        assertEquals(true, timed { model.flipArtisan() })
+        assertEquals("Artisan did not land on the farm current at write time", "on", stored(farmB))
+        assertNull("Artisan landed on the farm the page last showed", stored(farmA))
+        assertTrue(model.until { it.farmId == farmB && it.artisan }.artisan)
+    }
+
+    /**
+     * Two quick taps, both before the page redraws, end where they began: each flip reads the stored value (under the
+     * lock), never the drawn one. A flip written as `setToggle(!drawn)` writes "on" twice and fails here.
+     */
+    @Test
+    fun twoQuickFlipsEndWhereTheyBegan() {
+        val model = model(ArtisanFixtures.BERRY)
+        assertFalse(model.until { it.farmId == farmA }.artisan)
+        val results = timed { listOf(model.flipArtisan(), model.flipArtisan()) }
+        assertEquals("each flip returns what it wrote", listOf(true, false), results)
+        assertNull("the second tap was lost", stored(farmA))
+    }
+
     private fun rows(farmId: Long) = timed { withContext(room.io) { room.db.getTrackerProgressDao().allRows(farmId) } }
         .filterNot { it.isEmpty }
 
     private companion object {
         const val TIMEOUT = 10_000L
+        const val LOAD_TIMEOUT = 60_000L
         const val SAM = "player-SAM"
         const val ANCIENT_FRUIT = "(O)454"
         val RECIPE_ORDER = listOf("keg:wine", "jar:jelly", "cask:wine")
