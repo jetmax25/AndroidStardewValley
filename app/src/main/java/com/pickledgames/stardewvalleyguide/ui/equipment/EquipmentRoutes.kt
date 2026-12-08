@@ -27,7 +27,6 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopViewer
-import com.pickledgames.stardewvalleyguide.ui.shell.HeldCoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.sourcePerPlayer
@@ -151,18 +150,18 @@ fun NavGraphBuilder.equipmentDestinations(tab: ShellTab, deps: ChecklistsDepende
  * source's scope, so the source's shared progress stops when the holder is cleared. The source follows the current
  * farm itself and keeps one `EquipmentProgress` per farm id (a day change or a context edit keeps it; a farm switch
  * makes the new farm's).
+ *
+ * The holder keeps the [CoopViewer] it was built with across an activity recreation: its reads are the farm's own
+ * `CoopPlayers.viewedPlayer(farmId)` ([rememberCoopViewer], ASV-496), never the shell's flow.
  */
 internal class EquipmentSourceHolder(guideData: GuideData, store: FarmStore, viewer: CoopViewer) : ViewModel() {
-    /** The shell's latest viewer, handed in by each screen ([HeldCoopViewer]: it outlives an activity). */
-    val coop: HeldCoopViewer = HeldCoopViewer(viewer)
-
     /**
      * Null until the five tables, the achievements and the item names are read. Co-op (ASV-413): one source per viewed
      * player ([sourcePerPlayer]); its box asks [CoopViewer.playerAt] at write time.
      */
     val source: StateFlow<EquipmentScreenSource?> =
-        coop.viewer.sourcePerPlayer(viewModelScope) { scope, player ->
-            EquipmentScreenSource.load(guideData, store, scope, player, coop.viewer.playerAt)
+        viewer.sourcePerPlayer(viewModelScope) { scope, player ->
+            EquipmentScreenSource.load(guideData, store, scope, player, viewer.playerAt)
         }
 
     companion object {
@@ -190,7 +189,6 @@ internal fun rememberEquipmentSource(deps: ChecklistsDependencies): EquipmentScr
         val owner = deps.backStackEntry(EquipmentRoutes.group) ?: local
         val factory = viewModelFactory { initializer { EquipmentSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(owner, factory)[EquipmentSourceHolder.KEY, EquipmentSourceHolder::class]
-            .also { it.coop.update(viewer) }
     }
     return holder.source.collectAsState().value
 }

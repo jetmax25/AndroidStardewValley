@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.achievements.AchievementsProgress
 import com.pickledgames.stardewvalleyguide.achievements.AchievementsSource
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.equipment.EquipmentProgress
 import com.pickledgames.stardewvalleyguide.equipment.EquipmentScreenSource
@@ -61,7 +62,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -106,7 +106,7 @@ class CoopSprintFiveTest {
     private val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
     private val home = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
         .also { preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, it).commit() }
-    private val professions = runBlocking { SkillsData.load(guideData) }.professions
+    private val professions = runBlocking { withTimeout(TIMEOUT) { SkillsData.load(guideData) } }.professions
     private lateinit var deps: ChecklistsDependencies
 
     @Before
@@ -132,14 +132,16 @@ class CoopSprintFiveTest {
 
     /** Adds Sam and returns his progress `playerId`. */
     private fun addSam(): String = runBlocking {
-        PlayerRecord.progressPlayerId(coop.addPlayer(home, "Sam").id, home)
+        withTimeout(TIMEOUT) { PlayerRecord.progressPlayerId(coop.addPlayer(home, "Sam").id, home) }
     }
 
     /** Views [progressId]'s player on this device, as the chip's menu does, and waits until the shell's flow has it. */
     private fun view(progressId: String) = runBlocking {
-        val record = coop.players(home).first().single { PlayerRecord.progressPlayerId(it.id, home) == progressId }
-        coop.setViewedPlayer(home, record.id)
-        withTimeout(TIMEOUT) { coop.viewedPlayer().first { it == progressId } }
+        withTimeout(TIMEOUT) {
+            val record = coop.players(home).first().single { PlayerRecord.progressPlayerId(it.id, home) == progressId }
+            coop.setViewedPlayer(home, record.id)
+            coop.viewedPlayer().first { it == progressId }
+        }
     }
 
     private fun chips(): Int = compose.onAllNodes(hasTestTag(StardewPlayerSwitcherMetric.TEST_TAG), useUnmergedTree = true)
@@ -153,13 +155,16 @@ class CoopSprintFiveTest {
         .singleOrNull()?.config?.getOrNull(SemanticsProperties.StateDescription)
 
     private fun level(playerId: String): Int =
-        runBlocking { SkillsProgress(store, home, professions, playerId).level(FARMING).first() }
+        runBlocking { withTimeout(TIMEOUT) { SkillsProgress(store, home, professions, playerId).level(FARMING).first() } }
 
     private fun setLevel(playerId: String, level: Int) =
-        runBlocking { store.setValue(home, SkillsDomains.SKILL_LEVEL, FARMING, level, playerId) }
+        runBlocking { withTimeout(TIMEOUT) { store.setValue(home, SkillsDomains.SKILL_LEVEL, FARMING, level, playerId) } }
 
-    /** The holder's way of building a source: one per viewed player, its writes asking [CoopPlayers] at write time. */
-    private fun viewer(): CoopViewer = CoopViewer.of(coop, coop.viewedPlayer())
+    /**
+     * The holder's way of building a source ([rememberCoopViewer]): one per viewed player, read from the farm's own
+     * `CoopPlayers.viewedPlayer(farmId)` through [ChecklistPlayer], its writes asking [CoopPlayers] at write time.
+     */
+    private fun viewer(): CoopViewer = CoopViewer.of(ChecklistPlayer(coop), store)
 
     private fun <S : Any> StateFlow<S?>.await(): S = runBlocking { withTimeout(TIMEOUT) { filterNotNull().first() } }
 
@@ -185,7 +190,7 @@ class CoopSprintFiveTest {
                 }
             }
         }
-        compose.waitUntil(TIMEOUT) { runBlocking { store.currentFarm().first()?.id } == home }
+        compose.waitUntil(TIMEOUT) { runBlocking { withTimeout(TIMEOUT) { store.currentFarm().first()?.id } } == home }
         repeat(ROOTS) { index ->
             compose.runOnIdle { root = index }
             compose.waitForIdle()
@@ -243,8 +248,10 @@ class CoopSprintFiveTest {
         compose.runOnIdle { environment = liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), scope, second) }
         compose.waitForIdle()
         runBlocking {
-            val record = second.players(home).first().single { PlayerRecord.progressPlayerId(it.id, home) == sam }
-            second.setViewedPlayer(home, record.id)
+            withTimeout(TIMEOUT) {
+                val record = second.players(home).first().single { PlayerRecord.progressPlayerId(it.id, home) == sam }
+                second.setViewedPlayer(home, record.id)
+            }
         }
         compose.waitUntil(TIMEOUT) { shows("Farming, Level 7") }
     }
@@ -266,16 +273,18 @@ class CoopSprintFiveTest {
         val equipment =
             viewer.sourcePerPlayer(scope) { s, p -> EquipmentScreenSource.load(guideData, store, s, p, viewer.playerAt) }
         runBlocking {
-            monsters.await().write { it.step(SLIMES, 1) }
-            achievements.await().write { it.toggle(GREENHORN) }
-            equipment.await().toggle(GALAXY_SWORD)
+            withTimeout(TIMEOUT) {
+                monsters.await().write { it.step(SLIMES, 1) }
+                achievements.await().write { it.toggle(GREENHORN) }
+                equipment.await().toggle(GALAXY_SWORD)
 
-            assertEquals(1, EradicationProgress(store, home, sam).currentKills(SLIMES))
-            assertEquals(0, EradicationProgress(store, home, ProgressScope.HOST).currentKills(SLIMES))
-            assertEquals(setOf(GREENHORN), AchievementsProgress(store, home, sam).manualIds().first())
-            assertEquals(emptySet<String>(), AchievementsProgress(store, home, ProgressScope.HOST).manualIds().first())
-            assertEquals(setOf(GALAXY_SWORD), EquipmentProgress(store, home, sam).ownedIds().first())
-            assertEquals(emptySet<String>(), EquipmentProgress(store, home, ProgressScope.HOST).ownedIds().first())
+                assertEquals(1, EradicationProgress(store, home, sam).currentKills(SLIMES))
+                assertEquals(0, EradicationProgress(store, home, ProgressScope.HOST).currentKills(SLIMES))
+                assertEquals(setOf(GREENHORN), AchievementsProgress(store, home, sam).manualIds().first())
+                assertEquals(emptySet<String>(), AchievementsProgress(store, home, ProgressScope.HOST).manualIds().first())
+                assertEquals(setOf(GALAXY_SWORD), EquipmentProgress(store, home, sam).ownedIds().first())
+                assertEquals(emptySet<String>(), EquipmentProgress(store, home, ProgressScope.HOST).ownedIds().first())
+            }
         }
     }
 
@@ -286,11 +295,13 @@ class CoopSprintFiveTest {
     @Test
     fun perfectionsStardropsFollowTheSwitchWhileFarmerLevelIsTheHighestPlayers() {
         val sam = addSam()
-        val data = runBlocking { PerfectionData.load(guideData) }
+        val data = runBlocking { withTimeout(TIMEOUT) { PerfectionData.load(guideData) } }
         val stardrop = data.stardrops.first().id
         runBlocking {
-            StardropProgress(store, home, ProgressScope.HOST).toggle(stardrop)
-            data.skills.take(2).forEach { store.setValue(home, SkillsDomains.SKILL_LEVEL, it.id, 10, sam) }
+            withTimeout(TIMEOUT) {
+                StardropProgress(store, home, ProgressScope.HOST).toggle(stardrop)
+                data.skills.take(2).forEach { store.setValue(home, SkillsDomains.SKILL_LEVEL, it.id, 10, sam) }
+            }
         }
         val viewer = viewer()
         val perfection =
@@ -352,15 +363,15 @@ class CoopSprintFiveTest {
         val sam = addSam()
         setLevel(ProgressScope.HOST, 2)
         setLevel(sam, 5)
-        val viewer = CoopViewer(MutableStateFlow(ProgressScope.HOST), coop::viewedPlayerId)
+        val viewer = viewer()
         val source = runBlocking {
-            SkillsSource.load(guideData, store, scope, ProgressScope.HOST, viewer.playerAt)
+            withTimeout(TIMEOUT) { SkillsSource.load(guideData, store, scope, ProgressScope.HOST, viewer.playerAt) }
         }
         val page = SkillPageModel.of(FARMING, source, scope)!!
         runBlocking { withTimeout(TIMEOUT) { page.state.first { it.isLoaded && it.level == 2 } } }
 
         view(sam)
-        runBlocking { page.step(up = true) }
+        runBlocking { withTimeout(TIMEOUT) { page.step(up = true) } }
 
         assertEquals("the step missed Sam", 6, level(sam))
         assertEquals("the step wrote the host's row", 2, level(ProgressScope.HOST))

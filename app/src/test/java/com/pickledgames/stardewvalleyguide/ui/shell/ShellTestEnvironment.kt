@@ -21,8 +21,9 @@ import kotlinx.coroutines.runBlocking
 
 /**
  * A [ShellEnvironment] for a screen hosted without the shell (ASV-413): the screens read the shell's farm line
- * ([rememberShellFarmName]), the co-op chrome ([rememberCoopChrome]) and the viewed player ([rememberCoopViewer]) from
- * [LocalShellEnvironment], as the shell provides them.
+ * ([rememberShellFarmName]), the co-op chrome ([rememberCoopChrome]) and the co-op service from [LocalShellEnvironment],
+ * as the shell provides them. A screen's viewed player comes from that service's `viewedPlayer(farmId)` through
+ * `ChecklistPlayer` (ASV-496); [viewedPlayer] here feeds only the bar's switcher.
  *
  * The farm line is [store]'s current farm's display name **as stored now**, as the shell reads it before its first frame
  * ("" with no farm: the line drawn empty, as the screens' own first read drew it before ASV-413). No co-op service

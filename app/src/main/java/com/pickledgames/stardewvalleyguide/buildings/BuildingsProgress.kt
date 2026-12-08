@@ -141,7 +141,8 @@ data class BuildingsSnapshot(
  * - A lower building tier is shown built when a later tier is ticked; that is computed ([BuildingsSnapshot.isBuilt]),
  *   never written.
  *
- * Co-op: reads are [playerId]'s (a screen keys its source on the viewed player, sprint-6a LANES rule 12); the shared
+ * Co-op: reads are [playerId]'s (a screen keys its source on `CoopPlayers.viewedPlayer(farmId)` through
+ * `ChecklistPlayer`, sprint-6a README decision 9, DECISIONS co-op viewed player, ASV-496); the shared
  * domains ([BuildingsDomains.BUILDING], [BuildingsDomains.BUILDING_PLAN]) read and write the host's rows through
  * [ProgressScope]. A write lands on the player [writePlayer] names **when the write runs** (a co-op screen passes
  * `CoopPlayers.viewedPlayerId(farmId)`), never a player captured when this was built or the one the screen drew. A

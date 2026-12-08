@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.CommunityCenterSlots
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -38,13 +39,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 
@@ -76,18 +73,15 @@ fun TodayRoute(navigator: ShellNavigator, modifier: Modifier = Modifier) {
         holder.navigator = navigator
         onDispose { if (holder.navigator === navigator) holder.navigator = null }
     }
-    // ASV-411: the view model follows the viewed player of the shell drawn now (a re-created shell has a new one).
-    DisposableEffect(holder, environment.viewedPlayer) {
-        holder.viewedPlayer.value = environment.viewedPlayer
-        onDispose {}
-    }
     val viewModel = viewModel(key = "today") {
         TodayViewModel(
             todayDependencies(
                 store = environment.farmStore,
                 guideData = environment.guideData,
                 sliderPreferences = todayPreferences(context),
-                viewedPlayer = holder.viewedPlayers(),
+                // ASV-411, ASV-496: the current farm's own viewed player (`CoopPlayers.viewedPlayer(farmId)`), which
+                // outlives an activity re-creation as the view model does; never the shell's flow.
+                viewedPlayer = ChecklistPlayer(environment.coop).viewed(environment.farmStore),
                 navigator = { holder.navigator },
             ),
         )
@@ -102,19 +96,12 @@ fun TodayRoute(navigator: ShellNavigator, modifier: Modifier = Modifier) {
 }
 
 /**
- * Where the Today route's navigator and viewed player are kept, beside the view model, so its callbacks and its reads
- * follow a re-created shell.
+ * Where the Today route's navigator is kept, beside the view model, so its callbacks follow a re-created shell (ASV-136).
+ * The viewed player needs no holder: the view model reads the farm's own flow (ASV-496).
  */
 internal class TodayNavigatorHolder : ViewModel() {
     @Volatile
     var navigator: ShellNavigator? = null
-
-    /** The shell's viewed player flow ([ShellEnvironment.viewedPlayer]) as last drawn; the host until the first. */
-    val viewedPlayer = MutableStateFlow<Flow<String>>(flowOf(ProgressScope.HOST))
-
-    /** The viewed player of the shell drawn now, distinct. */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun viewedPlayers(): Flow<String> = viewedPlayer.flatMapLatest { it }.distinctUntilChanged()
 }
 
 /** Today's own preferences file: the slider's time ([TodayViewModel.SLIDER_TIME_KEY]), device-wide as on iOS. */

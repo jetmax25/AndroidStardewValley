@@ -22,7 +22,6 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopViewer
-import com.pickledgames.stardewvalleyguide.ui.shell.HeldCoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.sourcePerPlayer
@@ -115,15 +114,15 @@ object MonstersStrings {
  *
  * Co-op (ASV-413): the source is keyed on the farm id (inside it) and on the viewed player ([viewer], one source per
  * player, [sourcePerPlayer]); its writes ask [CoopViewer.playerAt] at write time.
+ *
+ * The holder keeps the [CoopViewer] it was built with across an activity recreation: its reads are the farm's own
+ * `CoopPlayers.viewedPlayer(farmId)` ([rememberCoopViewer], ASV-496), never the shell's flow.
  */
 internal class MonstersSourceHolder(guideData: GuideData, store: FarmStore, viewer: CoopViewer) : ViewModel() {
-    /** The shell's latest viewer, handed in by each screen ([HeldCoopViewer]: it outlives an activity). */
-    val coop: HeldCoopViewer = HeldCoopViewer(viewer)
-
     /** Null until the tables and the item graph are read. */
     val source: StateFlow<MonstersSource?> =
-        coop.viewer.sourcePerPlayer(viewModelScope) { scope, player ->
-            MonstersSource.load(guideData, store, scope, player, coop.viewer.playerAt)
+        viewer.sourcePerPlayer(viewModelScope) { scope, player ->
+            MonstersSource.load(guideData, store, scope, player, viewer.playerAt)
         }
 
     companion object {
@@ -151,7 +150,6 @@ internal fun rememberMonstersSource(deps: ChecklistsDependencies): MonstersSourc
         val owner = deps.backStackEntry(MonstersRoutes.group) ?: local
         val factory = viewModelFactory { initializer { MonstersSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(owner, factory)[MonstersSourceHolder.KEY, MonstersSourceHolder::class]
-            .also { it.coop.update(viewer) }
     }
     return holder.source.collectAsState().value
 }

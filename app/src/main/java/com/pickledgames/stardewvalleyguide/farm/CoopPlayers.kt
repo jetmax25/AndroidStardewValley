@@ -37,8 +37,9 @@ class CoopWriteException(val error: CoopRoster.WriteError) : Exception("Co-op ro
  *
  * Never a check-off: no write here sets a completion flag on a progress domain (only the roster's tombstone).
  *
- * A co-op writer looks up the viewed player at write time ([viewedPlayerId]), never from [viewedPlayer]'s value; a
- * screen re-keys its source on [viewedPlayer] with `distinctUntilChanged`.
+ * A co-op writer looks up the viewed player at write time ([viewedPlayerId]`(farmId)`), never from a read's value; a
+ * screen re-keys its source on the farm's own `viewedPlayer(farmId)` with `distinctUntilChanged`. Screens go through
+ * the one helper `ChecklistPlayer` (ASV-496).
  */
 class CoopPlayers(
         private val store: FarmStore,
@@ -75,8 +76,9 @@ class CoopPlayers(
     /**
      * The viewed player of the current farm as a progress `playerId` (as [viewedPlayer] of that farm reads it), keyed
      * on the current farm's id (`distinctUntilChanged`, LANES rule 3): a day change or a rename never re-emits it. For
-     * a screen to re-key its source on; a write never takes its value, it looks the player up at write time
-     * ([viewedPlayerId]).
+     * the shell's bar switcher and tab-pop watch only: it is kept hot in [scope] and freezes when that activity is
+     * recreated. A screen reads the farm's own `viewedPlayer(farmId)` and a write calls [viewedPlayerId]`(farmId)` at
+     * write time, both through `ChecklistPlayer` (ASV-496); never this flow's value.
      *
      * One flow per instance, made by the first call; that call's [seed] ([currentViewed], read before the first frame)
      * is its first value, so a re-created shell views the farmhand from its first frame. Without a seed it starts as
