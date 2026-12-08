@@ -21,7 +21,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -574,6 +576,107 @@ class SkillsProgressTest {
             secondRead.countDown()
             pool.shutdownNow()
             racing.close()
+        }
+    }
+
+    // The switches' flip (ASV-497): the stored value decides, never the drawn one
+
+    /**
+     * [SkillsProgress.flipToggle]: one toggle flips from its stored value (off → on → off), one text write each, `on` or
+     * absent, with no parent or branch rule (Artisan on with no Tiller stays alone; Rancher is left as it is), for the
+     * player's own row only. Returns the value now stored.
+     */
+    @Test
+    fun flipToggleFlipsTheStoredValueAloneForThePlayer() = runBlocking {
+        withTimeout(RACE_TIMEOUT) {
+            progress.choose("rancher")
+            assertTrue(progress.flipToggle(ProfessionToggle.ARTISAN))
+            assertEquals("a flip brought a parent or cleared a branch", listOf("artisan", "rancher"), chosen())
+            assertEquals("on", store.slots(farmA, SkillsDomains.PROFESSION_TOGGLES, "artisan").textValue)
+            assertFalse(progress.flipToggle(ProfessionToggle.ARTISAN))
+            assertNull("off is no text", store.slots(farmA, SkillsDomains.PROFESSION_TOGGLES, "artisan").textValue)
+            assertEquals(listOf("rancher"), chosen())
+
+            val before = writeCount.get()
+            assertTrue(counted.flipToggle(ProfessionToggle.TILLER))
+            assertEquals("a flip is one write", before + 1, writeCount.get())
+
+            assertTrue(SkillsProgress(store, farmA, emptyList(), "p2").flipToggle(ProfessionToggle.ARTISAN))
+            assertFalse("the host's Artisan", progress.isChosen("artisan").first())
+            assertEquals("on", store.slots(farmA, SkillsDomains.PROFESSION_TOGGLES, "artisan", "p2").textValue)
+            assertTrue(
+                "a flip was stored as a completion",
+                store.completedIds(farmA, SkillsDomains.PROFESSION_TOGGLES).first().isEmpty(),
+            )
+        }
+    }
+
+    /**
+     * ASV-497 (BACKLOG 13.0.2, LANES rule 2): two flips of Artisan at once from a stored `on`, each a coroutine on its own
+     * thread of a two-thread pool, with the store's writes on [Dispatchers.IO] over a database this test opens (never
+     * [RoomTestDb.io], whose one thread would queue the second writer behind the first). A query callback holds the
+     * first writer's fresh read, made inside the farm's and player's lock, until a second read comes (or [GATE_MILLIS]
+     * pass). Under the lock the second writer cannot read until the first has written "off", so it reads "off" and
+     * writes "on": two flips end where they began. With the read moved outside the lock, or with the flip written as
+     * `setToggle(!drawn)`, both writers read the stored "on" before either writes, both write "off", and one flip is
+     * lost: the assertion fails (recorded in the ticket's close-out).
+     */
+    @Test
+    fun twoFlipsOnTwoThreads_endWhereTheyBegan() {
+        val firstRead = CountDownLatch(1)
+        val secondRead = CountDownLatch(1)
+        val reads = AtomicInteger(0)
+        val gated = AtomicBoolean(false)
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+            .allowMainThreadQueries()
+            .setQueryCallback({ sql, args ->
+                if (gated.get() && sql.startsWith(LEVEL_READ) && SkillsDomains.PROFESSION_TOGGLES in args) {
+                    if (reads.incrementAndGet() == 1) {
+                        firstRead.countDown()
+                        secondRead.await(GATE_MILLIS, TimeUnit.MILLISECONDS)
+                    } else {
+                        secondRead.countDown()
+                    }
+                }
+            }, Runnable::run)
+            .build()
+        val pool = Executors.newFixedThreadPool(2)
+        var farm = 0L
+        try {
+            farm = racing.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            val racingStore = FarmStore(
+                racing.getFarmDao(),
+                racing.getTrackerProgressDao(),
+                context.getSharedPreferences("skills-progress-flip-race-test", Context.MODE_PRIVATE),
+                Dispatchers.IO,
+            )
+            val calculator = SkillsProgress(racingStore, farm, emptyList())
+            val otherTab = SkillsProgress(racingStore, farm, emptyList())
+            runBlocking { withTimeout(RACE_TIMEOUT) { calculator.setToggle(ProfessionToggle.ARTISAN, true) } }
+            gated.set(true)
+            val first = pool.submit<Boolean> { runBlocking { withTimeout(RACE_TIMEOUT) { calculator.flipToggle(ProfessionToggle.ARTISAN) } } }
+            assertTrue("the first writer never read", firstRead.await(30, TimeUnit.SECONDS))
+            val second = pool.submit<Boolean> { runBlocking { withTimeout(RACE_TIMEOUT) { otherTab.flipToggle(ProfessionToggle.ARTISAN) } } }
+            val results = listOf(first.get(30, TimeUnit.SECONDS), second.get(30, TimeUnit.SECONDS))
+            val artisan = racing.getTrackerProgressDao().allRows(farm)
+                .firstOrNull { it.domain == SkillsDomains.PROFESSION_TOGGLES && it.entityId == ProfessionToggle.ARTISAN.raw }
+            assertEquals("a flip was lost", ProfessionToggle.ON_VALUE, artisan?.textValue)
+            assertEquals("each flip returns what it wrote", listOf(false, true), results)
+        } finally {
+            secondRead.countDown()
+            pool.shutdownNow()
+            runBlocking { withTimeout(RACE_TIMEOUT) { SkillsProgress.lockFor(farm, ProgressScope.HOST).withLock { } } }
+            racing.close()
+        }
+    }
+
+    /** Every lock this class's farms write under is free before the next test (a raced writer never outlives its test). */
+    @After
+    fun waitForTheLocks() = runBlocking {
+        withTimeout(RACE_TIMEOUT) {
+            listOf(farmA, farmB).forEach { farm ->
+                listOf(ProgressScope.HOST, "p2").forEach { SkillsProgress.lockFor(farm, it).withLock { } }
+            }
         }
     }
 

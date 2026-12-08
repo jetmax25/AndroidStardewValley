@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
@@ -39,7 +40,9 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farmcalc.FarmCalcCatalog
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.skills.ProfessionToggle
 import com.pickledgames.stardewvalleyguide.skills.SkillsDomains
+import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewReportButtonMetric
@@ -67,6 +70,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * ASV-423: the harvest calculator ([HarvestCalculatorScreen]) over the bundled tables and an in-memory Room
@@ -91,7 +95,12 @@ class HarvestCalculatorScreenTest {
     private val guideData = GuideDataTestFiles.guideData()
     private val preferences = context.getSharedPreferences("harvest-calculator-screen-test", Context.MODE_PRIVATE)
         .also { it.edit().clear().commit() }
-    private val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
+    /** Tracker writes through [store] ([FarmStore] reads its clock once per write). */
+    private val writes = AtomicInteger(0)
+    private val store = FarmStore(
+        room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io,
+        clock = { writes.incrementAndGet(); System.currentTimeMillis() },
+    )
     private val composer = FeedbackComposer(NoMail)
 
     private lateinit var nav: NavHostController
@@ -99,11 +108,17 @@ class HarvestCalculatorScreenTest {
     private val opened = mutableListOf<String>()
     private val pushed = mutableListOf<String>()
 
-    /** Disposes the screen before [RoomTestDb] closes the database under its collectors (A15). */
+    /**
+     * Disposes the screen before [RoomTestDb] closes the database under its collectors (A15), then waits until no
+     * Artisan / Tiller write still holds its farm's and player's lock ([SkillsProgress.lockFor], held across Room hops).
+     */
     @After
     fun closeScreen() {
         compose.runOnIdle { composed = false }
         compose.waitForIdle()
+        compose.waitUntil(TIMEOUT) {
+            listOf(ProgressScope.HOST, SAM).none { SkillsProgress.lockFor(FIRST_FARM, it).isLocked }
+        }
     }
 
     /** A farm on Spring 1, year 1 (or [season] [day]): the current farm. */
@@ -429,6 +444,65 @@ class HarvestCalculatorScreenTest {
         compose.onNode(hasContentDescription("Fertilizer: Speed-Gro")).assertExists()
     }
 
+    /**
+     * ASV-497 (BACKLOG 13.0.2): two quick taps on Artisan, both made before the page redraws (so both switches drew
+     * off), end where they began: off → on → off on the stored row. Each tap flips the stored value under the lock
+     * ([SkillsProgress.flipToggle]); with the drawn value sent (`on = !drawn`) both taps write on and the second is lost.
+     * The check waits until both flips have written (two tracker writes counted) before it reads the row.
+     */
+    @Test
+    fun twoQuickTapsOnArtisan_endWhereTheyBegan() {
+        val farmId = farm()
+        showCalculator()
+        val click = compose.onNodeWithTag(HarvestCalculatorMetric.ARTISAN_TAG).performScrollTo()
+            .fetchSemanticsNode().config[SemanticsActions.OnClick].action
+        compose.waitForIdle()
+        val before = writes.get()
+        compose.runOnUiThread {
+            click?.invoke()
+            click?.invoke()
+        }
+        waitUntil { writes.get() >= before + 2 }
+        compose.waitForIdle()
+        assertEquals("not two writes, one per tap", before + 2, writes.get())
+        assertNull("the second tap was lost", slots(farmId, "artisan", ProgressScope.HOST))
+        waitFor(hasTestTag(HarvestCalculatorMetric.ARTISAN_TAG) and SemanticsMatcher.expectValue(
+            SemanticsProperties.ToggleableState, androidx.compose.ui.state.ToggleableState.Off,
+        ))
+    }
+
+    /**
+     * ASV-497: the flip's player is looked up when the write runs. A model built for the host (as the page's model is
+     * before a switch reaches it), then Sam viewed: the flip lands on Sam's `professionToggles/artisan` row and the
+     * host's stays off. A [SkillsProgress] built once with the model's (build-time) player would write the host's row.
+     */
+    @Test
+    fun aFlip_landsOnThePlayerViewedAtWriteTime_notTheModelsPlayer() {
+        val farmId = farm()
+        val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
+        runBlocking { withTimeout(TIMEOUT) { coop.addPlayer(farmId, PlayerRecord(id = SAM, name = "Sam")) } }
+        val source = HarvestCalculatorSource(
+            guideData = guideData,
+            store = store,
+            coop = coop,
+            itemId = CAULIFLOWER,
+            parent = room.scope(),
+            savedInputs = null,
+            showMachineChains = {},
+            openItem = {},
+        )
+        try {
+            val host = cauliflowerModel(farmId)
+            assertEquals(ProgressScope.HOST, host.playerId)
+            assertTrue(runBlocking { withTimeout(TIMEOUT) { coop.setViewedPlayer(farmId, SAM) } })
+            assertTrue(runBlocking { withTimeout(TIMEOUT) { source.flipProfession(host, ProfessionToggle.ARTISAN) } })
+            assertEquals("on", slots(farmId, "artisan", SAM))
+            assertNull("the flip wrote the model's (build-time) player", slots(farmId, "artisan", ProgressScope.HOST))
+        } finally {
+            source.close()
+        }
+    }
+
     /** The inputs survive a saved-state round trip ([HarvestCalculatorMetric.inputsSaver], A13). */
     @Test
     fun theInputs_roundTripThroughSavedState() {
@@ -439,9 +513,9 @@ class HarvestCalculatorScreenTest {
         assertEquals(inputs, HarvestCalculatorMetric.inputsSaver.restore(checkNotNull(saved)))
     }
 
-    private fun cauliflowerModel(): HarvestCalculatorModel = runBlocking {
+    private fun cauliflowerModel(farmId: Long = 1): HarvestCalculatorModel = runBlocking {
         val crop = guideData.crops().rows.single { it.itemId == CAULIFLOWER }
-        HarvestCalculatorModel(crop, FarmCalcCatalog.load(guideData), store, 1, FarmDate(1, Season.SPRING, 1))
+        HarvestCalculatorModel(crop, FarmCalcCatalog.load(guideData), store, farmId, FarmDate(1, Season.SPRING, 1))
     }
 
     private fun slots(farmId: Long, toggle: String, player: String): String? =
@@ -461,5 +535,8 @@ class HarvestCalculatorScreenTest {
         const val CAULIFLOWER = "(O)190"
         const val BLUEBERRY = "(O)258"
         const val SAM = "player-SAM"
+
+        /** The first farm [farm] makes in a fresh database: the one the lock wait in [closeScreen] checks. */
+        const val FIRST_FARM = 1L
     }
 }

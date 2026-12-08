@@ -159,10 +159,11 @@ data class HarvestCalculatorState(
  * words the answers ([CropsText]).
  *
  * - The inputs are [inputs], changed with [update]; nothing about them is stored.
- * - Artisan and Tiller are the farm's one setting for [playerId] (`professionToggles`, per player, LANES rule 12):
- *   read from the store ([state] follows it, so the Skills page's change shows here) and written one at a time by
- *   [setArtisan] / [setTiller] through [SkillsProgress.setToggle], with no branch rule (sprint 6a README decision 6),
- *   under the farm's and player's lock. An edit, never a check-off.
+ * - Artisan and Tiller are the farm's one setting per player (`professionToggles`, per player): read for [playerId]
+ *   from the store ([state] follows it, so the Skills page's change shows here) and flipped one at a time by
+ *   [flipProfession] through [SkillsProgress.flipToggle] for the player the caller looks up when the write runs (the
+ *   screen's viewed player, sprint 6a README decision 9), with no branch rule (sprint 6a README decision 6): under that
+ *   farm's and player's lock, the stored value is read and its opposite written. An edit, never a check-off.
  * - "Add planting" ([addPlanting]) stores the inputs as they stand through [PlantingsStore.add] (an edit); the date is
  *   not checked against the season, so a greenhouse planting can start any day.
  * - "See all" ([seeAllMachineChains]) calls [showMachineChains] with the crop's item id: the screen wires it to
@@ -185,8 +186,8 @@ class HarvestCalculatorModel(
     private val confirmationState = MutableStateFlow<String?>(null)
     private val plantings = PlantingsStore(store)
 
-    /** Writes only [SkillsProgress.setToggle]; it never reads the profession tree. */
-    private val professionWrites = SkillsProgress(store, farmId, professions = emptyList(), playerId = playerId)
+    /** Reads [playerId]'s chosen toggles ([professions]); it never reads the profession tree. Writes are [flipProfession]'s. */
+    private val professionReads = SkillsProgress(store, farmId, professions = emptyList(), playerId = playerId)
 
     /** The inputs as they stand. */
     val inputs: StateFlow<HarvestCalculatorInputs> = inputState.asStateFlow()
@@ -209,7 +210,7 @@ class HarvestCalculatorModel(
     fun update(change: (HarvestCalculatorInputs) -> HarvestCalculatorInputs) = inputState.update(change)
 
     /** Artisan and Tiller on [farmId] for [playerId], now and after every change (one read of the domain). */
-    fun professions(): Flow<HarvestProfessions> = professionWrites.chosenIds()
+    fun professions(): Flow<HarvestProfessions> = professionReads.chosenIds()
         .map { HarvestProfessions(ProfessionToggle.ARTISAN.raw in it, ProfessionToggle.TILLER.raw in it) }
         .distinctUntilChanged()
 
@@ -288,11 +289,15 @@ class HarvestCalculatorModel(
 
     // Professions (iOS R13): one raw write each.
 
-    /** Artisan on or off for [playerId] on this farm: one text write, no branch rule. An edit. */
-    suspend fun setArtisan(on: Boolean) = professionWrites.setToggle(ProfessionToggle.ARTISAN, on)
-
-    /** Tiller on or off for [playerId] on this farm: one text write, no branch rule. An edit. */
-    suspend fun setTiller(on: Boolean) = professionWrites.setToggle(ProfessionToggle.TILLER, on)
+    /**
+     * Artisan or Tiller flipped for [player] on this farm ([SkillsProgress.flipToggle]): under the farm's and [player]'s
+     * lock, the stored value is read and its opposite written, one text write with no branch rule. [player] has no
+     * default: every caller passes the player it looks up when the write runs (the screen's `ChecklistPlayer.forWrite`),
+     * never this model's [playerId], the player it was built for. The [SkillsProgress] is built for [player] on each
+     * call. Returns whether the toggle is now on. An edit.
+     */
+    suspend fun flipProfession(toggle: ProfessionToggle, player: String): Boolean =
+        SkillsProgress(store, farmId, professions = emptyList(), playerId = player).flipToggle(toggle)
 
     // Best use (iOS SVG-228)
 
