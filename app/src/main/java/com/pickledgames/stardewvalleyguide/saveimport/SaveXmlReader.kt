@@ -17,15 +17,32 @@ import javax.xml.parsers.SAXParserFactory
 /**
  * Receives every element of the one streaming pass (iOS `SaveXMLEventSink`, `SaveProgressCollector.swift` 4-8), so
  * the progress sections (ASV-488) ride the header read. [didStart] and [didEnd] get the element stack as local names,
- * root first (the reader's own list: valid only during the call, copy it to keep it); the attribute names are as
- * written (with any `xsi:` / `p3:` prefix), as iOS's `attributeDict`.
+ * root first (the reader's own list: valid only during the call, copy it to keep it). [didStart]'s attributes are read
+ * on demand ([SaveXmlAttributes]), never copied: iOS hands over `attributeDict`, Android reads only what a sink asks
+ * for (review of #267: every attribute name fetched is interned on Android).
  *
  * A sink must not throw (iOS's collector never does): the JDK parser wraps a handler's exception in a
  * `SAXException`, Android's passes it through. [SaveXmlReader.read] unwraps a [SaveParseError] either way; any other
  * exception is not a contract.
  */
+/**
+ * The attributes of the element a sink is told about, read on demand and only during [SaveXmlEventSink.didStart].
+ *
+ * Android only: Android's Expat wrapper interns every attribute name fetched (`Attributes.getQName`) as one JNI global
+ * reference, and ART's table holds 51,200, past which the process aborts. So the reader fetches attribute names only
+ * here, and refuses ([SaveParseError.MalformedXml]) once the names fetched in one read hold more than
+ * [SaveXmlReader.MAX_ATTRIBUTES] distinct names: the bound is **per document read**, counted over a set of the distinct
+ * names fetched, so one read interns at most `MAX_ATTRIBUTES + 1` attribute names however many elements it asks
+ * about. A game save asks about few: the collector reads only `type` on `SaveGame/locations/GameLocation`, whose
+ * attributes are `xsi:type` (PC) or `xmlns:p3` and `p3:type` (mobile), the same names on every location.
+ */
+interface SaveXmlAttributes {
+    /** The value of the first attribute, in document order, whose local name (any `prefix:` dropped) is [localName]. */
+    fun value(localName: String): String?
+}
+
 interface SaveXmlEventSink {
-    fun didStart(stack: List<String>, attributes: Map<String, String>)
+    fun didStart(stack: List<String>, attributes: SaveXmlAttributes)
 
     fun characters(text: String)
 
@@ -37,7 +54,7 @@ interface SaveXmlEventSink {
  * files are multi-megabyte. Text is kept only for the element paths asked for, matched on the full path from the
  * root, so a `<name>` or `<year>` nested inside `<locations>` never counts. Element names are compared by local name
  * (any `prefix:` dropped). The PC (`xsi:`) and mobile (`p3:`) prefixes sit on attributes, which the header pass does
- * not read, so both files read alike.
+ * not read (with no sink, no attribute name is fetched at all), so both files read alike.
  *
  * The parser is the JDK / Android `SAXParserFactory`, namespace-unaware (iOS `shouldProcessNamespaces = false`), with
  * external entities and DTDs never fetched (iOS `shouldResolveExternalEntities = false`).
@@ -74,22 +91,43 @@ class SaveXmlReader internal constructor(
 
     private var locator: Locator? = null
 
+    /** The element's attributes while a sink's [SaveXmlEventSink.didStart] runs. */
+    private var current: Attributes? = null
+
+    /** The distinct attribute names fetched in this read (at most [MAX_ATTRIBUTES]; one more is refused). */
+    private val fetchedNames = HashSet<String>()
+
+    private val onDemand = object : SaveXmlAttributes {
+        override fun value(localName: String): String? {
+            val attributes = current ?: return null
+            for (i in 0 until attributes.length) {
+                val qName = attributes.getQName(i)
+                if (fetchedNames.add(qName) && fetchedNames.size > MAX_ATTRIBUTES) refuse()
+                if (localName(qName) == localName) return attributes.getValue(i)
+            }
+            return null
+        }
+    }
+
     override fun setDocumentLocator(locator: Locator?) {
         this.locator = locator
     }
 
     override fun startElement(uri: String?, localName: String?, qName: String, attributes: Attributes) {
         if (qName.length > MAX_NAME_LENGTH) refuse()
-        // Before any getQName: on Android each attribute name fetched is interned as a JNI global reference.
+        // A count, not a name: on Android each attribute name fetched is interned as a JNI global reference, so no
+        // attribute name is fetched here; only a sink's SaveXmlAttributes.value fetches them.
         if (attributes.length > MAX_ATTRIBUTES) refuse()
-        for (i in 0 until attributes.length) if (attributes.getQName(i).length > MAX_NAME_LENGTH) refuse()
         val name = localName(qName)
         if (root == null) root = name
         stack.add(name)
         if (sink != null) {
-            val map = LinkedHashMap<String, String>(attributes.length)
-            for (i in 0 until attributes.length) map[attributes.getQName(i)] = attributes.getValue(i)
-            sink.didStart(stack, map)
+            current = attributes
+            try {
+                sink.didStart(stack, onDemand)
+            } finally {
+                current = null
+            }
         }
         capturing = stack.size <= maxDepth && stack.joinToString("/").let { it in wanted && it !in values }
         buffer.setLength(0)
@@ -137,23 +175,26 @@ class SaveXmlReader internal constructor(
         }
 
         /**
-         * The longest element or attribute name (as written, prefix included) a save may have; a longer one is
+         * The longest element name (as written, prefix included) a save may have; a longer one is
          * [SaveParseError.MalformedXml]. Android only, not iOS (ASV-488 review of #267): every per-element path join
          * (here and in [SaveProgressCollector]) costs the length of the names it joins, so one long-named element with
          * many children made a read quadratic, and Android's Expat has no name limit (the JDK parser refuses names
          * over 1000 characters itself). The longest name in the fixtures is 22 characters (`specificMonstersKilled`);
-         * the game's `XmlSerializer` names are its C# member and type names, far shorter than this.
+         * the game's `XmlSerializer` names are its C# member and type names, far shorter than this. Attribute names
+         * are not checked: no attribute name is joined or kept, and only [SaveXmlAttributes] fetches any.
          */
         const val MAX_NAME_LENGTH = 256
 
         /**
-         * The most attributes one element may have; more is [SaveParseError.MalformedXml], checked before any
-         * attribute name is read. Android only, not iOS (review of #267): Android's Expat wrapper interns every
-         * attribute name fetched with `getQName` as one JNI global reference, and ART's table holds 51,200, so one
-         * element with 52,000 distinct attribute names aborted the process (SIGABRT) even on the header-only read. The
-         * JVM has no such table: the tests here cannot see the failure this guards, only the refusal. The most
-         * attributes on one element in the fixtures is 2 (`xmlns:xsi` and `xmlns:xsd` on the root); the game writes
-         * at most those and `xsi:type` / `xsi:nil`.
+         * Two Android-only bounds on attributes (review of #267), both refused as [SaveParseError.MalformedXml]:
+         * - one element with more than this many attributes, checked from the count alone (no name is fetched);
+         * - one read whose [SaveXmlAttributes] fetches have met more than this many distinct attribute names.
+         *
+         * Android's Expat wrapper interns every attribute name fetched with `getQName` as one JNI global reference, and
+         * ART's table holds 51,200: past it the process aborts (SIGABRT), which the JVM tests cannot see. With no sink
+         * no name is fetched; with the collector only a `GameLocation`'s are, until its `type`. The most attributes on
+         * one element in the fixtures is 2 (`xmlns:xsi` and `xmlns:xsd` on the root; `xmlns:p3` and `p3:type` on a
+         * mobile `GameLocation`; `xsi:type` on a PC one); the game writes at most those and `xsi:nil`.
          */
         const val MAX_ATTRIBUTES = 64
 

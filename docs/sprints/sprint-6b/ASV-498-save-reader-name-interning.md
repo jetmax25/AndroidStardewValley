@@ -2,54 +2,75 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-488 (`SaveXmlReader.kt`'s name and attribute bounds, `SaveProgressCollector.kt`) |
+| todo | logic | ASV-488 (`SaveXmlReader.kt`: the element-name ceiling, the attribute bounds, `SaveXmlAttributes`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
-**iOS reference (at `034ccf35`):** none. Android only: iOS reads with `XMLParser`, which has no JNI global-reference table. This hardens ASV-474's `SaveXmlReader` (`SaveXMLReader.swift` is its iOS counterpart) against files crafted to crash or stall the import.
+**iOS reference (at `034ccf35`):** none. This is Android only: iOS reads with `XMLParser`, which has no JNI global-reference table. The ticket hardens ASV-474's `SaveXmlReader` (iOS counterpart: `SaveXMLReader.swift`) against files crafted to crash or stall the import.
 
 ## Background
 
-These were measured on an API 35 emulator in the round-3 review of #267 (ASV-488). The JVM tests cannot see them.
+These numbers were measured on an API 35 emulator in the round-3 and round-4 reviews of #267 (ASV-488). The JVM tests cannot see them.
 
-- Android's Expat wrapper (`org.apache.harmony.xml.ExpatParser`) interns every distinct element name, and every attribute name fetched with `getQName`, as one JNI global reference. ART's global-reference table holds **51,200**; an overflow aborts the process (SIGABRT, "global reference table overflow").
-- Its intern table has **128 buckets** and a 31-multiplier hash, so names that collide make the parse quadratic.
+- Android's Expat wrapper (`org.apache.harmony.xml.ExpatParser`) interns every distinct element name as one JNI global reference. It does the same for every attribute name fetched with `getQName`.
+- ART's global-reference table holds **51,200**. An overflow aborts the process (SIGABRT, "global reference table overflow").
+- The wrapper's intern table has **128 buckets** and a 31-multiplier hash, so names that collide make the parse quadratic.
 
 | Row | Input | Effect | Status |
 |---|---|---|---|
-| a | about 51,000 distinct element names (448 KB) | process aborts | open (on master before ASV-488) |
-| b | colliding names (7.92 MB) | parse takes 13 s (quadratic) | open (on master before ASV-488) |
-| c | one element with 52,000 distinct attribute names | aborts even the header-only read and the `SaveGameInfo` preview | fixed in ASV-488 (`SaveXmlReader.MAX_ATTRIBUTES` = 64, checked before any `getQName`) |
-| d | a test with 60,000 distinct leaf names | passes on the JVM, would abort on Android | fixed in ASV-488 (the tests reuse 100 names) |
+| a | about 51,000 distinct element names (448 KB) | the process aborts | open: this ticket (on master before ASV-488) |
+| b | colliding element names (7.92 MB) | the parse takes 13 s (quadratic) | open: this ticket (on master before ASV-488) |
+| c | attribute names: one element with 52,000 distinct names, or many elements (800 × 64, 30,000 × 2) | aborted the header, snapshot, items and preview reads at ASV-488's round-3 head | settled in ASV-488: with no sink, no attribute name is fetched. The sink reads attributes on demand (`SaveXmlAttributes`), and the collector asks only a `GameLocation` for `type`. A read is refused once it has fetched more than `MAX_ATTRIBUTES` (64) distinct attribute names, and an element with more than 64 attributes is refused from the count alone. |
+| d | a test with 60,000 distinct leaf names | passes on the JVM, would abort on Android | settled in ASV-488 (its tests reuse 100 names) |
 
 ## Scope
 
 Under `…/saveimport/`:
 
-- `SaveXmlReader.kt`: harden against rows a and b. Choose one, and record the choice in the Decisions table:
-  - a bound on the number of distinct element and attribute names in one read, refused as `SaveParseError.MalformedXml`;
-  - a move to a pure-Java pull parser, which has no JNI intern table. The prolog check (`checkProlog`) stays either way.
-- Calibrate any bound on real saves: the most distinct names in a real PC, mobile and modded save, with a wide margin. Record the numbers.
-- Verify once on an emulator (A4 exception, like A8, under the PROCESS emulator lock): rows a and b no longer abort or stall.
+- `SaveXmlReader.kt`: harden against rows a and b, for **element names only**; ASV-488 settled attribute names. Choose one option, and record the choice in the Decisions table:
+  - **A bound** on the number of distinct element names in one read, refused as `SaveParseError.MalformedXml`.
+    - Take the bound from a stated basis: the game's `XmlSerializer` type and member names, counted from a known 1.6 save schema, or the fixtures' structure times a stated multiple; or real saves, if The Developer can supply them. Record the basis.
+    - A distinct-name bound may not close row b: the cost is bound × name length × elements. Measure row b at the chosen bound with 256-character names (`MAX_NAME_LENGTH`), on the emulator.
+  - **A pure-Java pull parser**, which has no JNI intern table. It needs no bound.
+    - It changes `app/build.gradle` and `gradle/libs.versions.toml`.
+    - It must re-prove every ASV-474 hardening case (`SaveHeaderRulesTest`: the prolog check, entities, DTDs, encodings, deep nesting).
+- `checkProlog` stays, whichever option is chosen.
+- Rules for this ticket:
+  - Add no new `getQName`, `getLocalName` or `getURI` call on attributes. Each one interns on Android; only `SaveXmlAttributes.value` fetches names.
+  - Stay out of `SaveProgressCollector.kt` and `SaveProgressRulesTest.kt`; those belong to ASV-488 and ASV-482.
+- Verify once on an emulator, under the PROCESS emulator lock. That is an A4 exception like A8, so add a row to `docs/parity/DECISIONS.md`.
+  - **Cheap recipe:**
+    1. Compile the `saveimport` sources and a small `main` that reads a crafted file.
+    2. Run `d8` over them with kotlin-stdlib.
+    3. `adb push` the jar, then run `adb shell CLASSPATH=<jar> app_process <dir> <Main>`.
+  - An abort shows as exit code 134 plus a logcat "global reference table overflow" line.
 
 ## Out of scope
 
 - The collector's rules (ASV-488, ASV-482).
-- The name-length ceiling and the attribute bound (both shipped in ASV-488).
+- The element-name length ceiling and the attribute-name bounds (ASV-488).
 
-**Files:** `…/saveimport/SaveXmlReader.kt`; `test/…/saveimport/SaveHeaderRulesTest.kt` (or a new rules test); the ticket md. About 200 lines.
+**Files:**
+- `…/saveimport/SaveXmlReader.kt`
+- `test/…/saveimport/SaveHeaderRulesTest.kt`, or a new rules test
+- `docs/parity/DECISIONS.md` (the emulator-use row)
+- for the parser option only: `app/build.gradle` and `gradle/libs.versions.toml`
+- the ticket md
+
+About 200 lines.
 
 ## Acceptance criteria
 
-- [ ] A file at the bound reads. One over the bound is `MalformedXml`, tested through the header read, the snapshot and the `SaveGameInfo` preview. If the parser is replaced instead, the same three reads are tested with rows a and b's shapes.
-- [ ] The bound's calibration (real PC, mobile and modded saves) is recorded in the Decisions table.
-- [ ] One emulator run of rows a and b is recorded: no abort, and linear time.
+- [ ] **Bound option:** a file at the bound reads; one over the bound is `MalformedXml`. Both are tested on the JVM through the header read, the snapshot and the `SaveGameInfo` preview.
+  **Parser option:** the same three reads are verified on the emulator with rows a and b's shapes. Those shapes cannot fail on the JVM, so a JVM test does not count.
+- [ ] If a bound is chosen, it comes from a stated basis, and that basis is recorded in the Decisions table. The basis is the game's `XmlSerializer` type and member names (counted from a known 1.6 save schema, or the fixtures' structure times a stated multiple), or real saves supplied by The Developer. The parser option needs no bound.
+- [ ] One emulator run of rows a and b is recorded. Pass means no abort, and linear time: doubling the input takes at most about 2.5 times as long. For the bound option, row b is measured at the bound with 256-character names.
 - [ ] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
-| (Planning) Split from ASV-488. ASV-488 fixes only what it introduced (row c, and the test in row d); rows a and b were on master before it. | A 3-juror jury, unanimous, in the round-3 review of #267. |
+| (Planning) Split from ASV-488. ASV-488 fixes only what it introduced: row c, and the test in row d. Rows a and b were on master before it. | A unanimous 3-juror jury in the round-3 review of #267. |
 | (Planning) ASV-486 (the import screen) depends on this ticket, so the import cannot ship with rows a and b open. | Same review. |
 
 ## Close-out

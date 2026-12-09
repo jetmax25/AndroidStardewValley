@@ -104,7 +104,7 @@ internal class SaveProgressCollector : SaveXmlEventSink {
     private var item = Item()
     private var walnuts: String? = null
 
-    override fun didStart(stack: List<String>, attributes: Map<String, String>) {
+    override fun didStart(stack: List<String>, attributes: SaveXmlAttributes) {
         val depth = stack.size
         lastStartedDepth = depth
         buffer.setLength(0)
@@ -137,7 +137,8 @@ internal class SaveProgressCollector : SaveXmlEventSink {
             return
         }
         if (depth == 3 && stack[1] == "locations" && stack[2] == "GameLocation" && stack[0] == "SaveGame") {
-            locationType = attributes.entries.firstOrNull { SaveXmlReader.localName(it.key) == "type" }?.value
+            // The one attribute read: by local name, as iOS; SaveXmlAttributes bounds the names fetched per read.
+            locationType = attributes.value("type")
             if (locationType == "CommunityCenter") world.seen += Section.COMMUNITY_CENTER
             if (locationType == "LibraryMuseum") world.seen += Section.LIBRARY_MUSEUM
             return

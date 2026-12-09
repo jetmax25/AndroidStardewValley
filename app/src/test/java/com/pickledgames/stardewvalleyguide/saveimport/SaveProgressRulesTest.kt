@@ -137,22 +137,32 @@ class SaveProgressRulesTest {
         }
 
     /**
-     * Android only (review of #267): an element or attribute name longer than [SaveXmlReader.MAX_NAME_LENGTH] is
-     * malformed, through the header read and through the snapshot. The names here are under the JDK parser's own limit
-     * (1000), so the refusal is the reader's.
+     * Android only (review of #267): an element name longer than [SaveXmlReader.MAX_NAME_LENGTH] is malformed, through
+     * the header read and through the snapshot. The names here are under the JDK parser's own limit (1000), so the
+     * refusal is the reader's. An attribute name is not checked: it is never joined or kept, and only a
+     * `GameLocation`'s are fetched at all, so a long one reads (on a player element and on a location).
      */
     @Test
     fun aNameOverTheCeilingIsMalformedThroughTheHeaderReadAndTheSnapshot() {
         val over = name(SaveXmlReader.MAX_NAME_LENGTH + 1)
         val at = name(SaveXmlReader.MAX_NAME_LENGTH)
-        for (player in listOf("<$over/>", "<a $over=\"1\"/>")) {
-            val farm = bytes(farmXml(player = player, root = "", version = "1.6.15"))
-            val header = parseError { SaveFolderReader.read(openFarm = { ByteArrayInputStream(farm) }, openSaveGameInfo = null) }
-            val snapshot = parseError { SaveFolderReader.snapshot(openFarm = { ByteArrayInputStream(farm) }, openSaveGameInfo = null) }
-            assertTrue("$player: $header", header is SaveParseError.MalformedXml)
-            assertEquals(player, header, snapshot)
-        }
-        assertEquals("Ann", snapshot(player = "<$at $at=\"1\"/>", root = "<$at/>").header.farmerName)
+        val farm = bytes(farmXml(player = "<$over/>", root = "", version = "1.6.15"))
+        val header = parseError { SaveFolderReader.read(openFarm = { ByteArrayInputStream(farm) }, openSaveGameInfo = null) }
+        val snapshot = parseError { SaveFolderReader.snapshot(openFarm = { ByteArrayInputStream(farm) }, openSaveGameInfo = null) }
+        assertTrue("$header", header is SaveParseError.MalformedXml)
+        assertEquals(header, snapshot)
+        assertEquals("Ann", snapshot(player = "<$at/>", root = "<$at/>").header.farmerName)
+
+        val longAttribute = bytes(
+            farmXml(
+                player = "<a $over=\"1\"/>",
+                root = "<locations><GameLocation $over=\"1\" xsi:type=\"CommunityCenter\"><bundles /></GameLocation></locations>",
+                version = "1.6.15",
+            ),
+        )
+        assertEquals("Ann", SaveFolderReader.read(openFarm = { ByteArrayInputStream(longAttribute) }, openSaveGameInfo = null).farmerName)
+        val read = SaveFolderReader.snapshot(openFarm = { ByteArrayInputStream(longAttribute) }, openSaveGameInfo = null)
+        assertFalse(read.warnings.contains(SaveParseWarning.MissingSection("CommunityCenter")))
     }
 
     /**
@@ -215,24 +225,31 @@ class SaveProgressRulesTest {
         }
     }
 
-    /** Attributes that count how many names were fetched. */
-    private class CountingAttributes(private val count: Int) : org.xml.sax.Attributes {
+    /** [count] attributes named `<prefix>a<i>` (or [names] when given) that count how many names were fetched. */
+    private class CountingAttributes(
+        private val count: Int,
+        private val prefix: String = "",
+        private val names: List<String>? = null,
+    ) : org.xml.sax.Attributes {
         var namesRead = 0
+        val fetched = mutableSetOf<String>()
 
-        override fun getLength() = count
+        private fun nameAt(index: Int) = names?.get(index) ?: "${prefix}a$index"
+
+        override fun getLength() = names?.size ?: count
 
         override fun getQName(index: Int): String {
             namesRead++
-            return "a$index"
+            return nameAt(index).also { fetched += it }
         }
 
-        override fun getURI(index: Int) = ""
+        override fun getURI(index: Int): String = throw AssertionError("getURI interns on Android")
 
-        override fun getLocalName(index: Int) = "a$index"
+        override fun getLocalName(index: Int): String = throw AssertionError("getLocalName interns on Android")
 
         override fun getType(index: Int) = "CDATA"
 
-        override fun getValue(index: Int) = "1"
+        override fun getValue(index: Int) = nameAt(index).substringAfterLast(':').let { if (it == "type") "Farm" else "1" }
 
         override fun getIndex(uri: String?, localName: String?) = -1
 
@@ -260,7 +277,106 @@ class SaveProgressRulesTest {
         assertEquals(0, attributes.namesRead)
     }
 
-    // Pinning the item and section rules (review of #267: each case kills a mutant the suite let through)
+    /**
+     * Android only (review of #267): no attribute name is fetched without a sink, nor with the collector on any element
+     * but a `SaveGame/locations/GameLocation` (the one attribute it reads, `type`).
+     */
+    @Test
+    fun noAttributeNameIsFetchedWithoutASinkOrOffALocation() {
+        val noSink = SaveXmlReader(emptySet(), null)
+        for (element in listOf("SaveGame", "locations", "GameLocation")) {
+            val attributes = CountingAttributes(2)
+            noSink.startElement(null, null, element, attributes)
+            assertEquals("no sink: $element", 0, attributes.namesRead)
+        }
+
+        val withCollector = SaveXmlReader(emptySet(), SaveProgressCollector())
+        for (element in listOf("SaveGame", "player", "x")) {
+            val attributes = CountingAttributes(2)
+            withCollector.startElement(null, null, element, attributes)
+            assertEquals("collector: $element", 0, attributes.namesRead)
+        }
+        for (element in listOf("x", "player")) withCollector.endElement(null, null, element)
+        withCollector.startElement(null, null, "locations", CountingAttributes(0))
+        val location = CountingAttributes(0, names = listOf("xmlns:p3", "p3:type", "after"))
+        withCollector.startElement(null, null, "GameLocation", location)
+        assertEquals("names are fetched until type", listOf("xmlns:p3", "p3:type"), location.fetched.toList())
+    }
+
+    /**
+     * Android only (review of #267): the attribute names fetched in one read hold at most
+     * [SaveXmlReader.MAX_ATTRIBUTES] distinct names; one more is malformed. Every location asking with the same names
+     * (a real save) never reaches it, however many there are.
+     */
+    @Test
+    fun theAttributeNamesFetchedInOneReadAreBounded() {
+        fun locations(reader: SaveXmlReader, count: Int, attributes: (Int) -> CountingAttributes): Int {
+            reader.startElement(null, null, "SaveGame", CountingAttributes(0))
+            reader.startElement(null, null, "locations", CountingAttributes(0))
+            val fetched = mutableSetOf<String>()
+            try {
+                for (k in 0 until count) {
+                    val each = attributes(k)
+                    try {
+                        reader.startElement(null, null, "GameLocation", each)
+                    } finally {
+                        fetched += each.fetched
+                    }
+                    reader.endElement(null, null, "GameLocation")
+                }
+            } catch (e: org.xml.sax.SAXException) {
+                assertTrue("${e.exception}", e.exception is SaveParseError.MalformedXml)
+                assertTrue("${fetched.size} names fetched", fetched.size <= SaveXmlReader.MAX_ATTRIBUTES + 1)
+                return -fetched.size
+            }
+            return fetched.size
+        }
+
+        val flood = locations(SaveXmlReader(emptySet(), SaveProgressCollector()), 900) {
+            CountingAttributes(SaveXmlReader.MAX_ATTRIBUTES, prefix = "e${it}_")
+        }
+        assertEquals("refused at the first new name past the bound", -(SaveXmlReader.MAX_ATTRIBUTES + 1), flood)
+
+        val real = locations(SaveXmlReader(emptySet(), SaveProgressCollector()), 900) {
+            CountingAttributes(0, names = listOf("xmlns:p3", "p3:type"))
+        }
+        assertEquals(2, real)
+    }
+
+    /**
+     * Android only (review of #267): 801 elements with 64 distinct attribute names each (51,264 names; the JNI table
+     * holds 51,200). Under `player` every read reads (no name is fetched there); under `locations/GameLocation` the
+     * snapshot is malformed (the per-read bound) and the header-only read reads. The JVM cannot see the abort this
+     * guards; [theAttributeNamesFetchedInOneReadAreBounded] counts the names.
+     */
+    @Test
+    fun anAttributeNameFloodReadsUnderThePlayerAndIsRefusedOnLocations() {
+        val flood = StringBuilder()
+        repeat(801) { k ->
+            flood.append("<x")
+            repeat(SaveXmlReader.MAX_ATTRIBUTES) { i -> flood.append(" a${k}_$i=\"1\"") }
+            flood.append("/>")
+        }
+        val onLocations = flood.toString().replace("<x", "<GameLocation")
+        val player = bytes(farmXml(player = flood.toString(), root = "", version = "1.6.15"))
+        val info = bytes(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <Farmer><name>Ann</name><farmName>Elm</farmName><money>5</money><dayOfMonthForSaveGame>5</dayOfMonthForSaveGame>
+            <seasonForSaveGame>2</seasonForSaveGame><yearForSaveGame>1</yearForSaveGame>$flood</Farmer>
+            """.trimIndent(),
+        )
+        assertEquals("Ann", SaveFolderReader.read(openFarm = { ByteArrayInputStream(player) }, openSaveGameInfo = null).farmerName)
+        assertEquals("Ann", SaveFolderReader.snapshot(openFarm = { ByteArrayInputStream(player) }, openSaveGameInfo = null).header.farmerName)
+        assertEquals("Ann", SaveFolderReader.preview(ByteArrayInputStream(info)).farmerName)
+
+        val locations = bytes(farmXml(player = "", root = "<locations>$onLocations</locations>", version = "1.6.15"))
+        assertEquals("Ann", SaveFolderReader.read(openFarm = { ByteArrayInputStream(locations) }, openSaveGameInfo = null).farmerName)
+        val error = parseError { SaveFolderReader.snapshot(openFarm = { ByteArrayInputStream(locations) }, openSaveGameInfo = null) }
+        assertTrue("$error", error is SaveParseError.MalformedXml)
+    }
+
+    // Pinning the item and section rules (review of #267: six cases that kill seven mutants the suite let through)
 
     @Test
     fun aBareKeyElementIsNotAKey() {

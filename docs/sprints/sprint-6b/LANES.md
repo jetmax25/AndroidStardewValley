@@ -1,6 +1,6 @@
 # Sprint 6b lanes
 
-Machines (460–464), Animals (465–468), Buildings and Perfection (469–473), save import (474–480, 482–495) and the switcher on S6 screens (481). A ticket starts only when every `Depends on` is merged (sprint-6a ones too); two tickets that edit one file never run at once. Up to **5** implementers at once across sprints 6a and 6b. **Every rule in [sprint 6a's LANES](../sprint-6a/LANES.md) "Rules every sprint-6 ticket follows" binds each ticket here** (one owner per file, locks with failing two-thread tests and fresh reads, one source per farm id, exact Linux goldens, every-tab routes, header-only loading, A19, cite by content, iOS bytes for persisted JSON).
+Machines (460–464), Animals (465–468), Buildings and Perfection (469–473), save import (474–480, 482–495, 498) and the switcher on S6 screens (481). A ticket starts only when every `Depends on` is merged (sprint-6a ones too); two tickets that edit one file never run at once. Up to **5** implementers at once across sprints 6a and 6b. **Every rule in [sprint 6a's LANES](../sprint-6a/LANES.md) "Rules every sprint-6 ticket follows" binds each ticket here** (one owner per file, locks with failing two-thread tests and fresh reads, one source per farm id, exact Linux goldens, every-tab routes, header-only loading, A19, cite by content, iOS bytes for persisted JSON).
 
 ## Tickets
 

@@ -405,7 +405,7 @@ class SaveHeaderRulesTest {
     @Test
     fun aSaveParseErrorFromTheSinkIsRethrownAsIs() {
         val sink = object : SaveXmlEventSink {
-            override fun didStart(stack: List<String>, attributes: Map<String, String>) {
+            override fun didStart(stack: List<String>, attributes: SaveXmlAttributes) {
                 if (stack.last() == "player") throw SaveParseError.NotASaveFolder
             }
 
