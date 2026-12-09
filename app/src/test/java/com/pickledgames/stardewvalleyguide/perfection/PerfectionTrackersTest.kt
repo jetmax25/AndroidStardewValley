@@ -3,6 +3,9 @@ package com.pickledgames.stardewvalleyguide.perfection
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.buildings.BuildingsDomains
+import com.pickledgames.stardewvalleyguide.buildings.BuildingsSnapshot
+import com.pickledgames.stardewvalleyguide.buildings.BuildingsTables
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -16,8 +19,10 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -179,19 +184,79 @@ class PerfectionTrackersTest {
         assertEquals("an empty table counts nothing", 0, greatFriendsCount(store, farmA, emptyList()).first())
     }
 
-    // MARK: Obelisks, Gold Clock (Unavailable until S6)
+    // MARK: Obelisks, Gold Clock (the `building` flags, ASV-473)
 
-    /** iOS `testObelisksAndTheGoldClockReadTheBuildingFlags`; with no Buildings tracker (S6) both totals are 0. */
+    /**
+     * iOS `testObelisksAndTheGoldClockReadTheBuildingFlags`, both cases of that name. `PerfectionWiringTests.swift:106`:
+     * over the bundled Buildings table and the farm's stored `building` flags, `earthObelisk` and `goldClock` ticked
+     * read Obelisks 1 / 4 and Golden Clock 1 / 1. `PerfectionCalculatorTests.swift:198`: an id the table lacks is left
+     * out of both numbers (1 / 3), nothing built reads 0 / 1, and the four obelisk ids.
+     */
     @Test
-    fun obelisksAndGoldClockReadTheBuildingFlagsAndAreUnavailableUntilTracked() {
-        assertEquals(listOf("earthObelisk", "waterObelisk", "desertObelisk", "islandObelisk"), PerfectionBuildings.OBELISK_IDS)
-        val built = setOf("earthObelisk", "goldClock")
-        val isBuilt: (String) -> Boolean? = { id -> if (id == "islandObelisk") null else id in built }
-        assertEquals(1 to 3, PerfectionBuildings.count(PerfectionBuildings.OBELISK_IDS, isBuilt))
-        assertEquals(1 to 1, PerfectionBuildings.count(listOf(PerfectionBuildings.GOLD_CLOCK_ID), isBuilt))
-        assertEquals(0 to 1, PerfectionBuildings.count(listOf(PerfectionBuildings.GOLD_CLOCK_ID)) { false })
-        assertEquals(0 to 0, PerfectionBuildings.count(PerfectionBuildings.OBELISK_IDS, PerfectionBuildings.NOT_TRACKED))
-        assertEquals(0 to 0, PerfectionBuildings.count(listOf(PerfectionBuildings.GOLD_CLOCK_ID), PerfectionBuildings.NOT_TRACKED))
+    fun obelisksAndTheGoldClockReadTheBuildingFlags() = runBlocking {
+        withTimeout(TIMEOUT) {
+            val tableIds = BuildingsTables.of(GuideDataTestFiles.guideData()).buildings.map { it.id }.toSet()
+            val clock = listOf(PerfectionBuildings.GOLD_CLOCK_ID)
+            suspend fun isBuilt(farmId: Long) =
+                PerfectionBuildings.isBuilt(tableIds, PerfectionBuildings.tickedIds(store, farmId).first())
+            assertEquals(0 to 4, PerfectionBuildings.count(PerfectionBuildings.OBELISK_IDS, isBuilt(farmA)))
+            assertEquals(0 to 1, PerfectionBuildings.count(clock, isBuilt(farmA)))
+
+            store.setCompleted(farmA, BuildingsDomains.BUILDING, "earthObelisk", true)
+            store.setCompleted(farmA, BuildingsDomains.BUILDING, "goldClock", true)
+            assertEquals(1 to 4, PerfectionBuildings.count(PerfectionBuildings.OBELISK_IDS, isBuilt(farmA)))
+            assertEquals(1 to 1, PerfectionBuildings.count(clock, isBuilt(farmA)))
+            assertEquals("farm A's buildings counted on farm B", 0 to 4, PerfectionBuildings.count(PerfectionBuildings.OBELISK_IDS, isBuilt(farmB)))
+
+            // `PerfectionCalculatorTests`: an id missing from the table is left out of both numbers.
+            val built = setOf("earthObelisk", "goldClock")
+            val withoutIsland = PerfectionBuildings.isBuilt(tableIds - "islandObelisk", built)
+            assertNull(withoutIsland("islandObelisk"))
+            assertEquals(1 to 3, PerfectionBuildings.count(PerfectionBuildings.OBELISK_IDS, withoutIsland))
+            assertEquals(1 to 1, PerfectionBuildings.count(clock, withoutIsland))
+            assertEquals(0 to 1, PerfectionBuildings.count(clock, PerfectionBuildings.isBuilt(tableIds, emptySet())))
+            assertEquals("a ticked id the table lacks is not counted", 0 to 0, PerfectionBuildings.count(clock, PerfectionBuildings.isBuilt(emptySet(), built)))
+            assertEquals(listOf("earthObelisk", "waterObelisk", "desertObelisk", "islandObelisk"), PerfectionBuildings.OBELISK_IDS)
+            assertEquals("goldClock", PerfectionBuildings.GOLD_CLOCK_ID)
+            assertTrue("the bundled table holds every id", tableIds.containsAll(PerfectionBuildings.OBELISK_IDS + clock))
+        }
+    }
+
+    /**
+     * Sprint 6b README decision 9 (iOS `PerfectionCounts.swift:49-52`): Perfection reads the row's own `building` flag,
+     * never Buildings' tier rule. Big Coop ticked shows Coop built on the Buildings list ([BuildingsSnapshot.isBuilt]),
+     * and still reads not built here.
+     */
+    @Test
+    fun theBuildingFlagIsRawWithNoTierLogic() = runBlocking {
+        withTimeout(TIMEOUT) {
+            val buildings = BuildingsTables.of(GuideDataTestFiles.guideData()).buildings
+            val bigCoop = buildings.first { it.upgradesFromId != null }
+            val coop = bigCoop.upgradesFromId!!
+            store.setCompleted(farmA, BuildingsDomains.BUILDING, bigCoop.id, true)
+            val ticked = PerfectionBuildings.tickedIds(store, farmA).first()
+            assertEquals(setOf(bigCoop.id), ticked)
+            val snapshot = BuildingsSnapshot(buildings, ticked, emptyMap(), emptySet(), emptySet())
+            assertTrue("Buildings' tier rule shows the lower tier built", snapshot.isBuilt(coop))
+            val isBuilt = PerfectionBuildings.isBuilt(buildings.map { it.id }.toSet(), ticked)
+            assertEquals(false, isBuilt(coop))
+            assertEquals(true, isBuilt(bigCoop.id))
+            assertEquals(1 to 2, PerfectionBuildings.count(listOf(coop, bigCoop.id), isBuilt))
+        }
+    }
+
+    /** `building` is a shared domain (A20): a write made as a farmhand lands on, and is read from, the host's rows. */
+    @Test
+    fun theBuildingFlagsAreTheHostsRowsForEveryPlayer() = runBlocking {
+        withTimeout(TIMEOUT) {
+            assertEquals(ProgressScope.SHARED, ProgressScope.of(BuildingsDomains.BUILDING))
+            store.setCompleted(farmA, BuildingsDomains.BUILDING, "waterObelisk", true, playerId = "farmhand-1")
+            assertEquals(setOf("waterObelisk"), PerfectionBuildings.tickedIds(store, farmA).first())
+            assertEquals(
+                listOf(ProgressScope.HOST),
+                trackerDao.allRows(farmA).filter { it.domain == BuildingsDomains.BUILDING }.map { it.playerId },
+            )
+        }
     }
 
     // MARK: doable now: iOS NextBestStepTests, one test per row class (R28)
@@ -280,4 +345,8 @@ class PerfectionTrackersTest {
         id = id, name = id, inGameOrder = 1, source = "", gate = gate, festivalId = festivalId,
         achievementId = achievementId, museumDonations = museumDonations,
     )
+
+    private companion object {
+        const val TIMEOUT = 10_000L
+    }
 }

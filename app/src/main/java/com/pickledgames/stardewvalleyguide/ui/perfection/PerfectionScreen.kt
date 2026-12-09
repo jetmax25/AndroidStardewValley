@@ -45,6 +45,7 @@ import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionSummary
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionText
 import com.pickledgames.stardewvalleyguide.perfection.ProgressCount
+import com.pickledgames.stardewvalleyguide.ui.buildings.BuildingsRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtImage
@@ -65,6 +66,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.monsters.MonstersRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import com.pickledgames.stardewvalleyguide.ui.skills.SkillsRoutes
@@ -81,8 +83,10 @@ sealed interface PerfectionDestination {
 /** The Perfection screen's taps (iOS `PerfectionViewController.destination(for:)`, `AppShellCoordinator.swift:1174-1193`). */
 object PerfectionDestinations {
     /**
-     * A category row's route on the Checklists tab, or null where the app has no screen yet (Obelisks, Golden Clock:
-     * Buildings, S6; Golden Walnuts: Ginger Island, S7): such a row has no arrow and no tap.
+     * A category row's route on the Checklists tab, or null where the app has no screen yet (Golden Walnuts: Ginger
+     * Island, S7): such a row has no arrow and no tap. Obelisks and the Golden Clock push the Buildings list on the
+     * Checklists stack (ASV-473; iOS `makeBuildingsScreen(on:)`, `AppShellCoordinator.swift:1183-1184`): Perfection
+     * draws on the Checklists tab only, so that is the tab the every-tab route is built with.
      */
     fun route(kind: PerfectionCategoryKind): String? = when (kind) {
         PerfectionCategoryKind.STARDROPS -> PerfectionRoutes.stardrops
@@ -93,7 +97,8 @@ object PerfectionDestinations {
         PerfectionCategoryKind.COOKING_RECIPES -> ChecklistsHubRoute.Cooking.route
         PerfectionCategoryKind.CRAFTING_RECIPES -> ChecklistsHubRoute.Crafting.route
         PerfectionCategoryKind.FISH_CAUGHT -> ChecklistsHubRoute.Fishing.route
-        PerfectionCategoryKind.OBELISKS, PerfectionCategoryKind.GOLDEN_CLOCK, PerfectionCategoryKind.GOLDEN_WALNUTS -> null
+        PerfectionCategoryKind.OBELISKS, PerfectionCategoryKind.GOLDEN_CLOCK -> BuildingsRoutes.buildings(ShellTab.Checklists)
+        PerfectionCategoryKind.GOLDEN_WALNUTS -> null
     }
 
     fun category(kind: PerfectionCategoryKind): PerfectionDestination? = route(kind)?.let(PerfectionDestination::Route)

@@ -57,9 +57,9 @@ import org.robolectric.annotation.Config
  * `Packages/PerfectionFeature/Tests/PerfectionFeatureTests/CoopPerfectionTests.swift` at `034ccf35`): each category
  * scores the highest any one player reached (the wiki's "Perfection" §Multiplayer); shared categories count once.
  *
- * iOS's harness fakes Golden Walnuts at 65 / 130 for both players; Android has no walnut tracker until S7 (and no
- * building writer), so Golden Walnuts, Obelisks and the Gold Clock read "Unavailable" and the hand-computed figures
- * are restated over the tracked weight 81, not 100, and say so.
+ * iOS's harness fakes Golden Walnuts at 65 / 130 for both players; Android has no walnut tracker until S7, so Golden
+ * Walnuts read "Unavailable" and the hand-computed figures are restated over the tracked weight 95, not 100, and say
+ * so. (Obelisks and the Gold Clock read the `building` flags since ASV-473, 0 here; before it the weight was 81.)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -135,18 +135,18 @@ class CoopPerfectionTest {
     }
 
     /**
-     * iOS `testACoopFarmScoresEachCategoryAtTheHighestAnyOnePlayerReached`, restated over the tracked weight 81 (no
+     * iOS `testACoopFarmScoresEachCategoryAtTheHighestAnyOnePlayerReached`, restated over the tracked weight 95 (no
      * walnuts): farmer level max(20, 10) / 25 × 5 = 4; crafting max(0, 149) / 149 × 10 = 10; fish max(0, all) × 10 = 10;
      * Monster Slayer (all-or-nothing) 11 / 12 and 6 / 12, never summed to 17 / 12, so 0; everything else 0 for both.
-     * 24 / 81 = 29.6 % → 29 (rounded down). (iOS: (4 + 10 + 10 + 2.5) / 100 → 26.)
+     * 24 / 95 = 25.2 % → 25 (rounded down). (iOS: (4 + 10 + 10 + 2.5) / 100 → 26.)
      */
     @Test
     fun aCoopFarmScoresEachCategoryAtTheHighestAnyOnePlayerReached() = runBlocking {
         val farm = farm()
         players(farm)
         val summary = calculator.summary(farm).first()
-        assertEquals(29, summary.overallTrackedWholePercent)
-        assertEquals(24.0 / 81.0, summary.overallTrackedFraction!!, 1e-9)
+        assertEquals(25, summary.overallTrackedWholePercent)
+        assertEquals(24.0 / 95.0, summary.overallTrackedFraction!!, 1e-9)
         assertEquals("the host's", ProgressCount(20, 25), summary.count(FARMER_LEVEL))
         assertEquals("the farmhand's", ProgressCount(149, 149), summary.count(CRAFTING_RECIPES))
         val slayer = summary.count(MONSTER_SLAYER)!!
@@ -158,7 +158,7 @@ class CoopPerfectionTest {
 
     /**
      * iOS `testASinglePlayerFarmScoresAsBefore`: a farm with one player is scored exactly as before. Hand-computed for
-     * the host alone over the tracked weight 81: farmer level 20 / 25 × 5 = 4 → 4.9 % → 4. (iOS adds walnuts: 6.)
+     * the host alone over the tracked weight 95: farmer level 20 / 25 × 5 = 4 → 4.2 % → 4. (iOS adds walnuts: 6.)
      */
     @Test
     fun aSinglePlayerFarmScoresAsBefore() = runBlocking {
@@ -167,7 +167,7 @@ class CoopPerfectionTest {
         slayed(farm, 11, HOST)
         val before = calculator.summary(farm, flowOf(emptyList())).first()
         assertEquals(4, before.overallTrackedWholePercent)
-        assertEquals(4.0 / 81.0, before.overallTrackedFraction!!, 1e-9)
+        assertEquals(4.0 / 95.0, before.overallTrackedFraction!!, 1e-9)
         assertEquals("no roster rows: the derived host alone", before, calculator.summary(farm).first())
         assertEquals(before, calculator.summary(farm, flowOf(listOf(PlayerRecord.host(farm.id)))).first())
     }
