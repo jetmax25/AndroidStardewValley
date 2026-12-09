@@ -43,7 +43,8 @@ import org.robolectric.annotation.GraphicsMode
  * The Machines screens' goldens (ASV-463) on the farm "Test" ("Test Farm" on the bar) with Keg owned and nothing else
  * saved: the root (light), the Machine list (light and dark: the bar with its farm line, the header, the rows with
  * their sprites, words and boxes, Keg's ticked) and Keg's page (light: title, source card, Owned ticked, "Open Keg", the
- * Recipes plank and rows). At xhdpi the 48 dp row sprite frame is 96 px, and Keg's drawable (`sv_keg.png`, 48 × 96)
+ * Recipes plank and rows); and the chain calculator's (ASV-464, light: with no input, and preset to Ancient Fruit, whose
+ * parts draw no sprite). At xhdpi the 48 dp row sprite frame is 96 px, and Keg's drawable (`sv_keg.png`, 48 × 96)
  * fits it at 1:1; any other size goes through `StardewArtScaler`, so the Mac and Linux CI draw the same pixels (LANES
  * rule 4); no threshold. Goldens live in `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them.
  */
@@ -101,6 +102,20 @@ class MachinesScreenshotTest {
         capture("machine_page_keg_light")
     }
 
+    /** ASV-464: the calculator with no input: the bar, the field and the prompt. */
+    @Test fun calculator_empty_light() {
+        show(dark = false) { ChainCalculatorScreen(deps, input = null) }
+        waitForTag(ChainCalculatorMetric.EMPTY_TAG)
+        capture("chain_calculator_empty_light")
+    }
+
+    /** ASV-464: the calculator preset to Ancient Fruit: plank, Quality, Artisan off, the raw card, Dehydrator first. */
+    @Test fun calculator_ancient_fruit_light() {
+        show(dark = false) { ChainCalculatorScreen(deps, input = ANCIENT_FRUIT) }
+        waitForTag(ChainCalculatorMetric.RAW_TAG)
+        capture("chain_calculator_ancient_fruit_light")
+    }
+
     private fun list(name: String, dark: Boolean) {
         show(dark) { MachineListScreen(deps, ShellTab.Farm) }
         // Keg's box drawn ticked: the owned flag has been read.
@@ -136,6 +151,7 @@ class MachinesScreenshotTest {
     private companion object {
         const val TIMEOUT = 10_000L
         const val KEG = "(BC)12"
+        const val ANCIENT_FRUIT = "(O)454"
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle
