@@ -12,6 +12,7 @@ import java.io.InputStream
 import java.io.SequenceInputStream
 import java.io.StringReader
 import java.nio.charset.Charset
+import java.util.concurrent.atomic.AtomicInteger
 import javax.xml.parsers.SAXParserFactory
 
 /**
@@ -69,9 +70,9 @@ interface SaveXmlEventSink {
  * thread instead of failing; parser features cannot stop it there. A game save (.NET `XmlSerializer`) never has one.
  * The prolog must also be ASCII, because that Expat misreads some malformed UTF-8 in names (CVE-2022-25235).
  *
- * Android only, not iOS (ASV-498): Android's Expat wrapper interns every distinct element name and processing-instruction
- * target as a JNI global reference, so one read may hold at most [MAX_ELEMENT_NAMES] distinct names of the two kinds
- * together; one more is [SaveParseError.MalformedXml].
+ * Android only, not iOS (ASV-498): Android's Expat wrapper interns every distinct element name and
+ * processing-instruction target as a JNI global reference, so one read may hold at most [MAX_ELEMENT_NAMES] distinct
+ * names of the two kinds together; one more is [SaveParseError.MalformedXml].
  *
  * The constructor is internal only so a test can drive [startElement] with its own attributes; callers use [read].
  */
@@ -94,6 +95,9 @@ class SaveXmlReader internal constructor(
     private val maxDepth = wanted.maxOfOrNull { path -> path.count { it == '/' } + 1 } ?: 0
 
     private var locator: Locator? = null
+
+    /** The parser's locator, for a test of [releaseParsers]: null once the read has ended. */
+    internal val documentLocator: Locator? get() = locator
 
     /** The element's attributes while a sink's [SaveXmlEventSink.didStart] runs. */
     private var current: Attributes? = null
@@ -184,14 +188,24 @@ class SaveXmlReader internal constructor(
          * also receives every element. The caller closes [input]. A document type declaration or a parse error is
          * [SaveParseError.MalformedXml] with its line. An [IOException] while reading is [SaveParseError.NotASaveFolder]
          * (Android only: iOS reads a local copy, so it has no mid-read failure).
+         *
+         * May block for a full collection plus finalizers (about 30 to 40 ms on an API 35 emulator) when the names
+         * interned since the last release pass [RELEASE_AFTER_NAMES]: never call it on the main thread or while holding
+         * a lock.
          */
         fun read(input: InputStream, wanted: Set<String>, sink: SaveXmlEventSink? = null): Result {
             val reader = SaveXmlReader(wanted, sink)
             try {
                 parse(input, reader)
             } finally {
-                // The parser is out of scope here (it lived only in parse), so a collection can finalize it.
-                if (reader.internedNames.size > RELEASE_AFTER_NAMES) releaseParsers()
+                // The parser lived only in parse, but Android's locator is an inner class of it: drop it, or the
+                // collection cannot finalize this read's own parser.
+                reader.locator = null
+                val interned = reader.internedNames.size + reader.fetchedNames.size + 1
+                if (internedSinceRelease.addAndGet(interned) > RELEASE_AFTER_NAMES) {
+                    internedSinceRelease.set(0)
+                    releaseParsers(reader)
+                }
             }
             return Result(reader.root, reader.values.toMap())
         }
@@ -209,19 +223,30 @@ class SaveXmlReader internal constructor(
         }
 
         /**
-         * A read that interned more than this many names (element names and PI targets) asks for its parser to be
-         * finalized when it ends, read or refused ([releaseParsers]). Android only, not iOS (ASV-498, review of #278):
-         * Android's Expat wrapper releases its interned names only when GC finalizes the parser, and a read that makes
-         * little garbage triggers no collection, so on an API 35 emulator the seventh read in a row of a small file
-         * holding 8,180 PI targets aborted the process (six unfinalized parsers and the seventh filled the 51,200-entry
-         * table). A read under this many holds at most `RELEASE_AFTER_NAMES + MAX_ATTRIBUTES + 2` references until a
-         * collection, so about 20 such reads fit. Real saves hold at most about 1,070 (see [MAX_ELEMENT_NAMES]), so an
-         * honest import never pays for the collection.
+         * Once the global references interned by reads since the last release (element names, PI targets and fetched
+         * attribute names, plus each parser's text buffer) pass this many, the read that passes it asks for unreachable
+         * parsers to be finalized when it ends, read or refused ([releaseParsers]), and the count starts again. Android
+         * only, not iOS (ASV-498, reviews of #278). Android's Expat wrapper releases its interned names only when GC
+         * finalizes the parser, and a read that makes little garbage triggers no collection: on an API 35 emulator the
+         * seventh read in a row of a small file with 8,180 PI targets, or 8,180 element names nested deeper than any
+         * wanted path, aborted the process, and so did the 25th of 2,048 nested names (a per-read trigger at 2,048
+         * never fired for it). Counting across reads (process-wide) closes both.
+         *
+         * Equal to [MAX_ELEMENT_NAMES], so a single read at the bound triggers a release itself, and at most this many
+         * plus one read's 8,259 (about 16,500, a third of ART's 51,200) are unreleased at any time, plus any read still
+         * running on another thread. An unmodded save rarely pays: an import reads the farm file (a real 1.6 one
+         * interns about 810) and `SaveGameInfo` (about 335), so one collection every 7 imports or so.
          */
-        internal const val RELEASE_AFTER_NAMES = 2048
+        internal const val RELEASE_AFTER_NAMES = 8192
 
-        /** Collects and runs finalizers, so unreachable parsers release their interned names; a test may swap it. */
-        internal var releaseParsers: () -> Unit = {
+        /** Global references interned by reads since the last release (process-wide; reads may run on any thread). */
+        internal val internedSinceRelease = AtomicInteger()
+
+        /**
+         * Collects and runs finalizers, so unreachable parsers release their interned names; a test may swap it (it
+         * gets the read whose end triggered it).
+         */
+        internal var releaseParsers: (SaveXmlReader) -> Unit = {
             Runtime.getRuntime().gc()
             System.runFinalization()
         }
@@ -240,10 +265,10 @@ class SaveXmlReader internal constructor(
 
         /**
          * The most distinct names one read may intern: element names (as written, prefix included) and
-         * processing-instruction targets, counted together; one more is [SaveParseError.MalformedXml]. Android only, not
-         * iOS (ASV-498). Android's Expat wrapper (`org.apache.harmony.xml.ExpatParser`) interns each distinct element
+         * processing-instruction targets, counted together; one more is [SaveParseError.MalformedXml]. Android only,
+         * not iOS (ASV-498). Android's Expat wrapper (`org.apache.harmony.xml.ExpatParser`) interns each distinct element
          * name and PI target as one JNI global reference, in one per-parser table, before it calls [startElement] or
-         * [processingInstruction]; ART's table holds 51,200 and an overflow aborts the process (SIGABRT), which the JVM
+         * [processingInstruction]; ART's table holds 51,200 and an overflow aborts the process (SIGABRT), which JVM
          * tests cannot see. The wrapper's intern table has 128 buckets, searched one by one, so a read costs up to
          * elements x distinct names: without a bound, quadratic.
          *
@@ -255,14 +280,16 @@ class SaveXmlReader internal constructor(
          *   is 8 to 10 times a real save.
          * - Ceiling: the references are released only when GC finalizes the parser, so several reads can be live at
          *   once. A read holds at most `MAX_ELEMENT_NAMES + 1` element names and PI targets, `MAX_ATTRIBUTES + 1`
-         *   attribute names and one text-buffer reference (8,259): three unfinalized parsers (one import's header,
-         *   snapshot and preview reads) fit with about 26,000 entries to spare; six only if the app holds under about
-         *   1,600 of its own. So a read past [RELEASE_AFTER_NAMES] asks for its parser to be finalized when it ends,
-         *   and such parsers do not pile up.
+         *   attribute names and one text-buffer reference (8,259): three unfinalized parsers at the bound fit with
+         *   about 26,000 entries to spare, six only if the app holds under about 1,600 of its own. An import reads
+         *   twice (the farm file with its snapshot, then `SaveGameInfo`), so the danger is reads piling up across
+         *   imports:
+         *   once the references interned since the last release pass [RELEASE_AFTER_NAMES], the read asks for
+         *   unreachable parsers to be finalized, and they do not pile up.
          * - Cost (ASV-498's emulator table, API 35): the worst shape is the shortest names sharing one intern bucket;
-         *   an 8 MB file cycling through this many of them reads in 3.2 to 4.3 s (256-character names with one hash:
-         *   2.2 to 2.7 s), 13 to 18 times an honest-shaped 8 MB read (0.20 to 0.29 s), inside the ticket's budget of
-         *   20 times with a margin of about 1.1 to 1.5. The honest file has about twice a real save's element
+         *   an 8 MB file cycling through this many of them reads in 3.2 to about 4.7 s (256-character names with one
+         *   hash: 2.2 to 2.7 s), 13 to 18 times an honest-shaped 8 MB read (0.20 to 0.29 s), inside the ticket's
+         *   budget of 20 times with a margin of about 1.1 to 1.5. The honest file has about twice a real save's element
          *   density. Past the bound's names a read's cost grows linearly with the file; a file of all-distinct
          *   colliding names is refused in about 1 s at any size.
          */

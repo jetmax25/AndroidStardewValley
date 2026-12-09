@@ -7,10 +7,10 @@ import java.io.ByteArrayInputStream
 
 /**
  * Android only (ASV-498): one read may hold at most [SaveXmlReader.MAX_ELEMENT_NAMES] distinct element names and
- * processing-instruction targets together, through the header read, the snapshot and the `SaveGameInfo` preview. The JVM cannot see what the bound guards (Android's
- * JNI global-reference table, which each distinct element name fills by one, and its 128-bucket intern table); the
- * emulator run in the ticket does. These tests pin the bound itself: where it falls, what counts, and that it is per
- * read.
+ * processing-instruction targets together, through the header read, the snapshot and the `SaveGameInfo` preview. The
+ * JVM cannot see what the bound guards (Android's JNI global-reference table, which each distinct name fills by one,
+ * and its 128-bucket intern table); the emulator runs in the ticket do. These tests pin the bound itself (where it
+ * falls, what counts, that it is per read) and when a read asks for parsers to be released.
  */
 class SaveElementNamesRulesTest {
     private val max = SaveXmlReader.MAX_ELEMENT_NAMES
@@ -26,15 +26,17 @@ class SaveElementNamesRulesTest {
             "<totalMoneyEarned>50</totalMoneyEarned><UniqueMultiplayerID>42</UniqueMultiplayerID></player>\n" +
             filler +
             "\n<currentSeason>fall</currentSeason><dayOfMonth>5</dayOfMonth><year>1</year>" +
-            "<whichFarm>0</whichFarm><gameVersion>1.6.15</gameVersion>\n" + (last?.let { "$it\n" } ?: "") + "</SaveGame>"
+            "<whichFarm>0</whichFarm><gameVersion>1.6.15</gameVersion>\n" +
+            (last?.let { "$it\n" } ?: "") + "</SaveGame>"
 
     /** A `SaveGameInfo` file, the same way: [filler] on line 3, the fields on line 4, [last] on line 5. */
     private fun info(filler: String, last: String? = null): String =
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<Farmer>\n" +
             filler +
-            "\n<name>Ann</name><farmName>Elm</farmName><money>5</money><dayOfMonthForSaveGame>5</dayOfMonthForSaveGame>" +
-            "<seasonForSaveGame>2</seasonForSaveGame><yearForSaveGame>1</yearForSaveGame>\n" + (last?.let { "$it\n" } ?: "") +
-            "</Farmer>"
+            "\n<name>Ann</name><farmName>Elm</farmName><money>5</money>" +
+            "<dayOfMonthForSaveGame>5</dayOfMonthForSaveGame>" +
+            "<seasonForSaveGame>2</seasonForSaveGame><yearForSaveGame>1</yearForSaveGame>\n" +
+            (last?.let { "$it\n" } ?: "") + "</Farmer>"
 
     /** The distinct element names a document holds, as written. */
     private fun distinctNames(text: String): Int =
@@ -102,7 +104,9 @@ class SaveElementNamesRulesTest {
         assertEquals(SaveParseError.MalformedXml(5), parseError { preview(info) })
     }
 
-    /** Row a of the ticket (52,000 and 60,000 distinct names): refused on the JVM too, long before Android's table fills. */
+    /**
+     * Row a (52,000 and 60,000 distinct names): refused on the JVM too, long before Android's table fills.
+     */
     @Test
     fun aFloodOfDistinctNamesIsMalformed() {
         for (count in listOf(52_000, 60_000)) {
@@ -187,11 +191,19 @@ class SaveElementNamesRulesTest {
         assertEquals(SaveParseError.MalformedXml(5), parseError { preview(info(infoMixed, last = "<?over ?>")) })
     }
 
-    /** Counts [SaveXmlReader.releaseParsers] calls while [body] runs, then puts the real one back. */
+    /**
+     * Runs [body] from a release count of zero with a counting [SaveXmlReader.releaseParsers], then puts the real one
+     * back; returns the calls. Every call also checks that the triggering read's locator is already gone: on Android it
+     * is an inner class of the parser and would keep that parser from being finalized (review of #278).
+     */
     private fun releases(body: () -> Unit): Int {
         val real = SaveXmlReader.releaseParsers
         var calls = 0
-        SaveXmlReader.releaseParsers = { calls++ }
+        SaveXmlReader.internedSinceRelease.set(0)
+        SaveXmlReader.releaseParsers = { reader ->
+            assertEquals(null, reader.documentLocator)
+            calls++
+        }
         try {
             body()
         } finally {
@@ -201,22 +213,54 @@ class SaveElementNamesRulesTest {
     }
 
     /**
-     * Review of #278: a read past [SaveXmlReader.RELEASE_AFTER_NAMES] interned names asks for its parser to be
-     * finalized once it ends, whether it read or was refused; a read at that count or under it does not (Android
-     * releases interned names only when the parser is finalized; the emulator run shows the abort without it).
+     * Reviews of #278: a single read at the bound passes [SaveXmlReader.RELEASE_AFTER_NAMES] by itself, so it asks for
+     * a release when it ends, whether it read or was refused, and the count starts again.
      */
     @Test
-    fun aReadPastTheReleaseCountReleasesItsParser() {
-        val release = SaveXmlReader.RELEASE_AFTER_NAMES
-        val atRelease = farm(leaves(release - distinctNames(farm(""))))
-        assertEquals(release, distinctNames(atRelease))
-        assertEquals(0, releases { header(atRelease) })
-        val pastRelease = farm(leaves(release - distinctNames(farm("")) + 1))
-        assertEquals(1, releases { header(pastRelease) })
-        assertEquals(1, releases { snapshot(pastRelease) })
-        assertEquals(1, releases { assertEquals(expectedPreview, preview(info(pis(release)))) })
-        assertEquals(1, releases { assertTrue(parseError { header(farm(pis(52_000))) } is SaveParseError.MalformedXml) })
-        assertEquals(0, releases { SaveFolderReader.read(stream(farm("")), null) })
+    fun aSingleReadAtTheBoundReleasesItsParser() {
+        val farm = farm(leaves(fillerToTheBound(::farm)))
+        assertEquals(1, releases { header(farm) })
+        assertEquals(0, SaveXmlReader.internedSinceRelease.get())
+        assertEquals(1, releases { snapshot(farm) })
+        assertEquals(1, releases { assertEquals(expectedPreview, preview(info(pis(fillerToTheBound(::info))))) })
+        val refusedp = releases {
+            assertTrue(parseError { header(farm(pis(52_000))) } is SaveParseError.MalformedXml)
+        }
+        assertEquals(1, refusedp)
+        val refusedl = releases {
+            assertTrue(parseError { header(farm(leaves(52_000))) } is SaveParseError.MalformedXml)
+        }
+        assertEquals(1, refusedl)
+    }
+
+    /**
+     * The count runs across reads (review of #278: 2,048 nested names per read aborted at the 25th read when only a
+     * read past the threshold released): small reads release once their total passes the threshold, then the count
+     * starts again, so the next release comes only after as many reads again.
+     */
+    @Test
+    fun manySmallReadsReleaseOnceTheirTotalPassesTheThreshold() {
+        val small = farm(leaves(1_000))
+        var calls = 0
+        val perRead = releases { header(small) }.let { SaveXmlReader.internedSinceRelease.get() }
+        assertEquals(1_000 + distinctNames(farm("")) + 1, perRead)
+        val readsToPass = SaveXmlReader.RELEASE_AFTER_NAMES / perRead + 1
+        assertEquals(9, readsToPass)
+        calls += releases {
+            for (read in 1 until readsToPass) {
+                header(small)
+                assertEquals("read $read", read * perRead, SaveXmlReader.internedSinceRelease.get())
+            }
+        }
+        assertEquals(0, calls)
+        // releases() restarted the count: from zero again, the readsToPass-th read releases, and again after as many.
+        calls += releases {
+            repeat(readsToPass) { header(small) }
+            assertEquals(0, SaveXmlReader.internedSinceRelease.get())
+            repeat(readsToPass - 1) { snapshot(small) }
+        }
+        assertEquals(1, calls)
+        assertEquals(2, releases { repeat(2 * readsToPass) { header(small) } })
     }
 
     /**
@@ -231,6 +275,9 @@ class SaveElementNamesRulesTest {
         val perRead = (max + 1) + (SaveXmlReader.MAX_ATTRIBUTES + 1) + 1
         assertTrue(3 * perRead + 26_000 <= 51_200)
         assertTrue(6 * perRead + 1_600 <= 51_200)
+        // Unreleased at most: the threshold's worth from earlier reads plus the read that passes it.
+        assertEquals(max, SaveXmlReader.RELEASE_AFTER_NAMES)
+        assertTrue(SaveXmlReader.RELEASE_AFTER_NAMES + perRead <= 51_200 / 3)
     }
 
     /** The i-th of the names that share one `String.hashCode`: each pair is `Aa` or `BB`. */
