@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -80,6 +81,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -174,9 +176,10 @@ class AnimalPageScreenTest {
 
     private fun environment() = ShellEnvironment(guideData, farmStore, composer, farmName = MutableStateFlow("Test Farm"))
 
-    private fun showShell() {
+    /** The shell, hosted through [restoration] when given (its saved state then survives a configuration change). */
+    private fun showShell(restoration: StateRestorationTester? = null) {
         val environment = environment()
-        compose.setContent {
+        val content: @Composable () -> Unit = {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {
@@ -184,6 +187,7 @@ class AnimalPageScreenTest {
                 }
             }
         }
+        if (restoration == null) compose.setContent(content) else restoration.setContent(content)
         compose.waitForIdle()
     }
 
@@ -212,8 +216,8 @@ class AnimalPageScreenTest {
     private fun push(route: String) = compose.runOnUiThread { navigator().push(route) }
 
     /** The shell on the Farm tab with the hub's "Animals" row tapped: today's chores, loaded. */
-    private fun openTheRoot() {
-        showShell()
+    private fun openTheRoot(restoration: StateRestorationTester? = null) {
+        showShell(restoration)
         tab(ShellTab.Farm).performClick()
         compose.onNode(
             hasContentDescription(AnimalChoresMetric.TITLE) and hasClickAction() and
@@ -223,8 +227,8 @@ class AnimalPageScreenTest {
     }
 
     /** [openTheRoot], then the "My animals" row tapped: the roster, loaded. */
-    private fun openTheRoster() {
-        openTheRoot()
+    private fun openTheRoster(restoration: StateRestorationTester? = null) {
+        openTheRoot(restoration)
         myAnimals().performClick()
         waitFor(addAnimal())
     }
@@ -395,6 +399,7 @@ class AnimalPageScreenTest {
         openTheTypePage("white-chicken")
         buildingRow().performClick()
         assertEquals("tab/Farm/upgrade/building:coop", route())
+        waitFor(heading("Coop"))
         tab(ShellTab.Farm).assertIsSelected()
 
         tab(ShellTab.Explore).performClick()
@@ -403,6 +408,7 @@ class AnimalPageScreenTest {
         assertEquals("Lives in: Barn", label(buildingRow()))
         buildingRow().performClick()
         assertEquals("tab/Explore/upgrade/building:barn", route())
+        waitFor(heading("Barn"))
         tab(ShellTab.Explore).assertIsSelected()
     }
 
@@ -479,10 +485,12 @@ class AnimalPageScreenTest {
     /**
      * iOS `openSearchResult`: "an id the table no longer holds falls back to Animals". The root (today's chores) draws
      * in place on `animal/no-such-animal` on Explore, and its rows push on Explore: "My animals" pushes
-     * `tab/Explore/animals/roster`, and "Add animal" there `tab/Explore/animals/edit/new` (LANES rule 5).
+     * `tab/Explore/animals/roster`, and "Add animal" there `tab/Explore/animals/edit/new`; an entry's row its page,
+     * whose "Edit" pushes `tab/Explore/animals/edit/<id>` and whose product row opens the item on Explore (LANES rule 5).
      */
     @Test
     fun anUnknownAnimalIdShowsTheAnimalsRoot() {
+        val hen = add("white-chicken", name = "Hen")
         showShell()
         tab(ShellTab.Explore).performClick()
         push(AnimalsRoutes.animal(ShellTab.Explore, UNKNOWN))
@@ -496,6 +504,19 @@ class AnimalPageScreenTest {
         addAnimal().performClick()
         assertEquals("tab/Explore/animals/edit/new", route())
         waitFor(saveButton())
+        tab(ShellTab.Explore).assertIsSelected()
+        back()
+        waitFor(entryRow(hen))
+        entryRow(hen).performClick()
+        waitForRoute("tab/Explore/animals/entry/${hen.id}")
+        waitFor(editRow())
+        editRow().performClick()
+        assertEquals("tab/Explore/animals/edit/${hen.id}", route())
+        waitFor(saveButton())
+        back()
+        waitFor(product(EGG))
+        product(EGG).performScrollTo().performClick()
+        assertEquals("tab/Explore/item/$EGG", route())
         tab(ShellTab.Explore).assertIsSelected()
     }
 
@@ -567,6 +588,35 @@ class AnimalPageScreenTest {
         assertEquals("a second Back ran", "tab/Farm/animals/roster", route())
         assertEquals(listOf(cow.id), entries().map { it.id })
         assertEquals("Remove animal wrote a completion", emptyList<String>(), completions())
+    }
+
+    /**
+     * B1 (review of #276), for "Remove animal": a remove whose write is still running (the roster lock held) when the
+     * tab is switched; the lock is freed and the write lands while Farm is not drawn. Back on Farm the page has left,
+     * to My animals, and the entry is gone: a page drawn again over its removed entry shows the Animals root in place.
+     */
+    @Test
+    fun aRemoveSpanningATabSwitchLeavesThePage() {
+        val hen = add("white-chicken", name = "Hen")
+        openThePageOf(hen)
+        val lock = AnimalRosterStore.lockFor(farmId)
+        compose.waitUntil(TIMEOUT) { lock.tryLock() }
+        try {
+            removeRow().performScrollTo().performClick()
+            tab(ShellTab.Explore).performClick()
+            compose.waitUntil(TIMEOUT) { route()?.startsWith("tab/Explore") == true }
+        } finally {
+            lock.unlock()
+        }
+        compose.waitUntil(TIMEOUT) {
+            compose.waitForIdle()
+            !lock.isLocked && entries().isEmpty()
+        }
+        tab(ShellTab.Farm).performClick()
+        waitFor(addAnimal())
+        compose.waitForIdle()
+        assertEquals("the page stayed", "tab/Farm/animals/roster", route())
+        assertFalse("the Animals root drew in place", exists(myAnimals()))
     }
 
     /**
@@ -685,6 +735,9 @@ class AnimalPageScreenTest {
         onUi { rosterModel.open(entry.id) }
         waitForRoute("tab/Farm/animals/entry/${entry.id}")
         waitFor(editRow())
+        // A14: the entry page reads the group's holder; its own back-stack entry holds none.
+        assertTrue("the entry page keeps its own source", runCatching { heldIn(currentEntry()) }.isFailure)
+        assertNotNull(heldInTheGroup().source.value)
         bar("Clucky").assertExists()
         heading("Clucky").assertExists()
         // The type's name sits on the fact card under an entry's own name.
@@ -777,13 +830,13 @@ class AnimalPageScreenTest {
     }
 
     /**
-     * A13: a save started before Back still lands, and its late `onDone` pops nothing more. The test holds the farm's
-     * roster lock (taken without blocking), so the save waits inside the store while Back pops the form and the form
-     * leaves the composition; once the lock is free the entry is stored and the route is still My animals. A save run
-     * on the form's own scope would be cancelled with it.
+     * A12, A13: "Add" goes back in the same turn as the tap, before its write lands, and the write still lands. The
+     * test holds the farm's roster lock (taken without blocking), so the save waits inside the store: the route is
+     * already My animals and the form has left the composition; once the lock is free the entry is stored and nothing
+     * more is popped. A save run on the form's own scope would be cancelled with it.
      */
     @Test
-    fun aSaveStartedBeforeBackStillLandsAndPopsNothingMore() {
+    fun aSaveGoesBackAtOnceAndItsWriteLandsAfter() {
         openTheRoster()
         addAnimal().performClick()
         waitFor(saveButton())
@@ -792,17 +845,105 @@ class AnimalPageScreenTest {
         compose.waitUntil(TIMEOUT) { lock.tryLock() }
         try {
             saveButton().performClick()
-            compose.waitForIdle()
-            back()
             waitForRoute("tab/Farm/animals/roster")
             waitGone(saveButton())
             waitFor(addAnimal())
+            assertEquals("the save landed before the lock was free", emptyList<RosterEntry>(), entries())
         } finally {
             lock.unlock()
         }
         waitFor(hasContentDescription("Hen, White Chicken · Coop"))
         compose.waitForIdle()
         assertEquals("the late save popped the roster", "tab/Farm/animals/roster", route())
+        assertEquals(listOf("Hen"), entries().map { it.name })
+    }
+
+    /**
+     * A12: a tap on "Add" after Back was pressed (in the same turn, so during the form's exit fade) does nothing: no
+     * entry stored, no second Back past My animals.
+     */
+    @Test
+    fun aSaveTappedAfterBackStoresNothing() {
+        openTheRoster()
+        addAnimal().performClick()
+        waitFor(saveButton())
+        nameField().performTextInput("Hen")
+        val click = checkNotNull(saveButton().fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+        compose.runOnUiThread {
+            compose.activity.onBackPressedDispatcher.onBackPressed()
+            click()
+        }
+        waitForRoute("tab/Farm/animals/roster")
+        waitGone(saveButton())
+        waitFor(addAnimal())
+        compose.waitUntil(TIMEOUT) {
+            compose.waitForIdle()
+            !AnimalRosterStore.lockFor(farmId).isLocked
+        }
+        assertEquals("a second Back ran", "tab/Farm/animals/roster", route())
+        assertEquals("a save after Back stored", emptyList<RosterEntry>(), entries())
+    }
+
+    /**
+     * B1 (review of #276): a save whose write is still running when the tab is switched. The test holds the farm's
+     * roster lock, so "Add" waits inside the store while Explore is shown; the lock is freed and the write lands while
+     * Farm is not drawn. Back on Farm the form is gone (My animals, with the row), and the roster holds one Hen: a form
+     * left open there would be rebuilt with the saved name and a second "Add" would store a second Hen.
+     */
+    @Test
+    fun aSaveSpanningATabSwitchLeavesTheFormAndStoresOneEntry() {
+        openTheRoster()
+        addAnimal().performClick()
+        waitFor(saveButton())
+        nameField().performTextInput("Hen")
+        val lock = AnimalRosterStore.lockFor(farmId)
+        compose.waitUntil(TIMEOUT) { lock.tryLock() }
+        try {
+            saveButton().performClick()
+            tab(ShellTab.Explore).performClick()
+            compose.waitUntil(TIMEOUT) { route()?.startsWith("tab/Explore") == true }
+        } finally {
+            lock.unlock()
+        }
+        compose.waitUntil(TIMEOUT) {
+            compose.waitForIdle()
+            !lock.isLocked && entries().map { it.name } == listOf("Hen")
+        }
+        tab(ShellTab.Farm).performClick()
+        waitFor(hasContentDescription("Hen, White Chicken · Coop"))
+        assertEquals("the form stayed open", "tab/Farm/animals/roster", route())
+        assertFalse(exists(saveButton()))
+        assertEquals(listOf("Hen"), entries().map { it.name })
+    }
+
+    /**
+     * B1 (review of #276), the configuration-change half: a save whose write is still running (the roster lock held)
+     * when the activity's state is saved and restored. After the restore the form is gone (My animals, with the row)
+     * and the roster holds one Hen: a form restored with the saved name would offer "Add" again.
+     */
+    @Test
+    fun aSaveSpanningAConfigurationChangeLeavesTheFormAndStoresOneEntry() {
+        val restoration = StateRestorationTester(compose)
+        openTheRoster(restoration)
+        addAnimal().performClick()
+        waitFor(saveButton())
+        nameField().performTextInput("Hen")
+        val lock = AnimalRosterStore.lockFor(farmId)
+        compose.waitUntil(TIMEOUT) { lock.tryLock() }
+        try {
+            saveButton().performClick()
+            restoration.emulateSavedInstanceStateRestore()
+            compose.waitForIdle()
+        } finally {
+            lock.unlock()
+        }
+        compose.waitUntil(TIMEOUT) {
+            compose.waitForIdle()
+            !lock.isLocked && entries().map { it.name } == listOf("Hen")
+        }
+        waitFor(hasContentDescription("Hen, White Chicken · Coop"))
+        assertEquals("the form stayed open", "tab/Farm/animals/roster", route())
+        assertFalse(exists(saveButton()))
         assertEquals(listOf("Hen"), entries().map { it.name })
     }
 

@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.animals
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -41,8 +42,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pickledgames.stardewvalleyguide.animals.AnimalEditorModel
 import com.pickledgames.stardewvalleyguide.animals.AnimalsText
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
@@ -53,7 +52,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
-import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
+import com.pickledgames.stardewvalleyguide.ui.design.rememberToggleThenGoBack
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.notes.NotesEditorFrame
 import com.pickledgames.stardewvalleyguide.ui.notes.NotesTextField
@@ -74,10 +73,12 @@ import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
  * - The name, the type and the count are `rememberSaveable` and handed back to a model loaded again (a rotation). Each
  *   is saved only once it was changed in the form, so a stored count past the stepper's range opens as stored
  *   (the model clamps only in `setCount`).
- * - **Save** is an edit Back cannot cancel ([launchEdit], A13), started only while the form is in front. The model
- *   lets one save through (a second tap, or a tap after a finished save, writes nothing; a failed or cancelled save
- *   frees the form). **One way out:** the model's `onDone` asks [AnimalsLeave], and the form goes back once, when it
- *   is in front; nothing else pops it.
+ * - **Save** goes back in the same turn as the tap, while its write finishes as an edit Back cannot cancel
+ *   ([rememberToggleThenGoBack], `launchEdit`; A12, A13; as `FarmEditorScreen` and `TodoEditorScreen`): once per
+ *   visit, and only while the form is in front, so a second tap or a tap during the exit fade does nothing. iOS saves
+ *   then pops in one turn (`save()` then `onDone`). The form is gone before the write lands, so a tab switch or a
+ *   configuration change during the write cannot leave it open (a form rebuilt with the saved name would add again).
+ *   The model's `onDone` is not used. With no farm current the save writes nothing and the form still leaves.
  *
  * No Report button (LANES rule 7). The roster is shared: nothing here reads a player (A20).
  */
@@ -89,7 +90,7 @@ fun AnimalEditorScreen(deps: FarmDependencies, tab: ShellTab, entryId: String?, 
     var savedName by rememberSaveable { mutableStateOf<String?>(null) }
     var savedType by rememberSaveable { mutableStateOf<String?>(null) }
     var savedCount by rememberSaveable { mutableStateOf<Int?>(null) }
-    val visit by produceState<AnimalEditorVisit?>(null, book, entryId, deps.farmStore) {
+    val visit by produceState<AnimalEditorModel?>(null, book, entryId, deps.farmStore) {
         value = book?.let {
             val model = AnimalEditorModel.load(deps.farmStore, it, entryId)
             savedName?.let { name -> model.name.value = name }
@@ -98,16 +99,13 @@ fun AnimalEditorScreen(deps: FarmDependencies, tab: ShellTab, entryId: String?, 
                     ?.let { choice -> model.selection.value = choice }
             }
             savedCount?.let(model::setCount)
-            val leave = AnimalsLeave()
-            model.onDone = leave::ask
-            AnimalEditorVisit(model, leave)
+            model
         }
     }
-    val shown = visit
-    val model = shown?.model
-    if (shown != null) AnimalsLeaveEffect(shown.leave)
+    val model = visit
     val scope = rememberCoroutineScope()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val saveOnce = rememberToggleThenGoBack(scope) { dispatcher?.onBackPressed() }
     AnimalEditorForm(
         title = model?.title ?: if (entryId == null) AnimalsText.ADD_ANIMAL else AnimalsText.EDIT_ANIMAL,
         farmName = rememberShellFarmName(),
@@ -124,18 +122,10 @@ fun AnimalEditorScreen(deps: FarmDependencies, tab: ShellTab, entryId: String?, 
             model?.setCount(count)
             savedCount = model?.count?.value
         },
-        onSave = {
-            // Only while the form is in front: never during its exit fade, when its late `onDone` could not leave.
-            if (model != null && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                scope.launchEdit { model.save() }
-            }
-        },
+        onSave = { if (model != null) saveOnce { model.save() } },
         modifier = modifier,
     )
 }
-
-/** One visit of the form: its model and its one way out. */
-private class AnimalEditorVisit(val model: AnimalEditorModel, val leave: AnimalsLeave)
 
 /** A choice as saved state: its kind and id. */
 private fun typeKey(choice: AnimalEditorModel.TypeChoice): String = "${choice.kind.name}:${choice.id}"

@@ -52,9 +52,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.rememberToggleThenGoBack
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * A farm animal type's page, `animal/{typeId}` on any tab (ASV-468): iOS `AnimalsFeatureFactory.makeDetail(animalID:)`
@@ -117,11 +115,13 @@ fun AnimalPageScreen(deps: FarmDependencies, tab: ShellTab, typeId: String, modi
  *   its [AnimalsSourceHolder.pageTables]), else the page's own entry's (A18). While they load and until the entry is
  *   read, the backdrop alone (the bar's title is the entry's name, not known before). The model is this visit's
  *   ([AnimalDetailModel.ofEntry]): a page drawn again after its form closed reads the entry again.
- * - **One way out.** "Remove animal" acts once per visit and only while the page is in front
- *   ([rememberToggleThenGoBack]'s guard: a second tap, or a tap during the exit fade, does nothing, A12); its write is
- *   an edit Back cannot cancel ([launchEdit]). The page leaves through [AnimalsLeave] alone: the model's `onRemoved`
- *   and its `isRemoved` (the entry removed elsewhere, or another farm current) both only ask, and the one Back runs
- *   once, when the page is in front. The bar keeps the entry's last name while it leaves.
+ * - "Remove animal" goes back in the same turn as the tap, while its write finishes as an edit Back cannot cancel
+ *   ([rememberToggleThenGoBack], [launchEdit]; A12, A13), as iOS calls `remove()` then pops in `onRemoved`: once per
+ *   visit, and only while the page is in front (a second tap, or a tap during the exit fade, does nothing). The
+ *   model's `onRemoved` is not used. The bar keeps the entry's last name while it leaves.
+ * - An entry that goes while its page is open (removed elsewhere, another farm current) leaves the page once, when the
+ *   page is in front ([LeaveWhenRemoved]). After "Remove animal" the page is already leaving, never in front again, so
+ *   the watch presses nothing more.
  * - An entry the current farm does not hold when the page opens (removed on another tab, or a row tapped as it was
  *   removed) draws the Animals root in place, on this route ([AnimalsRootInPlace]): no stale page, no crash. iOS
  *   pushes nothing there (`AnimalsFeature.swift`, `openEntry`'s `guard`); Android's route is already pushed.
@@ -138,15 +138,13 @@ fun AnimalEntryPageScreen(deps: FarmDependencies, tab: ShellTab, entryId: String
     val currentDeps by rememberUpdatedState(deps)
     val visit by produceState<AnimalEntryVisit?>(null, loaded, entryId, deps.farmStore, player, tab) {
         value = loaded?.let { tables ->
-            val leave = AnimalsLeave()
             val model = AnimalDetailModel.ofEntry(
                 entryId, tables.book, tables.catalog, deps.farmStore, player, scope,
                 openItem = { id -> currentDeps.openItem(id) },
                 showBuilding = { ref -> currentDeps.push(animalBuildingRoute(tab, ref)) },
             )
             model?.openEditor = { currentDeps.push(AnimalsRoutes.edit(tab, entryId)) }
-            model?.onRemoved = leave::ask
-            AnimalEntryVisit(model, leave)
+            AnimalEntryVisit(model)
         }
     }
     val shown = visit
@@ -155,15 +153,9 @@ fun AnimalEntryPageScreen(deps: FarmDependencies, tab: ShellTab, entryId: String
         loaded == null || shown == null -> Box(modifier.fillMaxSize().stardewBackground())
         model == null -> AnimalsRootInPlace(deps, tab, modifier)
         else -> {
-            // The entry gone (removed here or elsewhere, another farm current): ask to leave. `onRemoved` asks too;
-            // the page goes back once whichever came first.
-            LaunchedEffect(shown) {
-                model.state.first { it.isLoaded && it.isRemoved }
-                shown.leave.ask()
-            }
-            AnimalsLeaveEffect(shown.leave)
-            // The helper's once-per-visit and in-front guard; leaving is the model's `onRemoved`, not the helper's.
-            val removeOnce = rememberToggleThenGoBack(scope) {}
+            LeaveWhenRemoved(shown, model)
+            val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+            val removeOnce = rememberToggleThenGoBack(scope) { dispatcher?.onBackPressed() }
             AnimalPageFrame(
                 model = model,
                 graph = loaded.graph,
@@ -175,44 +167,26 @@ fun AnimalEntryPageScreen(deps: FarmDependencies, tab: ShellTab, entryId: String
     }
 }
 
-/** One visit of an entry's page: its model (null when the farm does not hold the entry) and its one way out. */
-private class AnimalEntryVisit(val model: AnimalDetailModel?, val leave: AnimalsLeave)
+/** One visit of an entry's page: its model, null when the farm does not hold the entry. */
+private class AnimalEntryVisit(val model: AnimalDetailModel?)
 
 /** "Lives in" opens the building's page on the tab the animal's page is on (iOS `showBuilding`). */
 internal fun animalBuildingRoute(tab: ShellTab, ref: UpgradeRef): String = BuildingsRoutes.upgrade(tab, ref)
 
 /**
- * A screen's one way out after a write (the form's save, the page's remove): the model's callback only [ask]s, any
- * number of times; [AnimalsLeaveEffect] then goes back at most once ([claim]).
- */
-internal class AnimalsLeave {
-    private val asked = CompletableDeferred<Unit>()
-    private val left = AtomicBoolean(false)
-
-    /** The screen should leave. Safe to call twice, and from a write that outlives the screen. */
-    fun ask() {
-        asked.complete(Unit)
-    }
-
-    suspend fun await() = asked.await()
-
-    /** True the first time only. */
-    fun claim(): Boolean = left.compareAndSet(false, true)
-}
-
-/**
- * Goes back (iOS `popViewController`, through the activity's Back as every page does) once [leave] was asked, and
- * only once this screen is in front (`RESUMED`): a screen already leaving (its entry popped by a Back press before the
- * write finished) is never `RESUMED` again, so its late callback cannot pop the screen beneath; a screen covered or in
- * the background leaves when it is back in front.
+ * An entry page whose entry goes (removed elsewhere, another farm current; [AnimalDetailState.isRemoved]) goes back
+ * once (iOS sets `isRemoved` and nothing reads it: a divergence, ASV-466's decision), and only once the page is in
+ * front (`RESUMED`): a page covered by its form or in the background leaves when it is back in front, and a page already
+ * leaving (its own "Remove animal", or Back) is never `RESUMED` again, so it pops nothing beneath. One effect per
+ * [visit], so one Back.
  */
 @Composable
-internal fun AnimalsLeaveEffect(leave: AnimalsLeave) {
+private fun LeaveWhenRemoved(visit: AnimalEntryVisit, model: AnimalDetailModel) {
     val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(leave, lifecycle, dispatcher) {
-        leave.await()
-        lifecycle.withResumed { if (leave.claim()) dispatcher?.onBackPressed() }
+    LaunchedEffect(visit, lifecycle, dispatcher) {
+        model.state.first { it.isLoaded && it.isRemoved }
+        lifecycle.withResumed { dispatcher?.onBackPressed() }
     }
 }
 
