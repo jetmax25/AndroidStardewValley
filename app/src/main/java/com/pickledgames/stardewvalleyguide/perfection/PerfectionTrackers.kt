@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.perfection
 
+import com.pickledgames.stardewvalleyguide.buildings.BuildingsDomains
+import com.pickledgames.stardewvalleyguide.buildings.BuildingsTables
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -223,8 +225,7 @@ fun greatFriendsCount(
 
 /**
  * Obelisks and the Gold Clock count `Buildings` ids (iOS `PerfectionProviders`, `PerfectionFeature.swift:131-134,
- * 171-175, 181-182`). Buildings' `building` tracker is S6's; until then [NOT_TRACKED] answers null for every id, so
- * both categories have a total of 0 and show "Unavailable", as iOS does for a category with no count. Golden Walnuts
+ * 171-175, 181-182`) by Buildings' `building` flag ([BuildingsDomains.BUILDING], ASV-469; ASV-473). Golden Walnuts
  * (S7's `IslandCounter`) have no count at all until then: ASV-318 gives that category none.
  */
 object PerfectionBuildings {
@@ -234,8 +235,22 @@ object PerfectionBuildings {
     /** The Gold Clock's Buildings id. */
     const val GOLD_CLOCK_ID = "goldClock"
 
-    /** No Buildings tracker yet (S6): every id is absent. */
-    val NOT_TRACKED: (String) -> Boolean? = { null }
+    /**
+     * The building ids whose own box is ticked on farm [farmId]: the **raw** `building` completion flags, re-emitted on
+     * every write to the domain. `building` is shared ([ProgressScope]), so these are the host's rows whoever is
+     * viewing. No tier logic (sprint 6b README decision 9): a later tier never ticks an earlier one here, as iOS
+     * `tracker.isCompleted(.building, id:)` (`PerfectionCounts.swift:49-52`).
+     */
+    fun tickedIds(store: FarmStore, farmId: Long): Flow<Set<String>> =
+        store.completedIds(farmId, BuildingsDomains.BUILDING).distinctUntilChanged()
+
+    /**
+     * iOS `AppShellPerfectionCounts.isBuilt` (`PerfectionCounts.swift:49-52`): null for an id the Buildings table
+     * ([tableIds], the ids of [BuildingsTables.buildings]) lacks, else whether its own `building` flag is set
+     * ([tickedIds]).
+     */
+    fun isBuilt(tableIds: Set<String>, tickedIds: Set<String>): (String) -> Boolean? =
+        { id -> if (id in tableIds) id in tickedIds else null }
 
     /**
      * (built, present) over [ids] (iOS `buildingCount`): [isBuilt] answers null for an id the Buildings table lacks,

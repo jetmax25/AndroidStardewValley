@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -22,6 +23,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.buildings.BuildingsDomains
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
@@ -44,6 +46,7 @@ import com.pickledgames.stardewvalleyguide.perfection.PerfectionText
 import com.pickledgames.stardewvalleyguide.skills.SkillsData
 import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.buildings.BuildingsRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -61,6 +64,7 @@ import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersGridMetric
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -183,17 +187,53 @@ class PerfectionScreenTest {
         }
     }
 
+    /**
+     * ASV-473: Golden Walnuts still read "Unavailable" and take no tap (S7); Obelisks and the Golden Clock read their
+     * `building` counts and each opens the Buildings list on the Checklists stack (iOS `AppShellCoordinator.swift:1183-1184`).
+     */
     @Test
-    fun obelisksClockAndWalnuts_readUnavailable_withNoClickAction() {
+    fun walnutsReadUnavailable_withNoClickAction_andObelisksAndClockOpenBuildings() {
         openTheScreen()
-        listOf(OBELISKS, GOLDEN_CLOCK, GOLDEN_WALNUTS).forEach { kind ->
-            val tag = PerfectionTags.category(kind)
-            assertTrue(spoken(tag), spoken(tag).endsWith(", ${PerfectionText.UNAVAILABLE}"))
-            assertFalse("$kind has no route", opens(tag))
-        }
+        val walnuts = PerfectionTags.category(GOLDEN_WALNUTS)
+        assertTrue(spoken(walnuts), spoken(walnuts).endsWith(", ${PerfectionText.UNAVAILABLE}"))
+        assertFalse("Golden Walnuts have no route", opens(walnuts))
+        waitForSpoken(PerfectionTags.category(OBELISKS), "4% of Perfection, 0 / 4 · 0%")
+        waitForSpoken(PerfectionTags.category(GOLDEN_CLOCK), "10% of Perfection, 0 / 1 · 0%")
         val overall = spoken(PerfectionTags.OVERALL)
-        assertTrue(overall, overall.contains("8 of 11 categories tracked in this app"))
+        assertTrue(overall, overall.contains("10 of 11 categories tracked in this app"))
+        assertTrue(
+            "the footer names the tracked weight, 95%",
+            compose.onAllNodes(hasText(PerfectionStrings.overallFooter(10, 95))).fetchSemanticsNodes().isNotEmpty(),
+        )
         assertTrue(overall, overall.startsWith("Perfection, 0%, "))
+
+        assertEquals("tab/Checklists/buildings", BuildingsRoutes.buildings(ShellTab.Checklists))
+        listOf(OBELISKS, GOLDEN_CLOCK).forEach { kind ->
+            val tag = PerfectionTags.category(kind)
+            assertTrue("$kind opens Buildings", opens(tag))
+            compose.onNodeWithTag(tag).performScrollTo().performClick()
+            waitForRoute("tab/Checklists/buildings")
+            assertEquals("tab/Checklists/buildings", route())
+            back()
+            waitForRoute(PerfectionRoutes.hub)
+            waitForTag(tag)
+        }
+    }
+
+    /** A box ticked on Buildings while Perfection is open recounts both rows in place (the `building` flow re-emits). */
+    @Test
+    fun buildingsTickedWhileOpen_recountObelisksAndTheClock() {
+        openTheScreen()
+        waitForSpoken(PerfectionTags.category(OBELISKS), "0 / 4 · 0%")
+        runBlocking {
+            withTimeout(TIMEOUT) {
+                store.setCompleted(farmId, BuildingsDomains.BUILDING, "earthObelisk", true)
+                store.setCompleted(farmId, BuildingsDomains.BUILDING, "goldClock", true)
+            }
+        }
+        waitForSpoken(PerfectionTags.category(OBELISKS), "1 / 4 · 25%")
+        waitForSpoken(PerfectionTags.category(GOLDEN_CLOCK), "1 / 1 · 100%")
+        compose.waitUntil(TIMEOUT) { spoken(PerfectionTags.OVERALL).startsWith("Perfection, 11%, ") }
     }
 
     @Test

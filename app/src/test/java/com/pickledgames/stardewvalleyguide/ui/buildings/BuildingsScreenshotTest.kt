@@ -50,7 +50,8 @@ import org.robolectric.annotation.GraphicsMode
  * the upgrade plan, nothing else saved: the list (light and dark: the bar with its farm line, the header, "Built, 1 of
  * 58", the planner row "1 target · 10,000g", the Buildings plank and rows with their boxes and badges), Big Coop's page
  * (light: "Built" empty, "In upgrade plan" ticked, the facts, Wood and Stone) and the Gold Pickaxe's page (light:
- * "Upgraded", the facts, Gold Bar). At xhdpi each sprite goes through `StardewArtScaler`, so the Mac and Linux CI draw
+ * "Upgraded", the facts, Gold Bar). ASV-472 adds the upgrade planner (light: with Coop and the Copper Pickaxe planned
+ * too, the three targets, Clint's line, the gold and the three materials; and with no target, the empty text). At xhdpi each sprite goes through `StardewArtScaler`, so the Mac and Linux CI draw
  * the same pixels (LANES rule 4); no threshold. Goldens live in `app/src/test/screenshots/`;
  * `./gradlew recordRoborazziDebug` rewrites them.
  */
@@ -75,12 +76,13 @@ class BuildingsScreenshotTest {
     )
     private val guideData = GuideDataTestFiles.guideData()
     private lateinit var deps: FarmDependencies
+    private var farmId: Long = 0
 
     @Before
     fun setUp() {
         val preferences = context.getSharedPreferences(ListDisplayOptionsStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
         preferences.edit().clear().commit()
-        val farmId = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
+        farmId = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
         runBlocking {
             withTimeout(TIMEOUT) {
                 val progress = BuildingsReads(BuildingsCatalog.load(guideData), farmStore, ChecklistPlayer.HOST).progress(farmId)
@@ -112,6 +114,32 @@ class BuildingsScreenshotTest {
         show(dark = false) { UpgradePageScreen(deps, ShellTab.Farm, "toolUpgrade:pickaxe.gold") }
         waitForTag(UpgradePageMetric.DONE_TAG)
         capture("upgrade_page_pickaxe_gold_light")
+    }
+
+    /** The planner with Coop (built: " · Done"), Big Coop and the Copper Pickaxe planned, on the farm's first day. */
+    @Test fun planner_light() {
+        runBlocking {
+            withTimeout(TIMEOUT) {
+                val progress = BuildingsReads(BuildingsCatalog.load(guideData), farmStore, ChecklistPlayer.HOST).progress(farmId)
+                progress.setPlanned(COOP, true)
+                progress.setPlanned(COPPER_PICKAXE, true)
+            }
+        }
+        show(dark = false) { UpgradePlannerScreen(deps, ShellTab.Farm) }
+        waitForTag(UpgradePlannerMetric.targetTag(COPPER_PICKAXE.rowId))
+        capture("upgrade_planner_light")
+    }
+
+    /** The planner with no target: the empty text alone. */
+    @Test fun planner_empty_light() {
+        runBlocking {
+            withTimeout(TIMEOUT) {
+                BuildingsReads(BuildingsCatalog.load(guideData), farmStore, ChecklistPlayer.HOST).progress(farmId).setPlanned(BIG_COOP, false)
+            }
+        }
+        show(dark = false) { UpgradePlannerScreen(deps, ShellTab.Farm) }
+        waitForTag(UpgradePlannerMetric.EMPTY_TAG)
+        capture("upgrade_planner_empty_light")
     }
 
     private fun list(name: String, dark: Boolean) {
@@ -148,6 +176,8 @@ class BuildingsScreenshotTest {
     private companion object {
         const val TIMEOUT = 10_000L
         val BIG_COOP = UpgradeRef(UpgradeKind.BUILDING, "bigCoop")
+        val COOP = UpgradeRef(UpgradeKind.BUILDING, "coop")
+        val COPPER_PICKAXE = UpgradeRef(UpgradeKind.TOOL_UPGRADE, "pickaxe.copper")
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle
