@@ -2,7 +2,10 @@ package com.pickledgames.stardewvalleyguide.ui.animals
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStoreOwner
@@ -19,15 +22,17 @@ import com.pickledgames.stardewvalleyguide.animals.AnimalChoresModel
 import com.pickledgames.stardewvalleyguide.animals.AnimalRosterModel
 import com.pickledgames.stardewvalleyguide.animals.AnimalsBook
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farmcalc.FarmCalcCatalog
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependenciesProvider
-import com.pickledgames.stardewvalleyguide.ui.farm.FarmHubRoute
-import com.pickledgames.stardewvalleyguide.ui.farm.farmPlaceholder
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 
@@ -36,7 +41,9 @@ import kotlinx.coroutines.flow.stateIn
  * `AppShellCoordinator.swift:2174-2179`: the animal type, or the Animals root when the id is gone). Registered on every
  * tab's graph by `farmDestinations`. ASV-467 puts today's chores ([AnimalChoresScreen]) on `animals`, the start of a
  * nested graph whose entry holds the group's one source (A14), and My animals ([AnimalRosterScreen]) on
- * `animals/roster` inside it. The animal page, the entry page and the editor stay Coming soon until ASV-468.
+ * `animals/roster` inside it. ASV-468 puts the animal type's page ([AnimalPageScreen]) on `animal/{typeId}`, a roster
+ * entry's page ([AnimalEntryPageScreen]) on `animals/entry/{uuid}` and the add or edit form ([AnimalEditorScreen]) on
+ * `animals/edit/{uuid}`, each beside the group.
  */
 
 /** Animals' routes, each built with the tab it is pushed on. Each argument is URL-encoded with [Uri.encode]. */
@@ -76,8 +83,9 @@ object AnimalsRoutes {
 
 /**
  * `animals` and `animals/roster` in the nested graph [AnimalsRoutes.group] (the chores are its start), then
- * `animal/{typeId}`, `animals/entry/{uuid}` and `animals/edit/{uuid}` on [tab] (Coming soon until ASV-468), each
- * registered once.
+ * `animal/{typeId}` (the type's page), `animals/entry/{uuid}` (a roster entry's page) and `animals/edit/{uuid}` (the
+ * form; [AnimalsRoutes.NEW] adds) on [tab], each registered once. The three pages sit beside the group, never inside
+ * it: a page inside it would open an Animals group under every search result.
  */
 fun NavGraphBuilder.animalsDestinations(tab: ShellTab, deps: FarmDependenciesProvider) {
     val uuid = listOf(navArgument(AnimalsRoutes.UUID) { type = NavType.StringType })
@@ -85,13 +93,19 @@ fun NavGraphBuilder.animalsDestinations(tab: ShellTab, deps: FarmDependenciesPro
         composable(AnimalsRoutes.animals(tab)) { AnimalChoresScreen(deps(tab), tab) }
         composable(AnimalsRoutes.roster(tab)) { AnimalRosterScreen(deps(tab), tab) }
     }
-    farmPlaceholder(
+    composable(
         AnimalsRoutes.animalPattern(tab),
-        FarmHubRoute.Animals,
-        listOf(navArgument(AnimalsRoutes.TYPE_ID) { type = NavType.StringType }),
-    )
-    farmPlaceholder(AnimalsRoutes.entryPattern(tab), FarmHubRoute.Animals, uuid)
-    farmPlaceholder(AnimalsRoutes.editPattern(tab), FarmHubRoute.Animals, uuid)
+        arguments = listOf(navArgument(AnimalsRoutes.TYPE_ID) { type = NavType.StringType }),
+    ) { entry ->
+        AnimalPageScreen(deps(tab), tab, entry.arguments?.getString(AnimalsRoutes.TYPE_ID).orEmpty())
+    }
+    composable(AnimalsRoutes.entryPattern(tab), arguments = uuid) { entry ->
+        AnimalEntryPageScreen(deps(tab), tab, entry.arguments?.getString(AnimalsRoutes.UUID).orEmpty())
+    }
+    composable(AnimalsRoutes.editPattern(tab), arguments = uuid) { entry ->
+        val id = entry.arguments?.getString(AnimalsRoutes.UUID)
+        AnimalEditorScreen(deps(tab), tab, entryId = id?.takeUnless { it == AnimalsRoutes.NEW })
+    }
 }
 
 /**
@@ -108,7 +122,7 @@ internal class AnimalsSource(val book: AnimalsBook, val chores: AnimalChoresMode
  * and `animals` are shared domains, so nothing here keys on a player (A20: no viewed player is read or captured).
  */
 internal class AnimalsSourceHolder(
-    guideData: GuideData,
+    private val guideData: GuideData,
     store: FarmStore,
     displayOptions: ListDisplayOptionsStore,
 ) : ViewModel() {
@@ -124,6 +138,16 @@ internal class AnimalsSourceHolder(
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    /**
+     * What an entry's page reads beside the group's book (ASV-468): FarmCalc's catalog and the item graph, loaded the
+     * first time a page asks and kept for the group's later pages. Null while they load. The lists never read it, so a
+     * group that opens no page never loads the catalog.
+     */
+    val pageTables: StateFlow<AnimalPageTables?> by lazy {
+        flow { emit(AnimalPageTables.load(guideData, source.filterNotNull().first().book)) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    }
+
     companion object {
         /** The holder's key in its owner's ViewModel store. */
         const val KEY: String = "animals/source"
@@ -131,18 +155,78 @@ internal class AnimalsSourceHolder(
 }
 
 /**
+ * What an animal's page reads (ASV-468): the tables ([book]), FarmCalc's [catalog] (raw and best-use values) and the
+ * item [graph] (a product's sprite).
+ */
+internal class AnimalPageTables(val book: AnimalsBook, val catalog: FarmCalcCatalog, val graph: ItemGraph) {
+    companion object {
+        /** The bundled tables; [book] when the caller has it loaded already. */
+        suspend fun load(guideData: GuideData, book: AnimalsBook? = null): AnimalPageTables =
+            AnimalPageTables(book ?: AnimalsBook.load(guideData), FarmCalcCatalog.load(guideData), guideData.itemGraph())
+    }
+}
+
+/**
+ * Where an animal type's page (`animal/{typeId}`) keeps its tables: its own back-stack entry (A18, as
+ * `MachinePageHolder`). Search pushes the page on any tab with no Animals group under it, and the page reads no list:
+ * this holder loads the tables alone, where [AnimalsSourceHolder] would build the chores and the roster models too.
+ * Null while they load.
+ */
+internal class AnimalPageHolder(guideData: GuideData) : ViewModel() {
+    val tables: StateFlow<AnimalPageTables?> = flow { emit(AnimalPageTables.load(guideData)) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    companion object {
+        /** The holder's key in its entry's ViewModel store. */
+        const val KEY: String = "animals/page"
+    }
+}
+
+/** The type page's [AnimalPageHolder], in its own entry ([LocalViewModelStoreOwner]), remembered once per screen. */
+@Composable
+internal fun rememberAnimalPageHolder(deps: FarmDependencies): AnimalPageHolder {
+    val local = checkNotNull(LocalViewModelStoreOwner.current) { "An animal page needs a ViewModelStoreOwner" }
+    return remember(deps, local) {
+        val factory = viewModelFactory { initializer { AnimalPageHolder(deps.guideData) } }
+        ViewModelProvider.create(local, factory)[AnimalPageHolder.KEY, AnimalPageHolder::class]
+    }
+}
+
+/**
+ * True under [AnimalsRootInPlace]: [rememberAnimalsSource] then keeps the source in the screen's own entry, whatever
+ * group is open beneath. A composition local, not a parameter of [AnimalChoresScreen], so ASV-468 adds the switch in
+ * this file alone (Buildings' `shareGroup = false` is the same switch as a parameter).
+ */
+internal val LocalAnimalsOwnSource = staticCompositionLocalOf { false }
+
+/**
+ * The Animals root drawn in place of a page that is not there (ASV-468): an `animal/{typeId}` the tables do not hold
+ * (iOS `openSearchResult`: "an id the table no longer holds falls back to Animals",
+ * `AppShellCoordinator.swift:2174-2179`) or an `animals/entry/{uuid}` the current farm does not hold. It stays on the
+ * page's route, and its rows push on [tab] (LANES rule 5). Its source is its own, in this entry (A18), never the group's
+ * beneath: the group's chores model carries the covered root's search and its way to My animals.
+ */
+@Composable
+internal fun AnimalsRootInPlace(deps: FarmDependencies, tab: ShellTab, modifier: Modifier = Modifier) {
+    CompositionLocalProvider(LocalAnimalsOwnSource provides true) { AnimalChoresScreen(deps, tab, modifier) }
+}
+
+/**
  * The Animals group's one [AnimalsSourceHolder] (A14, as `rememberMachinesSource`): it lives in the back-stack entry of
  * the nested graph [AnimalsRoutes.group] on [tab], so the chores and My animals pushed over them share it, Back reuses
- * it (each list's model keeps its options), and popping the group clears it. A screen with no group entry on that
- * tab's stack (a test hosting a screen alone) keeps it in its own entry (A18). The **holder itself** is remembered,
+ * it (each list's model keeps its options), and popping the group clears it. An entry's page and the form pushed over
+ * My animals read the same holder (its book, its [AnimalsSourceHolder.pageTables]). A screen with no group entry on that
+ * tab's stack (a test hosting a screen alone), and the root drawn in place of a missing page ([AnimalsRootInPlace],
+ * [LocalAnimalsOwnSource]), keeps it in its own entry (A18). The **holder itself** is remembered,
  * once per screen: the entry is looked up on first composition only, so a screen recomposing while it fades out after
  * its group was popped never reads that destroyed entry.
  */
 @Composable
 internal fun rememberAnimalsSource(deps: FarmDependencies, tab: ShellTab): AnimalsSourceHolder {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "An Animals screen needs a ViewModelStoreOwner" }
-    return remember(deps, tab, local) {
-        val owner: ViewModelStoreOwner = deps.backStackEntry(AnimalsRoutes.group(tab)) ?: local
+    val own = LocalAnimalsOwnSource.current
+    return remember(deps, tab, local, own) {
+        val owner: ViewModelStoreOwner = (if (own) null else deps.backStackEntry(AnimalsRoutes.group(tab))) ?: local
         val factory = viewModelFactory {
             initializer { AnimalsSourceHolder(deps.guideData, deps.farmStore, deps.listDisplayOptions) }
         }
