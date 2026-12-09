@@ -274,8 +274,9 @@ class ChainCalculatorModelTest {
      */
     @Test
     fun aPresetInputOpensOnItsRows() {
-        // The bundled tables' first read parses every guide-data file: a cold read on a loaded machine has taken over
-        // [TIMEOUT] (1 of 10 review runs), so it gets its own bound.
+        // The bundled tables' first read parses the items (with the packs' item graph), machines, machine recipes and
+        // skills tables (9 of the 76 guide-data files): a cold read on a loaded machine has taken over [TIMEOUT] (1 of 10
+        // review runs), so it gets its own bound.
         val tables = runBlocking { withTimeout(LOAD_TIMEOUT) { ArtisanTables.load(GuideDataTestFiles.guideData()) } }
         val state = model(ANCIENT_FRUIT, tables).until()
         assertEquals("Ancient Fruit", state.input?.name)
@@ -328,6 +329,12 @@ class ChainCalculatorModelTest {
         assertFalse(tilled.artisan)
         assertEquals("Sell raw: 605g each", tilled.rawText)
         assertEquals("Tiller moved a machine's value", plain.rows.map { it.option.value }, tilled.rows.map { it.option.value })
+        assertEquals(
+            "the rows are not FarmCalc's with Tiller",
+            MachineChainCalculator.outputs(melon, CropQuality.NORMAL, artisan = false, tiller = true, catalog = tables.catalog) +
+                MachineChainCalculator.chains(melon, CropQuality.NORMAL, artisan = false, tiller = true, catalog = tables.catalog),
+            tilled.rows.map { it.option },
+        )
     }
 
     /**
@@ -348,8 +355,9 @@ class ChainCalculatorModelTest {
     }
 
     /**
-     * Two quick taps, both before the page redraws, end where they began: each flip reads the stored value (under the
-     * lock), never the drawn one. A flip written as `setToggle(!drawn)` writes "on" twice and fails here.
+     * A sequential sanity check: two flips in a row end where they began, each returning what it wrote. It does not
+     * prove the flip ignores the drawn value: the page's redraw runs on `Dispatchers.Default` and can land between the
+     * two flips, so a `setToggle(!drawn)` flip can pass here; [theFlipReadsTheStoredValueNotTheDrawnOne] proves that.
      */
     @Test
     fun twoQuickFlipsEndWhereTheyBegan() {
@@ -358,6 +366,25 @@ class ChainCalculatorModelTest {
         val results = timed { listOf(model.flipArtisan(), model.flipArtisan()) }
         assertEquals("each flip returns what it wrote", listOf(true, false), results)
         assertNull("the second tap was lost", stored(farmA))
+    }
+
+    /**
+     * The flip decides from the stored value, never the drawn one, with the drawn value stale by construction: farm B
+     * has Artisan on, and B is selected while the main looper is paused, so the page still draws farm A's Artisan off
+     * when the switch is tapped. The flip turns B's Artisan off (the stored value's opposite); a flip written as
+     * `setToggle(!drawn)` would write "on" (recorded in the close-out).
+     */
+    @Test
+    fun theFlipReadsTheStoredValueNotTheDrawnOne() {
+        timed { SkillsProgress(store, farmB, emptyList()).setToggle(ProfessionToggle.ARTISAN, true) }
+        val model = model(ArtisanFixtures.BERRY)
+        assertFalse(model.until { it.farmId == farmA }.artisan)
+        timed { store.selectFarm(farmB) }
+        assertEquals("the page already showed farm B: the drawn value is not stale", farmA, model.state.value.farmId)
+        assertFalse(model.state.value.artisan)
+        assertEquals("the flip wrote the opposite of the drawn value", false, timed { model.flipArtisan() })
+        assertNull(stored(farmB))
+        assertNull(stored(farmA))
     }
 
     private fun rows(farmId: Long) = timed { withContext(room.io) { room.db.getTrackerProgressDao().allRows(farmId) } }
