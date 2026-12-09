@@ -188,6 +188,16 @@ class SaveXmlReader internal constructor(
         fun read(input: InputStream, wanted: Set<String>, sink: SaveXmlEventSink? = null): Result {
             val reader = SaveXmlReader(wanted, sink)
             try {
+                parse(input, reader)
+            } finally {
+                // The parser is out of scope here (it lived only in parse), so a collection can finalize it.
+                if (reader.internedNames.size > RELEASE_AFTER_NAMES) releaseParsers()
+            }
+            return Result(reader.root, reader.values.toMap())
+        }
+
+        private fun parse(input: InputStream, reader: SaveXmlReader) {
+            try {
                 val checked = checkProlog(input)
                 newParserFactory().newSAXParser().parse(InputSource(checked), reader)
             } catch (e: SAXException) {
@@ -196,7 +206,24 @@ class SaveXmlReader internal constructor(
             } catch (e: IOException) {
                 throw SaveParseError.NotASaveFolder
             }
-            return Result(reader.root, reader.values.toMap())
+        }
+
+        /**
+         * A read that interned more than this many names (element names and PI targets) asks for its parser to be
+         * finalized when it ends, read or refused ([releaseParsers]). Android only, not iOS (ASV-498, review of #278):
+         * Android's Expat wrapper releases its interned names only when GC finalizes the parser, and a read that makes
+         * little garbage triggers no collection, so on an API 35 emulator the seventh read in a row of a small file
+         * holding 8,180 PI targets aborted the process (six unfinalized parsers and the seventh filled the 51,200-entry
+         * table). A read under this many holds at most `RELEASE_AFTER_NAMES + MAX_ATTRIBUTES + 2` references until a
+         * collection, so about 20 such reads fit. Real saves hold at most about 1,070 (see [MAX_ELEMENT_NAMES]), so an
+         * honest import never pays for the collection.
+         */
+        internal const val RELEASE_AFTER_NAMES = 2048
+
+        /** Collects and runs finalizers, so unreachable parsers release their interned names; a test may swap it. */
+        internal var releaseParsers: () -> Unit = {
+            Runtime.getRuntime().gc()
+            System.runFinalization()
         }
 
         /**
@@ -230,7 +257,8 @@ class SaveXmlReader internal constructor(
          *   once. A read holds at most `MAX_ELEMENT_NAMES + 1` element names and PI targets, `MAX_ATTRIBUTES + 1`
          *   attribute names and one text-buffer reference (8,259): three unfinalized parsers (one import's header,
          *   snapshot and preview reads) fit with about 26,000 entries to spare; six only if the app holds under about
-         *   1,600 of its own.
+         *   1,600 of its own. So a read past [RELEASE_AFTER_NAMES] asks for its parser to be finalized when it ends,
+         *   and such parsers do not pile up.
          * - Cost (ASV-498's emulator table, API 35): the worst shape is the shortest names sharing one intern bucket;
          *   an 8 MB file cycling through this many of them reads in at most about 4.3 s (256-character names with one
          *   hash: about 2.7 s), 13 to 17 times an honest-shaped 8 MB read (0.25 to 0.29 s), inside the ticket's budget

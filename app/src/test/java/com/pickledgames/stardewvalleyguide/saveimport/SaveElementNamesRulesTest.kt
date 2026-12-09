@@ -187,6 +187,38 @@ class SaveElementNamesRulesTest {
         assertEquals(SaveParseError.MalformedXml(5), parseError { preview(info(infoMixed, last = "<?over ?>")) })
     }
 
+    /** Counts [SaveXmlReader.releaseParsers] calls while [body] runs, then puts the real one back. */
+    private fun releases(body: () -> Unit): Int {
+        val real = SaveXmlReader.releaseParsers
+        var calls = 0
+        SaveXmlReader.releaseParsers = { calls++ }
+        try {
+            body()
+        } finally {
+            SaveXmlReader.releaseParsers = real
+        }
+        return calls
+    }
+
+    /**
+     * Review of #278: a read past [SaveXmlReader.RELEASE_AFTER_NAMES] interned names asks for its parser to be
+     * finalized once it ends, whether it read or was refused; a read at that count or under it does not (Android
+     * releases interned names only when the parser is finalized; the emulator run shows the abort without it).
+     */
+    @Test
+    fun aReadPastTheReleaseCountReleasesItsParser() {
+        val release = SaveXmlReader.RELEASE_AFTER_NAMES
+        val atRelease = farm(leaves(release - distinctNames(farm(""))))
+        assertEquals(release, distinctNames(atRelease))
+        assertEquals(0, releases { header(atRelease) })
+        val pastRelease = farm(leaves(release - distinctNames(farm("")) + 1))
+        assertEquals(1, releases { header(pastRelease) })
+        assertEquals(1, releases { snapshot(pastRelease) })
+        assertEquals(1, releases { assertEquals(expectedPreview, preview(info(pis(release)))) })
+        assertEquals(1, releases { assertTrue(parseError { header(farm(pis(52_000))) } is SaveParseError.MalformedXml) })
+        assertEquals(0, releases { SaveFolderReader.read(stream(farm("")), null) })
+    }
+
     /**
      * The floor and the ceiling the ticket asks for. Floor: 8 to 10 times the distinct element names counted in two
      * real saves (808 and 981; review of #278). Ceiling: a read holds at most one name over the element and PI bound,
