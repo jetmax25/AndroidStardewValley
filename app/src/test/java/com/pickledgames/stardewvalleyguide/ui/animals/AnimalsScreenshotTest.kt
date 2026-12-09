@@ -47,7 +47,11 @@ import org.robolectric.annotation.GraphicsMode
  * the header, "My animals" over "4 animals", the card "4 chores left today" with "Mark all petted", "Animals kept
  * inside", then the Coop, Barn and Pets planks over their chores, Clucky's Pet ticked), the chores of a farm with no
  * animal (light: "My animals" over "0 animals" and the message row) and My animals (light: "Add animal", then the
- * three planks over their entries). At xhdpi each art goes through `StardewArtScaler`, so the Mac and Linux CI draw
+ * three planks over their entries). ASV-468 adds the White Chicken's page (light: the bar and the title, the fact card,
+ * "Lives in: Coop", the "Products" plank, "Artisan", then Egg and Large Egg over their quality lines), Clucky's page
+ * (light: the bar "Clucky", the type on the fact card, "Lives in: Coop", "Edit", "Remove animal", then the products)
+ * and the add form (light: "Add animal" with the farm line, the Type menu and the name field on one card, "How many:
+ * 1", "Add"). At xhdpi each art goes through `StardewArtScaler`, so the Mac and Linux CI draw
  * the same pixels (LANES rule 4); no threshold. Goldens live in `app/src/test/screenshots/`;
  * `./gradlew recordRoborazziDebug` rewrites them.
  */
@@ -122,6 +126,26 @@ class AnimalsScreenshotTest {
         show(dark = false) { AnimalRosterScreen(deps, ShellTab.Farm) }
         waitForTag(AnimalRosterMetric.entryTag(CAT_ID))
         capture("animals_roster_light")
+    }
+
+    @Test fun page_chicken_light() {
+        show(dark = false) { AnimalPageScreen(deps, ShellTab.Farm, "white-chicken") }
+        waitForTag(AnimalPageMetric.ARTISAN_TAG)
+        capture("animal_page_chicken_light")
+    }
+
+    @Test fun page_entry_light() {
+        val hen = seed()
+        show(dark = false) { AnimalEntryPageScreen(deps, ShellTab.Farm, hen.id) }
+        waitForTag(AnimalPageMetric.REMOVE_TAG)
+        waitForTag(AnimalPageMetric.ARTISAN_TAG)
+        capture("animal_page_entry_light")
+    }
+
+    @Test fun editor_light() {
+        show(dark = false) { AnimalEditorScreen(deps, ShellTab.Farm, entryId = null) }
+        waitForTag(AnimalEditorMetric.SAVE_TAG)
+        capture("animal_editor_light")
     }
 
     private fun chores(name: String, dark: Boolean) {
