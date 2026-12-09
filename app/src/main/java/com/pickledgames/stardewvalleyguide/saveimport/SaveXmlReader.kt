@@ -15,6 +15,26 @@ import java.nio.charset.Charset
 import javax.xml.parsers.SAXParserFactory
 
 /**
+ * The attributes of the element a sink is told about, read on demand and only during [SaveXmlEventSink.didStart].
+ *
+ * Android only: Android's Expat wrapper interns every attribute name fetched (`Attributes.getQName`) as one JNI global
+ * reference, and ART's table holds 51,200, past which the process aborts. So the reader fetches attribute names only
+ * here, and refuses ([SaveParseError.MalformedXml]) once the names fetched in one read hold more than
+ * [SaveXmlReader.MAX_ATTRIBUTES] distinct names: the bound is **per document read**, counted over a set of the distinct
+ * names fetched, so one read interns at most `MAX_ATTRIBUTES + 1` attribute names however many elements it asks
+ * about. A game save asks about few: the collector reads only `type` on `SaveGame/locations/GameLocation`, whose
+ * attributes are `xsi:type` (PC) or `xmlns:p3` and `p3:type` (mobile), the same names on every location.
+ *
+ * One object serves every element of a read: a call outside [SaveXmlEventSink.didStart] (in
+ * [SaveXmlEventSink.characters], [SaveXmlEventSink.didEnd], or after the read) returns null. Never keep it past
+ * `didStart`.
+ */
+interface SaveXmlAttributes {
+    /** The value of the first attribute, in document order, whose local name (any `prefix:` dropped) is [localName]. */
+    fun value(localName: String): String?
+}
+
+/**
  * Receives every element of the one streaming pass (iOS `SaveXMLEventSink`, `SaveProgressCollector.swift` 4-8), so
  * the progress sections (ASV-488) ride the header read. [didStart] and [didEnd] get the element stack as local names,
  * root first (the reader's own list: valid only during the call, copy it to keep it). [didStart]'s attributes are read
@@ -25,22 +45,6 @@ import javax.xml.parsers.SAXParserFactory
  * `SAXException`, Android's passes it through. [SaveXmlReader.read] unwraps a [SaveParseError] either way; any other
  * exception is not a contract.
  */
-/**
- * The attributes of the element a sink is told about, read on demand and only during [SaveXmlEventSink.didStart].
- *
- * Android only: Android's Expat wrapper interns every attribute name fetched (`Attributes.getQName`) as one JNI global
- * reference, and ART's table holds 51,200, past which the process aborts. So the reader fetches attribute names only
- * here, and refuses ([SaveParseError.MalformedXml]) once the names fetched in one read hold more than
- * [SaveXmlReader.MAX_ATTRIBUTES] distinct names: the bound is **per document read**, counted over a set of the distinct
- * names fetched, so one read interns at most `MAX_ATTRIBUTES + 1` attribute names however many elements it asks
- * about. A game save asks about few: the collector reads only `type` on `SaveGame/locations/GameLocation`, whose
- * attributes are `xsi:type` (PC) or `xmlns:p3` and `p3:type` (mobile), the same names on every location.
- */
-interface SaveXmlAttributes {
-    /** The value of the first attribute, in document order, whose local name (any `prefix:` dropped) is [localName]. */
-    fun value(localName: String): String?
-}
-
 interface SaveXmlEventSink {
     fun didStart(stack: List<String>, attributes: SaveXmlAttributes)
 
@@ -181,7 +185,8 @@ class SaveXmlReader internal constructor(
          * many children made a read quadratic, and Android's Expat has no name limit (the JDK parser refuses names
          * over 1000 characters itself). The longest name in the fixtures is 22 characters (`specificMonstersKilled`);
          * the game's `XmlSerializer` names are its C# member and type names, far shorter than this. Attribute names
-         * are not checked: no attribute name is joined or kept, and only [SaveXmlAttributes] fetches any.
+         * are not checked: none is joined, only [SaveXmlAttributes] fetches any, and the reader keeps at most
+         * `MAX_ATTRIBUTES + 1` fetched names for the read.
          */
         const val MAX_NAME_LENGTH = 256
 

@@ -341,6 +341,39 @@ class SaveProgressRulesTest {
             CountingAttributes(0, names = listOf("xmlns:p3", "p3:type"))
         }
         assertEquals(2, real)
+
+        // A name that matches the asked local name counts too: 900 locations, each with its own `k<n>:type`.
+        val matching = locations(SaveXmlReader(emptySet(), SaveProgressCollector()), 900) {
+            CountingAttributes(0, names = listOf("k$it:type"))
+        }
+        assertEquals("a matched name counts toward the bound", -(SaveXmlReader.MAX_ATTRIBUTES + 1), matching)
+    }
+
+    /** The attributes object answers only during `didStart`: a sink that keeps it gets null afterwards. */
+    @Test
+    fun theAttributesAnswerOnlyDuringDidStart() {
+        val seen = mutableListOf<String?>()
+        var kept: SaveXmlAttributes? = null
+        val sink = object : SaveXmlEventSink {
+            override fun didStart(stack: List<String>, attributes: SaveXmlAttributes) {
+                if (stack.last() == "x") {
+                    seen += attributes.value("type")
+                    kept = attributes
+                }
+            }
+
+            override fun characters(text: String) {
+                kept?.let { seen += it.value("type") }
+            }
+
+            override fun didEnd(stack: List<String>) {
+                kept?.let { seen += it.value("type") }
+            }
+        }
+        SaveXmlReader.read(ByteArrayInputStream(bytes("<r><x type=\"T\">t</x></r>")), emptySet(), sink)
+        seen += kept?.value("type")
+        assertEquals("T", seen.first())
+        assertTrue("$seen", seen.size >= 4 && seen.drop(1).all { it == null })
     }
 
     /**
