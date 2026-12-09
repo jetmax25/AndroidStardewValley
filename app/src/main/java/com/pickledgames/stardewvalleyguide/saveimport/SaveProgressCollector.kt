@@ -239,15 +239,14 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         /**
          * The deepest item leaf recorded, in elements below the section: `item` plus a three-part path inside it. Every
          * path the snapshot reads fits (`item/value/Friendship/Points`, `item/value/ArrayOfInt/int`,
-         * `item/value/ArrayOfBoolean/boolean`, `item/key/Vector2/X`). Android only, not iOS (which joins every leaf's
-         * path): a crafted staircase of nested elements inside an item would otherwise cost the square of its size
-         * (ASV-488 review of #267). The other per-element steps compare a fixed number of names, each bounded by
-         * [SaveXmlReader.MAX_NAME_LENGTH]. ASV-482 keeps this cap, the leaf-only text and [recordItemLeaf] when it
-         * edits [didEnd].
+         * `item/value/ArrayOfBoolean/boolean`, `item/key/Vector2/X`). Android only, not iOS: a leaf nested deeper is
+         * not read, so a key or value buried past it (`item/key/a/b/string`) counts for nothing (iOS would read it).
+         * Since [recordItemLeaf] joins no path and keeps only the leaves a rule reads, the cap is a semantic guard,
+         * not what keeps a read linear. ASV-482 keeps it, the leaf-only text and [recordItemLeaf] when it edits
+         * [didEnd].
          */
         internal const val MAX_ITEM_LEAF_DEPTH = 4
 
-        /** Player sections, by path relative to the player root. */
         /**
          * The leaf paths under an item's `value` a rule reads beyond the first: a name maps to the path itself (`string`)
          * or to its child names (`ArrayOfInt` → `int` → `ArrayOfInt/int`).

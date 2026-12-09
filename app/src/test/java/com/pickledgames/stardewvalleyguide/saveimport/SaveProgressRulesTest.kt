@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import java.io.ByteArrayInputStream
 
@@ -155,24 +156,159 @@ class SaveProgressRulesTest {
     }
 
     /**
-     * Android only (review of #267): names at the ceiling with many children read in linear time: under the player
-     * root, at the root's depth 3 and 4, and as item leaves with distinct names (kept only when a rule reads them).
+     * Android only (review of #267): names at the ceiling with many children read in linear time and the sections
+     * beside them still read: under the player root and its `stats`, at the root's depth 3 (the reader's own
+     * wanted-path join) and 4, and as item leaves. The children reuse 100 names: Android's Expat interns each distinct
+     * name as a JNI global reference (about 51,000 abort the process; ASV-498), so no test here may use many.
      */
     @Test(timeout = 20_000)
     fun longNamesWithManyChildrenReadInLinearTime() {
         val long = name(SaveXmlReader.MAX_NAME_LENGTH)
         val children = 60_000
-        val same = "<a/>".repeat(children)
-        val distinct = StringBuilder()
-        repeat(children) { distinct.append("<a").append(it).append("/>") }
+        val many = StringBuilder()
+        repeat(children) { many.append("<a").append(it % 100).append("/>") }
         val result = snapshot(
-            player = "<$long>$same</$long><stats><$long>$same</$long></stats>" +
-                "<fishCaught><item><key><$long>$distinct</$long></key><value><$long>$distinct</$long>" +
-                "<ArrayOfInt><int>2</int></ArrayOfInt></value></item></fishCaught>",
-            root = "<$long><$long>$same</$long></$long><locations><$long><$long>$same</$long></$long></locations>",
+            player = "<$long>$many</$long><stats><$long>$many</$long>" +
+                "<Values><item><key><string>MasteryExp</string></key><value><unsignedInt>15</unsignedInt></value></item></Values></stats>" +
+                "<fishCaught><item><key><string>(O)145</string><$long>$many</$long></key>" +
+                "<value><ArrayOfInt><int>2</int></ArrayOfInt><$long>$many</$long></value></item>" +
+                "<item><key><string>(O)128</string></key><value><ArrayOfInt><int>1</int></ArrayOfInt></value></item></fishCaught>",
+            root = "<$long>$many</$long><$long><$long>$many</$long></$long>" +
+                "<locations><$long><$long>$many</$long></$long></locations>" +
+                "<bundleData><item><key><string>Pantry/0</string></key><value><string>Spring Crops/O 465 20/24 1 0/0</string></value></item></bundleData>",
         )
         assertEquals("Ann", result.header.farmerName)
-        assertEquals("the first leaf under key is the key", listOf("fishCaught:"), result.unmappedKeys)
+        assertEquals(mapOf("(O)145" to 2, "(O)128" to 1), result.fishCaught)
+        assertEquals(15, result.masteryExp)
+        assertEquals(setOf(0), result.bundles.keys)
+        assertEquals(emptyList<String>(), result.unmappedKeys)
+    }
+
+    /**
+     * Android only (review of #267): an element with more than [SaveXmlReader.MAX_ATTRIBUTES] attributes is malformed,
+     * through the header read, the snapshot and the `SaveGameInfo` preview; at the bound it reads. The JVM cannot see
+     * what this guards (Android's JNI global-reference table, filled by the attribute names `getQName` interns).
+     */
+    @Test
+    fun anElementWithTooManyAttributesIsMalformedThroughEveryRead() {
+        fun element(count: Int) = (0 until count).joinToString(" ", "<x ", "/>") { "a$it=\"1\"" }
+        val atBound = element(SaveXmlReader.MAX_ATTRIBUTES)
+        val over = element(SaveXmlReader.MAX_ATTRIBUTES + 1)
+        fun info(extra: String) = bytes(
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <Farmer><name>Ann</name><farmName>Elm</farmName><money>5</money><dayOfMonthForSaveGame>5</dayOfMonthForSaveGame>
+            <seasonForSaveGame>2</seasonForSaveGame><yearForSaveGame>1</yearForSaveGame>$extra</Farmer>
+            """.trimIndent(),
+        )
+        val good = bytes(farmXml(player = atBound, root = "", version = "1.6.15"))
+        val bad = bytes(farmXml(player = over, root = "", version = "1.6.15"))
+        assertEquals("Ann", SaveFolderReader.read(openFarm = { ByteArrayInputStream(good) }, openSaveGameInfo = null).farmerName)
+        assertEquals("Ann", SaveFolderReader.snapshot(openFarm = { ByteArrayInputStream(good) }, openSaveGameInfo = null).header.farmerName)
+        assertEquals("Ann", SaveFolderReader.preview(ByteArrayInputStream(info(atBound))).farmerName)
+        for ((read, error) in listOf(
+            "header" to parseError { SaveFolderReader.read(openFarm = { ByteArrayInputStream(bad) }, openSaveGameInfo = null) },
+            "snapshot" to parseError { SaveFolderReader.snapshot(openFarm = { ByteArrayInputStream(bad) }, openSaveGameInfo = null) },
+            "preview" to parseError { SaveFolderReader.preview(ByteArrayInputStream(info(over))) },
+        )) {
+            assertTrue("$read: $error", error is SaveParseError.MalformedXml)
+        }
+    }
+
+    /** Attributes that count how many names were fetched. */
+    private class CountingAttributes(private val count: Int) : org.xml.sax.Attributes {
+        var namesRead = 0
+
+        override fun getLength() = count
+
+        override fun getQName(index: Int): String {
+            namesRead++
+            return "a$index"
+        }
+
+        override fun getURI(index: Int) = ""
+
+        override fun getLocalName(index: Int) = "a$index"
+
+        override fun getType(index: Int) = "CDATA"
+
+        override fun getValue(index: Int) = "1"
+
+        override fun getIndex(uri: String?, localName: String?) = -1
+
+        override fun getIndex(qName: String?) = -1
+
+        override fun getType(uri: String?, localName: String?): String? = null
+
+        override fun getType(qName: String?): String? = null
+
+        override fun getValue(uri: String?, localName: String?): String? = null
+
+        override fun getValue(qName: String?): String? = null
+    }
+
+    /** The attribute count is refused before any attribute name is fetched (on Android each fetch interns the name). */
+    @Test
+    fun tooManyAttributesAreRefusedBeforeAnyNameIsRead() {
+        val attributes = CountingAttributes(SaveXmlReader.MAX_ATTRIBUTES + 1)
+        try {
+            SaveXmlReader(emptySet(), null).startElement(null, null, "x", attributes)
+            fail("an element over the attribute bound was read")
+        } catch (e: org.xml.sax.SAXException) {
+            assertTrue("${e.exception}", e.exception is SaveParseError.MalformedXml)
+        }
+        assertEquals(0, attributes.namesRead)
+    }
+
+    // Pinning the item and section rules (review of #267: each case kills a mutant the suite let through)
+
+    @Test
+    fun aBareKeyElementIsNotAKey() {
+        val result = snapshot(player = "<basicShipped><item><key>145</key><value><int>3</int></value></item></basicShipped>")
+        assertEquals(emptyMap<String, Int>(), result.shipped)
+        assertEquals(emptyList<String>(), result.unmappedKeys)
+    }
+
+    @Test
+    fun theFirstKeyAndTheFirstValueInDocumentOrderWin() {
+        val result = snapshot(
+            player = "<basicShipped><item><key><int>24</int><int>30</int></key><value><int>2</int><int>9</int></value></item></basicShipped>",
+        )
+        assertEquals(mapOf("(O)24" to 2), result.shipped)
+    }
+
+    @Test
+    fun valuesOutsideStatsAreNotTheStats() {
+        val stat = "<Values><item><key><string>MasteryExp</string></key><value><unsignedInt>99</unsignedInt></value></item></Values>"
+        assertEquals(0, snapshot(player = "<notstats>$stat</notstats>").masteryExp)
+        assertEquals(99, snapshot(player = "<stats>$stat</stats>").masteryExp)
+    }
+
+    @Test
+    fun bundleDataBelowTheRootsChildrenIsNotRead() {
+        val data = "<bundleData><item><key><string>Pantry/0</string></key><value><string>Spring Crops/O 465 20/24 1 0/0</string></value></item></bundleData>"
+        for (root in listOf("<x>$data</x>", "<x><y>$data</y></x>")) {
+            val result = snapshot(root = root)
+            assertEquals(root, emptyMap<String, String>(), result.bundleDefinitions)
+            assertTrue(root, result.warnings.contains(SaveParseWarning.MissingSection("bundleData")))
+        }
+    }
+
+    @Test
+    fun anElementNamedLikeValueIsNotTheValue() {
+        val result = snapshot(
+            player = "<craftingRecipes><item><key><string>Chest</string></key><valueX><int>5</int></valueX><value><int>4</int></value></item></craftingRecipes>",
+        )
+        assertEquals(mapOf("Chest" to 4), result.craftingKnown)
+    }
+
+    @Test
+    fun anIntUnderAnotherArrayIsNotTheFishCount() {
+        val result = snapshot(
+            player = "<fishCaught><item><key><string>(O)145</string></key>" +
+                "<value><Other><int>7</int></Other><ArrayOfInt><int>3</int></ArrayOfInt></value></item></fishCaught>",
+        )
+        assertEquals(mapOf("(O)145" to 3), result.fishCaught)
     }
 
     /**

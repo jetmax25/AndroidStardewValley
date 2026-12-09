@@ -47,8 +47,14 @@ interface SaveXmlEventSink {
  * (CVE-2013-0340, fixed in Expat 2.4.0, Android 13), so an internal-entity bomb would exhaust memory or pin the
  * thread instead of failing; parser features cannot stop it there. A game save (.NET `XmlSerializer`) never has one.
  * The prolog must also be ASCII, because that Expat misreads some malformed UTF-8 in names (CVE-2022-25235).
+ *
+ * Known open gaps, tracked by ASV-498: Android's Expat wrapper interns every distinct element name as a JNI global
+ * reference (about 51,000 distinct names abort the process), and its 128-bucket intern table makes colliding names
+ * quadratic.
+ *
+ * The constructor is internal only so a test can drive [startElement] with its own attributes; callers use [read].
  */
-class SaveXmlReader private constructor(
+class SaveXmlReader internal constructor(
     private val wanted: Set<String>,
     private val sink: SaveXmlEventSink?,
 ) : DefaultHandler() {
@@ -74,6 +80,8 @@ class SaveXmlReader private constructor(
 
     override fun startElement(uri: String?, localName: String?, qName: String, attributes: Attributes) {
         if (qName.length > MAX_NAME_LENGTH) refuse()
+        // Before any getQName: on Android each attribute name fetched is interned as a JNI global reference.
+        if (attributes.length > MAX_ATTRIBUTES) refuse()
         for (i in 0 until attributes.length) if (attributes.getQName(i).length > MAX_NAME_LENGTH) refuse()
         val name = localName(qName)
         if (root == null) root = name
@@ -137,6 +145,17 @@ class SaveXmlReader private constructor(
          * the game's `XmlSerializer` names are its C# member and type names, far shorter than this.
          */
         const val MAX_NAME_LENGTH = 256
+
+        /**
+         * The most attributes one element may have; more is [SaveParseError.MalformedXml], checked before any
+         * attribute name is read. Android only, not iOS (review of #267): Android's Expat wrapper interns every
+         * attribute name fetched with `getQName` as one JNI global reference, and ART's table holds 51,200, so one
+         * element with 52,000 distinct attribute names aborted the process (SIGABRT) even on the header-only read. The
+         * JVM has no such table: the tests here cannot see the failure this guards, only the refusal. The most
+         * attributes on one element in the fixtures is 2 (`xmlns:xsi` and `xmlns:xsd` on the root); the game writes
+         * at most those and `xsi:type` / `xsi:nil`.
+         */
+        const val MAX_ATTRIBUTES = 64
 
         /** How many leading bytes [checkProlog] reads to find the root element. */
         internal const val PROLOG_LIMIT = 64 * 1024
