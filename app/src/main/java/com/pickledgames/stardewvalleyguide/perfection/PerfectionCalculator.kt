@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.perfection
 
+import com.pickledgames.stardewvalleyguide.buildings.BuildingsTables
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcBundle
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterRooms
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumModel
@@ -149,6 +150,8 @@ data class PerfectionData(
     val eradicationGoals: List<EradicationGoalRow>,
     /** The skills the farmer level sums. */
     val skills: List<SkillRow>,
+    /** The ids the Buildings table holds ([BuildingsTables.buildings]): Obelisks and the Gold Clock count theirs present. */
+    val buildingIds: Set<String>,
 ) {
     companion object {
         /** The bundled tables. Throws when one fails to load. */
@@ -161,6 +164,7 @@ data class PerfectionData(
                 friendship = perfection.friendship(),
                 eradicationGoals = MonstersTables(guideData).eradicationGoals(),
                 skills = SkillsTables(guideData).skills(),
+                buildingIds = BuildingsTables.of(guideData).buildings.mapTo(LinkedHashSet()) { it.id },
             )
         }
     }
@@ -172,8 +176,9 @@ data class PerfectionData(
  *
  * One count per category kind, each through [ProgressCount.counted]:
  * - Produce & Forage Shipped: [ShippedProgress] over [PerfectionData.shipping] (ASV-317).
- * - Obelisks, Golden Clock: [PerfectionBuildings.count] over [PerfectionBuildings.NOT_TRACKED] (no `building` writer
- *   until S6), so null. Golden Walnuts: null (no walnut tracker until S7). README "Deferred": a deferral, not parity.
+ * - Obelisks, Golden Clock: [PerfectionBuildings.count] over the farm's raw `building` flags
+ *   ([PerfectionBuildings.tickedIds], ASV-473): built of the ids [PerfectionData.buildingIds] holds, no tier logic. The
+ *   domain is shared, so every player reads the host's rows. Golden Walnuts: null (no walnut tracker until S7).
  * - Monster Slayer Hero: the goals whose kills ([EradicationProgress.kills]) reach their `killTarget`; a claimed
  *   reward plays no part (iOS `PerfectionCounts.swift:34-38`).
  * - Great Friends: [greatFriendsCount] (ASV-317).
@@ -236,7 +241,6 @@ class PerfectionCalculator(
             put(PerfectionCategoryKind.STARDROPS, fishMuseum.stardrops)
             putAll(perUnit)
             putAll(host)
-            putAll(sharedCounts())
         }
         PerfectionSummary.of(data.categories, counts, otherGoals(bundles, fishMuseum.museum, lostBooks))
     }
@@ -244,10 +248,9 @@ class PerfectionCalculator(
     /** Every player of [playerIds] (progress ids, the host first) scored per category at the highest one reached. */
     private fun coopSummary(farm: StoredFarm, playerIds: List<String>): Flow<PerfectionSummary> = flow {
         val tables = PerfectionCounting.Tables.load(guideData)
-        val shared = sharedCounts()
         val each = playerIds.map { id ->
             store.progressByDomain(farm.id, CoopPerfection.DOMAINS, id)
-                .map { byDomain -> CoopPerfection.playerCounts(data, tables, byDomain) + shared }
+                .map { byDomain -> CoopPerfection.playerCounts(data, tables, byDomain) }
                 .distinctUntilChanged()
         }
         emitAll(
@@ -256,21 +259,29 @@ class PerfectionCalculator(
                 standardBundles(farm),
                 counting.museumDonations(farm.id),
                 LostBooks.observe(museum, farm),
-            ) { players, bundles, donations, lostBooks ->
+                buildingCounts(farm.id),
+            ) { players, bundles, donations, lostBooks, buildings ->
+                // Shared categories read the same for every player, so they are counted once, outside `highest`.
                 val counts = PerfectionCategoryKind.entries.associateWith { kind ->
                     CoopPerfection.highest(players.map { it[kind] }, kind)
-                }
+                } + buildings
                 PerfectionSummary.of(data.categories, counts, otherGoals(bundles, donations, lostBooks))
             },
         )
     }
 
-    /** The categories every player shares: Obelisks, the Gold Clock (no writer yet) and Golden Walnuts (S7). */
-    private fun sharedCounts(): Map<PerfectionCategoryKind, ProgressCount?> = mapOf(
-        PerfectionCategoryKind.OBELISKS to buildingCount(PerfectionBuildings.OBELISK_IDS),
-        PerfectionCategoryKind.GOLDEN_CLOCK to buildingCount(listOf(PerfectionBuildings.GOLD_CLOCK_ID)),
-        PerfectionCategoryKind.GOLDEN_WALNUTS to null,
-    )
+    /**
+     * The categories every player shares, read from the farm's `building` flags (the host's rows; ASV-473): Obelisks
+     * and the Gold Clock, re-emitted when a box on Buildings is ticked. Golden Walnuts (S7) have no entry, so no count.
+     */
+    private fun buildingCounts(farmId: Long): Flow<Map<PerfectionCategoryKind, ProgressCount?>> =
+        PerfectionBuildings.tickedIds(store, farmId).map { ticked ->
+            val isBuilt = PerfectionBuildings.isBuilt(data.buildingIds, ticked)
+            mapOf(
+                PerfectionCategoryKind.OBELISKS to buildingCount(PerfectionBuildings.OBELISK_IDS, isBuilt),
+                PerfectionCategoryKind.GOLDEN_CLOCK to buildingCount(listOf(PerfectionBuildings.GOLD_CLOCK_ID), isBuilt),
+            )
+        }.distinctUntilChanged()
 
     /** Community Center Bundles, Museum Donations, Lost Books (iOS `otherGoals()`): shared on a co-op farm. */
     private fun otherGoals(bundles: List<CcBundle>, museum: ProgressCount?, lostBooks: LostBooks): List<ChecklistGoalProgress> =
@@ -333,11 +344,16 @@ class PerfectionCalculator(
         )
     }
 
-    /** The counts iOS's host hands in (`AppShellPerfectionCounts`): Monster Slayer Hero and the farmer level. */
+    /**
+     * The counts iOS's host hands in (`AppShellPerfectionCounts`): Monster Slayer Hero, the farmer level, and the
+     * `building` flags' Obelisks and Gold Clock ([buildingCounts]; here, not in [singlePlayerSummary]'s `combine`, so
+     * that one keeps its five typed flows).
+     */
     private fun hostCounts(farmId: Long): Flow<Map<PerfectionCategoryKind, ProgressCount?>> = combine(
         EradicationProgress(store, farmId, playerId).kills(),
         SkillsProgress(store, farmId, emptyList(), playerId).levels(),
-    ) { kills, levels ->
+        buildingCounts(farmId),
+    ) { kills, levels, buildings ->
         val goals = data.eradicationGoals
         val skills = data.skills
         mapOf(
@@ -347,10 +363,10 @@ class PerfectionCalculator(
                 SkillsProgress.farmerLevel(skills.map { levels[it.id] ?: 0 }),
                 SkillsProgress.farmerLevel(skills.map { SkillsProgress.MAX_LEVEL }),
             ),
-        )
+        ) + buildings
     }
 
-    /** Built of present over [ids]; null until S6 writes the `building` flags ([PerfectionBuildings.NOT_TRACKED]). */
-    private fun buildingCount(ids: List<String>): ProgressCount? =
-        PerfectionBuildings.count(ids, PerfectionBuildings.NOT_TRACKED).let { (built, present) -> ProgressCount.counted(built, present) }
+    /** Built of present over [ids] (iOS `buildingCount`); null when the Buildings table has none of them. */
+    private fun buildingCount(ids: List<String>, isBuilt: (String) -> Boolean?): ProgressCount? =
+        PerfectionBuildings.count(ids, isBuilt).let { (built, present) -> ProgressCount.counted(built, present) }
 }
