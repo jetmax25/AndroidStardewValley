@@ -27,8 +27,6 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependenciesProvider
-import com.pickledgames.stardewvalleyguide.ui.farm.FarmHubRoute
-import com.pickledgames.stardewvalleyguide.ui.farm.farmPlaceholder
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,8 +39,9 @@ import kotlinx.coroutines.flow.stateIn
  * tab's graph by `farmDestinations`. ASV-471 puts the Buildings list ([BuildingsListScreen]) on `buildings`, the start of
  * a nested graph whose entry holds the group's one source (A14), and the upgrade page ([UpgradePageScreen]) on
  * `upgrade/{rowId}` beside it: pushed over the list it shares the group's source, pushed on any tab with no list under it
- * (a search result, Animals' building link, Perfection) it holds its own per-entry source (A18). The planner stays
- * Coming soon until ASV-472.
+ * (a search result, Animals' building link, Perfection) it holds its own per-entry source (A18). ASV-472 puts the
+ * upgrade planner ([UpgradePlannerScreen]) on `buildings/planner`, in the group's graph: it shares the group's source,
+ * under the list or as the group's only screen.
  */
 
 /** Buildings' routes, each built with the tab it is pushed on. Each argument is URL-encoded with [Uri.encode]. */
@@ -82,7 +81,7 @@ object BuildingsRoutes {
 fun NavGraphBuilder.buildingsDestinations(tab: ShellTab, deps: FarmDependenciesProvider) {
     navigation(route = BuildingsRoutes.group(tab), startDestination = BuildingsRoutes.buildings(tab)) {
         composable(BuildingsRoutes.buildings(tab)) { BuildingsListScreen(deps(tab), tab) }
-        farmPlaceholder(BuildingsRoutes.planner(tab), FarmHubRoute.Buildings)
+        composable(BuildingsRoutes.planner(tab)) { UpgradePlannerScreen(deps(tab), tab) }
     }
     composable(
         BuildingsRoutes.upgradePattern(tab),
