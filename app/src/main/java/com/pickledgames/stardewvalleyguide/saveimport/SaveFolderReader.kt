@@ -15,13 +15,14 @@ data class SaveFolderEntry(
 )
 
 /**
- * Reads a Stardew Valley save (iOS `SaveFolderReader.swift` at `034ccf35`, without `snapshot`, which ASV-488 adds). A
- * save is a folder `<FarmerName>_<uniqueId>/` holding `SaveGameInfo` (root `<Farmer>`, the load-menu preview) and the
- * farm file named like the folder (root `<SaveGame>`, authoritative). `*_old` backups are never read.
+ * Reads a Stardew Valley save (iOS `SaveFolderReader.swift` at `034ccf35`). A save is a folder
+ * `<FarmerName>_<uniqueId>/` holding `SaveGameInfo` (root `<Farmer>`, the load-menu preview) and the farm file named
+ * like the folder (root `<SaveGame>`, authoritative). `*_old` backups are never read.
  *
  * Android's pickers give `content://` documents, not paths, so the reader takes streams: the folder form takes the
  * picked folder's named children, and the files form takes the farm file and an optional `SaveGameInfo` (README
- * decision 2: both iOS picks are ported).
+ * decision 2: both iOS picks are ported). Each `read` has a `snapshot` twin that reads the header and the host's
+ * progress ([SaveProgressCollector]) in the same one pass over the farm file; its header equals `read`'s.
  */
 object SaveFolderReader {
     /**
@@ -39,6 +40,15 @@ object SaveFolderReader {
     fun read(folderName: String, entries: List<SaveFolderEntry>): SaveHeader {
         val files = files(folderName, entries)
         return read(openFarm = files.farmFile.open, openSaveGameInfo = files.saveGameInfo?.open)
+    }
+
+    /**
+     * Reads the header and the host player's progress of the farm file inside the folder named [folderName], in one
+     * pass; the same folder rules and errors as [read].
+     */
+    fun snapshot(folderName: String, entries: List<SaveFolderEntry>): SaveSnapshot {
+        val files = files(folderName, entries)
+        return snapshot(openFarm = files.farmFile.open, openSaveGameInfo = files.saveGameInfo?.open)
     }
 
     /** A save folder's farm file and the `SaveGameInfo` beside it, if any. */
@@ -65,8 +75,25 @@ object SaveFolderReader {
      * [IOException] from `close()` after a good parse (a pipe-backed descriptor reports the remote side's error there).
      * The folder form shares this.
      */
-    fun read(openFarm: () -> InputStream?, openSaveGameInfo: (() -> InputStream?)?): SaveHeader {
-        val header = opening(openFarm) { readFarmFile(it, sink = null) }
+    fun read(openFarm: () -> InputStream?, openSaveGameInfo: (() -> InputStream?)?): SaveHeader =
+        read(openFarm, openSaveGameInfo, sink = null)
+
+    /**
+     * Reads the header and the host player's progress of a farm file and an optional `SaveGameInfo` picked on their
+     * own: the same openers, order (the farm file is read and closed before `SaveGameInfo` is opened), errors and
+     * header warnings as [read].
+     */
+    fun snapshot(openFarm: () -> InputStream?, openSaveGameInfo: (() -> InputStream?)?): SaveSnapshot {
+        val collector = SaveProgressCollector()
+        return collector.snapshot(read(openFarm, openSaveGameInfo, collector))
+    }
+
+    private fun read(
+        openFarm: () -> InputStream?,
+        openSaveGameInfo: (() -> InputStream?)?,
+        sink: SaveXmlEventSink?,
+    ): SaveHeader {
+        val header = opening(openFarm) { readFarmFile(it, sink) }
         val preview = openSaveGameInfo?.let { open -> opening(open) { preview(it) } }
         return withMismatch(header, preview)
     }
@@ -78,6 +105,13 @@ object SaveFolderReader {
     fun read(farm: InputStream, saveGameInfo: InputStream?): SaveHeader {
         val header = readFarmFile(farm, sink = null)
         return withMismatch(header, saveGameInfo?.let { preview(it) })
+    }
+
+    /** [read]'s stream form, with the host player's progress read in the same pass. The caller closes both streams. */
+    fun snapshot(farm: InputStream, saveGameInfo: InputStream?): SaveSnapshot {
+        val collector = SaveProgressCollector()
+        val header = readFarmFile(farm, collector)
+        return collector.snapshot(withMismatch(header, saveGameInfo?.let { preview(it) }))
     }
 
     /** Reads the load-menu preview from a `SaveGameInfo` file (root `<Farmer>`). The caller closes [saveGameInfo]. */
@@ -106,7 +140,7 @@ object SaveFolderReader {
         "SaveGame/dayOfMonth", "SaveGame/currentSeason", "SaveGame/year", "SaveGame/whichFarm",
     )
 
-    /** The header pass; [sink] is ASV-488's seam for the progress sections on the same read. */
+    /** The header pass; [sink] (the progress collector, when given) receives every element of the same read. */
     internal fun readFarmFile(input: InputStream, sink: SaveXmlEventSink?): SaveHeader {
         val (root, values) = SaveXmlReader.read(input, farmPaths, sink)
         if (root != "SaveGame") throw SaveParseError.NotASaveFolder
@@ -164,7 +198,12 @@ object SaveFolderReader {
         )
     }
 
-    private inline fun <T> opening(open: () -> InputStream?, block: (InputStream) -> T): T {
+    /**
+     * Opens a stream with [open], lends it to [block] and closes it. An opener that returns null or throws an
+     * [IOException] / [SecurityException] is [SaveParseError.NotASaveFolder]. The one opener of the folder and files
+     * forms and of [SaveImportReader].
+     */
+    internal inline fun <T> opening(open: () -> InputStream?, block: (InputStream) -> T): T {
         val stream = try {
             open()
         } catch (e: IOException) {

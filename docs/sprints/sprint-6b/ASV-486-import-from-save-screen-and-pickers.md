@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-492 (the model, read and apply sides; ASV-479's words and ASV-491 under it), ASV-485 (applier and `createFarm` to wire in), S6a-ASV-400 (`ui/saveimport/SaveImportRoutes.kt`, the hub row) |
+| todo | ui | ASV-492 (the model, read and apply sides; ASV-479's words and ASV-491 under it), ASV-485 (applier and `createFarm` to wire in), ASV-498 (the save reader hardened before the import ships; added in the review of #267), S6a-ASV-400 (`ui/saveimport/SaveImportRoutes.kt`, the hub row) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/SaveImportFeature/Sources/SaveImportFeature/SaveImportViews.swift` (`SaveImportView` 21-200: `.fileImporter(isPresented:, allowedContentTypes: [.folder, .xml, .data], allowsMultipleSelection: true)` at 29, the help sheet 33-34, the "Warnings" card 162; `SaveImportCategoryView` 202-250; `SaveImportHelpView` 256-); `SaveImportReader.swift:55-65` (one folder, or a farm file and at most one `SaveGameInfo`); `SaveImportFeature.swift:76` (title "Import from Save"); `AppShellCoordinator.swift:255` (hub row), `1397-1411` (screen), `1446-1478` (`saveImportDeps`: Done / Cancel pop, create → `farmDidSwitch`); tests `SaveImportScreenTests.swift`, `AppShellTests/SaveImportWiringTests.swift` (`testDoneAndCancelLeaveTheScreen`).
