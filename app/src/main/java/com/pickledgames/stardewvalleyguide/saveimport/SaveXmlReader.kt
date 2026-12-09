@@ -260,9 +260,9 @@ class SaveXmlReader internal constructor(
          *   1,600 of its own. So a read past [RELEASE_AFTER_NAMES] asks for its parser to be finalized when it ends,
          *   and such parsers do not pile up.
          * - Cost (ASV-498's emulator table, API 35): the worst shape is the shortest names sharing one intern bucket;
-         *   an 8 MB file cycling through this many of them reads in at most about 4.3 s (256-character names with one
-         *   hash: about 2.7 s), 13 to 17 times an honest-shaped 8 MB read (0.25 to 0.29 s), inside the ticket's budget
-         *   of 20 times with a margin of about 1.2 to 1.5. The honest file has about twice a real save's element
+         *   an 8 MB file cycling through this many of them reads in 3.2 to 4.3 s (256-character names with one hash:
+         *   2.2 to 2.7 s), 13 to 18 times an honest-shaped 8 MB read (0.20 to 0.29 s), inside the ticket's budget of
+         *   20 times with a margin of about 1.1 to 1.5. The honest file has about twice a real save's element
          *   density. Past the bound's names a read's cost grows linearly with the file; a file of all-distinct
          *   colliding names is refused in about 1 s at any size.
          */
