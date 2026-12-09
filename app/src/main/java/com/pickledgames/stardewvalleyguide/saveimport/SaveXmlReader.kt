@@ -69,9 +69,9 @@ interface SaveXmlEventSink {
  * thread instead of failing; parser features cannot stop it there. A game save (.NET `XmlSerializer`) never has one.
  * The prolog must also be ASCII, because that Expat misreads some malformed UTF-8 in names (CVE-2022-25235).
  *
- * Known open gaps, tracked by ASV-498: Android's Expat wrapper interns every distinct element name as a JNI global
- * reference (about 51,000 distinct names abort the process), and its 128-bucket intern table makes colliding names
- * quadratic.
+ * Android only, not iOS (ASV-498): Android's Expat wrapper interns every distinct element name as a JNI global
+ * reference, so one read may hold at most [MAX_ELEMENT_NAMES] distinct element names; one more is
+ * [SaveParseError.MalformedXml].
  *
  * The constructor is internal only so a test can drive [startElement] with its own attributes; callers use [read].
  */
@@ -98,6 +98,9 @@ class SaveXmlReader internal constructor(
     /** The element's attributes while a sink's [SaveXmlEventSink.didStart] runs. */
     private var current: Attributes? = null
 
+    /** The distinct element names of this read, as written (at most [MAX_ELEMENT_NAMES]; one more is refused). */
+    private val elementNames = HashSet<String>()
+
     /** The distinct attribute names fetched in this read (at most [MAX_ATTRIBUTES]; one more is refused). */
     private val fetchedNames = HashSet<String>()
 
@@ -119,6 +122,8 @@ class SaveXmlReader internal constructor(
 
     override fun startElement(uri: String?, localName: String?, qName: String, attributes: Attributes) {
         if (qName.length > MAX_NAME_LENGTH) refuse()
+        // The name as written: Android has interned it by now, and once this throws it interns no more for the read.
+        if (elementNames.add(qName) && elementNames.size > MAX_ELEMENT_NAMES) refuse()
         // A count, not a name: on Android each attribute name fetched is interned as a JNI global reference, so no
         // attribute name is fetched here; only a sink's SaveXmlAttributes.value fetches them.
         if (attributes.length > MAX_ATTRIBUTES) refuse()
@@ -189,6 +194,28 @@ class SaveXmlReader internal constructor(
          * `MAX_ATTRIBUTES + 1` fetched names for the read.
          */
         const val MAX_NAME_LENGTH = 256
+
+        /**
+         * The most distinct element names (as written, prefix included) one read may hold; one more is
+         * [SaveParseError.MalformedXml]. Android only, not iOS (ASV-498). Android's Expat wrapper
+         * (`org.apache.harmony.xml.ExpatParser`) interns each distinct element name as one JNI global reference before
+         * it calls [startElement]; ART's table holds 51,200 and an overflow aborts the process (SIGABRT), which the JVM
+         * tests cannot see. The wrapper's intern table has 128 buckets, searched one by one, so a read costs up to
+         * elements x distinct names: without a bound, quadratic.
+         *
+         * - Floor: a real 1.6 farm file is estimated at about 1,000 distinct element names (the game's
+         *   `XmlSerializer` member and type names; an estimate, not a count: no real save is in the repo, and the
+         *   fixtures are synthetic, at most 56 per file). This bound is about eight times that estimate.
+         * - Ceiling: the references are released only when GC finalizes the parser, so several reads can be live at
+         *   once. A read interns at most `MAX_ELEMENT_NAMES + 1` element names and `MAX_ATTRIBUTES + 1` attribute
+         *   names (8,258): three unfinalized parsers (one import's header, snapshot and preview reads) hold 24,774 of
+         *   the 51,200 entries, and six still fit (49,548).
+         * - Cost (ASV-498's emulator table, API 35): an 8 MB file whose elements cycle through this many 256-character
+         *   names with one hash read in at most 2.9 s, about 10 times an honest-shaped 8 MB read (0.28 s), inside the
+         *   ticket's budget of 20 times. Past the bound's names a read's cost grows linearly with the file; a file of
+         *   all-distinct colliding names is refused in about 1 s at any size.
+         */
+        const val MAX_ELEMENT_NAMES = 8192
 
         /**
          * Two Android-only bounds on attributes (review of #267), both refused as [SaveParseError.MalformedXml]:
