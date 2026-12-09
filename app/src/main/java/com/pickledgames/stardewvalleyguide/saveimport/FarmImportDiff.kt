@@ -342,14 +342,15 @@ data class FarmImportDiff(
                 unmapped = unmapped.toSet().sorted(),
             )
 
-        // The sub-diffs of ASV-483 and ASV-484. Each decides, as iOS `make` does, whether the save covers its
-        // category (null: no entry, never touched) and returns "no change" until its ticket ports it.
+        // The sub-diffs. Each decides, as iOS `make` does, whether the save covers its category (null: no entry,
+        // never touched). The Community Center and friendship call their files (ASV-483); the ASV-484 ones return
+        // "no change" until that ticket ports them.
 
         /**
-         * ASV-483: iOS `make` 356-365 and `communityCenterDiff` (436-469). Covered when `CommunityCenter` and
-         * `bundleData` are present, or `mailReceived` is (the route).
+         * iOS `make` 356-365. Covered when `CommunityCenter` and `bundleData` are present (the bundle work,
+         * [communityCenterImportDiff]), or `mailReceived` is (the route, first in `changed`: [withRoute]). With the
+         * mail alone the diff carries the route change only.
          */
-        @Suppress("UNUSED_PARAMETER")
         private fun communityCenterDiff(
             current: CurrentFarmState,
             incoming: SaveSnapshot,
@@ -358,17 +359,19 @@ data class FarmImportDiff(
         ): CategoryDiff? {
             val ccCovered = "CommunityCenter" !in missing && "bundleData" !in missing
             val mailCovered = "mailReceived" !in missing
-            return if (ccCovered || mailCovered) CategoryDiff() else null
+            if (!ccCovered && !mailCovered) return null
+            val diff = if (ccCovered) communityCenterImportDiff(current, incoming, mapping) else CategoryDiff()
+            return if (mailCovered) diff.withRoute(current.isJojaMember, incoming.isJojaMember) else diff
         }
 
-        /** ASV-483: iOS `friendshipDiff` (562-596). Covered when `friendshipData` is present. */
-        @Suppress("UNUSED_PARAMETER")
+        /** iOS `make` 378-380. Covered when `friendshipData` is present ([friendshipImportDiff]). */
         private fun friendshipDiff(
             current: CurrentFarmState,
             incoming: SaveSnapshot,
             mapping: SaveImportMapping,
             missing: Set<String>,
-        ): CategoryDiff? = if ("friendshipData" in missing) null else CategoryDiff()
+        ): CategoryDiff? =
+            if ("friendshipData" in missing) null else friendshipImportDiff(current.friendship, incoming, mapping)
 
         /** ASV-484: iOS `craftingDiff` (479-499). Covered when `craftingRecipes` is present. */
         @Suppress("UNUSED_PARAMETER")
