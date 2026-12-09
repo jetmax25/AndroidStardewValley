@@ -32,6 +32,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.initializer
@@ -633,6 +634,32 @@ class AnimalPageScreenTest {
         waitFor(addAnimal())
         compose.waitForIdle()
         assertEquals("tab/Farm/animals/roster", route())
+    }
+
+    /**
+     * An entry removed elsewhere while the activity is stopped: the page stays while stopped, and once the activity is
+     * resumed it leaves once, to My animals (the removed-entry watch waits for `RESUMED`, not only checks it). The
+     * group's roster model reads the same roster flow as the page's model: once it has dropped the row, the removal
+     * was seen while stopped.
+     */
+    @Test
+    fun anEntryRemovedWhileStoppedLeavesOnceOnResume() {
+        val hen = add("white-chicken", name = "Hen")
+        openThePageOf(hen)
+        val rosterModel = checkNotNull(onUi { heldInTheGroup().source.value }).roster
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        edit { roster.remove(farmId, hen.id) }
+        compose.waitUntil(TIMEOUT) {
+            compose.waitForIdle()
+            entries().isEmpty() && rosterModel.state.value.rows.none { it.id == hen.id }
+        }
+        compose.waitForIdle()
+        assertEquals("left while stopped", "tab/Farm/animals/entry/${hen.id}", route())
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        waitForRoute("tab/Farm/animals/roster")
+        waitFor(addAnimal())
+        compose.waitForIdle()
+        assertEquals("a second Back ran", "tab/Farm/animals/roster", route())
     }
 
     /** The page's scroll place survives a push and Back: its scroll state is made once the page is loaded (ASV-464). */

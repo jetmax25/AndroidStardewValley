@@ -176,16 +176,18 @@ internal fun animalBuildingRoute(tab: ShellTab, ref: UpgradeRef): String = Build
 /**
  * An entry page whose entry goes (removed elsewhere, another farm current; [AnimalDetailState.isRemoved]) goes back
  * once (iOS sets `isRemoved` and nothing reads it: a divergence, ASV-466's decision), and only once the page is in
- * front (`RESUMED`): a page covered by its form or in the background leaves when it is back in front, and a page already
+ * front (`RESUMED`): a page in the background (activity stopped) leaves once resumed; a page covered by its form is
+ * drawn again on return and, its entry gone, shows the Animals root in place ([AnimalsRootInPlace]); a page already
  * leaving (its own "Remove animal", or Back) is never `RESUMED` again, so it pops nothing beneath. One effect per
- * [visit], so one Back.
+ * [visit], so one Back. The state is read for `isRemoved` alone: the model's first state is not removed, and every
+ * later one is loaded.
  */
 @Composable
 private fun LeaveWhenRemoved(visit: AnimalEntryVisit, model: AnimalDetailModel) {
     val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(visit, lifecycle, dispatcher) {
-        model.state.first { it.isLoaded && it.isRemoved }
+        model.state.first { it.isRemoved }
         lifecycle.withResumed { dispatcher?.onBackPressed() }
     }
 }
