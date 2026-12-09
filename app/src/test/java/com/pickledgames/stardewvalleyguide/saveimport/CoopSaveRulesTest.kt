@@ -346,6 +346,22 @@ class CoopSaveRulesTest {
     }
 
     /**
+     * A pre-1.6 cabin's `indoors/farmhand` inside a world section (the Community Center's `bundles`) is no farmhand:
+     * roots are looked for only outside a section, as iOS (`didStart` 111-130), and the bundles read as before.
+     */
+    @Test
+    fun aCabinFarmhandInsideTheCommunityCenterBundlesIsNotAFarmhand() {
+        val inner = "<indoors><farmhand>" + farmer("Inner", "999", fish("(O)999", 9)) + "</farmhand></indoors>"
+        val farm = farmXml(farmhands = "").replace("<bundles><item>", "<bundles>$inner<item>")
+        assertTrue(farm.contains("<bundles>$inner<item>"))
+        val save = SaveFolderReader.snapshot(openFarm = { ByteArrayInputStream(farm.toByteArray(Charsets.UTF_8)) }, openSaveGameInfo = null)
+        assertEquals(emptyList<SaveFarmhand>(), save.farmhands)
+        assertEquals(emptyList<SaveSkippedFarmhand>(), save.skippedFarmhands)
+        assertEquals(mapOf(23 to listOf(true)), save.bundleProgress)
+        assertEquals(snapshot(farmhands = ""), save)
+    }
+
+    /**
      * A farmhand's snapshot: its header is the save's with its own name and id and no warnings (iOS 233-236), its
      * `stats` sections read as the host's do, its warnings name the player sections only, and the first `name` and
      * `UniqueMultiplayerID` win (iOS 180).
@@ -426,7 +442,7 @@ class CoopSaveRulesTest {
      * [SaveSnapshot.FARMHAND_LIMIT] farmhands with section storage and [SaveProgressCollector.MAX_OVER_LIMIT_LISTED]
      * more without; the rest are read over. Asserted by count, not by time; iOS keeps every root (126).
      */
-    @Test(timeout = 60_000)
+    @Test(timeout = 10_000)
     fun aFloodOfEmptyFarmhandRootsKeepsABoundedNumberUnderBothRoots() {
         val flood = 200_000
         val listed = SaveProgressCollector.MAX_OVER_LIMIT_LISTED
@@ -457,7 +473,7 @@ class CoopSaveRulesTest {
      * A farmhand past the cap gets no section storage, whatever it holds: only its name is kept, for the first
      * [SaveProgressCollector.MAX_OVER_LIMIT_LISTED] of them.
      */
-    @Test(timeout = 60_000)
+    @Test(timeout = 10_000)
     fun farmhandsPastTheCapHoldNoSectionsUnderBothRoots() {
         val total = 20_000
         val listed = SaveProgressCollector.MAX_OVER_LIMIT_LISTED
@@ -489,7 +505,7 @@ class CoopSaveRulesTest {
      * reads below long-named ancestors (its root is matched by the last two names, at fixed places). The children reuse
      * 100 names.
      */
-    @Test(timeout = 60_000)
+    @Test(timeout = 5_000)
     fun longNamesWithManyChildrenReadInLinearTimeUnderBothFarmhandRoots() {
         val long = name(SaveXmlReader.MAX_NAME_LENGTH)
         val many = StringBuilder()
@@ -514,13 +530,14 @@ class CoopSaveRulesTest {
     }
 
     /**
-     * A 30 000-deep staircase reads in linear time and memory inside a farmhand's item (the item-leaf depth cap holds
+     * A 60 000-deep staircase reads in linear time and memory inside a farmhand's item (the item-leaf depth cap holds
      * there: a key nested past it is not read), directly under a farmhand root (a section named at its bottom is too
-     * deep to be one), and above a cabin's farmhand (found 30 000 elements down by its last two names).
+     * deep to be one), and above a cabin's farmhand (found 60 000 elements down by its last two names). The 5 s budget is
+     * ASV-488's: a path joined per element (the square of the depth) takes far longer.
      */
-    @Test(timeout = 60_000)
+    @Test(timeout = 5_000)
     fun aDeepStaircaseReadsUnderBothFarmhandRoots() {
-        val depth = 30_000
+        val depth = 60_000
         val up = StringBuilder(depth * 7)
         repeat(depth) { up.append("<a><b/>") }
         val down = "</a>".repeat(depth)
@@ -551,10 +568,11 @@ class CoopSaveRulesTest {
     /**
      * Whitespace between closing tags builds up in the text buffer; it is read once, at a leaf or at the end of a
      * farmhand's `name`, never at every element end (the square of its size). Inside an item's key and inside `name`.
+     * The 5 s budget is ASV-488's: the text read at every element end takes far longer.
      */
-    @Test(timeout = 60_000)
+    @Test(timeout = 5_000)
     fun whitespaceBetweenClosingTagsReadsInLinearTimeUnderBothFarmhandRoots() {
-        val k = 6_000
+        val k = 12_000
         val spaces = " ".repeat(1_000)
         val text = StringBuilder(k * 1_010)
         repeat(k) { text.append("<a>") }
@@ -571,7 +589,7 @@ class CoopSaveRulesTest {
     }
 
     /** Many children under a farmhand root (ten names) and many items in one of its sections read, each once. */
-    @Test(timeout = 60_000)
+    @Test(timeout = 5_000)
     fun manyChildrenUnderAFarmhandRootReadUnderBothRoots() {
         val many = StringBuilder()
         repeat(300_000) { many.append("<a").append(it % 10).append("/>") }
