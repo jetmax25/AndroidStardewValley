@@ -20,7 +20,7 @@
 
 ## Acceptance criteria
 
-- [ ] `ChainCalculatorScreenTest` (`RoomTestDb`): `theRootRowOpensTheCalculator` (route `tab/Farm/machines/calculator`, screen shows the empty prompt); `theCalculatorOpensPreset` (route `…/machines/calculator?input=(O)454` shows Ancient Fruit's Keg row first); `theRenderedCalculatorShowsItsRowsAndTheArtisanToggleActs` (Artisan on raises the Wine row by the Artisan percent and stores only `professionToggles/artisan`); `theCalculatorsControlsAreNotCompletions` (quality, Artisan and search write no completion flag); `seeAllFromTheHarvestCalculatorLandsHere` (S6a's crop calculator "See all" for Ancient Fruit on the Today tab ends on `tab/Today/machines/calculator?input=(O)454` showing its rows).
+- [ ] `ChainCalculatorScreenTest` (`RoomTestDb`): `theRootRowOpensTheCalculator` (route `tab/Farm/machines/calculator`, screen shows the empty prompt); `theCalculatorOpensPreset` (route `…/machines/calculator?input=(O)454` shows Ancient Fruit with a Keg row, with Keg → Cask after the single steps (Dehydrator is first, as on iOS)); `theRenderedCalculatorShowsItsRowsAndTheArtisanToggleActs` (Artisan on raises the Wine row by the Artisan percent and stores only `professionToggles/artisan`); `theCalculatorsControlsAreNotCompletions` (quality, Artisan and search write no completion flag); `seeAllFromTheHarvestCalculatorLandsHere` (S6a's crop calculator "See all" for Ancient Fruit on the Today tab ends on `tab/Today/machines/calculator?input=(O)454` showing its rows).
 - [ ] Same test: the search text and quality survive a configuration change and Back from an item page (A13).
 - [ ] Goldens above, exact on Linux.
 - [ ] Validate command green.
