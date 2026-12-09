@@ -8,6 +8,19 @@ internal object SaveFixtures {
         checkNotNull(SaveFixtures::class.java.getResourceAsStream("/saves/$name.xml")) { "missing fixture $name.xml" }
             .use { it.readBytes() }
 
+    /** iOS `SaveImportProgressTests.folderName`: the folder reader wants the farm file named like its folder. */
+    const val FOLDER_NAME = "Mira_413298771"
+
+    /**
+     * The fixture `<name>.xml` read as the farm file of a save folder `<Farmer>_<id>/`, through the folder form of
+     * [SaveFolderReader.snapshot] (iOS `SaveImportProgressTests.snapshot(ofFixture:)`; ASV-489).
+     */
+    fun snapshot(name: String): SaveSnapshot {
+        val farm = bytes(name)
+        val entries = listOf(SaveFolderEntry(displayName = FOLDER_NAME, open = { farm.inputStream() }))
+        return SaveFolderReader.snapshot(FOLDER_NAME, entries)
+    }
+
     /** The values written in `pc16.farm.xml`. */
     val pcHeader = SaveHeader(
         gameVersion = "1.6.15", farmerName = "Mira", farmName = "Willow", day = 17, season = SaveSeason.SUMMER,

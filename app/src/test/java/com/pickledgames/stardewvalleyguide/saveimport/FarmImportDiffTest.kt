@@ -7,10 +7,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The pure diff, on hand-built snapshots and a small mapping table: the eight core cases of iOS `FarmImportDiffTests`
- * (`Packages/SaveImport/Tests/SaveImportTests/FarmImportDiffTests.swift` at `034ccf35`) and its fourteen Community
- * Center and friendship cases (ASV-483), by name and with the same values, over iOS's own fixture mapping. The
- * tracker, idempotence and selection cases are ASV-484's.
+ * The pure diff, on hand-built snapshots and a small mapping table: every one of the 29 cases of iOS
+ * `FarmImportDiffTests` (`Packages/SaveImport/Tests/SaveImportTests/FarmImportDiffTests.swift` at `034ccf35`), by name
+ * and with the same values, over iOS's own fixture mapping: the eight core cases (ASV-476), the fourteen Community
+ * Center and friendship cases (ASV-483), and the five tracker cases with the idempotence and selection cases
+ * (ASV-484). The Android-only cases follow them.
  */
 class FarmImportDiffTest {
     // Helpers
@@ -539,6 +540,169 @@ class FarmImportDiffTest {
         assertEquals(listOf("bundles:x"), diff[ImportCategory.COMMUNITY_CENTER].unmapped)
     }
 
+    // Crafting, shipped, secret notes, monsters and mastery (ASV-484), one test each against an empty farm
+
+    /**
+     * Crafting: a recipe key in the save's `craftingRecipes` → learned; a crafted count > 0 → crafted too. The save
+     * writes "Oil Of Garlic" for the wiki's "Oil of Garlic", so names also match ignoring case. Save is truth: a recipe
+     * the farm has that the save lacks is un-learned and un-crafted.
+     */
+    @Test
+    fun testCraftingKeysLearnedAndCraftedAndSaveIsTruth() {
+        val mapping =
+            SaveImportMapping(craftingRecipes = mapOf("Chest" to "(BC)130", "Oil of Garlic" to "(O)772", "Scarecrow" to "(BC)8"))
+        val incoming = snapshot().copy(craftingKnown = mapOf("Chest" to 4, "Oil Of Garlic" to 0, "Mod Lamp" to 1))
+        val diff = FarmImportDiff.make(current = farm(), incoming = incoming, mapping = mapping)
+        assertEquals(setOf("learned|(BC)130", "crafted|(BC)130", "learned|(O)772"), diff[ImportCategory.CRAFTING].toComplete)
+        assertEquals(listOf("Mod Lamp"), diff[ImportCategory.CRAFTING].unmapped)
+        assertTrue(diff[ImportCategory.CRAFTING].toUncomplete.isEmpty())
+
+        val had =
+            farm().copy(
+                crafting = CategoryState(done = setOf("learned|(BC)8", "crafted|(BC)8", "crafted|(O)772", "learned|(X)9")),
+            )
+        val again = FarmImportDiff.make(current = had, incoming = incoming, mapping = mapping)
+        assertEquals(
+            "a key no save name maps to (X)9 is never un-done",
+            setOf("learned|(BC)8", "crafted|(BC)8", "crafted|(O)772"),
+            again[ImportCategory.CRAFTING].toUncomplete,
+        )
+        assertEquals("(BC)130", CraftingImportKey.decode("crafted|(BC)130")?.recipeId)
+        assertEquals(true, CraftingImportKey.decode("crafted|(BC)130")?.crafted)
+        assertEquals(false, CraftingImportKey.decode("learned|(BC)130")?.crafted)
+        assertNull(CraftingImportKey.decode("(BC)130"))
+    }
+
+    /**
+     * Shipped: `basicShipped` ids with a count > 0 → the collection slug. An item that is not a collection row (Wood,
+     * (O)388) is skipped, never unmapped: only the Collections tab's items count. Save is truth over the collection.
+     */
+    @Test
+    fun testShippedMapsCollectionItemsOnly() {
+        val mapping = SaveImportMapping(shipping = mapOf("(O)24" to "parsnip", "(O)613" to "apple"))
+        val incoming =
+            snapshot().copy(
+                shipped = mapOf("(O)24" to 15, "(O)388" to 200, "(O)613" to 0),
+                unmappedKeys = listOf("basicShipped:-5"),
+            )
+        val diff =
+            FarmImportDiff.make(
+                current = farm().copy(shipped = CategoryState(done = setOf("apple", "brown-egg"))),
+                incoming = incoming,
+                mapping = mapping,
+            )
+        assertEquals(setOf("parsnip"), diff[ImportCategory.SHIPPED].toComplete)
+        assertEquals("brown-egg: no save id maps to it", setOf("apple"), diff[ImportCategory.SHIPPED].toUncomplete)
+        assertEquals("Wood is skipped, not unmapped", listOf("basicShipped:-5"), diff[ImportCategory.SHIPPED].unmapped)
+    }
+
+    /**
+     * Secret notes by number → `note-<n>`. Numbers from 1000 are Ginger Island Journal Scraps (decompiled
+     * GameLocation.cs:348 `JOURNAL_INDEX = 1000`) and are skipped; a note number the table lacks is unmapped by its
+     * title.
+     */
+    @Test
+    fun testSecretNotesByNumberAndJournalScrapsAreSkipped() {
+        val mapping = SaveImportMapping(secretNotes = mapOf(1 to "note-1", 7 to "note-7", 9 to "note-9"))
+        val incoming = snapshot().copy(secretNotesSeen = setOf(1, 7, 30, 1004))
+        val diff =
+            FarmImportDiff.make(
+                current = farm().copy(secretNotes = CategoryState(done = setOf("note-9"))),
+                incoming = incoming,
+                mapping = mapping,
+            )
+        assertEquals(setOf("note-1", "note-7"), diff[ImportCategory.SECRET_NOTES].toComplete)
+        assertEquals(setOf("note-9"), diff[ImportCategory.SECRET_NOTES].toUncomplete)
+        assertEquals(listOf("Secret Note #30"), diff[ImportCategory.SECRET_NOTES].unmapped)
+    }
+
+    /**
+     * Monster goals: a goal's kills = the sum of the save's kills over its member monsters, by the documented name →
+     * slug rule. Game names from Data/MonsterSlayerQuests.json (1.6.15); "Shadow Guy" has no app monster → unmapped.
+     * Every goal is set, absent = 0 (save is truth); a known monster in no goal (Ghost) is skipped.
+     */
+    @Test
+    fun testMonsterGoalKillsAreSummedByTheNameToSlugRule() {
+        val mapping =
+            SaveImportMapping(
+                monsterGoals =
+                    mapOf(
+                        "green-slime" to listOf("slimes"),
+                        "red-sludge" to listOf("slimes"),
+                        "dust-sprite" to listOf("dust-sprites"),
+                        "cave-fly" to listOf("cave-insects"),
+                        "skeleton-mage" to listOf("skeletons"),
+                        "ghost" to emptyList(),
+                    ),
+            )
+        val incoming =
+            snapshot().copy(
+                monsterKills =
+                    mapOf(
+                        "Green Slime" to 42,
+                        "Sludge" to 8,
+                        "Dust Spirit" to 3,
+                        "Fly" to 2,
+                        "Skeleton Mage" to 1,
+                        "Ghost" to 5,
+                        "Shadow Guy" to 4,
+                        "Bat" to 0,
+                    ),
+            )
+        val current =
+            farm().copy(
+                monsters =
+                    KillsState(
+                        known =
+                            mapOf(
+                                "slimes" to "Slimes",
+                                "dust-sprites" to "Dust Sprites",
+                                "cave-insects" to "Cave Insects",
+                                "skeletons" to "Skeletons",
+                                "bats" to "Bats",
+                            ),
+                        kills = mapOf("bats" to 9, "skeletons" to 1),
+                    ),
+            )
+        val diff = FarmImportDiff.make(current = current, incoming = incoming, mapping = mapping)
+        assertEquals(
+            listOf(
+                FarmImportChange.Kills(goalId = "bats", from = 9, to = 0),
+                FarmImportChange.Kills(goalId = "cave-insects", from = 0, to = 2),
+                FarmImportChange.Kills(goalId = "dust-sprites", from = 0, to = 3),
+                FarmImportChange.Kills(goalId = "slimes", from = 0, to = 50),
+            ),
+            diff[ImportCategory.MONSTERS].changed,
+        )
+        assertEquals(listOf("Shadow Guy"), diff[ImportCategory.MONSTERS].unmapped)
+        assertEquals("skeleton-mage", SaveMonsterName.slug("Skeleton Mage"))
+        assertEquals("dust-sprite", SaveMonsterName.slug("Dust Spirit"))
+        assertEquals("cave-fly", SaveMonsterName.slug("Fly"))
+        assertEquals("iridium-bat", SaveMonsterName.slug("  Iridium   Bat "))
+    }
+
+    /**
+     * Mastery: `mastery_<n>` → the skill by the game's skill index (decompiled Farmer.cs:73-81: farming 0, fishing 1,
+     * foraging 2, mining 3, combat 4). A 1.5 save (no `masteryExp`) has no mastery row; `masteryExp` itself is never
+     * imported.
+     */
+    @Test
+    fun testMasteryByTheGamesSkillIndexAndNotOnA15Save() {
+        val mapping =
+            SaveImportMapping(masteries = mapOf(0 to "farming", 1 to "fishing", 2 to "foraging", 3 to "mining", 4 to "combat"))
+        val incoming = snapshot().copy(masteryExp = 15000, masteryClaimed = setOf(0, 2))
+        val diff =
+            FarmImportDiff.make(
+                current = farm().copy(mastery = CategoryState(done = setOf("combat"))),
+                incoming = incoming,
+                mapping = mapping,
+            )
+        assertEquals(setOf("farming", "foraging"), diff[ImportCategory.MASTERY].toComplete)
+        assertEquals(setOf("combat"), diff[ImportCategory.MASTERY].toUncomplete)
+        val v15 = snapshot().copy(masteryClaimed = setOf(0))
+        assertNull(FarmImportDiff.make(current = farm(), incoming = v15, mapping = mapping).categories[ImportCategory.MASTERY])
+    }
+
     // Informational rows
 
     /** Golden walnuts: one informational count, never a category, never applied, not counted by `isEmpty`. */
@@ -566,6 +730,90 @@ class FarmImportDiffTest {
         assertFalse(ImportCategory.entries.map { it.raw }.any { it.lowercase().contains("achievement") })
         assertTrue(diff.isEmpty)
         assertEquals("applying information changes nothing", farm(), farm().applying(diff))
+    }
+
+    // Idempotence and selection (ASV-484)
+
+    /** Apply the diff with the pure helper, diff the same save again → empty; over all twelve categories. */
+    @Test
+    fun testApplyingTheDiffThenDiffingAgainIsEmpty() {
+        val incoming =
+            snapshot().copy(
+                header = header(day = 17, season = SaveSeason.SUMMER, year = 3, farmType = SaveFarmType.WILDERNESS),
+                isJojaMember = true,
+                fishCaught = mapOf("(O)2" to 1, "(O)3" to 1, "(O)77" to 1),
+                museumDonations = setOf("(O)60"),
+                cooked = mapOf("(O)194" to 2),
+                bundles =
+                    mapOf(
+                        14 to bundle("Crafts Room/14", "Construction/BO 114 1/388 99 0 388 99 0 390 99 0 709 10 0/4/3/14"),
+                        5 to bundle("Pantry/5", "Rare Crops/O 347 1/417 1 0 433 1 0/0//5"),
+                    ),
+                bundleProgress = mapOf(14 to listOf(true, true, true, false), 5 to listOf(true, true)),
+                friendship =
+                    mapOf(
+                        "Penny" to SaveFriendship(points = 3600, status = SaveFriendshipStatus.Married),
+                        "Haley" to SaveFriendship(points = 250, status = SaveFriendshipStatus.Dating),
+                        "Lewis" to SaveFriendship(points = 10, status = SaveFriendshipStatus.Friendly),
+                    ),
+                // The five tracker categories and both informational rows.
+                craftingKnown = mapOf("Chest" to 2, "Scarecrow" to 0),
+                shipped = mapOf("(O)24" to 3),
+                secretNotesSeen = setOf(1),
+                monsterKills = mapOf("Green Slime" to 5, "Shadow Guy" to 1),
+                masteryExp = 100,
+                masteryClaimed = setOf(1),
+                goldenWalnutsFound = 3,
+                achievements = setOf(4),
+            )
+        val mapping =
+            mapping.copy(
+                craftingRecipes = mapOf("Chest" to "(BC)130", "Scarecrow" to "(BC)8"),
+                shipping = mapOf("(O)24" to "parsnip"),
+                secretNotes = mapOf(1 to "note-1", 2 to "note-2"),
+                monsterGoals = mapOf("green-slime" to listOf("slimes")),
+                masteries = mapOf(0 to "farming", 1 to "fishing"),
+            )
+        val current =
+            farm().copy(
+                crafting = CategoryState(done = setOf("crafted|(BC)8")),
+                secretNotes = CategoryState(done = setOf("note-2")),
+                monsters = KillsState(kills = mapOf("bats" to 4)),
+                mastery = CategoryState(done = setOf("farming")),
+                fish = CategoryState(done = setOf("A")),
+                cooking = CategoryState(done = setOf("81")),
+                communityCenter = CategoryState(done = setOf("Construction Bundle|Hardwood")),
+                friendship = FriendshipState(hearts = mapOf("Kent" to 5, "Penny" to 3), dating = setOf("Abigail")),
+            )
+        val first = FarmImportDiff.make(current = current, incoming = incoming, mapping = mapping)
+        assertFalse(first.isEmpty)
+        for (category in listOf(
+            ImportCategory.CRAFTING,
+            ImportCategory.SHIPPED,
+            ImportCategory.SECRET_NOTES,
+            ImportCategory.MONSTERS,
+            ImportCategory.MASTERY,
+        )) {
+            assertFalse("$category has something to write", first[category].isEmpty)
+        }
+        val second = FarmImportDiff.make(current = current.applying(first), incoming = incoming, mapping = mapping)
+        assertTrue("$second", second.isEmpty)
+        assertEquals(
+            "shown again, never applied",
+            listOf(ImportInformation.Walnuts(found = 3), ImportInformation.Achievements(count = 1)),
+            second.information,
+        )
+        assertEquals("unmapped is reported again, and does not count", listOf("(O)77"), second[ImportCategory.FISH].unmapped)
+    }
+
+    /** Only the selected categories are applied. */
+    @Test
+    fun testApplyingOnlyTheSelectedCategories() {
+        val incoming = snapshot().copy(fishCaught = mapOf("(O)3" to 1), museumDonations = setOf("(O)60"))
+        val diff = FarmImportDiff.make(current = farm(), incoming = incoming, mapping = mapping)
+        val applied = farm().applying(diff, categories = setOf(ImportCategory.MUSEUM))
+        assertEquals(setOf("mineral|Emerald"), applied.museum.done)
+        assertEquals(emptySet<String>(), applied.fish.done)
     }
 
     // Android only
@@ -672,5 +920,163 @@ class FarmImportDiffTest {
         )
         val again = FarmImportDiff.make(current = farm().applying(diff), incoming = incoming, mapping = mapping)
         assertTrue("$again", again.isEmpty)
+    }
+
+    // Android only (ASV-484)
+
+    /**
+     * Each tracker category, and the achievements row, needs its own section: without it the category has no entry
+     * (the information no row) and the others are as with it, though the snapshot's field holds data that would
+     * change the farm.
+     */
+    @Test
+    fun aTrackerCategoryWithoutItsSectionIsNeverTouched() {
+        val mapping =
+            mapping.copy(
+                craftingRecipes = mapOf("Chest" to "(BC)130"),
+                shipping = mapOf("(O)24" to "parsnip"),
+                secretNotes = mapOf(1 to "note-1"),
+                monsterGoals = mapOf("green-slime" to listOf("slimes")),
+            )
+        val current =
+            farm().copy(
+                crafting = CategoryState(done = setOf("learned|(BC)130", "crafted|(BC)130")),
+                shipped = CategoryState(done = setOf("parsnip")),
+                secretNotes = CategoryState(done = setOf("note-1")),
+                monsters = KillsState(kills = mapOf("slimes" to 7)),
+            )
+        val incoming =
+            snapshot().copy(
+                craftingKnown = mapOf("Mod Lamp" to 1),
+                shipped = mapOf("(O)388" to 1),
+                secretNotesSeen = setOf(30),
+                monsterKills = mapOf("Shadow Guy" to 2),
+                achievements = setOf(4, 5),
+            )
+        val covered = FarmImportDiff.make(current = current, incoming = incoming, mapping = mapping)
+        val sections =
+            listOf(
+                "craftingRecipes" to ImportCategory.CRAFTING,
+                "basicShipped" to ImportCategory.SHIPPED,
+                "secretNotesSeen" to ImportCategory.SECRET_NOTES,
+                "specificMonstersKilled" to ImportCategory.MONSTERS,
+            )
+        for ((_, category) in sections) assertFalse("covered, $category would write", covered[category].isEmpty)
+        assertTrue(covered.information.contains(ImportInformation.Achievements(count = 2)))
+        for ((section, category) in sections) {
+            val missing = incoming.copy(warnings = listOf(SaveParseWarning.MissingSection(section)))
+            val diff = FarmImportDiff.make(current = current, incoming = missing, mapping = mapping)
+            assertNull("no $section", diff.categories[category])
+            assertEquals("no $section: the rest as covered", covered.categories - category, diff.categories)
+            assertEquals("no $section", current, current.applying(diff, categories = setOf(category)))
+        }
+        val noAchievements = incoming.copy(warnings = listOf(SaveParseWarning.MissingSection("achievements")))
+        assertEquals(
+            "no achievements: no row",
+            listOf<ImportInformation>(ImportInformation.Walnuts(found = 0)),
+            FarmImportDiff.make(current = current, incoming = noAchievements, mapping = mapping).information,
+        )
+    }
+
+    /**
+     * iOS clamps a goal's sum to `Int.max` on overflow (`addingReportingOverflow`): two members of one goal at
+     * [Int.MAX_VALUE] and 5 sum to [Int.MAX_VALUE], never a negative count; a sum below the cap is exact.
+     */
+    @Test
+    fun aMonsterGoalsSumIsCappedAtIntMaxValue() {
+        val mapping =
+            SaveImportMapping(
+                monsterGoals =
+                    mapOf(
+                        "green-slime" to listOf("slimes"),
+                        "red-sludge" to listOf("slimes"),
+                        "frost-jelly" to listOf("slimes", "frost"),
+                    ),
+            )
+        val incoming =
+            snapshot().copy(monsterKills = mapOf("Green Slime" to Int.MAX_VALUE, "Sludge" to 5, "Frost Jelly" to 7))
+        val diff = FarmImportDiff.make(current = farm(), incoming = incoming, mapping = mapping)
+        assertEquals(
+            listOf(
+                FarmImportChange.Kills(goalId = "frost", from = 0, to = 7),
+                FarmImportChange.Kills(goalId = "slimes", from = 0, to = Int.MAX_VALUE),
+            ),
+            diff[ImportCategory.MONSTERS].changed,
+        )
+        assertEquals(Int.MAX_VALUE, cappedSum(Int.MAX_VALUE - 1, 2))
+        assertEquals(Int.MAX_VALUE, cappedSum(Int.MAX_VALUE, Int.MAX_VALUE))
+        assertEquals(Int.MAX_VALUE, cappedSum(Int.MAX_VALUE - 1, 1))
+        assertEquals(12, cappedSum(5, 7))
+    }
+
+    /** A villager the farm has dated whom no save name maps to (Ghost) is never un-dated: the save cannot speak to it. */
+    @Test
+    fun aDatedVillagerNoSaveNameMapsToIsNeverUndated() {
+        val incoming =
+            snapshot().copy(friendship = mapOf("Haley" to SaveFriendship(points = 250, status = SaveFriendshipStatus.Dating)))
+        val current = farm().copy(friendship = FriendshipState(dating = setOf("Ghost")))
+        val diff = FarmImportDiff.make(current = current, incoming = incoming, mapping = mapping)
+        assertEquals(setOf("Haley"), diff[ImportCategory.FRIENDSHIP].toComplete)
+        assertEquals(emptySet<String>(), diff[ImportCategory.FRIENDSHIP].toUncomplete)
+        assertEquals(setOf("Ghost", "Haley"), current.applying(diff).friendship.dating)
+    }
+
+    /** Hearts the farm holds for a villager no save name maps to (Ghost) are never cleared. */
+    @Test
+    fun heartsForAVillagerNoSaveNameMapsToAreNeverCleared() {
+        val incoming =
+            snapshot().copy(friendship = mapOf("Abigail" to SaveFriendship(points = 1000, status = SaveFriendshipStatus.Friendly)))
+        val current = farm().copy(friendship = FriendshipState(hearts = mapOf("Ghost" to 3)))
+        val diff = FarmImportDiff.make(current = current, incoming = incoming, mapping = mapping)
+        assertEquals(
+            listOf<FarmImportChange>(FarmImportChange.Hearts(villagerId = "Abigail", from = null, to = 4)),
+            diff[ImportCategory.FRIENDSHIP].changed,
+        )
+        assertEquals(mapOf("Ghost" to 3, "Abigail" to 4), current.applying(diff).friendship.hearts)
+    }
+
+    /** A remixed bundle with no name is listed by its raw `bundleData` key. */
+    @Test
+    fun aNamelessRemixedBundleIsListedByItsRawKey() {
+        val incoming = snapshot().copy(bundles = mapOf(6 to bundle("Pantry/6", "/O 347 1/417 1 0/0//6")))
+        val diff = FarmImportDiff.make(current = farm(), incoming = incoming, mapping = mapping)
+        assertEquals(listOf("Remixed bundles aren't imported yet: Pantry/6"), diff[ImportCategory.COMMUNITY_CENTER].unmapped)
+        assertEquals(
+            listOf<FarmImportChange>(FarmImportChange.RemixedBundles(from = false, to = true)),
+            diff[ImportCategory.COMMUNITY_CENTER].changed,
+        )
+    }
+
+    /**
+     * Two villagers `Married` (a broken save): the first by save name is the spouse, capped at 14; the other is capped
+     * at 10 like anyone who is not the spouse.
+     */
+    @Test
+    fun twoMarriedVillagersMakeTheFirstByNameTheSpouse() {
+        val married = SaveFriendship(points = 3600, status = SaveFriendshipStatus.Married)
+        val incoming = snapshot().copy(friendship = mapOf("Penny" to married, "Abigail" to married))
+        val diff = FarmImportDiff.make(current = farm(), incoming = incoming, mapping = mapping)
+        assertEquals(
+            listOf(
+                FarmImportChange.Spouse(from = null, to = "Abigail"),
+                FarmImportChange.Hearts(villagerId = "Abigail", from = null, to = 14),
+                FarmImportChange.Hearts(villagerId = "Penny", from = null, to = 10),
+            ),
+            diff[ImportCategory.FRIENDSHIP].changed,
+        )
+    }
+
+    /**
+     * A bundle's flag list shorter than its slots (one flag, four slots): the flag maps to its slot, the slots with no
+     * flag are not done (so a farm's done slot there is un-done), and nothing fails.
+     */
+    @Test
+    fun aShortFlagListMarksOnlyTheFlaggedSlots() {
+        val incoming = snapshot().copy(bundles = mapOf(0 to springCrops), bundleProgress = mapOf(0 to listOf(true)))
+        val current = farm().copy(communityCenter = CategoryState(done = setOf("Spring Crops Bundle|Potato")))
+        val diff = FarmImportDiff.make(current = current, incoming = incoming, mapping = mapping)
+        assertEquals(setOf("Spring Crops Bundle|Parsnip"), diff[ImportCategory.COMMUNITY_CENTER].toComplete)
+        assertEquals(setOf("Spring Crops Bundle|Potato"), diff[ImportCategory.COMMUNITY_CENTER].toUncomplete)
+        assertEquals(emptyList<FarmImportChange>(), diff[ImportCategory.COMMUNITY_CENTER].changed)
     }
 }
