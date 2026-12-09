@@ -4,12 +4,14 @@ import java.util.EnumMap
 import java.util.EnumSet
 
 /**
- * Collects the host player's progress sections and the world's during the header pass (iOS `SaveProgressCollector`,
- * `Packages/SaveImport/Sources/SaveImport/SaveProgressCollector.swift` at `034ccf35`; SVG-407).
+ * Collects every player's progress sections and the world's during the header pass (iOS `SaveProgressCollector`,
+ * `Packages/SaveImport/Sources/SaveImport/SaveProgressCollector.swift` at `034ccf35`; SVG-407, SVG-466).
  *
- * The player sections are read relative to a **player root** ([playerRoot]): the host's is `SaveGame/player`.
- * ASV-482 adds the farmhands' roots (1.6 `SaveGame/farmhands/Farmer`, a pre-1.6 cabin's `…/indoors/farmhand`) and
- * their snapshots; a farmhand has the same children as `<player>`. World sections stay anchored at the root and are
+ * The player sections are read relative to a **player root** ([playerRoot]), so the same readers run on the host
+ * (`SaveGame/player`) and on each farmhand: 1.6 `SaveGame/farmhands/Farmer`, and a pre-1.6 cabin's
+ * `…/indoors/farmhand`. A farmhand has the same children as `<player>`. At most [SaveSnapshot.FARMHAND_LIMIT] farmhand
+ * roots are read in full; a root past it keeps only its name ([Player.isCapped]), and only the first
+ * [MAX_OVER_LIMIT_LISTED] of those are kept at all. World sections stay anchored at the root and are
  * read once: `SaveGame/bundleData`, `SaveGame/collectedNutTracker`, the `CommunityCenter` and `LibraryMuseum`
  * locations (told apart by their `type` attribute, compared by local name: `xsi:type` on PC, `p3:type` on mobile), and
  * `goldenWalnutsFound`, whose parent changed across versions, so the first element of that name at any depth outside
@@ -74,16 +76,27 @@ internal class SaveProgressCollector : SaveXmlEventSink {
     /** One player root and what was read under it. */
     class Player(
         val isHost: Boolean,
-        /** Past the farmhand limit (ASV-482): only its name and id are read. Never true for the host. */
+        /** Past the farmhand limit: only its name and id are read. Never true for the host. */
         val isCapped: Boolean,
     ) {
-        val sections = Sections()
+        /** Null on a capped farmhand (Android only): a flood of farmhand roots allocates no section storage. */
+        val sections: Sections? = if (isCapped) null else Sections()
         var name: String? = null
         var uniqueMultiplayerId: String? = null
     }
 
     private val world = Sections()
     private var host: Player? = null
+
+    /**
+     * The farmhand roots kept, in document order: the first [SaveSnapshot.FARMHAND_LIMIT] in full, then at most
+     * [MAX_OVER_LIMIT_LISTED] capped ones. Roots past that are read over and not kept.
+     */
+    private val farmhands = ArrayList<Player>()
+
+    /** For tests: the farmhand roots kept, and how many of them hold section storage. */
+    internal val keptFarmhandCount: Int get() = farmhands.size
+    internal val farmhandSectionsCount: Int get() = farmhands.count { it.sections != null }
 
     /** The player root being read, and its stack depth. */
     private var player: Player? = null
@@ -120,18 +133,23 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         val current = player
         if (current != null) {
             if (depth == playerDepth + 1 && (name == "name" || name == "UniqueMultiplayerID")) playerField = name
-            if (current.isCapped || depth > playerDepth + 2) return
+            if (depth > playerDepth + 2) return
+            val own = current.sections ?: return // a capped farmhand: nothing but its name and id
             val found = (if (depth == playerDepth + 1) PLAYER_SECTIONS[name] else null)
                 ?: (if (depth == playerDepth + 2 && stack[playerDepth] == "stats") STATS_SECTIONS[name] else null)
                 ?: return
-            begin(found, depth, current.sections)
+            begin(found, depth, own)
             return
         }
         val isHost = playerRoot(stack)
         if (isHost != null) {
-            // ASV-482: a farmhand root (isHost false) is appended to the farmhands, capped past the limit.
-            val started = Player(isHost = isHost, isCapped = false)
-            if (isHost) host = host ?: started
+            val started = Player(isHost = isHost, isCapped = !isHost && farmhands.size >= SaveSnapshot.FARMHAND_LIMIT)
+            if (isHost) {
+                host = host ?: started
+            } else if (farmhands.size < SaveSnapshot.FARMHAND_LIMIT + MAX_OVER_LIMIT_LISTED) {
+                // Android only: iOS appends every farmhand root (SaveProgressCollector.swift:126).
+                farmhands += started
+            }
             player = started
             playerDepth = depth
             return
@@ -232,9 +250,36 @@ internal class SaveProgressCollector : SaveXmlEventSink {
 
     // Snapshot
 
-    /** The host's snapshot, world sections included (ASV-482 adds every farmhand's on [SaveSnapshot.farmhands]). */
-    fun snapshot(header: SaveHeader): SaveSnapshot =
-        build(header, listOf(world, host?.sections ?: Sections()), walnuts, WARNED_SECTIONS)
+    /**
+     * The host's snapshot (world sections included), with every farmhand's on [SaveSnapshot.farmhands] and the
+     * farmhand slots left out on [SaveSnapshot.skippedFarmhands] (iOS `snapshot(header:)`, 209-245).
+     */
+    fun snapshot(header: SaveHeader): SaveSnapshot {
+        val imported = ArrayList<SaveFarmhand>()
+        val skipped = ArrayList<SaveSkippedFarmhand>()
+        val ids = hashSetOf(header.uniqueMultiplayerId)
+        for (farmhand in farmhands) {
+            val name = farmhand.name.orEmpty()
+            val id = farmhand.uniqueMultiplayerId.orEmpty()
+            val own = farmhand.sections
+            val reason = when {
+                own == null -> SaveSkippedFarmhand.Reason.OVER_LIMIT
+                name.isEmpty() -> SaveSkippedFarmhand.Reason.BLANK_CABIN
+                id.isEmpty() -> SaveSkippedFarmhand.Reason.NO_UNIQUE_MULTIPLAYER_ID
+                id in ids -> SaveSkippedFarmhand.Reason.DUPLICATE_ID
+                else -> null
+            }
+            if (own == null || reason != null) {
+                skipped += SaveSkippedFarmhand(name, reason ?: SaveSkippedFarmhand.Reason.OVER_LIMIT)
+                continue
+            }
+            ids += id
+            val ownHeader = header.copy(farmerName = name, uniqueMultiplayerId = id, warnings = emptyList())
+            imported += SaveFarmhand(name, id, build(ownHeader, listOf(own), walnuts = null, WARNED_PLAYER_SECTIONS))
+        }
+        return build(header, listOf(world, host?.sections ?: Sections()), walnuts, WARNED_SECTIONS)
+            .copy(farmhands = imported, skippedFarmhands = skipped)
+    }
 
     companion object {
         /**
@@ -243,10 +288,19 @@ internal class SaveProgressCollector : SaveXmlEventSink {
          * `item/value/ArrayOfBoolean/boolean`, `item/key/Vector2/X`). Android only, not iOS: a leaf nested deeper is
          * not read, so a key or value buried past it (`item/key/a/b/string`) counts for nothing (iOS would read it).
          * Since [recordItemLeaf] joins no path and keeps only the leaves a rule reads, the cap is a semantic guard,
-         * not what keeps a read linear. ASV-482 keeps it, the leaf-only text and [recordItemLeaf] when it edits
-         * [didEnd].
+         * not what keeps a read linear. It, the leaf-only text and [recordItemLeaf] hold under every player root, a
+         * farmhand's too.
          */
         internal const val MAX_ITEM_LEAF_DEPTH = 4
+
+        /**
+         * The most farmhand roots past [SaveSnapshot.FARMHAND_LIMIT] kept and listed as
+         * [SaveSkippedFarmhand.Reason.OVER_LIMIT]. Android only (ticket ASV-482 Decisions): iOS keeps every root
+         * (`SaveProgressCollector.swift:126`), so a file of `<Farmer/>` elements costs it memory per element. iOS's
+         * preview only asks whether any slot is over the limit (`SaveImportPreview.swift:261`), so the count past
+         * this is never shown. 256 is four times the limit; the game's own player limit is 8.
+         */
+        internal const val MAX_OVER_LIMIT_LISTED = 256
 
         /**
          * The leaf paths under an item's `value` a rule reads beyond the first: a name maps to the path itself (`string`)
@@ -291,13 +345,25 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         /** The sections whose absence is a [SaveParseWarning.MissingSection], in warning order. */
         internal val WARNED_SECTIONS: List<Section> = Section.entries.take(15)
 
+        /** The warned sections a player (not the world) holds: a farmhand's snapshot warns about these only. */
+        private val WARNED_PLAYER_SECTIONS: List<Section> =
+            WARNED_SECTIONS.filter { it in PLAYER_SECTIONS.values || it in STATS_SECTIONS.values }
+
         /**
-         * true = the host's root (`SaveGame/player`), false = a farmhand's (ASV-482 adds 1.6 `SaveGame/farmhands/Farmer`
-         * and a pre-1.6 cabin's `…/locations/…/indoors/farmhand`), null = not a player root.
+         * true = the host's root (`SaveGame/player`), false = a farmhand's (1.6 `SaveGame/farmhands/Farmer`; before 1.6
+         * its cabin's `farmhand`, `SaveGame/locations/…/indoors/farmhand`, e.g.
+         * `Farm/buildings/Building/indoors[Cabin]/farmhand`), null = not a player root. iOS `playerRoot` (148-157).
+         * Element names only, at fixed indexes: no path is joined and no attribute is read, so the check costs the
+         * same at any depth.
          */
         internal fun playerRoot(stack: List<String>): Boolean? {
-            if (stack.firstOrNull() != "SaveGame") return null
-            if (stack.size == 2 && stack[1] == "player") return true
+            val size = stack.size
+            if (size < 2 || stack[0] != "SaveGame") return null
+            if (size == 2 && stack[1] == "player") return true
+            if (size == 3 && stack[1] == "farmhands" && stack[2] == "Farmer") return false
+            if (size >= 4 && stack[1] == "locations" && stack[size - 1] == "farmhand" && stack[size - 2] == "indoors") {
+                return false
+            }
             return null
         }
 
