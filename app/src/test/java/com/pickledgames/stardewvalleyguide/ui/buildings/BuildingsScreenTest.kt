@@ -27,6 +27,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.lifecycle.ViewModelProvider
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertNotSame
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -545,7 +550,10 @@ class BuildingsScreenTest {
         compose.onNodeWithContentDescription("Built, 0 of 58").assertExists()
     }
 
-    /** A row id that does not parse also draws the list in place, with its own source (no Buildings group opened). */
+    /**
+     * A row id that does not parse also draws the list in place, with its own source: no Buildings group is opened, and
+     * the route's own entry holds the holder the list reads.
+     */
     @Test
     fun aRowIdThatDoesNotParseFallsBackToBuildings() {
         showShell()
@@ -553,6 +561,122 @@ class BuildingsScreenTest {
         push(BuildingsRoutes.upgrade(ShellTab.Farm, "garbage"))
         waitFor(row(COOP))
         assertNull(compose.runOnIdle { runCatching { nav.getBackStackEntry(BuildingsRoutes.group(ShellTab.Farm)) }.getOrNull() })
+        val own = heldIn(currentEntry())
+        compose.waitUntil(TIMEOUT) { ownList(own)?.openRow != null }
+    }
+
+    // Holder and openers (A14, A18)
+
+    private fun currentEntry(): ViewModelStoreOwner = compose.runOnIdle { checkNotNull(nav.currentBackStackEntry) }
+
+    /** Whether [owner]'s store holds a Buildings holder; never creates one. */
+    private fun holds(owner: ViewModelStoreOwner): Boolean = runCatching { heldIn(owner) }.isSuccess
+
+    /** The list model [holder] built, once its source is loaded. */
+    private fun ownList(holder: BuildingsSourceHolder): BuildingsListModel? = compose.runOnIdle { holder.source.value?.list }
+
+    /**
+     * The group's model outlives the list: while the list is drawn it carries the list's openers; once a page covers
+     * the list, or the list is popped, they are dropped (no navigator of a screen not drawn); Back sets them again.
+     */
+    @Test
+    fun theOpenersAreDroppedOnceTheListLeaves() {
+        openTheList()
+        val model = listModel()
+        compose.waitUntil(TIMEOUT) { compose.runOnIdle { model.openRow != null && model.openPlanner != null } }
+        scrollToRow(COOP)
+        row(COOP).performClick()
+        waitFor(heading("Coop"))
+        compose.waitUntil(TIMEOUT) { compose.runOnIdle { model.openRow == null && model.openPlanner == null } }
+        back()
+        waitFor(row(COOP))
+        compose.waitUntil(TIMEOUT) { compose.runOnIdle { model.openRow != null && model.openPlanner != null } }
+        back()
+        compose.waitUntil(TIMEOUT) { compose.runOnIdle { model.openRow == null && model.openPlanner == null } }
+    }
+
+    /**
+     * A14: a page pushed over the list on the same tab reads the group's holder (its own entry holds none), and Back
+     * finds that same holder in the group's entry.
+     */
+    @Test
+    fun aPageOverTheListSharesTheGroupsSource() {
+        openTheList()
+        val group = compose.runOnIdle { nav.getBackStackEntry(BuildingsRoutes.group(ShellTab.Farm)) }
+        val held = heldIn(group)
+        scrollToRow(COOP)
+        row(COOP).performClick()
+        waitFor(compose.onNodeWithTag(UpgradePageMetric.DONE_TAG))
+        assertEquals("tab/Farm/upgrade/building:coop", route())
+        assertFalse("the page built its own source over the list", holds(currentEntry()))
+        assertSame(held, heldIn(group))
+        back()
+        waitFor(row(COOP))
+        assertSame(held, heldIn(group))
+    }
+
+    /**
+     * A18: the list drawn in place of an unknown id over an open Buildings group keeps its own holder, in its own entry,
+     * never the group's (whose model carries the list beneath's openers and search).
+     */
+    @Test
+    fun theFallbackListOverAGroupKeepsItsOwnSource() {
+        openTheList()
+        val group = heldIn(compose.runOnIdle { nav.getBackStackEntry(BuildingsRoutes.group(ShellTab.Farm)) })
+        push(BuildingsRoutes.upgrade(ShellTab.Farm, "building:nope"))
+        assertEquals("tab/Farm/upgrade/building:nope", route())
+        waitFor(planner())
+        val own = heldIn(currentEntry())
+        assertNotSame(group, own)
+        compose.waitUntil(TIMEOUT) { ownList(own)?.openRow != null }
+    }
+
+    /**
+     * A14, LANES rule 3: each screen looks its holder up once and never again on recomposition (the bar's farm line
+     * recomposes the list's body); the list and a page hosted after it share the one holder of the group's entry.
+     */
+    @Test
+    fun theEntryIsLookedUpOncePerScreen() {
+        val group = object : ViewModelStoreOwner {
+            override val viewModelStore = ViewModelStore()
+        }
+        val lookups = mutableListOf<String>()
+        val deps = FarmDependencies(
+            guideData = guideData,
+            farmStore = farmStore,
+            push = {},
+            openItem = {},
+            listDisplayOptions = listOptions,
+            sprite = { SpriteResolver.resolve(context, it) },
+            backStackEntry = { route -> lookups += route; group },
+        )
+        var showsPage by mutableStateOf(false)
+        val farmName = MutableStateFlow<String?>("Test Farm")
+        val environment = ShellEnvironment(guideData, farmStore, composer, farmName = farmName)
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                CompositionLocalProvider(LocalShellEnvironment provides environment) {
+                    if (showsPage) UpgradePageScreen(deps, ShellTab.Farm, COOP.rowId) else BuildingsListScreen(deps, ShellTab.Farm)
+                }
+            }
+        }
+        waitFor(row(COOP))
+        val held = heldIn(group)
+        val one = listOf(BuildingsRoutes.group(ShellTab.Farm))
+        assertEquals(one, lookups)
+        repeat(3) { index ->
+            val name = "Farm $index"
+            farmName.value = name
+            compose.waitUntil(TIMEOUT) {
+                compose.onAllNodes(hasContentDescription("Buildings, $name")).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+        assertEquals(one, lookups)
+
+        showsPage = true
+        waitFor(compose.onNodeWithTag(UpgradePageMetric.DONE_TAG))
+        assertEquals(List(2) { BuildingsRoutes.group(ShellTab.Farm) }, lookups)
+        assertSame(held, heldIn(group))
     }
 
     private companion object {

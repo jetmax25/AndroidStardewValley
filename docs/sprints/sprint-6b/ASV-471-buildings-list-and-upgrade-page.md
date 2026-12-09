@@ -35,22 +35,27 @@
 | The list drawn in place of an unknown id keeps its source in its own entry (`shareGroup = false`), never the group's. | The group's list model carries `openRow` and the search; a fallback list sharing it would rebind them for the list beneath. |
 | The list model is built on first use (`by lazy`) inside `BuildingsSource`. | A page's own source then collects no list reads. |
 | While loading, the bar and the list's header (field and "Sort & filter") draw, as Machines does. | LANES rule 6 ("a list draws only its header"); iOS's `TrackerListView` always shows its header. |
-| The list's `openRow` pushes only an id the catalog names (`UpgradeRef.parse` then `catalog.name`); the model's `openRow` / `openPlanner` are set in a `SideEffect` with the latest `deps`. | iOS `make`'s `guard let detail = makeDetail(...) else { return }`: an unknown id pushes nothing. |
+| The list's `openRow` pushes only an id the catalog names (`UpgradeRef.parse` then `catalog.name`); the model's `openRow` / `openPlanner` are set in a `SideEffect` with the latest `deps`, and cleared in a `DisposableEffect(model)`'s `onDispose` once the list leaves composition (covered by a page, or popped). | iOS `make`'s `guard let detail = makeDetail(...) else { return }`: an unknown id pushes nothing. The model is the group's and outlives the list, so it must not keep a closed screen's navigator (and Activity) (review of #270). |
 | The facts are one `StardewCard` with one `Text` (lines joined `\n`) and one TalkBack stop, not `StardewFactCard`. | iOS `BuildingsFactCard` is one `Text`; `StardewFactCard` spaces lines `space.xs` apart. |
 | The page's bar has no farm line; the list's has it. | iOS `UpgradeDetailHostingController` sets only `title`; `BuildingsListHostingController` calls `setStardewBarTitle(screen:farm:)`. |
 | The page ends with `space.l` under the last row (as `MachinePage`), not iOS's `assistantBubbleClearance` spacer. | Android has no assistant bubble; the merged Machines page set the pattern. |
 | "A check-off" (iOS's ad hook count) is asserted as the completion flag written, and an edit as the int or text slot. | Android has no ad hook, as `BuildingsProgressTest` records. |
 | `testTheFactoryPushesTheDetailAndThePlanner` is ported as `theListPushesThePageAndThePlanner`; `makeDetail(buildingID:)` is `BuildingsRoutes.upgrade(tab, UpgradeRef(UpgradeKind.BUILDING, id))`, whose unknown id draws the list. | Ticket AC names; ASV-470's Decisions table assigned the factory test here; Animals' link (ASV-468) routes through the ref. |
 | Four tests beyond the AC: `aComputedPageDrawsNoDoneRow`, `aPageWithNoMaterialsDrawsNoMaterialsPlank`, `whileItLoadsOnlyTheHeaderDraws`, `aRowIdThatDoesNotParseFallsBackToBuildings`. | Each pins an iOS branch (`canToggleDone`, `materials.isEmpty`, the loading rule, `UpgradeRef(rowID:)` nil) a mutation must fail. |
+| Four holder and opener tests (review of #270), as Machines' `theGroupSharesOneSource` / `theGroupsSourceLivesInTheGroupsEntry`: `theOpenersAreDroppedOnceTheListLeaves`, `aPageOverTheListSharesTheGroupsSource`, `theFallbackListOverAGroupKeepsItsOwnSource`, `theEntryIsLookedUpOncePerScreen`. | A14 / A18 and the dispose-time clear each need a test that fails without them. |
 
 ## Close-out
 
-- Tests: `BuildingsScreenTest` 12, `BuildingsScreenshotTest` 4, all pass; goldens recorded with `./gradlew :app:recordRoborazziDebug --tests '*ui.buildings.BuildingsScreenshotTest'` (only the four named files appeared).
-- Validate command run locally: `./gradlew assembleDebug testDebugUnitTest verifyRoborazziDebug lintDebug --no-daemon` with `-Xmx4g`: BUILD SUCCESSFUL (7 m 32 s).
+- Tests: `BuildingsScreenTest` 16, `BuildingsScreenshotTest` 4, all pass; goldens recorded with `./gradlew :app:recordRoborazziDebug --tests '*ui.buildings.BuildingsScreenshotTest'` (only the four named files appeared).
+- Validate command run locally (after merging origin/master at `50c69a6e`), each with `--no-daemon -Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx4g`: `./gradlew assembleDebug testDebugUnitTest verifyRoborazziDebug lintDebug --stacktrace` BUILD SUCCESSFUL (9 m 37 s); `./gradlew performanceTest --stacktrace` BUILD SUCCESSFUL (18 s); `python3 tools/check_reference_data.py` ("Reference data ok"), `python3 scripts/check_item_images.py` ("missing 0"), `python3 tools/sync_ios_content.py --check` (79 files match), `python3 tools/build_v4_id_map.py --check` (up to date) all exit 0. The run before it failed once in `FarmsListModelTest.testATypeShowsItsNameAndSavesItsStoredString` ("Forest Farm · Current" vs "Forest Farm", a file this ticket does not touch); that class passed 3 of 3 `--rerun`s alone and the whole command passed on the next run.
 - Every test that toggles waits in `@After` for `BuildingsProgress.lockFor(farmId, HOST)` through `compose.waitUntil` (no blocking `withLock` on the main thread); every `runBlocking` is under `withTimeout`.
 - Mutations (each applied, `BuildingsScreenTest` run, failed, reverted):
   - done row drawn when not toggleable (`if (true)` for `if (state.canToggleDone)`): `aComputedPageDrawsNoDoneRow` FAILED.
   - Materials plank always drawn (`if (true)` for `if (model.materials.isNotEmpty())`): `aPageWithNoMaterialsDrawsNoMaterialsPlank` FAILED.
   - header-only gate removed (`!state.isLoaded` dropped): `whileItLoadsOnlyTheHeaderDraws` FAILED.
   - unknown id pushed (`openRow`'s catalog check removed): `theListPushesThePageAndThePlanner` FAILED.
+  - openers kept after the list leaves (the `onDispose` body emptied): `theOpenersAreDroppedOnceTheListLeaves` FAILED.
+  - the page never shares the group's holder (`rememberBuildingsSource(deps, tab, shareGroup = false)` in the page): `aPageOverTheListSharesTheGroupsSource` and `theEntryIsLookedUpOncePerScreen` FAILED.
+  - `remember` removed from `rememberBuildingsSource` (`run { … }`): `theEntryIsLookedUpOncePerScreen` FAILED.
+  - the fallback list shares the group's holder (`shareGroup = true`): `theFallbackListOverAGroupKeepsItsOwnSource` FAILED.
 - Outside the ticket's Files: none.

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -79,6 +80,14 @@ fun BuildingsListScreen(
                 if (UpgradeRef.parse(rowId)?.let(loaded.catalog::name) != null) currentDeps.push(BuildingsRoutes.upgrade(tab, rowId))
             }
             model.openPlanner = { currentDeps.push(BuildingsRoutes.planner(tab)) }
+        }
+        // The model outlives this screen (it is the group's): once the list leaves composition (covered by a page,
+        // or popped), drop the openers, so the holder keeps no navigator (and no Activity) of a screen not drawn.
+        DisposableEffect(model) {
+            onDispose {
+                model.openRow = null
+                model.openPlanner = null
+            }
         }
     }
     val state = model?.state?.collectAsState()?.value
