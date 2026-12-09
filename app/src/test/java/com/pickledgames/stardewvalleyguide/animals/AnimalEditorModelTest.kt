@@ -8,10 +8,18 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -188,6 +196,60 @@ class AnimalEditorModelTest {
         assertEquals("the form was left twice", 1, done.get())
     }
 
+    /** A second save after a finished one (the form already left) writes nothing and does not leave it again. */
+    @Test
+    fun aSecondSaveAfterAFinishedSaveStoresNothing() {
+        val add = editor(null)
+        add.selection.value = add.choices.first { it.id == "goat" }
+        var done = 0
+        add.onDone = { done += 1 }
+        timed { add.save() }
+        timed { add.save() }
+        assertEquals("a second save stored a second entry", 1, all().size)
+        assertEquals("the form was left twice", 1, done)
+    }
+
+    /**
+     * A save cancelled while it waits on the farm's roster lock writes nothing and leaves the form open; a retry then
+     * stores one entry and leaves the form once.
+     */
+    @Test
+    fun aSaveCancelledWhileWaitingThenRetriedStoresOneEntry() {
+        val add = editor(null)
+        add.selection.value = add.choices.first { it.id == "goat" }
+        var done = 0
+        add.onDone = { done += 1 }
+        val lock = AnimalRosterStore.lockFor(farm)
+        timed { lock.lock() }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        try {
+            // Undispatched: the save claims the form on this thread before its first suspension.
+            val job = scope.launch(start = CoroutineStart.UNDISPATCHED) { add.save() }
+            timed { withTimeoutOrNull(WAIT_AT_THE_LOCK) { job.join() } }
+            assertTrue("the save finished while the lock was held", job.isActive)
+            timed { job.cancelAndJoin() }
+        } finally {
+            lock.unlock()
+            scope.cancel()
+        }
+        assertEquals("a cancelled save wrote", emptyList<RosterEntry>(), all())
+        assertEquals("a cancelled save left the form", 0, done)
+        timed { add.save() }
+        assertEquals("the retry did not save", 1, all().size)
+        assertEquals(1, done)
+    }
+
+    /** iOS opens the form with the stored count as it is (`init` does not clamp); only the stepper clamps. */
+    @Test
+    fun aStoredCountPastTheRangeOpensAsStoredAndTheStepperClamps() {
+        val herd = RosterEntry(RosterEntry.newId(), RosterEntry.Kind.ANIMAL, "goat", null, 150)
+        timed { roster.add(farm, herd) }
+        val edit = editor(herd.id)
+        assertEquals(150, edit.count.value)
+        edit.setCount(edit.count.value)
+        assertEquals(99, edit.count.value)
+    }
+
     /** The stepper stays in 1…99 (iOS `Stepper(in: 1...99)`), and the form's words are iOS's. */
     @Test
     fun theCountStaysInOneToNinetyNineAndTheWordsAreIos() {
@@ -204,5 +266,8 @@ class AnimalEditorModelTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        /** How long the cancelled save is given to reach the held lock (it cannot pass it). */
+        const val WAIT_AT_THE_LOCK = 500L
     }
 }

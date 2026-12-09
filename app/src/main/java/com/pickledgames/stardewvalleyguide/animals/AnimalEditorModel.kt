@@ -40,12 +40,19 @@ class AnimalEditorModel private constructor(
     /** The name field's text, as typed (the entry trims it). */
     val name = MutableStateFlow(name)
 
-    private val countState = MutableStateFlow(count.coerceIn(COUNT_RANGE))
+    private val countState = MutableStateFlow(count)
 
-    /** How many, always in [COUNT_RANGE] (only [setCount] changes it); asked only while the name is blank ([asksCount]). */
+    /**
+     * How many; asked only while the name is blank ([asksCount]). It opens with the stored count as it is (iOS `init`
+     * does not clamp it); only [setCount] changes it, always into [COUNT_RANGE].
+     */
     val count: StateFlow<Int> = countState.asStateFlow()
 
-    /** Set by the first [save] that writes: the form is done, so a second tap (or a second concurrent call) writes nothing. */
+    /**
+     * Claimed by the first [save] before it reads or writes anything: the form is done, so a second tap (or a second
+     * concurrent call) writes nothing. Released only when that save writes nothing (no farm current) or fails or is
+     * cancelled before it finishes, so a retry can save; never after a save that finished.
+     */
     private val saving = AtomicBoolean(false)
 
     /** The host leaves the form here (iOS `onDone`). */
@@ -73,21 +80,28 @@ class AnimalEditorModel private constructor(
      * Writes the form (iOS `save`): an edit of the stored entry (its name and count; its type and place stay) when
      * editing an entry the current farm still holds, else a new entry of [selection]. Nothing without a type or a farm.
      * Then [onDone]. Once a save has started, every later or concurrent call writes nothing and does not call [onDone]
-     * (iOS's form pops on the first save; a double tap on Android must not add two entries).
+     * (iOS's form pops on the first save; a double tap on Android must not add two entries); a save that fails or is
+     * cancelled before it finishes releases the form, so a retry saves.
      */
     suspend fun save() {
         if (!canSave) return
         if (!saving.compareAndSet(false, true)) return
-        val farmId = store.currentFarm().first()?.id
-        if (farmId == null) {
+        try {
+            val farmId = store.currentFarm().first()?.id
+            if (farmId == null) {
+                saving.set(false)
+                return
+            }
+            val existing = entryId?.let { roster.entry(farmId, it) }
+            val updated = existing != null && roster.update(farmId, existing.renamed(name.value, count.value))
+            if (!updated) {
+                val choice = selection.value
+                roster.add(farmId, RosterEntry(RosterEntry.newId(), choice.kind, choice.id, name.value, count.value))
+            }
+        } catch (failure: Throwable) {
+            // A failed or cancelled save leaves the form open: release the claim so a retry can save, then rethrow.
             saving.set(false)
-            return
-        }
-        val existing = entryId?.let { roster.entry(farmId, it) }
-        val updated = existing != null && roster.update(farmId, existing.renamed(name.value, count.value))
-        if (!updated) {
-            val choice = selection.value
-            roster.add(farmId, RosterEntry(RosterEntry.newId(), choice.kind, choice.id, name.value, count.value))
+            throw failure
         }
         onDone?.invoke()
     }
