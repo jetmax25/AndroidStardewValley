@@ -69,9 +69,9 @@ interface SaveXmlEventSink {
  * thread instead of failing; parser features cannot stop it there. A game save (.NET `XmlSerializer`) never has one.
  * The prolog must also be ASCII, because that Expat misreads some malformed UTF-8 in names (CVE-2022-25235).
  *
- * Android only, not iOS (ASV-498): Android's Expat wrapper interns every distinct element name as a JNI global
- * reference, so one read may hold at most [MAX_ELEMENT_NAMES] distinct element names; one more is
- * [SaveParseError.MalformedXml].
+ * Android only, not iOS (ASV-498): Android's Expat wrapper interns every distinct element name and processing-instruction
+ * target as a JNI global reference, so one read may hold at most [MAX_ELEMENT_NAMES] distinct names of the two kinds
+ * together; one more is [SaveParseError.MalformedXml].
  *
  * The constructor is internal only so a test can drive [startElement] with its own attributes; callers use [read].
  */
@@ -98,8 +98,11 @@ class SaveXmlReader internal constructor(
     /** The element's attributes while a sink's [SaveXmlEventSink.didStart] runs. */
     private var current: Attributes? = null
 
-    /** The distinct element names of this read, as written (at most [MAX_ELEMENT_NAMES]; one more is refused). */
-    private val elementNames = HashSet<String>()
+    /**
+     * The distinct names Android interns in this read's one intern table: element names as written and
+     * processing-instruction targets (at most [MAX_ELEMENT_NAMES] together; one more is refused).
+     */
+    private val internedNames = HashSet<String>()
 
     /** The distinct attribute names fetched in this read (at most [MAX_ATTRIBUTES]; one more is refused). */
     private val fetchedNames = HashSet<String>()
@@ -123,7 +126,7 @@ class SaveXmlReader internal constructor(
     override fun startElement(uri: String?, localName: String?, qName: String, attributes: Attributes) {
         if (qName.length > MAX_NAME_LENGTH) refuse()
         // The name as written: Android has interned it by now, and once this throws it interns no more for the read.
-        if (elementNames.add(qName) && elementNames.size > MAX_ELEMENT_NAMES) refuse()
+        countInterned(qName)
         // A count, not a name: on Android each attribute name fetched is interned as a JNI global reference, so no
         // attribute name is fetched here; only a sink's SaveXmlAttributes.value fetches them.
         if (attributes.length > MAX_ATTRIBUTES) refuse()
@@ -140,6 +143,19 @@ class SaveXmlReader internal constructor(
         }
         capturing = stack.size <= maxDepth && stack.joinToString("/").let { it in wanted && it !in values }
         buffer.setLength(0)
+    }
+
+    /**
+     * A processing instruction anywhere (prolog or body) is allowed, but Android interns its [target] in the same table
+     * as element names (`ExpatParser.cpp`'s `processingInstruction`), so the target counts against the same bound.
+     */
+    override fun processingInstruction(target: String, data: String?) {
+        countInterned(target)
+    }
+
+    /** Counts [name] into the read's interned names; past [MAX_ELEMENT_NAMES] distinct names, refuses. */
+    private fun countInterned(name: String) {
+        if (internedNames.add(name) && internedNames.size > MAX_ELEMENT_NAMES) refuse()
     }
 
     override fun characters(ch: CharArray, start: Int, length: Int) {
@@ -196,24 +212,31 @@ class SaveXmlReader internal constructor(
         const val MAX_NAME_LENGTH = 256
 
         /**
-         * The most distinct element names (as written, prefix included) one read may hold; one more is
-         * [SaveParseError.MalformedXml]. Android only, not iOS (ASV-498). Android's Expat wrapper
-         * (`org.apache.harmony.xml.ExpatParser`) interns each distinct element name as one JNI global reference before
-         * it calls [startElement]; ART's table holds 51,200 and an overflow aborts the process (SIGABRT), which the JVM
+         * The most distinct names one read may intern: element names (as written, prefix included) and
+         * processing-instruction targets, counted together; one more is [SaveParseError.MalformedXml]. Android only, not
+         * iOS (ASV-498). Android's Expat wrapper (`org.apache.harmony.xml.ExpatParser`) interns each distinct element
+         * name and PI target as one JNI global reference, in one per-parser table, before it calls [startElement] or
+         * [processingInstruction]; ART's table holds 51,200 and an overflow aborts the process (SIGABRT), which the JVM
          * tests cannot see. The wrapper's intern table has 128 buckets, searched one by one, so a read costs up to
          * elements x distinct names: without a bound, quadratic.
          *
-         * - Floor: a real 1.6 farm file is estimated at about 1,000 distinct element names (the game's
-         *   `XmlSerializer` member and type names; an estimate, not a count: no real save is in the repo, and the
-         *   fixtures are synthetic, at most 56 per file). This bound is about eight times that estimate.
+         * - Floor (counted, review of #278): two real saves (public repo `crackheadakira/SVCB`, `test_data/`) hold 808
+         *   distinct element names (1.6.15 farm file, 7.8 MB) and 981 (1.5.6, 15 MB), 1,070 together; their
+         *   `SaveGameInfo` files 334 and 459; no PI past the XML declaration. `XmlSerializer` element names are member
+         *   and declared type names; dictionary keys, `xsi:type` subclass names, list items and farmhands are values,
+         *   so nothing that grows with play becomes a name. A heavily modded save is estimated under 3,000. This bound
+         *   is 8 to 10 times a real save.
          * - Ceiling: the references are released only when GC finalizes the parser, so several reads can be live at
-         *   once. A read interns at most `MAX_ELEMENT_NAMES + 1` element names and `MAX_ATTRIBUTES + 1` attribute
-         *   names (8,258): three unfinalized parsers (one import's header, snapshot and preview reads) hold 24,774 of
-         *   the 51,200 entries, and six still fit (49,548).
-         * - Cost (ASV-498's emulator table, API 35): an 8 MB file whose elements cycle through this many 256-character
-         *   names with one hash read in at most 2.9 s, about 10 times an honest-shaped 8 MB read (0.28 s), inside the
-         *   ticket's budget of 20 times. Past the bound's names a read's cost grows linearly with the file; a file of
-         *   all-distinct colliding names is refused in about 1 s at any size.
+         *   once. A read holds at most `MAX_ELEMENT_NAMES + 1` element names and PI targets, `MAX_ATTRIBUTES + 1`
+         *   attribute names and one text-buffer reference (8,259): three unfinalized parsers (one import's header,
+         *   snapshot and preview reads) fit with about 26,000 entries to spare; six only if the app holds under about
+         *   1,600 of its own.
+         * - Cost (ASV-498's emulator table, API 35): the worst shape is the shortest names sharing one intern bucket;
+         *   an 8 MB file cycling through this many of them reads in at most about 4.3 s (256-character names with one
+         *   hash: about 2.7 s), 13 to 17 times an honest-shaped 8 MB read (0.25 to 0.29 s), inside the ticket's budget
+         *   of 20 times with a margin of about 1.2 to 1.5. The honest file has about twice a real save's element
+         *   density. Past the bound's names a read's cost grows linearly with the file; a file of all-distinct
+         *   colliding names is refused in about 1 s at any size.
          */
         const val MAX_ELEMENT_NAMES = 8192
 

@@ -6,8 +6,8 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 
 /**
- * Android only (ASV-498): one read may hold at most [SaveXmlReader.MAX_ELEMENT_NAMES] distinct element names, through
- * the header read, the snapshot and the `SaveGameInfo` preview. The JVM cannot see what the bound guards (Android's
+ * Android only (ASV-498): one read may hold at most [SaveXmlReader.MAX_ELEMENT_NAMES] distinct element names and
+ * processing-instruction targets together, through the header read, the snapshot and the `SaveGameInfo` preview. The JVM cannot see what the bound guards (Android's
  * JNI global-reference table, which each distinct element name fills by one, and its 128-bucket intern table); the
  * emulator run in the ticket does. These tests pin the bound itself: where it falls, what counts, and that it is per
  * read.
@@ -44,6 +44,13 @@ class SaveElementNamesRulesTest {
     private fun leaves(count: Int, times: Int = 1, name: (Int) -> String = { "e$it" }): String {
         val text = StringBuilder()
         repeat(times) { for (i in 0 until count) text.append('<').append(name(i)).append("/>") }
+        return text.toString()
+    }
+
+    /** [count] distinct processing instructions on one line, targets `p0`, `p1`, … (or [name]). */
+    private fun pis(count: Int, name: (Int) -> String = { "p$it" }): String {
+        val text = StringBuilder()
+        for (i in 0 until count) text.append("<?").append(name(i)).append(" ?>")
         return text.toString()
     }
 
@@ -140,15 +147,58 @@ class SaveElementNamesRulesTest {
     }
 
     /**
-     * The floor and the ceiling the ticket asks for. Floor: about eight times the estimated 1,000 distinct element
-     * names of a real 1.6 farm file. Ceiling: six unfinalized parsers, each holding one element name and one attribute
-     * name over its bound, fit ART's 51,200-entry table with room for the process's own references.
+     * Row a's shape with processing instructions (review of #278): Android interns every PI target in the same table
+     * as element names, so 52,000 distinct targets are refused through every read, as on the emulator.
+     */
+    @Test
+    fun aFloodOfProcessingInstructionTargetsIsMalformedThroughEveryRead() {
+        val farm = farm(pis(52_000))
+        assertTrue("${parseError { header(farm) }}", parseError { header(farm) } is SaveParseError.MalformedXml)
+        assertTrue("${parseError { snapshot(farm) }}", parseError { snapshot(farm) } is SaveParseError.MalformedXml)
+        val info = info(pis(52_000))
+        assertTrue("${parseError { preview(info) }}", parseError { preview(info) } is SaveParseError.MalformedXml)
+    }
+
+    /** A processing instruction is counted, not refused: one in the prolog and a few in the body still read. */
+    @Test
+    fun aFewProcessingInstructionsStillRead() {
+        val farm = farm(pis(3)).replaceFirst("?>\n", "?>\n<?pi x?>\n")
+        assertTrue(farm.contains("<?pi x?>"))
+        assertEquals("Ann", header(farm).farmerName)
+        assertEquals("Ann", snapshot(farm).header.farmerName)
+        assertEquals(expectedPreview, preview(info(pis(3))))
+    }
+
+    /**
+     * Element names and PI targets share one budget, because they share Android's one table: half of each reads at
+     * the bound, and one more target, last on its line, is refused there (line 6 in the farm file, 5 in the info).
+     */
+    @Test
+    fun elementNamesAndProcessingInstructionTargetsShareOneBound() {
+        val farmRoom = fillerToTheBound(::farm)
+        val farmMixed = leaves(farmRoom / 2) + pis(farmRoom - farmRoom / 2)
+        assertEquals("Ann", header(farm(farmMixed)).farmerName)
+        assertEquals("Ann", snapshot(farm(farmMixed)).header.farmerName)
+        assertEquals(SaveParseError.MalformedXml(6), parseError { header(farm(farmMixed, last = "<?over ?>")) })
+        assertEquals(SaveParseError.MalformedXml(6), parseError { snapshot(farm(farmMixed, last = "<?over ?>")) })
+        val infoRoom = fillerToTheBound(::info)
+        val infoMixed = leaves(infoRoom / 2) + pis(infoRoom - infoRoom / 2)
+        assertEquals(expectedPreview, preview(info(infoMixed)))
+        assertEquals(SaveParseError.MalformedXml(5), parseError { preview(info(infoMixed, last = "<?over ?>")) })
+    }
+
+    /**
+     * The floor and the ceiling the ticket asks for. Floor: 8 to 10 times the distinct element names counted in two
+     * real saves (808 and 981; review of #278). Ceiling: a read holds at most one name over the element and PI bound,
+     * one attribute name over its bound and one text-buffer reference; three unfinalized parsers fit ART's
+     * 51,200-entry table with about 26,000 to spare, and six only if the app holds under about 1,600 of its own.
      */
     @Test
     fun theBoundHasItsFloorAndItsCeiling() {
-        assertTrue(max >= 8 * 1_000)
-        val perRead = (max + 1) + (SaveXmlReader.MAX_ATTRIBUTES + 1)
-        assertTrue(6 * perRead + 1_000 <= 51_200)
+        assertTrue(max >= 8 * 981)
+        val perRead = (max + 1) + (SaveXmlReader.MAX_ATTRIBUTES + 1) + 1
+        assertTrue(3 * perRead + 26_000 <= 51_200)
+        assertTrue(6 * perRead + 1_600 <= 51_200)
     }
 
     /** The i-th of the names that share one `String.hashCode`: each pair is `Aa` or `BB`. */
