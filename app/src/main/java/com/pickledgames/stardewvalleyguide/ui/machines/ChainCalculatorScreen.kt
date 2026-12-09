@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,7 @@ import com.pickledgames.stardewvalleyguide.machines.ChainRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFactCard
+import com.pickledgames.stardewvalleyguide.ui.design.StardewListScrollState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewMenuButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewMenuOption
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
@@ -135,6 +137,7 @@ internal class ChainCalculatorActions(
 /**
  * The calculator's drawing: the bar, then one scrolling column (iOS `ChainCalculatorContent`). [state] is null while
  * the tables load; until it is loaded only the search field draws. The field shows [search], the screen's own text.
+ * The scroll position is saved and settled once the parts under the field arrive ([StardewListScrollState]).
  */
 @Composable
 internal fun ChainCalculator(
@@ -145,10 +148,16 @@ internal fun ChainCalculator(
     modifier: Modifier = Modifier,
 ) {
     val shown = state?.takeIf { it.isLoaded }
+    // The model is rebuilt per visit, so the first frame after Back or a rotation holds the field alone: a plain saved
+    // `LazyListState` would clamp to it. The list's helper holds the saved position until the parts under the field
+    // arrive (one header item, the field, as `StardewListScreen`).
+    val scroll = rememberSaveable(saver = StardewListScrollState.Saver) { StardewListScrollState() }
+    LaunchedEffect(scroll) { scroll.restoreWhenRowsArrive() }
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(ChainCalculatorModel.SCREEN_NAME, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
             LazyColumn(
+                state = scroll.list,
                 contentPadding = PaddingValues(bottom = StardewSpace.l),
                 modifier = Modifier.weight(1f).fillMaxWidth().testTag(ChainCalculatorMetric.SCREEN_TAG),
             ) {

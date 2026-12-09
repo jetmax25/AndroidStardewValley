@@ -26,6 +26,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.ViewModelProvider
@@ -123,15 +124,13 @@ class ChainCalculatorScreenTest {
     /**
      * Disposes the screen before [RoomTestDb] closes the database under its collectors (A15), then waits until no
      * Artisan write still holds its farm's and player's lock ([SkillsProgress.lockFor], held across Room hops). The
-     * wait pumps the main looper and polls: a write resumes on the main thread to release the lock, so blocking that
-     * thread on the lock would never end.
+     * wait polls, never a blocking `withLock` on the main thread.
      */
     @After
     fun closeScreen() {
         compose.runOnIdle { composed = false }
         compose.waitForIdle()
         compose.waitUntil(TIMEOUT) {
-            shadowOf(Looper.getMainLooper()).idle()
             listOf(ProgressScope.HOST, SAM).none { SkillsProgress.lockFor(FIRST_FARM, it).isLocked }
         }
     }
@@ -573,11 +572,96 @@ class ChainCalculatorScreenTest {
         waitFor(artisanIs(ToggleableState.Off))
         assertTrue(timed { coop.setViewedPlayer(farmId, SAM) })
         compose.onNodeWithTag(ChainCalculatorMetric.ARTISAN_TAG).performClick()
-        compose.waitUntil(TIMEOUT) { stored(farmId, SAM) == "on" }
+        // The page shows Sam's Artisan (what the screen shows, then the rows).
+        waitFor(artisanIs(ToggleableState.On))
         assertEquals("on", stored(farmId, SAM))
         assertNull(stored(farmId, ProgressScope.HOST))
-        waitFor(artisanIs(ToggleableState.On))
         assertTrue(exists(plank("Ancient Fruit")))
+    }
+
+    /**
+     * Back cannot cancel the Artisan write ([launchEdit], A13): with Room's thread held so the write is still under way,
+     * Artisan is tapped and Back pressed at once; the calculator leaves, and once Room answers the row is stored. A
+     * plain `scope.launch` is cancelled with the page and stores nothing.
+     */
+    @Test
+    fun backAtOnce_cannotCancelTheArtisanWrite() {
+        val farmId = farm()
+        showShell()
+        tab(ShellTab.Farm).performClick()
+        push(MachinesRoutes.calculator(ShellTab.Farm, ANCIENT_FRUIT))
+        waitFor(artisanIs(ToggleableState.Off))
+        val click = compose.onNodeWithTag(ChainCalculatorMetric.ARTISAN_TAG)
+            .fetchSemanticsNode().config[SemanticsActions.OnClick].action
+        compose.waitForIdle()
+        val release = CountDownLatch(1)
+        room.db.queryExecutor.execute { release.await() }
+        try {
+            compose.runOnUiThread {
+                click?.invoke()
+                compose.activity.onBackPressedDispatcher.onBackPressed()
+            }
+            compose.waitUntil(TIMEOUT) { !exists(hasTestTag(ChainCalculatorMetric.SCREEN_TAG)) }
+            assertFalse(exists(hasTestTag(ChainCalculatorMetric.SCREEN_TAG)))
+        } finally {
+            release.countDown()
+        }
+        compose.waitUntil(TIMEOUT) { stored(farmId) == "on" }
+        assertEquals("Back cancelled the write", "on", stored(farmId))
+    }
+
+    // The scroll position (the ASV-332 defect class)
+
+    /** Where the "Keg → Cask" row is drawn, from the top of the window. */
+    private fun chainRowTop(): Float? = compose.onAllNodes(row("Keg → Cask")).fetchSemanticsNodes()
+        .singleOrNull()?.positionInRoot?.y
+
+    /** Scrolls the calculator to its last row and returns where that row then sits. */
+    private fun scrollToTheChainRow(): Float {
+        waitFor(row("Keg"))
+        val atTheTop = checkNotNull(chainRowTop()) { "the chain row is not composed" }
+        compose.onNodeWithTag(ChainCalculatorMetric.SCREEN_TAG).performScrollToNode(row("Keg → Cask"))
+        compose.waitForIdle()
+        val scrolled = checkNotNull(chainRowTop())
+        assertTrue("the window is tall enough that nothing scrolled: $atTheTop", scrolled < atTheTop)
+        return scrolled
+    }
+
+    /**
+     * Back from an item page keeps the calculator's scroll: on a short window the list is scrolled to "Keg → Cask", the
+     * row's item page is opened and closed, and the row is where it was. The model is rebuilt on Back, so the first
+     * frame holds the field alone; a plain saved `LazyListState` clamps to it and the list comes back at its top.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h480dp")
+    fun backFromAnItemPage_keepsTheScroll() {
+        farm()
+        showShell()
+        tab(ShellTab.Farm).performClick()
+        push(MachinesRoutes.calculator(ShellTab.Farm, ANCIENT_FRUIT))
+        val before = scrollToTheChainRow()
+        compose.onNode(row("Keg → Cask")).performClick()
+        compose.waitUntil(TIMEOUT) { route() == ShellRoutes.item(ShellTab.Farm, WINE) }
+        assertEquals(ShellRoutes.item(ShellTab.Farm, WINE), route())
+        back()
+        waitFor(row("Keg → Cask"))
+        compose.waitForIdle()
+        assertEquals(CALCULATOR_ROUTE, route())
+        assertEquals("the scroll was lost on Back", before, chainRowTop())
+    }
+
+    /** A configuration change keeps the calculator's scroll, as Back does. */
+    @Test
+    @Config(qualifiers = "w411dp-h480dp")
+    fun aConfigurationChange_keepsTheScroll() {
+        farm()
+        val restoration = StateRestorationTester(compose)
+        showCalculator { content -> restoration.setContent(content) }
+        val before = scrollToTheChainRow()
+        restoration.emulateSavedInstanceStateRestore()
+        waitFor(row("Keg → Cask"))
+        compose.waitForIdle()
+        assertEquals("the scroll was lost on a configuration change", before, chainRowTop())
     }
 
     private companion object {
