@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.saveimport
 
 import org.xml.sax.Attributes
 import org.xml.sax.InputSource
+import org.xml.sax.Locator
 import org.xml.sax.SAXException
 import org.xml.sax.SAXParseException
 import org.xml.sax.helpers.DefaultHandler
@@ -65,7 +66,15 @@ class SaveXmlReader private constructor(
      */
     private val maxDepth = wanted.maxOfOrNull { path -> path.count { it == '/' } + 1 } ?: 0
 
+    private var locator: Locator? = null
+
+    override fun setDocumentLocator(locator: Locator?) {
+        this.locator = locator
+    }
+
     override fun startElement(uri: String?, localName: String?, qName: String, attributes: Attributes) {
+        if (qName.length > MAX_NAME_LENGTH) refuse()
+        for (i in 0 until attributes.length) if (attributes.getQName(i).length > MAX_NAME_LENGTH) refuse()
         val name = localName(qName)
         if (root == null) root = name
         stack.add(name)
@@ -92,6 +101,9 @@ class SaveXmlReader private constructor(
         stack.removeAt(stack.lastIndex)
     }
 
+    /** [SaveParseError.MalformedXml] at the current line, wrapped so both parsers hand it to [read] alike. */
+    private fun refuse(): Nothing = throw SAXException(SaveParseError.MalformedXml(locator?.lineNumber ?: 0))
+
     /** Never fetch an external entity or DTD: it reads as empty. */
     override fun resolveEntity(publicId: String?, systemId: String?): InputSource = InputSource(StringReader(""))
 
@@ -115,6 +127,16 @@ class SaveXmlReader private constructor(
             }
             return Result(reader.root, reader.values.toMap())
         }
+
+        /**
+         * The longest element or attribute name (as written, prefix included) a save may have; a longer one is
+         * [SaveParseError.MalformedXml]. Android only, not iOS (ASV-488 review of #267): every per-element path join
+         * (here and in [SaveProgressCollector]) costs the length of the names it joins, so one long-named element with
+         * many children made a read quadratic, and Android's Expat has no name limit (the JDK parser refuses names
+         * over 1000 characters itself). The longest name in the fixtures is 22 characters (`specificMonstersKilled`);
+         * the game's `XmlSerializer` names are its C# member and type names, far shorter than this.
+         */
+        const val MAX_NAME_LENGTH = 256
 
         /** How many leading bytes [checkProlog] reads to find the root element. */
         internal const val PROLOG_LIMIT = 64 * 1024

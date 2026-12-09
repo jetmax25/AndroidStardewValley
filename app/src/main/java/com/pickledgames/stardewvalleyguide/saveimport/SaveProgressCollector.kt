@@ -48,14 +48,27 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         STAT_VALUES("Values"),
     }
 
-    /** Leaf texts of one `<item>`, by path inside the item (`key/int`, `value/ArrayOfInt/int`), in document order. */
-    private class Item : LinkedHashMap<String, MutableList<String>>()
+    /**
+     * What the snapshot reads of one `<item>`: iOS keeps every leaf's text by its path inside the item (`key/int`,
+     * `value/ArrayOfInt/int`); Android keeps only the leaves a rule reads (ticket Decisions, review of #267), so a
+     * crafted item with many distinct leaves costs no memory. Read in document order.
+     */
+    class Item {
+        /** The first leaf under `key` (iOS `key(_:)`: the first path with the prefix `key/`). */
+        var key: String? = null
+
+        /** The first leaf that is `value` or under it (iOS `value(_:)` without a path). */
+        var value: String? = null
+
+        /** Every leaf at one of [VALUE_PATHS], by its path under `value` (iOS `item["value/<path>"]`). */
+        val paths: MutableMap<String, MutableList<String>> = HashMap()
+    }
 
     /** The sections read for one owner (the world, or one player). */
     class Sections {
         val seen: MutableSet<Section> = EnumSet.noneOf(Section::class.java)
         val list: MutableMap<Section, MutableList<String>> = EnumMap(Section::class.java)
-        val items: MutableMap<Section, MutableList<Map<String, List<String>>>> = EnumMap(Section::class.java)
+        val items: MutableMap<Section, MutableList<Item>> = EnumMap(Section::class.java)
     }
 
     /** One player root and what was read under it. */
@@ -108,7 +121,9 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         if (current != null) {
             if (depth == playerDepth + 1 && (name == "name" || name == "UniqueMultiplayerID")) playerField = name
             if (current.isCapped || depth > playerDepth + 2) return
-            val found = PLAYER_SECTIONS[stack.subList(playerDepth, depth).joinToString("/")] ?: return
+            val found = (if (depth == playerDepth + 1) PLAYER_SECTIONS[name] else null)
+                ?: (if (depth == playerDepth + 2 && stack[playerDepth] == "stats") STATS_SECTIONS[name] else null)
+                ?: return
             begin(found, depth, current.sections)
             return
         }
@@ -131,8 +146,8 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         if (depth == 4 && stack[0] == "SaveGame" && stack[1] == "locations" && stack[2] == "GameLocation") {
             if (locationType == "CommunityCenter") found = COMMUNITY_CENTER_SECTIONS[name]
             if (locationType == "LibraryMuseum") found = MUSEUM_SECTIONS[name]
-        } else if (depth <= 4 && stack[0] == "SaveGame") {
-            found = ROOT_SECTIONS[stack.joinToString("/")]
+        } else if (depth == 2 && stack[0] == "SaveGame") {
+            found = ROOT_SECTIONS[name]
         }
         if (found != null) begin(found, depth, world)
     }
@@ -182,8 +197,9 @@ internal class SaveProgressCollector : SaveXmlEventSink {
             sectionOwner = null
             return
         }
-        // The text is read only at a leaf (the buffer then holds that leaf's text alone), and an item leaf only within
-        // MAX_ITEM_LEAF_DEPTH: per-element work stays bounded however deep a crafted file nests (Android only).
+        // Android only (review of #267): the text is read only at a leaf (the buffer then holds that leaf's text
+        // alone), an item leaf only within MAX_ITEM_LEAF_DEPTH, and kept only when a rule reads it (recordItemLeaf);
+        // no path is joined. With SaveXmlReader.MAX_NAME_LENGTH, each element costs a bounded amount of work.
         if (depth == sectionDepth + 1) {
             if (stack[depth - 1] == "item") {
                 owner.items.getOrPut(reading) { mutableListOf() }.add(item)
@@ -191,9 +207,26 @@ internal class SaveProgressCollector : SaveXmlEventSink {
                 owner.list.getOrPut(reading) { mutableListOf() }.add(buffer.toString().trim())
             }
         } else if (isLeaf && depth - sectionDepth <= MAX_ITEM_LEAF_DEPTH && stack[sectionDepth] == "item") {
-            val path = stack.subList(sectionDepth + 1, depth).joinToString("/")
-            item.getOrPut(path) { mutableListOf() }.add(buffer.toString().trim())
+            recordItemLeaf(stack, depth)
         }
+    }
+
+    /** Keeps an item leaf a rule reads: the first under `key`, the first at or under `value`, and [VALUE_PATHS]. */
+    private fun recordItemLeaf(stack: List<String>, depth: Int) {
+        val parts = depth - sectionDepth - 1 // 1…3 names below `item`
+        val first = stack[sectionDepth + 1]
+        if (first == "key") {
+            if (parts >= 2 && item.key == null) item.key = buffer.toString().trim()
+            return
+        }
+        if (first != "value") return
+        if (item.value == null) item.value = buffer.toString().trim()
+        val path = when (parts) {
+            2 -> VALUE_PATHS[stack[sectionDepth + 2]]
+            3 -> (VALUE_PATHS[stack[sectionDepth + 2]] as? Map<*, *>)?.get(stack[sectionDepth + 3])
+            else -> null
+        }
+        if (path is String) item.paths.getOrPut(path) { mutableListOf() }.add(buffer.toString().trim())
     }
 
     // Snapshot
@@ -208,11 +241,29 @@ internal class SaveProgressCollector : SaveXmlEventSink {
          * path the snapshot reads fits (`item/value/Friendship/Points`, `item/value/ArrayOfInt/int`,
          * `item/value/ArrayOfBoolean/boolean`, `item/key/Vector2/X`). Android only, not iOS (which joins every leaf's
          * path): a crafted staircase of nested elements inside an item would otherwise cost the square of its size
-         * (ASV-488 review of #267). ASV-482 keeps this cap when it edits [didEnd].
+         * (ASV-488 review of #267). The other per-element steps compare a fixed number of names, each bounded by
+         * [SaveXmlReader.MAX_NAME_LENGTH]. ASV-482 keeps this cap, the leaf-only text and [recordItemLeaf] when it
+         * edits [didEnd].
          */
         internal const val MAX_ITEM_LEAF_DEPTH = 4
 
         /** Player sections, by path relative to the player root. */
+        /**
+         * The leaf paths under an item's `value` a rule reads beyond the first: a name maps to the path itself (`string`)
+         * or to its child names (`ArrayOfInt` → `int` → `ArrayOfInt/int`).
+         */
+        private val VALUE_PATHS: Map<String, Any> = mapOf(
+            "string" to "string",
+            "ArrayOfInt" to mapOf("int" to "ArrayOfInt/int"),
+            "ArrayOfBoolean" to mapOf("boolean" to "ArrayOfBoolean/boolean"),
+            "Friendship" to mapOf(
+                "Points" to "Friendship/Points",
+                "Status" to "Friendship/Status",
+                "RoommateMarriage" to "Friendship/RoommateMarriage",
+            ),
+        )
+
+        /** Player sections by name, directly under the player root; [STATS_SECTIONS] are under its `stats`. */
         private val PLAYER_SECTIONS: Map<String, Section> = mapOf(
             "mailReceived" to Section.MAIL_RECEIVED,
             "fishCaught" to Section.FISH_CAUGHT,
@@ -223,14 +274,16 @@ internal class SaveProgressCollector : SaveXmlEventSink {
             "secretNotesSeen" to Section.SECRET_NOTES_SEEN,
             "friendshipData" to Section.FRIENDSHIP_DATA,
             "achievements" to Section.ACHIEVEMENTS,
-            "stats/specificMonstersKilled" to Section.SPECIFIC_MONSTERS_KILLED,
-            "stats/Values" to Section.STAT_VALUES,
+        )
+        private val STATS_SECTIONS: Map<String, Section> = mapOf(
+            "specificMonstersKilled" to Section.SPECIFIC_MONSTERS_KILLED,
+            "Values" to Section.STAT_VALUES,
         )
 
-        /** World sections, by full path from the root. */
+        /** World sections directly under `SaveGame`, by name. */
         private val ROOT_SECTIONS: Map<String, Section> = mapOf(
-            "SaveGame/bundleData" to Section.BUNDLE_DATA,
-            "SaveGame/collectedNutTracker" to Section.COLLECTED_NUT_TRACKER,
+            "bundleData" to Section.BUNDLE_DATA,
+            "collectedNutTracker" to Section.COLLECTED_NUT_TRACKER,
         )
         private val COMMUNITY_CENTER_SECTIONS = mapOf("bundles" to Section.BUNDLES, "areasComplete" to Section.AREAS_COMPLETE)
         private val MUSEUM_SECTIONS = mapOf("museumPieces" to Section.MUSEUM_PIECES)
@@ -272,7 +325,7 @@ internal class SaveProgressCollector : SaveXmlEventSink {
             warned: List<Section>,
         ): SaveSnapshot {
             val list = EnumMap<Section, MutableList<String>>(Section::class.java)
-            val items = EnumMap<Section, MutableList<Map<String, List<String>>>>(Section::class.java)
+            val items = EnumMap<Section, MutableList<Item>>(Section::class.java)
             val seen = EnumSet.noneOf(Section::class.java)
             for (owner in owners) {
                 owner.list.forEach { (section, values) -> list.getOrPut(section) { mutableListOf() }.addAll(values) }
@@ -286,15 +339,12 @@ internal class SaveProgressCollector : SaveXmlEventSink {
                 unmapped += "${section.raw}:$raw"
             }
 
-            fun key(item: Map<String, List<String>>): String? =
-                item.entries.firstOrNull { it.key.startsWith("key/") }?.value?.firstOrNull()
+            fun key(item: Item): String? = item.key
 
-            fun value(item: Map<String, List<String>>, path: String? = null): String? {
-                if (path != null) return item["value/$path"]?.firstOrNull()
-                return item.entries.firstOrNull { it.key.startsWith("value/") || it.key == "value" }?.value?.firstOrNull()
-            }
+            fun value(item: Item, path: String? = null): String? =
+                if (path != null) item.paths[path]?.firstOrNull() else item.value
 
-            fun entries(section: Section): List<Map<String, List<String>>> = items[section].orEmpty()
+            fun entries(section: Section): List<Item> = items[section].orEmpty()
 
             /** Item id → count (`fishCaught`, `recipesCooked`, `basicShipped`). */
             fun idCounts(section: Section, valuePath: String? = null): Map<String, Int> {
@@ -355,7 +405,7 @@ internal class SaveProgressCollector : SaveXmlEventSink {
                     unmap(Section.BUNDLES, raw)
                     continue
                 }
-                var flags = entry["value/ArrayOfBoolean/boolean"].orEmpty().map { it == "true" }
+                var flags = entry.paths["ArrayOfBoolean/boolean"].orEmpty().map { it == "true" }
                 val slots = bundles[index]?.slots?.size
                 if (slots != null && flags.size > slots) flags = flags.take(slots)
                 bundleProgress[index] = flags
