@@ -23,8 +23,6 @@ import com.pickledgames.stardewvalleyguide.machines.MachineListModel
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependenciesProvider
-import com.pickledgames.stardewvalleyguide.ui.farm.FarmHubRoute
-import com.pickledgames.stardewvalleyguide.ui.farm.farmPlaceholder
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,7 +35,9 @@ import kotlinx.coroutines.flow.stateIn
  * tab's graph by `farmDestinations`. ASV-463 puts the Machines root ([MachinesRootScreen]) on `machines` and the Machine
  * list ([MachineListScreen]) on `machines/list`, in one nested graph whose entry holds their one source (A14), and the
  * machine page ([MachinePageScreen]) on `machine/{id}` beside it with its own per-entry source (A18), as search pushes it
- * on any tab with no list under it. The chain calculator stays Coming soon until ASV-464.
+ * on any tab with no list under it. ASV-464 puts the chain calculator ([ChainCalculatorScreen]) on
+ * `machines/calculator?input={itemId}`, outside the group too (the harvest calculator's "See all" pushes it on any tab),
+ * with its own per-entry tables (A18).
  */
 
 /** Machines' routes, each built with the tab it is pushed on. Each argument is URL-encoded with [Uri.encode]. */
@@ -88,17 +88,18 @@ fun NavGraphBuilder.machinesDestinations(tab: ShellTab, deps: FarmDependenciesPr
     ) { entry ->
         MachinePageScreen(deps(tab), tab, entry.arguments?.getString(MachinesRoutes.ID).orEmpty())
     }
-    farmPlaceholder(
+    composable(
         MachinesRoutes.calculatorPattern(tab),
-        FarmHubRoute.Machines,
-        listOf(
+        arguments = listOf(
             navArgument(MachinesRoutes.INPUT_ITEM_ID) {
                 type = NavType.StringType
                 nullable = true
                 defaultValue = null
             },
         ),
-    )
+    ) { entry ->
+        ChainCalculatorScreen(deps(tab), entry.arguments?.getString(MachinesRoutes.INPUT_ITEM_ID))
+    }
 }
 
 /**
@@ -153,8 +154,9 @@ internal fun rememberMachinesSource(deps: FarmDependencies, tab: ShellTab): Mach
 }
 
 /**
- * A machine page's own tables (A18): a [ViewModel] in the page's back-stack entry, as the page is pushed on any tab (a
- * search result) with no Machines group under it. Null while [ArtisanTables.load] runs.
+ * A machine page's or the chain calculator's own tables (A18): a [ViewModel] in the screen's back-stack entry, as each
+ * is pushed on any tab (a search result, the harvest calculator's "See all") with no Machines group under it. Null
+ * while [ArtisanTables.load] runs. It holds the tables alone: the screen's model is built per visit, in composition.
  */
 internal class MachinePageHolder(guideData: GuideData) : ViewModel() {
     val tables: StateFlow<ArtisanTables?> = flow { emit(ArtisanTables.load(guideData)) }
@@ -166,7 +168,7 @@ internal class MachinePageHolder(guideData: GuideData) : ViewModel() {
     }
 }
 
-/** The page's [MachinePageHolder], in its own entry ([LocalViewModelStoreOwner]), remembered once per screen. */
+/** The screen's [MachinePageHolder], in its own entry ([LocalViewModelStoreOwner]), remembered once per screen. */
 @Composable
 internal fun rememberMachinePageHolder(deps: FarmDependencies): MachinePageHolder {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A machine page needs a ViewModelStoreOwner" }
