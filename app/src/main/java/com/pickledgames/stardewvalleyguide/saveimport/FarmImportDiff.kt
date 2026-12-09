@@ -122,7 +122,7 @@ data class CurrentFarmState(
     val fish: CategoryState = CategoryState(),
     val cooking: CategoryState = CategoryState(),
     val friendship: FriendshipState = FriendshipState(),
-    /** Learned and crafted flags per recipe (the key format is ASV-484's). */
+    /** Learned and crafted flags per recipe ([CraftingImportKey]). */
     val crafting: CategoryState = CategoryState(),
     /** Shipping-collection keys. */
     val shipped: CategoryState = CategoryState(),
@@ -251,7 +251,8 @@ data class FarmImportDiff(
          * - Museum (`LibraryMuseum`), fish (`fishCaught`), cooking (`recipesCooked`): ids through the mapping; only
          *   keys some save id maps to can be un-done.
          * - The Community Center and friendship (ASV-483), crafting, shipped, secret notes, monsters and mastery
-         *   (ASV-484): one function each, which decides whether the save covers the category (null: no entry).
+         *   (ASV-484): one function each, which decides whether the save covers the category (null: no entry) and
+         *   calls its file (`CommunityCenterImportDiff.kt`, `FriendshipImportDiff.kt`, `TrackerImportDiff.kt`).
          * - Information (never applied): golden walnuts found (needs `goldenWalnutsFound`) and achievements (needs
          *   `achievements`).
          */
@@ -328,7 +329,7 @@ data class FarmImportDiff(
 
         /**
          * Save is truth over the keys some save id can map to ([reachable]). iOS `flagDiff` (472-477), internal so
-         * ASV-484's tracker diffs (`TrackerImportDiff.kt`) call it.
+         * the tracker diffs (`TrackerImportDiff.kt`) call it.
          */
         internal fun flagDiff(
             state: CategoryState,
@@ -343,8 +344,8 @@ data class FarmImportDiff(
             )
 
         // The sub-diffs. Each decides, as iOS `make` does, whether the save covers its category (null: no entry,
-        // never touched). The Community Center and friendship call their files (ASV-483); the ASV-484 ones return
-        // "no change" until that ticket ports them.
+        // never touched), and calls its file: the Community Center and friendship (ASV-483), crafting, shipped, secret
+        // notes, monsters and mastery (ASV-484, `TrackerImportDiff.kt`).
 
         /**
          * iOS `make` 356-365. Covered when `CommunityCenter` and `bundleData` are present (the bundle work,
@@ -373,48 +374,46 @@ data class FarmImportDiff(
         ): CategoryDiff? =
             if ("friendshipData" in missing) null else friendshipImportDiff(current.friendship, incoming, mapping)
 
-        /** ASV-484: iOS `craftingDiff` (479-499). Covered when `craftingRecipes` is present. */
-        @Suppress("UNUSED_PARAMETER")
+        /** iOS `make` 381-383. Covered when `craftingRecipes` is present ([craftingImportDiff]). */
         private fun craftingDiff(
             current: CurrentFarmState,
             incoming: SaveSnapshot,
             mapping: SaveImportMapping,
             missing: Set<String>,
-        ): CategoryDiff? = if ("craftingRecipes" in missing) null else CategoryDiff()
+        ): CategoryDiff? =
+            if ("craftingRecipes" in missing) null else craftingImportDiff(current.crafting, incoming, mapping)
 
-        /** ASV-484: iOS `make` 384-389. Covered when `basicShipped` is present. */
-        @Suppress("UNUSED_PARAMETER")
+        /** iOS `make` 384-389. Covered when `basicShipped` is present ([shippedImportDiff]). */
         private fun shippedDiff(
             current: CurrentFarmState,
             incoming: SaveSnapshot,
             mapping: SaveImportMapping,
             missing: Set<String>,
-        ): CategoryDiff? = if ("basicShipped" in missing) null else CategoryDiff()
+        ): CategoryDiff? = if ("basicShipped" in missing) null else shippedImportDiff(current.shipped, incoming, mapping)
 
-        /** ASV-484: iOS `make` 390-397. Covered when `secretNotesSeen` is present. */
-        @Suppress("UNUSED_PARAMETER")
+        /** iOS `make` 390-397. Covered when `secretNotesSeen` is present ([secretNotesImportDiff]). */
         private fun secretNotesDiff(
             current: CurrentFarmState,
             incoming: SaveSnapshot,
             mapping: SaveImportMapping,
             missing: Set<String>,
-        ): CategoryDiff? = if ("secretNotesSeen" in missing) null else CategoryDiff()
+        ): CategoryDiff? =
+            if ("secretNotesSeen" in missing) null else secretNotesImportDiff(current.secretNotes, incoming, mapping)
 
-        /** ASV-484: iOS `monstersDiff` (501-523). Covered when `specificMonstersKilled` is present. */
-        @Suppress("UNUSED_PARAMETER")
+        /** iOS `make` 398-400. Covered when `specificMonstersKilled` is present ([monstersImportDiff]). */
         private fun monstersDiff(
             current: CurrentFarmState,
             incoming: SaveSnapshot,
             mapping: SaveImportMapping,
             missing: Set<String>,
-        ): CategoryDiff? = if ("specificMonstersKilled" in missing) null else CategoryDiff()
+        ): CategoryDiff? =
+            if ("specificMonstersKilled" in missing) null else monstersImportDiff(current.monsters, incoming, mapping)
 
-        /** ASV-484: iOS `make` 401-407. Covered on a 1.6 save only (`masteryExp` not null). */
-        @Suppress("UNUSED_PARAMETER")
+        /** iOS `make` 401-407. Covered on a 1.6 save only (`masteryExp` not null; [masteryImportDiff]). */
         private fun masteryDiff(
             current: CurrentFarmState,
             incoming: SaveSnapshot,
             mapping: SaveImportMapping,
-        ): CategoryDiff? = if (incoming.masteryExp == null) null else CategoryDiff()
+        ): CategoryDiff? = if (incoming.masteryExp == null) null else masteryImportDiff(current.mastery, incoming, mapping)
     }
 }

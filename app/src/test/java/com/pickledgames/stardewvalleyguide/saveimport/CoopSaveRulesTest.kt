@@ -11,7 +11,7 @@ import java.io.ByteArrayInputStream
 /**
  * A co-op save's farmhands, read by the host's own readers from a parameterized player root: the read half of iOS
  * `CoopSaveRulesTests` (`Packages/SaveImport/Tests/SaveImportTests/CoopSaveRulesTests.swift` at `034ccf35`; SVG-466,
- * gates G0 and G1), by name, on iOS's inline XML. The farmhand-diff half is ASV-484's.
+ * gates G0 and G1), by name, on iOS's inline XML, and its farmhand-diff half (ASV-484), at the end.
  *
  * Game facts (iOS's file header):
  * - 1.6 keeps farmhands in `SaveGame/farmhands/Farmer`; before 1.6 each sits in its cabin as
@@ -609,5 +609,146 @@ class CoopSaveRulesTest {
             assertEquals("$root", (items - 1) % 7 + 1, caught["(O)${items - 1}"])
             assertEquals("$root", emptyList<String>(), save.farmhands.single().snapshot.unmappedKeys)
         }
+    }
+
+    // Farmhand diffs (ASV-484; iOS 166-212)
+
+    private fun emptyFarm(): CurrentFarmState =
+        CurrentFarmState(
+            date = SaveFarmDate(day = 1, season = SaveSeason.SPRING, year = 1),
+            farmType = SaveFarmType.STANDARD,
+            fish = CategoryState(known = mapOf("Sunfish" to "Sunfish", "Catfish" to "Catfish", "Tuna" to "Tuna")),
+            friendship = FriendshipState(known = mapOf("abigail" to "Abigail", "sam" to "Sam")),
+        )
+
+    private val diffMapping =
+        SaveImportMapping(
+            fish =
+                mapOf(
+                    "(O)145" to "Sunfish",
+                    "(O)143" to "Catfish",
+                    "(O)130" to "Tuna",
+                    "(O)132" to "Bream",
+                    "(O)136" to "Largemouth Bass",
+                ),
+            villagers = mapOf("Abigail" to "abigail", "Sam" to "sam"),
+        )
+
+    private fun CurrentFarmState.withFish(vararg known: String, done: Set<String> = fish.done): CurrentFarmState =
+        copy(fish = fish.copy(known = fish.known + known.associateWith { it }, done = done))
+
+    @Test
+    fun testFarmhandDiffsCarryOnlyPerPlayerCategories() {
+        val known = emptyFarm().withFish("Bream", done = setOf("Bream"))
+        val save = snapshot(farmhands = coopFarmhands)
+        val empty = emptyFarm().withFish("Bream", "Largemouth Bass")
+        val imports =
+            FarmhandImport.make(
+                farmhands = save.farmhands,
+                known = KnownCoopPlayers(players = mapOf("111" to KnownCoopPlayers.Player(name = "Benny", state = known))),
+                empty = empty,
+                mapping = diffMapping,
+            )
+        assertEquals(listOf(FarmhandImport.Status.Existing(name = "Benny"), FarmhandImport.Status.New), imports.map { it.status })
+        for (farmhand in imports) {
+            assertTrue(farmhand.name, ImportCategory.perPlayer.containsAll(farmhand.diff.categories.keys))
+            assertEquals(emptyList<ImportInformation>(), farmhand.diff.information)
+        }
+        assertEquals("Ben's bream is already done on his player", emptySet<String>(), imports[0].diff[ImportCategory.FISH].toComplete)
+        assertEquals(
+            listOf<FarmImportChange>(FarmImportChange.Hearts(villagerId = "abigail", from = null, to = 4)),
+            imports[0].diff[ImportCategory.FRIENDSHIP].changed,
+        )
+        assertEquals("Ana diffs against an empty farm", setOf("Largemouth Bass"), imports[1].diff[ImportCategory.FISH].toComplete)
+        assertTrue(imports[1].writes)
+        assertEquals(
+            setOf(
+                ImportCategory.FISH,
+                ImportCategory.COOKING,
+                ImportCategory.FRIENDSHIP,
+                ImportCategory.CRAFTING,
+                ImportCategory.SHIPPED,
+                ImportCategory.SECRET_NOTES,
+                ImportCategory.MONSTERS,
+                ImportCategory.MASTERY,
+            ),
+            ImportCategory.perPlayer,
+        )
+    }
+
+    @Test
+    fun testARemovedPlayerIsNeverReimported() {
+        val save = snapshot(farmhands = coopFarmhands)
+        val imports =
+            FarmhandImport.make(
+                farmhands = save.farmhands,
+                known = KnownCoopPlayers(removed = setOf("111")),
+                empty = emptyFarm(),
+                mapping = diffMapping,
+            )
+        assertEquals(FarmhandImport.Status.Removed, imports[0].status)
+        assertTrue(imports[0].diff.isEmpty)
+        assertFalse(imports[0].writes)
+        assertEquals(FarmhandImport.Status.New, imports[1].status)
+    }
+
+    /**
+     * Android only. A farmhand's snapshot covers the world's sections too (its warnings never name them), so its full
+     * diff would hold date, farm type, the Community Center (the farm's remixed flag cleared) and the museum (the
+     * farm's donations un-done); the farmhand diff drops them all and never writes them. A removed player is checked
+     * before a live one with the same id, and an existing player with nothing to change writes nothing.
+     */
+    @Test
+    fun aFarmhandDiffNeverCarriesTheWorldsCategories() {
+        val save = snapshot(farmhands = coopFarmhands)
+        val ben = save.farmhands.first { it.uniqueMultiplayerId == "111" }
+        val world =
+            emptyFarm().copy(
+                date = SaveFarmDate(day = 9, season = SaveSeason.WINTER, year = 4),
+                farmType = SaveFarmType.BEACH,
+                remixedBundles = true,
+                museum = CategoryState(done = setOf("mineral|Emerald")),
+            )
+        val worldMapping = diffMapping.copy(museum = mapOf("(O)60" to "mineral|Emerald"))
+        val full = FarmImportDiff.make(current = world, incoming = ben.snapshot, mapping = worldMapping)
+        for (category in listOf(ImportCategory.DATE, ImportCategory.FARM_TYPE, ImportCategory.COMMUNITY_CENTER, ImportCategory.MUSEUM)) {
+            assertFalse("the full diff would write $category", full[category].isEmpty)
+        }
+        val upToDate = world.applying(full, ImportCategory.perPlayer)
+        val imports =
+            FarmhandImport.make(
+                farmhands = listOf(ben),
+                known =
+                    KnownCoopPlayers(
+                        players = mapOf("111" to KnownCoopPlayers.Player(name = "Ben", state = upToDate)),
+                    ),
+                empty = world,
+                mapping = worldMapping,
+            )
+        assertEquals(listOf(FarmhandImport.Status.Existing(name = "Ben")), imports.map { it.status })
+        assertEquals(full.categories.filterKeys { it in ImportCategory.perPlayer }.keys, imports.single().diff.categories.keys)
+        assertTrue("${imports.single().diff}", imports.single().diff.isEmpty)
+        assertFalse(imports.single().writes)
+
+        val removedAndLive =
+            KnownCoopPlayers(
+                players = mapOf("111" to KnownCoopPlayers.Player(name = "Ben", state = world)),
+                removed = setOf("111"),
+            )
+        val removed = FarmhandImport.make(listOf(ben), removedAndLive, world, worldMapping).single()
+        assertEquals(FarmImportDiff(), removed.diff)
+        assertEquals(FarmhandImport.Status.Removed, removed.status)
+        assertEquals("111", removed.id)
+    }
+
+    /** Android only. `make` takes at most [SaveSnapshot.FARMHAND_LIMIT] farmhands, in order, as iOS `prefix`. */
+    @Test
+    fun makeTakesAtMostTheFarmhandLimit() {
+        val ben = snapshot(farmhands = coopFarmhands).farmhands.first()
+        val many = (0 until SaveSnapshot.FARMHAND_LIMIT + 3).map { ben.copy(name = "P$it", uniqueMultiplayerId = "${1000 + it}") }
+        val imports = FarmhandImport.make(many, KnownCoopPlayers(), emptyFarm(), diffMapping)
+        assertEquals(64, imports.size)
+        assertEquals((0 until 64).map { "${1000 + it}" }, imports.map { it.uniqueMultiplayerId })
+        assertTrue(imports.all { it.status == FarmhandImport.Status.New && it.writes })
     }
 }
