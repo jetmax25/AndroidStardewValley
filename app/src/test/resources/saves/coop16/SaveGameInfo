@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 1.6 PC SaveGameInfo (root Farmer, load-menu preview): name, farmName, money, dayOfMonthForSaveGame, seasonForSaveGame (1 = summer), yearForSaveGame. SVG-406 fixture. Paths from MouseyPounds/stardew-checkup (stardew-checkup.js) and the Italian wiki "Giochi salvati" page; Decision (autonomous) until a real 1.6 save is checked (sprint-9 exit step 6). -->
+<Farmer xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <name>Mira</name>
+  <farmName>Willow</farmName>
+  <money>123456</money>
+  <dayOfMonthForSaveGame>17</dayOfMonthForSaveGame>
+  <seasonForSaveGame>1</seasonForSaveGame>
+  <yearForSaveGame>3</yearForSaveGame>
+</Farmer>
