@@ -3,6 +3,8 @@ package com.pickledgames.stardewvalleyguide.perfection
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.buildings.BuildingsDomains
+import com.pickledgames.stardewvalleyguide.buildings.BuildingsTables
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterRooms
 import com.pickledgames.stardewvalleyguide.checklists.cooking.CookingModel
 import com.pickledgames.stardewvalleyguide.checklists.cooking.Dish
@@ -12,6 +14,7 @@ import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
 import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -31,8 +34,13 @@ import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind.CRA
 import com.pickledgames.stardewvalleyguide.skills.SkillsDomains
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -48,8 +56,9 @@ import org.robolectric.annotation.Config
  * ASV-318: [PerfectionCalculator] and [PerfectionSummary] over the bundled tables and a Room in-memory [FarmStore].
  * Ports, by name, the iOS `PerfectionCalculatorTests`, `PerfectionProgressTests` and `PerfectionOverallPercentTests`
  * cases ASV-317 and ASV-309 did not port (`Packages/PerfectionFeature/Tests/PerfectionFeatureTests/` at `034ccf35`).
- * iOS's harness wires all 11 providers to fakes; here Obelisks, Golden Clock and Golden Walnuts have no writer until
- * S6/S7, so the figures that depend on them are restated (tracked weight 81, not 100) and say so.
+ * iOS's harness wires all 11 providers to fakes; here Golden Walnuts have no writer until S7, so the figures that
+ * depend on them are restated (tracked weight 95, not 100) and say so. Obelisks and the Golden Clock read the farm's
+ * `building` flags (ASV-473).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -233,15 +242,21 @@ class PerfectionCalculatorTest {
 
     /**
      * Ticket criterion 2 and iOS `testEmptyFarmCountsPerCategory` (over the bundled tables, not iOS's 5-fish fixture):
-     * Obelisks, Golden Clock and Golden Walnuts read null, the tracked weight is 81, "8 of 11", overall 0 %.
+     * Obelisks read 0 / 4 and the Golden Clock 0 / 1 (the `building` flags, ASV-473); only Golden Walnuts read null, so
+     * the tracked weight is 95 (81 + 4 + 10, the table's weights), "10 of 11", overall 0 %.
      */
     @Test
     fun emptyFarmCountsPerCategory() = runBlocking {
         val summary = summary(farm())
-        for (kind in listOf(OBELISKS, GOLDEN_CLOCK, GOLDEN_WALNUTS)) assertNull("$kind should be Unavailable", summary.count(kind))
-        assertEquals(81, summary.trackedWeight)
-        assertEquals(8, summary.trackedCategories.size)
-        assertEquals("8 of 11 categories tracked in this app", summary.trackedCaption)
+        assertEquals(ProgressCount(0, 4), summary.count(OBELISKS))
+        assertEquals(ProgressCount(0, 1), summary.count(GOLDEN_CLOCK))
+        assertNull("Golden Walnuts should be Unavailable", summary.count(GOLDEN_WALNUTS))
+        assertEquals(listOf(GOLDEN_WALNUTS), summary.categories.filter { !it.isTracked }.map { it.category.kind })
+        assertEquals(4, category(OBELISKS).weight)
+        assertEquals(10, category(GOLDEN_CLOCK).weight)
+        assertEquals(95, summary.trackedWeight)
+        assertEquals(10, summary.trackedCategories.size)
+        assertEquals("10 of 11 categories tracked in this app", summary.trackedCaption)
         assertEquals(0, summary.overallTrackedWholePercent)
         assertEquals(ProgressCount(0, 154), summary.count(PRODUCE_SHIPPED))
         assertEquals(ProgressCount(0, 12), summary.count(MONSTER_SLAYER))
@@ -313,24 +328,30 @@ class PerfectionCalculatorTest {
         assertEquals(ProgressCount(0, 31), summary(standardFarm).goal(PerfectionText.COMMUNITY_CENTER_BUNDLES)?.count)
     }
 
-    /** iOS `testAnEmptyFriendshipTableIsUnavailableAndLeftOutOfTheOverall`: here 81 − 11 = 70 over 7 categories. */
+    /** iOS `testAnEmptyFriendshipTableIsUnavailableAndLeftOutOfTheOverall`: here 95 − 11 = 84 over 9 categories. */
     @Test
     fun anEmptyFriendshipTableIsUnavailableAndLeftOutOfTheOverall() = runBlocking {
         val summary = summary(farm(), PerfectionCalculator(store, guideData, data.copy(friendship = emptyList())))
         assertNull(summary.count(GREAT_FRIENDS))
-        assertEquals(70, summary.trackedWeight)
-        assertEquals(7, summary.trackedCategories.size)
+        assertEquals(84, summary.trackedWeight)
+        assertEquals(9, summary.trackedCategories.size)
     }
 
     /**
-     * iOS `testEmptyPerfectionTablesAreUnavailable`: empty stardrop, shipping, goal and skill tables read null, as the
-     * three with no writer do. (Crafting reads the bundled `CraftingRecipes.json` through ASV-309 and has no table
+     * iOS `testEmptyPerfectionTablesAreUnavailable`: empty stardrop, shipping, goal and skill tables read null, as do
+     * Obelisks and the Golden Clock over a Buildings table with none of their ids (iOS `buildingCount`: "nil when the
+     * Buildings table has none of them") and Golden Walnuts, which have no writer. (Crafting reads the bundled `CraftingRecipes.json` through ASV-309 and has no table
      * to empty here: its empty case is `PerfectionCountingTest.countedOfZeroIsNull`.)
      */
     @Test
     fun emptyPerfectionTablesAreUnavailable() = runBlocking {
-        val empty = data.copy(stardrops = emptyList(), shipping = emptyList(), eradicationGoals = emptyList(), skills = emptyList())
-        val summary = summary(farm(), PerfectionCalculator(store, guideData, empty))
+        val empty = data.copy(
+            stardrops = emptyList(), shipping = emptyList(), eradicationGoals = emptyList(), skills = emptyList(),
+            buildingIds = emptySet(),
+        )
+        val farm = farm()
+        store.setCompleted(farm.id, BuildingsDomains.BUILDING, PerfectionBuildings.GOLD_CLOCK_ID, true)
+        val summary = summary(farm, PerfectionCalculator(store, guideData, empty))
         for (kind in listOf(STARDROPS, PRODUCE_SHIPPED, OBELISKS, GOLDEN_CLOCK, MONSTER_SLAYER, FARMER_LEVEL, GOLDEN_WALNUTS)) {
             assertNull("$kind should be Unavailable", summary.count(kind))
         }
@@ -360,7 +381,7 @@ class PerfectionCalculatorTest {
 
     /**
      * iOS `testValuesUpdateAfterItemIsCheckedAndUnchecked`: one flow re-emits on each check-off. Fish 1 / 72 alone is
-     * 10 × (1 / 72) / 81 of the tracked weight.
+     * 10 × (1 / 72) / 95 of the tracked weight.
      */
     @Test
     fun valuesUpdateAfterItemIsCheckedAndUnchecked() = runBlocking {
@@ -371,7 +392,7 @@ class PerfectionCalculatorTest {
 
         store.toggleCompleted(farm.id, TrackerDomains.FISH, fish)
         val afterCheck = calculator.summary(farm).first { it.count(FISH_CAUGHT)?.completed == 1 }
-        assertEquals(10.0 * (1.0 / 72.0) / 81.0, afterCheck.overallTrackedFraction!!, 1e-12)
+        assertEquals(10.0 * (1.0 / 72.0) / 95.0, afterCheck.overallTrackedFraction!!, 1e-12)
 
         store.toggleCompleted(farm.id, TrackerDomains.COOKED_DISHES, dish)
         assertEquals(1, summary(farm).count(COOKING_RECIPES)?.completed)
@@ -391,14 +412,14 @@ class PerfectionCalculatorTest {
         data.shipping.take(40).forEach { store.setCompleted(farm.id, PerfectionTrackers.SHIPPED, it.id, true) }
         val after = summary(farm)
         assertEquals(ProgressCount(40, 154), after.count(PRODUCE_SHIPPED))
-        assertEquals(ProgressCount.wholePercent(15.0 * 40 / 154 / 81), after.overallTrackedWholePercent)
+        assertEquals(ProgressCount.wholePercent(15.0 * 40 / 154 / 95), after.overallTrackedWholePercent)
         assertTrue("shipping 40 items moves the figure", after.overallTrackedWholePercent!! > before)
     }
 
     /**
      * ASV-414: on a co-op farm Monster Slayer Hero (all-or-nothing) scores the player who completed it: the host's
      * 11 / 12 scores nothing, the farmhand's 12 / 12 the whole weight, so the category reads 12 / 12 and adds 10 of the
-     * tracked 81.
+     * tracked 95.
      */
     @Test
     fun aFarmhandsCompletedMonsterSlayerScoresOneWhileTheHostHasElevenOfTwelve() = runBlocking {
@@ -415,6 +436,179 @@ class PerfectionCalculatorTest {
         val slayer = summary.progress(MONSTER_SLAYER)!!
         assertEquals(ProgressCount(12, 12), slayer.count)
         assertEquals(1.0, slayer.scoredFraction, 0.0)
-        assertEquals(10.0 / 81.0, summary.overallTrackedFraction!!, 1e-9)
+        assertEquals(10.0 / 95.0, summary.overallTrackedFraction!!, 1e-9)
+    }
+
+    // MARK: Obelisks and the Golden Clock (ASV-473)
+
+    /**
+     * iOS `testObelisksAndTheGoldClockReadTheBuildingFlags` (`PerfectionWiringTests.swift:106`) through the calculator:
+     * `earthObelisk` and `goldClock` ticked read Obelisks 1 / 4 and Golden Clock 1 / 1. Obelisks score per obelisk (4 %
+     * × 1 / 4) and the complete Gold Clock its whole 10 %: 11 of the tracked 95.
+     */
+    @Test
+    fun obelisksAndTheGoldClockReadTheBuildingFlags() = runBlocking {
+        withTimeout(TIMEOUT) {
+            val farm = farm()
+            store.setCompleted(farm.id, BuildingsDomains.BUILDING, "earthObelisk", true)
+            store.setCompleted(farm.id, BuildingsDomains.BUILDING, "goldClock", true)
+            val summary = summary(farm)
+            assertEquals(ProgressCount(1, 4), summary.count(OBELISKS))
+            assertEquals(ProgressCount(1, 1), summary.count(GOLDEN_CLOCK))
+            assertEquals(11.0 / 95.0, summary.overallTrackedFraction!!, 1e-9)
+            assertEquals("another farm's buildings are not counted", ProgressCount(0, 4), summary(farm()).count(OBELISKS))
+        }
+    }
+
+    /**
+     * iOS `PerfectionCalculatorTests.swift:198`'s half of that case: an id the Buildings table lacks is left out of both
+     * numbers (Obelisks 1 / 3 with no `islandObelisk` row, though its flag is set).
+     */
+    @Test
+    fun anObeliskMissingFromTheTableIsLeftOutOfBothNumbers() = runBlocking {
+        withTimeout(TIMEOUT) {
+            val farm = farm()
+            store.setCompleted(farm.id, BuildingsDomains.BUILDING, "earthObelisk", true)
+            store.setCompleted(farm.id, BuildingsDomains.BUILDING, "islandObelisk", true)
+            val withoutIsland = PerfectionCalculator(store, guideData, data.copy(buildingIds = data.buildingIds - "islandObelisk"))
+            val summary = summary(farm, withoutIsland)
+            assertEquals(ProgressCount(1, 3), summary.count(OBELISKS))
+            assertEquals(ProgressCount(0, 1), summary.count(GOLDEN_CLOCK))
+        }
+    }
+
+    /**
+     * Sprint 6b README decision 9: the raw flag, no tier logic. Obelisks and the Gold Clock are no tier of any chain
+     * in the bundled table, and ticking every other building (later tiers included) moves neither count.
+     */
+    @Test
+    fun onlyTheirOwnBuildingFlagsCount() = runBlocking {
+        withTimeout(TIMEOUT) {
+            val buildings = BuildingsTables.of(guideData).buildings
+            val counted = (PerfectionBuildings.OBELISK_IDS + PerfectionBuildings.GOLD_CLOCK_ID).toSet()
+            assertEquals(buildings.map { it.id }.toSet(), data.buildingIds)
+            assertTrue(buildings.none { it.id in counted && it.upgradesFromId != null })
+            assertTrue(buildings.none { it.upgradesFromId in counted })
+            val farm = farm()
+            buildings.filter { it.id !in counted }.forEach { store.setCompleted(farm.id, BuildingsDomains.BUILDING, it.id, true) }
+            val summary = summary(farm)
+            assertEquals(ProgressCount(0, 4), summary.count(OBELISKS))
+            assertEquals(ProgressCount(0, 1), summary.count(GOLDEN_CLOCK))
+        }
+    }
+
+    /**
+     * A tick on Buildings updates Perfection at once: one collection of [PerfectionCalculator.summary], started before
+     * the write, re-emits with the new count (no rebuild), for a tick, a second building and an untick.
+     */
+    @Test
+    fun aTickOnBuildingsUpdatesThePerfectionSummary() = runBlocking {
+        withTimeout(TIMEOUT) {
+            val farm = farm()
+            val seen = MutableStateFlow<List<PerfectionSummary>>(emptyList())
+            val collector = room.scope().launch { calculator.summary(farm).collect { summary -> seen.update { it + summary } } }
+            try {
+                val first = seen.first { it.isNotEmpty() }.last()
+                assertEquals(ProgressCount(0, 4), first.count(OBELISKS))
+                assertEquals(ProgressCount(0, 1), first.count(GOLDEN_CLOCK))
+
+                store.toggleCompleted(farm.id, BuildingsDomains.BUILDING, "desertObelisk")
+                val afterObelisk = seen.first { it.last().count(OBELISKS) == ProgressCount(1, 4) }.last()
+                assertEquals(ProgressCount(0, 1), afterObelisk.count(GOLDEN_CLOCK))
+                assertEquals(1.0 / 95.0, afterObelisk.overallTrackedFraction!!, 1e-9)
+
+                store.toggleCompleted(farm.id, BuildingsDomains.BUILDING, PerfectionBuildings.GOLD_CLOCK_ID)
+                val afterClock = seen.first { it.last().count(GOLDEN_CLOCK) == ProgressCount(1, 1) }.last()
+                assertEquals(ProgressCount(1, 4), afterClock.count(OBELISKS))
+                assertEquals(11.0 / 95.0, afterClock.overallTrackedFraction!!, 1e-9)
+
+                store.toggleCompleted(farm.id, BuildingsDomains.BUILDING, "desertObelisk")
+                val afterUntick = seen.first { it.last().count(OBELISKS) == ProgressCount(0, 4) && it.size >= 4 }.last()
+                assertEquals(ProgressCount(1, 1), afterUntick.count(GOLDEN_CLOCK))
+                assertEquals("one emission per write, on the one collection", 4, seen.value.size)
+            } finally {
+                collector.cancelAndJoin()
+            }
+        }
+    }
+
+    /** A write to a domain Perfection does not read re-emits nothing (LANES rule 3: no rebuild on unrelated changes). */
+    @Test
+    fun aBuildingPlanOrToolUpgradeWriteReEmitsNothing() = runBlocking {
+        withTimeout(TIMEOUT) {
+            val farm = farm()
+            val seen = MutableStateFlow<List<PerfectionSummary>>(emptyList())
+            val collector = room.scope().launch { calculator.summary(farm).collect { summary -> seen.update { it + summary } } }
+            try {
+                seen.first { it.isNotEmpty() }
+                store.setText(farm.id, BuildingsDomains.BUILDING_PLAN, "building:goldClock", "on")
+                store.setValue(farm.id, BuildingsDomains.TOOL_UPGRADE, "pickaxe", 4)
+                store.setCompleted(farm.id, BuildingsDomains.RENOVATION, "addAttic", true)
+                // The marker write below is read by the collection, so every earlier write has been seen by then.
+                store.setCompleted(farm.id, BuildingsDomains.BUILDING, "waterObelisk", true)
+                seen.first { it.last().count(OBELISKS) == ProgressCount(1, 4) }
+                assertEquals(2, seen.value.size)
+            } finally {
+                collector.cancelAndJoin()
+            }
+        }
+    }
+
+    /**
+     * Co-op (A20; `building` is a shared domain): on a farm with a farmhand, the summary as the farmhand sees it reads
+     * the host's `building` rows. A box ticked as the host and one ticked as the farmhand both land on the host's rows
+     * and count once, the same for either viewer, on the co-op path ([CoopPerfection.highest] over two players).
+     */
+    @Test
+    fun aFarmhandReadsTheHostsBuildingFlags() = runBlocking {
+        withTimeout(TIMEOUT) {
+            val farm = farm()
+            val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
+            val farmhand = coop.addPlayer(farm.id, "Abigail").id
+            val asFarmhand = PerfectionCalculator(store, guideData, data, farmhand)
+            assertEquals(ProgressCount(0, 4), summary(farm, asFarmhand).count(OBELISKS))
+            assertEquals(ProgressCount(0, 1), summary(farm, asFarmhand).count(GOLDEN_CLOCK))
+
+            store.setCompleted(farm.id, BuildingsDomains.BUILDING, "earthObelisk", true)
+            store.setCompleted(farm.id, BuildingsDomains.BUILDING, PerfectionBuildings.GOLD_CLOCK_ID, true, playerId = farmhand)
+            store.setCompleted(farm.id, BuildingsDomains.BUILDING, "waterObelisk", true, playerId = farmhand)
+            assertEquals(
+                "every building row is the host's",
+                setOf(ProgressScope.HOST),
+                room.db.getTrackerProgressDao().allRows(farm.id).filter { it.domain == BuildingsDomains.BUILDING }.map { it.playerId }.toSet(),
+            )
+            for (viewer in listOf(calculator, asFarmhand)) {
+                val summary = summary(farm, viewer)
+                assertEquals(ProgressCount(2, 4), summary.count(OBELISKS))
+                assertEquals(ProgressCount(1, 1), summary.count(GOLDEN_CLOCK))
+                assertNull(summary.count(GOLDEN_WALNUTS))
+                assertEquals(95, summary.trackedWeight)
+                assertEquals((4 * 2.0 / 4 + 10) / 95.0, summary.overallTrackedFraction!!, 1e-9)
+            }
+        }
+    }
+
+    /** The co-op path re-emits on a `building` write too: one collection, started before the tick. */
+    @Test
+    fun aTickOnBuildingsUpdatesACoopFarmsSummary() = runBlocking {
+        withTimeout(TIMEOUT) {
+            val farm = farm()
+            CoopPlayers(store, ActivePlayerPreference(preferences), room.scope()).addPlayer(farm.id, "Abigail")
+            val seen = MutableStateFlow<List<PerfectionSummary>>(emptyList())
+            val collector = room.scope().launch { calculator.summary(farm).collect { summary -> seen.update { it + summary } } }
+            try {
+                assertEquals(ProgressCount(0, 1), seen.first { it.isNotEmpty() }.last().count(GOLDEN_CLOCK))
+                store.toggleCompleted(farm.id, BuildingsDomains.BUILDING, PerfectionBuildings.GOLD_CLOCK_ID)
+                val after = seen.first { it.last().count(GOLDEN_CLOCK) == ProgressCount(1, 1) }.last()
+                assertEquals(ProgressCount(0, 4), after.count(OBELISKS))
+                assertEquals(2, seen.value.size)
+            } finally {
+                collector.cancelAndJoin()
+            }
+        }
+    }
+
+    private companion object {
+        const val TIMEOUT = 20_000L
     }
 }
