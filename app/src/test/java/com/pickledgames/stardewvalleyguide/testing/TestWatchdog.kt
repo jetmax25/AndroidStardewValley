@@ -19,11 +19,14 @@ import java.util.concurrent.TimeUnit
  * it threw. A test that swallows every interrupt is not ended here; the Gradle task's `timeout` (`app/build.gradle`)
  * ends it.
  *
- * With a `@Test(timeout = …)` as well: JUnit applies `FailOnTimeout` to the method statement, inside every rule, so the
- * smaller bound wins. A JUnit timeout shorter than the watchdog fails first with JUnit's own `TestTimedOutException`
- * (`RoomTestDbTest.aJUnitTimeoutInsideTheWatchdog_failsWithJUnitsMessage`); JUnit runs that body on its own timeout
- * thread, so such a test must not be a Robolectric one. The watchdog fires only past its own bound, interrupting the
- * thread that waits on JUnit's.
+ * With a `@Test(timeout = …)` as well, the method's timeout is applied inside every rule, so the smaller bound wins: a
+ * shorter one fails first with `TestTimedOutException`
+ * (`RoomTestDbTest.aJUnitTimeoutInsideTheWatchdog_failsWithJUnitsMessage`). Under the plain JUnit runner that is
+ * `FailOnTimeout`, which runs the body on a new thread; the watchdog then fires only past its own bound and interrupts
+ * the thread waiting on JUnit's. Under Robolectric (4.16) it is `org.robolectric.internal.TimeLimitedStatement`, which
+ * runs the body on the same thread and interrupts it from a timer thread, so it works alongside the watchdog.
+ *
+ * Only the test thread is interrupted: a thread the test starts itself (a writer in a race test) is never interrupted.
  *
  * [RoomTestDb] applies it to every test that opens a database (where every recorded hang came from: #227's held lock,
  * ASV-453's `CoopChromeTest`). [DEFAULT_BOUND_MILLIS] is 3 × the slowest single test of a full `testDebugUnitTest` run,
@@ -66,7 +69,8 @@ class TestWatchdog(val boundMillis: Long = DEFAULT_BOUND_MILLIS) : TestRule {
                 Thread.interrupted()
                 throw AssertionError(
                     "${description.displayName} ran past the test watchdog's bound of $boundMillis ms " +
-                        "(every thread's stack is on stderr)",
+                        "(every thread's stack is in this test's system-err: app/build/test-results/, " +
+                        "or CI's reports artifact)",
                     failure,
                 )
             }
