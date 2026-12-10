@@ -33,9 +33,9 @@ class GoBackOnceTest {
         override val lifecycle: Lifecycle get() = registry
     }
 
-    /** The returned function, composed under a lifecycle in [state]. */
-    private fun goBackOnce(state: Lifecycle.State): () -> Unit {
-        val owner = TestOwner().apply { registry.currentState = state }
+    /** The returned function, composed under [owner]'s lifecycle in [state]. */
+    private fun goBackOnce(state: Lifecycle.State, owner: TestOwner = TestOwner()): () -> Unit {
+        owner.registry.currentState = state
         lateinit var goBack: () -> Unit
         compose.setContent {
             CompositionLocalProvider(LocalLifecycleOwner provides owner) {
@@ -64,5 +64,21 @@ class GoBackOnceTest {
         compose.runOnIdle { goBack() }
 
         assertEquals("onBack never ran while STARTED", 0, wentBack)
+    }
+
+    /**
+     * PR #312 review: a call dropped below `RESUMED` does not use up the visit, and the lifecycle is read at each call
+     * (not once at composition): the first call after the page resumes goes back.
+     */
+    @Test
+    fun aCallDroppedBelowResumed_leavesTheVisitForTheFirstCallOnceResumed() {
+        val owner = TestOwner()
+        val goBack = goBackOnce(Lifecycle.State.STARTED, owner)
+
+        compose.runOnIdle { goBack() }
+        compose.runOnIdle { owner.registry.currentState = Lifecycle.State.RESUMED }
+        compose.runOnIdle { goBack() }
+
+        assertEquals("the call once resumed went back", 1, wentBack)
     }
 }

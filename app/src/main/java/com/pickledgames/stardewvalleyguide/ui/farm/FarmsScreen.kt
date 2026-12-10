@@ -209,7 +209,9 @@ private fun FarmRow(
                 .background(colors.surfaceRow)
                 .then(swipe)
                 // Outside the clickable, so it replaces the clickable's own semantics (ASV-543): a farm that cannot be
-                // deleted offers TalkBack no long-click action, as its long press does nothing.
+                // deleted offers TalkBack no long-click action, as its long press does nothing. This also drops the
+                // clickable's RequestFocus action and Focused state from the row's semantics; keyboard focus (the
+                // clickable's focusable) and TalkBack focus are unaffected.
                 .clearAndSetSemantics {
                     contentDescription = "${row.title}, ${row.typeLine}"
                     role = Role.Button

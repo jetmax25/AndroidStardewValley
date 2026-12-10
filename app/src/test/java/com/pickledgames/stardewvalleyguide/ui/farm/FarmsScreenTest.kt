@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -289,6 +290,11 @@ class FarmsScreenTest {
             listOf(FarmsStrings.DELETE),
             other.config.getOrNull(SemanticsActions.CustomActions)?.map { it.label },
         )
+        // Moving the clearing semantics outside the clickable keeps each row a TalkBack button that opens (PR #312).
+        for ((name, node) in listOf("primary" to primary, "deletable" to other)) {
+            assertEquals("$name row's role", Role.Button, node.config.getOrNull(SemanticsProperties.Role))
+            assertNotNull("$name row's click", node.config.getOrNull(SemanticsActions.OnClick))
+        }
         rowNode(beach).performSemanticsAction(SemanticsActions.OnLongClick)
         compose.onNodeWithTag(FarmsMetric.deleteTag(beach)).assertExists()
         assertEquals("tab/Farm/farms", route())
