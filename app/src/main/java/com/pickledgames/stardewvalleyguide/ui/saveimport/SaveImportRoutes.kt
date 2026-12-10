@@ -60,8 +60,8 @@ fun rememberSaveImportModel(store: FarmStore, guideData: GuideData, onFinished: 
  * (`AppShellCoordinator.swift:1456-1467`). So after "Create New Farm from Save" made the new farm current, a later
  * Choose → Apply on the same screen reads and writes the new farm, and the model (with its "Created" summary) is never
  * rebuilt. Apply goes to ASV-478's [SaveImportApplier], a new farm to ASV-485's [SaveImportFarmCreator] (which makes
- * it current; the shell's farm-switch handling, S6a-402, pops the other tabs). The farmhands are ASV-487's: dropped
- * here until then. Cancel and Done call [onFinished] (iOS `onFinished`, the pop).
+ * it current; the shell's farm-switch handling, S6a-402, pops the other tabs). The farmhands the model hands over
+ * (ASV-480's) go to both writes. Cancel and Done call [onFinished] (iOS `onFinished`, the pop).
  */
 fun saveImportDependencies(store: FarmStore, guideData: GuideData, onFinished: () -> Unit): SaveImportDependencies {
     val creator = SaveImportFarmCreator(store, guideData)
@@ -69,10 +69,10 @@ fun saveImportDependencies(store: FarmStore, guideData: GuideData, onFinished: (
         farmId = farmId,
         store = store,
         guideData = guideData,
-        applyToCurrent = { diff, categories, uniqueMultiplayerId, _ ->
-            SaveImportApplier(store, guideData).apply(diff, categories, farmId, uniqueMultiplayerId)
+        applyToCurrent = { diff, categories, uniqueMultiplayerId, farmhands ->
+            SaveImportApplier(store, guideData).apply(diff, categories, farmId, uniqueMultiplayerId, farmhands)
         },
-        createFarm = { header, diff, categories, _ -> creator.createFarm(header, diff, categories) },
+        createFarm = { header, diff, categories, farmhands -> creator.createFarm(header, diff, categories, farmhands) },
         onFinished = onFinished,
     )
 
