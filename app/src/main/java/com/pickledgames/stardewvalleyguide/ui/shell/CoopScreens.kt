@@ -116,7 +116,7 @@ fun rememberCoopChrome(screen: CoopScreen): CoopChrome? {
     return when (screen.chrome) {
         CoopChromeKind.SHARED_BADGE -> CoopChrome.SharedBadge
         CoopChromeKind.SWITCHER -> {
-            val current = players.firstOrNull { PlayerRecord.progressPlayerId(it.id, id) == viewed } ?: players.first()
+            val current = players.firstOrNull { PlayerRecord.progressPlayerId(it, id) == viewed } ?: players.first()
             CoopChrome.Switcher(
                 players = players.map { StardewSwitcherPlayer(it.id, it.displayName) },
                 currentId = current.id,

@@ -206,29 +206,40 @@ class FarmStore(
 
     /**
      * Flips the completion flag only when [allow] passes for the flag as stored now: the read, the check and the write
-     * in one transaction, so two quick taps each act on what the other wrote (ASV-347). Returns the new flag, or null
-     * when [allow] refused and nothing was written. The other slots stay.
+     * in one transaction, so two quick taps each act on what the other wrote (ASV-347). Returns the flag as written
+     * (after [writeNow]'s tombstone guard: a roster tombstone stays `true`, ASV-532), or null when [allow] refused and
+     * nothing was written. The other slots stay.
      */
     suspend fun toggleCompletedIf(
             farmId: Long, domain: String, entityId: String, playerId: String = ProgressScope.HOST,
             allow: (completed: Boolean) -> Boolean
     ): Boolean? {
-        var result: Boolean? = null
-        write(farmId, domain, entityId, playerId) { slots ->
-            if (allow(slots.completed)) {
-                result = !slots.completed
-                slots.copy(completed = !slots.completed)
-            } else {
-                result = null
-                slots
+        var allowed = false
+        val written = withContext(io) {
+            writeNow(farmId, domain, entityId, playerId) { slots ->
+                allowed = allow(slots.completed)
+                if (allowed) slots.copy(completed = !slots.completed) else slots
             }
         }
-        return result
+        return if (allowed) written.completed else null
     }
 
     /** `null` clears the value; the other slots stay. */
     suspend fun setValue(farmId: Long, domain: String, entityId: String, value: Int?, playerId: String = ProgressScope.HOST) =
             write(farmId, domain, entityId, playerId) { it.copy(intValue = value) }
+
+    /**
+     * Sets the int slot to [change] of the value stored now (`null`: none; a `null` result clears it), the read and the
+     * write in one Room transaction ([TrackerProgressDao.writeSlots]), so an import's transaction lands wholly before
+     * the read or wholly after the write, never between them (ASV-549, BACKLOG 14.1.3). Returns the value written. The
+     * other slots stay. [change] runs inside the transaction: it must not suspend or touch the database.
+     */
+    suspend fun updateValue(
+            farmId: Long, domain: String, entityId: String, playerId: String = ProgressScope.HOST,
+            change: (old: Int?) -> Int?
+    ): Int? = withContext(io) {
+        writeNow(farmId, domain, entityId, playerId) { it.copy(intValue = change(it.intValue)) }.intValue
+    }
 
     /** `null` clears the text; the other slots stay. */
     suspend fun setText(farmId: Long, domain: String, entityId: String, text: String?, playerId: String = ProgressScope.HOST) =
@@ -245,15 +256,20 @@ class FarmStore(
      * The one guarded row write, blocking: [write] runs it on [io], [ImportWrites]' three writers inside the import's
      * transaction. The tombstone is one-way (iOS `TrackerProgress.swift` `update`, gate N3): a removed player's roster
      * row stays completed whatever the change returns. `before` is the row as stored, read in writeSlots' transaction.
+     * Returns the slots as written, after that guard (ASV-532: [toggleCompletedIf] returns the flag stored).
      */
     private fun writeNow(
             farmId: Long, domain: String, entityId: String, playerId: String,
             change: (TrackerProgressDao.Slots) -> TrackerProgressDao.Slots
-    ) {
-        val guarded: (TrackerProgressDao.Slots) -> TrackerProgressDao.Slots =
-                if (!CoopRoster.isTombstoneDomain(domain)) change
-                else { before -> change(before).let { if (before.completed) it.copy(completed = true) else it } }
+    ): TrackerProgressDao.Slots {
+        var written = TrackerProgressDao.Slots()
+        val guarded: (TrackerProgressDao.Slots) -> TrackerProgressDao.Slots = { before ->
+            val after = change(before)
+            (if (CoopRoster.isTombstoneDomain(domain) && before.completed) after.copy(completed = true) else after)
+                    .also { written = it }
+        }
         trackerDao.writeSlots(farmId, domain, entityId, ProgressScope.storedPlayerId(domain, playerId), clock(), guarded)
+        return written
     }
 
     /**
@@ -267,6 +283,31 @@ class FarmStore(
                 .filter { it.playerId == stored }
                 .associate { it.entityId to TrackerSlots(it.completed, it.intValue, it.textValue) }
     }
+
+    /**
+     * Runs [block] on [io] inside one [TrackerProgressDao.inTransaction] and returns its result: a throw rolls back
+     * every write it made and is rethrown. [block] reads and writes blocking, on the transaction's connection
+     * ([rowsNow], [setTextNow], [updateContextNow]); it must not suspend or hand database work to another thread.
+     * Room's one writer orders it against every other transaction, a save import's ([applyImport]) included (ASV-549,
+     * BACKLOG 14.1.4: [CoopPlayers.addPlayer]).
+     */
+    internal suspend fun <T> inTransaction(block: () -> T): T = withContext(io) {
+        var result: Result<T>? = null
+        trackerDao.inTransaction { result = Result.success(block()) }
+        result!!.getOrThrow()
+    }
+
+    /** [setText], blocking, for a write inside [inTransaction]: the same tombstone-guarded row write. */
+    internal fun setTextNow(farmId: Long, domain: String, entityId: String, text: String?, playerId: String = ProgressScope.HOST) {
+        writeNow(farmId, domain, entityId, playerId) { it.copy(textValue = text) }
+    }
+
+    /**
+     * [updateContext], blocking, for a write inside [inTransaction]: it joins the open transaction, so [change]'s `ctx`
+     * is read on the transaction's connection. Null when the farm is gone.
+     */
+    internal fun updateContextNow(farmId: Long, change: (FarmContext) -> FarmContext): FarmContext? =
+            farmDao.updateContextAtomically(farmId, change)
 
     /** [rowsNow] on [io]. */
     internal suspend fun rows(farmId: Long, domain: String, playerId: String = ProgressScope.HOST): Map<String, TrackerSlots> =

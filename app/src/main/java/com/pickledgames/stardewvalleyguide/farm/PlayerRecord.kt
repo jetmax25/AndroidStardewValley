@@ -60,11 +60,22 @@ data class PlayerRecord(
         fun host(farmId: Long): PlayerRecord = PlayerRecord(id = hostId(farmId), isHost = true)
 
         /**
-         * The `playerId` progress rows use for the viewed player [viewedId] on farm [farmId]: the host's record id
-         * ([hostId]) maps to [ProgressScope.HOST] (`""`), every other id to itself. The one place that bridges iOS's
-         * host id and Android's `""` (sprint-6a README decision 8).
+         * The `playerId` progress rows use for player id [viewedId] on farm [farmId]: the derived host id ([hostId])
+         * maps to [ProgressScope.HOST] (`""`), every other id to itself. The id form, for a reader pinned to one
+         * player id (iOS `SDTrackerProgressService.farmhandID()`, `.pinned`: an empty id or `host-<uuid>` is the host,
+         * at `034ccf35`). The viewed player goes through the record form below. With it, the one place that bridges
+         * iOS's host id and Android's `""` (sprint-6a README decision 8).
          */
         fun progressPlayerId(viewedId: String, farmId: Long): String =
                 if (viewedId == hostId(farmId)) ProgressScope.HOST else viewedId
+
+        /**
+         * The `playerId` progress rows use for roster player [record] on farm [farmId]: [ProgressScope.HOST] for any
+         * record whose [isHost] is true (a host row stored off the derived id too), else the record's id. The record
+         * form, for the viewed player (iOS `SDTrackerProgressService.farmhandID()`, `.active`: the viewed id resolved
+         * against the roster, and any `isHost` record reads the host's rows, at `034ccf35`; ASV-532).
+         */
+        fun progressPlayerId(record: PlayerRecord, farmId: Long): String =
+                if (record.isHost) ProgressScope.HOST else progressPlayerId(record.id, farmId)
     }
 }

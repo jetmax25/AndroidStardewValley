@@ -111,6 +111,35 @@ class PlantingsStoreTest {
         assertNull(text(planting.id))
     }
 
+    /**
+     * ASV-542 (LANES rule 10): the stored text in Swift's `JSONEncoder` `.sortedKeys` bytes, keys sorted at every level
+     * and `/` as `\/`, with and without the optional keys. These exact strings passed against the hand-built `encode`
+     * this ticket replaced (bytes unchanged), and text already stored in those bytes still decodes.
+     */
+    @Test
+    fun encode_writesIosBytes_withAndWithoutTheOptionalKeys() {
+        val full = Planting(
+                id = "6F9619FF-8B86-D011-B42D-00C04FC964FF",
+                cropItemId = "(O)190/x",
+                plantedOn = Planting.PlantedOn(FarmDate(day = 3, season = Season.SUMMER, year = 2)),
+                modifiers = Planting.Modifiers("(O)465", agriculturist = true, paddyNearWater = false),
+                location = FarmLocation.ISLAND.raw,
+                quantity = 12,
+        )
+        val fullText = """{"cropItemId":"(O)190\/x","id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","location":"island",""" +
+                """"modifiers":{"agriculturist":true,"fertilizerId":"(O)465","paddyNearWater":false},""" +
+                """"plantedOn":{"day":3,"season":"summer","year":2},"quantity":12}"""
+        assertEquals(fullText, full.encode())
+        assertEquals(full, Planting.decode(fullText))
+
+        val bare = full.copy(modifiers = Planting.Modifiers(null, agriculturist = false, paddyNearWater = true), quantity = null)
+        val bareText = """{"cropItemId":"(O)190\/x","id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","location":"island",""" +
+                """"modifiers":{"agriculturist":false,"paddyNearWater":true},""" +
+                """"plantedOn":{"day":3,"season":"summer","year":2}}"""
+        assertEquals(bareText, bare.encode())
+        assertEquals(bare, Planting.decode(bareText))
+    }
+
     @Test
     fun aPlantingWithNoFertilizerOrQuantityLeavesThoseKeysOut() = runBlocking {
         val planting = planting(id = "A", location = FarmLocation.GREENHOUSE)
