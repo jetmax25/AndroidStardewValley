@@ -123,7 +123,8 @@ class FarmsListModelTest {
     fun testATypeShowsItsNameAndSavesItsStoredString() = runBlocking {
         val home = newFarm("Home", FarmType.Forest)
         select(home)
-        val row = rowsWhere { it.size == 1 }.single()
+        // The farms and the selection reach the rows through two reads: wait for "Current" itself (ASV-530).
+        val row = rowsWhere { it.size == 1 && it.single().isCurrent }.single()
         assertEquals("Forest Farm · Current", row.typeLine)
         assertEquals("Forest", FarmType.Forest.displayName)
         assertEquals("Four Corners", FarmType.FourCorners.displayName)
@@ -142,7 +143,7 @@ class FarmsListModelTest {
 
         model.save(home, "Renamed", FarmType.Hilltop).join()
 
-        val row = rowsWhere { it.single().name == "Renamed" }.single()
+        val row = rowsWhere { it.single().name == "Renamed" && it.single().isCurrent }.single()
         assertEquals("Renamed Farm", row.title)
         assertEquals("Hilltop Farm · Current", row.typeLine)
     }
@@ -183,7 +184,8 @@ class FarmsListModelTest {
         val hill = newFarm("Hill", FarmType.Hilltop)
         select(hill)
         listen()
-        assertFalse(rowsWhere { it.size == 3 }.single { it.id == home }.isCurrent)
+        val before = rowsWhere { it.size == 3 && it.any { row -> row.isCurrent && row.id == hill } }
+        assertFalse(before.single { it.id == home }.isCurrent)
 
         model.delete(hill).join()
 
@@ -233,7 +235,8 @@ class FarmsListModelTest {
         val beta2 = newFarm("Beta")
         select(alpha)
 
-        val rows = rowsWhere { it.size == 4 }
+        // Wait for the selected farm's "Current" too, not only the four rows (ASV-530).
+        val rows = rowsWhere { it.size == 4 && it.singleOrNull { row -> row.isCurrent }?.id == alpha }
 
         assertEquals(listOf(beta, beta2, zeta, alpha), rows.map { it.id })
         assertFalse(rows.single { it.id == zeta }.canDelete)
