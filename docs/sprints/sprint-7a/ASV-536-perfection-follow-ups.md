@@ -41,7 +41,7 @@
 - [x] `PerfectionScreenTest.theNextStepsDestinations_followIOS` also asserts `OBELISKS` and `GOLDEN_CLOCK` steps open `PerfectionDestination.Route(BuildingsRoutes.buildings(ShellTab.Checklists))`.
   - Evidence: passes. Mutation M5 (`OBELISKS, GOLDEN_CLOCK -> null` in `PerfectionDestinations.route`): fails, "OBELISKS's step expected:<Route(route=tab/Checklists/buildings)> but was:<null>".
 - [x] `PerfectionScreenTest.aLazilyReadTableThatThrows_showsTheFailureRow`: a `GuideData` whose `Festivals` read throws (every other table bundled); the screen shows `PerfectionTags.LOAD_FAILED` with `PerfectionStrings.LOAD_FAILED`, the test process does not crash; the close-out records whether code changed for it.
-  - Evidence: passes with no main-code change; it also asserts `PerfectionCategories` was read before `Festivals` (so the throw comes after the source is built) and that no next step draws. Mutation M6 (drop `failed.value = true` from the holder's `onFailure`): fails with a timeout waiting for the failure row (and the process still does not crash, since `sourcePerPlayer`'s `catch` holds the error).
+  - Evidence: passes with no main-code change; it also asserts every table `PerfectionData.load` reads (recorded on a GuideData of its own) was read before `Festivals`, and that `load` reads no `Festivals` (so the throw comes after the source is built; mutation M7, `Festivals` read in `load` right after the categories, fails it) and that no next step draws. Mutation M6 (drop `failed.value = true` from the holder's `onFailure`): fails with a timeout waiting for the failure row (and the process still does not crash, since `sourcePerPlayer`'s `catch` holds the error).
 - [x] Every existing `PerfectionScreenTest`, `PerfectionTrackersTest`, `NextBestStepTest` and `PerfectionCalculatorTest` case green; no golden changes.
   - Evidence: 0 failures (81 tests across `PerfectionScreenTest`, `PerfectionTrackersTest`, `NextBestStepTest`, `PerfectionCalculatorTest`, in the full run). No file under `app/src/test/screenshots/` changed (`git diff --stat` lists none); `verifyRoborazziDebug` green.
 - [x] Validate command green (`.claude/sprint-config.json`).
@@ -55,6 +55,7 @@
 | (Plan) The caption KDoc names no number. | 14.3.5: "8 of 11" went stale when 6b added Obelisks and the Golden Clock; the Island lane will make it 11 of 11. iOS computes it. |
 | (Plan) The lazily read table for 13.4.3's test is `Festivals.json`. | `PerfectionData.load` does not read it (`PerfectionCalculator.kt:158-168`); `NextBestStepFeed.state` reads it on first collection (`NextBestStep.kt:202`). |
 | (Plan) Lands in sprint 7a before the Island and Map lanes' edits of the same four files. | Sprint-7 brief, feature-lane file list; one owner per file per stage. |
+| (Implementer) AC1's "one frame" is read as the first frame that draws the grid's bar: after the tap the held clock is stepped one frame at a time, and the bar first exists on frame 2 after the push. | Navigation needs a frame to take the new back-stack entry and another to compose it, so no single frame after the tap draws the grid. The first frame that draws it is the one the 10.1.8 rule is about: a store read cannot have landed there, so only the shell's `farmName` can fill the line (M1 fails it). |
 
 ## Close-out
 

@@ -43,6 +43,7 @@ import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind.GOL
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind.GOLDEN_WALNUTS
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind.GREAT_FRIENDS
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind.OBELISKS
+import com.pickledgames.stardewvalleyguide.perfection.PerfectionData
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionText
 import com.pickledgames.stardewvalleyguide.skills.SkillsData
 import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
@@ -58,6 +59,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.buildTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import com.pickledgames.stardewvalleyguide.ui.shell.liveShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
@@ -304,7 +306,9 @@ class PerfectionScreenTest {
     @Test
     fun greatFriendsGrid_drawsTheFarmLineInItsFirstFrame() {
         openTheScreen {
-            ShellEnvironment(guideData, store, composer, MutableStateFlow(SHELL_FARM), null, MutableStateFlow(ProgressScope.HOST))
+            buildTestShellEnvironment(
+                guideData, store, composer, MutableStateFlow(SHELL_FARM), null, MutableStateFlow(ProgressScope.HOST),
+            )
         }
         waitForSpoken(PerfectionTags.category(GREAT_FRIENDS), "0 / 34")
         assertTrue("the Perfection bar reads the shell's line", hasDescription("${PerfectionStrings.TITLE}, $SHELL_FARM"))
@@ -493,9 +497,21 @@ class PerfectionScreenTest {
         }
         waitForTag(PerfectionTags.LOAD_FAILED)
         assertEquals(PerfectionStrings.LOAD_FAILED, spoken(PerfectionTags.LOAD_FAILED))
-        val categories = reads.indexOfFirst { it.startsWith("PerfectionCategories") }
+        // Every table `PerfectionData.load` reads (recorded on a GuideData of its own) is read before Festivals, so
+        // the throw comes after the source is built: a Festivals read moved into `load` fails here.
+        val loadReads = CopyOnWriteArrayList<String>()
+        runBlocking {
+            PerfectionData.load(GuideData(GuideDataSource { path ->
+                loadReads += path
+                File(GuideDataTestFiles.assetsDir, path).inputStream()
+            }))
+        }
         val festivals = reads.indexOfFirst { it.startsWith("Festivals") }
-        assertTrue("the source's tables were read before festivals (a lazy read): $reads", categories in 0 until festivals)
+        assertTrue("Festivals was read: $reads", festivals >= 0)
+        assertFalse("load reads no Festivals: $loadReads", loadReads.any { it.startsWith("Festivals") })
+        loadReads.distinct().forEach { table ->
+            assertTrue("$table (read by load) before Festivals: $reads", reads.indexOf(table) in 0 until festivals)
+        }
         assertFalse("no next step is drawn", hasTag(PerfectionTags.NEXT_STEP))
     }
 
