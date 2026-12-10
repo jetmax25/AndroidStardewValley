@@ -458,6 +458,106 @@ class FarmRepositoryRefreshTest {
     }
 
     /**
+     * ASV-532: a refresh that reads an old screen's new farm row before `addFarm` tracks it appends the farm; `addFarm`
+     * then puts its own farm in that place, so the farm is listed once and selected.
+     */
+    @Test
+    fun aRefreshThatAppendsAnOldScreensNewFarmFirst_leavesItListedOnce() {
+        farmDao.insertFarm(Farm("First", FarmType.Standard))
+        val dao = delegatingDao(afterInsert = { id ->
+            // The row is in, not yet tracked: hold the insert until a refresh has applied and appended it (the cache
+            // is read only after an apply finished, while no other main task can run).
+            val before = mainRuns.get()
+            val end = System.currentTimeMillis() + 5_000
+            while (System.currentTimeMillis() < end && !(mainRuns.get() > before && cached(id))) Thread.sleep(10)
+        })
+        repoUnderTest = FarmRepository(dao, preferences, LegacyChecklistAdapter(trackerDao, { map }), db.tableChanges(), main)
+        val repo = repoUnderTest!!
+        repo.getFarms().blockingGet()
+        settle()
+
+        val added = repo.addFarm(Farm("Late", FarmType.Standard)).subscribeOn(Schedulers.io()).blockingGet()
+
+        assertTrue("a refresh appended it before addFarm finished", appendedFirst)
+        assertEquals(listOf("First", "Late"), repo.getFarms().blockingGet().map { it.name })
+        assertSame(added, repo.getSelectedFarm().blockingGet())
+        settle()
+        assertEquals(listOf("First", "Late"), repo.getFarms().blockingGet().map { it.name })
+    }
+
+    private var repoUnderTest: FarmRepository? = null
+    private var appendedFirst = false
+
+    /** Whether the repository under test lists farm [id] now (read on the test's io thread, after an apply ran). */
+    private fun cached(id: Long): Boolean {
+        val listed = repoUnderTest?.getFarms()?.blockingGet()?.toList()?.any { it.id == id } == true
+        if (listed) appendedFirst = true
+        return listed
+    }
+
+    /**
+     * ASV-532: an old screen's delete whose row is gone before its cache update, while a refresh already removed the
+     * farm, removes that farm only (by id), never the farm now at its old position.
+     */
+    @Test
+    fun anOldScreenDeleteAfterARefreshRemovedTheFarm_removesOnlyThatFarm() {
+        farmDao.insertFarm(Farm("A", FarmType.Standard))
+        val b = farmDao.insertFarm(Farm("B", FarmType.Standard))
+        farmDao.insertFarm(Farm("C", FarmType.Standard))
+        val dao = delegatingDao(afterDelete = { id ->
+            // The row is gone, the cache not yet updated: hold the delete until a refresh has removed the farm.
+            val before = mainRuns.get()
+            val end = System.currentTimeMillis() + 5_000
+            while (System.currentTimeMillis() < end && !(mainRuns.get() > before && removedFirst(id))) Thread.sleep(10)
+        })
+        repoUnderTest = FarmRepository(dao, preferences, LegacyChecklistAdapter(trackerDao, { map }), db.tableChanges(), main)
+        val repo = repoUnderTest!!
+        val farms = repo.getFarms().blockingGet()
+        settle()
+
+        repo.deleteFarm(farms[1], 1).subscribeOn(Schedulers.io()).blockingAwait()
+
+        assertTrue("a refresh removed B before the delete's cache update", refreshRemovedFirst)
+        assertEquals(listOf("A", "C"), repo.getFarms().blockingGet().map { it.name })
+        assertEquals("A", repo.getSelectedFarm().blockingGet()!!.name)
+        settle()
+        assertEquals(listOf("A", "C"), repo.getFarms().blockingGet().map { it.name })
+        assertTrue(farmDao.getAllFarms().blockingGet().none { it.id == b })
+    }
+
+    private var refreshRemovedFirst = false
+
+    /** Whether the repository under test no longer lists farm [id] (read on the test's io thread, after an apply ran). */
+    private fun removedFirst(id: Long): Boolean {
+        val gone = repoUnderTest?.getFarms()?.blockingGet()?.toList()?.none { it.id == id } == true
+        if (gone) refreshRemovedFirst = true
+        return gone
+    }
+
+    /** [farmDao] with [afterInsert] / [afterDelete] run after each `insertFarm` / `deleteFarm`, before it returns. */
+    private fun delegatingDao(afterInsert: (Long) -> Unit = {}, afterDelete: (Long) -> Unit = {}) = object : FarmDao() {
+        override fun getAllFarms(): Single<List<Farm>> = farmDao.getAllFarms()
+        override fun observeFarms(): Flow<List<Farm>> = farmDao.observeFarms()
+        override fun insertFarm(farm: Farm): Long = farmDao.insertFarm(farm).also(afterInsert)
+        override fun deleteFarm(farm: Farm) = farmDao.deleteFarm(farm).also { afterDelete(farm.id) }
+        override fun updateFarm(farm: Farm): Int = farmDao.updateFarm(farm)
+        override fun updateNameAndType(id: Long, name: String, farmType: String): Int =
+                farmDao.updateNameAndType(id, name, farmType)
+        override fun updateContext(id: Long, day: Int, season: String, year: Int, farmType: String, route: String,
+                remixedBundles: Boolean, gingerIslandUnlocked: Boolean, playerCount: Int,
+                enabledPacks: String): Int = farmDao.updateContext(id, day, season, year, farmType, route,
+                remixedBundles, gingerIslandUnlocked, playerCount, enabledPacks)
+        override suspend fun countFarms(): Int = error("unused")
+        override suspend fun insertRowSuspending(farm: Farm): Long = error("unused")
+        override fun farmById(id: Long): Farm? = farmDao.farmById(id)
+        override fun primaryFarmId(): Long? = farmDao.primaryFarmId()
+        override fun insertRow(farm: Farm): Long = error("unused")
+        override fun deleteRow(farm: Farm) = error("unused")
+        override fun deleteTrackerRows(farmId: Long) = error("unused")
+        override fun deleteLegacyRows(farmId: Long) = error("unused")
+    }
+
+    /**
      * ASV-107 (D10): `addFarm` subscribed on io, with the production main scheduler. The caller disposes after the row
      * is inserted and before the main looper runs: the farm still reaches the cache, the subscriber gets nothing, and
      * nothing reaches `RxJavaPlugins`.
