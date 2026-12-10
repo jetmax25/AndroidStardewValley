@@ -11,6 +11,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import org.junit.rules.ExternalResource
+import org.junit.rules.TestRule
+import org.junit.runner.Description
+import org.junit.runners.model.Statement
 import org.robolectric.Shadows.shadowOf
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executor
@@ -43,8 +46,11 @@ import kotlin.coroutines.CoroutineContext
  *
  * Use it as `@get:Rule(order = RoomTestDb.ORDER) val room = RoomTestDb()`, then `room.db`. Pass [io] to a `FarmStore`
  * whose writes should be waited for too, and build model scopes with [scope].
+ *
+ * ASV-531: the test and every inner rule run under [watchdog] ([TestWatchdog], on the test's own thread), so a hung
+ * database test fails with every thread's stack instead of hanging the build; the teardown above runs after it.
  */
-class RoomTestDb : ExternalResource() {
+class RoomTestDb(private val watchdog: TestWatchdog = TestWatchdog()) : TestRule {
 
     private val roomThread: ExecutorService = Executors.newSingleThreadExecutor { task ->
         Thread(task, "room-test-db").apply { isDaemon = true }
@@ -74,7 +80,16 @@ class RoomTestDb : ExternalResource() {
     fun scope(context: CoroutineContext = Dispatchers.Unconfined): CoroutineScope =
         CoroutineScope(SupervisorJob() + context).also { scopes += it }
 
-    override fun after() {
+    /** The teardown, as the `ExternalResource` this rule was until ASV-531 (its error handling included). */
+    private val resource = object : ExternalResource() {
+        override fun after() = this@RoomTestDb.after()
+    }
+
+    /** The test (and every inner rule) under [watchdog]; then the teardown, outside it. */
+    override fun apply(base: Statement, description: Description): Statement =
+        resource.apply(watchdog.apply(base, description), description)
+
+    private fun after() {
         try {
             scopes.forEach { it.cancel() }
             drain()
