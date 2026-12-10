@@ -4,9 +4,11 @@ import android.app.Application
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchKind
 import com.pickledgames.stardewvalleyguide.search.providers.SearchProviders
+import com.pickledgames.stardewvalleyguide.ui.calendar.CalendarRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.CommunityCenterRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.museum.MuseumRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
+import com.pickledgames.stardewvalleyguide.ui.shops.ShopsRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -38,7 +40,7 @@ class SearchRoutingTest {
         SearchKind.RECIPE to SearchDestination.Item("Title"),
         SearchKind.MUSEUM to SearchDestination.Route("tab/Checklists/museum/1"),
         SearchKind.MONSTER to SearchDestination.Route("tab/Checklists/monster/1"),
-        SearchKind.FESTIVAL to SearchDestination.ComingSoon("Calendar"),
+        SearchKind.FESTIVAL to SearchDestination.Route("tab/Checklists/festival/1"),
         SearchKind.MACHINE to SearchDestination.Route("tab/Checklists/machine/1"),
         SearchKind.ANIMAL to SearchDestination.Route("tab/Checklists/animal/1"),
         SearchKind.CRAFTING to SearchDestination.Route("tab/Checklists/crafting/1"),
@@ -46,7 +48,7 @@ class SearchRoutingTest {
         SearchKind.QUEST to SearchDestination.Route("tab/Checklists/quest/1"),
         SearchKind.SECRET_NOTE to SearchDestination.Route("tab/Checklists/secretNote/1"),
         SearchKind.SKILL to SearchDestination.Route("tab/Checklists/skill/1"),
-        SearchKind.SHOP to SearchDestination.ComingSoon("Shops"),
+        SearchKind.SHOP to SearchDestination.Route("tab/Checklists/shop/1"),
         SearchKind.ACHIEVEMENT to SearchDestination.Route("tab/Checklists/achievement/1"),
         SearchKind.HEART_EVENT to SearchDestination.Route("tab/Checklists/event/1"),
     )
@@ -73,11 +75,11 @@ class SearchRoutingTest {
 
     /**
      * ASV-200: a bundle opens its page by name (its standard record, ASV-265), a lost book its museum page by row id, on
-     * the searched tab. A shop (no screen until a later sprint) still opens Coming soon "Shops" (ASV-300 moved this case
-     * off Monsters, which sprint 5 routes).
+     * the searched tab. ASV-500: a shop opens its stock, `shop/<id>`, on the searched tab too (it was Coming soon "Shops"
+     * until sprint 7).
      */
     @Test
-    fun aBundleAndALostBook_openTheirChecklistsRoutes_onTheSearchedTab_andAShopStillOpensComingSoon() {
+    fun aBundleAndALostBook_openTheirChecklistsRoutes_onTheSearchedTab_andAShopOpensItsStock() {
         val bundle = SearchEntity("bundle:spring-crops-bundle", SearchKind.BUNDLE, "Spring Crops Bundle", "Pantry", emptyList(), null)
         val lostBook = SearchEntity("museum:lostbook:1", SearchKind.MUSEUM, "The Secret of the Stardrop", null, emptyList(), null)
         for (tab in ShellTab.entries) {
@@ -86,7 +88,7 @@ class SearchRoutingTest {
                 SearchRouting.destination(bundle, tab),
             )
             assertEquals(SearchDestination.Route(MuseumRoutes.museum(tab, "lostbook:1")), SearchRouting.destination(lostBook, tab))
-            assertEquals(SearchDestination.ComingSoon("Shops"), SearchRouting.destination(entity(SearchKind.SHOP), tab))
+            assertEquals(SearchDestination.Route(ShopsRoutes.shop(tab, "1")), SearchRouting.destination(entity(SearchKind.SHOP), tab))
         }
         assertEquals("tab/Explore/bundle/Spring%20Crops%20Bundle", CommunityCenterRoutes.bundle(ShellTab.Explore, "Spring Crops Bundle"))
         assertEquals("tab/Today/museum/lostbook%3A1", MuseumRoutes.museum(ShellTab.Today, "lostbook:1"))
@@ -112,18 +114,42 @@ class SearchRoutingTest {
 
     /**
      * ASV-300: the kinds `ChecklistsRoutes.searchRoute` always routes never fall back to Coming soon (backlog 9.1.5);
-     * ASV-400: nor do a machine, an animal and a building upgrade. A shop still does (S7).
+     * ASV-400: nor do a machine, an animal and a building upgrade; ASV-500: nor do a festival and a shop.
      */
     @Test
     fun theRoutedChecklistsKinds_haveNoComingSoon() {
         val routed = listOf(
             SearchKind.BUNDLE, SearchKind.MUSEUM, SearchKind.MONSTER, SearchKind.SKILL, SearchKind.ACHIEVEMENT,
-            SearchKind.MACHINE, SearchKind.ANIMAL, SearchKind.UPGRADE,
+            SearchKind.MACHINE, SearchKind.ANIMAL, SearchKind.UPGRADE, SearchKind.FESTIVAL, SearchKind.SHOP,
         )
         for (kind in routed) {
             assertNull(kind.rawValue, SearchRouting.comingSoonFeature(kind))
         }
-        assertEquals("Shops", SearchRouting.comingSoonFeature(SearchKind.SHOP))
+    }
+
+    /**
+     * ASV-500 (iOS `openSearchResult` `.festival`, `.shop`, `AppShellCoordinator.swift:2161-2167`, `:2211-2215`): a
+     * festival opens `festival/<id>` and a shop `shop/<id>` on the searched tab, the ids read as their providers write
+     * them; an entity id that does not parse opens the festival list or Shops.
+     */
+    @Test
+    fun aFestivalAndAShop_openTheirPagesOnTheSearchedTab_andAnUnparsedIdOpensTheList() {
+        val luau = SearchEntity("festival:luau", SearchKind.FESTIVAL, "Luau", "Summer 11", emptyList(), null)
+        val blacksmith = SearchEntity("shop:blacksmith", SearchKind.SHOP, "Blacksmith", null, emptyList(), null)
+        for (tab in ShellTab.entries) {
+            assertEquals(SearchDestination.Route(CalendarRoutes.festival(tab, "luau")), SearchRouting.destination(luau, tab))
+            assertEquals(SearchDestination.Route(ShopsRoutes.shop(tab, "blacksmith")), SearchRouting.destination(blacksmith, tab))
+            assertEquals(
+                SearchDestination.Route(CalendarRoutes.festivals(tab)),
+                SearchRouting.destination(SearchEntity("luau", SearchKind.FESTIVAL, "Luau", null, emptyList(), null), tab),
+            )
+            assertEquals(
+                SearchDestination.Route(ShopsRoutes.shops(tab)),
+                SearchRouting.destination(SearchEntity("blacksmith", SearchKind.SHOP, "Blacksmith", null, emptyList(), null), tab),
+            )
+        }
+        assertEquals("tab/Villagers/festival/luau", CalendarRoutes.festival(ShellTab.Villagers, "luau"))
+        assertEquals("tab/Explore/shop/blacksmith", ShopsRoutes.shop(ShellTab.Explore, "blacksmith"))
     }
 
     @Test
