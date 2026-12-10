@@ -99,11 +99,10 @@ class MuseumScreenshotTest {
         ).performClick()
     }
 
-    @Test fun detail_light() = captureDetail("museum_detail_light", "mineral:ruby", dark = false, options = SPRITES)
+    @Test fun detail_light() = captureDetail("museum_detail_light", "mineral:ruby", dark = false)
 
-    @Test fun detail_dark() = captureDetail("museum_detail_dark", "mineral:ruby", dark = true, options = SPRITES)
+    @Test fun detail_dark() = captureDetail("museum_detail_dark", "mineral:ruby", dark = true)
 
-    /** The book's sprite lands on whole pixels: Linux CI matched it exactly (PR #122), so it stays exact. */
     @Test fun detailLostBook_light() = captureDetail("museum_detail_lost_book_light", "lostbook:1", dark = false)
 
     private fun captureDetail(name: String, id: String, dark: Boolean, options: RoborazziOptions = RoborazziOptions()) {
@@ -139,13 +138,6 @@ class MuseumScreenshotTest {
     private companion object {
         const val TIMEOUT = 10_000L
 
-        /**
-         * The Ruby detail's framed sprite draws nearest-neighbour at a non-integer scale; Linux CI samples one source
-         * column differently from macOS (about 105 of 820 by 2000 pixels, PR #122's first run). The same value as
-         * `ItemDetailScreenshotTest.SPRITES`: 0.05% is about 820 pixels, so it catches a missing row, plank or line of
-         * text, but not necessarily a single changed glyph (a digit of the price): the screen test asserts that text.
-         */
-        val SPRITES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0005f))
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle
