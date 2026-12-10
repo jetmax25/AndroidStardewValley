@@ -53,9 +53,10 @@ import kotlinx.coroutines.flow.flowOf
  * `friendship`'s, extras included, so they outlive the screen.
  *
  * A row is the villager's face and name, then its tags (the meter's heart and "6/10", the week's gifts, "Gifted today",
- * the birthday badge, "Loses points tonight"), with the talked-to box in front: a check-off ([FriendshipTalkedToggles],
- * each tap run by [launchEdit] after the one before it). A villager who is away shows why ("Away until Year 2", "Needs
- * Ginger Island") and no box. The row opens the villager's page through [onOpenVillager] (by `Villagers.json` name).
+ * the birthday badge, "Loses points tonight"), with the talked-to box in front: a check-off (each tap a [launchEdit] of
+ * [FriendshipListModel.toggleTalked], whose read and write are one Room transaction). A villager who is away shows why
+ * ("Away until Year 2", "Needs Ginger Island") and no box. The row opens the villager's page through [onOpenVillager]
+ * (by `Villagers.json` name).
  *
  * With no farm the list shows its header and no rows, as Heart Events and Cooking do: there is nowhere to tick a box.
  *
@@ -80,7 +81,6 @@ fun FriendshipScreen(deps: VillagersDependencies, onOpenVillager: (name: String)
         value = null
         model.state.collect { value = it }
     }
-    val toggles = remember(model) { FriendshipTalkedToggles(model) }
     val scope = rememberCoroutineScope()
     FriendshipList(
         state = state,
@@ -92,7 +92,7 @@ fun FriendshipScreen(deps: VillagersDependencies, onOpenVillager: (name: String)
             search = it
             model.search.value = it
         },
-        onToggle = { id -> scope.launchEdit { toggles.toggle(id) } },
+        onToggle = { id -> scope.launchEdit { model.toggleTalked(id) } },
         onOpen = { row -> onOpenVillager(row.name) },
         onEmptyState = { empty ->
             model.resolve(empty)

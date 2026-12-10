@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.skills
 
 import android.net.Uri
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -25,7 +26,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.CoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.sourcePerPlayer
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /*
  * Skills' routes (ASV-300; iOS the Checklists hub's "Skills" row `AppShellCoordinator.swift:237`, its builders
@@ -92,19 +95,35 @@ fun NavGraphBuilder.skillsDestinations(tab: ShellTab, deps: ChecklistsDependenci
  * Co-op (ASV-413): the source is keyed on the farm id (inside it) and on the viewed player ([viewer], one source per
  * player, [sourcePerPlayer]); its writes ask [CoopViewer.playerAt] at write time.
  *
+ * A load that throws (an unreadable table) is caught and logged, and [loadFailed] turns true, so the root draws its
+ * failure row instead of crashing through [viewModelScope] (ASV-537, BACKLOG 13.4.3; Perfection's shape, ASV-448).
+ *
  * The holder keeps the [CoopViewer] it was built with across an activity recreation: its reads are the farm's own
  * `CoopPlayers.viewedPlayer(farmId)` ([rememberCoopViewer], ASV-496), never the shell's flow.
  */
 internal class SkillsSourceHolder(guideData: GuideData, store: FarmStore, viewer: CoopViewer) : ViewModel() {
-    /** Null until the tables are read. */
+    private val failed = MutableStateFlow(false)
+
+    /** True once the tables failed to load; the group then never gets a source. */
+    val loadFailed: StateFlow<Boolean> = failed.asStateFlow()
+
+    /** Null until the tables are read, and for good when they fail to ([loadFailed]). */
     val source: StateFlow<SkillsSource?> =
-        viewer.sourcePerPlayer(viewModelScope) { scope, player ->
+        viewer.sourcePerPlayer(
+            viewModelScope,
+            onFailure = { error ->
+                Log.e(TAG, "Skills tables failed to load", error)
+                failed.value = true
+            },
+        ) { scope, player ->
             SkillsSource.load(guideData, store, scope, player, viewer.playerAt)
         }
 
     companion object {
         /** The holder's key in its owner's ViewModel store. */
         const val KEY: String = "skills/source"
+
+        private const val TAG = "SkillsSource"
     }
 }
 
@@ -120,13 +139,20 @@ internal class SkillsSourceHolder(guideData: GuideData, store: FarmStore, viewer
  * screen still recomposing while it fades out after its group's entry was popped never reads that destroyed entry.
  */
 @Composable
-internal fun rememberSkillsSource(deps: ChecklistsDependencies, tab: ShellTab): SkillsSource? {
+internal fun rememberSkillsSource(deps: ChecklistsDependencies, tab: ShellTab): SkillsSource? =
+    rememberSkillsHolder(deps, tab).source.collectAsState().value
+
+/**
+ * The group's [SkillsSourceHolder] behind [rememberSkillsSource], remembered as that says: the root reads its source and
+ * its [SkillsSourceHolder.loadFailed].
+ */
+@Composable
+internal fun rememberSkillsHolder(deps: ChecklistsDependencies, tab: ShellTab): SkillsSourceHolder {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A Skills screen needs a ViewModelStoreOwner" }
     val viewer = rememberCoopViewer()
-    val holder = remember(deps, tab, local) {
+    return remember(deps, tab, local) {
         val group = if (tab == ShellTab.Checklists) deps.backStackEntry(SkillsRoutes.group) else null
         val factory = viewModelFactory { initializer { SkillsSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(group ?: local, factory)[SkillsSourceHolder.KEY, SkillsSourceHolder::class]
     }
-    return holder.source.collectAsState().value
 }
