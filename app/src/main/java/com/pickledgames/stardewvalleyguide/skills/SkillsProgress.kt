@@ -83,7 +83,13 @@ class SkillsProgress(
      * level up or down from the level a fresh read holds, clamped to 0…10, 0 stored as no value; nothing is written
      * past either end. The read and the write run under the farm's and player's lock ([lockFor], ASV-446), so two
      * pages of one skill (two tabs, each its own source, DECISIONS A18) stepping at once each build on the other's
-     * write: two quick taps from level 4 end at 6, never at 5. An edit. Returns the level now stored.
+     * write: two quick taps from level 4 end at 6, never at 5. An edit.
+     *
+     * Returns the clamped level it computed (the read clamped by [levels], then ± 1, clamped to 0…10). That is what is
+     * stored after the call except where [setLevel] stores it differently (0 is stored as no value) and where nothing is
+     * written: when the computed level equals the clamped read, an out-of-range stored value stays as it was. A stored
+     * 12 reads as 10, so a step up returns 10 and leaves 12 stored (a step down stores 9); a stored -3 reads as 0, so a
+     * step down returns 0 and leaves -3 stored (ASV-537, BACKLOG 13.4.7).
      */
     suspend fun step(skillId: String, up: Boolean): Int = writes.withLock {
         val current = levels().first()[skillId] ?: 0

@@ -143,11 +143,20 @@ class CoopPlayers(
         }
     }
 
-    /** Renames live player [id] (the host too) to [name], trimmed; the record keeps its id. [CoopRoster.WriteError.UNKNOWN_ID] otherwise. */
+    /**
+     * Renames live player [id] (the host too) to [name], trimmed; the record keeps its id.
+     * [CoopRoster.WriteError.UNKNOWN_ID] for an id no live player has; [CoopRoster.WriteError.SECOND_HOST] for an
+     * `isHost` record off the derived host id ([PlayerRecord.hostId]), as iOS's app service refuses it
+     * (`SDCoopPlayerService.renamePlayer` at `034ccf35`; ASV-532). Decided from the rows read inside the lock; a refused
+     * rename writes nothing.
+     */
     suspend fun renamePlayer(farmId: Long, id: String, name: String) {
         rosterWrite(farmId) { rows ->
             val record = CoopRoster.players(farmId, rows).firstOrNull { it.id == id }
                     ?: throw CoopWriteException(CoopRoster.WriteError.UNKNOWN_ID)
+            if (record.isHost && id != PlayerRecord.hostId(farmId)) {
+                throw CoopWriteException(CoopRoster.WriteError.SECOND_HOST)
+            }
             store.setText(farmId, CoopRoster.DOMAIN, id, CoopRoster.encode(record.copy(name = name.trim())))
         }
     }
@@ -217,8 +226,17 @@ class CoopPlayers(
         changes.tryEmit(farmId to roster(farmId))
     }
 
-    private fun resolve(farmId: Long, roster: List<PlayerRecord>): String =
-            PlayerRecord.progressPlayerId(preference.activePlayerId(farmId, roster), farmId)
+    /**
+     * The viewed player's progress `playerId`: the preference resolved against [roster], then looked up in it, so any
+     * `isHost` record reads the host's rows (the record form of [PlayerRecord.progressPlayerId]; iOS
+     * `SDTrackerProgressService.farmhandID()` `.active` at `034ccf35`, ASV-532). An id the roster lacks (only the
+     * derived host, when no host row is listed) takes the id form.
+     */
+    private fun resolve(farmId: Long, roster: List<PlayerRecord>): String {
+        val id = preference.activePlayerId(farmId, roster)
+        val record = roster.firstOrNull { it.id == id } ?: return PlayerRecord.progressPlayerId(id, farmId)
+        return PlayerRecord.progressPlayerId(record, farmId)
+    }
 
     companion object {
         private val locks = ConcurrentHashMap<Long, Mutex>()

@@ -206,24 +206,22 @@ class FarmStore(
 
     /**
      * Flips the completion flag only when [allow] passes for the flag as stored now: the read, the check and the write
-     * in one transaction, so two quick taps each act on what the other wrote (ASV-347). Returns the new flag, or null
-     * when [allow] refused and nothing was written. The other slots stay.
+     * in one transaction, so two quick taps each act on what the other wrote (ASV-347). Returns the flag as written
+     * (after [writeNow]'s tombstone guard: a roster tombstone stays `true`, ASV-532), or null when [allow] refused and
+     * nothing was written. The other slots stay.
      */
     suspend fun toggleCompletedIf(
             farmId: Long, domain: String, entityId: String, playerId: String = ProgressScope.HOST,
             allow: (completed: Boolean) -> Boolean
     ): Boolean? {
-        var result: Boolean? = null
-        write(farmId, domain, entityId, playerId) { slots ->
-            if (allow(slots.completed)) {
-                result = !slots.completed
-                slots.copy(completed = !slots.completed)
-            } else {
-                result = null
-                slots
+        var allowed = false
+        val written = withContext(io) {
+            writeNow(farmId, domain, entityId, playerId) { slots ->
+                allowed = allow(slots.completed)
+                if (allowed) slots.copy(completed = !slots.completed) else slots
             }
         }
-        return result
+        return if (allowed) written.completed else null
     }
 
     /** `null` clears the value; the other slots stay. */
@@ -245,15 +243,20 @@ class FarmStore(
      * The one guarded row write, blocking: [write] runs it on [io], [ImportWrites]' three writers inside the import's
      * transaction. The tombstone is one-way (iOS `TrackerProgress.swift` `update`, gate N3): a removed player's roster
      * row stays completed whatever the change returns. `before` is the row as stored, read in writeSlots' transaction.
+     * Returns the slots as written, after that guard (ASV-532: [toggleCompletedIf] returns the flag stored).
      */
     private fun writeNow(
             farmId: Long, domain: String, entityId: String, playerId: String,
             change: (TrackerProgressDao.Slots) -> TrackerProgressDao.Slots
-    ) {
-        val guarded: (TrackerProgressDao.Slots) -> TrackerProgressDao.Slots =
-                if (!CoopRoster.isTombstoneDomain(domain)) change
-                else { before -> change(before).let { if (before.completed) it.copy(completed = true) else it } }
+    ): TrackerProgressDao.Slots {
+        var written = TrackerProgressDao.Slots()
+        val guarded: (TrackerProgressDao.Slots) -> TrackerProgressDao.Slots = { before ->
+            val after = change(before)
+            (if (CoopRoster.isTombstoneDomain(domain) && before.completed) after.copy(completed = true) else after)
+                    .also { written = it }
+        }
         trackerDao.writeSlots(farmId, domain, entityId, ProgressScope.storedPlayerId(domain, playerId), clock(), guarded)
+        return written
     }
 
     /**
