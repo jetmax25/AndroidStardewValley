@@ -16,14 +16,14 @@ object SaveItemId {
      * is allowed); text that is not a number in that range counts as non-negative, as iOS's `Int(text) ?? 0`.
      */
     fun normalise(raw: String): String? {
-        val text = raw.trim()
+        val text = SwiftText.trim(raw)
         if (text.startsWith("(")) {
             val close = text.indexOf(')')
             // At least one character between the brackets and at least one after them.
-            if (close <= 1 || close + 1 >= text.length || text.any { it.isWhitespace() }) return null
+            if (close <= 1 || close + 1 >= text.length || text.any(SwiftText::isWhitespace)) return null
             return text
         }
-        if (text.isEmpty() || (text.toLongOrNull() ?: 0L) < 0L || text.any { it.isWhitespace() }) return null
+        if (text.isEmpty() || (SwiftText.long(text) ?: 0L) < 0L || text.any(SwiftText::isWhitespace)) return null
         return "(O)$text"
     }
 }
@@ -124,19 +124,19 @@ data class SaveBundleDefinition(
         ): SaveBundleDefinition? {
             val slash = key.lastIndexOf('/')
             if (slash < 0) return null
-            val index = key.substring(slash + 1).toIntOrNull() ?: return null
+            val index = SwiftText.int(key.substring(slash + 1)) ?: return null
             val fields = value.split("/")
             if (fields.size <= ITEMS_FIELD) return null
             val words = fields[ITEMS_FIELD].split(' ').filter { it.isNotEmpty() }
             if (words.isEmpty() || words.size % SLOT_WORDS != 0) return null
             val slots =
                 words.chunked(SLOT_WORDS).map { (id, quantityText, qualityText) ->
-                    val quantity = quantityText.toIntOrNull() ?: return null
-                    val quality = qualityText.toIntOrNull() ?: return null
+                    val quantity = SwiftText.int(quantityText) ?: return null
+                    val quality = SwiftText.int(qualityText) ?: return null
                     val itemId = if (id == MONEY_ID) null else SaveItemId.normalise(id) ?: return null
                     SaveBundleSlot(itemId = itemId, quantity = quantity, quality = quality)
                 }
-            val count = fields.getOrNull(REQUIRED_COUNT_FIELD)?.toIntOrNull()
+            val count = fields.getOrNull(REQUIRED_COUNT_FIELD)?.let(SwiftText::int)
             val required = if (count != null && count > 0) count else slots.size
             return SaveBundleDefinition(
                 key = key,

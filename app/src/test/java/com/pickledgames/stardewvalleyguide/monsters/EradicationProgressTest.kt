@@ -3,30 +3,37 @@ package com.pickledgames.stardewvalleyguide.monsters
 import android.app.Application
 import android.content.Context
 import androidx.room.Room
+import androidx.room.RoomDatabase
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ImportHooks
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
@@ -198,8 +205,91 @@ class EradicationProgressTest {
         }
     }
 
+    /**
+     * ASV-549 (BACKLOG 14.1.3): a step racing a save import keeps the imported count. A save import writes kills inside
+     * its own Room transaction without [EradicationProgress]'s lock ([FarmStore.applyImport]), so only Room's
+     * transaction can order a step against it.
+     *
+     * The goal holds 10. The import (a store on [Dispatchers.IO], never [RoomTestDb.io]) sets it to 50 and is held at
+     * its checkpoint, its transaction open. A `+1` step is started on a second real thread (its own store's `step-io`
+     * pool); once the step has sent its first statement (the query callback, on its thread) and is still running after
+     * [WAIT_MS], the gate is released. The database is a WAL file, so a read outside a transaction is not queued behind
+     * the import's. Inside one transaction ([FarmStore.updateValue]) the step waits for the import's commit, reads 50
+     * and stores 51. With the old two-call step (`currentKills` then `write`) it reads 10 from the last commit, waits
+     * for the import only at its write, and stores 11 over the imported 50.
+     */
+    @Test
+    fun aStepRacingAnImport_keepsTheImportedCount() {
+        val stepBegun = CountDownLatch(1)
+        val held = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val name = "asv549-step-import-race.db"
+        context.deleteDatabase(name)
+        val racing = Room.databaseBuilder(context, StardewDatabase::class.java, name)
+            .allowMainThreadQueries()
+            .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+            .setQueryCallback({ _, _ ->
+                if (held.count == 0L && Thread.currentThread().name.startsWith(STEP_THREAD)) stepBegun.countDown()
+            }, Runnable::run)
+            .build()
+        val stepIo = Executors.newFixedThreadPool(2) { task -> Thread(task, STEP_THREAD).apply { isDaemon = true } }
+        try {
+            val farm = racing.getFarmDao().insertFarm(Farm("Race", FarmType.Standard))
+            val importStore = FarmStore(racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, Dispatchers.IO)
+            val stepStore = FarmStore(racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, stepIo.asCoroutineDispatcher())
+            val progress = EradicationProgress(stepStore, farm)
+            importStore.importHooks = object : ImportHooks {
+                override fun checkpoint(point: String) {
+                    if (point != KILLS_WRITTEN) return
+                    held.countDown()
+                    release.await(GATE_SECONDS, TimeUnit.SECONDS)
+                }
+            }
+            runBlocking {
+                withTimeout(TimeUnit.SECONDS.toMillis(4 * GATE_SECONDS)) {
+                    progress.setKills("slimes", 10)
+                    val import = async(Dispatchers.IO) {
+                        importStore.applyImport(farm) {
+                            setValue(EradicationProgress.DOMAIN, "slimes", 50)
+                            checkpoint(KILLS_WRITTEN)
+                        }
+                    }
+                    if (!held.await(GATE_SECONDS, TimeUnit.SECONDS)) fail("the import never reached its checkpoint")
+                    val step = async(Dispatchers.IO) { progress.step("slimes", 1) }
+                    if (!stepBegun.await(GATE_SECONDS, TimeUnit.SECONDS)) fail("the step never began")
+                    assertTrue(
+                        "the step finished while the import's transaction was open",
+                        withTimeoutOrNull(WAIT_MS) { step.await() } == null,
+                    )
+                    release.countDown()
+                    import.await()
+                    step.await()
+                }
+            }
+            val stored = racing.getTrackerProgressDao().allRows(farm).single { it.entityId == "slimes" }.intValue
+            assertEquals("the step wrote over the imported count", 51, stored)
+        } finally {
+            release.countDown()
+            stepIo.shutdownNow()
+            racing.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     private companion object {
         const val STEPS = 100
+
+        /** The racing step's store's threads (`aStepRacingAnImport_keepsTheImportedCount`). */
+        const val STEP_THREAD = "step-io"
+
+        /** The import's checkpoint after it wrote the goal's kills. */
+        const val KILLS_WRITTEN = "kills written"
+
+        /** Every gate gives up after this long, so a broken build fails instead of hanging. */
+        const val GATE_SECONDS = 5L
+
+        /** How long the step must still be running, held behind the import, before the gate opens. */
+        const val WAIT_MS = 500L
 
         /** `TrackerProgressDao.find`'s query: a step's read of the stored count, and the write's read in its transaction. */
         const val ROW_READ = "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? AND entityId = ?"
