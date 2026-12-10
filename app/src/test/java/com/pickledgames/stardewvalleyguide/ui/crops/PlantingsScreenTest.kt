@@ -74,8 +74,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * ASV-424: My plantings ([PlantingsScreen]) over the bundled tables and an in-memory Room ([RoomTestDb]). It ports iOS
  * `CropsPlanningTests.testTheListsPlantingsRowPushesMyPlantingsWithTheFarmLine` and `testAPlantingRowIsOneElementWith
  * ItsActions` (`Packages/CropsFeature/Tests/CropsFeatureTests/` at `034ccf35`), the planting row's half of
- * `testTheChipsAndThePlantingRowOpenTheirItems`, then the box, Remove (custom action, long press, swipe), the empty
- * rows and the first frame's title. Routes are asserted with [ShellNavigator.currentRoute].
+ * `testTheChipsAndThePlantingRowOpenTheirItems`, then the box, Remove (custom action, long press; no swipe, as iOS),
+ * the empty rows and the first frame's title. Routes are asserted with [ShellNavigator.currentRoute].
  *
  * A wait never fetches one node inside `waitUntil` (the plural fetch); every write is awaited to its stored end state;
  * every `runBlocking` is under [withTimeout]; [closeScreen] disposes the screen, then waits for the farm's plantings
@@ -317,18 +317,22 @@ class PlantingsScreenTest {
         assertTrue("the long press did not open the crop", opened.isEmpty())
     }
 
-    /** A leftward swipe shows "Remove planting" beside the row; its tap drops the index entry. */
+    /**
+     * ASV-541: iOS's planting row has no swipe (`PlantingsView.swift:70-73`, the accessibility action and the context
+     * menu only), so a leftward swipe shows no "Remove planting" button and removes nothing: the index still lists the
+     * planting and its row stays.
+     */
     @Test
-    fun aSwipeShowsRemove() {
+    fun aSwipe_showsNoRemoveButton_asIos() {
         val farmId = farm()
         val planting = add(farmId)
         showPlantings()
         waitFor(hasContentDescription("Cauliflower ×1", substring = true))
         compose.onNodeWithTag(PlantingsMetric.rowTag(planting.id)).performTouchInput { swipeLeft() }
-        waitFor(hasTestTag(PlantingsMetric.SWIPE_REMOVE_TAG))
-        compose.onNodeWithTag(PlantingsMetric.SWIPE_REMOVE_TAG).performClick()
-        waitUntil { indexedIds(farmId).isEmpty() }
-        waitFor(hasTestTag(PlantingsMetric.NONE_YET_TAG))
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodes(hasText(PlantingsText.REMOVE_ACTION)).fetchSemanticsNodes().size)
+        assertEquals(listOf(planting.id), indexedIds(farmId))
+        assertEquals(1, compose.onAllNodes(hasContentDescription("Cauliflower ×1", substring = true)).fetchSemanticsNodes().size)
     }
 
     /**
