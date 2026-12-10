@@ -149,15 +149,15 @@ class HeartEventsModel private constructor(
         progress: Flow<FarmProgress>,
         gingerIslandUnlocked: Flow<Boolean>,
         /**
-         * Flips an event's seen flag when `allow` passes for the flag as stored now, the check made on that read;
-         * returns whether it wrote.
+         * Flips an event's seen flag when `allow` passes for the flag as stored now and the write player's spouse, the
+         * check made on those reads; returns whether it wrote.
          */
-        private val toggleSeen: suspend (eventId: Int, allow: (seen: Boolean) -> Boolean) -> Boolean,
+        private val toggleSeen: suspend (eventId: Int, allow: (seen: Boolean, spouseId: String?) -> Boolean) -> Boolean,
         val villagerName: String?
 ) {
     /**
      * The model over separate flows, [setSeen] writing a seen flag: the seam the model tests use. A toggle reads
-     * [seenIds] afresh, then writes.
+     * [seenIds] and [spouseId] afresh, then writes.
      */
     @VisibleForTesting
     constructor(
@@ -172,7 +172,7 @@ class HeartEventsModel private constructor(
             villagers, combine(seenIds, spouseId, storedHearts, ::FarmProgress), gingerIslandUnlocked,
             { id, allow ->
                 val seen = id in seenIds.first()
-                allow(seen).also { if (it) setSeen(id, !seen) }
+                allow(seen, spouseId.first()).also { if (it) setSeen(id, !seen) }
             },
             villagerName
     )
@@ -207,13 +207,17 @@ class HeartEventsModel private constructor(
 
     /**
      * Flips [event]'s seen flag when [HeartEventsState.canTick] allows it; returns false and writes nothing when it is
-     * locked. The spouse and the island are read from the store as it is now; the seen flag the gate and the flip use
-     * is read inside the write, never taken from the drawn row, so a quick second tap flips back what the first wrote.
+     * locked. The island is the farm's, read from the store as it is now. The seen flag and the spouse the gate uses
+     * are read inside the write, for the player the write lands on ([HeartEventProgress.toggleIf]), never taken from
+     * the drawn row or the drawn player's spouse: just after a co-op switch the gate and the tick are the same
+     * player's, as on iOS (ASV-533), and a quick second tap flips back what the first wrote.
      */
     suspend fun toggle(event: HeartEventRow): Boolean {
         val now = state.first()
         val current = now.current(event)
-        return toggleSeen(current.id) { seen -> now.canTick(current.copy(isSeen = seen)) }
+        return toggleSeen(current.id) { seen, spouse ->
+            now.copy(spouseId = spouse).canTick(current.copy(isSeen = seen))
+        }
     }
 
     /** One read of the farm's heart-event facts: seen event ids, the spouse's id, stored hearts by villager id. */
