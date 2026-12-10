@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
@@ -24,8 +25,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.feedback.rememberFeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.settings.AppSettings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
-import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +78,8 @@ class ShellActivity : ComponentActivity() {
         runCatching { backdropPrewarm(applicationContext, windowSizePx(), isDarkAppearance()) }
         enableEdgeToEdge()
         val store = farmStoreProvider(applicationContext)
+        // ASV-515: the saved font choice themes the whole shell and follows a change made on More.
+        val settings = settingsProvider(applicationContext)
         // ASV-333: a farmless database gets its first farm before the shell reads the current farm (iOS
         // AppLaunchCoordinator calls ensureDefaultFarm at launch). It runs on every create, a re-created activity too: an
         // activity destroyed before its step finished may have left the database farmless, and with a farm it is one count.
@@ -110,7 +113,8 @@ class ShellActivity : ComponentActivity() {
             val navController = rememberNavController()
             val shellNavigator = remember(navController) { ShellNavigator(navController) }
             SideEffect { navigator = shellNavigator }
-            StardewTheme {
+            ShellTheme(settings) {
+                themeProbe?.invoke()
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {
                     StardewShell(farmName = farmName, navController = navController)
                 }
@@ -209,6 +213,14 @@ class ShellActivity : ComponentActivity() {
         var farmStoreProvider: (Context) -> FarmStore = { context ->
             (context.applicationContext as StardewApp).component.farmStore()
         }
+
+        /** Seam for tests: where the activity gets its [AppSettings] (ASV-515), read once in `onCreate`. */
+        @VisibleForTesting
+        var settingsProvider: (Context) -> AppSettings = AppSettings::create
+
+        /** Seam for tests: a composable drawn inside the shell's theme, beside the shell, to read the theme in scope. */
+        @VisibleForTesting
+        var themeProbe: (@Composable () -> Unit)? = null
 
         /** Seam for tests: where the activity gets its [GuideData]. */
         @VisibleForTesting
