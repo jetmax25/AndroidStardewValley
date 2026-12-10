@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.crops.CropsText
 import com.pickledgames.stardewvalleyguide.crops.FruitTreeRow
 import com.pickledgames.stardewvalleyguide.crops.fruitTrees
+import com.pickledgames.stardewvalleyguide.crops.isFullyKnown
 import com.pickledgames.stardewvalleyguide.crops.knownSeasons
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
@@ -42,7 +43,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  * mature", "Sapling: 4000g" when a shop sells it; one TalkBack stop), then the chips "Open <fruit>" and "Open
  * <sapling>", each opening its item on [tab] ([FarmDependencies.openItem]).
  *
- * - [id] is a `FruitTrees.json` id (the fruit's item id); the Crops list's fruit tree rows push it.
+ * - [id] is a `FruitTrees.json` id (the fruit's item id); the "Crops details" button of the fruit's item page
+ *   ([CropsRoutes.fruitItem], which a Crops list tree row opens) pushes it. A tree with a season name this build does
+ *   not know is an unknown id here ([com.pickledgames.stardewvalleyguide.crops.isFullyKnown]; iOS's loader drops it).
  * - No Report button: iOS's fruit tree detail is not a `ReportableScreen` (LANES rule 7). No calculator: FarmCalc plans
  *   crops only (iOS SVG-225 G3).
  * - While the table loads the backdrop is drawn alone, so the bar's first title is the tree's (BACKLOG 11.1.4); for an
@@ -62,7 +65,8 @@ fun FruitTreePageScreen(deps: FarmDependencies, tab: ShellTab, id: String, modif
         return
     }
     val facts = remember(loaded, id) {
-        loaded.trees.firstOrNull { it.id == id }?.let { FruitTreeFacts.of(it, loaded.graph) }
+        // A tree with an unknown season name is an unknown id: iOS's loader drops it (`FruitTreeRow.dto` nil).
+        loaded.trees.firstOrNull { it.id == id && it.isFullyKnown }?.let { FruitTreeFacts.of(it, loaded.graph) }
     }
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
