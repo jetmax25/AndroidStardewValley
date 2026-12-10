@@ -56,6 +56,40 @@ class AppSettingsTest {
         assertEquals(true, preferences.all["muted"])
     }
 
+    /** iOS `as? Bool ?? false`: a value of another type under `muted` reads not muted, never a parse of it. */
+    @Test
+    fun aNonBooleanMutedReadsNotMuted() = runBlocking {
+        val settings = AppSettings.create(context)
+
+        preferences.edit().putString("muted", "true").commit()
+        assertFalse("the String \"true\"", settings.isMuted.first())
+
+        preferences.edit().putInt("muted", 1).commit()
+        assertFalse("the Int 1", settings.isMuted.first())
+
+        // The control: the Boolean true reads muted, so the reads above are the type rule, not a constant.
+        preferences.edit().putBoolean("muted", true).commit()
+        assertTrue(settings.isMuted.first())
+    }
+
+    /** A cleared file (a null changed key, API 30+) brings both flows back to their defaults. */
+    @Test
+    fun aClearedFileReachesTheFlows() = runTest(UnconfinedTestDispatcher()) {
+        preferences.edit().putBoolean("muted", true).putString("fontStyle", "system").commit()
+        val settings = AppSettings.create(context)
+        val mutes = mutableListOf<Boolean>()
+        val styles = mutableListOf<FontStyle>()
+        val muteJob = launch { settings.isMuted.take(2).toList(mutes) }
+        val styleJob = launch { settings.fontStyle.take(2).toList(styles) }
+
+        preferences.edit().clear().commit()
+        muteJob.join()
+        styleJob.join()
+
+        assertEquals(listOf(true, false), mutes)
+        assertEquals(listOf(FontStyle.System, FontStyle.Pixel), styles)
+    }
+
     /** The key half of iOS `testMoresSoundRowChangesWhatTheCheckSoundReads` (its sound half is S8's). */
     @Test
     fun aMoreSoundFlipChangesWhatTheCheckSoundWillRead() = runBlocking {
@@ -147,7 +181,11 @@ class AppSettingsTest {
         assertEquals(0, listenerCount())
     }
 
-    /** The listeners `SharedPreferencesImpl` holds (a `WeakHashMap` keyed by listener). */
+    /**
+     * The listeners `SharedPreferencesImpl` holds: its private `mListeners`, a `WeakHashMap` keyed by listener, read by
+     * reflection from Robolectric's SDK 35 android-all jar (this class's `@Config(sdk = [35])`); a later SDK that renames
+     * the field fails this helper loudly with `NoSuchFieldException`.
+     */
     private fun listenerCount(): Int {
         val field = preferences.javaClass.getDeclaredField("mListeners").apply { isAccessible = true }
         return (field.get(preferences) as Map<*, *>).size

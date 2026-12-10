@@ -73,6 +73,8 @@ class ShellActivity : ComponentActivity() {
         runCatching { backdropPrewarm(applicationContext, windowSizePx(), isDarkAppearance()) }
         enableEdgeToEdge()
         val store = farmStoreProvider(applicationContext)
+        // ASV-515: the saved font choice themes the whole shell and follows a change made on More.
+        val settings = settingsProvider(applicationContext)
         // ASV-333: a farmless database gets its first farm before the shell reads the current farm (iOS
         // AppLaunchCoordinator calls ensureDefaultFarm at launch). It runs on every create, a re-created activity too: an
         // activity destroyed before its step finished may have left the database farmless, and with a farm it is one count.
@@ -95,8 +97,6 @@ class ShellActivity : ComponentActivity() {
         shellFarmName = farmNames
         lifecycleScope.launch { store.currentFarm().map { it?.displayName }.collect { farmNames.value = it } }
         val viewedPlayer = coop.viewedPlayer(first?.viewed)
-        // ASV-515: the saved font choice themes the whole shell and follows a change made on More.
-        val settings = settingsProvider(applicationContext)
         setContent {
             val farmName by farmNames.collectAsState()
             val feedback = rememberFeedbackComposer()

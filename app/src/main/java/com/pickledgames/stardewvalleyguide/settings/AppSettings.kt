@@ -7,6 +7,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.FontStyle
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
@@ -58,17 +59,19 @@ class AppSettings(private val preferences: SharedPreferences) {
 
     /**
      * [read] now and again on every change of [key]; a null key (the file cleared, API 30+) re-reads too. The listener
-     * is a local the producer coroutine holds while the flow is collected (`SharedPreferences` keeps listeners weakly),
-     * and `awaitClose` unregisters it when the collector cancels.
+     * is registered before the first read, so a write between the two is never lost (a repeat of the same value is
+     * dropped by `distinctUntilChanged`); a slow collector sees the latest value (`conflate`). The listener is a local
+     * the producer coroutine holds while the flow is collected (`SharedPreferences` keeps listeners weakly), and
+     * `awaitClose` unregisters it when the collector cancels.
      */
     private fun <T> follow(key: String, read: () -> T): Flow<T> = callbackFlow {
-        trySend(read())
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, changed ->
             if (changed == null || changed == key) trySend(read())
         }
         preferences.registerOnSharedPreferenceChangeListener(listener)
+        trySend(read())
         awaitClose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
-    }.distinctUntilChanged()
+    }.conflate().distinctUntilChanged()
 
     companion object {
         /** iOS `PropertyManager.StoredProperties.muted`: a Boolean. Persisted: never change it. */
