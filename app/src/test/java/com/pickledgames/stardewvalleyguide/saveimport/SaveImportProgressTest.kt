@@ -327,6 +327,23 @@ class SaveImportProgressTest {
         assertEquals(listOf(SaveParseWarning.MissingSection("goldenWalnutsFound")), none.warnings)
     }
 
+    // ASV-549 (BACKLOG 14.1.9): a rule iOS leaves unpinned too
+
+    /**
+     * The first `goldenWalnutsFound` outside a farmhand wins (iOS `SaveProgressCollector.swift:111` at `034ccf35`:
+     * `if walnuts == nil, …`): a host save with a second element after the first reads the first, 12, and warns of
+     * nothing. A later-wins collector (ASV-489's mutation M12, which survived before this case) reads 31.
+     */
+    @Test
+    fun theFirstGoldenWalnutsFoundWins() {
+        val text = SaveFixtures.text("pc16.farm")
+        val walnuts = "  <goldenWalnutsFound>12</goldenWalnutsFound>\n"
+        val twice = replacing(walnuts, "$walnuts  <goldenWalnutsFound>31</goldenWalnutsFound>\n", text)
+        val snapshot = snapshot(ofText = twice, named = "twoWalnutCounts")
+        assertEquals(12, snapshot.goldenWalnutsFound)
+        assertEquals(emptyList<SaveParseWarning>(), snapshot.warnings)
+    }
+
     private companion object {
         val decoySkipped = SaveSkippedFarmhand("Decoy", SaveSkippedFarmhand.Reason.NO_UNIQUE_MULTIPLAYER_ID)
     }

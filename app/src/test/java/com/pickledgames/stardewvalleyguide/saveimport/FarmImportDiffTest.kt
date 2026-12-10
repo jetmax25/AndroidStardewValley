@@ -1,5 +1,8 @@
 package com.pickledgames.stardewvalleyguide.saveimport
 
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.monsters.MonstersTables
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -599,12 +602,12 @@ class FarmImportDiffTest {
     /**
      * Secret notes by number → `note-<n>`. Numbers from 1000 are Ginger Island Journal Scraps (decompiled
      * GameLocation.cs:348 `JOURNAL_INDEX = 1000`) and are skipped; a note number the table lacks is unmapped by its
-     * title.
+     * title. The cut-off itself (ASV-549, BACKLOG 14.1.9): 999 is a note (unmapped here), 1000 the first scrap (skipped).
      */
     @Test
     fun testSecretNotesByNumberAndJournalScrapsAreSkipped() {
         val mapping = SaveImportMapping(secretNotes = mapOf(1 to "note-1", 7 to "note-7", 9 to "note-9"))
-        val incoming = snapshot().copy(secretNotesSeen = setOf(1, 7, 30, 1004))
+        val incoming = snapshot().copy(secretNotesSeen = setOf(1, 7, 30, 999, 1000, 1004))
         val diff =
             FarmImportDiff.make(
                 current = farm().copy(secretNotes = CategoryState(done = setOf("note-9"))),
@@ -613,7 +616,7 @@ class FarmImportDiffTest {
             )
         assertEquals(setOf("note-1", "note-7"), diff[ImportCategory.SECRET_NOTES].toComplete)
         assertEquals(setOf("note-9"), diff[ImportCategory.SECRET_NOTES].toUncomplete)
-        assertEquals(listOf("Secret Note #30"), diff[ImportCategory.SECRET_NOTES].unmapped)
+        assertEquals(listOf("Secret Note #30", "Secret Note #999"), diff[ImportCategory.SECRET_NOTES].unmapped)
     }
 
     /**
@@ -679,6 +682,23 @@ class FarmImportDiffTest {
         assertEquals("dust-sprite", SaveMonsterName.slug("Dust Spirit"))
         assertEquals("cave-fly", SaveMonsterName.slug("Fly"))
         assertEquals("iridium-bat", SaveMonsterName.slug("  Iridium   Bat "))
+    }
+
+    /**
+     * ASV-549 (BACKLOG 14.1.13): every monster name of `Monsters.json` and every goal name of `EradicationGoals.json`
+     * slugs to the id the table holds, so the slug rule ([SaveMonsterName.slug], Swift's `isLetter || isNumber` read as
+     * Unicode's `Alphabetic` property) changes no stored kill id. A circled letter (U+24B6, `Other_Alphabetic`, not a
+     * Java letter) is a letter on iOS and here; Java's `Character.isLetter`, the rule before ASV-549, dropped it.
+     */
+    @Test
+    fun everyMonsterNameSlugsAsOnIos() {
+        val tables = MonstersTables(GuideDataTestFiles.guideData())
+        val (monsters, goals) = runBlocking { tables.monsters() to tables.eradicationGoals() }
+        assertEquals(52, monsters.size)
+        assertEquals(12, goals.size)
+        for (monster in monsters) assertEquals(monster.name, monster.id, SaveMonsterName.slug(monster.name))
+        for (goal in goals) assertEquals(goal.name, goal.id, SaveMonsterName.slug(goal.name))
+        assertEquals("ⓐ-bat", SaveMonsterName.slug("Ⓐ Bat"))
     }
 
     /**

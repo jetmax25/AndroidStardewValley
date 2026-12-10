@@ -17,6 +17,7 @@ import com.pickledgames.stardewvalleyguide.notes.NotesText
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRemovableRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
@@ -99,7 +100,13 @@ internal fun NotesList(
             }
         }
         items(state.rows, key = { "notes.note.row.${it.id}" }) { row ->
-            NotesDeletable(onDelete = { onDelete(row.id) }, modifier = Modifier.testTag(NotesTags.note(row.title))) { actions ->
+            StardewRemovableRow(
+                actionName = NotesText.DELETE,
+                onRemove = { onDelete(row.id) },
+                swipe = true,
+                modifier = Modifier.testTag(NotesTags.note(row.title)),
+                swipeTag = NotesTags.SWIPE_DELETE,
+            ) { actions ->
                 StardewRow(title = row.title, subtitle = row.subtitle, onOpen = { onOpen(row.id) }, actions = actions)
             }
         }

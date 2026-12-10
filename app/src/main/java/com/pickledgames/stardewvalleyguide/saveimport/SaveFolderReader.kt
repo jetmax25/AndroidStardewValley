@@ -43,8 +43,8 @@ object SaveFolderReader {
     }
 
     /**
-     * Reads the header and the host player's progress of the farm file inside the folder named [folderName], in one
-     * pass; the same folder rules and errors as [read].
+     * Reads the header and every player's progress (the host's and each farmhand's) of the farm file inside the folder
+     * named [folderName], in one pass; the same folder rules and errors as [read].
      */
     fun snapshot(folderName: String, entries: List<SaveFolderEntry>): SaveSnapshot {
         val files = files(folderName, entries)
@@ -79,9 +79,9 @@ object SaveFolderReader {
         read(openFarm, openSaveGameInfo, sink = null)
 
     /**
-     * Reads the header and the host player's progress of a farm file and an optional `SaveGameInfo` picked on their
-     * own: the same openers, order (the farm file is read and closed before `SaveGameInfo` is opened), errors and
-     * header warnings as [read].
+     * Reads the header and every player's progress (host and farmhands) of a farm file and an optional `SaveGameInfo`
+     * picked on their own: the same openers, order (the farm file is read and closed before `SaveGameInfo` is opened),
+     * errors and header warnings as [read].
      */
     fun snapshot(openFarm: () -> InputStream?, openSaveGameInfo: (() -> InputStream?)?): SaveSnapshot {
         val collector = SaveProgressCollector()
@@ -107,7 +107,10 @@ object SaveFolderReader {
         return withMismatch(header, saveGameInfo?.let { preview(it) })
     }
 
-    /** [read]'s stream form, with the host player's progress read in the same pass. The caller closes both streams. */
+    /**
+     * [read]'s stream form, with every player's progress (host and farmhands) read in the same pass. The caller closes
+     * both streams.
+     */
     fun snapshot(farm: InputStream, saveGameInfo: InputStream?): SaveSnapshot {
         val collector = SaveProgressCollector()
         val header = readFarmFile(farm, collector)
@@ -182,7 +185,7 @@ object SaveFolderReader {
      * number) is null.
      */
     fun resolveFarmType(whichFarm: String): SaveFarmType? {
-        whichFarm.toIntOrNull()?.let { index -> SaveFarmType.fromWhichFarm(index)?.let { return it } }
+        SwiftText.int(whichFarm)?.let { index -> SaveFarmType.fromWhichFarm(index)?.let { return it } }
         if (whichFarm == MEADOWLANDS_FARM_ID) return SaveFarmType.MEADOWLANDS
         return null
     }
@@ -222,8 +225,8 @@ object SaveFolderReader {
     private class Fields(private val values: Map<String, String>, private val prefix: String) {
         fun text(path: String): String = values[prefix + path] ?: throw SaveParseError.NotASaveFolder
 
-        fun long(path: String): Long = text(path).toLongOrNull() ?: throw SaveParseError.NotASaveFolder
+        fun long(path: String): Long = SwiftText.long(text(path)) ?: throw SaveParseError.NotASaveFolder
 
-        fun int(path: String): Int = text(path).toIntOrNull() ?: throw SaveParseError.NotASaveFolder
+        fun int(path: String): Int = SwiftText.int(text(path)) ?: throw SaveParseError.NotASaveFolder
     }
 }

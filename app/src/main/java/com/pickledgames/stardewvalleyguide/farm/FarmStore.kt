@@ -228,6 +228,19 @@ class FarmStore(
     suspend fun setValue(farmId: Long, domain: String, entityId: String, value: Int?, playerId: String = ProgressScope.HOST) =
             write(farmId, domain, entityId, playerId) { it.copy(intValue = value) }
 
+    /**
+     * Sets the int slot to [change] of the value stored now (`null`: none; a `null` result clears it), the read and the
+     * write in one Room transaction ([TrackerProgressDao.writeSlots]), so an import's transaction lands wholly before
+     * the read or wholly after the write, never between them (ASV-549, BACKLOG 14.1.3). Returns the value written. The
+     * other slots stay. [change] runs inside the transaction: it must not suspend or touch the database.
+     */
+    suspend fun updateValue(
+            farmId: Long, domain: String, entityId: String, playerId: String = ProgressScope.HOST,
+            change: (old: Int?) -> Int?
+    ): Int? = withContext(io) {
+        writeNow(farmId, domain, entityId, playerId) { it.copy(intValue = change(it.intValue)) }.intValue
+    }
+
     /** `null` clears the text; the other slots stay. */
     suspend fun setText(farmId: Long, domain: String, entityId: String, text: String?, playerId: String = ProgressScope.HOST) =
             write(farmId, domain, entityId, playerId) { it.copy(textValue = text) }
@@ -270,6 +283,31 @@ class FarmStore(
                 .filter { it.playerId == stored }
                 .associate { it.entityId to TrackerSlots(it.completed, it.intValue, it.textValue) }
     }
+
+    /**
+     * Runs [block] on [io] inside one [TrackerProgressDao.inTransaction] and returns its result: a throw rolls back
+     * every write it made and is rethrown. [block] reads and writes blocking, on the transaction's connection
+     * ([rowsNow], [setTextNow], [updateContextNow]); it must not suspend or hand database work to another thread.
+     * Room's one writer orders it against every other transaction, a save import's ([applyImport]) included (ASV-549,
+     * BACKLOG 14.1.4: [CoopPlayers.addPlayer]).
+     */
+    internal suspend fun <T> inTransaction(block: () -> T): T = withContext(io) {
+        var result: Result<T>? = null
+        trackerDao.inTransaction { result = Result.success(block()) }
+        result!!.getOrThrow()
+    }
+
+    /** [setText], blocking, for a write inside [inTransaction]: the same tombstone-guarded row write. */
+    internal fun setTextNow(farmId: Long, domain: String, entityId: String, text: String?, playerId: String = ProgressScope.HOST) {
+        writeNow(farmId, domain, entityId, playerId) { it.copy(textValue = text) }
+    }
+
+    /**
+     * [updateContext], blocking, for a write inside [inTransaction]: it joins the open transaction, so [change]'s `ctx`
+     * is read on the transaction's connection. Null when the farm is gone.
+     */
+    internal fun updateContextNow(farmId: Long, change: (FarmContext) -> FarmContext): FarmContext? =
+            farmDao.updateContextAtomically(farmId, change)
 
     /** [rowsNow] on [io]. */
     internal suspend fun rows(farmId: Long, domain: String, playerId: String = ProgressScope.HOST): Map<String, TrackerSlots> =

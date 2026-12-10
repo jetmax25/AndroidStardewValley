@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.IntSize
 import androidx.test.core.app.ApplicationProvider
-import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
@@ -37,8 +36,9 @@ import kotlin.math.roundToInt
  * Drawn as the villager page's goldens are (`VillagerDetailScreenshotTest`, the same header): at 410 dp, xhdpi, the
  * portrait's box is 192 − 2 × 13 = 166 px and Abigail (58 × 65) draws 148 × 166, tie-free. The one exception is the
  * birthday's season icon, 48 × 32 in a 32 dp box: it draws 64 × 43, and 43/32 has one tie (source row 16); no density
- * frees it while the portrait stays tie-free (see that class). So these goldens allow [SEASON_ROW] of their pixels to
- * differ: one drawn row of the 64 px icon, 64 of 820 × 1800. [everySprite_isDrawnAtATieFreeSize] checks both.
+ * frees it while the portrait stays tie-free (see that class). Since ASV-452 a tie is drawn by `StardewArtScaler`,
+ * which takes the lower source pixel in integer arithmetic, so it draws the same on every machine and these goldens
+ * compare exactly. [everySprite_isDrawnAtATieFreeSize] checks both.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -74,7 +74,7 @@ class HeartEventScreenshotTest {
         assertEquals(IntSize(148, 166), portrait)
         assertEquals(0, ties(portrait.width, portraitSource.width))
         assertEquals(0, ties(portrait.height, portraitSource.height))
-        // The season icon: 64 × 43, whose one tie the goldens' threshold allows (see the class comment).
+        // The season icon: 64 × 43, whose one tie draws the same on every machine (see the class comment).
         val line = (32 * density).roundToInt()
         val (season, seasonSource) = drawn("Fall", IntSize(line, line))
         assertEquals(IntSize(64, 43), season)
@@ -92,7 +92,7 @@ class HeartEventScreenshotTest {
         }
         compose.waitUntil(5_000) { compose.onAllNodesWithTag(HeartEventMetric.TOGGLE_TAG).fetchSemanticsNodes().isNotEmpty() }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = SEASON_ROW)
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
     /** [name] aspect-fit into [box] as `drawFitted` draws it: its drawn and decoded sizes. */
@@ -115,9 +115,6 @@ class HeartEventScreenshotTest {
         const val EVENT = 135
         const val FARM = "Test Farm"
         const val ART_TIMEOUT_MS = 10_000L
-
-        /** The season icon's one tied row (see the class comment): 64 px of 820 × 1800, under 0.005%. */
-        val SEASON_ROW = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.00005f))
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle
