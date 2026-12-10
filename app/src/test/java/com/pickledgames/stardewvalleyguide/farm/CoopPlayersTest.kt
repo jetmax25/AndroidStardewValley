@@ -167,6 +167,39 @@ class CoopPlayersTest {
         refused(CoopRoster.WriteError.UNKNOWN_ID) { coop.renamePlayer(farm, "player-nobody", "X") }
     }
 
+    /**
+     * ASV-532 (BACKLOG 13.1.6; iOS `SDTrackerProgressService.farmhandID()` `.active`, no iOS test): a farm whose only
+     * host row is stored off the derived id is viewed as the host, so it reads and writes the host's rows (`""`).
+     */
+    @Test
+    fun aHostRowOffTheDerivedId_isViewedAsTheHost() = runBlocking<Unit> {
+        // checkAdd refuses an isHost record off the derived id, so the row is written past the service.
+        store.setText(farm, CoopRoster.DOMAIN, "host-x", CoopRoster.encode(PlayerRecord(id = "host-x", name = "Ana", isHost = true)))
+        coop.addPlayer(farm, "Ben")
+        assertEquals("host-x", coop.players(farm).first().first().id)
+
+        assertEquals(ProgressScope.HOST, coop.viewedPlayerId(farm))
+        assertEquals(ProgressScope.HOST, coop.viewedPlayer(farm).first())
+    }
+
+    /**
+     * ASV-532 (BACKLOG 13.1.6; iOS `SDCoopPlayerService.renamePlayer`, no iOS test): a second `isHost` row is refused
+     * with `SECOND_HOST` and its row is not written; the derived host is still renamed.
+     */
+    @Test
+    fun renamingASecondHostRow_isRefusedAndWritesNothing() = runBlocking<Unit> {
+        coop.renamePlayer(farm, hostId, "Ana")
+        val second = CoopRoster.encode(PlayerRecord(id = "host-x", name = "Old", isHost = true))
+        store.setText(farm, CoopRoster.DOMAIN, "host-x", second)
+        assertTrue("host-x is on the roster", coop.players(farm).first().any { it.id == "host-x" })
+
+        refused(CoopRoster.WriteError.SECOND_HOST) { coop.renamePlayer(farm, "host-x", "Mira") }
+
+        assertEquals(second, store.slots(farm, CoopRoster.DOMAIN, "host-x").textValue)
+        coop.renamePlayer(farm, hostId, "Mira")
+        assertEquals("Mira", coop.players(farm).first().first { it.id == hostId }.name)
+    }
+
     @Test
     fun theHostCannotBeRemoved() = runBlocking<Unit> {
         coop.addPlayer(farm, "Ben")

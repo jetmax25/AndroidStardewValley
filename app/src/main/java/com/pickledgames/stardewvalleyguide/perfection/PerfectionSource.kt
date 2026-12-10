@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.perfection
 
+import com.pickledgames.stardewvalleyguide.checklists.currentWhileActive
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
@@ -13,7 +14,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -44,7 +44,7 @@ import kotlinx.coroutines.flow.shareIn
 class PerfectionSource(
     private val calculator: PerfectionCalculator,
     private val store: FarmStore,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val nextStepFeed: NextBestStepFeed,
     private val playerId: String = ProgressScope.HOST,
     /** The viewed player of a farm, asked at write time (`CoopPlayers.viewedPlayerId`); the host with no co-op. */
@@ -93,15 +93,26 @@ class PerfectionSource(
     fun shippedIds(): Flow<Set<String>> =
         farmId.flatMapLatest { id -> id?.let { ShippedProgress(store, it, playerId).shippedIds() } ?: flowOf(emptySet()) }
 
-    /** Flips stardrop [id]'s hand tick on the current farm for the player viewed now: a check-off. Nothing with no farm. */
+    /**
+     * Flips stardrop [id]'s hand tick on the current farm for the player viewed now: a check-off. Nothing with no farm.
+     *
+     * The farm comes from [farm] through [currentWhileActive] (ASV-537, BACKLOG 13.4.2): its replay, or its first
+     * emission waited for only while the source's [scope] is active. A source whose scope was cancelled before its
+     * first emission (a player switch or a pop just after the tap) never replays, and waiting for it hung the write
+     * for ever; now the write does nothing there, as with no farm.
+     * The caller holds `PerfectionListModels.toggleLock`: a hung write held it, blocking every later Perfection tick.
+     */
     suspend fun toggleStardrop(id: String) {
-        val current = farm.first() ?: return
+        val current = farm.currentWhileActive(scope) ?: return
         StardropProgress(store, current.id, playerAt(current.id)).toggle(id)
     }
 
-    /** Flips shipping slot [id] on the current farm for the player viewed now: a check-off. Nothing with no farm. */
+    /**
+     * Flips shipping slot [id] on the current farm for the player viewed now: a check-off. Nothing with no farm. The
+     * farm is read as in [toggleStardrop] ([currentWhileActive]).
+     */
     suspend fun toggleShipped(id: String) {
-        val current = farm.first() ?: return
+        val current = farm.currentWhileActive(scope) ?: return
         ShippedProgress(store, current.id, playerAt(current.id)).toggle(id)
     }
 

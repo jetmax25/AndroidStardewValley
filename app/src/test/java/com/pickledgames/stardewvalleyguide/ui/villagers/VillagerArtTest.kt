@@ -3,12 +3,23 @@ package com.pickledgames.stardewvalleyguide.ui.villagers
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -227,6 +238,26 @@ class VillagerArtTest {
         assertOnlyInitialsOf(FIXTURE)
     }
 
+    // ASV-544: intrinsic measurement
+
+    /**
+     * Inside a `Row(Modifier.height(IntrinsicSize.Min))`, which asks each child's intrinsic height, the initials art
+     * composes without throwing (the old `BoxWithConstraints` is a `SubcomposeLayout`, which throws there) and draws its
+     * avatar: the probe is told, and the art is a square of its width, the row's height.
+     */
+    @Test
+    fun theInitialsArt_measuresUnderIntrinsicSize() {
+        show {
+            Row(Modifier.height(IntrinsicSize.Min)) {
+                VillagerInitialsArt(FIXTURE, Modifier.width(ART_SIDE).testTag(ART_TAG))
+                Text("Beside the art")
+            }
+        }
+        compose.waitUntil(WAIT_MS) { FIXTURE in drawn }
+        compose.onNodeWithTag(ART_TAG).assertWidthIsEqualTo(ART_SIDE).assertHeightIsEqualTo(ART_SIDE)
+        assertEquals(setOf(FIXTURE), drawn.toSet())
+    }
+
     private fun graph() = runBlocking { guideData.itemGraph() }
 
     private fun search(query: String): SearchState = runBlocking {
@@ -249,5 +280,7 @@ class VillagerArtTest {
         const val FIXTURE = "Pack Fixture"
         const val AMETHYST = "(O)66"
         const val WAIT_MS = 20_000L
+        const val ART_TAG = "initials-art"
+        val ART_SIDE = 48.dp
     }
 }

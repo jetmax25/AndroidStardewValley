@@ -50,6 +50,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.isAccessibilityTextSize
+import com.pickledgames.stardewvalleyguide.ui.design.rememberGoBackOnce
 import com.pickledgames.stardewvalleyguide.ui.design.rememberToggleThenGoBack
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -62,7 +63,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  * "Submit" side by side (stacked at the accessibility sizes).
  *
  * Submit saves through the Farms group's [com.pickledgames.stardewvalleyguide.farm.FarmsListModel] (create, or the
- * farm's name and type) and goes back, once per visit ([rememberToggleThenGoBack]); Cancel goes back and saves nothing.
+ * farm's name and type) and goes back ([rememberToggleThenGoBack]); Cancel goes back and saves nothing
+ * ([rememberGoBackOnce], ASV-543). The two share one visit: Cancel goes back through Submit's helper with no write, so
+ * that helper's one flag drops a Submit after a Cancel, a Cancel after a Submit, and a second tap on either.
  * The name is not checked: a blank one is stored blank and shows "Unnamed Farm". Neither changes the current farm.
  *
  * The fields start from the farm being edited once the farms are read (Standard and an empty name for a new farm) and
@@ -77,11 +80,13 @@ fun FarmEditorScreen(deps: FarmDependencies, tab: ShellTab, farmId: Long?, modif
     val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val back: () -> Unit = { dispatcher?.onBackPressed() }
     val submitThenGoBack = rememberToggleThenGoBack(scope, back)
+    // Submit's flag is the screen's one flag: Cancel goes back through it with nothing to write.
+    val cancel = rememberGoBackOnce { submitThenGoBack {} }
     FarmEditorContent(
         farmId = farmId,
         editing = farmId?.let { id -> rows?.firstOrNull { it.id == id } },
         loaded = rows != null,
-        onCancel = back,
+        onCancel = cancel,
         onSubmit = { name, type -> submitThenGoBack { model.save(farmId, name, type).join() } },
         modifier = modifier,
     )
