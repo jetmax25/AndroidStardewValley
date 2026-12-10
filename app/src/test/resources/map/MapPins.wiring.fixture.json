@@ -1,0 +1,7 @@
+{"table": "MapPins", "schemaVersion": 1, "contentVersion": 8, "gameVersion": "1.6.15", "generatedBy": "fixture",
+ "meta": {"image": {"name": "Rotated Map", "width": 538, "height": 818}, "offMap": ["calico-desert"]},
+ "rows": [
+  {"id": "location:trailer", "kind": "location", "locationId": "trailer", "itemId": null, "text": null,
+   "area": null, "x": 0.1, "y": 0.2, "seasons": []},
+  {"id": "forage:beach:grape", "kind": "forage", "locationId": null, "itemId": "(O)398", "text": null,
+   "area": "beach", "x": 0.3, "y": 0.4, "seasons": ["summer"]}]}

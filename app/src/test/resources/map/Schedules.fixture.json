@@ -1,0 +1,8 @@
+{"table": "Schedules", "schemaVersion": 1, "contentVersion": 8, "gameVersion": "1.6.15", "generatedBy": "fixture",
+ "rows": [
+  {"id": "Abigail", "variants": [{"id": "abigail-any", "label": "Any", "priority": 0, "condition": {"seasons": [], "daysOfMonth": [], "weekdays": [], "rain": null, "flags": [], "notFlags": [], "year": null,
+ "hearts": [], "eventSeen": null, "alternativeGroup": null},
+    "entries": [{"time": 700, "locationId": "trailer", "locationName": "Trailer", "note": null}]}]},
+  {"id": "Sandy", "variants": [{"id": "sandy-any", "label": "Any", "priority": 0, "condition": {"seasons": [], "daysOfMonth": [], "weekdays": [], "rain": null, "flags": [], "notFlags": [], "year": null,
+ "hearts": [], "eventSeen": null, "alternativeGroup": null},
+    "entries": [{"time": 700, "locationId": "calico-desert", "locationName": "Desert", "note": null}]}]}]}
