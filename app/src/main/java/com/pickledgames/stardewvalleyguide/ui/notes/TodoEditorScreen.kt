@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -24,10 +26,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,6 +40,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -65,7 +71,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.rememberToggleThenGoBack
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 
 /**
@@ -184,10 +193,11 @@ private fun TodoEditorContent(
  * An editor's frame (iOS `NotesEditorHostingController` over a `ScrollView`): the bar [title] with [farmName], then
  * [content] scrolling, `space.l` in from the sides and `space.m` apart.
  *
- * The scroll offset survives a recreation (a rotation) as iOS's `ScrollView`'s does (ASV-541, BACKLOG 14.2.2): a
- * recreated editor's model loads after its first frame, whose empty column clamps a restored [ScrollState] to 0, so
- * the offset is also kept in [rememberEditorScroll]'s own saved target and scrolled back to once the content is tall
- * enough to hold it.
+ * The scroll offset survives a recreation as iOS's `ScrollView`'s does (ASV-541, BACKLOG 14.2.2). The app is
+ * portrait-locked, so the recreations are a font or display size change, dark mode, a locale or window size change,
+ * and process death. A recreated editor's model loads after its first frame, whose empty column clamps a restored
+ * [ScrollState] to 0, so the offset is also kept in [rememberEditorScroll]'s own saved target and scrolled back to
+ * once the content has loaded (the column is taller than its empty padding).
  */
 @Composable
 internal fun NotesEditorFrame(
@@ -196,7 +206,11 @@ internal fun NotesEditorFrame(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    val scroll = rememberEditorScroll()
+    val density = LocalDensity.current
+    // The scrolling column's height with no content: its top and bottom padding, rounded as the padding rounds them.
+    val emptyHeight = with(density) { StardewSpace.m.roundToPx() + StardewSpace.l.roundToPx() }
+    var contentHeight by remember { mutableIntStateOf(0) }
+    val scroll = rememberEditorScroll { state -> state.viewportSize > 0 && contentHeight > emptyHeight }
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(title, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
@@ -206,6 +220,9 @@ internal fun NotesEditorFrame(
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(scroll)
+                    // Measured without the viewport's minimum height, so an empty column is its padding alone.
+                    .wrapContentHeight(Alignment.Top, unbounded = false)
+                    .onSizeChanged { contentHeight = it.height }
                     .padding(horizontal = StardewSpace.l)
                     .padding(top = StardewSpace.m, bottom = StardewSpace.l),
             ) {
@@ -217,12 +234,14 @@ internal fun NotesEditorFrame(
 
 /**
  * The editor frame's [ScrollState], whose offset outlives a recreation that redraws an empty column first. The saved
- * value is the offset at save time, or the target still waiting to be applied (a second rotation before the content
- * loaded keeps it). After a restore the target is scrolled to once [ScrollState.maxValue] can hold it; a drag before
- * then drops it, so the restore never moves a page the player has already moved.
+ * value is the offset at save time, or the target still waiting to be applied (a second recreation before the content
+ * loaded keeps it). After a restore the target is applied once, as soon as [isLoaded] holds: scrolled to, or to the
+ * content's end when the content is now shorter ([ScrollState.maxValue]); later growth never moves the page. A drag
+ * before then drops it, so the restore never moves a page the player has already moved. The target is cleared
+ * whatever happens, so it is applied at most once.
  */
 @Composable
-private fun rememberEditorScroll(): ScrollState {
+private fun rememberEditorScroll(isLoaded: (ScrollState) -> Boolean): ScrollState {
     val scroll = rememberScrollState()
     val restore = rememberSaveable(
         saver = Saver<EditorScrollRestore, Int>(
@@ -230,12 +249,20 @@ private fun rememberEditorScroll(): ScrollState {
             restore = { EditorScrollRestore(it) },
         ),
     ) { EditorScrollRestore(0) }
+    val loaded by rememberUpdatedState(isLoaded)
     LaunchedEffect(scroll, restore) {
         val target = restore.target
         if (target <= 0) return@LaunchedEffect
-        snapshotFlow { scroll.maxValue >= target || scroll.isScrollInProgress }.first { it }
-        if (!scroll.isScrollInProgress) scroll.scrollTo(target)
-        restore.target = 0
+        try {
+            // True: the content loaded first; false: the player dragged first.
+            val apply = merge(
+                scroll.interactionSource.interactions.filter { it is DragInteraction.Start }.map { false },
+                snapshotFlow { loaded(scroll) }.filter { it },
+            ).first()
+            if (apply) scroll.scrollTo(minOf(target, scroll.maxValue))
+        } finally {
+            restore.target = 0
+        }
     }
     return scroll
 }

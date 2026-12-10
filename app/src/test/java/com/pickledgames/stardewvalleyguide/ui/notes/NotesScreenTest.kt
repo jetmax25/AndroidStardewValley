@@ -6,6 +6,15 @@ import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -25,6 +34,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
@@ -32,6 +42,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -419,6 +430,121 @@ class NotesScreenTest {
         assertEquals(before, scrollOffset(), 1f)
     }
 
+    // region the editor frame's restored scroll (ASV-541 review B1), on a host whose content loads when the test says
+
+    /**
+     * The gate a host composition's content waits on before it draws (as an editor's model loads after its first
+     * frame), and how many 40 dp lines it has. A recreated composition starts empty again (its `produceState` is not
+     * saved), while the one being saved keeps its content, so the save sees the real offset.
+     */
+    private var frameLoaded by mutableStateOf(false)
+    private var frameLines by mutableStateOf(LONG)
+
+    private fun showFrame(): StateRestorationTester {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                NotesEditorFrame("Edit note", farmName = null) {
+                    val ready by produceState(false) { snapshotFlow { frameLoaded }.first { it }; value = true }
+                    if (ready) repeat(frameLines) { Spacer(Modifier.fillMaxWidth().height(40.dp)) }
+                }
+            }
+        }
+        frameLoaded = true
+        compose.waitUntil(TIMEOUT) { scrollMax() > 0f }
+        return restoration
+    }
+
+    private fun scrollMax(): Float = compose.onNode(editorScroll).fetchSemanticsNode()
+        .config[SemanticsProperties.VerticalScrollAxisRange].maxValue()
+
+    private fun scrollBy(px: Float) {
+        compose.onNode(editorScroll).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, px) }
+        compose.waitForIdle()
+    }
+
+    /**
+     * Recreates the host while its content is not loaded yet (the model reloading), then loads it with [lines] lines
+     * (set only after the save, so the saved offset is the one the old content had).
+     */
+    private fun recreateThenLoad(restoration: StateRestorationTester, recreations: Int = 1, lines: Int = LONG) {
+        frameLoaded = false
+        repeat(recreations) {
+            restoration.emulateSavedInstanceStateRestore()
+            compose.waitForIdle()
+        }
+        frameLines = lines
+        frameLoaded = true
+    }
+
+    @Test
+    fun aRestoreIntoShorterContent_endsAtItsEnd_andLaterGrowthNeverMovesIt() {
+        val restoration = showFrame()
+        scrollBy(6000f)
+        val before = scrollOffset()
+        assertTrue("the frame did not scroll: $before", before > 3000f)
+
+        recreateThenLoad(restoration, lines = SHORT)
+        compose.waitUntil(TIMEOUT) { scrollMax() > 0f && abs(scrollOffset() - scrollMax()) <= 1f }
+        val atEnd = scrollOffset()
+        assertEquals(scrollMax(), atEnd, 1f)
+        assertTrue("the shorter content holds the old offset: $atEnd vs $before", atEnd < before - 1f)
+
+        // The content grows back with no drag: the page stays where it opened.
+        frameLines = LONG
+        compose.waitUntil(TIMEOUT) { scrollMax() > atEnd + 1000f }
+        compose.waitForIdle()
+        assertEquals(atEnd, scrollOffset(), 1f)
+    }
+
+    @Test
+    fun twoRecreationsBeforeTheContentLoads_keepTheTarget() {
+        val restoration = showFrame()
+        scrollBy(3000f)
+        val before = scrollOffset()
+        assertTrue("the frame did not scroll: $before", before > 0f)
+
+        recreateThenLoad(restoration, recreations = 2)
+
+        runCatching { compose.waitUntil(TIMEOUT) { abs(scrollOffset() - before) <= 1f } }
+        assertEquals(before, scrollOffset(), 1f)
+    }
+
+    @Test
+    fun aDragBeforeTheContentLoads_dropsTheTarget() {
+        val restoration = showFrame()
+        scrollBy(3000f)
+        assertTrue(scrollOffset() > 0f)
+
+        frameLoaded = false
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        compose.onNode(editorScroll).performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        frameLoaded = true
+        compose.waitUntil(TIMEOUT) { scrollMax() > 0f }
+        compose.waitForIdle()
+        assertEquals(0f, scrollOffset(), 1f)
+    }
+
+    @Test
+    fun aRestoredPageScrolledBackToTheTop_recreatesAtTheTop() {
+        val restoration = showFrame()
+        scrollBy(3000f)
+        val before = scrollOffset()
+        recreateThenLoad(restoration)
+        compose.waitUntil(TIMEOUT) { abs(scrollOffset() - before) <= 1f }
+
+        scrollBy(-before)
+        assertEquals(0f, scrollOffset(), 1f)
+        recreateThenLoad(restoration)
+        compose.waitUntil(TIMEOUT) { scrollMax() > 0f }
+        compose.waitForIdle()
+        assertEquals(0f, scrollOffset(), 1f)
+    }
+
+    // endregion
+
     /** The editor frame's scrolling column: the one node with a vertical scroll range. */
     private val editorScroll = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
 
@@ -550,5 +676,7 @@ class NotesScreenTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+        const val LONG = 200
+        const val SHORT = 60
     }
 }
