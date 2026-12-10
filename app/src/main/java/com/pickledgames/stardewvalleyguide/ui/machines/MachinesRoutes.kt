@@ -37,7 +37,9 @@ import kotlinx.coroutines.flow.stateIn
  * machine page ([MachinePageScreen]) on `machine/{id}` beside it with its own per-entry source (A18), as search pushes it
  * on any tab with no list under it. ASV-464 puts the chain calculator ([ChainCalculatorScreen]) on
  * `machines/calculator?input={itemId}`, outside the group too (the harvest calculator's "See all" pushes it on any tab),
- * with its own per-entry tables (A18).
+ * with its own per-entry tables (A18). ASV-481 puts the co-op player switcher on the root's bar alone
+ * ([MachinesRootScreen], iOS `coopScoped(.machines, …)`, `AppShellCoordinator.swift:745`); the list, the page and the
+ * calculator carry none, and no holder here keys on a player.
  */
 
 /** Machines' routes, each built with the tab it is pushed on. Each argument is URL-encoded with [Uri.encode]. */

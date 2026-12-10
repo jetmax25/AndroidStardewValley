@@ -14,43 +14,59 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.machines.ArtisanText
+import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmHubRoute
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
  * The Machines root (ASV-463), iOS `ArtisanRootHostingController` / `ArtisanRootView`
  * (`Packages/ArtisanFeature/Sources/ArtisanFeature/ArtisanFeature.swift`, `ArtisanViews.swift` at `034ccf35`): the bar
  * "Machines" with the farm line (re-read on each appearance through the shell's farm name), then one row per screen,
- * "Machine list" (pushes `machines/list` on [tab]) and "Chain calculator" (`machines/calculator` on [tab]; Coming soon
- * until ASV-464).
+ * "Machine list" (pushes `machines/list` on [tab]) and "Chain calculator" (`machines/calculator` on [tab], ASV-464).
  *
  * It holds the group's source ([rememberMachinesSource]) though it draws none of it, so the tables are read while the
  * root is on screen and the list it pushes reads the same holder (A14). Also drawn in place on `machine/{id}` for an
  * id the table does not hold (iOS `openSearchResult` falls back to `makeMachinesScreen`), where the holder is that
- * entry's own. No Report button (LANES rule 7); no co-op item (ASV-481).
+ * entry's own. No Report button (LANES rule 7).
+ *
+ * Co-op (ASV-481, iOS `coopScoped(.machines, …)`, `AppShellCoordinator.swift:745`): on a farm with more than one player
+ * the bar carries the player switcher ([CoopScreen.MACHINES]: `machines` is shared, `professionToggles` a player's own),
+ * mounted here so the root drawn in place of an unknown machine carries it too. The Machine list, a machine's page and
+ * the chain calculator carry no co-op item. The group's holder keys on no player: `machines` is shared.
  */
 @Composable
 fun MachinesRootScreen(deps: FarmDependencies, tab: ShellTab, modifier: Modifier = Modifier) {
     rememberMachinesSource(deps, tab)
     MachinesRoot(
         farmName = rememberShellFarmName(),
+        coop = rememberCoopChrome(CoopScreen.MACHINES),
         onOpen = { destination -> deps.push(destination.route(tab)) },
         modifier = modifier,
     )
 }
 
-/** The root's drawing: the bar, then [MachinesRootMetric.rows] `space.s` in from the sides, `space.m` from the top. */
+/**
+ * The root's drawing: the bar (with [coop], its co-op item, when given), then [MachinesRootMetric.rows] `space.s` in from
+ * the sides, `space.m` from the top.
+ */
 @Composable
-internal fun MachinesRoot(farmName: String?, onOpen: (MachinesDestination) -> Unit, modifier: Modifier = Modifier) {
+internal fun MachinesRoot(
+    farmName: String?,
+    onOpen: (MachinesDestination) -> Unit,
+    modifier: Modifier = Modifier,
+    coop: CoopChrome? = null,
+) {
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(MachinesRootMetric.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(MachinesRootMetric.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName, coop = coop)
             Column(
                 Modifier
                     .weight(1f)

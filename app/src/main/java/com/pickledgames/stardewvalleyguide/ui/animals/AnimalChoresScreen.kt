@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pickledgames.stardewvalleyguide.animals.AnimalChoresModel
 import com.pickledgames.stardewvalleyguide.animals.AnimalChoresState
 import com.pickledgames.stardewvalleyguide.animals.AnimalChoresText
+import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -50,7 +51,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmHubRoute
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
@@ -75,7 +78,11 @@ import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
  * - Until the tables are loaded and the farm read once, only the bar and the list's header draw (LANES rule 6): no
  *   count, no "0 animals".
  *
- * No Report button (LANES rule 7); no co-op item (ASV-481): the three domains are shared (A20).
+ * No Report button (LANES rule 7). Co-op (ASV-481, iOS `coopScoped(.animals, …)`, `AppShellCoordinator.swift:768`): on a
+ * farm with more than one player the bar carries the player switcher ([CoopScreen.ANIMALS]: the three animal domains are
+ * shared, A20, but `professionToggles` is a player's own), never the Shared badge; drawn in place of a missing page
+ * ([AnimalsRootInPlace]) it carries it too. My animals, the pages and the editor carry no co-op item. The group's holder
+ * keys on no player.
  */
 @Composable
 fun AnimalChoresScreen(deps: FarmDependencies, tab: ShellTab, modifier: Modifier = Modifier) {
@@ -102,6 +109,7 @@ fun AnimalChoresScreen(deps: FarmDependencies, tab: ShellTab, modifier: Modifier
         state = state,
         menu = model?.menu,
         farmName = rememberShellFarmName(),
+        coop = rememberCoopChrome(CoopScreen.ANIMALS),
         onSearch = { text -> model?.search?.value = text },
         onResolve = { empty -> model?.resolve(empty) },
         onOpenRoster = { model?.openMyAnimals() },
@@ -115,13 +123,15 @@ fun AnimalChoresScreen(deps: FarmDependencies, tab: ShellTab, modifier: Modifier
 /**
  * The bar and the list under it: [state] null or not loaded draws the header alone (LANES rule 6), [menu] null until the
  * model is built. The search text is held here (saved) and handed to the model through [onSearch]; the empty row's
- * "clear the search" clears it here, its "show completed" goes to the model ([onResolve]).
+ * "clear the search" clears it here, its "show completed" goes to the model ([onResolve]). [coop] is the bar's co-op
+ * item (the switcher on a co-op farm, else null).
  */
 @Composable
 internal fun AnimalChores(
     state: AnimalChoresState?,
     menu: ListDisplayOptionsMenu?,
     farmName: String?,
+    coop: CoopChrome?,
     onSearch: (String) -> Unit,
     onResolve: (ListEmptyState) -> Unit,
     onOpenRoster: () -> Unit,
@@ -141,7 +151,7 @@ internal fun AnimalChores(
 
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(AnimalChoresMetric.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(AnimalChoresMetric.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName, coop = coop)
             StardewListScreen(
                 placeholder = AnimalChoresText.PLACEHOLDER,
                 search = search,
