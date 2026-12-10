@@ -20,7 +20,7 @@
 
 ## Acceptance criteria
 
-- [x] `UpgradePlannerScreenTest` (`RoomTestDb`): `theRenderedPlannerDrawsTargetsClintGoldAndMaterialsWhichOpenTheirItems` (iOS's three targets, Coop, Big Coop and Copper Pickaxe: the Clint line, the gold total, Wood in the shopping list opens Wood's item route; first written "Big Coop and Pickaxe Gold planned on Spring 27", corrected at the sprint-6b close, see Decisions); `anEmptyPlannerSaysHowToAddATarget`; `planningOnThePageShowsHereAfterBack` (tick "In upgrade plan" on a page, Back to the list, open the planner: the target is listed, the list row shows "Planned").
+- [x] `UpgradePlannerScreenTest` (`RoomTestDb`): `theRenderedPlannerDrawsTargetsClintGoldAndMaterialsWhichOpenTheirItems` (iOS's three targets, Coop, Big Coop and Copper Pickaxe: the Clint line, the gold total, Wood in the shopping list opens Wood's item route; first written "Big Coop and Pickaxe Gold planned on Spring 27", corrected at the sprint-6b close, see Decisions; the ticket's pair is `bigCoopAndTheGoldPickaxeOnSpring27DrawClintTheGoldAndWood`); `anEmptyPlannerSaysHowToAddATarget`; `planningOnThePageShowsHereAfterBack` (tick "In upgrade plan" on a page, Back to the list, open the planner: the target is listed, the list row shows "Planned").
 - [x] Goldens above, exact on Linux.
 - [x] Validate command green.
 

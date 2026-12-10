@@ -4,7 +4,7 @@ The second half of MATRIX "Farm (S6)" (split: [../sprint-6a/README.md](../sprint
 
 Sprint 6b runs beside sprint 6a: a ticket starts as soon as every `Depends on` is merged, whichever sprint it is in (PROCESS "Sprints overlap"). Cross-sprint dependencies are written `S6a-4xx`. Every rule in [sprint 6a's LANES "Rules every sprint-6 ticket follows"](../sprint-6a/LANES.md) binds here too.
 
-Status lives in each ticket; this README is updated only by the orchestrator at sprint close. Binding: `docs/parity/DECISIONS.md` (A11–A19), `docs/parity/PROCESS.md`. Lanes, shared files and persisted names: [LANES.md](LANES.md). Path shorthands and "About N lines" as in sprint 6a.
+Status lives in each ticket; this README is updated only by the orchestrator at sprint close. Binding: `docs/parity/DECISIONS.md` (A11–A22), `docs/parity/PROCESS.md`. Lanes, shared files and persisted names: [LANES.md](LANES.md). Path shorthands and "About N lines" as in sprint 6a.
 
 ## Goal
 
