@@ -50,7 +50,7 @@
 
 ## Close-out
 
-**Tests added** (`HarvestCalculatorScreenTest`, 15 → 21 cases): `twoQuickTapsOnPlantedPlus_stepTwice`, `twoQuickTapsOnHowManyMinus_stepTwice`, `twoQuickTapsOnAgriculturist_endWhereTheyBegan`, `twoQuickTapsOnPaddy_endWhereTheyBegan`, `testTheCropDetailsCalculatorRowPushesTheCalculatorAndItsPlantingsRow_onTheVillagersTab`, `seeAll_landsOnTheMachinesCalculatorOnTheSameTab_onTheVillagersTab` (the two route cases share a private body taking the tab). iOS has no quick-tap case for these controls (Decisions); the two iOS-named route cases keep their names.
+**Tests added** (`HarvestCalculatorScreenTest`, 15 → 23 cases): `twoQuickTapsOnPlantedPlus_stepTwice`, `threeQuickTapsOnPlantedPlus_stopAtTheLastDay` and `threeQuickTapsOnYearPlus_stopAtTheLastYear` (review: the ceiling), `twoQuickTapsOnHowManyMinus_stepTwice`, `twoQuickTapsOnAgriculturist_endWhereTheyBegan`, `twoQuickTapsOnPaddy_endWhereTheyBegan`, `testTheCropDetailsCalculatorRowPushesTheCalculatorAndItsPlantingsRow_onTheVillagersTab`, `seeAll_landsOnTheMachinesCalculatorOnTheSameTab_onTheVillagersTab` (the two route cases share a private body taking the tab). iOS has no quick-tap case for these controls (Decisions); the two iOS-named route cases keep their names.
 
 **Commands**
 - `./gradlew testDebugUnitTest --tests '…HarvestCalculatorScreenTest'` on the fix: 21 tests, 0 failures.
@@ -61,6 +61,10 @@
   - `testTheCropDetailsCalculatorRowPushesTheCalculatorAndItsPlantingsRow_onTheVillagersTab`: `expected:<tab/[Villagers]/crop/(O)190/calcula...> but was:<tab/[Farm]/crop/(O)190/calcula...>` (a `ShellTab.Farm` in `CropsRoutes.calculator`'s caller fails the Villagers case; the Farm case passes).
   - `seeAll_landsOnTheMachinesCalculatorOnTheSameTab_onTheVillagersTab`: `expected:<tab/[Villagers]/machines/calculator...> but was:<tab/[Farm]/machines/calculator...>`.
 - Fix with `coerceIn(range)` dropped from `stepped` and both switch updates made no-ops (`actions.update { it }`): `twoQuickTapsOnHowManyMinus_stepTwice` `expected:<[1]> but was:<[0]>`; both switch cases fail on the third tap's `On` read.
+- Review round (ranges now one shared constant each, `HarvestCalculatorMetric.DAY_RANGE` / `YEAR_RANGE` / `QUANTITY_RANGE`, read by the buttons and by `stepped`; `quickTaps` restores `autoAdvance` in `finally`): the class passes 23/23. Mutations against the two ceiling cases (from Spring 26 and Year 97, three quick + taps):
+  - Year steps the drawn `inputs.plantYear`: `threeQuickTapsOnYearPlus_stopAtTheLastYear` `expected:<9[9]> but was:<9[8]>`.
+  - Planted update range widened to `1..FarmDate.DAYS_PER_SEASON + 1`: `threeQuickTapsOnPlantedPlus_stopAtTheLastDay` `expected:<Spring 2[8]> but was:<Spring 2[9]>`.
+  - Swapped pair: Planted steps the drawn `inputs.plantDay` → `but was:<Spring 2[7]>`; Year range widened to `1..MAX_YEAR + 1` → `but was:<[100]>`.
 - `assembleDebug lintDebug performanceTest`: BUILD SUCCESSFUL.
 - `testDebugUnitTest verifyRoborazziDebug`: BUILD SUCCESSFUL in 7m 49s (3561 tests, 0 failures, 0 errors).
 - `check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check`: all exit 0.
@@ -68,5 +72,9 @@
 - No golden and no `HarvestCalculatorScreenshotTest` change (`git diff --stat` lists the screen, its test and this ticket only).
 
 **Downstream notes**
-- The same drawn-value step remains in other steppers, out of this ticket's scope: `ui/notes/TodoEditorScreen.kt:162` (`onDay(form.day + …)`), `:170` (`onYear(form.year + …)`) and `ui/animals/AnimalEditorScreen.kt:192` (`onCount(count + …)`). Skills and Fish ponds already step in the model (`SkillPageScreen.kt:94`, `FishPondScreen.kt:95`: `model.step(up)`). Candidate BACKLOG row for the next plan.
+- The same drawn-value fault remains elsewhere, out of this ticket's scope (candidate BACKLOG rows for the next plan):
+  - Steppers stepping the drawn value: `ui/notes/TodoEditorScreen.kt:162` (`onDay(form.day + …)`), `:170` (`onYear(form.year + …)`), `ui/animals/AnimalEditorScreen.kt:192` (`onCount(count + …)`), and `ui/villagers/VillagerRelationshipCards.kt:146-150` → `VillagerDetailScreen.kt:292-293` (`setStepper(hearts)`; `FriendshipEditorScreen.kt:120-129` already sends a step).
+  - Switches storing the drawn `on`: `ui/farm/FarmSettingsScreen.kt:307`, `:312`, `:329`; `ui/notes/TodoEditorScreen.kt:102` (`setHasDueDate(on)`).
+  - `ui/crops/HarvestCalculatorScreen.kt:247`: a model rebuilt on a player switch starts from `latestInputs` (the drawn inputs), so a tap made during the rebuild is lost.
+  - Skills and Fish ponds already step in the model (`SkillPageScreen.kt:94`, `FishPondScreen.kt:95`: `model.step(up)`).
 - 14.3.3's other files (animal KDocs, `AnimalsScreenTest.kt:330`) are ASV-545's (merged in #304).

@@ -127,9 +127,9 @@ class HarvestCalculatorScreenTest {
     }
 
     /** A farm on Spring 1, year 1 (or [season] [day]): the current farm. */
-    private fun farm(day: Int = 1, season: Season = Season.SPRING): Long = runBlocking {
+    private fun farm(day: Int = 1, season: Season = Season.SPRING, year: Int = 1): Long = runBlocking {
         val id = store.createFarm("Pelican", FarmType.Standard)
-        store.updateContext(id) { it.copy(day = day, season = season, year = 1) }
+        store.updateContext(id) { it.copy(day = day, season = season, year = year) }
         id
     }
 
@@ -350,6 +350,30 @@ class HarvestCalculatorScreenTest {
     }
 
     /**
+     * ASV-539 (review): the ceiling. From Spring 26 (the calculator starts on the farm's day), three taps on + in one
+     * frame (all drawn at 26, so + is enabled for each) read Spring 28: the second step reads the model's 27 (a drawn
+     * step reads 27), and the third stays at 28, the range's top, kept inside the update.
+     */
+    @Test
+    fun threeQuickTapsOnPlantedPlus_stopAtTheLastDay() {
+        farm(day = 26)
+        showCalculator()
+        assertStepper(HarvestCalculatorMetric.DAY_TAG, "Spring 26")
+        quickTaps(stepperButton(StardewStepperCard.PLUS_TAG, DAY_STEPPER), times = 3)
+        assertStepper(HarvestCalculatorMetric.DAY_TAG, "Spring 28")
+    }
+
+    /** ASV-539 (review): the same for Year: from 97, three quick taps on + read 99 (a drawn step reads 98). */
+    @Test
+    fun threeQuickTapsOnYearPlus_stopAtTheLastYear() {
+        farm(year = 97)
+        showCalculator()
+        assertStepper(HarvestCalculatorMetric.YEAR_TAG, "97")
+        quickTaps(stepperButton(StardewStepperCard.PLUS_TAG, YEAR_STEPPER), times = 3)
+        assertStepper(HarvestCalculatorMetric.YEAR_TAG, "99")
+    }
+
+    /**
      * ASV-539: from 3, two quick taps on How many's minus read 1 (never 2). Then from 3 again, three taps in one frame
      * (all drawn at 3, so minus is enabled for each): the third stays at 1, the range's floor, kept inside the model's
      * update.
@@ -422,9 +446,12 @@ class HarvestCalculatorScreenTest {
         val click = checkNotNull(node.performScrollTo().fetchSemanticsNode().config[SemanticsActions.OnClick].action)
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
-        compose.runOnUiThread { repeat(times) { click() } }
-        compose.mainClock.advanceTimeByFrame()
-        compose.mainClock.autoAdvance = true
+        try {
+            compose.runOnUiThread { repeat(times) { click() } }
+            compose.mainClock.advanceTimeByFrame()
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
         compose.waitForIdle()
     }
 
@@ -679,6 +706,7 @@ class HarvestCalculatorScreenTest {
         const val BLUEBERRY = "(O)258"
         const val UNMILLED_RICE = "(O)271"
         const val DAY_STEPPER = 0
+        const val YEAR_STEPPER = 1
         const val QUANTITY_STEPPER = 2
         const val SAM = "player-SAM"
 

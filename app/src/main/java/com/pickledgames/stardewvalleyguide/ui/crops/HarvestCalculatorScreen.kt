@@ -334,9 +334,9 @@ private fun Inputs(
             name = CropsText.PLANTED_TITLE,
             value = "${CropsText.seasonTitle(inputs.plantSeason)} ${inputs.plantDay}",
             current = inputs.plantDay,
-            range = 1..FarmDate.DAYS_PER_SEASON,
+            range = HarvestCalculatorMetric.DAY_RANGE,
             tag = HarvestCalculatorMetric.DAY_TAG,
-        ) { up -> actions.update { it.copy(plantDay = stepped(it.plantDay, up, 1..FarmDate.DAYS_PER_SEASON)) } }
+        ) { up -> actions.update { it.copy(plantDay = stepped(it.plantDay, up, HarvestCalculatorMetric.DAY_RANGE)) } }
         CalculatorMenu(
             title = CropsText.SEASON_TITLE,
             chosen = inputs.plantSeason,
@@ -348,9 +348,9 @@ private fun Inputs(
             name = CropsText.YEAR_TITLE,
             value = inputs.plantYear.toString(),
             current = inputs.plantYear,
-            range = 1..HarvestCalculatorMetric.MAX_YEAR,
+            range = HarvestCalculatorMetric.YEAR_RANGE,
             tag = HarvestCalculatorMetric.YEAR_TAG,
-        ) { up -> actions.update { it.copy(plantYear = stepped(it.plantYear, up, 1..HarvestCalculatorMetric.MAX_YEAR)) } }
+        ) { up -> actions.update { it.copy(plantYear = stepped(it.plantYear, up, HarvestCalculatorMetric.YEAR_RANGE)) } }
         CalculatorMenu(
             title = CropsText.FERTILIZER_TITLE,
             chosen = state.fertilizer?.id,
@@ -368,11 +368,9 @@ private fun Inputs(
             name = CropsText.HOW_MANY_TITLE,
             value = inputs.quantity.toString(),
             current = inputs.quantity,
-            range = 1..HarvestCalculatorMetric.MAX_QUANTITY,
+            range = HarvestCalculatorMetric.QUANTITY_RANGE,
             tag = HarvestCalculatorMetric.QUANTITY_TAG,
-        ) { up ->
-            actions.update { it.copy(quantity = stepped(it.quantity, up, 1..HarvestCalculatorMetric.MAX_QUANTITY)) }
-        }
+        ) { up -> actions.update { it.copy(quantity = stepped(it.quantity, up, HarvestCalculatorMetric.QUANTITY_RANGE)) } }
         StardewSwitch(
             CropsText.AGRICULTURIST_TITLE,
             inputs.agriculturist,
@@ -611,6 +609,14 @@ object HarvestCalculatorMetric {
     /** iOS's steppers: "Year N" 1…99, "How many: N" 1…999 (the day is 1…28). */
     const val MAX_YEAR: Int = 99
     const val MAX_QUANTITY: Int = 999
+
+    /**
+     * Each stepper's one range, read by both its buttons' enabling (the drawn value) and its step (the model's value,
+     * [stepped]), so the two never disagree.
+     */
+    val DAY_RANGE: IntRange = 1..FarmDate.DAYS_PER_SEASON
+    val YEAR_RANGE: IntRange = 1..MAX_YEAR
+    val QUANTITY_RANGE: IntRange = 1..MAX_QUANTITY
 
     /** The profit table's quality column against one figure column. */
     const val QUALITY_WEIGHT: Float = 1.4f
