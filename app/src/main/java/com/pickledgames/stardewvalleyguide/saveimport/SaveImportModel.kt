@@ -418,6 +418,11 @@ class SaveImportModel(
         } catch (error: Exception) {
             val (title, text) = message(error)
             Outcome.Failed(title, text)
+        } catch (error: OutOfMemoryError) {
+            // Android only (ASV-548): the read's own allocations are unreachable once it has thrown, so the app
+            // carries on and says the save is too large, instead of crashing.
+            val (title, text) = message(SaveParseError.TooLarge)
+            Outcome.Failed(title, text)
         }
     }
 
@@ -617,6 +622,8 @@ class SaveImportModel(
                         "its farm file and SaveGameInfo."
                 is SaveParseError.MalformedXml ->
                     "Damaged save" to "This save file is damaged near line ${error.line}, so it can't be read."
+                // Android only (ASV-548): English, D9's translations come in S9.
+                SaveParseError.TooLarge -> "Save too large" to "This save is too large for the app to read."
                 else -> "Couldn't read the save" to "Those files couldn't be read. Try choosing the save folder again."
             }
         }

@@ -117,6 +117,12 @@ internal class SaveProgressCollector : SaveXmlEventSink {
     private var item = Item()
     private var walnuts: String? = null
 
+    /** The entries kept so far ([keep]): at most [MAX_KEPT_ENTRIES]. */
+    private var kept = 0
+
+    /** For tests: the items, list entries and item leaves this read has kept. */
+    internal val keptEntryCount: Int get() = kept
+
     override fun didStart(stack: List<String>, attributes: SaveXmlAttributes) {
         val depth = stack.size
         lastStartedDepth = depth
@@ -221,8 +227,10 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         // no path is joined. With SaveXmlReader.MAX_NAME_LENGTH, each element costs a bounded amount of work.
         if (depth == sectionDepth + 1) {
             if (stack[depth - 1] == "item") {
+                keep()
                 owner.items.getOrPut(reading) { mutableListOf() }.add(item)
             } else if (isLeaf) {
+                keep()
                 owner.list.getOrPut(reading) { mutableListOf() }.add(buffer.toString().trim())
             }
         } else if (isLeaf && depth - sectionDepth <= MAX_ITEM_LEAF_DEPTH && stack[sectionDepth] == "item") {
@@ -245,7 +253,15 @@ internal class SaveProgressCollector : SaveXmlEventSink {
             3 -> (VALUE_PATHS[stack[sectionDepth + 2]] as? Map<*, *>)?.get(stack[sectionDepth + 3])
             else -> null
         }
-        if (path is String) item.paths.getOrPut(path) { mutableListOf() }.add(buffer.toString().trim())
+        if (path is String) {
+            keep()
+            item.paths.getOrPut(path) { mutableListOf() }.add(buffer.toString().trim())
+        }
+    }
+
+    /** Counts one more kept entry; past [MAX_KEPT_ENTRIES], the read is [SaveParseError.TooLarge]. */
+    private fun keep() {
+        if (++kept > MAX_KEPT_ENTRIES) throw SaveParseError.TooLarge
     }
 
     // Snapshot
@@ -301,6 +317,21 @@ internal class SaveProgressCollector : SaveXmlEventSink {
          * this is never shown. 256 is four times the limit; the game's own player limit is 8.
          */
         internal const val MAX_OVER_LIMIT_LISTED = 256
+
+        /**
+         * The most entries one read keeps: every `item` of a section (`owner.items`), every leaf of a list section
+         * (`owner.list`), and every [VALUE_PATHS] leaf of an item (`Item.paths`), counted together over the world and
+         * every player; one more is [SaveParseError.TooLarge]. Android only, not iOS (ASV-548, BACKLOG 14.1.1): each
+         * entry is a few dozen bytes of text in the save but a hundred or more of heap, so a crafted file of tiny
+         * entries under [SaveXmlReader.MAX_FARM_BYTES] could still exhaust Android's heap.
+         *
+         * Measured (ASV-548): `pc16.farm.xml` and `mobile16.farm.xml` keep 96 entries each, the 10 MB fixture
+         * (`SaveFixtures.tenMegabyteFarm`, pc16 plus filler locations) the same 96, and `coop16` (a host and two
+         * farmhands) 101. A late-game save's lists (mail, recipes, shipped items, stats, friendships, monsters) are
+         * a few thousand at most, so 100,000 is about 1,000 times the fixtures and a wide margin over any real save;
+         * at the ceiling a read holds a few megabytes of entries.
+         */
+        internal const val MAX_KEPT_ENTRIES = 100_000
 
         /**
          * The leaf paths under an item's `value` a rule reads beyond the first: a name maps to the path itself (`string`)

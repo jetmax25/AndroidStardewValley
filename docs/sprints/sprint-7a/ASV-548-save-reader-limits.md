@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| in-review | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 14.1.1, 14.1.2, 14.1.10 (deleted from the backlog by the sprint-7 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Save import (fixes on a ticked row)
@@ -33,17 +33,17 @@
 
 ## Acceptance criteria
 
-- [ ] `SaveReaderLimitsTest.aFarmFilePastTheByteCeiling_isRefusedAsTooLarge`: a stream of `MAX_FARM_BYTES + 1` bytes of a well-formed save shape (generated, never kept in memory whole) is refused with `SaveParseError.TooLarge`; the 10 MB fixture reads.
-- [ ] `SaveReaderLimitsTest.moreKeptEntriesThanTheCeiling_isRefusedAsTooLarge`: a generated save whose kept entries pass `MAX_KEPT_ENTRIES` by one is refused; one at the ceiling reads.
-- [ ] `SaveReaderLimitsTest.aMarkupTokenPastTheCeiling_isRefusedAsMalformed` (a 4 MB attribute value; a 4 MB comment; a 4 MB CDATA section; a 4 MB processing instruction) is refused as `MalformedXml` within 2 s wall time, and `SaveReaderLimitsTest.aMultiMegabyteTextNode_readsInLinearTime` (a 4 MB text node outside any path a rule reads) reads; each fails with the bound removed (recorded).
-- [ ] `SaveReaderLimitsTest.aLongAttributeFullOfGreaterThans_isStillOneToken`: a double-quoted attribute value of `MAX_TOKEN_UNITS + 1` bytes made of `a>a>…`, and the same in single quotes, are each refused; a value of the same shape under the ceiling reads.
-- [ ] `SaveReaderLimitsTest.aLongCommentFullOfGreaterThans_isStillOneToken`: a comment of `MAX_TOKEN_UNITS + 1` bytes made of `->->…` (every `>` not preceded by `--`) is refused; a CDATA section holding `]>]>…` past the ceiling is refused; each under the ceiling reads.
-- [ ] `SaveReaderLimitsTest.aUtf16AttributeOfLookalikeUnits_isStillOneToken`: a UTF-16LE farm (BOM `FF FE`) and a UTF-16BE farm (BOM `FE FF`), each with a double-quoted attribute of `MAX_TOKEN_UNITS + 1` units alternating U+3E22 and U+3E3E (bytes that read as `"` and `>` to a byte scanner in one byte order or the other), are each refused as `MalformedXml`; the same under the ceiling reads; each fails with a byte scanner (recorded).
-- [ ] `SaveReaderLimitsTest.anOutOfMemoryRead_showsTheTooLargeMessage` drives `SaveImportModel` with a `read` that throws `OutOfMemoryError` and asserts the failure reads "Save too large"; fails on the old `catch (Exception)` (recorded).
-- [ ] `SaveSnapshotPerformanceTest.testATenMegabyteFarmFileSnapshotsInUnderFiveSeconds` and `SaveImportHeaderPerformanceTest.testATenMegabyteFarmFileParsesItsHeaderInUnderFiveSeconds` build their file through `SaveFixtures.tenMegabyteFarm` and pass in `./gradlew performanceTest`; `grep -n "Decoy" app/src/test/java/com/pickledgames/stardewvalleyguide/saveimport/*PerformanceTest.kt` finds nothing. `SaveImportHeaderTest` has no `folderName` of its own.
-- [ ] The KDoc records the byte and entry measurements, the two ceilings, `MAX_TOKEN_UNITS` with the fixtures' longest tag, and the Android releases with Expat older than 2.6.0 with their AOSP tags.
-- [ ] Every existing `saveimport` test green, unchanged except the three files named in 14.1.10.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `SaveReaderLimitsTest.aFarmFilePastTheByteCeiling_isRefusedAsTooLarge`: a stream of `MAX_FARM_BYTES + 1` bytes of a well-formed save shape (generated, never kept in memory whole) is refused with `SaveParseError.TooLarge`; the 10 MB fixture reads. Evidence: passes (1.4 s; the generator hands out all `MAX_FARM_BYTES + 1` bytes, asserted, then `TooLarge`); fails with the byte check removed (`UnsupportedVersion(found=null)`: the filler reads to the end).
+- [x] `SaveReaderLimitsTest.moreKeptEntriesThanTheCeiling_isRefusedAsTooLarge`: a generated save whose kept entries pass `MAX_KEPT_ENTRIES` by one is refused; one at the ceiling reads. Evidence: passes; fails with `keep()` a no-op (`expected:<100000> but was:<0>`).
+- [x] `SaveReaderLimitsTest.aMarkupTokenPastTheCeiling_isRefusedAsMalformed` (a 4 MB attribute value; a 4 MB comment; a 4 MB CDATA section; a 4 MB processing instruction) is refused as `MalformedXml` within 2 s wall time, and `SaveReaderLimitsTest.aMultiMegabyteTextNode_readsInLinearTime` (a 4 MB text node outside any path a rule reads) reads; each fails with the bound removed (recorded). Evidence: both pass (0.02 s and 0.03 s). With the token count removed the four cases read (`read without an error`), and so do the long-quote, long-comment and UTF-16 cases below; with `TEXT` counted too, the text-node test fails (`MalformedXml(2)`).
+- [x] `SaveReaderLimitsTest.aLongAttributeFullOfGreaterThans_isStillOneToken`: a double-quoted attribute value of `MAX_TOKEN_UNITS + 1` bytes made of `a>a>…`, and the same in single quotes, are each refused; a value of the same shape under the ceiling reads. Evidence: passes; fails at `:145` with `"` not entering `TAG_DQ`, and again at `:145` (the `'` round) with `'` not entering `TAG_SQ`.
+- [x] `SaveReaderLimitsTest.aLongCommentFullOfGreaterThans_isStillOneToken`: a comment of `MAX_TOKEN_UNITS + 1` bytes made of `->->…` (every `>` not preceded by `--`) is refused; a CDATA section holding `]>]>…` past the ceiling is refused; each under the ceiling reads. Evidence: passes; fails with a comment ending at any `>` (`closing(…, '-', 0)`), and at `:163` with CDATA ending at any `>`. The refused comment is well-formed (`<!--` + `->`… + `-->`, exactly `MAX_TOKEN_UNITS + 1` units, asserted), so only the bound refuses it.
+- [x] `SaveReaderLimitsTest.aUtf16AttributeOfLookalikeUnits_isStillOneToken`: a UTF-16LE farm (BOM `FF FE`) and a UTF-16BE farm (BOM `FE FF`), each with a double-quoted attribute of `MAX_TOKEN_UNITS + 1` units alternating U+3E22 and U+3E3E (bytes that read as `"` and `>` to a byte scanner in one byte order or the other), are each refused as `MalformedXml`; the same under the ceiling reads; each fails with a byte scanner (recorded). Evidence: passes; with UTF-16 scanned as bytes it fails on the UTF-16LE farm (`read without an error`), and with only UTF-16BE scanned as bytes it fails at `:177` on the UTF-16BE farm.
+- [x] `SaveReaderLimitsTest.anOutOfMemoryRead_showsTheTooLargeMessage` drives `SaveImportModel` with a `read` that throws `OutOfMemoryError` and asserts the failure reads "Save too large"; fails on the old `catch (Exception)` (recorded). Evidence: passes; with the new catch turned into `catch (StackOverflowError)` (the old `catch (Exception)` only) it fails: the phase stays `Reading`.
+- [x] `SaveSnapshotPerformanceTest.testATenMegabyteFarmFileSnapshotsInUnderFiveSeconds` and `SaveImportHeaderPerformanceTest.testATenMegabyteFarmFileParsesItsHeaderInUnderFiveSeconds` build their file through `SaveFixtures.tenMegabyteFarm` and pass in `./gradlew performanceTest`; `grep -n "Decoy" app/src/test/java/com/pickledgames/stardewvalleyguide/saveimport/*PerformanceTest.kt` finds nothing. `SaveImportHeaderTest` has no `folderName` of its own. Evidence: `performanceTest` green (0.227 s and 0.285 s); the grep exits 1 (no match); `SaveImportHeaderTest` uses `SaveFixtures.FOLDER_NAME`.
+- [x] The KDoc records the byte and entry measurements, the two ceilings, `MAX_TOKEN_UNITS` with the fixtures' longest tag, and the Android releases with Expat older than 2.6.0 with their AOSP tags. Evidence: `SaveXmlReader` class KDoc (seven AOSP tags, Android 10 to 14 below 2.6.0), `MAX_FARM_BYTES`, `MAX_TOKEN_UNITS`; `SaveProgressCollector.MAX_KEPT_ENTRIES`.
+- [x] Every existing `saveimport` test green, unchanged except the three files named in 14.1.10. Evidence: `testDebugUnitTest` 3,534 tests, 0 failures, 0 errors; `git diff` touches no other test file.
+- [x] Validate command green (`.claude/sprint-config.json`). Evidence: run in three parts (`assembleDebug lintDebug performanceTest`; `testDebugUnitTest verifyRoborazziDebug`; the four Python checks, each exit 0), all green.
 
 ## Decisions taken by agents
 
@@ -59,7 +59,36 @@
 | 14.1.10 rides here. | The shared 10 MB builder is the fixture 14.1.1's measurement uses. |
 | `SaveImportModel.kt` is edited here (the message and the catch); ASV-543 edits only the route file, ASV-549 only `SaveImportModelTest.kt`. | One owner per file per stage; the three stay unordered. |
 | Lands in sprint 7a, before any sprint-7b Island-lane edit of `saveimport/**`. | BRIEF: the walnut import may edit `saveimport/**`. |
+| (Implementer) Item leaves kept in `Item.paths` count as kept entries too, beside `owner.items` and `owner.list`. | They are kept per leaf: an item with thousands of `value/ArrayOfInt/int` leaves would otherwise be unbounded. |
+| (Implementer) The stream refuses by throwing an `IOException` subclass (`BoundedSaveStream.Refusal`) that `read` unwraps to its `SaveParseError`. | Both parsers pass an `IOException` from their input on unchanged; any other exception type from `InputStream.read` is not a contract. |
+| (Implementer) `OPEN` is an internal state after `<` that reads up to 8 units to tell `<!--`, `<![CDATA[`, `<?` and a tag apart; its units count. | The spec's `TEXT` rule needs that look-ahead; it ends in one of the spec's states. |
+| (Implementer) `MAX_FARM_BYTES` = 100 MiB, `MAX_TOKEN_UNITS` = 65,536, `MAX_KEPT_ENTRIES` = 100,000. | Measured on the fixtures (KDoc): 1.7 x heap per byte on the JVM, longest token 1,069 units, 96 to 101 kept entries. |
+| (Implementer) The `OutOfMemoryError` catch covers the read and the diffs in `readAndDiff`'s one try. | "Caught there too" (Scope); a diff running out of memory on a huge save is the same failure. |
 
 ## Close-out
 
-(Implementer fills.)
+**Files:** exactly the ticket's list (`SaveImportReaderTest.kt` needed no change). No golden changes, no extra file.
+
+**Measurements** (recorded in the KDoc):
+- Heap: one snapshot read of `SaveFixtures.tenMegabyteFarm` (10,613,165 bytes), JVM, used heap sampled every 1 ms: peak 17.5 to 18.0 MB over the baseline in three runs (about 1.7 x the file). Ceiling 100 MiB.
+- Kept entries: pc16 96, mobile16 96, the 10 MB fixture 96, coop16 101. Ceiling 100,000.
+- Longest token over the committed fixtures, with the same states (a Python port of the scanner, run over `app/src/test/resources/saves`): 1,069 units (an author's comment); longest element tag 109 (the root). Ceiling 65,536 units.
+- AOSP `external/expat` `METADATA` `version` at `android-N.0.0_r1`: 10 `R_2_2_6`, 11 `R_2_2_9`, 12 `R_2_3_0`, 13 `R_2_4_6`, 14 `R_2_5_0`, 15 `R_2_6_2`, 16 `R_2_6_4`. Android 10 to 14 are below 2.6.0.
+
+**Mutations** (each run on `SaveReaderLimitsTest` only, then reverted; the head is unmutated):
+1. Byte check removed: `aFarmFilePastTheByteCeiling…` fails (`UnsupportedVersion(found=null)`).
+2. `keep()` a no-op: `moreKeptEntries…` fails (`expected:<100000> but was:<0>`).
+3. `catch (OutOfMemoryError)` → `catch (StackOverflowError)`: `anOutOfMemoryRead…` fails (phase stays `Reading`).
+4. Token count removed: `aMarkupToken…`, `aLongAttribute…`, `aLongComment…`, `aUtf16Attribute…` fail (`read without an error`).
+5. `TEXT` counted: `aMultiMegabyteTextNode…` fails (`MalformedXml(2)`).
+6. UTF-16 scanned as bytes: `aUtf16Attribute…` fails (LE); only BE as bytes: fails at `:177` (BE).
+7. `"` not entering `TAG_DQ`: `aLongAttribute…` fails; `'` not entering `TAG_SQ`: fails at `:145` in the `'` round.
+8. Comment ends at any `>`: `aLongComment…` fails; CDATA ends at any `>`: fails at `:163`.
+A first draft of the comment case (content ending `-` before `-->`) was refused by the parser itself and survived mutation 8; the test now builds a well-formed comment of exactly `MAX_TOKEN_UNITS + 1` units.
+
+**Notes for ASV-549** (checked against the code at this ticket's head):
+- `SaveParseError` gains `TooLarge` (`SaveHeader.kt`), a `data object`; `SaveImportModel.message` maps it to "Save too large" / "This save is too large for the app to read." A `when` over `SaveParseError` must now cover it.
+- `SaveProgressCollector` counts kept entries in `keep()` (`owner.items`, `owner.list`, `Item.paths`) and throws `SaveParseError.TooLarge` past `MAX_KEPT_ENTRIES`; a new kept collection in 549's rules should call `keep()` before it adds. `keptEntryCount` (internal) is there for tests; pc16 keeps 96.
+- `SaveXmlReader.read` now hands the parser a `BoundedSaveStream` over `checkProlog`'s output; `checkProlog` keeps its signature (a private `prolog` returns the charset too). A fixture with a markup token over 65,536 units, or a file over 100 MiB, is refused.
+- `SaveImportModel.readAndDiff` also catches `OutOfMemoryError`; `SaveImportModelTest.kt` was not touched (549 owns it).
+- Shared builder: `SaveFixtures.tenMegabyteFarm(directory)`; `SaveImportHeaderTest` uses `SaveFixtures.FOLDER_NAME`.
