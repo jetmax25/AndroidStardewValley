@@ -256,6 +256,48 @@ class CoopSprintFiveTest {
         compose.waitUntil(TIMEOUT) { shows("Farming, Level 7") }
     }
 
+    /**
+     * ASV-547 (BACKLOG 14.8.3, the write half of DECISIONS A20): the same rebuild as
+     * [aSwitchAfterTheShellIsRebuilt_followsTheNewShellsViewedPlayer] on the Skills page. A switch to Sam made through
+     * the second shell's [CoopPlayers] re-keys the page to Sam's level; a step then lands on Sam's row and the host's
+     * stays. A holder that kept the first shell's player (its reads or its write-time lookup) fails this (recorded in
+     * the ticket's close-out).
+     */
+    @Test
+    fun aWriteAfterTheShellIsRebuilt_landsOnTheViewedPlayer() {
+        val sam = addSam()
+        setLevel(ProgressScope.HOST, 2)
+        setLevel(sam, 5)
+        val firstScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val first = CoopPlayers(store, ActivePlayerPreference(preferences), firstScope)
+        var environment by mutableStateOf(liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), scope, first))
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                WithShellEnvironment(environment) { SkillPageScreen(deps, ShellTab.Checklists, FARMING) }
+            }
+        }
+        compose.waitUntil(TIMEOUT) { levelValue() == "2" }
+
+        firstScope.cancel()
+        val second = CoopPlayers(store, ActivePlayerPreference(preferences), scope)
+        compose.runOnIdle { environment = liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), scope, second) }
+        compose.waitForIdle()
+        runBlocking {
+            withTimeout(TIMEOUT) {
+                val record = second.players(home).first().single { PlayerRecord.progressPlayerId(it.id, home) == sam }
+                second.setViewedPlayer(home, record.id)
+            }
+        }
+        compose.waitUntil(TIMEOUT) { levelValue() == "5" }
+        compose.onNodeWithTag(SkillPageTags.LEVEL).performCustomAccessibilityActionWithLabel(StardewStepperCard.INCREASE)
+        // Either row moving ends the wait; the asserts then say which one did.
+        compose.waitUntil(TIMEOUT) { level(sam) == 6 || level(ProgressScope.HOST) != 2 }
+
+        assertEquals("the step missed Sam", 6, level(sam))
+        assertEquals("the step wrote the host's row", 2, level(ProgressScope.HOST))
+        compose.waitUntil(TIMEOUT) { levelValue() == "6" }
+    }
+
     // Writes
 
     /**
