@@ -7,9 +7,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import org.junit.Assert.assertEquals
@@ -171,11 +174,13 @@ class FeedbackComposerTest {
         val intent = env.started.single()
         assertEquals(Intent.ACTION_SENDTO, intent.action)
         assertEquals("mailto", intent.data?.scheme)
+        assertEquals("pickledgamesinc@gmail.com", intent.data!!.encodedSchemeSpecificPart.substringBefore('?'))
         val subject = "Stardew Guide: Incorrect info — Item: Parsnip"
         assertEquals(subject, query(intent.data!!)["subject"])
         assertEquals(subject, intent.getStringExtra(Intent.EXTRA_SUBJECT))
         assertEquals(composer.message(FeedbackKind.DATA_ISSUE, "Item: Parsnip").body, intent.getStringExtra(Intent.EXTRA_TEXT))
-        assertEquals(listOf("pickledgamesinc@gmail.com"), intent.getStringArrayExtra(Intent.EXTRA_EMAIL)?.toList())
+        // BACKLOG 8.3.1: the address reaches the mail app once, in the URI, as iOS hands it over once.
+        assertFalse(intent.hasExtra(Intent.EXTRA_EMAIL))
         assertNull(composer.alertMessage)
     }
 
@@ -244,6 +249,18 @@ class FeedbackComposerTest {
         compose.onNodeWithText("pickledgamesinc@gmail.com", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Copy Address").assertIsDisplayed()
         compose.onNodeWithText("Copy Address & Device Info").assertIsDisplayed()
+
+        // BACKLOG 8.3.2: iOS's three-action alert stacks them top to bottom, each as wide as the alert.
+        val alert = compose.onNodeWithTag(FeedbackComposer.ALERT_TEST_TAG).getBoundsInRoot()
+        val actions = listOf("Copy Address", "Copy Address & Device Info", "OK")
+            .map { compose.onNodeWithText(it).getBoundsInRoot() }
+        assertTrue(actions.toString(), actions[0].bottom <= actions[1].top && actions[1].bottom <= actions[2].top)
+        for (bounds in actions) {
+            assertEquals(actions[0].width, bounds.width)
+            assertEquals(alert.left, bounds.left)
+            assertEquals(alert.right, bounds.right)
+        }
+
         compose.onNodeWithText("OK").performClick()
         compose.onNodeWithText("Email Not Available").assertDoesNotExist()
         assertNull(composer.alertMessage)

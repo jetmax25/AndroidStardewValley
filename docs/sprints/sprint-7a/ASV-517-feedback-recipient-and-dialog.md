@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | — |
+| in-review | ui | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits); BACKLOG 8.3.1, 8.3.2 (`docs/sprints/BACKLOG.md:110-111`)
 **iOS reference (at `034ccf35`):**
@@ -41,8 +41,16 @@
 | Drop `EXTRA_EMAIL`, keep the address in the `mailto:` URI. | `ACTION_SENDTO` reads its recipient from the URI; with both, some mail apps list the address twice (BACKLOG 8.3.1). The URI is the one place every mail app reads. |
 | Keep `EXTRA_SUBJECT` and `EXTRA_TEXT` beside the URI's query. | The #57 review's probe: `MailTo.parse` cuts a subject at a decoded `&`; the extras carry the exact words. |
 | Bold "OK" in the Stardew role's face (synthetic bold for Pixellari, which has one weight), not the system alert font. | D3 (Stardew roles, not Material default); the dialog already draws in Stardew roles. iOS's alert is system-drawn; the role and the weight are what 8.3.2 asks to match. |
+| Draw the alert in a `Dialog` (outside tap and Back still dismiss) 270 dp wide, not Material's `AlertDialog`. | Material's `AlertDialog` lays its buttons out end-aligned in a flow row; iOS's three-action alert stacks them full width. 270 dp is iOS's alert width (270 pt). |
+| Tag the alert's card `FeedbackComposer.ALERT_TEST_TAG` ("feedback.alert"). | `manualAlertShowsAddressAndCopyActions` checks each action spans the card, not only that the three match. |
+| Light and dark goldens are byte-identical. | `StardewColors.light` and `.dark` are one role table (iOS has one palette); the dark golden still pins that. |
 | No `Depends on`: this ticket edits only `feedback/` files; ASV-518 calls `FeedbackComposer.present` and `FeedbackAlertHost` with their current signatures, which do not change. | One owner per file (LANES rule 1): no file is shared with another sprint-7 ticket. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+- **Changes:** `FeedbackComposer.present` no longer puts `EXTRA_EMAIL` (the address is in the `mailto:` URI only; subject and body extras kept). `FeedbackAlertHost` now draws a `Dialog` card: bold centred title, centred message, three full-width actions in iOS order under hairline `separator` lines, "OK" bold; the action rows draw no ripple (`indication = null`, D3). KDoc records 8.3.1; the "first two routes … are one" note is kept.
+- **Tests:** `FeedbackComposerTest.presentWithContextPutsItemInMailtoSubjectAndExtras` (URI address `pickledgamesinc@gmail.com`, `hasExtra(EXTRA_EMAIL)` false); `manualAlertShowsAddressAndCopyActions` (top-to-bottom order by bounds, each action's width equal to the first's and spanning the alert's card). New `FeedbackAlertScreenshotTest` (`emailNotAvailable_light`, `emailNotAvailable_dark`), goldens `app/src/test/screenshots/feedback_email_not_available_{light,dark}.png`.
+- **Mutations (each fails the named tests, then reverted):** re-add `EXTRA_EMAIL` → `presentWithContextPutsItemInMailtoSubjectAndExtras`; swap the first two actions → `manualAlertShowsAddressAndCopyActions` + both goldens; drop the action's `fillMaxWidth` → `manualAlertShowsAddressAndCopyActions`; "OK" not bold → both goldens; drop the separators → both goldens; message not centred → both goldens.
+- **Commands:** `./gradlew assembleDebug lintDebug performanceTest` → BUILD SUCCESSFUL; `./gradlew testDebugUnitTest verifyRoborazziDebug` → BUILD SUCCESSFUL (3557 tests, 0 failures, 0 errors; the first run caught `NoRippleSourceTest` on the new action row, fixed with `indication = null`, D3); the four Python checks → "Reference data ok…", "missing 0", "guidedata check ok: 79 files match MANIFEST.json", "v4 id map and seed databases up to date".
+- **Downstream notes (checked against code):** `FeedbackComposer.present(kind, context)` and `FeedbackAlertHost(composer)` keep their signatures; callers today are `StardewReportButton.kt:78-79` and `ItemDetailScreen.kt:100,110` (ASV-516/518's Contact rows call the same two). A screen test that found the alert's actions as Material `TextButton`s now finds plain clickable rows with the same text. `FeedbackComposer.ALERT_TEST_TAG` is new.
+- **Left:** the alert surviving a configuration change (out of scope).
