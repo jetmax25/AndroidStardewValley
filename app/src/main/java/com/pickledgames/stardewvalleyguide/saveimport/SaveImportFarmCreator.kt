@@ -3,7 +3,6 @@ package com.pickledgames.stardewvalleyguide.saveimport
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
-import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -69,26 +68,5 @@ class SaveImportFarmCreator(
     companion object {
         /** The app's type of the save's [type]; [FarmType.Standard] when the reader did not recognise it (null). */
         fun farmType(type: SaveFarmType?): FarmType = type?.let(SaveImportMappingBuilder::farmType) ?: FarmType.Standard
-    }
-}
-
-/**
- * A save id's name from the item table (iOS `AppShellCoordinator.saveItemName`, beside `createFarm`): the row with the
- * id itself, else, for an id starting `(`, the `(UNSOURCED)` row with the word after the `)` (`(O)Goby` →
- * `(UNSOURCED)Goby`, "Goby"); null when neither exists. Not suspending, so the import screen (ASV-486) reads
- * [GuideData.itemGraph] once and passes `{ saveItemName(it, graph) }` as the preview's `itemName`.
- */
-object SaveImportItemNames {
-    private const val UNSOURCED = "(UNSOURCED)"
-
-    fun saveItemName(
-        id: String,
-        graph: ItemGraph,
-    ): String? {
-        graph.item(id)?.let { return it.name }
-        if (!id.startsWith("(")) return null
-        val close = id.indexOf(')')
-        if (close < 0) return null
-        return graph.item(UNSOURCED + id.substring(close + 1))?.name
     }
 }

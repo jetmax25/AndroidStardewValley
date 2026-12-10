@@ -47,8 +47,8 @@ import java.util.concurrent.TimeUnit
  * `testTrackerWritesSetEachDomainAndNeverToggle` (`SaveImportExtendedMappingTests.swift`). iOS's `saveImportDeps` is
  * the screen's (ASV-486); here each case drives what those deps call: [SaveImportApplier] for the current farm,
  * [SaveImportFarmCreator.createFarm], [SaveImportFarmState.currentState], [SaveImportMappingBuilder] and
- * [SaveImportItemNames]. `testDoneAndCancelLeaveTheScreen` is ASV-486's; the share-sheet case is not ported (README
- * decision 2). iOS's check-off counters have no Android hook to count: "no check-off" is that every write is one of
+ * ASV-491's [SaveImportDependencies.saveItemName]. `testDoneAndCancelLeaveTheScreen` is ASV-486's; the share-sheet
+ * case is not ported (README decision 2). iOS's check-off counters have no Android hook to count: "no check-off" is that every write is one of
  * the apply's own sets ([Hooks] counts them) and a set applied again changes nothing.
  *
  * In-memory Room through [RoomTestDb] (A15); every wait is bounded ([withTimeout], a latch's timeout); a launched job is
@@ -191,11 +191,12 @@ class SaveImportWiringTest {
     fun testSaveIdsAreNamedFromTheItemTable() =
         blocking {
             val graph = guideData.itemGraph()
-            assertEquals("Sunfish", SaveImportItemNames.saveItemName("(O)145", graph))
-            assertEquals("Goby", SaveImportItemNames.saveItemName("(O)Goby", graph))
-            assertEquals("River Jelly", SaveImportItemNames.saveItemName("(O)RiverJelly", graph))
-            assertNull(SaveImportItemNames.saveItemName("(O)NoSuchThing", graph))
-            assertNull(SaveImportItemNames.saveItemName("Lewis", graph))
+            val name: (String) -> String? = { graph.item(it)?.name }
+            assertEquals("Sunfish", SaveImportDependencies.saveItemName("(O)145", name))
+            assertEquals("Goby", SaveImportDependencies.saveItemName("(O)Goby", name))
+            assertEquals("River Jelly", SaveImportDependencies.saveItemName("(O)RiverJelly", name))
+            assertNull(SaveImportDependencies.saveItemName("(O)NoSuchThing", name))
+            assertNull(SaveImportDependencies.saveItemName("Lewis", name))
         }
 
     // iOS SaveImportExtendedMappingTests
