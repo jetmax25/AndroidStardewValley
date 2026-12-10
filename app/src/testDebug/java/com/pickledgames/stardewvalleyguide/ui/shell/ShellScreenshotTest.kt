@@ -10,7 +10,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.core.app.ApplicationProvider
-import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
@@ -98,7 +97,6 @@ class ShellScreenshotTest {
         val appearance = if (dark) "dark" else "light"
         compose.onRoot().captureRoboImage(
             "src/test/screenshots/shell_${tab.key.lowercase()}_$appearance.png",
-            roborazziOptions = SPRITES,
         )
     }
 
@@ -159,14 +157,6 @@ class ShellScreenshotTest {
     }
 
     private companion object {
-        /**
-         * Hubs draw many sprites nearest-neighbour; Linux CI may sample a source row of a
-         * non-integer-scaled sprite differently from macOS (see `ComponentScreenshotTest.MAP_SPRITE`).
-         * 0.05% of a 822 by 3000 shot is about 1,200 pixels; a changed row title alone differs by
-         * several thousand, so a real change still fails.
-         */
-        val SPRITES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0005f))
-
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle
         }

@@ -84,7 +84,7 @@ class ItemDetailScreenshotTest {
 
     // ASV-132: "Loved by" and "Needed for", tall enough to show both sections whole.
     @Test @Config(qualifiers = "w411dp-h3400dp-xhdpi")
-    fun prismaticShard_light() = capture("item_prismatic_shard_light", "(O)74", "Prismatic Shard", dark = false, waitRow = "Abigail", options = PORTRAITS)
+    fun prismaticShard_light() = capture("item_prismatic_shard_light", "(O)74", "Prismatic Shard", dark = false, waitRow = "Abigail")
 
     @Test @Config(qualifiers = "w411dp-h1600dp-xhdpi")
     fun parsnipNeeded_light() = capture("item_parsnip_needed_light", "(O)24", "Parsnip", dark = false, waitRow = "Parsnip Soup")
@@ -112,7 +112,7 @@ class ItemDetailScreenshotTest {
         title: String,
         dark: Boolean,
         waitRow: String? = null,
-        options: RoborazziOptions = SPRITES,
+        options: RoborazziOptions = RoborazziOptions(),
         before: () -> Unit = {},
     ) {
         val created = farmId // created before the read below
@@ -151,20 +151,6 @@ class ItemDetailScreenshotTest {
                 override fun copyToClipboard(text: String) = Unit
             },
         )
-
-        /**
-         * The sprite and the coin draw nearest-neighbour; Linux CI may sample a source row of a
-         * non-integer-scaled sprite differently from macOS (as `ShellScreenshotTest.SPRITES`). 0.05%
-         * of an 822 by 2200 shot is about 900 pixels; a changed line of text differs by thousands.
-         */
-        val SPRITES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0005f))
-
-        /**
-         * Prismatic Shard's 33 portraits: Linux CI resampled about 8,300 of its 822 by 6800 pixels
-         * (0.15%, all inside the tiles; PR #87's first run). 0.25% is about 14,000 pixels; a missing
-         * tile or a changed row differs by more.
-         */
-        val PORTRAITS = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0025f))
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle
