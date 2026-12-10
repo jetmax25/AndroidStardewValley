@@ -9,9 +9,15 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.update
 import org.junit.Assert.assertNotNull
 import java.util.Collections
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * ASV-504: iOS `CalendarTestBed` (`CalendarFeatureTests/CalendarTestBed.swift` at `034ccf35`): the Calendar model over
@@ -44,25 +50,44 @@ internal class CalendarTestBed(
     /** The festivals a sheet row asked the host to show, in order (iOS `festivalsShown`). */
     val festivalsShown: MutableList<String> = CopyOnWriteArrayList()
 
-    private val todoVersion = MutableStateFlow(0)
+    /** Every farm's to-dos by due date, by farm id. */
+    private val todoTables = MutableStateFlow<Map<Long, Map<CalendarDate, List<CalendarTodo>>>>(emptyMap())
 
-    /** The farm's to-dos by due date (iOS `todos`); setting it re-reads the model, as a store change does. */
-    @Volatile
-    var todos: Map<CalendarDate, List<CalendarTodo>> = emptyMap()
-        set(value) {
-            field = value
-            todoVersion.value += 1
-        }
+    /** This bed's farm's to-dos by due date (iOS `todos`); setting it re-reads the model, as a store change does. */
+    var todos: Map<CalendarDate, List<CalendarTodo>>
+        get() = todoTables.value[farmBed.farm].orEmpty()
+        set(value) = setTodos(farmBed.farm, value)
+
+    /** Farm [farmId]'s to-dos by due date; the model watching that farm re-reads. */
+    fun setTodos(farmId: Long, todos: Map<CalendarDate, List<CalendarTodo>>) {
+        todoTables.update { it + (farmId to todos) }
+    }
 
     /** Every date the model asked `todosDue` about (iOS `todoDaysAsked`). */
     val todoDaysAsked: MutableSet<CalendarDate> = Collections.synchronizedSet(HashSet())
 
-    /** The fixed to-dos as the model reads them: the bed's [todos], re-read on every set. */
-    private val todoSource = CalendarTodoSource(todoVersion) { season, day, year ->
-        val key = todoKey(season, day, year)
-        todoDaysAsked += key
-        todos[key].orEmpty()
-    }
+    /** The farms whose to-dos a model is watching now (its `changes` collected: started and not completed). */
+    val watchedFarms = MutableStateFlow<Set<Long>>(emptySet())
+
+    /** While set, every `todosDue` answer waits for it (up to the bed's timeout): a model build held mid-way. */
+    @Volatile
+    var dueGate: CountDownLatch? = null
+
+    /** Farm [farmId]'s fixed to-dos as a model reads them: its table, re-read on every set. */
+    private fun todoSource(farmId: Long) = CalendarTodoSource(
+        todoTables.map { tables -> tables[farmId].orEmpty() }
+            .map { table ->
+                val due: CalendarTodosDue = { season, day, year ->
+                    dueGate?.await(FestivalTestBed.TIMEOUT, TimeUnit.MILLISECONDS)
+                    val key = todoKey(season, day, year)
+                    todoDaysAsked += key
+                    table[key].orEmpty()
+                }
+                due
+            }
+            .onStart { watchedFarms.update { it + farmId } }
+            .onCompletion { watchedFarms.update { it - farmId } },
+    )
 
     /** The model on this bed's farm, or on [farm] (another farm, the same device). */
     fun model(
@@ -71,7 +96,7 @@ internal class CalendarTestBed(
         showsFestivals: Boolean = false,
     ): CalendarModel {
         val scope = room.scope(Dispatchers.Default)
-        val todos: (Long) -> CalendarTodoSource? = { todoSource }
+        val todos: (Long) -> CalendarTodoSource? = ::todoSource
         val model = if (farm == null) {
             CalendarModel(
                 Fixtures.engine(), festivals, NOTED_SHOPS, NOTED_EVENTS, ::itemName, farmBed.store, displayOptions, scope,

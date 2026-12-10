@@ -81,6 +81,7 @@ class CalendarDaySheetTest {
         model.assertSheet(listOf("Vera's birthday")) { it.rowTitles }
         val birthday = model.daySheet.value!!.rows.first()
         assertEquals(CalendarDaySheet.Target.Villager("Vera"), birthday.target)
+        assertEquals("a day with only rows has no facts", emptyList<String>(), model.daySheet.value!!.facts)
         model.perform(birthday)
         assertEquals(listOf("Vera"), bed.villagersShown)
         model.assertSheet(null, "the sheet stayed open over the pushed detail") { it }
@@ -90,6 +91,21 @@ class CalendarDaySheetTest {
         model.perform(model.daySheet.value!!.rows.first())
         assertEquals(listOf(Fixtures.RECIPE_YEAR_1), bed.itemsOpened)
         assertEquals("the recipe row reached the villager route", listOf("Vera"), bed.villagersShown)
+        model.assertSheet(null) { it }
+    }
+
+    /** The implementer's case (review N2): a second tap on a row before the sheet's next value pushes nothing. */
+    @Test
+    fun twoQuickTapsOnARowPushOnce() {
+        val bed = bed()
+        val model = bed.model()
+        model.awaitLoaded()
+        model.select(4)
+        model.assertSheet(listOf("Vera's birthday")) { it.rowTitles }
+        val birthday = model.daySheet.value!!.rows.first()
+        model.perform(birthday)
+        model.perform(birthday)
+        assertEquals(listOf("Vera"), bed.villagersShown)
         model.assertSheet(null) { it }
     }
 
@@ -220,6 +236,25 @@ class CalendarDaySheetTest {
         val luau = festivals.festival("luau")?.name
         assertNotNull(luau)
         model.assertSheet(luau) { it?.facts?.first() }
+
+        // The implementer's cases over the same tables: Krobus's and the Night Market's facts carry their table notes,
+        // and with a festival opener the Luau is a row that opens the festival by its id.
+        fun noted(kind: String, name: String) =
+            listOf(name, events.first { it.kind == kind }.note).filter { it.isNotEmpty() }.joinToString(" · ")
+        model.showPreviousSeason()
+        model.state.assertEventually("Spring · Year 1") { it.monthTitle }
+        model.select(5)
+        model.assertSheet(true, "no Krobus fact with its note") { noted("krobusSpecial", "Krobus's special") in it?.facts.orEmpty() }
+        repeat(3) { model.showNextSeason() }
+        model.state.assertEventually("Winter · Year 1") { it.monthTitle }
+        model.select(15)
+        model.assertSheet(true, "no Night Market fact with its note") { noted("nightMarket", "Night Market") in it?.facts.orEmpty() }
+        model.showFestival = {}
+        model.showPreviousSeason()
+        model.showPreviousSeason()
+        model.state.assertEventually("Summer · Year 1") { it.monthTitle }
+        model.select(11)
+        model.assertSheet(CalendarDaySheet.Target.Festival("luau")) { sheet -> sheet?.rows?.firstOrNull { it.title == luau }?.target }
     }
 
     // ASV-504 review carries (the orchestrator's): paging and the filter saves, pinned here
@@ -270,9 +305,17 @@ class CalendarDaySheetTest {
         val bed = bed()
         val model = bed.model()
         model.awaitLoaded()
-        model.choose("Hide birthdays", "Birthdays")
-        model.choose("Hide festivals", "Festivals")
-        assertEquals(mapOf("filter.birthday" to "off", "filter.festival" to "off"), bed.savedExtras())
+        // Hold every build mid-way, so the second choice cannot read the first from a state built in between.
+        val gate = java.util.concurrent.CountDownLatch(1)
+        bed.dueGate = gate
+        try {
+            model.choose("Hide birthdays", "Birthdays")
+            model.choose("Hide festivals", "Festivals")
+            assertEquals(mapOf("filter.birthday" to "off", "filter.festival" to "off"), bed.savedExtras())
+        } finally {
+            gate.countDown()
+            bed.dueGate = null
+        }
         model.state.assertEventually(emptyList<Int>() to emptyList<Int>()) {
             it.days(showing = CalendarEntryKind.BIRTHDAY) to it.days(showing = CalendarEntryKind.FESTIVAL)
         }

@@ -10,6 +10,9 @@ import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.notes.TodoToggle
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.Dispatchers
+import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.farm.StoredFarm
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -132,10 +135,44 @@ class CalendarTodoTest {
         model.select(9)
         model.assertSheet(listOf(shut)) { it?.facts }
         assertEquals(mapOf("filter.todo" to "off"), bed.savedExtras())
+        // While hidden nothing asks for to-dos: a new sheet and a new page build with no `todosDue` call.
+        bed.todoDaysAsked.clear()
+        model.select(4)
+        model.assertSheet("Summer 4 · Thursday") { it?.title }
+        model.showNextSeason()
+        model.state.assertEventually("Fall · Year 1") { it.monthTitle }
+        assertEquals("todosDue was asked while to-dos are hidden", emptySet<CalendarDate>(), bed.todoDaysAsked.toSet())
+        model.showToday()
 
         model.setShown(true, CalendarEntryKind.TODO)
         model.state.assertEventually(listOf(CalendarEntryKind.SHOP_CLOSURE, CalendarEntryKind.TODO)) { it.cells[8].kinds }
         assertEquals(emptyMap<String, String>(), bed.savedExtras())
+    }
+
+    /**
+     * The implementer's case (review): a farm switch shows only the new farm's to-dos and stops watching the old
+     * farm's. Farm A has a to-do due Summer 9, farm B one due Summer 4.
+     */
+    @Test
+    fun aFarmSwitchShowsOnlyTheNewFarmsTodos() {
+        val summer = FarmContext.NEW_FARM_DEFAULT.copy(season = Season.SUMMER, day = 1, year = 1)
+        val farmA = StoredFarm(501, "A", summer)
+        val farmB = StoredFarm(502, "B", summer)
+        bed.setTodos(farmA.id, mapOf(todoKey(Season.SUMMER, 9, 1) to listOf(CalendarTodo("a", "A's"))))
+        bed.setTodos(farmB.id, mapOf(todoKey(Season.SUMMER, 4, 1) to listOf(CalendarTodo("b", "B's"))))
+        val farm = MutableStateFlow<StoredFarm?>(farmA)
+        val model = bed.model(farm = farm)
+        model.state.assertEventually(farmA.id to listOf(9)) { it.farmId to it.days(showing = CalendarEntryKind.TODO) }
+        bed.watchedFarms.assertEventually(setOf(farmA.id)) { it }
+
+        farm.value = farmB
+        model.state.assertEventually(farmB.id to listOf(4), "the old farm's to-dos are still marked") {
+            it.farmId to it.days(showing = CalendarEntryKind.TODO)
+        }
+        bed.watchedFarms.assertEventually(setOf(farmB.id), "the old farm's to-dos are still watched") { it }
+        // A change to the old farm's to-dos no longer reaches the model.
+        bed.setTodos(farmA.id, mapOf(todoKey(Season.SUMMER, 10, 1) to listOf(CalendarTodo("a2", "A's too"))))
+        model.state.assertEventually(listOf(4)) { it.days(showing = CalendarEntryKind.TODO) }
     }
 
     /** The filter sheet has a "To-dos" section whose choices name the kind. */

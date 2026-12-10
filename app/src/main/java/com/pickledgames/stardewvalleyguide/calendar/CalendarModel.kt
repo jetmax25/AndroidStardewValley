@@ -7,7 +7,6 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.RecurringEventRow
 import com.pickledgames.stardewvalleyguide.guidedata.ShopClosureRow
-import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import kotlinx.coroutines.CoroutineScope
@@ -22,6 +21,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -123,8 +123,6 @@ data class CalendarModelState(
     val festivalsSubtitle: String? = null,
     /** The kind filters as saved (device-wide). */
     val filters: CalendarFilters = CalendarFilters(),
-    /** The open day's sheet, rebuilt with everything else (a hidden kind leaves it at once); null when closed. */
-    val daySheet: CalendarDaySheet? = null,
 )
 
 /**
@@ -138,7 +136,9 @@ data class CalendarModelState(
  *
  * The farm's to-dos (ASV-505): every cell, upcoming day and sheet gets the to-dos due that day appended last while
  * `filter.todo` is on (iOS `withTodos`), read from `todos(farmId)` for the farm the state is built for; the model
- * re-reads when that farm's to-dos change (iOS re-reads on appearance). With no farm there are none.
+ * re-reads when that farm's to-dos change (iOS re-reads on appearance), and a farm switch drops the old farm's watch.
+ * With no farm there are none. The month and the open sheet are built apart from the same inputs, so opening or
+ * closing a sheet builds one day (iOS `select` builds one), never the month.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalendarModel(
@@ -231,25 +231,29 @@ class CalendarModel(
         // The farm, then its to-dos: a farm switch drops the old farm's watch; every change of the to-dos re-reads.
         val farmAndTodos = today.filterNotNull().flatMapLatest { (farmId, context) ->
             val source = farmId?.let(todos)
-            (source?.changes ?: flowOf(null)).map { change -> FarmRead(farmId, context, source, change) }
+            (source?.changes ?: flowOf(null)).map { due -> FarmRead(farmId, context, due) }
         }
-        state = combine(
-            farmAndTodos, menu.options, pagedState, openDay, festivalOpener,
-        ) { farm, options, paged, open, opensFestivals ->
-            state(farm, options, paged, open, opensFestivals)
-        }
+        val inputs = combine(farmAndTodos, menu.options) { farm, options ->
+            Inputs(farm, CalendarFilters.fromExtras(options.extras))
+        }.stateIn(scope, SharingStarted.Eagerly, null)
+        state = combine(inputs.filterNotNull(), pagedState) { inputs, paged -> state(inputs, paged) }
             .distinctUntilChanged()
             .stateIn(scope, SharingStarted.Eagerly, CalendarModelState())
-        daySheet = state.map { it.daySheet }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, null)
+        daySheet = combine(inputs.filterNotNull(), openDay, festivalOpener) { inputs, open, opensFestivals ->
+            open?.let { date ->
+                val day = engine.day(date.season, date.day, date.year, inputs.filters)
+                sheet(withTodos(day, inputs.filters, inputs.farm.due), opensFestivals)
+            }
+        }
+            .distinctUntilChanged()
+            .stateIn(scope, SharingStarted.Eagerly, null)
     }
 
-    /** One read of the farm: its id and date, its to-dos, and the to-do change that caused it (compared by value). */
-    private data class FarmRead(
-        val farmId: Long?,
-        val context: FarmContext,
-        val todos: CalendarTodoSource?,
-        val change: Any?,
-    )
+    /** One read of the farm: its id and date, and its to-dos due as last read (null with no farm). */
+    private class FarmRead(val farmId: Long?, val context: FarmContext, val due: CalendarTodosDue?)
+
+    /** What both the month and the open sheet are built from: the farm read and the saved filters. */
+    private class Inputs(val farm: FarmRead, val filters: CalendarFilters)
 
     /** Whether the grid follows the farm's season (iOS `followsFarm`). */
     val followsFarm: Boolean get() = pagedState.value == null
@@ -307,14 +311,18 @@ class CalendarModel(
         openDay.value = CalendarDate(upcoming.day.season, upcoming.day.day, upcoming.day.year)
     }
 
-    /** Closes the sheet (Done, a swipe down). [daySheet] reads null from the next state. */
+    /** Closes the sheet (Done, a swipe down). [daySheet] reads null from its next value. */
     fun closeSheet() {
         openDay.value = null
     }
 
-    /** Follows a sheet row: closes the sheet, then the villager's page, the recipe's item or the festival. */
+    /**
+     * Follows a sheet row: closes the sheet, then the villager's page, the recipe's item or the festival. Once per open
+     * sheet: [daySheet] still shows the closed sheet until its next value, and a second tap in that gap (iOS clears at
+     * once) does nothing.
+     */
     fun perform(row: CalendarDaySheet.Row) {
-        closeSheet()
+        if (openDay.getAndUpdate { null } == null) return
         when (val target = row.target) {
             is CalendarDaySheet.Target.Villager -> showVillager?.invoke(target.id)
             is CalendarDaySheet.Target.Item -> openItem?.invoke(target.id)
@@ -388,16 +396,12 @@ class CalendarModel(
     // To-dos (iOS `:160-175`, SVG-414)
 
     /**
-     * [day] with [source]'s to-dos due on it appended (iOS `withTodos`): `TODO` is the last kind, so the kind order
+     * [day] with the to-dos [todosDue] answers for it appended (iOS `withTodos`): `TODO` is the last kind, so the kind order
      * holds. Nothing is asked while `filter.todo` is off, or with no farm.
      */
-    private suspend fun withTodos(
-        day: CalendarDay,
-        filters: CalendarFilters,
-        source: CalendarTodoSource?,
-    ): CalendarDay {
-        if (source == null || !filters.isEnabled(CalendarEntryKind.TODO)) return day
-        val due = source.due(day.season, day.day, day.year)
+    private fun withTodos(day: CalendarDay, filters: CalendarFilters, todosDue: CalendarTodosDue?): CalendarDay {
+        if (todosDue == null || !filters.isEnabled(CalendarEntryKind.TODO)) return day
+        val due = todosDue(day.season, day.day, day.year)
         if (due.isEmpty()) return day
         return day.copy(entries = day.entries + due.map { CalendarEntry.Todo(it.id, it.title) })
     }
@@ -479,25 +483,20 @@ class CalendarModel(
             }
 
     /** Everything the screen shows, as iOS `reload()` (`:131-158`) leaves it. */
-    private suspend fun state(
-        farm: FarmRead,
-        options: ListDisplayOptions,
-        paged: CalendarMonth?,
-        open: CalendarDate?,
-        opensFestivals: Boolean,
-    ): CalendarModelState {
+    private fun state(inputs: Inputs, paged: CalendarMonth?): CalendarModelState {
+        val farm = inputs.farm
         val today = farm.context
         val season = paged?.season ?: today.season
         val year = paged?.year ?: today.year
-        val filters = CalendarFilters.fromExtras(options.extras)
+        val filters = inputs.filters
         val showingToday = season == today.season && year == today.year
         val cells = engine.month(season, year, filters).map { engineDay ->
-            val day = withTodos(engineDay, filters, farm.todos)
+            val day = withTodos(engineDay, filters, farm.due)
             val isToday = showingToday && day.day == today.day
             CalendarCell(day.day, day.weekday, kinds(day), isToday, cellLabel(day, isToday))
         }
         val upcoming = engine.days(after = today, count = UPCOMING_DAYS, filters = filters)
-            .map { withTodos(it, filters, farm.todos) }
+            .map { withTodos(it, filters, farm.due) }
             .filter { it.entries.isNotEmpty() }
             .map { day ->
                 CalendarUpcomingDay(day, CalendarText.date(day), day.entries.joinToString(", ") { name(it) })
@@ -514,10 +513,6 @@ class CalendarModel(
             canGoBack = canGoBack(CalendarMonth(season, year)),
             festivalsSubtitle = festivalsSubtitle(today),
             filters = filters,
-            daySheet = open?.let { date ->
-                val day = withTodos(engine.day(date.season, date.day, date.year, filters), filters, farm.todos)
-                sheet(day, opensFestivals)
-            },
         )
     }
 
