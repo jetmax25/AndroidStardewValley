@@ -102,6 +102,29 @@ class ShellHubsTest {
         assertEquals(ShellTab.Farm.comingSoonRoute(10), ShellTab.Farm.hubRowRoute(10))
     }
 
+    /**
+     * ASV-500: the Explore hub's rows open their routes on the Explore tab, each asserted by route and title only (the
+     * screen tickets replace the placeholders, LANES rule 14); Pro alone stays Coming soon (S8).
+     */
+    @Test
+    fun exploreHub_rowsOpenTheirRoutes_andProStaysComingSoon() {
+        val expected = listOf(
+            0 to ("Map" to "tab/Explore/map"),
+            1 to ("Ginger Island" to "tab/Explore/island"),
+            2 to ("Cave Guide" to "tab/Explore/caveGuide"),
+            3 to ("Calendar" to "tab/Explore/calendar"),
+            4 to ("Shops" to "tab/Explore/shops"),
+            6 to ("More" to "tab/Explore/more"),
+        )
+        for ((row, case) in expected) {
+            val (title, route) = case
+            assertEquals(title, ShellHubs.explore[row].title)
+            assertEquals(title, route, ShellTab.Explore.hubRowRoute(row))
+        }
+        assertEquals("Pro", ShellHubs.explore[5].title)
+        assertEquals(ShellTab.Explore.comingSoonRoute(5), ShellTab.Explore.hubRowRoute(5))
+    }
+
     @Test
     fun onlyFarmSettingsShowsTheCurrentFarm() {
         // iOS line 249: Farm Settings' subtitle is `farmService.currentFarm.displayName`; no other row has one.

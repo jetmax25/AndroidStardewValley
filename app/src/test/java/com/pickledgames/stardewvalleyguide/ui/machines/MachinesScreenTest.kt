@@ -367,6 +367,8 @@ class MachinesScreenTest {
         compose.onNodeWithTag("artisan.machine.recipe.${wine.id}").performScrollTo().performClick()
         assertEquals("tab/Farm/item/${wine.output.itemId}", route())
         back()
+        // ASV-530: the page draws again after Back; wait for "Open Keg" before scrolling to it.
+        waitFor(compose.onNodeWithTag(MachinePageMetric.OPEN_TAG))
         compose.onNodeWithTag(MachinePageMetric.OPEN_TAG).performScrollTo().performClick()
         assertEquals("tab/Farm/item/$KEG", route())
         tab(ShellTab.Farm).assertIsSelected()
