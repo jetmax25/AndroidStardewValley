@@ -25,6 +25,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -78,6 +79,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlin.coroutines.EmptyCoroutineContext
 import org.junit.After
 import org.junit.Before
 import org.junit.Assert.assertEquals
@@ -288,7 +290,7 @@ class SaveImportScreenTest {
         lateinit var model: SaveImportModel
         showScreen {
             key(round) {
-                model = rememberSaveImportModel(store, guideData) {}
+                model = remember { SaveImportModel(saveImportDependencies(store, guideData) {}, room.scope(Dispatchers.Main)) }
                 SaveImportScreen(model, farmName = "Unnamed Farm")
             }
         }
@@ -454,7 +456,104 @@ class SaveImportScreenTest {
         assertEquals("the old farm was not written", before, blocking { farmState.currentState(first) })
     }
 
+    /**
+     * A tab switch (Farm → Explore → Farm) keeps the preview (the model lives in the screen's entry, A13 / A18), and an
+     * apply started before the switch ends in its "Imported into …" summary on the screen shown after it.
+     */
+    @Test
+    fun aTabSwitchKeepsThePreviewAndAWriteInFlightEndsInItsSummary() {
+        blocking { store.ensureFirstFarm() }
+        val nav = showShell()
+        openImportFromTheHub(nav)
+        pickFolder()
+        switchTabAndBack(nav)
+        tag(SaveImportTags.APPLY).assert(hasText("Apply to “Unnamed Farm”"))
+
+        // Hold Room's one thread, so the apply starts and cannot finish before the switch.
+        val roomHeld = CountDownLatch(1)
+        room.io.dispatch(EmptyCoroutineContext, Runnable { roomHeld.await(TIMEOUT, TimeUnit.MILLISECONDS) })
+        try {
+            tag(SaveImportTags.APPLY).performScrollTo().performClick()
+            compose.waitUntil(TIMEOUT) { exists(hasTestTag(SaveImportTags.CANCEL) and isNotEnabledNode) }
+            switchTabAndBack(nav)
+        } finally {
+            roomHeld.countDown()
+        }
+        compose.waitUntil(TIMEOUT) { exists(hasTestTag(SaveImportTags.APPLIED)) }
+        tag(SaveImportTags.APPLIED).assert(hasText("Imported into “Unnamed Farm”", substring = true))
+    }
+
+    /** A picked folder that can't be listed shows "Couldn't open that", and the next Choose still opens a picker. */
+    @Test
+    fun aListingFailureShowsCouldntOpenThatAndChooseStillWorks() {
+        val model = bed.model(scope = room.scope(Dispatchers.Main))
+        val documents = object : SaveImportDocuments {
+            override fun folder(tree: Uri): SaveImportItem.Folder = throw SecurityException("permission revoked")
+            override fun files(uris: List<Uri>): List<SaveImportItem> = throw SecurityException("permission revoked")
+        }
+        showScreen {
+            SaveImportScreen(model, farmName = "Elm Farm", pickers = rememberSaveImportPickers(model::handlePicked, documents))
+        }
+        registry.answer = { SaveDocuments.tree }
+        tag(SaveImportTags.CHOOSE).performClick()
+        compose.waitUntil(TIMEOUT) { exists(hasTestTag(SaveImportTags.MESSAGE)) }
+        tag(SaveImportTags.MESSAGE).assert(hasText(SaveImportModel.COULDNT_OPEN_TITLE))
+        assertTrue("nothing was read", bed.reads.isEmpty())
+        registry.answer = dismissed
+        tag(SaveImportTags.CHOOSE).performClick()
+        until { registry.launched.size == 2 }
+    }
+
+    /** A picker that fails to launch shows "Couldn't open that" and leaves both pick buttons working. */
+    @Test
+    fun aFailedLaunchFreesThePickButtons() {
+        val model = bed.model(scope = room.scope(Dispatchers.Main))
+        showScreen { SaveImportScreen(model, farmName = "Elm Farm") }
+        registry.failLaunch = IllegalStateException("no documents app")
+        tag(SaveImportTags.CHOOSE).performClick()
+        compose.waitUntil(TIMEOUT) { exists(hasTestTag(SaveImportTags.MESSAGE)) }
+        tag(SaveImportTags.MESSAGE).assert(hasText(SaveImportModel.COULDNT_OPEN_TITLE))
+        registry.failLaunch = null
+        registry.answer = dismissed
+        tag(SaveImportTags.CHOOSE_FILES).performClick()
+        until { registry.launched.size == 1 }
+        tag(SaveImportTags.CHOOSE).performClick()
+        until { registry.launched.size == 2 }
+    }
+
+    /** The app's model reads behind the process-wide bound ([SaveImportModel.READ_LIMIT], ASV-498). */
+    @Test
+    fun theAppModelReadsBehindTheProcessWideReadLimit() {
+        blocking { store.ensureFirstFarm() }
+        showScreen {
+            SaveImportScreen(rememberSaveImportModel(store, guideData) {}, farmName = "Unnamed Farm")
+        }
+        val held = CountDownLatch(1)
+        SaveDocuments.gate = held
+        try {
+            registry.answer = { SaveDocuments.tree }
+            tag(SaveImportTags.CHOOSE).performClick()
+            until { SaveImportModel.READ_LIMIT.running.value == 1 }
+        } finally {
+            held.countDown()
+            SaveDocuments.gate = null
+        }
+        compose.waitUntil(TIMEOUT) { exists(hasTestTag(SaveImportTags.APPLY)) }
+        assertEquals(0, SaveImportModel.READ_LIMIT.running.value)
+    }
+
     // Helpers
+
+    private val isNotEnabledNode = SemanticsMatcher.keyIsDefined(SemanticsProperties.Disabled)
+
+    private fun switchTabAndBack(nav: NavHostController) {
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Explore.key)).performClick()
+        compose.waitUntil(TIMEOUT) { route(nav) == ShellTab.Explore.rootRoute }
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Farm.key)).performClick()
+        compose.waitUntil(TIMEOUT) { route(nav) == "tab/Farm/saveImport" }
+        compose.waitUntil(TIMEOUT) { exists(hasTestTag(SaveImportTags.CONTENT)) }
+    }
+
 
     /** A dismissed picker: no folder, or no files. */
     private val dismissed: (ActivityResultContract<*, *>) -> Any? =
@@ -560,6 +659,9 @@ class SaveImportScreenTest {
         val launched = mutableListOf<ActivityResultContract<*, *>>()
         val inputs = mutableListOf<Array<String>>()
         var answer: ((ActivityResultContract<*, *>) -> Any?)? = null
+
+        /** Thrown by the next launches (no picker comes up) while set. */
+        var failLaunch: Exception? = null
         private var pending: Int? = null
 
         val owner = object : ActivityResultRegistryOwner {
@@ -572,6 +674,7 @@ class SaveImportScreenTest {
             input: I,
             options: ActivityOptionsCompat?,
         ) {
+            failLaunch?.let { throw it }
             launched += contract
             @Suppress("UNCHECKED_CAST")
             inputs += (input as? Array<String>) ?: emptyArray()
@@ -626,6 +729,7 @@ class SaveDocuments : ContentProvider() {
     }
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        gate?.let { check(it.await(SaveImportScreenTest.TIMEOUT, TimeUnit.MILLISECONDS)) { "a held open was never released" } }
         val name = documentId(uri).substringAfterLast('/')
         val fixture = if (name == "SaveGameInfo") "pc16.SaveGameInfo" else "pc16.farm"
         val file = File(DIRECTORY, name).apply {
@@ -646,6 +750,9 @@ class SaveDocuments : ContentProvider() {
     companion object {
         const val AUTHORITY = "com.pickledgames.stardewvalleyguide.test.saves"
         const val FOLDER = "Mira_413298771"
+
+        /** When set, every open waits for it (holds a read inside its permit). */
+        @Volatile var gate: CountDownLatch? = null
         private val DIRECTORY = File("build/tmp/save-import-documents")
 
         val tree: Uri get() = DocumentsContract.buildTreeDocumentUri(AUTHORITY, FOLDER)

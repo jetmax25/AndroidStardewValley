@@ -1,6 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.saveimport
 
-import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -137,7 +136,12 @@ class SaveImportPickers internal constructor(
                 SaveImportPick.Folder -> launchFolder()
                 SaveImportPick.Files -> launchFiles()
             }
-        } catch (error: ActivityNotFoundException) {
+        } catch (error: CancellationException) {
+            pending = false
+            throw error
+        } catch (error: Exception) {
+            // No picker came up (no documents app: ActivityNotFoundException; or any other launch failure): free both
+            // pick buttons and show "Couldn't open that".
             pending = false
             onPicked()(Result.failure(error))
             return false

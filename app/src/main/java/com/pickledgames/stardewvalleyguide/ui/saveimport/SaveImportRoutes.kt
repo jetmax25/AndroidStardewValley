@@ -4,8 +4,14 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -41,17 +47,37 @@ fun NavGraphBuilder.saveImportDestinations(tab: ShellTab, deps: FarmDependencies
 }
 
 /**
- * The screen's [SaveImportModel], built once per screen with the screen's `rememberCoroutineScope()` (a page model,
- * A14) over [saveImportDependencies]. Not rebuilt when the current farm changes: "Create New Farm from Save" makes the
- * new farm current while its "Created “…”" summary is up, and a rebuilt model would wipe it.
+ * Where the screen keeps its [SaveImportModel]: a [ViewModel] in the screen's own back-stack entry (A18, as
+ * `MachinePageHolder`), whose [viewModelScope] is the model's scope. So a tab switch (Farm → Explore → Farm), Back from
+ * a page over it or a rotation keeps the preview, and a write started before it still ends in its summary on the same
+ * model. Not rebuilt when the current farm changes: "Create New Farm from Save" makes the new farm current while its
+ * "Created “…”" summary is up ([saveImportDependencies] reads the current farm at each call instead). [onFinished] is
+ * set from composition, so Cancel and Done always pop the screen that is shown.
+ */
+internal class SaveImportModelHolder(store: FarmStore, guideData: GuideData) : ViewModel() {
+    var onFinished: () -> Unit = {}
+    val model: SaveImportModel = SaveImportModel(saveImportDependencies(store, guideData) { onFinished() }, viewModelScope)
+
+    companion object {
+        /** The holder's key in its entry's ViewModel store. */
+        const val KEY: String = "saveImport/model"
+    }
+}
+
+/**
+ * The screen's [SaveImportModel], from its [SaveImportModelHolder] in [LocalViewModelStoreOwner] (the screen's entry;
+ * the holder itself is remembered once per screen, A14). [onFinished] (the pop) is kept current from composition.
  */
 @Composable
 fun rememberSaveImportModel(store: FarmStore, guideData: GuideData, onFinished: () -> Unit): SaveImportModel {
-    val scope = rememberCoroutineScope()
-    val finish by rememberUpdatedState(onFinished)
-    return remember(store, guideData, scope) {
-        SaveImportModel(saveImportDependencies(store, guideData) { finish() }, scope)
+    val owner = checkNotNull(LocalViewModelStoreOwner.current) { "The Import from Save screen needs a ViewModelStoreOwner" }
+    val holder = remember(store, guideData, owner) {
+        val factory = viewModelFactory { initializer { SaveImportModelHolder(store, guideData) } }
+        ViewModelProvider.create(owner, factory)[SaveImportModelHolder.KEY, SaveImportModelHolder::class]
     }
+    val finish by rememberUpdatedState(onFinished)
+    SideEffect { holder.onFinished = { finish() } }
+    return holder.model
 }
 
 /**
@@ -78,7 +104,8 @@ fun saveImportDependencies(store: FarmStore, guideData: GuideData, onFinished: (
 
     suspend fun current(): SaveImportDependencies? = store.currentFarm().first()?.let { forFarm(it.id) }
 
-    // The empty farm, the mapping, the item names and the new farm do not depend on the current farm.
+    // The empty farm, the mapping, the item names and the new farm do not depend on the current farm. Every
+    // farm-dependent field of forFarm must be replaced here with a current() lookup (see NO_FARM).
     return forFarm(NO_FARM).copy(
         currentFarm = { current()?.currentFarm?.invoke() },
         applyToCurrent = { diff, categories, uniqueMultiplayerId, farmhands ->
@@ -88,7 +115,11 @@ fun saveImportDependencies(store: FarmStore, guideData: GuideData, onFinished: (
     )
 }
 
-/** The id the farm-independent dependencies are built with; never read as a farm. */
+/**
+ * The id the farm-independent dependencies are built with; never read as a farm. Every farm-dependent field of
+ * [SaveImportDependencies.forFarm] (today `currentFarm` and `applyToCurrent`; ASV-487's `knownPlayers` next) must be
+ * replaced in [saveImportDependencies]'s `copy` with a [current] lookup, or the app reads farm -1.
+ */
 private const val NO_FARM: Long = -1L
 
 /** Pops the screen (iOS `popViewController`), through the activity's Back, as every pushed screen goes back. */
