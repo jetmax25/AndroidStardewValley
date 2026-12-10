@@ -374,6 +374,7 @@ class CalendarEngineTest {
             "next ignores filters: the day keeps its entries",
             listOf(Festival("shut-fest")), next.entriesOf(CalendarEntryKind.FESTIVAL),
         )
+        assertEquals("next keeps every kind of the day, not only its own", engine.day(context(Season.SPRING, 13)), next)
         assertEquals(
             listOf(Festival("shut-fest")),
             engine.days(farm, 3, CalendarFilters())[1].entriesOf(CalendarEntryKind.FESTIVAL),

@@ -82,7 +82,7 @@ class CalendarEngine(
         Closure(row.shopName, weekdays, row.closedOnFestivals, extra)
     }
 
-    // Days (each takes [CalendarFilters], every kind on by default, and applies it last, as iOS `:54-75`)
+    // Days: each takes [CalendarFilters] (all on by default), applied last as iOS `:54-75`; [next] takes none
 
     /** The 28 days of [season] in farm year [year], day 1 first. */
     fun month(season: Season, year: Int, filters: CalendarFilters = CalendarFilters()): List<CalendarDay> =

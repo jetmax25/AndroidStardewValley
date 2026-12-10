@@ -81,6 +81,8 @@ class CalendarFiltersTest {
         assertTrue(
             CalendarFilters.fromExtras(mapOf("filter.festival" to "on", "filter.unknownKind" to "off")).hidden.isEmpty(),
         )
+        // Only the exact bytes `off` hide a kind.
+        assertTrue(CalendarFilters.fromExtras(mapOf("filter.festival" to "OFF")).hidden.isEmpty())
     }
 
     /** The `<kind>` part of each key is persisted: pin the raw values, in iOS order. */
