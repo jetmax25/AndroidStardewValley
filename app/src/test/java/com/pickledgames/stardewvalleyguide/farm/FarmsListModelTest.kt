@@ -160,7 +160,7 @@ class FarmsListModelTest {
         waitUntil { reported.size == 2 }
         settle()
         assertEquals(listOf<Long?>(home, beach), reported.toList())
-        assertEquals(beach, rowsWhere { rows -> rows.single { it.isCurrent }.id == beach }.single { it.isCurrent }.id)
+        assertEquals(beach, rowsWhere { rows -> rows.singleOrNull { it.isCurrent }?.id == beach }.single { it.isCurrent }.id)
     }
 
     @Test

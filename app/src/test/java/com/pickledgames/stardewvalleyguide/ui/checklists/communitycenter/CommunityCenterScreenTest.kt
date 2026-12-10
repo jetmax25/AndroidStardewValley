@@ -237,6 +237,9 @@ class CommunityCenterScreenTest {
         compose.waitUntil(TIMEOUT) {
             compose.onAllNodesWithTag(CommunityCenterListMetric.SHOPPING_TAG).fetchSemanticsNodes().isNotEmpty()
         }
+        // The waits say "at least one"; these say "exactly one", so a doubled bar or shopping row still fails.
+        compose.onNodeWithContentDescription("${CommunityCenterStrings.TITLE}, Test Farm").assertExists()
+        compose.onNodeWithTag(CommunityCenterListMetric.SHOPPING_TAG).assertExists()
         // Standard shows no Remixed line and no "Change".
         compose.onNodeWithTag(CommunityCenterListMetric.REMIXED_TAG).assertDoesNotExist()
         compose.onNodeWithText(CommunityCenterStrings.CHANGE).assertDoesNotExist()

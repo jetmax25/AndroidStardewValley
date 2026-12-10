@@ -92,9 +92,11 @@ private fun worstQuery(alphabet: String): Pair<String, List<Synonym>> {
 }
 
 /**
- * One search's time, in ms: [cpu] the calling thread's CPU time, which the budgets hold (ASV-530), and [wall] the wall
- * time, which only the backstop holds. iOS times the wall clock (`SearchPerformanceTests.swift:43-47` at `034ccf35`)
- * on a dedicated simulator; a loaded machine's wall time measures the machine, not the search (BACKLOG 13.8.4).
+ * One search's time, in ms: [cpu] the calling thread's CPU time, which the budgets hold (ASV-530), and [wall] the median
+ * wall time of its runs, which only the backstop ([WALL_BACKSTOP_MS]) holds. iOS times the wall clock
+ * (`SearchPerformanceTests.swift:43-47` at `034ccf35`) on a dedicated simulator; a loaded machine's wall time measures
+ * the machine, not the search (BACKLOG 13.8.4). The thread's CPU clock does not see a search that blocks, work it hands
+ * to another thread, or GC run on other threads: those are held only to the backstop.
  */
 private class Timing(val cpu: Double, val wall: Double) {
     override fun toString() = "cpu ms=$cpu wall ms=$wall"
@@ -109,10 +111,13 @@ private fun measure(query: String, engine: SearchEngine): Timing {
     return Timing((threads.currentThreadCpuTime - cpu) / 1e6, (System.nanoTime() - wall) / 1e6)
 }
 
-/** The worst of [repeats] runs, as iOS takes it: CPU and wall each their own worst. */
+/**
+ * The worst CPU time of [repeats] runs, as iOS takes it, and their median wall time: the backstop holds the median, as
+ * `SearchKeystrokePerformanceTest`'s does, so one stall on a busy runner does not fail it.
+ */
 private fun timed(query: String, engine: SearchEngine, repeats: Int = 3): Timing {
     val runs = List(repeats) { measure(query, engine) }
-    return Timing(runs.maxOf { it.cpu }, runs.maxOf { it.wall })
+    return Timing(runs.maxOf { it.cpu }, runs.map { it.wall }.sorted()[repeats / 2])
 }
 
 /**
@@ -135,8 +140,10 @@ private fun assertUnder(what: String, time: Timing, budget: Double) {
 }
 
 /**
- * The wall-time backstop (ASV-530), as `SearchKeystrokePerformanceTest`'s (ASV-335/ASV-450): ten times the CPU
- * budget, so it fails only a search that blocks or does an order of magnitude more work, never a busy runner.
+ * The wall-time backstop on each search's median wall time (ASV-530), as `SearchKeystrokePerformanceTest`'s
+ * (ASV-335/ASV-450): ten times the CPU budget, so it fails only a search that blocks or does an order of magnitude more
+ * work, never a busy runner. It is the only bound on what the thread's CPU clock misses: blocking, work done off the
+ * calling thread, and GC on other threads.
  */
 private const val WALL_BACKSTOP_MS = 1000.0
 
@@ -192,12 +199,17 @@ class SearchPerformanceTest {
         warmUp(engine, queries)
 
         var slowest = "" to Timing(0.0, 0.0)
+        var slowestWall = "" to Timing(0.0, 0.0)
         for (query in queries) {
             val time = timed(query, engine)
             if (time.cpu > slowest.second.cpu) slowest = query to time
+            if (time.wall > slowestWall.second.wall) slowestWall = query to time
             assertUnder(query, time, BUDGET_MS)
         }
-        println("PERF representative corpus=${engine.entityCount} slowest=${slowest.first} ${slowest.second}")
+        println(
+            "PERF representative corpus=${engine.entityCount} slowest=${slowest.first} ${slowest.second} " +
+                "slowest wall=${slowestWall.first} ${slowestWall.second}",
+        )
     }
 
     /**
