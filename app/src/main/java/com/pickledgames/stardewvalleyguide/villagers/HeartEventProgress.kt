@@ -7,6 +7,7 @@ import com.pickledgames.stardewvalleyguide.farm.TrackerSlots
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.withLock
 
 /**
  * The heart events farm [farmId] has seen, as [playerId] sees them: iOS `FarmProgressServiceProtocol`'s
@@ -36,16 +37,32 @@ class HeartEventProgress(
     suspend fun setSeen(eventId: Int, seen: Boolean) =
             store.setCompleted(farmId, TrackerDomains.VILLAGER_EVENT_IDS, entityId(eventId), seen, writePlayer())
 
-    /** Flips [eventId]'s seen flag; returns the new state. */
-    suspend fun toggle(eventId: Int): Boolean = checkNotNull(toggleIf(eventId) { true })
+    /**
+     * Flips [eventId]'s seen flag; returns the new state. Ungated, so it reads no spouse and takes no lock: the read
+     * and the write are one transaction ([FarmStore.toggleCompletedIf]).
+     */
+    suspend fun toggle(eventId: Int): Boolean = checkNotNull(
+            store.toggleCompletedIf(farmId, TrackerDomains.VILLAGER_EVENT_IDS, entityId(eventId), writePlayer()) { true }
+    )
 
     /**
-     * Flips [eventId]'s seen flag when [allow] passes for the flag as stored now; returns the new state, or null when
-     * [allow] refused. iOS toggles on the main actor; here the read, the check and the write are one transaction
-     * ([FarmStore.toggleCompletedIf], ASV-347), so a second tap reads what the first one wrote.
+     * Flips [eventId]'s seen flag when [allow] passes for the flag as stored now and for the spouse of the player the
+     * write lands on; returns the new state, or null when [allow] refused. iOS reads the spouse and toggles for one
+     * player in one main-actor turn (`EventsViewModel.swift` `toggle`, `canTick`; `farmhandID()` resolves both). Here
+     * the write player is resolved once; its spouse row is read fresh and the flag flipped under
+     * [FriendshipProgress.lockFor] (farm, that player), so a partner change cannot land between them; the flag's read,
+     * check and write are one transaction ([FarmStore.toggleCompletedIf], ASV-347), so a second tap reads what the
+     * first one wrote (ASV-533).
      */
-    suspend fun toggleIf(eventId: Int, allow: (seen: Boolean) -> Boolean): Boolean? =
-            store.toggleCompletedIf(farmId, TrackerDomains.VILLAGER_EVENT_IDS, entityId(eventId), writePlayer(), allow)
+    suspend fun toggleIf(eventId: Int, allow: (seen: Boolean, spouseId: String?) -> Boolean): Boolean? {
+        val player = writePlayer()
+        return FriendshipProgress.lockFor(farmId, player).withLock {
+            val spouse = store.slots(farmId, TrackerDomains.SPOUSE, FriendshipProgress.SPOUSE_ENTRY_ID, player).textValue
+            store.toggleCompletedIf(farmId, TrackerDomains.VILLAGER_EVENT_IDS, entityId(eventId), player) { seen ->
+                allow(seen, spouse)
+            }
+        }
+    }
 
     companion object {
         /** The entity id an event is stored under. Persisted: never change it. */

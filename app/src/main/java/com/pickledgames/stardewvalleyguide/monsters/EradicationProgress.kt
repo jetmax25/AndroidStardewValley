@@ -17,12 +17,17 @@ import java.util.concurrent.ConcurrentHashMap
  * - kills: the int slot of entity id `<goalId>` (`"slimes"`); absent = 0; never below 0. An edit ([FarmStore.setValue]).
  * - "Reward claimed": the completion flag of entity id `claimed.<goalId>`. A check-off ([FarmStore.toggleCompleted]).
  *
- * One [Mutex] per farm and player ([lockFor]) serializes [setKills], [step]'s read-then-write and [toggleClaimed], so
- * two quick `+1` taps never lose one, and a "Set kills" never lands inside a step's read and write (DECISIONS A14;
- * [setKills] took the lock in ASV-302, review of #158). The lock belongs to the farm and player, not to the instance
- * (ASV-445, sprint-6a LANES rule 2): a monster page on another tab holds its own source and so its own instance
- * (DECISIONS A18), and its steps still wait on the Kill goals list's. Each step reads the stored count fresh inside the
- * lock ([currentKills]), never the count a screen drew. Reading never writes.
+ * One [Mutex] per farm and player ([lockFor]) serializes [setKills], [step] and [toggleClaimed], so two quick `+1`
+ * taps never lose one, and a "Set kills" never lands inside a step (DECISIONS A14; [setKills] took the lock in
+ * ASV-302, review of #158). The lock belongs to the farm and player, not to the instance (ASV-445, sprint-6a LANES
+ * rule 2): a monster page on another tab holds its own source and so its own instance (DECISIONS A18), and its steps
+ * still wait on the Kill goals list's.
+ *
+ * A save import writes kills inside its own Room transaction without the lock ([FarmStore.applyImport]: its block
+ * cannot suspend to take a [Mutex]). Room's transaction, not the lock, orders a step against an import: [step]'s read
+ * of the stored count and its write are one transaction ([FarmStore.updateValue], ASV-549, BACKLOG 14.1.3), so the
+ * import lands wholly before the read or wholly after the write, and a step never overwrites an imported count. Each
+ * step reads the stored count fresh, never the count a screen drew. Reading never writes.
  */
 class EradicationProgress(
     private val store: FarmStore,
@@ -61,11 +66,16 @@ class EradicationProgress(
 
     /**
      * Adds [delta] (negative removes) to the count the store holds now, clamped at 0 and saturating at [Int.MAX_VALUE]
-     * (iOS `add`, `addingReportingOverflow`). Locked: the read (fresh from the store) and the write are one step.
+     * (iOS `add`, `addingReportingOverflow`). Locked, and the read (fresh from the store) and the write are one Room
+     * transaction ([FarmStore.updateValue]), so an import never lands between them.
      */
-    suspend fun step(goalId: String, delta: Int) = lock.withLock {
-        val sum = currentKills(goalId).toLong() + delta
-        write(goalId, sum.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt())
+    suspend fun step(goalId: String, delta: Int) {
+        lock.withLock {
+            store.updateValue(farmId, DOMAIN, goalId, playerId) { old ->
+                val sum = maxOf(0, old ?: 0).toLong() + delta
+                sum.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+            }
+        }
     }
 
     /** Flips [goalId]'s "Reward claimed" flag: a check-off. */

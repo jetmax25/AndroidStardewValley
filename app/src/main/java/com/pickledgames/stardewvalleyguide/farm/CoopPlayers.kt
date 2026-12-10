@@ -33,7 +33,8 @@ class CoopWriteException(val error: CoopRoster.WriteError) : Exception("Co-op ro
  * player is device-local ([preference]). Every roster write is a read-modify-write under the process-wide lock of its
  * farm ([lockFor], LANES rule 2): it decides from a fresh read inside the lock, writes, then stores the farm's
  * `playerCount` through [FarmStore.updateContext] (the one farm-row write path, LANES rule 13), the roster read again
- * and [CoopPlayerCount.playerCount] applied inside that transaction to the `ctx` it hands over.
+ * and [CoopPlayerCount.playerCount] applied inside that transaction to the `ctx` it hands over. [addPlayer] also makes
+ * its read, check and writes one Room transaction, which orders it against a save import's (ASV-549).
  *
  * Never a check-off: no write here sets a completion flag on a progress domain (only the roster's tombstone).
  *
@@ -134,20 +135,44 @@ class CoopPlayers(
 
     /**
      * Adds [record] as given (a save import, sprint 6b, names the id and the `uniqueMultiplayerID`), through
-     * [CoopRoster.checkAdd] on the rows read inside the lock. Throws [CoopWriteException] when it refuses.
+     * [CoopRoster.checkAdd]. Throws [CoopWriteException] when it refuses, having written nothing.
+     *
+     * Under the lock, and the roster read, [CoopRoster.checkAdd], the row write and the `playerCount` write are one
+     * Room transaction ([FarmStore.inTransaction]; ASV-549, BACKLOG 14.1.4): a save import adds farmhands inside its own
+     * transaction without the lock (its block cannot suspend), so only the transaction orders the two. The import
+     * commits wholly before the read (the add then sees its farmhands and refuses past [CoopRoster.ROW_LIMIT]) or waits
+     * until the add has committed (the import's own `checkAdd` then refuses), so the live farmhands never pass the limit.
      */
     suspend fun addPlayer(farmId: Long, record: PlayerRecord) {
-        rosterWrite(farmId) { rows ->
-            CoopRoster.checkAdd(record, farmId, rows)?.let { throw CoopWriteException(it) }
-            store.setText(farmId, CoopRoster.DOMAIN, record.id, CoopRoster.encode(record))
+        lockFor(farmId).withLock {
+            store.inTransaction {
+                val rows = store.rowsNow(farmId, CoopRoster.DOMAIN)
+                val before = CoopRoster.players(farmId, rows).size
+                CoopRoster.checkAdd(record, farmId, rows)?.let { throw CoopWriteException(it) }
+                store.setTextNow(farmId, CoopRoster.DOMAIN, record.id, CoopRoster.encode(record))
+                store.updateContextNow(farmId) { ctx ->
+                    val players = CoopRoster.players(farmId, store.rowsNow(farmId, CoopRoster.DOMAIN)).size
+                    ctx.copy(playerCount = CoopPlayerCount.playerCount(players, before, ctx.playerCount))
+                }
+            }
+            publish(farmId)
         }
     }
 
-    /** Renames live player [id] (the host too) to [name], trimmed; the record keeps its id. [CoopRoster.WriteError.UNKNOWN_ID] otherwise. */
+    /**
+     * Renames live player [id] (the host too) to [name], trimmed; the record keeps its id.
+     * [CoopRoster.WriteError.UNKNOWN_ID] for an id no live player has; [CoopRoster.WriteError.SECOND_HOST] for an
+     * `isHost` record off the derived host id ([PlayerRecord.hostId]), as iOS's app service refuses it
+     * (`SDCoopPlayerService.renamePlayer` at `034ccf35`; ASV-532). Decided from the rows read inside the lock; a refused
+     * rename writes nothing.
+     */
     suspend fun renamePlayer(farmId: Long, id: String, name: String) {
         rosterWrite(farmId) { rows ->
             val record = CoopRoster.players(farmId, rows).firstOrNull { it.id == id }
                     ?: throw CoopWriteException(CoopRoster.WriteError.UNKNOWN_ID)
+            if (record.isHost && id != PlayerRecord.hostId(farmId)) {
+                throw CoopWriteException(CoopRoster.WriteError.SECOND_HOST)
+            }
             store.setText(farmId, CoopRoster.DOMAIN, id, CoopRoster.encode(record.copy(name = name.trim())))
         }
     }
@@ -217,8 +242,17 @@ class CoopPlayers(
         changes.tryEmit(farmId to roster(farmId))
     }
 
-    private fun resolve(farmId: Long, roster: List<PlayerRecord>): String =
-            PlayerRecord.progressPlayerId(preference.activePlayerId(farmId, roster), farmId)
+    /**
+     * The viewed player's progress `playerId`: the preference resolved against [roster], then looked up in it, so any
+     * `isHost` record reads the host's rows (the record form of [PlayerRecord.progressPlayerId]; iOS
+     * `SDTrackerProgressService.farmhandID()` `.active` at `034ccf35`, ASV-532). An id the roster lacks (only the
+     * derived host, when no host row is listed) takes the id form.
+     */
+    private fun resolve(farmId: Long, roster: List<PlayerRecord>): String {
+        val id = preference.activePlayerId(farmId, roster)
+        val record = roster.firstOrNull { it.id == id } ?: return PlayerRecord.progressPlayerId(id, farmId)
+        return PlayerRecord.progressPlayerId(record, farmId)
+    }
 
     companion object {
         private val locks = ConcurrentHashMap<Long, Mutex>()

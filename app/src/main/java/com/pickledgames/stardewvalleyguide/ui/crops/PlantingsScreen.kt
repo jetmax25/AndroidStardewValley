@@ -1,21 +1,12 @@
 package com.pickledgames.stardewvalleyguide.ui.crops
 
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -27,14 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -55,17 +40,16 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
-import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListScreen
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRemovableRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
-import com.pickledgames.stardewvalleyguide.ui.notes.NotesPopupMenu
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -75,7 +59,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * My plantings (ASV-424), iOS `PlantingsHostingController` / `PlantingsView` / `PlantingsRows` / `PlantingRowView`
@@ -90,8 +73,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  *   `StardewListScreen`, not on the tracker list (which has no sprite, remove action or "none yet" line).
  * - A row ([PlantingRowItem]): the "Harvested" box on a one-shot crop only, the crop's sprite, "Cauliflower ×10" over its
  *   status; one TalkBack stop whose actions are "Mark done" / "Mark not done" and "Remove planting". The row's tap
- *   opens the crop's item page on [tab] ([FarmDependencies.openItem]). "Remove planting" is the long-press menu, a
- *   leftward swipe's button and the custom action; not confirmed, as iOS (D1).
+ *   opens the crop's item page on [tab] ([FarmDependencies.openItem]). "Remove planting" is the long-press menu and the
+ *   custom action, with no swipe (iOS `PlantingsView.swift:70-73`, ASV-541); not confirmed, as iOS (D1).
  * - Writes go through [launchEdit]; the box and Remove decide from the store's fresh read under its per-farm lock
  *   ([PlantingsModel.toggleHarvested]), never from the row drawn, so a quick second tap acts on the first one's write.
  * - The model lives in this page's back-stack entry ([rememberPlantingsSource], DECISIONS A18), keyed on the farm id
@@ -200,7 +183,13 @@ private fun PlantingRowItem(
     onOpen: (PlantingRow) -> Unit,
     onRemove: (String) -> Unit,
 ) {
-    PlantingRemovable(onRemove = { onRemove(row.id) }, modifier = Modifier.testTag(PlantingsMetric.rowTag(row.id))) { actions ->
+    // iOS's planting row has the accessibility action and the context menu only, no swipe (`PlantingsView.swift:70-73`).
+    StardewRemovableRow(
+        actionName = PlantingsText.REMOVE_ACTION,
+        onRemove = { onRemove(row.id) },
+        swipe = false,
+        modifier = Modifier.testTag(PlantingsMetric.rowTag(row.id)),
+    ) { actions ->
         StardewRow(
             title = row.title,
             subtitle = row.status,
@@ -214,83 +203,6 @@ private fun PlantingRowItem(
     }
 }
 
-/**
- * A row's "Remove planting" (iOS `.contextMenu` and `.accessibilityAction(named:)`; the swipe as ASV-428's Notes rows):
- * the accessibility action handed to [content] (the row clears and sets its own semantics, so it carries the action
- * itself), a long press that opens a menu with "Remove planting", and a leftward swipe past
- * [PlantingsMetric.swipeThreshold] that shows a "Remove planting" button beside the row (a rightward one hides it). No
- * confirmation, as iOS (README decision 7).
- */
-@Composable
-private fun PlantingRemovable(
-    onRemove: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable (actions: List<CustomAccessibilityAction>) -> Unit,
-) {
-    var revealed by rememberSaveable { mutableStateOf(false) }
-    var menuOpen by rememberSaveable { mutableStateOf(false) }
-    val threshold = with(LocalDensity.current) { PlantingsMetric.swipeThreshold.toPx() }
-    val across = remember { FloatArray(1) }
-    val actions = remember(onRemove) { listOf(CustomAccessibilityAction(PlantingsText.REMOVE_ACTION) { onRemove(); true }) }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StardewSpace.s),
-        // The inset is inside the gestures, so a swipe that starts at the row's edge is still the row's.
-        modifier = modifier
-            .draggable(
-                orientation = Orientation.Horizontal,
-                state = rememberDraggableState { delta -> across[0] += delta },
-                onDragStarted = { across[0] = 0f },
-                onDragStopped = {
-                    if (across[0] < -threshold) revealed = true else if (across[0] > threshold) revealed = false
-                },
-            )
-            .pointerInput(Unit) {
-                // On the Initial pass, before the row's own tap: a press held past the long-press timeout without
-                // moving opens the menu, and the rest of that gesture is consumed so the row does not open too.
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    val released = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                        while (true) {
-                            val change = awaitPointerEvent(PointerEventPass.Initial).changes
-                                .firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed || (change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
-                        }
-                    }
-                    if (released == null) {
-                        menuOpen = true
-                        do {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            event.changes.forEach { it.consume() }
-                        } while (event.changes.any { it.pressed })
-                    }
-                }
-            }
-            .stardewRowInset(),
-    ) {
-        Box(Modifier.weight(1f)) {
-            content(actions)
-            if (menuOpen) {
-                NotesPopupMenu(
-                    options = listOf(PlantingsText.REMOVE_ACTION to { menuOpen = false; onRemove() }),
-                    onDismiss = { menuOpen = false },
-                )
-            }
-        }
-        if (revealed) {
-            StardewButton(
-                title = PlantingsText.REMOVE_ACTION,
-                onClick = {
-                    revealed = false
-                    onRemove()
-                },
-                // As wide as its words: the button fills the width it is given.
-                modifier = Modifier.width(IntrinsicSize.Max).testTag(PlantingsMetric.SWIPE_REMOVE_TAG),
-            )
-        }
-    }
-}
-
 /** My plantings' fixed values. */
 object PlantingsMetric {
     /** The list's test tag. */
@@ -298,12 +210,6 @@ object PlantingsMetric {
 
     /** "No plantings yet…". */
     const val NONE_YET_TAG: String = "crops.plantings.noneYet"
-
-    /** The button a leftward swipe shows. */
-    const val SWIPE_REMOVE_TAG: String = "crops.plantings.swipeRemove"
-
-    /** How far a row is dragged sideways before the swipe counts (ASV-428's Notes rows: 50 dp). */
-    val swipeThreshold = 50.dp
 
     /** A planting row's test tag: iOS's accessibility identifier `crops.planting.<id>`. */
     fun rowTag(id: String): String = "crops.planting.$id"

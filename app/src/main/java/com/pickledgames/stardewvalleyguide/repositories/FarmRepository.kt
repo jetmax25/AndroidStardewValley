@@ -35,6 +35,14 @@ import java.util.concurrent.ConcurrentHashMap
  * unchanged and emit nothing. A farm skipped while a change was pending whose persist then writes nothing (a tick and
  * untick before the persist ran) gets one more refresh, since no table change will come (ASV-107).
  *
+ * New and deleted farms (ASV-532, BACKLOG 13.1.1): a refresh also reads the farm rows the adapter does not track (a
+ * farm the new UI's `FarmStore.createFarm` made), loads their checklists ([LegacyChecklistAdapter.load], as [load]
+ * does) and appends them; a cached farm whose row is gone (the new UI's `FarmStore.deleteFarm`) is removed and
+ * forgotten by the adapter, so a later old-screen tick on it writes nothing ([updateSelectedFarm]). When the removed
+ * farm was selected, the selection follows [SELECTED_FARM_ID] as `FarmStore.deleteFarm` leaves it (emitted once on
+ * [getSelectedFarmChanges]). A farm this repository's own [addFarm] inserted after a refresh's read is never removed
+ * by that refresh ([ownInserts]).
+ *
  * Threads (ASV-107): after the first load, [farms] is written and [selectedFarmSubject] emits only on the main thread.
  * The writers' database work runs on the caller's thread (io); their cache update then runs on [mainScheduler], or at
  * once when the caller is already on the main thread, and the returned `Single` succeeds after it. That cache update
@@ -65,6 +73,13 @@ class FarmRepository(
 
     /** Asks for one more refresh: a farm was skipped because the old screens staged during the read (ASV-104). */
     private val retries: PublishSubject<Unit> = PublishSubject.create()
+
+    /**
+     * Farms [addFarm] inserted that a refresh's read may have missed (ASV-532): a refresh takes a snapshot of this set
+     * before its read (each of those rows was inserted before the snapshot, so the read holds it) and drops those ids
+     * after its apply; an id added after the snapshot keeps its farm from being taken for a deleted one.
+     */
+    private val ownInserts: MutableSet<Long> = ConcurrentHashMap.newKeySet()
 
     /** Farms a refresh skipped while an old-screen change was pending and no persist has settled since (ASV-107). */
     private val skippedWhilePending: MutableSet<Long> = ConcurrentHashMap.newKeySet()
@@ -120,10 +135,11 @@ class FarmRepository(
 
     /**
      * The farm the Edit Farms screen means by [farm] at [position]. Id 0 is never a saved farm (Room ids start at 1):
-     * it is an unsaved copy the screen listed, so the cached farm at [position] is the real one. A non-zero id is used
-     * as given.
+     * it is an unsaved copy the screen listed, so the cached farm at [position] is the real one, or null when the
+     * cache no longer has that position (a refresh removed a farm the screen's copied list still shows, ASV-532). A
+     * non-zero id is used as given.
      */
-    private fun resolve(farm: Farm, position: Int): Farm = if (farm.id == 0L) farms[position] else farm
+    private fun resolve(farm: Farm, position: Int): Farm? = if (farm.id == 0L) farms.getOrNull(position) else farm
 
     fun toggleSelectedFarm(direction: Int): Single<Farm> {
         return getFarms()
@@ -148,6 +164,8 @@ class FarmRepository(
      * farm rows written; no caller reads it.
      */
     fun updateSelectedFarm(farm: Farm): Single<Int> {
+        // A farm the adapter no longer tracks was deleted (here or by the new UI, ASV-532): its tick writes nothing.
+        if (checklists.version(farm.id) < 0) return Single.just(0)
         checklists.stage(farm)
         return Single.create<Int> { emitter ->
             if (!emitter.io { checklists.persist(farm.id) }) return@create
@@ -189,10 +207,17 @@ class FarmRepository(
     /**
      * Saves the Edit Farms dialog's edit of the farm at [position]: its name and type on the farm row, its checklists
      * through [checklists]. A [farm] with id 0 (an unsaved copy the screen listed) is saved on the cached farm at
-     * [position], with that farm's id; a non-zero id is used as given (ASV-102).
+     * [position], with that farm's id; a non-zero id is used as given (ASV-102). A farm the adapter no longer tracks
+     * (deleted here or by the new UI, ASV-532) writes nothing and emits 0; the cache is updated by id, never by
+     * [position], since the screen's copied list may be stale.
      */
     fun updateFarm(farm: Farm, position: Int): Single<Int> {
-        val target = if (farm.id == 0L) farm.copy(id = resolve(farm, position).id) else farm
+        val target = if (farm.id == 0L) {
+            farm.copy(id = (resolve(farm, position) ?: return Single.just(0)).id)
+        } else {
+            farm
+        }
+        if (checklists.version(target.id) < 0) return Single.just(0)
         checklists.stage(target)
         return Single.create<Int> { emitter ->
             var updated = 0
@@ -201,7 +226,9 @@ class FarmRepository(
                         checklists.persist(target.id)
                     }) return@create
             emitter.finishOnMain {
-                farms[position] = target
+                // By id: a refresh may have removed or moved farms since the screen copied its list (ASV-532).
+                val index = farms.indexOfFirst { it.id == target.id }
+                if (index >= 0) farms[index] = target
                 settled(target.id)
                 updated
             }
@@ -213,10 +240,13 @@ class FarmRepository(
      * at [position]; a non-zero id is used as given. If it was the selected farm, the first remaining farm is selected,
      * written to [SELECTED_FARM_ID] and emitted on [getSelectedFarmChanges]; if it sat above the selection, the same
      * farm stays selected (ASV-102). The cached farm is resolved when this is called (the screens call it on the main
-     * thread), as [updateFarm] does.
+     * thread), as [updateFarm] does; an unsaved copy at a [position] the cache no longer has (a refresh removed a farm
+     * the screen's copied list still shows) deletes nothing and completes (ASV-532). When another farm was selected
+     * but [SELECTED_FARM_ID] names the deleted one (the new UI chose it meanwhile), the old screens' selection is
+     * written back to [SELECTED_FARM_ID], so both UIs agree (ASV-532).
      */
     fun deleteFarm(farm: Farm, position: Int): Completable {
-        val target = resolve(farm, position)
+        val target = resolve(farm, position) ?: return Completable.complete()
         return Single.create<Unit> { emitter ->
             if (!emitter.io {
                         farmDao.deleteFarm(target)
@@ -224,14 +254,22 @@ class FarmRepository(
                     }) return@create
             emitter.finishOnMain {
                 skippedWhilePending.remove(target.id)
-                farms.removeAt(position)
+                ownInserts.remove(target.id)
+                // By id: a refresh may have removed it already, or moved it, since the call (ASV-532).
+                val index = farms.indexOfFirst { it.id == target.id }
+                if (index >= 0) farms.removeAt(index)
                 if (target.id == selectedFarmId) {
                     if (farms.isNotEmpty()) {
                         select(farms[0], 0)
                         selectedFarmSubject.onNext(farms[0])
                     }
-                } else if (position < selectedFarmIndex) {
-                    selectedFarmIndex--
+                } else {
+                    farms.indexOfFirst { it.id == selectedFarmId }.takeIf { it >= 0 }?.let { selectedFarmIndex = it }
+                    // The new UI chose the deleted farm meanwhile: both UIs agree on the old screens' selection.
+                    if (sharedPreferences.getLong(SELECTED_FARM_ID, -1) == target.id && farms.isNotEmpty()) {
+                        val i = selectedFarmIndex.coerceIn(farms.indices)
+                        select(farms[i], i)
+                    }
                 }
             }
         }.ignoreElement()
@@ -240,11 +278,13 @@ class FarmRepository(
     fun addFarm(farm: Farm): Single<Farm> {
         return Single.create<Farm> { emitter ->
             var farmWithId: Farm? = null
-            if (!emitter.io { farmWithId = insert(farm) }) return@create
+            if (!emitter.io { farmWithId = insert(farm).also { ownInserts += it.id } }) return@create
             val added = farmWithId!!
             emitter.finishOnMain {
-                farms.add(added)
-                select(added, farms.size - 1)
+                // A refresh may have appended it already (its read ran before the adapter tracked it, ASV-532).
+                val index = farms.indexOfFirst { it.id == added.id }
+                if (index >= 0) farms[index] = added else farms.add(added)
+                select(added, farms.indexOf(added))
                 added
             }
         }
@@ -330,6 +370,12 @@ class FarmRepository(
                            val checklists: Map<String, Set<String>>)
 
     /**
+     * One refresh's read (ASV-532): the tracked farms ([tracked]), the farm rows the adapter did not track, loaded
+     * ([added]), every farm row's id ([ids]), and the [ownInserts] snapshot taken before the read ([seenInserts]).
+     */
+    private class Read(val tracked: List<ReadFarm>, val added: List<Farm>, val ids: Set<Long>, val seenInserts: Set<Long>)
+
+    /**
      * Runs the refreshes one after another, never overlapping. Changes that arrive while one runs collapse into at
      * most two more refreshes (one queued plus the `LATEST` slot): each refresh reads the whole state when it starts,
      * so the latest change covers the earlier ones. A failed refresh is dropped (the next change refreshes again);
@@ -341,15 +387,31 @@ class FarmRepository(
             .subscribe({}, {})
 
     /** Reads every cached farm on `Schedulers.io()`, then applies the result on [mainScheduler]. */
-    private fun refresh(): Maybe<Unit> = Single.create<List<ReadFarm>> { emitter ->
+    private fun refresh(): Maybe<Unit> = Single.create<Read> { emitter ->
+        // Farms this read loaded into the adapter, with the version each load left (ASV-532).
+        val loaded = HashMap<Long, Long>()
         val read = try {
-            // Every tracked farm (the cached ones); [farms] itself is not read here, off the main thread.
-            farmDao.getAllFarms().blockingGet().mapNotNull { row ->
+            val seenInserts = ownInserts.toSet()
+            // Every farm row; [farms] itself is not read here, off the main thread.
+            val rows = farmDao.getAllFarms().blockingGet()
+            val tracked = mutableListOf<ReadFarm>()
+            val added = mutableListOf<Farm>()
+            for (row in rows) {
                 val version = checklists.version(row.id)
-                if (version < 0) return@mapNotNull null
-                ReadFarm(row.id, version, row.name, row.farmType, checklists.read(row.id))
+                if (version < 0) {
+                    // A farm made elsewhere (the new UI, ASV-532): loaded as the first load does, appended by apply.
+                    checklists.load(row)
+                    loaded[row.id] = checklists.version(row.id)
+                    added += row
+                } else {
+                    tracked += ReadFarm(row.id, version, row.name, row.farmType, checklists.read(row.id))
+                }
             }
+            Read(tracked, added, rows.mapTo(HashSet()) { it.id }, seenInserts)
         } catch (e: Exception) {
+            // No apply will append the farms this read loaded: untrack them (unless something changed them since), so
+            // the next refresh loads and appends them instead of taking them for cached farms (ASV-532).
+            for ((id, version) in loaded) if (checklists.version(id) == version) checklists.forget(id)
             // A disposed refresh (or a closed database) must not reach RxJavaPlugins: there is no global handler.
             emitter.tryOnError(e)
             return@create
@@ -362,11 +424,24 @@ class FarmRepository(
             .toMaybe()
             .onErrorComplete()
 
-    /** Shows [read] in the cached farms; emits the selected farm once if it changed. Runs on [mainScheduler]. */
-    private fun apply(read: List<ReadFarm>) {
+    /**
+     * Shows [read] in the cached farms: removes the farms whose row is gone, appends the new ones, then updates the
+     * tracked ones; emits the selected farm once if it changed. Runs on [mainScheduler].
+     */
+    private fun apply(read: Read) {
         var selectedChanged: Farm? = null
         var retry = false
-        for (r in read) {
+        val selectionRemoved = removeDeleted(read)
+        for (farm in read.added) {
+            if (farms.none { it.id == farm.id }) farms.add(farm)
+        }
+        ownInserts.removeAll(read.seenInserts)
+        if (selectionRemoved) {
+            selectedChanged = followStoredSelection()
+        } else {
+            farms.indexOfFirst { it.id == selectedFarmId }.takeIf { it >= 0 }?.let { selectedFarmIndex = it }
+        }
+        for (r in read.tracked) {
             val index = farms.indexOfFirst { it.id == r.id }
             if (index < 0) continue
             var farm = farms[index]
@@ -390,6 +465,38 @@ class FarmRepository(
         }
         selectedChanged?.let { selectedFarmSubject.onNext(it) }
         if (retry) retries.onNext(Unit)
+    }
+
+    /**
+     * Removes every cached farm whose row [read] did not find (deleted by the new UI, ASV-532) and forgets it in the
+     * adapter; never one [addFarm] inserted after the read began. Returns whether the selected farm was removed.
+     */
+    private fun removeDeleted(read: Read): Boolean {
+        var selectionRemoved = false
+        val gone = farms.filter { it.id !in read.ids && (it.id !in ownInserts || it.id in read.seenInserts) }
+        for (farm in gone) {
+            farms.remove(farm)
+            checklists.forget(farm.id)
+            skippedWhilePending.remove(farm.id)
+            if (farm.id == selectedFarmId) selectionRemoved = true
+        }
+        return selectionRemoved
+    }
+
+    /**
+     * After the selected farm was removed: the farm [SELECTED_FARM_ID] names, as `FarmStore.deleteFarm` leaves it.
+     * When it still names the removed farm (the refresh ran before that write), the farm `FarmStore.deleteFarm` will
+     * write: the first by name, then by id (`FarmsListModel.ORDER`). Does not write [SELECTED_FARM_ID] itself (the new
+     * UI owns that write). Returns the newly selected farm, or null when none is left.
+     */
+    private fun followStoredSelection(): Farm? {
+        val stored = sharedPreferences.getLong(SELECTED_FARM_ID, -1)
+        val farm = farms.firstOrNull { it.id == stored }
+                ?: farms.minWithOrNull(compareBy<Farm> { it.name }.thenBy { it.id })
+                ?: return null
+        selectedFarmIndex = farms.indexOf(farm)
+        selectedFarmId = farm.id
+        return farm
     }
 
     companion object {

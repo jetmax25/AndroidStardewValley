@@ -21,7 +21,8 @@ import java.util.EnumSet
  * value stays empty; a section present but empty is no warning. A key or value the snapshot cannot use goes to
  * [SaveSnapshot.unmappedKeys] as `<field>:<raw>`. On a repeated key the last entry wins, as iOS's dictionaries.
  *
- * Numbers are read as Swift's `Int(text)` reads them ([swiftInt]: an optional sign and ASCII digits, 64-bit). The
+ * Numbers are read as Swift's `Int(text)` reads them ([SwiftText.long]: an optional sign and ASCII digits, 64-bit),
+ * and text is trimmed as Swift trims it ([SwiftText.trim]: NEL is whitespace, U+001C…U+001F are not). The
  * snapshot's counts are Kotlin `Int`s, so a count past the `Int` range (a `uint` stat over 2^31) is clamped to it;
  * an id past it (a secret note, an achievement, a bundle index) is unmapped (iOS keeps the 64-bit value; ticket
  * Decisions).
@@ -117,6 +118,12 @@ internal class SaveProgressCollector : SaveXmlEventSink {
     private var item = Item()
     private var walnuts: String? = null
 
+    /** The entries kept so far ([keep]): at most [MAX_KEPT_ENTRIES]. */
+    private var kept = 0
+
+    /** For tests: the items, list entries and item leaves this read has kept. */
+    internal val keptEntryCount: Int get() = kept
+
     override fun didStart(stack: List<String>, attributes: SaveXmlAttributes) {
         val depth = stack.size
         lastStartedDepth = depth
@@ -188,13 +195,13 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         lastStartedDepth = -1
         if (readingWalnuts && stack[depth - 1] == "goldenWalnutsFound") {
             readingWalnuts = false
-            walnuts = buffer.toString().trim()
+            walnuts = SwiftText.trim(buffer.toString())
             world.seen += Section.GOLDEN_WALNUTS_FOUND
         }
         val field = playerField
         val current = player
         if (field != null && current != null && depth == playerDepth + 1) {
-            val text = buffer.toString().trim()
+            val text = SwiftText.trim(buffer.toString())
             if (field == "name") {
                 current.name = current.name ?: text
             } else {
@@ -221,9 +228,11 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         // no path is joined. With SaveXmlReader.MAX_NAME_LENGTH, each element costs a bounded amount of work.
         if (depth == sectionDepth + 1) {
             if (stack[depth - 1] == "item") {
+                keep()
                 owner.items.getOrPut(reading) { mutableListOf() }.add(item)
             } else if (isLeaf) {
-                owner.list.getOrPut(reading) { mutableListOf() }.add(buffer.toString().trim())
+                keep()
+                owner.list.getOrPut(reading) { mutableListOf() }.add(SwiftText.trim(buffer.toString()))
             }
         } else if (isLeaf && depth - sectionDepth <= MAX_ITEM_LEAF_DEPTH && stack[sectionDepth] == "item") {
             recordItemLeaf(stack, depth)
@@ -235,17 +244,25 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         val parts = depth - sectionDepth - 1 // 1…3 names below `item`
         val first = stack[sectionDepth + 1]
         if (first == "key") {
-            if (parts >= 2 && item.key == null) item.key = buffer.toString().trim()
+            if (parts >= 2 && item.key == null) item.key = SwiftText.trim(buffer.toString())
             return
         }
         if (first != "value") return
-        if (item.value == null) item.value = buffer.toString().trim()
+        if (item.value == null) item.value = SwiftText.trim(buffer.toString())
         val path = when (parts) {
             2 -> VALUE_PATHS[stack[sectionDepth + 2]]
             3 -> (VALUE_PATHS[stack[sectionDepth + 2]] as? Map<*, *>)?.get(stack[sectionDepth + 3])
             else -> null
         }
-        if (path is String) item.paths.getOrPut(path) { mutableListOf() }.add(buffer.toString().trim())
+        if (path is String) {
+            keep()
+            item.paths.getOrPut(path) { mutableListOf() }.add(SwiftText.trim(buffer.toString()))
+        }
+    }
+
+    /** Counts one more kept entry; past [MAX_KEPT_ENTRIES], the read is [SaveParseError.TooLarge]. */
+    private fun keep() {
+        if (++kept > MAX_KEPT_ENTRIES) throw SaveParseError.TooLarge
     }
 
     // Snapshot
@@ -301,6 +318,34 @@ internal class SaveProgressCollector : SaveXmlEventSink {
          * this is never shown. 256 is four times the limit; the game's own player limit is 8.
          */
         internal const val MAX_OVER_LIMIT_LISTED = 256
+
+        /**
+         * The share of [MAX_KEPT_ENTRIES] for each player root read in full: about 5.5 times a late-game player's
+         * 1,800 kept entries (review of #306).
+         */
+        internal const val MAX_KEPT_ENTRIES_PER_PLAYER = 10_000
+
+        /**
+         * The most entries one read keeps: every `item` of a section (`owner.items`), every leaf of a list section
+         * (`owner.list`), and every [VALUE_PATHS] leaf of an item (`Item.paths`), counted together over the world and
+         * every player; one more is [SaveParseError.TooLarge]. Android only, not iOS (ASV-548, BACKLOG 14.1.1): each
+         * entry is a few dozen bytes of text in the save but a hundred or more of heap, so a crafted file of tiny
+         * entries under [SaveXmlReader.MAX_FARM_BYTES] could still exhaust Android's heap.
+         *
+         * Measured (ASV-548): `pc16.farm.xml` and `mobile16.farm.xml` keep 96 entries each, the 10 MB fixture
+         * (`SaveFixtures.tenMegabyteFarm`, pc16 plus filler locations) the same 96, and `coop16` (a host and two
+         * farmhands) 101. A late-game player keeps about 1,800 (review of #306: mail, recipes, shipped items, stats,
+         * friendships, monsters). So the ceiling is [MAX_KEPT_ENTRIES_PER_PLAYER] for each of the host and the
+         * [SaveSnapshot.FARMHAND_LIMIT] farmhands read in full (the world's sections share it): a full 65-player save
+         * of late-game players still reads, as iOS reads it (D1).
+         *
+         * Heap at the ceiling (review of #306, JVM, by the shape of the kept entries): empty `<a/>` list leaves, a
+         * 2.6 MB file, 30 MB (about 46 bytes an entry); `<string>` leaves, 17.4 MB, 41 MB; empty `<item/>`s, 4.6 MB,
+         * 51 MB; items with a key and a value, 37.5 MB, 113 MB (about 174 bytes an entry). So a read at the ceiling
+         * can hold 30 to 113 MB: on a small heap (128 to 192 MB) it may still run out, and the model's
+         * `OutOfMemoryError` catch, shown as [SaveParseError.TooLarge], is the backstop there.
+         */
+        internal const val MAX_KEPT_ENTRIES = MAX_KEPT_ENTRIES_PER_PLAYER * (SaveSnapshot.FARMHAND_LIMIT + 1)
 
         /**
          * The leaf paths under an item's `value` a rule reads beyond the first: a name maps to the path itself (`string`)
@@ -367,18 +412,13 @@ internal class SaveProgressCollector : SaveXmlEventSink {
             return null
         }
 
-        private val SWIFT_INT = Regex("[+-]?[0-9]+")
-
-        /** Swift's `Int(text)`: an optional sign and ASCII digits, in the 64-bit range; anything else is null. */
-        internal fun swiftInt(text: String): Long? = if (SWIFT_INT.matches(text)) text.toLongOrNull() else null
-
-        /** A count: [swiftInt] clamped to Kotlin's `Int` range (Swift's `Int` is 64-bit). */
+        /** A count: [SwiftText.long] clamped to Kotlin's `Int` range (Swift's `Int` is 64-bit). */
         private fun count(text: String?): Int? =
-            text?.let(::swiftInt)?.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())?.toInt()
+            text?.let(SwiftText::long)?.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())?.toInt()
 
-        /** An id: [swiftInt] inside Kotlin's `Int` range, else null. */
+        /** An id: [SwiftText.int]. */
         private fun id(text: String): Int? =
-            swiftInt(text)?.takeIf { it in Int.MIN_VALUE..Int.MAX_VALUE }?.toInt()
+            SwiftText.int(text)
 
         /**
          * One player's snapshot from [owners]' sections (their sections never overlap). [warned] = the sections whose

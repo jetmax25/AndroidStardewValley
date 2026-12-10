@@ -109,7 +109,7 @@ class CookingScreenshotTest {
         shoot(name, dark, CookingListMetric.ROW_TAG, options = null) { WithTestShell(deps.farmStore, deps.guideData) { CookingScreen(deps) } }
 
     private fun captureDetail(name: String, itemId: String, dark: Boolean) =
-        shoot(name, dark, CookingDetailMetric.TOGGLE_TAG, options = STATS_ICONS) { WithTestShell(deps.farmStore, deps.guideData) { CookingDetailScreen(itemId, deps) } }
+        shoot(name, dark, CookingDetailMetric.TOGGLE_TAG, options = null) { WithTestShell(deps.farmStore, deps.guideData) { CookingDetailScreen(itemId, deps) } }
 
     private fun shoot(
         name: String,
@@ -134,15 +134,6 @@ class CookingScreenshotTest {
     private companion object {
         const val TIMEOUT = 10_000L
 
-        /**
-         * The dish detail draws its sprites nearest-neighbour at non-integer scales (the stats block's Health and Energy
-         * crosses, ASV-210's `StardewStatsMetric.valueIcon`, and the header sprite); Linux CI samples a source row or
-         * column of them differently from macOS. First CI run (PR #126, run 46731230834): 59 / 58 px (Fried Egg light /
-         * dark: 58 in the two crosses, 1 backdrop pixel) and 100 px (Sashimi: 58 in the crosses, 41 in one column of
-         * the header sprite, 1 backdrop pixel) of 820 x 2000 px. 0.01% (164 px) admits that and nothing the size of a
-         * word.
-         */
-        val STATS_ICONS = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0001f))
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle

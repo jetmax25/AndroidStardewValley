@@ -51,6 +51,19 @@ class ActivePlayerPreferenceTest {
         assertEquals(ProgressScope.HOST, PlayerRecord.progressPlayerId(ProgressScope.HOST, 5L))
     }
 
+    /**
+     * ASV-532 (BACKLOG 13.1.6; iOS `SDTrackerProgressService.farmhandID()` `.active`, no iOS test): the record form
+     * maps any `isHost` record to the host's rows; the id form keeps mapping only the derived host id (`.pinned`).
+     */
+    @Test
+    fun anyHostRecordMapsToTheHostsProgressRows() {
+        assertEquals(ProgressScope.HOST, PlayerRecord.progressPlayerId(PlayerRecord(id = "host-x", isHost = true), 5L))
+        assertEquals(ProgressScope.HOST, PlayerRecord.progressPlayerId(PlayerRecord.host(5L), 5L))
+        assertEquals("player-AB", PlayerRecord.progressPlayerId(PlayerRecord(id = "player-AB"), 5L))
+        assertEquals("farmhand-9", PlayerRecord.progressPlayerId(PlayerRecord(id = "farmhand-9"), 5L))
+        assertEquals("the id form still maps only host-<farmId>", "host-x", PlayerRecord.progressPlayerId("host-x", 5L))
+    }
+
     @Test
     fun aHandAddedFarmhandsIdIsPlayerPlusAnUpperCaseUuid() {
         val id = PlayerRecord.newFarmhandId()
