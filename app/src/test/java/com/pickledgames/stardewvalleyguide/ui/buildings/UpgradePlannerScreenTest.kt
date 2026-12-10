@@ -94,10 +94,10 @@ import java.util.concurrent.TimeUnit
  * the item graph and an in-memory Room, in the real shell. It ports iOS `BuildingsScreenTests`
  * (`testTheRenderedPlannerDrawsTargetsClintGoldAndMaterialsWhichOpenTheirItems`, `testAnEmptyPlannerSaysHowToAddATarget`)
  * at `034ccf35` by name, and adds the ticket's `planningOnThePageShowsHereAfterBack`, the holder tests (A14, A18) and
- * the loading rule (LANES rule 6). ASV-545 adds the planner model's per-visit scope, the real screen's loading rule while
- * Room's thread is held, and a material opened off the Farm tab (BACKLOG 14.3.6). Routes are asserted with [ShellNavigator.currentRoute]; expected texts are iOS's,
- * written out here, never read from the model. Every `runBlocking` is under [withTimeout]; every wait holds the
- * condition the next line asserts.
+ * the loading rule (LANES rule 6). ASV-545 adds the planner model kept off the holder's scope, the real screen's loading
+ * rule while Room's thread is held, and a material opened off the Farm tab (BACKLOG 14.3.6). Routes are asserted with
+ * [ShellNavigator.currentRoute]; expected texts are iOS's, written out here, never read from the model. Every
+ * `runBlocking` is under [withTimeout]; every wait holds the condition the next line asserts.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h900dp")
@@ -549,7 +549,10 @@ class UpgradePlannerScreenTest {
 
     // ASV-545 (BACKLOG 14.3.6)
 
-    /** The top-level coroutines of [holder]'s `viewModelScope`: its source and the list model's collectors. */
+    /**
+     * The top-level coroutines of [holder]'s `viewModelScope`: the list model's collector (the source's load has
+     * finished).
+     */
     private fun children(holder: BuildingsSourceHolder): Int =
         compose.runOnIdle { checkNotNull(holder.viewModelScope.coroutineContext[Job]).children.count() }
 
@@ -557,10 +560,11 @@ class UpgradePlannerScreenTest {
      * A14, `UpgradePlannerScreen`'s KDoc ("The planner model is this visit's, on the screen's scope"): the planner pushed
      * over the list builds its model on the screen's `rememberCoroutineScope()`, never on the group holder's
      * `viewModelScope`, so the holder's scope gains no coroutine while the planner is open and keeps none once it is
-     * popped (the model's `stateIn` would stay there, collecting, for as long as the group lives).
+     * popped (the model's `stateIn` would stay there, collecting, for as long as the group lives). It proves only that the
+     * model never runs on the holder's scope; it does not prove the visit's scope is cancelled when the planner is popped.
      */
     @Test
-    fun thePlannersModelLivesOnTheVisitsScope_notTheHolders() {
+    fun thePlannersModelNeverRunsOnTheHoldersScope() {
         openTheList()
         val holder = heldIn(checkNotNull(groupEntry(ShellTab.Farm)))
         compose.waitUntil(TIMEOUT) { compose.runOnIdle { holder.source.value } != null }
@@ -586,7 +590,7 @@ class UpgradePlannerScreenTest {
     fun theRealScreenWhileRoomIsBlocked_drawsOnlyTheBar() {
         plan(COOP)
         val gate = CountDownLatch(1)
-        room.db.queryExecutor.execute { gate.await(TIMEOUT, TimeUnit.MILLISECONDS) }
+        room.db.queryExecutor.execute { gate.await(3 * TIMEOUT, TimeUnit.MILLISECONDS) }
         try {
             showShell()
             tab(ShellTab.Farm).performClick()

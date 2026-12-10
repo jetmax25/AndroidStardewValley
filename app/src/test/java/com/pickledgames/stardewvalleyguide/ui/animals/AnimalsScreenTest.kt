@@ -25,7 +25,6 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,6 +36,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
@@ -663,8 +663,9 @@ class AnimalsScreenTest {
 
     /**
      * 44 dp targets (the `minimum` / `height` check of `AnimalPageScreenTest`): the chores' "My animals" row, a chore
-     * row, a My animals entry row, and every row (pill) of the chores' "Sort & filter" sheet. Every row under 44 dp is
-     * named in one failure.
+     * row, "Mark all petted" (iOS `AnimalsScreenTests`, `testTheRenderedRootComposesItsPartsAndTheyAct`), a My animals
+     * entry row, and every row (pill) of the chores' "Sort & filter" sheet. Every row under 44 dp is named in one
+     * failure.
      */
     @Test
     fun theRowsAndTheChoresSheet_areAtLeast44DpTall() {
@@ -678,6 +679,7 @@ class AnimalsScreenTest {
         waitFor(chore(pet))
         check("My animals", myAnimals())
         check("the chore row", chore(pet))
+        check("Mark all petted", compose.onNodeWithTag(AnimalChoresMetric.MARK_ALL_TAG))
 
         myAnimals().performClick()
         waitForRoute("tab/Farm/animals/roster")

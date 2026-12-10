@@ -141,7 +141,7 @@ class AnimalDetailModel private constructor(
     /** The host's edit form for [entryId] (iOS `openEditor`). */
     var openEditor: (() -> Unit)? = null
 
-    /** The host leaves the page after [remove] (iOS `onRemoved`). */
+    /** Called after [remove] (iOS `onRemoved`); only the model's tests set it. */
     var onRemoved: (() -> Unit)? = null
 
     /** "White Chicken", "Cat". */
@@ -248,7 +248,10 @@ class AnimalDetailModel private constructor(
         openEditor?.invoke()
     }
 
-    /** Removes the roster entry from the current farm (an edit) and leaves the page (iOS `remove`). */
+    /**
+     * Removes the roster entry from the current farm (an edit), then calls [onRemoved] (iOS `remove`); the page goes back
+     * through the screen's `rememberToggleThenGoBack`, not here.
+     */
     suspend fun remove() {
         val entryId = entryId ?: return
         val farmId = store.currentFarm().first()?.id ?: return

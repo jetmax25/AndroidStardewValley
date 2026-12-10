@@ -57,7 +57,7 @@ class AnimalEditorModel private constructor(
      */
     private val saving = AtomicBoolean(false)
 
-    /** The host leaves the form here (iOS `onDone`). */
+    /** Called after the save (iOS `onDone`); only the model's tests set it. */
     var onDone: (() -> Unit)? = null
 
     val isEditing: Boolean get() = entryId != null
