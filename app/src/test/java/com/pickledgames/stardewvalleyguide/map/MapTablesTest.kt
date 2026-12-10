@@ -6,6 +6,9 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -130,6 +133,38 @@ class MapTablesTest {
     fun aForagePinIsNeverTheLocationPin() {
         val forage = MapPin("forage:farm:x", MapPinKind.FORAGE, locationId = "farm", x = 0.5, y = 0.5)
         assertNull(MapPins(null, listOf(forage), emptyList()).pin("farm"))
+    }
+
+    /** Android-only: a cancelled first read is rethrown, logs nothing and is not cached as [MapPins.EMPTY]. */
+    @Test
+    fun aCancelledFirstReadIsNotCachedAsEmpty() {
+        val tables = tables()
+        var cancelled = false
+        runBlocking {
+            try {
+                coroutineScope {
+                    cancel()
+                    tables.mapPins()
+                }
+            } catch (e: CancellationException) {
+                cancelled = true
+            }
+        }
+        assertTrue("first read was cancelled", cancelled)
+        assertEquals(emptyList<String>(), errors)
+        assertEquals(5, runBlocking { tables.mapPins() }.pins.size)
+    }
+
+    /** Android-only: the y bound, which no iOS case covers. Below the image is dropped; (1, 0) is kept. */
+    @Test
+    fun aPinBelowTheImageIsDropped() {
+        val rows = """
+            [{"id": "e", "kind": "location", "locationId": "farm", "itemId": null, "text": null, "area": null,
+              "x": 0.5, "y": 1.0001, "seasons": []},
+             {"id": "f", "kind": "location", "locationId": "farm", "itemId": null, "text": null, "area": null,
+              "x": 1, "y": 0, "seasons": []}]
+        """.trimIndent()
+        assertEquals(listOf("f"), mapPins(fixtureWith(rows = rows)).pins.map { it.id })
     }
 
     // Bundled tables

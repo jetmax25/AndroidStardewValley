@@ -83,6 +83,7 @@ class MapTables(
     private val guideData: GuideData,
     private val onLoadError: (String) -> Unit = ::logLoadError,
 ) {
+    /** Guards only the read-once [cached] value, so two first calls never read the table twice. */
     private val lock = Mutex()
     private var cached: MapPins? = null
 
