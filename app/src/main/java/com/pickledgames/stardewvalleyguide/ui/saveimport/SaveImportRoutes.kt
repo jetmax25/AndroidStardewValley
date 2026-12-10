@@ -21,6 +21,7 @@ import com.pickledgames.stardewvalleyguide.saveimport.SaveImportApplier
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportDependencies
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportFarmCreator
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportModel
+import com.pickledgames.stardewvalleyguide.ui.design.rememberGoBackOnce
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
@@ -42,7 +43,11 @@ object SaveImportRoutes {
 fun NavGraphBuilder.saveImportDestinations(tab: ShellTab, deps: FarmDependenciesProvider) {
     composable(SaveImportRoutes.saveImport(tab)) {
         val farm = deps(tab)
-        val model = rememberSaveImportModel(farm.farmStore, farm.guideData, onFinished = rememberGoBack())
+        // Cancel and Done pop the screen (iOS `popViewController`) through the activity's Back, once per visit (ASV-543):
+        // a second tap during the exit fade does not pop past the Farm hub.
+        val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+        val goBack: () -> Unit = remember(dispatcher) { { dispatcher?.onBackPressed() } }
+        val model = rememberSaveImportModel(farm.farmStore, farm.guideData, onFinished = rememberGoBackOnce(goBack))
         SaveImportScreen(model, farmName = rememberShellFarmName())
     }
 }
@@ -129,10 +134,3 @@ fun saveImportDependencies(store: FarmStore, guideData: GuideData, onFinished: (
  * replaced in [saveImportDependencies]'s `copy` with a [current] lookup, or the app reads farm -1.
  */
 private const val NO_FARM: Long = -1L
-
-/** Pops the screen (iOS `popViewController`), through the activity's Back, as every pushed screen goes back. */
-@Composable
-private fun rememberGoBack(): () -> Unit {
-    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    return remember(dispatcher) { { dispatcher?.onBackPressed() } }
-}

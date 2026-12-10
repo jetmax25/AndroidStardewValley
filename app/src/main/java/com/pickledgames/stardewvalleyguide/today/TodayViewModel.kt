@@ -121,6 +121,10 @@ data class TodayUiState(
  * every [TodayDependencies.farm] emission (a new day, a date edit, a farm switch, a rename), on every distinct
  * [TodayDependencies.viewedPlayer] (a co-op player switch, ASV-411), on every change of
  * [GuideData.packGeneration] (the farm's content packs, ASV-409) and on [reload], which the screen calls when it resumes.
+ * ASV-544: a pack change loads the day once, as on iOS (where the pack applier is the day hook's first subscriber):
+ * each load keeps its key (farm id, date, viewed player, pack generation), a generation change whose key the last load
+ * already read is dropped, and a farm emission that changes only `enabledPacks` from the last loaded farm loads
+ * nothing (the generation's load follows when the active set really changed).
  *
  * - [nextDay] only calls the host; the repaint comes through the farm flow, the path every other change takes. A
  *   second Next day while one runs is ignored ([TodayUiState.isAdvancing]), so two overlapping advances never read the
@@ -143,7 +147,12 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
     /** The viewed player the day is read as ([TodayDependencies.viewedPlayer]). */
     private var player: String = ProgressScope.HOST
     private var farmSeen = false
-    private var guide: SeasonGuide? = null
+    /** The season's tables, and the [GuideData.packGeneration] they were read under. */
+    private var guide: Pair<Int, SeasonGuide>? = null
+
+    /** What the last load read (ASV-544): its key, and the farm it read. */
+    private var lastKey: LoadKey? = null
+    private var loadedFarm: StoredFarm? = null
 
     private var inSeasonJob: Job? = null
     private var inSeasonGeneration = 0
@@ -157,20 +166,13 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
     private var advancing = false
     private val actionJobs = LinkedHashSet<Job>()
 
-    /** The [GuideData.packGeneration] Today's reads were made under; read when the model is made. */
-    private var packGeneration = dependencies.guideData.packGeneration.value
-
     init {
         // ASV-409: a change of the farm's content packs (iOS `dropContentSnapshots`) re-reads the day and the season's
         // lists, so a pack villager's birthday and loved gifts follow it; the calendar engine and the FarmCalc catalog
-        // are built per load. A day advance moves no generation, so it costs no second load.
+        // are built per load. A day advance moves no generation, so it costs no second load. ASV-544: dropped when the
+        // last load already read this generation (its key is unchanged).
         viewModelScope.launch {
-            dependencies.guideData.packGeneration.collect { generation ->
-                if (generation == packGeneration) return@collect
-                packGeneration = generation
-                guide = null
-                reload()
-            }
+            dependencies.guideData.packGeneration.collect { reloadIfChanged() }
         }
         viewModelScope.launch {
             // ASV-411: keyed on the viewed player too (distinct), so a player switch re-reads the day as that player.
@@ -180,10 +182,14 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
                         mutableState.update { it.copy(isLoading = false, inSeasonFailed = true, inSeasonLoaded = false, dayFailed = true) }
                     }
                     .collect { (stored, viewed) ->
+                        // ASV-544: a farm whose only change from the last loaded one is its content packs reloads
+                        // nothing: the generation's reload follows when the active set really changed; when it did
+                        // not (or the apply failed), nothing the day reads changed. iOS reloads once per pack change.
+                        val onlyPacks = farmSeen && viewed == player && onlyPacksChanged(loadedFarm, stored)
                         farm = stored
                         player = viewed
                         farmSeen = true
-                        reload()
+                        if (!onlyPacks) reload()
                     }
         }
     }
@@ -193,9 +199,20 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
         if (!farmSeen) return
         val farm = farm
         val date = FarmDate.of(farm?.context ?: FarmContext.NEW_FARM_DEFAULT)
+        val generation = dependencies.guideData.packGeneration.value
+        lastKey = LoadKey(farm?.id, date, player, generation)
+        loadedFarm = farm
         mutableState.update { it.copy(farmName = farmDisplayName(farm?.name.orEmpty()), dateText = TodayStrings.dateText(date)) }
-        loadInSeason(farm, date.season)
+        loadInSeason(farm, date.season, generation)
         loadDay(farm?.id, player, date)
+    }
+
+    /** ASV-544: [reload], unless the last load's key (farm, date, viewed player, pack generation) is still the current one. */
+    private fun reloadIfChanged() {
+        if (!farmSeen) return
+        val date = FarmDate.of(farm?.context ?: FarmContext.NEW_FARM_DEFAULT)
+        if (lastKey == LoadKey(farm?.id, date, player, dependencies.guideData.packGeneration.value)) return
+        reload()
     }
 
     /** Waits until every load and action in flight has finished (tests, and the screen's first paint). */
@@ -271,12 +288,12 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
 
     // Loads
 
-    private fun loadInSeason(farm: StoredFarm?, season: Season) {
+    private fun loadInSeason(farm: StoredFarm?, season: Season, packGeneration: Int) {
         inSeasonJob?.cancel()
         val generation = ++inSeasonGeneration
         inSeasonJob = viewModelScope.launch {
             val result = try {
-                val guide = seasonGuide()
+                val guide = seasonGuide(packGeneration)
                 val items = guide.forage.getValue(season)
                 val boxes = farm?.let { dependencies.forageCheckOffs(it, items.map { (id, _) -> id }) }.orEmpty()
                 val forage = items.map { (id, name) -> TodayForageRow(id, name, boxes[id]?.isDone) }
@@ -361,8 +378,13 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
         }
     }
 
-    private suspend fun seasonGuide(): SeasonGuide =
-            guide ?: SeasonGuide.load(dependencies.guideData).also { guide = it }
+    /** The season's tables read under [packGeneration]: kept until the generation moves. */
+    private suspend fun seasonGuide(packGeneration: Int): SeasonGuide =
+            guide?.takeIf { it.first == packGeneration }?.second
+                    ?: SeasonGuide.load(dependencies.guideData).also { guide = packGeneration to it }
+
+    /** What one load read (ASV-544): a reload request with the same key is dropped. */
+    private data class LoadKey(val farmId: Long?, val date: FarmDate, val player: String, val packGeneration: Int)
 
     private data class InSeason(val crops: Int, val fish: Int, val forage: List<TodayForageRow>, val failed: Boolean)
 
@@ -396,6 +418,13 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
         const val SLIDER_TIME_KEY = "today.sliderTime"
         const val DEFAULT_SLIDER_TIME = 900
         private const val FORAGE_KIND = "forage"
+
+        /** Whether [next] differs from [loaded] (the last loaded farm) in its content packs and nothing else. */
+        private fun onlyPacksChanged(loaded: StoredFarm?, next: StoredFarm?): Boolean {
+            if (loaded == null || next == null) return false
+            if (loaded.context.enabledPacks == next.context.enabledPacks) return false
+            return loaded == next.copy(context = next.context.copy(enabledPacks = loaded.context.enabledPacks))
+        }
 
         /** Game time as the game shows it ([TodayStrings.timeText]). */
         fun timeText(time: Int): String = TodayStrings.timeText(time)

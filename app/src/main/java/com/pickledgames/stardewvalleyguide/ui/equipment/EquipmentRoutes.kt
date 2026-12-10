@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.equipment
 
 import android.net.Uri
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -30,8 +31,10 @@ import com.pickledgames.stardewvalleyguide.ui.shell.CoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.sourcePerPlayer
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 
@@ -94,6 +97,9 @@ object EquipmentRoutes {
  */
 object EquipmentScreenStrings {
     const val TITLE: String = "Equipment"
+
+    /** The row drawn under the root's bar when the Equipment tables failed to load (Android only; ASV-537, 13.4.3). */
+    const val LOAD_FAILED: String = "Equipment could not be loaded."
 }
 
 /**
@@ -153,20 +159,36 @@ fun NavGraphBuilder.equipmentDestinations(tab: ShellTab, deps: ChecklistsDepende
  *
  * The holder keeps the [CoopViewer] it was built with across an activity recreation: its reads are the farm's own
  * `CoopPlayers.viewedPlayer(farmId)` ([rememberCoopViewer], ASV-496), never the shell's flow.
+ *
+ * A load that throws (an unreadable table) is caught and logged, and [loadFailed] turns true, so the root draws its
+ * failure row instead of crashing through [viewModelScope] (ASV-537, BACKLOG 13.4.3; Perfection's shape, ASV-448).
  */
 internal class EquipmentSourceHolder(guideData: GuideData, store: FarmStore, viewer: CoopViewer) : ViewModel() {
+    private val failed = MutableStateFlow(false)
+
+    /** True once the tables failed to load; the group then never gets a source. */
+    val loadFailed: StateFlow<Boolean> = failed.asStateFlow()
+
     /**
      * Null until the five tables, the achievements and the item names are read. Co-op (ASV-413): one source per viewed
      * player ([sourcePerPlayer]); its box asks [CoopViewer.playerAt] at write time.
      */
     val source: StateFlow<EquipmentScreenSource?> =
-        viewer.sourcePerPlayer(viewModelScope) { scope, player ->
+        viewer.sourcePerPlayer(
+            viewModelScope,
+            onFailure = { error ->
+                Log.e(TAG, "Equipment tables failed to load", error)
+                failed.value = true
+            },
+        ) { scope, player ->
             EquipmentScreenSource.load(guideData, store, scope, player, viewer.playerAt)
         }
 
     companion object {
         /** The holder's key in its owner's ViewModel store. */
         const val KEY: String = "equipment/source"
+
+        private const val TAG = "EquipmentSource"
     }
 }
 
@@ -182,13 +204,20 @@ internal class EquipmentSourceHolder(guideData: GuideData, store: FarmStore, vie
  * screen still recomposing while it fades out after its group's entry was popped never reads that destroyed entry.
  */
 @Composable
-internal fun rememberEquipmentSource(deps: ChecklistsDependencies): EquipmentScreenSource? {
+internal fun rememberEquipmentSource(deps: ChecklistsDependencies): EquipmentScreenSource? =
+    rememberEquipmentHolder(deps).source.collectAsState().value
+
+/**
+ * The group's [EquipmentSourceHolder] behind [rememberEquipmentSource], remembered as that says: the root reads
+ * its source and its [EquipmentSourceHolder.loadFailed].
+ */
+@Composable
+internal fun rememberEquipmentHolder(deps: ChecklistsDependencies): EquipmentSourceHolder {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "An Equipment screen needs a ViewModelStoreOwner" }
     val viewer = rememberCoopViewer()
-    val holder = remember(deps, local) {
+    return remember(deps, local) {
         val owner = deps.backStackEntry(EquipmentRoutes.group) ?: local
         val factory = viewModelFactory { initializer { EquipmentSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(owner, factory)[EquipmentSourceHolder.KEY, EquipmentSourceHolder::class]
     }
-    return holder.source.collectAsState().value
 }

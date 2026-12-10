@@ -23,12 +23,10 @@ class SaveImportHeaderTest {
     @get:Rule
     val directory = TemporaryFolder()
 
-    private val folderName = "Mira_413298771"
-
     /** A save folder with the farm file named like the folder, plus extra files (name to fixture). */
     private fun saveFolder(farm: String?, saveGameInfo: String? = null, extra: Map<String, String> = emptyMap()): File {
-        val folder = File(directory.root, folderName).apply { mkdirs() }
-        farm?.let { File(folder, folderName).writeBytes(SaveFixtures.bytes(it)) }
+        val folder = File(directory.root, SaveFixtures.FOLDER_NAME).apply { mkdirs() }
+        farm?.let { File(folder, SaveFixtures.FOLDER_NAME).writeBytes(SaveFixtures.bytes(it)) }
         saveGameInfo?.let { File(folder, "SaveGameInfo").writeBytes(SaveFixtures.bytes(it)) }
         for ((name, fixture) in extra) File(folder, name).writeBytes(SaveFixtures.bytes(fixture))
         return folder
@@ -116,7 +114,7 @@ class SaveImportHeaderTest {
         val folder = saveFolder(
             farm = null,
             saveGameInfo = "pc16.SaveGameInfo",
-            extra = mapOf("${folderName}_old" to "pc16.farm", "SaveGameInfo_old" to "pc16.SaveGameInfo"),
+            extra = mapOf("${SaveFixtures.FOLDER_NAME}_old" to "pc16.farm", "SaveGameInfo_old" to "pc16.SaveGameInfo"),
         )
         assertThrows(SaveParseError.NotASaveFolder) { readFolder(folder) }
     }
