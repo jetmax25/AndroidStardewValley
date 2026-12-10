@@ -46,6 +46,9 @@ class FriendshipEditorModel(
         private val showVillager: ((String) -> Unit)? = null
 ) {
     val villagerId: String get() = villager.id
+
+    /** The farm this page reads and writes (with [villagerId], the key of the page's write lock, ASV-533). */
+    val farmId: Long get() = friendship.farmId
     val villagerName: String get() = villager.name
 
     /**
