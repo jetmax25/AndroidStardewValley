@@ -83,6 +83,8 @@ class ShellRouteReadBackTest {
 
         assertEquals("`a` null, `b` 1", "t/A&B?b=1", readBack("t/{id}?a={a}&b={b}", "t/$id?b=1"))
         assertEquals("no query segment", "t/A&B", readBack("t/{id}", "t/$id"))
+        // A value spelling another argument's placeholder stays as is: every value is filled in one pass.
+        assertEquals("a value holding `{b}`", "t/{b}?b=1", readBack("t/{id}?b={b}", "t/${Uri.encode("{b}")}?b=1"))
     }
 
     private companion object {

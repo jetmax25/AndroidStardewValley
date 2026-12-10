@@ -31,9 +31,12 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmRoutes
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmsStrings
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -203,38 +206,73 @@ class FarmSwitchPopTest {
     }
 
     /**
-     * ASV-547 (BACKLOG 13.1.7): with Sam viewed on Home and the host on Beach, a switch from Home to Beach reads one
-     * new pair, Beach's with its host. The watch over `combine(currentFarmId, shell flow)` read two (a mix of the old
-     * farm or player with the new one before Beach's host), recorded in the ticket's close-out.
+     * The scope a test's [CoopPlayers] keeps its shell-wide `viewedPlayer()` hot in, on a held dispatcher: that flow
+     * moves only when the test advances it ([advanceHeldUntil]). `viewedPlayer(farmId)`, which the watch reads, never
+     * uses it.
      */
-    @Test
-    fun aFarmSwitch_readsOnePairPerSwitch() {
-        val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
-        val sam = samViewedOnHome(coop)
-        ShellProgressKeys.onRead = { keys += it }
-        showShell(liveShellEnvironment(GuideDataTestFiles.guideData(), store, composer, room.scope(), coop))
-        compose.waitUntil(TIMEOUT) { keys.lastOrNull() == ShellProgressKey(home, sam) }
-        compose.waitForIdle()
-        val before = keys.size
+    private val held = StandardTestDispatcher()
+    private val heldScope = CoroutineScope(SupervisorJob() + held)
 
-        runBlocking { withTimeout(TIMEOUT) { store.selectFarm(beach) } }
-        idleUntil { ShellProgressKey(beach, ProgressScope.HOST) in keys.toList() }
+    @After
+    fun cancelHeld() {
+        heldScope.cancel()
+    }
 
-        assertEquals(listOf(ShellProgressKey(beach, ProgressScope.HOST)), keys.toList().drop(before))
+    /** Runs the held dispatcher (and idles the UI) until [condition] holds, at most [TIMEOUT]. */
+    private fun advanceHeldUntil(condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (true) {
+            held.scheduler.advanceUntilIdle()
+            compose.waitForIdle()
+            if (condition()) return
+            check(System.currentTimeMillis() < end) { "Held flow still not there after $TIMEOUT ms; read ${keys.toList()}" }
+            Thread.sleep(POLL)
+        }
     }
 
     /**
-     * ASV-547 (BACKLOG 13.1.7): the shell's own flow is an unseeded `MutableStateFlow(HOST)` while Home's stored viewed
-     * player is Sam (a shell whose seed was missed). Today is shown and Villagers holds Abigail's page; the shell flow's
-     * late read of Sam then lands (as the unseeded `CoopPlayers.viewedPlayer()` does after its first read). Nobody
-     * switched, so Villagers keeps Abigail's page. The watch on the shell flow read host then Sam and popped it
-     * (recorded in the ticket's close-out).
+     * ASV-547 (BACKLOG 13.1.7): with Sam viewed on Home and the host on Beach, a switch from Home to Beach reads one
+     * new pair, Beach's with its host, and nothing after it. The shell's own flow is the real `coop.viewedPlayer()`
+     * (as `ShellActivity` passes it) on a held dispatcher: it holds Sam when the farm switches and moves to the host only
+     * when the test advances it, so a watch over `combine(currentFarmId, shell flow)` reads `(Beach, Sam)` first,
+     * every run (recorded in the ticket's close-out).
+     */
+    @Test
+    fun aFarmSwitch_readsOnePairPerSwitch() {
+        val coop = CoopPlayers(store, ActivePlayerPreference(preferences), heldScope)
+        val sam = samViewedOnHome(coop)
+        val shellFlow = coop.viewedPlayer()
+        advanceHeldUntil { shellFlow.value == sam }
+        ShellProgressKeys.onRead = { keys += it }
+        showShell(ShellEnvironment(GuideDataTestFiles.guideData(), store, composer, coop = coop, viewedPlayer = shellFlow))
+        idleUntil { keys.lastOrNull() == ShellProgressKey(home, sam) }
+        val before = keys.size
+
+        runBlocking { withTimeout(TIMEOUT) { store.selectFarm(beach) } }
+        idleUntil { keys.size > before }
+        assertEquals(listOf(ShellProgressKey(beach, ProgressScope.HOST)), keys.toList().drop(before))
+
+        advanceHeldUntil { shellFlow.value == ProgressScope.HOST }
+        assertEquals(
+            "no pair after the shell's flow catches up",
+            listOf(ShellProgressKey(beach, ProgressScope.HOST)),
+            keys.toList().drop(before),
+        )
+    }
+
+    /**
+     * ASV-547 (BACKLOG 13.1.7): the shell's own flow is the unseeded `coop.viewedPlayer()` on a held dispatcher (a shell
+     * whose seed was missed: it reads the host) while Home's stored viewed player is Sam. Today is shown and Villagers
+     * holds Abigail's page; the dispatcher is then advanced, so the shell flow's late read of Sam lands. Nobody switched,
+     * so Villagers keeps Abigail's page. The watch on the shell flow read host then Sam and popped it (recorded in the
+     * ticket's close-out).
      */
     @Test
     fun aStoredFarmhandWithNoSeed_popsNothing() {
-        val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
+        val coop = CoopPlayers(store, ActivePlayerPreference(preferences), heldScope)
         val sam = samViewedOnHome(coop)
-        val unseeded = MutableStateFlow(ProgressScope.HOST)
+        val unseeded = coop.viewedPlayer()
+        assertEquals("the missed seed reads the host", ProgressScope.HOST, unseeded.value)
         ShellProgressKeys.onRead = { keys += it }
         showShell(ShellEnvironment(GuideDataTestFiles.guideData(), store, composer, coop = coop, viewedPlayer = unseeded))
         select(ShellTab.Villagers)
@@ -242,11 +280,11 @@ class FarmSwitchPopTest {
         assertEquals("tab/Villagers/villager/Abigail", route())
         select(ShellTab.Today)
         assertEquals(ShellTab.Today.rootRoute, route())
-        compose.waitUntil(TIMEOUT) { keys.isNotEmpty() }
+        idleUntil { keys.isNotEmpty() }
+        assertEquals("the shell's flow still holds the host", ProgressScope.HOST, unseeded.value)
 
-        compose.runOnIdle { unseeded.value = sam }
-        compose.waitUntil(TIMEOUT) { ShellProgressKey(home, sam) in keys.toList() }
-        compose.waitForIdle()
+        advanceHeldUntil { unseeded.value == sam }
+        idleUntil { ShellProgressKey(home, sam) in keys.toList() }
 
         select(ShellTab.Villagers)
         assertEquals("Villagers keeps its pushed page", "tab/Villagers/villager/Abigail", route())
