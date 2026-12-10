@@ -113,6 +113,7 @@ class MapPlacesTest {
         assertEquals(32, bundledInputs.pins.pins.count { it.kind == MapPinKind.LOCATION })
         assertTrue(bundledInputs.pins.pins.count { it.kind == MapPinKind.FORAGE } > 0)
         assertEquals(538, bundledInputs.pins.image?.width)
+        assertEquals("a new farm's season", Season.SPRING, bundledInputs.season)
         assertFalse(bundledInputs.villagers.isEmpty())
         assertTrue(MapVillager("Abigail", "Abigail") in bundledInputs.villagers)
         // Android only: iOS `mapDeps`'s item names and time words.
@@ -195,6 +196,19 @@ class MapPlacesTest {
         assertEquals("Show on map (9:00 AM)", MapPlaces.VILLAGER_MAP_LINK_TITLE)
     }
 
+    /**
+     * Android only (iOS `villagerMapFocus` at `MapTime.defaultTime`): on summer 3 (a Wednesday) Abigail is at the
+     * general store at 9:00 AM and at the museum from 10:00 AM (`abigail-wednesdays-in-spring-summer-winter`).
+     */
+    @Test
+    fun villagerMapFocusIsAtNineAm() = runBlocking {
+        summer3()
+        assertEquals(
+            MapFocus("location:pierres-general-store", MapLayer.VILLAGERS),
+            places().villagerMapFocus("Abigail"),
+        )
+    }
+
     /** The focus half of iOS `testForageItemsWithAPinOpenTheMap`. */
     @Test
     fun forageFocusIsTheFirstInSeasonPin() = runBlocking {
@@ -246,18 +260,23 @@ class MapPlacesTest {
     }
 
     /**
-     * Android only (iOS `scheduleProgress`'s `eventSeen`): on summer 7 (a Sunday, dry) Alex married goes to the saloon
-     * at 11:00 AM once heart event 155 is seen (`alex-married-sundays-after-alex-s-14-heart-event`), else stays on the
-     * farm (`alex-married-other-days`).
+     * Android only (iOS `scheduleProgress`'s `eventSeen` and `scheduleVariant(on:)`'s spouse, read for the viewed player,
+     * A20): on summer 7 (a Sunday, dry) the farmhand's spouse Alex stays on the farm at 11:00 AM
+     * (`alex-married-other-days`), and goes to the saloon once the farmhand has seen heart event 155
+     * (`alex-married-sundays-after-alex-s-14-heart-event`). The host, with no spouse and no event seen, finds him at the
+     * beach (`alex-summer`).
      */
     @Test
     fun theViewedPlayersHeartEventsPlaceTheVillager() {
         val farmId = farm { it.copy(season = Season.SUMMER, day = 7) }
-        runBlocking { FriendshipProgress(store, farmId).setSpouse("Alex") }
-        val places = places()
-        assertEquals("farm", inputs(places).villagerLocation("Alex", 1100))
-        runBlocking { HeartEventProgress(store, farmId).setSeen(155, true) }
-        assertEquals("stardrop-saloon", inputs(places).villagerLocation("Alex", 1100))
+        val coop = CoopTestPlayers(store, preferences, room.scope())
+        val places = places(player = coop.farmhandViewed(farmId, FARMHAND))
+        runBlocking { FriendshipProgress(store, farmId, FARMHAND).setSpouse("Alex") }
+        assertEquals("the farmhand's spouse", "farm", inputs(places).villagerLocation("Alex", 1100))
+        runBlocking { HeartEventProgress(store, farmId, FARMHAND).setSeen(155, true) }
+        assertEquals("the farmhand's event", "stardrop-saloon", inputs(places).villagerLocation("Alex", 1100))
+        coop.view(farmId, PlayerRecord.hostId(farmId))
+        assertEquals("the host's: no spouse, no event", "beach", inputs(places).villagerLocation("Alex", 1100))
     }
 
     /** Android only: no farm, or no pins table, is no inputs and no focus, never a throw. */
