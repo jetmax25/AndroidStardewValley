@@ -228,9 +228,17 @@ class CommunityCenterScreenTest {
     fun theHubsCommunityCenterRow_opensIt() {
         openFromTheHub()
 
-        assertEquals("tab/Checklists/communityCenter", route())
+        // ASV-530: `openFromTheHub` waits only for any row; wait for each node asserted here.
+        compose.waitUntil(TIMEOUT) { route() == "tab/Checklists/communityCenter" }
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(hasContentDescription("${CommunityCenterStrings.TITLE}, Test Farm")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitUntil(TIMEOUT) { hasPlank("Spring Crops Bundle, 0 of 4") }
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodesWithTag(CommunityCenterListMetric.SHOPPING_TAG).fetchSemanticsNodes().isNotEmpty()
+        }
+        // The waits say "at least one"; these say "exactly one", so a doubled bar or shopping row still fails.
         compose.onNodeWithContentDescription("${CommunityCenterStrings.TITLE}, Test Farm").assertExists()
-        assertTrue(hasPlank("Spring Crops Bundle, 0 of 4"))
         compose.onNodeWithTag(CommunityCenterListMetric.SHOPPING_TAG).assertExists()
         // Standard shows no Remixed line and no "Change".
         compose.onNodeWithTag(CommunityCenterListMetric.REMIXED_TAG).assertDoesNotExist()
