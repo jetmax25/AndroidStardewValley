@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| in-review | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits); pack attributions in More → About (`docs/sprints/sprint-6a/README.md:122`, Deferred row)
 **iOS reference (at `034ccf35`):**
@@ -30,20 +30,20 @@
 
 ## Acceptance criteria
 
-- [ ] `MoreModelTest.aboutShowsVersionWikiAttributionAndLicence` (iOS `testAboutShowsVersionWikiAttributionAndLicence`): with no settings and no attributions the sections are `CONTACT`, `ABOUT`; About's rows are tagged `more_about_version`, `more_about_wiki`, `more_about_license`; the version row reads "Version" over `9.9.9 (42)` (injected diagnostics) with accessory `None`; About's footer contains "Stardew Valley Wiki", "stardewvalleywiki.com" and "Attribution-NonCommercial-ShareAlike 3.0".
-- [ ] `MoreModelTest.aboutListsTheInjectedAttributionsAfterTheLicence` (iOS `testAboutListsTheInjectedAttributionsAfterTheLicence`): two attributions add rows `more_about_pack_0`, `more_about_pack_1` after the licence, titled "Test Fixture Pack" over "Fixture data, not game content.", accessory `None`; selecting one opens nothing; with none, About has 3 rows.
-- [ ] `MoreModelTest.tappingWikiAndLicenceOpensTheirLinks` (iOS `testTappingWikiAndLicenceOpensTheirLinks`): selecting the wiki, the licence and the version opens exactly `https://stardewvalleywiki.com` then `https://creativecommons.org/licenses/by-nc-sa/3.0/`.
-- [ ] `MoreModelTest.theContactRowsSendTheirKind`: the Contact rows are "Send Feedback" (`more_send_feedback`) and "Report Missing/Incorrect Info" (`more_report_info`), in that order; selecting them calls `sendFeedback` with `GENERAL` then `DATA_ISSUE`; the Contact footer is "Emails go to pickledgamesinc@gmail.com. Your app version, Android version, and device model are included to help us fix problems faster."
-- [ ] `MoreModelTest.aSavedMuteShowsTheSwitchOff` (iOS `testASavedMuteShowsTheSwitchOff`) and `soundIsOnWhenNotMuted`: muted reads `isMuted = true` in the state (the switch off); not muted reads the switch on; the Sound header is "Sound" and its footer "Plays a sound when you check off or un-check an item.".
-- [ ] `MoreModelTest.flippingTheSwitchWritesTheInvertedValue` (iOS `testFlippingTheSwitchWritesTheInvertedValue`): `setSoundEffects(false)` writes `[true]`, then `setSoundEffects(true)` writes `[true, false]`.
-- [ ] `MoreModelTest.noSoundSectionWithoutASetting` (iOS `testNoSoundSectionWithoutASetting`): headers are "Contact the Developer", "About".
-- [ ] `MoreModelTest.theTextSectionOffersBothFontsAndMarksTheSavedOne` (iOS `testTheTextSectionOffersBothFontsAndMarksTheSavedOne`): Text rows "Pixel font", "System font" (`more_font_pixel`, `more_font_system`), marked `[true, false]` for a saved Pixel, accessory `InPlace`; footer "Text size follows your device's setting.".
-- [ ] `MoreModelTest.tappingAFontHandsItToTheHostAndMovesTheMark` (iOS `testTappingAFontHandsItToTheHostAndMovesTheMark`): selecting "System font" calls `select(System)` once, and the next state marks `[false, true]`.
-- [ ] `MoreModelTest.noSettingHidesTheTextSection` (iOS `testNoSettingHidesTheTextSection`).
-- [ ] `MoreModelTest.theProSectionIsListedOnlyWithProSettings`: null leaves no `PRO`; a hook lists "Pro" after Contact with the row "Pro settings" (`more_pro_settings`, accessory `Opens`) and footer "Reminders about your farm's next day."; selecting it calls the hook once (the section-order half of iOS `ProSettingsViewTests.testMoreListsAProSectionWhoseRowPushesTheScreenOnlyWhenTheHostSuppliesIt`; the screen it pushes is S8).
-- [ ] `MoreModelTest.theSectionOrderIsIOSs`: with every setting and the Pro hook, the headers are "Contact the Developer", "Pro", "Sound", "Text", "About".
-- [ ] `MoreModelTest.packAttributionsFollowTheFixtureSwitch` (the About halves of iOS `ContentPackWiringTests.testWithFixturesHiddenThePackIsNotOfferedListedOrMerged` and `testWithFixturesShownThePackIsOfferedAndAboutListsItsAttribution`): over the bundled packs, a `GuideData` without fixture packs gives no attribution; one with them gives "Test Fixture Pack" first with a non-empty text.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `MoreModelTest.aboutShowsVersionWikiAttributionAndLicence` (iOS `testAboutShowsVersionWikiAttributionAndLicence`): with no settings and no attributions the sections are `CONTACT`, `ABOUT`; About's rows are tagged `more_about_version`, `more_about_wiki`, `more_about_license`; the version row reads "Version" over `9.9.9 (42)` (injected diagnostics) with accessory `None`; About's footer contains "Stardew Valley Wiki", "stardewvalleywiki.com" and "Attribution-NonCommercial-ShareAlike 3.0".
+- [x] `MoreModelTest.aboutListsTheInjectedAttributionsAfterTheLicence` (iOS `testAboutListsTheInjectedAttributionsAfterTheLicence`): two attributions add rows `more_about_pack_0`, `more_about_pack_1` after the licence, titled "Test Fixture Pack" over "Fixture data, not game content.", accessory `None`; selecting one opens nothing; with none, About has 3 rows.
+- [x] `MoreModelTest.tappingWikiAndLicenceOpensTheirLinks` (iOS `testTappingWikiAndLicenceOpensTheirLinks`): selecting the wiki, the licence and the version opens exactly `https://stardewvalleywiki.com` then `https://creativecommons.org/licenses/by-nc-sa/3.0/`.
+- [x] `MoreModelTest.theContactRowsSendTheirKind`: the Contact rows are "Send Feedback" (`more_send_feedback`) and "Report Missing/Incorrect Info" (`more_report_info`), in that order; selecting them calls `sendFeedback` with `GENERAL` then `DATA_ISSUE`; the Contact footer is "Emails go to pickledgamesinc@gmail.com. Your app version, Android version, and device model are included to help us fix problems faster."
+- [x] `MoreModelTest.aSavedMuteShowsTheSwitchOff` (iOS `testASavedMuteShowsTheSwitchOff`) and `soundIsOnWhenNotMuted`: muted reads `isMuted = true` in the state (the switch off); not muted reads the switch on; the Sound header is "Sound" and its footer "Plays a sound when you check off or un-check an item.".
+- [x] `MoreModelTest.flippingTheSwitchWritesTheInvertedValue` (iOS `testFlippingTheSwitchWritesTheInvertedValue`): `setSoundEffects(false)` writes `[true]`, then `setSoundEffects(true)` writes `[true, false]`.
+- [x] `MoreModelTest.noSoundSectionWithoutASetting` (iOS `testNoSoundSectionWithoutASetting`): headers are "Contact the Developer", "About".
+- [x] `MoreModelTest.theTextSectionOffersBothFontsAndMarksTheSavedOne` (iOS `testTheTextSectionOffersBothFontsAndMarksTheSavedOne`): Text rows "Pixel font", "System font" (`more_font_pixel`, `more_font_system`), marked `[true, false]` for a saved Pixel, accessory `InPlace`; footer "Text size follows your device's setting.".
+- [x] `MoreModelTest.tappingAFontHandsItToTheHostAndMovesTheMark` (iOS `testTappingAFontHandsItToTheHostAndMovesTheMark`): selecting "System font" calls `select(System)` once, and the next state marks `[false, true]`.
+- [x] `MoreModelTest.noSettingHidesTheTextSection` (iOS `testNoSettingHidesTheTextSection`).
+- [x] `MoreModelTest.theProSectionIsListedOnlyWithProSettings`: null leaves no `PRO`; a hook lists "Pro" after Contact with the row "Pro settings" (`more_pro_settings`, accessory `Opens`) and footer "Reminders about your farm's next day."; selecting it calls the hook once (the section-order half of iOS `ProSettingsViewTests.testMoreListsAProSectionWhoseRowPushesTheScreenOnlyWhenTheHostSuppliesIt`; the screen it pushes is S8).
+- [x] `MoreModelTest.theSectionOrderIsIOSs`: with every setting and the Pro hook, the headers are "Contact the Developer", "Pro", "Sound", "Text", "About".
+- [x] `MoreModelTest.packAttributionsFollowTheFixtureSwitch` (the About halves of iOS `ContentPackWiringTests.testWithFixturesHiddenThePackIsNotOfferedListedOrMerged` and `testWithFixturesShownThePackIsOfferedAndAboutListsItsAttribution`): over the bundled packs, a `GuideData` without fixture packs gives no attribution; one with them gives "Test Fixture Pack" first with a non-empty text.
+- [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
@@ -55,7 +55,28 @@
 | From `ProSettingsViewTests.swift`: `:86` is split (its More-section half is `theProSectionIsListedOnlyWithProSettings`; its push of the Pro settings screen is S8); `:105`, `:119`, `:129`, `:147`, `:161`, `:174`, `:196`, `:209`, `:228` are not ported here: S8 (MATRIX "Paywall + Pro benefits"). The model keeps iOS's nil-hides hook so S8 only passes it. | The Pro settings screen (`ProSettingsView.swift`, SVG-416) needs the entitlement and reminders, both S8. |
 | The Contact footer says "Android version" where iOS says "iOS version". | The email's body already says "Android Version" (`feedback/FeedbackMessage.kt:68`, S2); the footer must name what is sent (D5 platform equivalent). |
 | Settings are flows, not closures. | iOS re-reads them on each appearance so a change made elsewhere shows (`MoreViewController.swift:170-175`); a flow gives that in Compose without an appearance hook. |
+| (Implementer) Each `MoreRow` carries its `action: MoreAction` (`SendFeedback(kind)`, `ProSettings`, `SelectFont(style)`, `OpenUrl(url)`, `None`), so `select(row)` needs no section/index lookup. | iOS switches on `(section, row)` in `didSelectRowAt`; a row that names its action is the same table with less index arithmetic, and ASV-519 adds one case for Privacy. |
+| (Implementer) The Sound section has one `MoreRow` ("Sound effects", `InPlace`, tag `more_sound_effects_row`, action `None`); the switch's own tag `MoreTags.SOUND_EFFECTS` (`more_sound_effects`) is a constant beside it. | iOS draws Sound as a toggle row whose switch, not the row, acts (`MoreViewController.swift:346-355`, `:322` `.sound: break`); the on/off value is `MoreState.isMuted`, as the ticket's `MoreState` shape says. |
+| (Implementer) Contact rows and the Pro row use accessory `Opens`. | iOS builds them with no accessory, and `StardewRowContent` defaults `.checklist`/`.subtitled` rows to `.opens` (`StardewRow.swift:311-316`). |
+| (Implementer) Also in `MoreModel.kt`: `MoreStrings.TITLE` ("More") and `MoreTags.ROOT` (`more_root`). | iOS `viewDidLoad` sets both (`MoreViewController.swift:179-180`); ASV-518 draws them, and one place for the words keeps S9's move simple. |
+| (Implementer) No lock or concurrency test. | The model holds no mutable state and performs no read-modify-write: `setSoundEffects` and `select` call the host's writer once; the host's store (ASV-515) owns any lock. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+**Files.** New `app/src/main/java/…/more/MoreModel.kt` (294 lines); new `app/src/test/java/…/more/MoreModelTest.kt` (248 lines, 14 cases: the 9 iOS `MoreViewControllerTests` cases by name, the ticket's 4 Android-named cases, and `packAttributionsFollowTheFixtureSwitch` for the 2 `ContentPackWiringTests` About halves). No other source file; this ticket file only for status.
+
+**Commands.**
+- `./gradlew testDebugUnitTest --tests 'com.pickledgames.stardewvalleyguide.more.MoreModelTest'`: `tests="14" skipped="0" failures="0" errors="0"`.
+- Mutation runs: 21 mutations of `MoreModel.kt`, each fails at least one case (list in the PR body).
+- `./gradlew assembleDebug lintDebug performanceTest`: `BUILD SUCCESSFUL in 2m 22s`.
+- `./gradlew testDebugUnitTest verifyRoborazziDebug`: `BUILD SUCCESSFUL in 7m 54s`, 3560 tests, 0 failures, 0 errors, 0 skipped (summed over `app/build/test-results/testDebugUnitTest/*.xml`).
+- `tools/check_reference_data.py`, `scripts/check_item_images.py`, `tools/sync_ios_content.py --check`, `tools/build_v4_id_map.py --check`: exit 0 each ("Reference data ok", "missing 0", "79 files match MANIFEST.json", "v4 id map and seed databases up to date").
+
+**For ASV-518 and ASV-519 (checked against `more/MoreModel.kt`).**
+- Package `com.pickledgames.stardewvalleyguide.more`. `SoundEffectsSetting(isMuted: Flow<Boolean>, setMuted: (Boolean) -> Unit)` and `FontStyleSetting(current: Flow<FontStyle>, select: (FontStyle) -> Unit)` are plain classes; ASV-518's `SoundEffectsSetting(settings.isMuted, settings::setMuted)` fits if ASV-515's `isMuted` is a `Flow<Boolean>` and `setMuted` takes a `Boolean`.
+- `MoreModel(soundEffects, fontStyle, proSettings, attributions, diagnostics, openUrl, sendFeedback)`: all parameters required, no defaults. `sendFeedback: (FeedbackKind) -> Unit`; `FeedbackComposer.present(kind, context)` returns a `Route`, so the host passes `{ deps.feedback?.present(it) }` (a lambda, not `deps.feedback::present`).
+- `state: Flow<MoreState>` is cold (a `combine` of the two setting flows, each `distinctUntilChanged`, or `flowOf(null)` without a setting); it emits once at once and again on each mute or font change. Collect it with `collectAsState(initial = …)` or build the first value from ASV-515's synchronous accessors. `diagnostics()` is called on every emission (the version row's second line).
+- `MoreState.sections: List<Pair<MoreSection, List<MoreRow>>>` in iOS order; `MoreState.isMuted` is the saved mute (switch on = `isMuted == false`), null without a Sound setting.
+- `MoreRow(title, subtitle, accessory: StardewRowAccessory, isMarked, testTag, action)`: draw `subtitle` as the second line, `isMarked` as the check mark with `selected` semantics, `testTag` as the row's tag. Tap: `model.select(row)`. Sound switch: `model.setSoundEffects(isOn)`; the switch's tag is `MoreTags.SOUND_EFFECTS`, the row's `MoreTags.SOUND_EFFECTS_ROW`. Headers and footers: `model.header(section)`, `model.footer(section)`; the Contact footer is `MoreModel.SUPPORT_FOOTER` (draw it with no hyphenation). Bar title `MoreStrings.TITLE`, list tag `MoreTags.ROOT`.
+- `packAttributions(guideData)` is `suspend`; the bundled app (no fixtures) gives an empty list, so About has 3 rows on device; a `GuideData(…, includeFixturePacks = true)` gives "Test Fixture Pack".
+- ASV-519: add `PRIVACY` to `MoreSection` between `CONTACT` and `PRO`, a `MoreAction` case for it, a `header`/`footer` branch (both `when`s are exhaustive, so the compiler lists each place), and the row in `sections()`. `select(row)` takes no `Activity`; the Privacy tap needs one (`present(activity, …)`), so ASV-519 either adds an `activity` parameter to `select` or a separate `presentPrivacyOptions(activity)` that the screen calls for that row.
