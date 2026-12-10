@@ -31,6 +31,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import androidx.room.Room
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * [QuestsListModel] and [SpecialOrdersListModel] (ASV-250) over the committed `Quests.json` / `SpecialOrders.json` and
@@ -232,5 +241,89 @@ class QuestsListModelTest {
         setDate(1, Season.SUMMER)
         val summer = model.awaitState { s -> s.rows.single().relevantNow == true }
         assertTrue(summer.visibleRows.any { it.id == "summer-letter" })
+    }
+
+    // ASV-535: the write lock is the farm's, not the source's
+
+    private val opener = QuestRow(
+        "opener", "Opener", "story", 1, null, null, null,
+        QuestRow.Trigger(null, null, 1, null, "Opener trigger."), emptyList(),
+        QuestRewards(null, null, null, emptyList(), emptyList(), emptyList()), "Opener summary.",
+    )
+
+    /** Relevant only while [opener] is done, so its box shows only then (or once it is ticked). */
+    private val followUp = QuestRow(
+        "follow-up", "Follow-up", "story", 2, null, null, null,
+        QuestRow.Trigger(null, null, 1, "opener", "Follow-up trigger."), emptyList(),
+        QuestRewards(null, null, null, emptyList(), emptyList(), emptyList()), "Follow-up summary.",
+    )
+
+    /**
+     * Two sources of one farm (two tabs, DECISIONS A18), each writing on its own real thread over a [FarmStore] with
+     * `Dispatchers.IO` on a database this test opens. From the opener done, one source unticks it while the other ticks
+     * the follow-up, whose box shows only while the opener is done. Each write is held after its guard read until the
+     * other source has read too (the ticker's until the untick has landed), so with a lock per source the ticker acts on
+     * a read the untick made stale and ticks a quest with no box. Under the farm's lock the ticker reads after the untick
+     * or before it: the end state is the two taps' in the order they landed (the untick first: nothing done; the tick
+     * first: the follow-up alone). The toggles themselves are one transaction each, so two plain ticks never lose one
+     * (the ticket's "two different quests" case passes with or without the lock); the lock keeps every write's guard.
+     */
+    @Test
+    fun twoSourcesOnTwoThreads_neverLoseAQuestTick() {
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+        val sources = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val racingStore = FarmStore(
+                racing.getFarmDao(), racing.getTrackerProgressDao(),
+                context.getSharedPreferences("quests-list-racing", Context.MODE_PRIVATE), Dispatchers.IO,
+            )
+            val farm = racing.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            val quests = QuestsProgress(racingStore, farm)
+            runBlocking { quests.toggleQuest("opener") }
+            fun tab() = QuestsSource(
+                listOf(opener, followUp), emptyList(), flowOf(QuestsProgress(racingStore, farm)),
+                flowOf(FarmContext.NEW_FARM_DEFAULT), sources,
+            )
+            val unticker = tab()
+            val ticker = tab()
+            val tickerRead = CountDownLatch(1)
+            val untickLanded = CountDownLatch(1)
+            val landed = CopyOnWriteArrayList<String>()
+            val start = CountDownLatch(1)
+            val untick = pool.submit {
+                start.await()
+                runBlocking {
+                    unticker.write { progress, catalog ->
+                        tickerRead.await(1, TimeUnit.SECONDS)
+                        catalog.toggleQuest(progress, "opener")
+                        landed += "untick"
+                        untickLanded.countDown()
+                    }
+                }
+            }
+            val tick = pool.submit {
+                start.await()
+                runBlocking {
+                    ticker.write { progress, catalog ->
+                        tickerRead.countDown()
+                        untickLanded.await(1, TimeUnit.SECONDS)
+                        catalog.toggleQuest(progress, "follow-up")
+                        landed += "tick"
+                    }
+                }
+            }
+            start.countDown()
+            untick.get(10, TimeUnit.SECONDS)
+            tick.get(10, TimeUnit.SECONDS)
+
+            val done = runBlocking { quests.doneQuestIds().first() }
+            val serial = if (landed.first() == "untick") emptySet() else setOf("follow-up")
+            assertEquals("the taps landed $landed", serial, done)
+        } finally {
+            sources.cancel()
+            pool.shutdownNow()
+            racing.close()
+        }
     }
 }

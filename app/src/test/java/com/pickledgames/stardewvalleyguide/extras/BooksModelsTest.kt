@@ -37,6 +37,15 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
+import androidx.room.Room
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * [BooksListModel] and [BookDetailModel] (ASV-257) over the committed `Books.json` / `BooksellerVisits.json` and a Room
@@ -281,7 +290,12 @@ class BooksModelsTest {
     fun aDoubleTapTogglesTwiceNeverActingOnAStaleRead() = runBlocking {
         val model = list()
         model.awaitState()
-        listOf(async { model.toggle("price-catalogue") }, async { model.toggle("price-catalogue") }).awaitAll()
+        // Off this runBlocking's event loop (ASV-535): with the Unconfined store, Room's blocking DAO call would run the
+        // other tap inside the first tap's transaction on this thread. The app's store writes on Dispatchers.IO.
+        listOf(
+            async(Dispatchers.Default) { model.toggle("price-catalogue") },
+            async(Dispatchers.Default) { model.toggle("price-catalogue") },
+        ).awaitAll()
         model.awaitState { it.row("price-catalogue")?.isCompleted == false }
         assertEquals(emptySet<String>(), readIds())
     }
@@ -334,5 +348,57 @@ class BooksModelsTest {
         })
         val failed = runCatching { runBlocking { BooksSource.load(broken, store, scope) } }
         assertTrue(failed.exceptionOrNull().toString(), failed.isFailure)
+    }
+
+    // ASV-535: the Books lock is gone; the toggle's transaction is the guard
+
+    /**
+     * Two sources of one farm (two tabs, DECISIONS A18), each toggling one book once on its own real thread over a
+     * [FarmStore] with `Dispatchers.IO` on a database this test opens, with no lock in [BooksSource.write]. Each write
+     * (the list's and the page's: the table check, then [ExtrasProgress.toggleRead]) is held after its fresh read until
+     * the other source has read too, so both act on "unread". The toggle reads and writes the flag in one Room
+     * transaction, so the second flips what the first wrote: the book ends unread, as two serial taps leave it.
+     */
+    @Test
+    fun twoReadTogglesOnTwoSources_endWhereTheyBegan() {
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+        val sources = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val racingStore = FarmStore(
+                racing.getFarmDao(), racing.getTrackerProgressDao(),
+                context.getSharedPreferences("books-models-racing", Context.MODE_PRIVATE), Dispatchers.IO,
+            )
+            val farm = racing.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            val flags = ExtrasProgress(racingStore, farm)
+            val book = books.first().id
+            val bothRead = CountDownLatch(2)
+            val readFirst = CopyOnWriteArrayList<Boolean>()
+            val start = CountDownLatch(1)
+            val taps = List(2) {
+                val tab = BooksSource(books, visits, flowOf(flags), flowOf(FarmContext.NEW_FARM_DEFAULT), sources, items)
+                pool.submit {
+                    start.await()
+                    runBlocking {
+                        tab.write { progress, catalog ->
+                            readFirst += catalog.isRead(book)
+                            bothRead.countDown()
+                            bothRead.await(1, TimeUnit.SECONDS)
+                            if (catalog.book(book) != null) progress.toggleRead(book)
+                        }
+                    }
+                }
+            }
+            start.countDown()
+            taps.forEach { it.get(10, TimeUnit.SECONDS) }
+
+            assertEquals("both taps read the book unread", listOf(false, false), readFirst.toList())
+            assertEquals(emptySet<String>(), runBlocking { flags.readIds().first() })
+            assertEquals("a cleared flag leaves no row", emptyList<Any>(), racing.getTrackerProgressDao().allRows(farm))
+        } finally {
+            sources.cancel()
+            pool.shutdownNow()
+            racing.close()
+        }
     }
 }

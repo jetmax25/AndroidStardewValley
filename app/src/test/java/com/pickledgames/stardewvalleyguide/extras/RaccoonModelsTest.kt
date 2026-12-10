@@ -34,6 +34,16 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
+import androidx.room.Room
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.flowOf
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * [RaccoonListModel] and [RaccoonRequestDetailModel] (ASV-257) over the committed `RaccoonRequests.json`, the `quest`
@@ -380,5 +390,76 @@ class RaccoonModelsTest {
     private companion object {
         /** A farmhand's record id and progress `playerId`. */
         const val SAM = "player-SAM"
+    }
+
+    // ASV-535: the write lock is the farm's, not the source's
+
+    /**
+     * Two sources of one farm (two tabs, DECISIONS A18), each writing on its own real thread over a [FarmStore] with
+     * `Dispatchers.IO` on a database this test opens. From request 1 ticked (the stump done), one source unticks 1 while
+     * the other ticks 2. Each write is held after its guard read until the other source has read too (the tick until the
+     * untick has landed), so with a lock per source the tick acts on a read the untick made stale and leaves 2 ticked
+     * with 1 unticked, past the next request. Under the farm's lock the tick reads after the untick or before it: 2 is
+     * never ticked once 1 is unticked (the untick first: nothing ticked; the tick first: 2 alone, the untick of 1 is
+     * allowed on any ticked request).
+     */
+    @Test
+    fun twoSourcesOnTwoThreads_neverTickPastTheNextRequest() {
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+        val sources = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val racingStore = FarmStore(
+                racing.getFarmDao(), racing.getTrackerProgressDao(),
+                context.getSharedPreferences("raccoon-models-racing", Context.MODE_PRIVATE), Dispatchers.IO,
+            )
+            val farm = racing.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            val flags = ExtrasProgress(racingStore, farm)
+            val quests = QuestsProgress(racingStore, farm)
+            runBlocking {
+                quests.toggleQuest(RaccoonCatalog(requests).stumpQuestId!!)
+                flags.toggleRequest("1")
+            }
+            fun tab() = RaccoonSource(requests, flowOf(RaccoonFarm(flags, quests)), sources, items)
+            val unticker = tab()
+            val ticker = tab()
+            val tickerRead = CountDownLatch(1)
+            val untickLanded = CountDownLatch(1)
+            val landed = CopyOnWriteArrayList<String>()
+            val start = CountDownLatch(1)
+            val untick = pool.submit {
+                start.await()
+                runBlocking {
+                    unticker.write { progress, catalog ->
+                        tickerRead.await(1, TimeUnit.SECONDS)
+                        RaccoonListModel.toggleRequest(progress, catalog, "1")
+                        landed += "untick"
+                        untickLanded.countDown()
+                    }
+                }
+            }
+            val tick = pool.submit {
+                start.await()
+                runBlocking {
+                    ticker.write { progress, catalog ->
+                        tickerRead.countDown()
+                        untickLanded.await(1, TimeUnit.SECONDS)
+                        RaccoonListModel.toggleRequest(progress, catalog, "2")
+                        landed += "tick"
+                    }
+                }
+            }
+            start.countDown()
+            untick.get(10, TimeUnit.SECONDS)
+            tick.get(10, TimeUnit.SECONDS)
+
+            val done = runBlocking { flags.doneRequestIds().first() }
+            val serial = if (landed.first() == "untick") emptySet() else setOf("2")
+            assertEquals("the taps landed $landed", serial, done)
+        } finally {
+            sources.cancel()
+            pool.shutdownNow()
+            racing.close()
+        }
     }
 }

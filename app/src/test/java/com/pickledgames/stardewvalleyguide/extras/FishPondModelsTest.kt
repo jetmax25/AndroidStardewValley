@@ -38,6 +38,16 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
+import androidx.room.Room
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asContextElement
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * The fish pond models (ASV-258) over the committed `FishPonds.json` and item graph and a Room in-memory [FarmStore],
@@ -513,5 +523,62 @@ class FishPondModelsTest {
         val source = FishPondSource.load(guideData, store, scope)
         assertEquals(73, source.ponds.size)
         assertEquals("Goby", page("goby", source).title)
+    }
+
+    // ASV-535: the write lock is the farm's, not the source's
+
+    /**
+     * Two pond pages over two sources of one farm (two tabs, DECISIONS A18), each stepping [gatedPond]'s capacity up
+     * once on its own real thread over a [FarmStore] with `Dispatchers.IO` on a database this test opens. A Room query
+     * callback holds each step's guard read (its fresh read of the farm's ponds) until both steps have started theirs,
+     * so with a lock per source both read capacity 1 and both write 3, losing a step. Under the farm's lock the second
+     * step reads what the first wrote: 1, 3, then 5 (the allowed capacities are 1, 3, 5, 7 and 10, so two steps from 1
+     * end at 5, well under the cap).
+     */
+    @Test
+    fun twoSourcesOnTwoThreads_neverLoseAPondStep() {
+        val writer = ThreadLocal<String?>()
+        val bothRead = CountDownLatch(2)
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+            .allowMainThreadQueries()
+            .setQueryCallback({ sql, args ->
+                // A step's guard read, on its writer's coroutine (the pages' own collectors carry no writer).
+                if (writer.get() != null && sql.startsWith(POND_READ) && ExtrasDomains.FISH_POND in args && bothRead.count > 0) {
+                    bothRead.countDown()
+                    bothRead.await(1, TimeUnit.SECONDS)
+                }
+            }, Runnable::run)
+            .build()
+        val sources = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val racingStore = FarmStore(racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, Dispatchers.IO)
+            val farm = racing.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            val ponds = ExtrasProgress(racingStore, farm)
+            runBlocking { ponds.setCapacity(gatedPond.id, 1) }
+            val start = CountDownLatch(1)
+            val steps = listOf("tab A", "tab B").map { tab ->
+                val source = FishPondSource(listOf(gatedPond), flowOf(ponds), sources, graph)
+                val page = FishPondDetailModel.of(gatedPond.id, source, sources)!!
+                pool.submit {
+                    start.await()
+                    runBlocking(writer.asContextElement(tab)) { page.step(up = true) }
+                }
+            }
+            start.countDown()
+            steps.forEach { it.get(10, TimeUnit.SECONDS) }
+
+            assertEquals("both guard reads were held", 0L, bothRead.count)
+            assertEquals(5, runBlocking { ponds.capacity(gatedPond.id).first() })
+        } finally {
+            runBlocking { sources.coroutineContext.job.cancelAndJoin() }
+            pool.shutdownNow()
+            racing.close()
+        }
+    }
+
+    private companion object {
+        /** `TrackerProgressDao.observeDomain`: a source's fresh read of the farm's ponds. */
+        const val POND_READ = "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? AND playerId = ?"
     }
 }

@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 
 /*
  * The quests models (ASV-250): iOS `QuestsListViewModel`, `SpecialOrdersListViewModel` and `QuestDetailViewModel`
@@ -40,8 +41,10 @@ import kotlinx.coroutines.sync.withLock
 /**
  * What the three quests models read: the two tables, the current farm's [QuestsProgress] and [FarmContext]. iOS builds
  * one `QuestsCatalog` per model and re-reads it in `reload()`; here every model reads [catalogs], and every write goes
- * through [write]: one lock, the same [QuestsProgress] instance the models observe, and a fresh read of it to guard
- * the write, so a fast double tap never acts on a read the first tap made stale.
+ * through [write]: the farm's process-wide lock ([lockFor]), the same [QuestsProgress] instance the models observe, and
+ * a fresh read of it inside the lock to guard the write, so a fast double tap never acts on a read the first tap made
+ * stale, from this source or from another source of the same farm (a screen on another tab holds its own, DECISIONS
+ * A18).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class QuestsSource(
@@ -55,8 +58,6 @@ class QuestsSource(
 ) {
     /** The current farm's progress (null with no farm): one instance per farm, shared by reads and writes. */
     val progress: SharedFlow<QuestsProgress?> = progress.shareIn(scope, SharingStarted.Eagerly, replay = 1)
-
-    private val writes = Mutex()
 
     /** The catalog as the farm, its context and its progress change; with no farm nothing is done or under way. */
     fun catalogs(): Flow<QuestsCatalog> = progress.flatMapLatest { p ->
@@ -73,16 +74,26 @@ class QuestsSource(
 
     /**
      * One write on the current farm, guarded by a fresh read; nothing with no farm. The write and its read are the
-     * player's viewed **when it runs** ([QuestsProgress.forWrite], ASV-412), never the player the screen drew.
+     * player's viewed **when it runs** ([QuestsProgress.forWrite], ASV-412), never the player the screen drew; the read
+     * and the write run under the farm's lock ([lockFor]), shared by every source of the farm.
      */
     suspend fun write(action: suspend (QuestsProgress, QuestsCatalog) -> Unit) {
-        writes.withLock {
-            val current = progress.first()?.forWrite() ?: return
-            action(current, read(current))
-        }
+        val current = progress.first()?.forWrite() ?: return
+        lockFor(current.farmId).withLock { action(current, read(current)) }
     }
 
     companion object {
+        /**
+         * One lock per farm, kept for as long as the process runs (the `SkillsProgress.lockFor` shape). Keyed on the farm
+         * alone: a write touches `specialOrder` and `activeSpecialOrder`, shared by every player of the farm, beside the
+         * per-player `quest` ([com.pickledgames.stardewvalleyguide.farm.ProgressScope]), so two players' screens of one
+         * farm wait on each other rather than lose a write.
+         */
+        private val locks = ConcurrentHashMap<Long, Mutex>()
+
+        /** The lock every [QuestsSource] on farm [farmId] writes under. */
+        internal fun lockFor(farmId: Long): Mutex = locks.computeIfAbsent(farmId) { Mutex() }
+
         /**
          * Over [store]'s current farm as [player] views it: a farm switch re-reads its progress and context, a player
          * switch its progress; a write lands on the player viewed when it runs.

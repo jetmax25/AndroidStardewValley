@@ -32,8 +32,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /*
  * The books models (ASV-257): iOS `BookRow`, `BooksCatalog` (`Packages/ExtrasFeature/Sources/ExtrasFeature/
@@ -122,14 +120,14 @@ class BooksCatalog(
 
 /**
  * What the books models read: the two tables, the current farm's [ExtrasProgress] and [FarmContext], and the item graph.
- * Every model reads [catalogs]; every write goes through [write]: one lock, the same [ExtrasProgress] the models
- * observe, and a fresh read of it to guard the write, so a fast double tap never acts on a read the first tap made
- * stale. The book guard only checks the id exists, so the lock here keeps the books writes shaped like the other
- * extras sources; a toggle is already one transaction in [FarmStore.toggleCompleted].
+ * Every model reads [catalogs]; every write goes through [write]: the same [ExtrasProgress] the models observe and a
+ * fresh read of it. No lock: the only guard is that the book id is in the table (a static check), and the toggle is
+ * one transaction ([FarmStore.toggleCompleted] reads and writes the flag in one Room transaction), so two taps from
+ * any sources each flip what the other wrote (ASV-535).
  *
  * Lifecycle: [scope] belongs to the screen group (the Books list and the book pages pushed from it), not to one
- * screen. One source serves the list and its pages so they share one lock and one progress instance; cancel the scope
- * when the group closes.
+ * screen. One source serves the list and its pages so they share one progress instance; cancel the scope when the
+ * group closes.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BooksSource(
@@ -143,8 +141,6 @@ class BooksSource(
     /** The current farm's progress (null with no farm): one instance per farm, shared by reads and writes. */
     val progress: SharedFlow<ExtrasProgress?> = progress.shareIn(scope, SharingStarted.Eagerly, replay = 1)
 
-    private val writes = Mutex()
-
     /** The catalog as the farm, its season and its read flags change; with no farm nothing is read. */
     fun catalogs(): Flow<BooksCatalog> =
         combine(progress.flatMapLatest { it?.readIds() ?: flowOf(emptySet()) }, context) { ids, farm ->
@@ -156,11 +152,9 @@ class BooksSource(
      * player's viewed **when it runs** ([ExtrasProgress.forWrite], ASV-412), never the player the screen drew.
      */
     suspend fun write(action: suspend (ExtrasProgress, BooksCatalog) -> Unit) {
-        writes.withLock {
-            val current = progress.first()?.forWrite() ?: return
-            val catalog = BooksCatalog(books, booksellerVisits, current.readIds().first(), context.first().season, items)
-            action(current, catalog)
-        }
+        val current = progress.first()?.forWrite() ?: return
+        val catalog = BooksCatalog(books, booksellerVisits, current.readIds().first(), context.first().season, items)
+        action(current, catalog)
     }
 
     companion object {
