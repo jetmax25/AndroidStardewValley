@@ -67,6 +67,9 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.checklistDestinations
 import com.pickledgames.stardewvalleyguide.ui.checklists.checklistsTabDestinations
 import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependenciesProvider
+import com.pickledgames.stardewvalleyguide.ui.explore.exploreDestinations
+import com.pickledgames.stardewvalleyguide.ui.explore.rememberExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.farm.farmDestinations
 import com.pickledgames.stardewvalleyguide.ui.farm.rememberFarmDependencies
@@ -113,16 +116,19 @@ object ShellStrings {
  * The four hubs draw every iOS row ([ShellHubs]); each row opens a "Coming soon" screen naming its
  * feature until that feature is built, except the Villagers hub's, which open the Villagers tab's own
  * routes ([villagersTabDestinations], ASV-167), the Checklists hub's, which open the Checklists
- * tab's own routes ([checklistsTabDestinations], ASV-200), and the Farm hub's, which open the Farm features' routes on
- * the Farm tab ([ShellTab.hubRowRoute], ASV-400; Goal Planner and Crop Planner stay Coming soon). Today's root is [todayRoot]: the Today screen
+ * tab's own routes ([checklistsTabDestinations], ASV-200), the Farm hub's, which open the Farm features' routes on
+ * the Farm tab ([ShellTab.hubRowRoute], ASV-400; Goal Planner and Crop Planner stay Coming soon), and the Explore
+ * hub's, which open the Explore features' routes on the Explore tab (ASV-500; Pro stays Coming soon). Today's root
+ * is [todayRoot]: the Today screen
  * ([TodayRoute], ASV-136), its rows pushing on the Today tab. [farmName] is the current farm's
  * display name (`FarmStore.currentFarm`), shown under Farm Settings, as iOS shows it; null when
  * there is no farm.
  *
  * Every tab's graph also holds the shared destinations ([sharedTabDestinations]: the item detail and
  * the named Coming soon), the villager pages ([villagerDestinations], ASV-167) and the Checklists
- * detail pages ([checklistDestinations], ASV-200) and the Farm features' routes ([farmDestinations], ASV-400; the
- * Farm hub's rows open them on the Farm tab), which need a [LocalShellEnvironment] around the shell once they are
+ * detail pages ([checklistDestinations], ASV-200), the Farm features' routes ([farmDestinations], ASV-400; the
+ * Farm hub's rows open them on the Farm tab) and the Explore features' routes ([exploreDestinations], ASV-500; the
+ * Explore hub's rows open them on the Explore tab), which need a [LocalShellEnvironment] around the shell once they are
  * opened.
  *
  * Each hub draws the backdrop and its own global search (ASV-143, [ShellTabRoot]); its results push on its tab.
@@ -166,6 +172,8 @@ fun StardewShell(
         remember(navigator) { { tab -> farmSwitch.Attach(); rememberChecklistsDependencies(tab, navigator) } }
     val farmDependencies: FarmDependenciesProvider =
         remember(navigator) { { tab -> farmSwitch.Attach(); rememberFarmDependencies(tab, navigator) } }
+    val exploreDependencies: ExploreDependenciesProvider =
+        remember(navigator) { { tab -> farmSwitch.Attach(); rememberExploreDependencies(tab, navigator) } }
     val entry by navController.currentBackStackEntryAsState()
     val selected = entry?.destination?.hierarchy
         ?.firstNotNullOfOrNull { destination -> ShellTab.entries.firstOrNull { it.route == destination.route } }
@@ -223,6 +231,7 @@ fun StardewShell(
                     if (tab == ShellTab.Checklists) checklistsTabDestinations(checklistsDependencies)
                     checklistDestinations(tab, checklistsDependencies)
                     farmDestinations(tab, farmDependencies)
+                    exploreDestinations(tab, exploreDependencies)
                     sharedTabDestinations(tab, navigator)
                 }
             }
