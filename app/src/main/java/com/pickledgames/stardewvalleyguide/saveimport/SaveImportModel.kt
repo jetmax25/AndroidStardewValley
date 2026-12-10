@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.saveimport
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -399,16 +400,18 @@ class SaveImportModel(
      * "Apply to “<farm>”": writes the categories left on to the current farm through
      * [SaveImportDependencies.applyToCurrent], off the main thread, then shows "Imported into “<farm>”" with the applied
      * categories' rows. A failed write (the applier's farm-not-found or any write error: nothing was kept) shows
-     * "Nothing was imported". Only from the preview, and once at a time: a second tap while the first runs, or after it
-     * ended, does nothing (returns null). iOS `applyToCurrentFarm` (251-264).
+     * "Nothing was imported". Only from the preview with something to write ([canApply]; iOS disables the button
+     * otherwise), and once at a time: a second tap while the first runs, or after it ended, does nothing (returns
+     * null). iOS `applyToCurrentFarm` (251-264).
      *
-     * A cancellation (the screen's scope ended mid-apply) is rethrown, never shown as "Nothing was imported": the
-     * write may have committed before it arrived (ASV-478). The next pick re-reads the farm.
+     * Leaving the screen never cancels the write (DECISIONS A13): it runs through [launchEdit], so a Back queued behind
+     * the tap, or the screen's scope ending while the seam is suspended before its write, still writes and ends in the
+     * summary.
      */
     fun applyToCurrentFarm(): Job? {
         val read = read ?: return null
         val current = state.value
-        if (current.applying || current.phase != SaveImportPhase.Preview) return null
+        if (current.applying || current.phase != SaveImportPhase.Preview || !canApply) return null
         val categories = selectedCategories
         // ASV-487 adds the farmhands left on (iOS `selectedFarmhands(farmhands)`) and `playersSummary` to the lines.
         val farmhands = emptyList<FarmhandImport>()
@@ -425,7 +428,7 @@ class SaveImportModel(
      * an empty farm ([SaveImportRead.freshDiff], never the current farm's state), through
      * [SaveImportDependencies.createFarm], then shows "Created “<save's farm name>”" with the rows of that diff. A
      * failed write shows "Nothing was imported". From the preview or "Already up to date", once at a time.
-     * Cancellation as [applyToCurrentFarm]. iOS `createNewFarm` (267-282).
+     * Never cancelled by leaving the screen, as [applyToCurrentFarm] (A13). iOS `createNewFarm` (267-282).
      */
     fun createNewFarm(): Job? {
         val read = read ?: return null
@@ -448,7 +451,10 @@ class SaveImportModel(
 
     /**
      * Runs [body] (the write, then the phase to show) on [ioDispatcher], with [SaveImportUiState.applying] set from
-     * this call until it ends. A throw (not a cancellation) shows [failure].
+     * this call until it ends. Launched with [launchEdit] (undispatched, under `NonCancellable`; DECISIONS A13): the
+     * screen's scope ending, before the write starts or while it is suspended, never stops it, and the phase and
+     * [SaveImportUiState.applying] are always set at its end. A throw shows [failure]; a `CancellationException` the
+     * seam itself throws is rethrown and never shown as "Nothing was imported" (whether it wrote is unknown, ASV-478).
      */
     private fun write(
         failure: SaveImportPhase.Failed,
@@ -456,7 +462,7 @@ class SaveImportModel(
     ): Job {
         mutableState.update { it.copy(applying = true) }
         val job =
-            scope.launch {
+            scope.launchEdit {
                 try {
                     val phase =
                         try {

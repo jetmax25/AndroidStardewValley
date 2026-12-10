@@ -14,17 +14,19 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -308,6 +310,7 @@ class SaveImportModelTest {
                 model.phase,
             )
             assertTrue(bed.created.isEmpty())
+            assertFalse(model.state.value.applying)
         }
 
     /** iOS shows "Create New Farm from Save" under "Already up to date" too (`SaveImportViews.swift:56`). */
@@ -414,12 +417,32 @@ class SaveImportModelTest {
         }
 
     /**
-     * The screen leaves mid-apply: its scope is cancelled while the write runs, the write commits (as the real
-     * applier's transaction does) and the cancellation reaches the model afterwards. The model never says "Nothing was
-     * imported"; the next screen's pick re-reads the farm and finds it up to date.
+     * DECISIONS A13 (`launchEdit`): Back queued behind the Apply tap. The screen's scope ends right after
+     * [SaveImportModel.applyToCurrentFarm] returns, before anything suspends: the write still runs, and the model ends
+     * in the summary with [SaveImportUiState.applying] cleared. With a plain `launch` the job never starts: nothing
+     * written, `applying` stuck on.
      */
     @Test
-    fun aCancelledApplyIsNotShownAsNothingImported() =
+    fun aBackQueuedBehindTheApplyTapStillWrites() =
+        bed.onMain {
+            val screen = CoroutineScope(SupervisorJob() + bed.main)
+            val model = previewing(bed.model(scope = screen))
+            val job = model.applyToCurrentFarm()!!
+            screen.cancel()
+            job.join()
+            assertEquals("written", 1, bed.applied.size)
+            assertFalse(model.state.value.applying)
+            assertEquals("Imported into “Elm Farm”", (model.phase as SaveImportPhase.Applied).title)
+            assertEquals(SaveImportPhase.UpToDate, previewing().phase)
+        }
+
+    /**
+     * A13: the screen leaves while the seam is suspended (cancellably, as the real applier's reads and
+     * `FarmStore.applyImport`'s `withContext(io)` are) before it writes. The write still happens and ends in the
+     * summary; the next screen's pick re-reads the farm and finds it up to date.
+     */
+    @Test
+    fun leavingMidApplyStillWrites() =
         bed.onMain {
             val screen = CoroutineScope(SupervisorJob() + bed.main)
             val model = previewing(bed.model(scope = screen))
@@ -430,32 +453,133 @@ class SaveImportModelTest {
             screen.cancel()
             gate.complete(Unit)
             job.join()
-            assertTrue(job.isCancelled)
-            assertEquals("the write committed", 1, bed.applied.size)
-            assertNotEquals(
-                SaveImportPhase.Failed("Nothing was imported", "Your farm couldn't be saved. Try again."),
-                model.phase,
-            )
-            assertFalse(model.phase.toString(), model.phase is SaveImportPhase.Failed)
+            assertEquals("written", 1, bed.applied.size)
             assertFalse(model.state.value.applying)
+            assertTrue(model.phase.toString(), model.phase is SaveImportPhase.Applied)
             assertEquals(SaveImportPhase.UpToDate, previewing().phase)
         }
 
-    /** The same for a create (ASV-485 finishes it under `NonCancellable`). */
+    /** The same for a create: Back queued behind the tap, and the screen leaving mid-write. */
     @Test
-    fun aCancelledCreateIsNotShownAsNothingImported() =
+    fun leavingMidCreateStillWrites() =
         bed.onMain {
-            val screen = CoroutineScope(SupervisorJob() + bed.main)
-            val model = previewing(bed.model(scope = screen))
+            val first = CoroutineScope(SupervisorJob() + bed.main)
+            val queued = previewing(bed.model(scope = first))
+            val job = queued.createNewFarm()!!
+            first.cancel()
+            job.join()
+            assertEquals(1, bed.created.size)
+            assertFalse(queued.state.value.applying)
+            assertEquals("Created “Willow”", (queued.phase as SaveImportPhase.Applied).title)
+            val second = CoroutineScope(SupervisorJob() + bed.main)
+            val model = previewing(bed.model(scope = second))
             val gate = CompletableDeferred<Unit>()
             bed.writeGate = gate
-            val job = model.createNewFarm()!!
+            val held = model.createNewFarm()!!
+            bed.writesStarted.first { it == 2 }
+            second.cancel()
+            gate.complete(Unit)
+            held.join()
+            assertEquals(2, bed.created.size)
+            assertFalse(model.state.value.applying)
+            assertTrue(model.phase.toString(), model.phase is SaveImportPhase.Applied)
+        }
+
+    /**
+     * A `CancellationException` the seam itself throws (the screen is still there) is rethrown, never shown as
+     * "Nothing was imported": whether it wrote is unknown (ASV-478). `applying` is cleared.
+     */
+    @Test
+    fun aCancellationFromTheSeamIsNotShownAsNothingImported() =
+        bed.onMain {
+            bed.applyError = CancellationException("from the seam")
+            val model = previewing()
+            model.applyToCurrentFarm()!!.join()
+            assertFalse(model.phase.toString(), model.phase is SaveImportPhase.Failed)
+            assertFalse(model.state.value.applying)
+        }
+
+    /** "Choose Save Folder" through the seam during a held apply is ignored too: nothing is read. */
+    @Test
+    fun chooseDuringAnApplyIsIgnored() =
+        bed.onMain {
+            bed.pickedItems = SaveImportTestBed.folder
+            val model = previewing()
+            val gate = CompletableDeferred<Unit>()
+            bed.writeGate = gate
+            val job = model.applyToCurrentFarm()!!
             bed.writesStarted.first { it == 1 }
-            screen.cancel()
+            model.choose()
+            assertTrue("still writing", model.state.value.applying)
             gate.complete(Unit)
             job.join()
-            assertEquals("the write committed", 1, bed.created.size)
-            assertFalse(model.phase.toString(), model.phase is SaveImportPhase.Failed)
+            assertEquals("only the first pick read", 1, bed.reads.size)
+            assertTrue(model.phase.toString(), model.phase is SaveImportPhase.Applied)
+        }
+
+    /**
+     * Without the seam, "Choose Save Folder" during a held apply asks the screen for no picker; afterwards it does. The
+     * collector runs on the bed's main thread, which runs in order, so an empty-job join drains what it was sent.
+     */
+    @Test
+    fun chooseDuringAnApplyOpensNoPicker() =
+        bed.onMain {
+            val model = previewing()
+            val seen = mutableListOf<SaveImportEvent>()
+            val collector = bed.scope.launch(start = CoroutineStart.UNDISPATCHED) { model.events.collect { seen += it } }
+            val gate = CompletableDeferred<Unit>()
+            bed.writeGate = gate
+            val job = model.applyToCurrentFarm()!!
+            bed.writesStarted.first { it == 1 }
+            model.choose()
+            gate.complete(Unit)
+            job.join()
+            bed.scope.launch {}.join()
+            assertTrue("a picker was asked for during the apply: $seen", seen.isEmpty())
+            model.choose()
+            bed.scope.launch {}.join()
+            assertEquals(listOf<SaveImportEvent>(SaveImportEvent.OpenPicker), seen)
+            collector.cancel()
+        }
+
+    /** A create whose summary preview cannot be made (the empty farm throws) writes nothing and says so. */
+    @Test
+    fun aCreateWhoseEmptyFarmThrowsWritesNothing() =
+        bed.onMain {
+            val base = bed.dependencies()
+            val calls = AtomicInteger()
+            // The read makes the empty-farm diff (the first call); the create's summary preview is the second.
+            val model =
+                previewing(
+                    bed.model(
+                        base.copy(
+                            emptyFarm = { if (calls.incrementAndGet() > 1) throw TestError() else base.emptyFarm() },
+                        ),
+                    ),
+                )
+            assertEquals(SaveImportPhase.Preview, model.phase)
+            model.createNewFarm()!!.join()
+            assertEquals(2, calls.get())
+            assertEquals(0, bed.writesStarted.value)
+            assertTrue(bed.created.isEmpty())
+            assertEquals(
+                SaveImportPhase.Failed("Nothing was imported", "The new farm couldn't be saved. Try again."),
+                model.phase,
+            )
+            assertFalse(model.state.value.applying)
+        }
+
+    /** With every row turned off, Apply writes nothing (iOS disables the button, `SaveImportViews.swift:67`). */
+    @Test
+    fun anApplyWithEveryRowOffWritesNothing() =
+        bed.onMain {
+            val model = previewing()
+            ImportCategory.entries.forEach { model.setCategory(it, on = false) }
+            assertFalse(model.canApply)
+            assertNull(model.applyToCurrentFarm())
+            assertTrue(bed.applied.isEmpty())
+            assertEquals(SaveImportPhase.Preview, model.phase)
+            assertFalse(model.state.value.applying)
         }
 
     /** The writes run off the main thread (the seams write Room). */

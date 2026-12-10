@@ -3,7 +3,6 @@ package com.pickledgames.stardewvalleyguide.saveimport
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
@@ -13,7 +12,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -55,9 +53,10 @@ class SaveImportTestBed {
 
     /**
      * ASV-492: when set, each apply and create, once counted in [writesStarted], waits for it before it writes. The
-     * wait and the write run under [NonCancellable], as the real applier's transaction (ASV-478) and `createFarm`
-     * (ASV-485) do: a write that has started commits even when its caller is cancelled, and the cancellation reaches
-     * the caller afterwards.
+     * wait is an ordinary, cancellable suspension, as the real seams have before they write (ASV-478's applier reads
+     * the mapping and the empty farm; `FarmStore.applyImport` switches with `withContext(io)`): nothing in a seam
+     * guarantees a cancelled caller still writes. The model guarantees it, by launching every write with `launchEdit`
+     * (DECISIONS A13); the bed must not hide a gap there.
      */
     @Volatile var writeGate: CompletableDeferred<Unit>? = null
 
@@ -137,20 +136,16 @@ class SaveImportTestBed {
             itemNames = { { id -> if (id == "(O)Goby") "Goby" else null } },
             applyToCurrent = { diff, categories, id, farmhands ->
                 writesStarted.update { it + 1 }
-                withContext(NonCancellable) {
-                    writeGate?.await()
-                    applyError?.let { throw it }
-                    applied += Applied(diff, categories, id, farmhands)
-                    farm = farm.applying(diff, categories)
-                }
+                writeGate?.await()
+                applyError?.let { throw it }
+                applied += Applied(diff, categories, id, farmhands)
+                farm = farm.applying(diff, categories)
             },
             createFarm = { header, diff, categories, farmhands ->
                 writesStarted.update { it + 1 }
-                withContext(NonCancellable) {
-                    writeGate?.await()
-                    applyError?.let { throw it }
-                    created += Created(header, diff, categories, farmhands)
-                }
+                writeGate?.await()
+                applyError?.let { throw it }
+                created += Created(header, diff, categories, farmhands)
             },
             pickedItemsSeam = pickedItems?.let { items -> { items } },
             onFinished = { finished += 1 },
