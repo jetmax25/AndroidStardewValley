@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumModel
+import com.pickledgames.stardewvalleyguide.crafting.CraftingProgress
 import com.pickledgames.stardewvalleyguide.database.TrackerProgressEntry
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
@@ -18,8 +19,20 @@ import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.monsters.EradicationProgress
+import com.pickledgames.stardewvalleyguide.perfection.PerfectionTrackers
+import com.pickledgames.stardewvalleyguide.perfection.ShippedProgress
+import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesDomains
+import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesProgress
+import com.pickledgames.stardewvalleyguide.skills.SkillsDomains
+import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
+import com.pickledgames.stardewvalleyguide.skills.SkillsTables
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -41,8 +54,9 @@ import java.time.Instant
  * [FarmImportDiff.make] against the farm as ASV-493's [SaveImportFarmState.currentState] reads it, so the keys are the
  * trackers' own; every re-read after an apply goes through it too. The pc16 fixture is ASV-474's copy of iOS's.
  *
- * The categories ASV-485 writes (crafting, shipped, secret notes, monsters, mastery) are not written yet, so the
- * re-diff tests select [WRITTEN] only; ASV-485 widens them to every category. Every wait is bounded by [withTimeout].
+ * ASV-485 adds the five remaining iOS cases and the tracker categories (crafting, shipped, secret notes, monsters,
+ * mastery): every re-diff selects [ALL] and asserts the whole diff is empty. Every wait is bounded by [withTimeout];
+ * a flow collector is stopped with `cancelAndJoin` before the test ends (A15).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -102,9 +116,6 @@ class SaveImportApplierTest {
         )
 
     private fun friendship(farm: StoredFarm) = FriendshipProgress(store, farm.id)
-
-    /** Only [WRITTEN]'s parts of a diff: nothing to write in any of them. */
-    private fun FarmImportDiff.writtenIsEmpty(): Boolean = WRITTEN.all { this[it].isEmpty }
 
     // iOS SaveImportApplierTests, by name
 
@@ -245,7 +256,7 @@ class SaveImportApplierTest {
 
     /**
      * AC4: the same snapshot applied twice through the store, re-read each time through ASV-493's `currentState`, then
-     * diffed again → empty (over the categories this ticket writes; ASV-485 widens it to all).
+     * diffed again → empty over every category; with iOS's tracker asserts (SVG-415), in Android's keys.
      */
     @Test
     fun testApplyingTheSameSnapshotTwiceThenDiffingIsEmpty() =
@@ -253,13 +264,13 @@ class SaveImportApplierTest {
             val farm = farm()
             val incoming = fixture()
             val first = diff(farm, incoming)
-            assertFalse(first.writtenIsEmpty())
-            applier().apply(first, WRITTEN, farm.id, incoming.header.uniqueMultiplayerId)
+            assertFalse(first.isEmpty)
+            applier().apply(first, ALL, farm.id, incoming.header.uniqueMultiplayerId)
             val once = diff(farm, incoming)
-            assertTrue("one apply through the store is enough: $once", once.writtenIsEmpty())
-            applier().apply(once, WRITTEN, farm.id, incoming.header.uniqueMultiplayerId)
+            assertTrue("one apply through the store is enough: $once", once.isEmpty)
+            applier().apply(once, ALL, farm.id, incoming.header.uniqueMultiplayerId)
             val again = FarmImportDiff.make(reader.currentState(farm.id)!!, incoming, mapping)
-            assertTrue("$again", again.writtenIsEmpty())
+            assertTrue("$again", again.isEmpty)
             assertEquals("Penny", friendship(farm).spouseId().first())
             assertEquals(14, store.slots(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, "Penny").intValue)
             assertTrue(store.slots(farm.id, TrackerDomains.COOKED_DISHES, "28").completed)
@@ -268,6 +279,185 @@ class SaveImportApplierTest {
                 SaveFarmDate(17, SaveSeason.SUMMER, 3) to FarmType.Wilderness,
                 storedContext(farm).let { SaveImportMappingBuilder.date(it) to it.farmType },
             )
+            // SVG-415: the five tracker categories went through the store too.
+            val chest = mapping.craftingRecipes.getValue("Chest")
+            val scarecrow = mapping.craftingRecipes.getValue("Scarecrow")
+            assertEquals(setOf("parsnip", "wood"), store.completedIds(farm.id, PerfectionTrackers.SHIPPED).first())
+            assertEquals(setOf(chest), store.completedIds(farm.id, CraftingProgress.CRAFTING).first())
+            assertEquals(setOf(chest, scarecrow), store.completedIds(farm.id, CraftingProgress.CRAFTING_LEARNED).first())
+            assertEquals(setOf("note-1", "note-7"), store.completedIds(farm.id, SecretNotesDomains.SECRET_NOTE).first())
+            assertEquals(42, store.slots(farm.id, SaveImportKeys.KILLS_DOMAIN, "slimes").intValue)
+            assertEquals(setOf("farming", "foraging"), store.completedIds(farm.id, SkillsDomains.MASTERY).first())
+        }
+
+    /**
+     * SVG-415 AC [G2]: only Shipped selected → only `shipped` rows change (nothing else on the farm, in any other
+     * domain or on the farm row), and no check-off runs. Android has no check-off hook to count (the sound and the
+     * check-off effects live in the rows' toggles, `StardewRow`), so "no check-off" is: every write is one of the
+     * apply's own sets ([RecordHooks] counts them), and the same stale diff applied again changes no row, as a toggle
+     * would.
+     */
+    @Test
+    fun testOnlyShippedSelectedChangesShippedOnlyAndFiresNoCheckOff() =
+        blocking {
+            val farm = farm()
+            val incoming = fixture()
+            val diff = diff(farm, incoming)
+            for (category in listOf(
+                ImportCategory.CRAFTING, ImportCategory.SECRET_NOTES, ImportCategory.MONSTERS, ImportCategory.MASTERY,
+                ImportCategory.FISH, ImportCategory.FRIENDSHIP,
+            )) {
+                assertFalse("the save would change $category", diff[category].isEmpty)
+            }
+            val before = state(farm)
+            val contextBefore = storedContext(farm)
+            val hooks = RecordHooks(throwAfterCheckpoint = null)
+            store.importHooks = hooks
+
+            applier().apply(diff, setOf(ImportCategory.SHIPPED), farm.id, incoming.header.uniqueMultiplayerId)
+
+            val after = state(farm)
+            assertEquals(setOf("parsnip", "wood"), after.shipped.done)
+            assertEquals("nothing but shipped changed", before, after.copy(shipped = before.shipped))
+            assertEquals(contextBefore, storedContext(farm))
+            assertEquals(
+                "only shipped (and the import record) were written",
+                setOf(PerfectionTrackers.SHIPPED, SaveImportRecord.DOMAIN),
+                rows(farm).map { it.domain }.toSet(),
+            )
+            assertEquals("the context, the two shipped rows; then the record", 3 to 2, hooks.writesBeforeCheckpoint to hooks.writesAfterCheckpoint)
+            val written = rows(farm).map { listOf(it.domain, it.entityId, it.completed, it.intValue, it.textValue) }
+            applier().apply(diff, setOf(ImportCategory.SHIPPED), farm.id, incoming.header.uniqueMultiplayerId)
+            assertEquals(
+                "a stale diff again: sets, never toggles",
+                written.filter { it[0] != SaveImportRecord.DOMAIN },
+                rows(farm).map { listOf(it.domain, it.entityId, it.completed, it.intValue, it.textValue) }
+                    .filter { it[0] != SaveImportRecord.DOMAIN },
+            )
+        }
+
+    /**
+     * Every category applied: the apply wrote (Sunfish caught, Sam at 9 hearts) and ran no check-off: re-applying the
+     * same, now stale, diff leaves every row as it was (a toggle would flip each back), and every write of both applies
+     * went through the import's own writer ([RecordHooks] counts the same number each time).
+     */
+    @Test
+    fun testAnApplyFiresNoCheckOffHooks() =
+        blocking {
+            val farm = farm()
+            val incoming = fixture()
+            val diff = diff(farm, incoming)
+            val hooks = RecordHooks(throwAfterCheckpoint = null)
+            store.importHooks = hooks
+
+            applier().apply(diff, ALL, farm.id, incoming.header.uniqueMultiplayerId)
+
+            assertTrue("the apply wrote", store.slots(farm.id, TrackerDomains.FISH, "(O)145").completed)
+            assertEquals(9, friendship(farm).storedHearts("Sam").first())
+            val firstWrites = hooks.writesBeforeCheckpoint
+            val after = rows(farm).map { listOf(it.domain, it.entityId, it.playerId, it.completed, it.intValue, it.textValue) }
+            val stateAfter = state(farm)
+            val second = RecordHooks(throwAfterCheckpoint = null)
+            store.importHooks = second
+            applier().apply(diff, ALL, farm.id, incoming.header.uniqueMultiplayerId)
+            assertEquals("the same writes, all the import's own", firstWrites, second.writesBeforeCheckpoint)
+            assertEquals(after, rows(farm).map { listOf(it.domain, it.entityId, it.playerId, it.completed, it.intValue, it.textValue) })
+            assertEquals(stateAfter, state(farm))
+        }
+
+    /** AC7: createFarm returns a key selectFarm makes current; the previous farm's data is unchanged. */
+    @Test
+    fun testCreateFarmReturnsAKeyThatSwitchToFarmMakesCurrent() =
+        blocking {
+            store.ensureFirstFarm()
+            val first = store.currentFarm().first()!!.id
+            store.setCompleted(first, TrackerDomains.FISH, CARP, true)
+            FriendshipProgress(store, first).setHearts(4, "Abigail")
+
+            val key = store.createFarm("Imported", FarmType.Beach)
+            assertTrue(key != first)
+            assertEquals("creating does not switch", first, store.currentFarm().first()!!.id)
+            store.selectFarm(key)
+            val current = store.currentFarm().first { it?.id == key }!!
+            assertEquals("Imported", current.name)
+            assertEquals(FarmType.Beach, current.context.farmType)
+            assertFalse(store.slots(key, TrackerDomains.FISH, CARP).completed)
+            store.selectFarm(999)
+            assertEquals("an unknown key changes nothing", key, store.currentFarm().first()!!.id)
+
+            store.selectFarm(first)
+            assertEquals(first, store.currentFarm().first { it?.id == first }!!.id)
+            assertTrue(store.slots(first, TrackerDomains.FISH, CARP).completed)
+            assertEquals(4, FriendshipProgress(store, first).storedHearts("Abigail").first())
+        }
+
+    /**
+     * Applying to another farm leaves the current one alone: its state and its flow (iOS: no `farmContextDidChange`
+     * post). The flow is read up to a marker write made after the apply, so an emission the apply caused would come
+     * first. An unknown farm throws first.
+     */
+    @Test
+    fun testAnApplyToAnotherFarmLeavesTheCurrentFarmAlone() =
+        blocking {
+            store.ensureFirstFarm()
+            val current = store.currentFarm().first()!!
+            val incoming = fixture()
+            val other = store.createFarm("Other", FarmType.Standard)
+            val before = state(current)
+            val diff = diff(current, incoming)
+            val emissions = Channel<StoredFarm?>(Channel.UNLIMITED)
+            val collector = room.scope(Dispatchers.Default).launch { store.currentFarm().collect { emissions.send(it) } }
+            try {
+                assertEquals(current, emissions.receive())
+
+                applier().apply(diff, ALL, other, "7")
+                assertEquals(before, state(current))
+                store.updateContext(current.id) { it.copy(gingerIslandUnlocked = true) }
+                val next = emissions.receive()
+                assertTrue("the first emission after the apply is the marker: $next", next!!.context.gingerIslandUnlocked)
+            } finally {
+                collector.cancelAndJoin()
+            }
+            try {
+                applier().apply(diff, setOf(ImportCategory.FISH), 999, "7")
+                fail("an unknown farm throws")
+            } catch (e: SaveImportFarmNotFoundException) {
+                assertEquals(999L, e.farmId)
+            }
+
+            store.selectFarm(other)
+            assertTrue(store.slots(other, TrackerDomains.FISH, "(O)145").completed)
+            assertEquals("7", SaveImportRecord(store).uniqueMultiplayerId(other))
+        }
+
+    /**
+     * The current farm's apply is one change to the current farm's flow (iOS: one `.edited` post after the save), so
+     * open screens re-read once. Read up to a marker write made after the apply, as above.
+     */
+    @Test
+    fun testAnApplyToTheCurrentFarmPostsOneEditedChange() =
+        blocking {
+            store.ensureFirstFarm()
+            val current = store.currentFarm().first()!!
+            val incoming = fixture()
+            val diff = diff(current, incoming)
+            val emissions = Channel<StoredFarm?>(Channel.UNLIMITED)
+            val collector = room.scope(Dispatchers.Default).launch { store.currentFarm().collect { emissions.send(it) } }
+            try {
+                assertEquals(current, emissions.receive())
+
+                applier().apply(diff, ALL, current.id, "7")
+                val applied = emissions.receive()!!.context
+                assertEquals(3, applied.year)
+                assertEquals(FarmType.Wilderness, applied.farmType)
+                assertEquals(FarmRoute.JOJA, applied.route)
+                store.updateContext(current.id) { it.copy(gingerIslandUnlocked = true) }
+                val next = emissions.receive()
+                assertTrue("one change for the apply, then the marker: $next", next!!.context.gingerIslandUnlocked)
+                assertEquals("the marker is the only other change", applied.copy(gingerIslandUnlocked = true), next.context)
+            } finally {
+                collector.cancelAndJoin()
+            }
         }
 
     /**
@@ -345,8 +535,10 @@ class SaveImportApplierTest {
     // Android-only
 
     /**
-     * Save is truth, the removal half: what the farm has and the save does not is undone in every written category
-     * (fish, cooking, museum, Community Center, hearts cleared or lowered, dating cleared, the spouse replaced).
+     * Save is truth, the removal half: what the farm has and the save does not is undone in every category (fish,
+     * cooking, museum, Community Center, hearts cleared or lowered, dating cleared, the spouse replaced; ASV-485:
+     * a recipe's learned and crafted flags, a shipped item, a found note, a mastery, a goal's kills back to 0). A
+     * claimed reward and a solved note are the user's and stay.
      */
     @Test
     fun aSaveThatNoLongerHasItUndoesIt() =
@@ -369,8 +561,37 @@ class SaveImportApplierTest {
             friendship.setDating(true, "Leah")
             friendship.setSpouse("Harvey")
             friendship.setHearts(12, "Harvey")
+            // ASV-485's five: pc16 knows Chest (crafted) and Scarecrow (never crafted), shipped Parsnip and Wood, saw
+            // notes 1 and 7, counts slimes and bats, claimed Farming and Foraging.
+            val scarecrow = mapping.craftingRecipes.getValue("Scarecrow")
+            val recipe = mapping.craftingRecipes.values.first { it !in setOf(scarecrow, mapping.craftingRecipes.getValue("Chest")) }
+            val shipped = mapping.shipping.values.first { it !in setOf("parsnip", "wood") }
+            val goal = SaveImportMappingBuilder.emptyFarm(guideData).monsters.known.keys.first { it !in setOf("slimes", "bats") }
+            val crafting = CraftingProgress(store, farm.id)
+            crafting.setCrafted(scarecrow, true)
+            crafting.setLearned(recipe, true)
+            crafting.setCrafted(recipe, true)
+            ShippedProgress(store, farm.id).toggle(shipped)
+            SecretNotesProgress(store, farm.id).toggleFound("note-3")
+            store.setCompleted(farm.id, SecretNotesDomains.SECRET_NOTE_SOLVED, "note-3", true)
+            SkillsProgress(store, farm.id, SkillsTables(guideData).professions()).toggleMastery("mining")
+            val eradication = EradicationProgress(store, farm.id)
+            eradication.setKills(goal, 5)
+            eradication.toggleClaimed(goal)
 
-            applier().apply(diff(farm, incoming), WRITTEN, farm.id, incoming.header.uniqueMultiplayerId)
+            applier().apply(diff(farm, incoming), ALL, farm.id, incoming.header.uniqueMultiplayerId)
+
+            assertTrue("Scarecrow is learned", store.slots(farm.id, CraftingProgress.CRAFTING_LEARNED, scarecrow).completed)
+            assertFalse("but never crafted in the save", store.slots(farm.id, CraftingProgress.CRAFTING, scarecrow).completed)
+            assertFalse(store.slots(farm.id, CraftingProgress.CRAFTING_LEARNED, recipe).completed)
+            assertFalse(store.slots(farm.id, CraftingProgress.CRAFTING, recipe).completed)
+            assertFalse(store.slots(farm.id, PerfectionTrackers.SHIPPED, shipped).completed)
+            assertFalse(store.slots(farm.id, SecretNotesDomains.SECRET_NOTE, "note-3").completed)
+            assertTrue("a solved note is never written", store.slots(farm.id, SecretNotesDomains.SECRET_NOTE_SOLVED, "note-3").completed)
+            assertFalse(store.slots(farm.id, SkillsDomains.MASTERY, "mining").completed)
+            assertEquals("iOS setKills(goal, 0)", 0, store.slots(farm.id, SaveImportKeys.KILLS_DOMAIN, goal).intValue)
+            assertTrue("a claimed reward is never written", eradication.isClaimed(goal).first())
+            assertEquals(42, eradication.currentKills("slimes"))
 
             assertFalse("Carp", store.slots(farm.id, TrackerDomains.FISH, CARP).completed)
             assertFalse("the dish", store.slots(farm.id, TrackerDomains.COOKED_DISHES, dish).completed)
@@ -382,7 +603,7 @@ class SaveImportApplierTest {
             assertEquals("Penny", friendship.spouseId().first())
             assertNull("the ex-spouse is not in the save", store.slots(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, "Harvey").intValue)
             val again = diff(farm, incoming)
-            assertTrue("$again", again.writtenIsEmpty())
+            assertTrue("$again", again.isEmpty)
         }
 
     /** A save with the farm's spouse as only a friend clears the spouse; their 14 hearts drop to the cap of 10. */
@@ -443,7 +664,7 @@ class SaveImportApplierTest {
             val incoming = fixture()
             val hooks = RecordHooks(throwAfterCheckpoint = null)
             store.importHooks = hooks
-            applier().apply(diff(farm, incoming), WRITTEN, farm.id, incoming.header.uniqueMultiplayerId)
+            applier().apply(diff(farm, incoming), ALL, farm.id, incoming.header.uniqueMultiplayerId)
             assertEquals(2, hooks.writesAfterCheckpoint)
             assertTrue("context and category writes came first: ${hooks.writesBeforeCheckpoint}", hooks.writesBeforeCheckpoint > 5)
             assertEquals(incoming.header.uniqueMultiplayerId, SaveImportRecord(store).uniqueMultiplayerId(farm.id))
@@ -477,7 +698,7 @@ class SaveImportApplierTest {
             assertTrue(coop.setViewedPlayer(farm.id, ben.id))
             val incoming = fixture()
 
-            applier().apply(diff(farm, incoming), WRITTEN, farm.id, incoming.header.uniqueMultiplayerId)
+            applier().apply(diff(farm, incoming), ALL, farm.id, incoming.header.uniqueMultiplayerId)
 
             assertEquals(setOf("(O)128", "(O)145"), state(farm).fish.done)
             assertEquals(9, friendship(farm).storedHearts("Sam").first())
@@ -543,11 +764,7 @@ class SaveImportApplierTest {
         /** Carp's fish key. */
         const val CARP = "(O)142"
 
-        /** The categories this ticket writes (ASV-485 adds the rest). */
-        val WRITTEN: Set<ImportCategory> =
-            setOf(
-                ImportCategory.DATE, ImportCategory.FARM_TYPE, ImportCategory.COMMUNITY_CENTER, ImportCategory.MUSEUM,
-                ImportCategory.FISH, ImportCategory.COOKING, ImportCategory.FRIENDSHIP,
-            )
+        /** Every category. */
+        val ALL: Set<ImportCategory> = ImportCategory.entries.toSet()
     }
 }
