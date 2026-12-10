@@ -49,7 +49,9 @@ class SaveImportApplier(
     /**
      * Writes [categories] of [diff] to farm [farmId], then records [uniqueMultiplayerId] and the time, in one transaction.
      * Throws [SaveImportFarmNotFoundException] when the farm is gone, and rethrows any write's exception; either way
-     * nothing of this apply is kept.
+     * nothing of this apply is kept. A cancelled caller is different: [FarmStore.applyImport] runs the transaction in
+     * `withContext(io)`, so a [kotlinx.coroutines.CancellationException] can arrive after the commit. After a
+     * cancellation, re-read the farm ([SaveImportFarmState.currentState]) rather than assume nothing was written.
      */
     suspend fun apply(
         diff: FarmImportDiff,

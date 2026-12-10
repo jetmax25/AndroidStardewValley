@@ -13,7 +13,6 @@ import com.pickledgames.stardewvalleyguide.farm.FarmRoute
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ImportHooks
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
-import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -331,12 +330,12 @@ class SaveImportApplierTest {
         blocking {
             val farm = farm()
             val incoming = fixture()
-            val time = Instant.ofEpochSecond(1_700_000_000)
+            val time = Instant.ofEpochSecond(1_700_000_000, 600_000_000)
             applier { time }.apply(diff(farm, incoming), setOf(ImportCategory.DATE), farm.id, incoming.header.uniqueMultiplayerId)
             val record = SaveImportRecord(store)
             assertEquals(incoming.header.uniqueMultiplayerId, record.uniqueMultiplayerId(farm.id))
             assertEquals("2023-11-14T22:13:20Z", store.slots(farm.id, SaveImportRecord.DOMAIN, SaveImportRecord.LAST_IMPORTED_AT).textValue)
-            assertEquals(time, record.lastImportedAt(farm.id))
+            assertEquals("to the second, fractions dropped", Instant.ofEpochSecond(1_700_000_000), record.lastImportedAt(farm.id))
             assertEquals(
                 setOf(ProgressScope.HOST),
                 rows(farm).filter { it.domain == SaveImportRecord.DOMAIN }.map { it.playerId }.toSet(),
@@ -344,6 +343,97 @@ class SaveImportApplierTest {
         }
 
     // Android-only
+
+    /**
+     * Save is truth, the removal half: what the farm has and the save does not is undone in every written category
+     * (fish, cooking, museum, Community Center, hearts cleared or lowered, dating cleared, the spouse replaced).
+     */
+    @Test
+    fun aSaveThatNoLongerHasItUndoesIt() =
+        blocking {
+            val incoming = fixture()
+            val cc = ccKeyThePc16BundlesHoldUndone()
+            val farm = farm()
+            val dish = mapping.dishes.values.first { it != "28" }
+            val mineral =
+                guideData.museum().rows.first {
+                    MuseumModel.countsAsDonation(it) && it.id !in setOf("artifact:chipped-amphora", "mineral:emerald")
+                }.id
+            store.setCompleted(farm.id, TrackerDomains.FISH, CARP, true)
+            store.setCompleted(farm.id, TrackerDomains.COOKED_DISHES, dish, true)
+            store.setCompleted(farm.id, TrackerDomains.MUSEUM, mineral, true)
+            store.setCompleted(farm.id, TrackerDomains.CC_STANDARD, cc, true)
+            val friendship = friendship(farm)
+            friendship.setHearts(3, "Abigail")
+            friendship.setHearts(5, "Emily")
+            friendship.setDating(true, "Leah")
+            friendship.setSpouse("Harvey")
+            friendship.setHearts(12, "Harvey")
+
+            applier().apply(diff(farm, incoming), WRITTEN, farm.id, incoming.header.uniqueMultiplayerId)
+
+            assertFalse("Carp", store.slots(farm.id, TrackerDomains.FISH, CARP).completed)
+            assertFalse("the dish", store.slots(farm.id, TrackerDomains.COOKED_DISHES, dish).completed)
+            assertFalse("the mineral", store.slots(farm.id, TrackerDomains.MUSEUM, mineral).completed)
+            assertFalse("the bundle slot", store.slots(farm.id, TrackerDomains.CC_STANDARD, cc).completed)
+            assertEquals("Abigail at pc16's 0 points", 0, store.slots(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, "Abigail").intValue)
+            assertNull("Emily is not in the save", store.slots(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, "Emily").intValue)
+            assertNull("Leah is not dated in the save", store.slots(farm.id, TrackerDomains.FRIENDSHIP_DATING, "Leah").textValue)
+            assertEquals("Penny", friendship.spouseId().first())
+            assertNull("the ex-spouse is not in the save", store.slots(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, "Harvey").intValue)
+            val again = diff(farm, incoming)
+            assertTrue("$again", again.writtenIsEmpty())
+        }
+
+    /** A save with the farm's spouse as only a friend clears the spouse; their 14 hearts drop to the cap of 10. */
+    @Test
+    fun aSaveWithNoSpouseClearsTheSpouse() =
+        blocking {
+            val farm = farm()
+            friendship(farm).setSpouse("Penny")
+            friendship(farm).setHearts(14, "Penny")
+            val incoming = save(mapOf("Penny" to SaveFriendship(3600, SaveFriendshipStatus.Friendly)))
+            val first = diff(farm, incoming)
+
+            applier().apply(first, setOf(ImportCategory.FRIENDSHIP), farm.id, "7")
+
+            assertNull(friendship(farm).spouseId().first())
+            assertNull(store.slots(farm.id, TrackerDomains.SPOUSE, FriendshipProgress.SPOUSE_ENTRY_ID).textValue)
+            assertEquals(10, store.slots(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, "Penny").intValue)
+            val again = diff(farm, incoming)
+            assertTrue("$again", again.isEmpty)
+        }
+
+    /** A hand-built diff: a non-spouse's hearts cap at 10 on write; a cooking key that is not a `legacyKey` is skipped. */
+    @Test
+    fun aHandBuiltDiffKeepsTheCapAndTheCookingKeys() =
+        blocking {
+            val farm = farm()
+            val diff =
+                FarmImportDiff(
+                    mapOf(
+                        ImportCategory.FRIENDSHIP to CategoryDiff(changed = listOf(FarmImportChange.Hearts("Abigail", null, 14))),
+                        ImportCategory.COOKING to CategoryDiff(toComplete = setOf("28", "not-a-dish")),
+                    ),
+                )
+            applier().apply(diff, setOf(ImportCategory.FRIENDSHIP, ImportCategory.COOKING), farm.id, "7")
+            assertEquals(10, store.slots(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, "Abigail").intValue)
+            assertEquals(
+                listOf("28"),
+                rows(farm).filter { it.domain == TrackerDomains.COOKED_DISHES }.map { it.entityId },
+            )
+        }
+
+    /**
+     * A `ccStandard` key in a bundle pc16 holds but has not done (`CommunityCenterImportDiff.kt`: save is truth over the
+     * matched bundles' keys only): found by setting every known key on a scratch farm and diffing pc16.
+     */
+    private suspend fun ccKeyThePc16BundlesHoldUndone(): String {
+        val scratch = farm()
+        val known = SaveImportMappingBuilder.emptyFarm(guideData).communityCenter.known.keys
+        store.applyImport(scratch.id) { for (key in known) setCompleted(TrackerDomains.CC_STANDARD, key, true) }
+        return diff(scratch, fixture())[ImportCategory.COMMUNITY_CENTER].toUncomplete.sorted().first()
+    }
 
     /** The record is the apply's last two writes, after every category's. */
     @Test
