@@ -9,7 +9,7 @@
 
 ## Scope
 
-- `…/caveguide/FloorBrowserModel.kt` (new): the floor browser over `MinesProgress.observe()` and the device-wide display options (`ui/design/ListDisplayOptions.kt:90` `ListDisplayOptionsStore`, list id `caveGuide.floors`), with `ListDisplayOptionsMenu` built with `showsSortSection = false`; `search`, `expanded`, `focus(floor)`, `scrollTarget`, `emptyState` (`ui/design/StardewList.kt:94` `ListEmptyState`) and `resolve`.
+- `…/caveguide/FloorBrowserModel.kt` (new): the floor browser over `MinesProgress.observe()` and the device-wide display options (`ui/design/ListDisplayOptions.kt` `ListDisplayOptionsStore`: `:90` on `c3204d5b`, about `:95` once S7a-ASV-500's KDoc lands, list id `caveGuide.floors`), with `ListDisplayOptionsMenu` built with `showsSortSection = false`; `search`, `expanded`, `focus(floor)`, `scrollTarget`, `emptyState` (`ui/design/StardewList.kt:94` `ListEmptyState`) and `resolve`.
 - `…/caveguide/TreasureListModel.kt` (new): the treasure list (list id `caveGuide.treasure`), `toggle(floor)` through ASV-562's `toggleTreasure` (one transaction), sort in-game / A–Z by item name, hide completed, search, empty state.
 - Both take the viewed player at write time (DECISIONS A20).
 

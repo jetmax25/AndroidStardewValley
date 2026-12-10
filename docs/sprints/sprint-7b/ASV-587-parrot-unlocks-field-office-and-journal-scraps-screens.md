@@ -9,7 +9,7 @@
 
 ## Scope
 
-- `…/ui/island/ParrotUnlocksScreen.kt`, `…/ui/island/FieldOfficeScreen.kt`, `…/ui/island/JournalScrapsScreen.kt` (new): each a `StardewListScreen` over its ASV-582 / 583 model and the group's one source (ASV-586's holder), with its placeholder, "Sort & filter" sheet, empty state, `StardewBarTitle(<screen name>, farm = rememberShellFarmName(), coop = rememberCoopChrome(CoopScreen.GINGER_ISLAND))`, no Report button. Item chips call `ExploreDependencies.openItem`. Toggling a row keeps the page open (A12: iOS reloads in place).
+- `…/ui/island/ParrotUnlocksScreen.kt`, `…/ui/island/FieldOfficeScreen.kt`, `…/ui/island/JournalScrapsScreen.kt` (new): each a `StardewListScreen` over its ASV-582 / 583 model and the group's one source (ASV-586's holder), with its placeholder, "Sort & filter" sheet, empty state, `StardewBarTitle(<screen name>, farm = rememberShellFarmName())` with **no co-op chrome** (sprint-7a LANES rule 15: iOS `coopScoped` registers only the island root, `AppShellCoordinator.swift:520`, `AppShellCoop.swift:133-137`, and `installCoopChrome` returns early for any other screen, `:141-142`; as ASV-569's pushed pages), no Report button. A per-player page reads and writes the player chosen on the root (the group's source follows `coop.viewedPlayer(farmId)`). Item chips call `ExploreDependencies.openItem`. Toggling a row keeps the page open (A12: iOS reloads in place).
 - `…/ui/island/IslandRoutes.kt` (edit, after ASV-586): the `island/parrotUnlocks`, `island/fieldOffice` and `island/journalScraps` placeholders draw these screens. `island/trader` stays a placeholder (ASV-588).
 
 ## Out of scope
@@ -24,6 +24,7 @@
 - [ ] Ports `IslandWiringTests` by name, in halves: `theSlotAndScrapBoxesAreCheckOffsAndTheTradersControlsAreNot` (`:132`, slot and scrap half: ticking `bat.(O)827` reads "Bat: 1 walnut · Earned"; ticking `scrap-10` writes `journalScraps`), `traderAndSlotChipsOpenTheSharedItemDetail` (`:156`, slot half: the `snake.(O)826` chip "Snake Vertebrae" opens `tab/Explore/item/(O)826`).
 - [ ] `aScrapTickedOnAFarmhandStaysTheFarmhands` (A20, on the screen: switch to the farmhand, tick, switch back, the host's row is unticked); `aTickKeepsThePageOpen` (A12, on each of the three).
 - [ ] `IslandScreenshotTest`: the three golden pairs above recorded on Linux and listed in the PR.
+- [ ] `IslandChecklistScreensTest.aPushedPageDrawsTheFarmLineAndNoSwitcher`: on a co-op farm the three pushed pages' bars carry the farm line and neither the switcher nor the Shared badge; with Sam chosen on the root, a scrap ticked on the pushed page is Sam's row, and the host's reads unticked.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents

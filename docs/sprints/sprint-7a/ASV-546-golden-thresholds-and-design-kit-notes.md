@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| todo | ui | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.8.5, 13.7.2, 13.7.1, 13.7.3 (deleted from the backlog by the sprint-7 plan; 13.7.2's device frame-time trace is deferred, see Out of scope).
 **Parity row:** `docs/parity/MATRIX.md` → Compose + design system (fixes on a ticked row).
@@ -37,6 +37,7 @@
 | (Plan) 13.7.1 keeps the null empty state and documents it, rather than drawing an empty row for an empty list. | iOS returns nil for no rows (`TrackerListState.swift:113-127`, its test at `TrackerListStateTests.swift:138`, already ported): D1. LANES rule 6 binds the screen, which can draw its own row. |
 | (Plan) 13.7.2 and 13.8.5 in one ticket. | Both are ASV-452 (#241) follow-ups on the same pre-scaled draw; the KDoc's claim and the thresholds stand or fall on the same Linux CI run. |
 | (Plan) The frame-time trace is deferred to S9. | DECISIONS A4. |
+| (Gate review) Layer `ui`. | It edits twelve screenshot classes and its proof is `verifyRoborazziDebug`, the `ui` gate; no golden is re-recorded. |
 | (Plan) No dependency. The twelve screenshot classes are edited by no other sprint-7a ticket; a feature lane that later edits one of them follows this ticket. | One owner per file per stage. |
 | (Plan) Ports about 30 iOS lines (the `emptyState` rule and `resolve`, for the KDoc; no test newly ported). | Budget rule. |
 

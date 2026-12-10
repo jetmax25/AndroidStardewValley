@@ -36,7 +36,7 @@
 | Ports about 380 iOS lines: `CalendarFilters.swift` 54, `CalendarEntry.swift:8-28` 21, `CalendarEngine.swift:54-75` 22, `CalendarSchedule.swift` 33, `CalendarText.swift` 89, `CalendarFiltersTests.swift` 93, `CalendarScheduleTests.swift` 58, `CalendarRealDataTests.swift:16-22` 7. | Budget (PROCESS). |
 | `CalendarSchedule` is not ported as a class; its four tests are ported by name against `CalendarEngine`. | iOS has no app caller of `CalendarSchedule` (no use in `Packages/AppShell/Sources`); the screen's model (ASV-504) reads the engine. |
 | `CalendarTextTest.theWordsAreIos` is added though iOS has no test of its own for `CalendarText`. | iOS asserts the words through its model tests; pinning them here lets ASV-504 and ASV-505 rely on them. |
-| The to-do kind lands here; the `CalendarEntry.Todo` case lands in ASV-505. | The filters and their pinned keys need the kind only; the case makes `today/FarmTodayDataSource.kt`'s `when (entry)` (:198-211) non-exhaustive, and ASV-534 edits that file this sprint, so the edit waits in the ticket that orders after it. |
+| The to-do kind lands here; the `CalendarEntry.Todo` case lands in ASV-505. | The filters and their pinned keys need the kind only; the case makes `today/FarmTodayDataSource.kt`'s `when (entry)` (:198-211) non-exhaustive, and ASV-534 edits that file this sprint, so the edit waits in ASV-505, which ASV-534 orders after. |
 | BACKLOG 5.8 lands here. | This ticket owns the Calendar's data files; the wrap rule is what ASV-502's `FestivalText.hours` reads. |
 | `CalendarFeatureLocalizationTests.swift:38` `testItsCatalogHoldsTheKeysItsCodeAsksFor`: not ported. | Localization is D9 / S9. |
 

@@ -11,8 +11,8 @@
 
 - `…/caveguide/CaveGuideDomains.kt` (new): the six domain strings `mines`, `minesPrep`, `skullCavern`, `skullLuck`, `volcano`, `caveAreas` (all SHARED in `farm/ProgressScope.kt:112-139`).
 - `…/caveguide/MinesProgress.kt` (new): `MinesState` (`MAX_FLOOR = 120`, `clamp`); `MinesProgress(store: FarmStore, farmId: Long)` with `observe(): Flow<MinesState>` (absent deepest = 0, clamped; dangerous = text `"true"`; treasure floors from `treasure.<n>` flags), `setDeepestFloor(n)` (clamped write), `stepDeepestFloor(delta)`, `setDangerousMode(on)` (text `"true"` / `"false"`, never null), `setTreasureCollected(floor, on)`, `toggleTreasure(floor)` (`FarmStore.toggleCompleted`, one transaction). Slot and id strings are iOS's and equal `monsters/MonsterReach.kt:36-37` (`MINES_DOMAIN`, `DEEPEST_FLOOR_ID`), which this ticket makes reference the new constants.
-- `stepDeepestFloor` is a read-modify-write: it runs under a **process-wide per-farm lock** (`companion object` map of `Mutex`, `lockFor(farmId)`, as `crops/PlantingsStore.kt:90`) and reads the stored floor inside it (iOS's stepper reads the published `deepestFloor` and writes ±1).
-- Writes pass the viewed player at write time (`ChecklistPlayer.forWrite(farmId)`, DECISIONS A20); `FarmStore` maps the shared domain to the host, so a farmhand's write lands on the farm's row.
+- `stepDeepestFloor` is a read-modify-write: it runs under a **process-wide per-farm lock** (`companion object` map of `Mutex`, `internal` `lockFor(farmId)`, which ASV-590 adds to the teardown lock check, as `crops/PlantingsStore.kt:90`) and reads the stored floor inside it (iOS's stepper reads the published `deepestFloor` and writes ±1).
+- Every write here writes the host row (`playerId ""`, `ProgressScope.HOST`): `mines`, `minesPrep` and `skullLuck` are shared domains, so `FarmStore` maps any write to the host whoever is viewed. The code still passes the write-time lookup (`ChecklistPlayer.forWrite(farmId)`, DECISIONS A20), so a later change of scope needs no edit here.
 - `farm/DailyDomainRegistrations.kt:11-14`: add `CaveGuideDomains.MINES_PREP` and `CaveGuideDomains.SKULL_LUCK` to `DOMAINS` (iOS registers both at launch).
 
 ## Out of scope
@@ -32,6 +32,7 @@
 - [ ] `MinesProgressTest.notReachedYetReadsTheCaveGuidesDeepestFloor`: `MonsterReach.observe` for `metal-head` (Mines floors 81–119 only) is not reached at 0, reached after `setDeepestFloor(81)`, not reached after `setDeepestFloor(80)`.
 - [ ] `MinesProgressTest.theAppsDayAdvanceClearsTheCaveGuidesDailyDomains`: after `FarmStore.advanceDay` (`farm/FarmStore.kt:160`) a `minesPrep` flag and a `skullLuck` flag are gone, a `minesPrep` text stays, and the `mines` deepest floor stays.
 - [ ] `DailyDomainRegistrationsTest.theCaveGuidesPrepAndLuckAreDailyAndItsOtherDomainsAreNot` (iOS `testRegisterDailyCoversLuckOnly` and `testTheCoordinatorRegistersTheCaveGuidesDailyDomains`): `minesPrep` and `skullLuck` are in `DailyDomains.all` after app start; `mines`, `skullCavern`, `volcano`, `caveAreas` are not.
+- [ ] Every test here that advances the day calls `DailyDomainRegistrations.registerAll()` first (`farm/DailyDomainRegistrations.kt:16`; as `DailyDomainRegistrationsTest` does), so `FarmStore.advanceDay` knows `minesPrep` and `skullLuck` as daily domains.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents

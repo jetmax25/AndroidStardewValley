@@ -24,7 +24,7 @@
 
 - Golden Walnuts' count and route (Island lane, sprint 7b). "Show on map" (`showOnMap`, Map lane).
 - The other holders' `onFailure` (13.4.3's first half) and `PerfectionSource`'s `NonCancellable` farm read (13.4.2): ASV-537.
-- The Villagers grid's `coop` and `feedback` (`VillagersDependencies.coop`, `.feedback` are not passed either): no row; iOS mounts no switcher on a pushed page, and whether this grid reads any per-player data is not checked here (recorded in the sprint-7 plan report).
+- The Villagers grid's `coop` and `feedback` (`VillagersDependencies.coop`, `.feedback` are not passed either): no row. Checked at the sprint-7a gate review: `VillagersGridScreen.kt:50-58` reads no per-player rows, and the pages it pushes build their own dependencies, `coop` included. iOS mounts no switcher on a pushed page either.
 
 **Files:** `…/ui/perfection/PerfectionRoutes.kt`, `…/ui/perfection/PerfectionScreen.kt` (KDoc), `…/perfection/PerfectionCalculator.kt`, `…/perfection/NextBestStep.kt`; tests `test/…/ui/perfection/PerfectionScreenTest.kt`, `test/…/perfection/PerfectionTrackersTest.kt`, `test/…/perfection/NextBestStepTest.kt`. No golden change. About 190 lines (about 40 main, 150 tests).
 

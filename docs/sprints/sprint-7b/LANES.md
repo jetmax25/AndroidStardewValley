@@ -2,6 +2,10 @@
 
 Cave Guide (560–579) and Ginger Island with Perfection's Golden Walnuts (580–589). A ticket starts only when every `Depends on` is merged (sprint-7a ones too); two tickets that edit one file never run at once. Up to **5** implementers at once across sprints 7a and 7b. **Every rule in [sprint 7a's LANES](../sprint-7a/LANES.md) "Rules every sprint-7 ticket follows" binds each ticket here.**
 
+- **Routes tests (sprint-7a gate review).** S7a-ASV-500's `SprintSevenRoutesTest` and `ShellHubsTest` assert only each Explore row's route and title, never "Coming soon" (Pro excepted). ASV-569 and ASV-586 replace the Cave Guide and Island placeholders without editing either test; content assertions live in this sprint's own `CaveGuideRoutesTest` and `IslandRootScreenTest`.
+- **New UI tests build their shell through the one test-shell helper** (S7a-ASV-531, BACKLOG 13.8.7): `shellTestEnvironment` / `WithShellEnvironment` or `WithTestShell`; no test constructs a `ShellEnvironment` itself.
+- **`RoomTestDb.kt` chain.** S7a-ASV-531 → S7a-ASV-525 → S7a-ASV-535 → S7a-ASV-534 → ASV-590. ASV-590 adds this sprint's three lock maps (`MinesProgress`, `MinesPrepChecklist`, `SkullCavernProgress`) to the teardown lock check; no other 7b ticket edits `RoomTestDb.kt` or `RoomTestDbTest.kt`.
+
 ## Tickets
 
 | Ticket | Title | Layer | Depends on |
@@ -36,8 +40,9 @@ Cave Guide (560–579) and Ginger Island with Perfection's Golden Walnuts (580�
 | ASV-587 | Build the Parrot unlocks, Field Office and Journal Scraps screens | ui | ASV-582, ASV-583, ASV-586 |
 | ASV-588 | Build the Island Trader screen | ui | ASV-584, ASV-585, ASV-587 |
 | ASV-589 | Count Perfection's Golden Walnuts, and open Ginger Island from them | ui | ASV-580, ASV-586, S7a-ASV-500, S7a-ASV-536, S7a-ASV-534 |
+| ASV-590 | Add the Cave Guide's three process-wide locks to the teardown lock check | infra | S7a-ASV-534, S7a-ASV-525, S7a-ASV-535, ASV-562, ASV-568, ASV-572 |
 
-Lanes: T = 560, 561; M = 562–571; S = 572–574; V = 575–579; IS = 580–589.
+Lanes: T = 560, 561; M = 562–571; S = 572–574; V = 575–579; IS = 580–589; L = 590 (locks).
 
 ## Dependency graph
 
@@ -50,6 +55,7 @@ V:  561 + 562 ─► 575 ─► 576 ─► 577 ; 578 (+574, 576) ─► 579 (+57
 IS: 580 ─► 581 ─► 582 ; 580 ─► 583 ; 580 ─► 584 ; 581 ─► 585
     581 + 585 + S7a-500 ─► 586 ─► 587 (+582, 583) ─► 588 (+584, 585)
     580 + 586 + S7a-500 + S7a-536 + S7a-534 ─► 589
+L:  S7a-534 + 562 + 568 + 572 ─► 590
 route-file chains: CaveGuideRoutes.kt 569 ─► 570 ─► 571 ─► 574 ─► 578 ─► 579 ; IslandRoutes.kt 586 ─► 587 ─► 588
 ```
 
@@ -75,6 +81,7 @@ route-file chains: CaveGuideRoutes.kt 569 ─► 570 ─► 571 ─► 574 ─�
 | `ui/island/IslandRoutes.kt` | S7a-ASV-500 → 586 → 587 → 588 | |
 | `farm/DailyDomainRegistrations.kt` | 562 only | `minesPrep`, `skullLuck` (iOS daily domains) |
 | `monsters/MonsterReach.kt` | 562 only (constants) | |
+| `test/…/testing/RoomTestDb.kt`, `test/…/testing/RoomTestDbTest.kt` | S7a-ASV-531 → S7a-ASV-525 → S7a-ASV-535 → S7a-ASV-534 → 590 | 590: the three Cave Guide lock maps and a held-lock case each |
 | `monsters/MonsterDetailModel.kt`, `ui/monsters/MonsterDetailScreen.kt`, `ui/monsters/MonstersRoutes.kt` | S7a-ASV-537 → 570 | |
 | `perfection/PerfectionCalculator.kt`, `ui/perfection/PerfectionScreen.kt` | S7a-ASV-536 → 589 | |
 | `perfection/PerfectionTrackers.kt` | S7a-ASV-534 → 589 | |

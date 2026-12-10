@@ -24,8 +24,8 @@
 ## Out of scope
 
 - Making the villager write player required (13.3.4): ASV-534, after this ticket in the same files.
-- `giftLock` per farm and player (on no row: one lock for every farm, coarse but not lossy).
-- Adding the new lock maps to `RoomTestDb`'s teardown check: ASV-531 adds the check, ASV-534 adds these maps to it.
+- `giftLock` per farm and player (on no row: one lock for every farm, coarse but not lossy). Checked at the sprint-7a gate review: a `logGift` and a `togglePartner` on the same farm and player commute (each writes only its own rows, so either order leaves the same final rows), so the one global lock loses nothing. No ticket and no BACKLOG row.
+- Adding the new lock maps to `RoomTestDb`'s teardown check: ASV-525 adds the check, ASV-534 adds these maps to it.
 
 **Files:** `…/villagers/HeartEventsModel.kt`, `…/villagers/HeartEventProgress.kt`, `…/villagers/FriendshipProgress.kt`, `…/ui/villagers/FriendshipEdits.kt`, `…/ui/villagers/FriendshipScreen.kt`; tests `test/…/villagers/HeartEventsModelRoomTest.kt`, `test/…/villagers/FriendshipProgressTest.kt`, `test/…/villagers/FriendshipListModelTest.kt`, `test/…/ui/villagers/FriendshipEditsTest.kt` (new). No golden. About 330 lines (about 90 main, 240 tests).
 

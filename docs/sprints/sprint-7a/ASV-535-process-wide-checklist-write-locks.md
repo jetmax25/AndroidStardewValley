@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-531 (`test/…/testing/RoomTestDb.kt` teardown lock check: this ticket adds its four maps to it) |
+| todo | logic | ASV-525 (`test/…/testing/RoomTestDb.kt` teardown lock check and `test/…/testing/RoomTestDbTest.kt`: this ticket adds its four maps and one case) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 12.1 (every file but `ui/villagers/FriendshipEdits.kt`, which is ASV-533), 14.3.4 (deleted from the backlog by the sprint-7 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Quests and special orders, Secret notes, Raccoon requests, books, fish ponds (fixes on ticked rows)
@@ -23,14 +23,14 @@ Each of these sources serialises its writes with a `Mutex` per instance. A scree
 - Fix the KDocs that say the lock is the instance's: `FishPondModels.kt:165-176` ("the lock guards only writes through this one instance … Two sources over the same farm would each have their own lock"), `RaccoonModels.kt:149-157`, `QuestsListModel.kt:40-45`, and the `SecretNotesSource` KDoc.
 - **Books** `…/extras/BooksModels.kt` `BooksSource` (`writes` `:146`, `write` `:158-164`): its only writers (`:265`, `:392`) guard on `catalog.book(id) != null`, a static table check, and then `progress.toggleRead(id)`, one `FarmStore.toggleCompleted` (read and write in one Room transaction). The KDoc already says so (`:126-128`: "a toggle is already one transaction"). The lock is dead code (LANES rule 2): delete it and fix the KDoc, as 13.3.2 does for `FriendshipTalkedToggles` (ASV-533); a two-thread test shows the transaction alone keeps both taps.
 - **14.3.4** `…/secretnotes/SecretNotesProgress.kt:37` says "The only writers are the two boxes"; the save import writes `secretNote` too (`…/saveimport/SaveImportApplier.kt:246, 267`, ASV-485). Say so, and that the import writes inside its own Room transaction without this lock (save is truth, 6b README decision 11).
-- `test/…/testing/RoomTestDb.kt`: add the four new maps to the teardown lock check ASV-531 adds, in the form ASV-531 defines.
+- `test/…/testing/RoomTestDb.kt`: add the four new maps to the teardown lock check ASV-525 adds, in the form ASV-525 defines.
 
 ## Out of scope
 
 - `ui/villagers/FriendshipEdits.kt` (ASV-533). `perfection/PerfectionListModels.kt`'s `toggleLock` (already process-wide, BACKLOG 12.1 note). `monsters/EradicationProgress.kt` (done by ASV-445) and the import's kill write (14.1.3, ASV-549).
 - `FishPondsScreenTest` (ASV-530 owns it for 13.8.1): the race tests are model tests.
 
-**Files:** `…/quests/QuestsListModel.kt`, `…/quests/QuestsProgress.kt`, `…/secretnotes/SecretNotesListModel.kt`, `…/secretnotes/SecretNotesProgress.kt`, `…/extras/BooksModels.kt`, `…/extras/RaccoonModels.kt`, `…/extras/FishPondModels.kt`, `…/extras/ExtrasProgress.kt`; `test/…/testing/RoomTestDb.kt` (the lock list) and the teardown-check test class ASV-531 adds (one case); tests `test/…/quests/QuestsListModelTest.kt`, `test/…/secretnotes/SecretNotesModelsTest.kt`, `test/…/extras/{BooksModelsTest,RaccoonModelsTest,FishPondModelsTest}.kt`. No golden. About 400 lines (about 90 main and KDoc, 310 tests).
+**Files:** `…/quests/QuestsListModel.kt`, `…/quests/QuestsProgress.kt`, `…/secretnotes/SecretNotesListModel.kt`, `…/secretnotes/SecretNotesProgress.kt`, `…/extras/BooksModels.kt`, `…/extras/RaccoonModels.kt`, `…/extras/FishPondModels.kt`, `…/extras/ExtrasProgress.kt`; `test/…/testing/RoomTestDb.kt` (the lock list) and `test/…/testing/RoomTestDbTest.kt` (one case); tests `test/…/quests/QuestsListModelTest.kt`, `test/…/secretnotes/SecretNotesModelsTest.kt`, `test/…/extras/{BooksModelsTest,RaccoonModelsTest,FishPondModelsTest}.kt`. No golden. About 400 lines (about 90 main and KDoc, 310 tests).
 
 ## Acceptance criteria
 
@@ -42,7 +42,7 @@ Each race test: two sources of one farm (two instances, as two tabs make), over 
 - [ ] `FishPondModelsTest.twoSourcesOnTwoThreads_neverLoseAPondStep`: two sources each step one pond's capacity +1 a hundred times; the stored value is 200 more than the start (capped as the model caps).
 - [ ] `BooksModelsTest.twoReadTogglesOnTwoSources_endWhereTheyBegan`: two sources toggle one book once each on two threads with the lock deleted; the book ends unread.
 - [ ] `grep -n "Mutex()" app/src/main/java/com/pickledgames/stardewvalleyguide/{quests/QuestsListModel.kt,secretnotes/SecretNotesListModel.kt,extras/BooksModels.kt,extras/RaccoonModels.kt,extras/FishPondModels.kt}` finds only the companion maps' `Mutex()` factories (none in `BooksModels.kt`).
-- [ ] One new case in ASV-531's teardown-check test class, `aHeldChecklistSourceLock_failsTheTest`: a test body that leaves `QuestsSource.lockFor(farm)` held fails at teardown naming it.
+- [ ] One new case in `RoomTestDbTest` (ASV-531's class, ASV-525's lock-check cases), `aHeldChecklistSourceLock_failsTheTest`: a test body that leaves `QuestsSource.lockFor(farm)` held fails at teardown naming it.
 - [ ] Every existing test of the five model test files green and unchanged.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 

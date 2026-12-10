@@ -9,7 +9,7 @@
 
 ## Scope
 
-- `…/ui/island/IslandTraderScreen.kt` (new): the three planks over ASV-584's model, the picks (trade id, want, item id, have) in `rememberSaveable` (A13), chips through ASV-585's `IslandChip` calling `ExploreDependencies.openItem`, `StardewStepperCard` for Want, a digits-only field for "I have"; bar `StardewBarTitle("Island Trader", farm = rememberShellFarmName(), coop = rememberCoopChrome(CoopScreen.GINGER_ISLAND))`, no "Sort & filter", no Report button. The farm's day comes from the group's source (ASV-586's holder).
+- `…/ui/island/IslandTraderScreen.kt` (new): the three planks over ASV-584's model, the picks (trade id, want, item id, have) in `rememberSaveable` (A13), chips through ASV-585's `IslandChip` calling `ExploreDependencies.openItem`, `StardewStepperCard` for Want, a digits-only field for "I have"; bar `StardewBarTitle("Island Trader", farm = rememberShellFarmName())` with no co-op chrome (sprint-7a LANES rule 15; iOS `AppShellCoop.swift:141-142`), no "Sort & filter", no Report button. The farm's day comes from the group's source (ASV-586's holder).
 - `…/ui/island/IslandRoutes.kt` (edit, after ASV-587): the `island/trader` placeholder draws this screen. No placeholder is left in the file.
 
 ## Out of scope
@@ -32,7 +32,7 @@
 |---|---|
 | Ports about 420 iOS lines: `IslandTraderViews.swift` (285), `IslandFeature.swift:98-103` (6), the three `IslandScreenTests` cases (about 100), two `IslandWiringTests` halves (about 30). | PROCESS ticket size. |
 | iOS's ad-hook "check-off" counts (`IslandWiringTests.swift:132`) are asserted as the completion flag written, and "no check-off" as no tracker row written. | Android has no ad hook until S8, as ASV-461 and ASV-471 recorded. |
-| The trader shows the farm line and the co-op chrome like the other island screens; it reads no per-player row. | iOS hosts it in the same `IslandListHostingController` inside the `coopScoped` island (`IslandFeature.swift:98-103`, `AppShellCoordinator.swift:520`). |
+| (Gate review) The trader shows the farm line and no co-op chrome, like the other pushed island pages; it reads no per-player row. | iOS hosts it in the same `IslandListHostingController` (`IslandFeature.swift:98-103`), but `coopScoped` registers only the island root (`AppShellCoordinator.swift:520`, `AppShellCoop.swift:133-137`) and `installCoopChrome` returns early for any other screen (`:141-142`); sprint-7a LANES rule 15. |
 
 ## Close-out
 

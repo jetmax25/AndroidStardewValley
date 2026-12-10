@@ -10,7 +10,7 @@
 ## Scope
 
 - `…/caveguide/SkullCavernRunPlanner.kt` (new): a pure port on `Long` (Swift's 64-bit `Int`): `saturatingAdd` / `saturatingMultiply` clamp to `Long.MAX_VALUE` / `MIN_VALUE`; the stretch test compares `estimate × 5` with `target × 4` without overflow (`Math.multiplyHigh` or `BigInteger`), as iOS's `Int128`. The engine's breakdown strings are kept as iOS's (the screen rewrites them, ASV-573).
-- `…/caveguide/SkullCavernProgress.kt` (new): `observe(): Flow<RunKit>`; `setLastKit(kit)`, `setLuck(tier)`, `update(transform)` (a kit change read fresh) and `clear()`, each a multi-row write (the kit text, then the five luck flags) under a **process-wide per-farm lock** (`companion object` map of `Mutex`, `lockFor(farmId)`) deciding from a read inside it. The JSON is exactly Foundation's sorted-keys output (LANES rule 10). Writes pass the viewed player at write time (DECISIONS A20; both domains shared, so the farm's row).
+- `…/caveguide/SkullCavernProgress.kt` (new): `observe(): Flow<RunKit>`; `setLastKit(kit)`, `setLuck(tier)`, `update(transform)` (a kit change read fresh) and `clear()`, each a multi-row write (the kit text, then the five luck flags) under a **process-wide per-farm lock** (`companion object` map of `Mutex`, `internal` `lockFor(farmId)`, which ASV-590 adds to the teardown lock check) deciding from a read inside it. The JSON is exactly Foundation's sorted-keys output (LANES rule 10). Writes pass the viewed player at write time (DECISIONS A20; both domains shared, so the farm's row).
 - `CaveAreaFixtures.planner(constants)` helper beside the test.
 
 ## Out of scope
@@ -24,6 +24,7 @@
 - [ ] `SkullCavernRunPlannerTest` ports all 18 iOS cases by name (`neutralLuckTenStaircasesSixBombs` … `saturatingHelpers`), with iOS's numbers (`Int.max` → `Long.MAX_VALUE`).
 - [ ] `SkullCavernProgressTest.lastKitPerFarmAndLuckResetsOnDayAdvance` (through `FarmStore.advanceDay`: luck back to neutral, the kit's counts kept, the other farm untouched), `bestTierWinsWhenSeveralLuckFlagsAreSet`, `storageShapes` (the text is exactly `{"bombs":6,"cherryBombs":0,"foodServings":0,"megaBombs":0,"staircases":10}`; `skullLuck` holds only `luck.good`; very bad leaves only `luck.veryBad`; neutral leaves none; `{"staircases":4}` reads 4 and zeros; `not json` reads empty; `clear` stores no text).
 - [ ] `SkullCavernProgressTest.twoKitChangesOnTwoThreadsBothLand`: two `update { it.copy(staircases = it.staircases + 1) }` from 10 on **two real threads** (a store with `io = Dispatchers.IO`, never `RoomTestDb.io`), gated so both read before either writes when unlocked, end at 12; it fails with the lock removed or the read moved above the lock (close-out records how).
+- [ ] Every test here that advances the day calls `DailyDomainRegistrations.registerAll()` first (`farm/DailyDomainRegistrations.kt:16`; as `DailyDomainRegistrationsTest` does), so `FarmStore.advanceDay` knows `minesPrep` and `skullLuck` as daily domains.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents

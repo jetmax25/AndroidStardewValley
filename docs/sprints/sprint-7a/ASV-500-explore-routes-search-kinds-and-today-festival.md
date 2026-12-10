@@ -40,11 +40,11 @@ The sprint-6a ASV-400 pattern for the Explore tab (`ui/farm/FarmNavGraph.kt`), s
 
 ## Acceptance criteria
 
-- [ ] `SprintSevenRoutesTest.everyExploreRowOpensItsRouteOnTheExploreTab`: rows 0–4 and 6 open `tab/Explore/map`, `…/island`, `…/caveGuide`, `…/calendar`, `…/shops`, `…/more` (`ShellNavigator.currentRoute()`), each showing Coming soon naming the row until its screen ticket; **Pro** (row 5) still opens `tab/Explore/soon/5` (ports the Explore half of `RootTabBarTests.swift:262` and `:311` by route and title).
+- [ ] `SprintSevenRoutesTest.everyExploreRowOpensItsRouteOnTheExploreTab`: rows 0–4 and 6 open `tab/Explore/map`, `…/island`, `…/caveGuide`, `…/calendar`, `…/shops`, `…/more` (`ShellNavigator.currentRoute()`). Each case asserts only the route and the hub row's title, as `SprintSixRoutesTest` does, never the placeholder's content, so each screen ticket replaces its placeholder without editing this test (LANES rule 14). **Pro** (row 5) still opens `tab/Explore/soon/5` and shows Coming soon naming "Pro" (ports the Explore half of `RootTabBarTests.swift:262` and `:311` by route and title).
 - [ ] `SprintSevenRoutesTest.everyExploreRouteIsOnEveryTab`: for each `ShellTab`, `navigator.push` of each builder above (including `mapFocus`, `floor`, `festival`, `festivals`, `shop`) lands on that tab with that route.
 - [ ] `SprintSevenRoutesTest.aFestivalResultOpensItsPageOnTheSearchedTab` (`SearchTests.swift:776`, route half) and `anUnparsableFestivalIdOpensTheFestivalList` (`:807`, route half); `aShopResultOpensItsStockOnTheSearchedTab` (`:690`) and `anUnparsableShopIdOpensShops` (`:706`), each on Explore and Villagers.
 - [ ] `SprintSevenRoutesTest.todaysFestivalOpensTheFestivalRouteOnToday` (`tab/Today/festival/<id>`, `AppShellCoordinator.swift:668-674`).
-- [ ] `ShellHubsTest.exploreHub_rowsOpenTheirRoutes_andProStaysComingSoon`; `SearchRoutingTest` updated (FESTIVAL and SHOP no longer Coming soon; `comingSoonFeature` null for both).
+- [ ] `ShellHubsTest.exploreHub_rowsOpenTheirRoutes_andProStaysComingSoon`: asserts each row's `currentRoute()` and title only; Coming soon is asserted for **Pro** alone; `SearchRoutingTest` updated (FESTIVAL and SHOP no longer Coming soon; `comingSoonFeature` null for both).
 - [ ] `ShellActivityTest` passes unchanged (its Explore case taps **Pro**, still Coming soon).
 - [ ] `grep -n "exploreDestinations" …/ui/shell/StardewShell.kt` shows one call in the per-tab graph block.
 - [ ] Validate command green (`.claude/sprint-config.json`).
@@ -56,6 +56,8 @@ The sprint-6a ASV-400 pattern for the Explore tab (`ui/farm/FarmNavGraph.kt`), s
 | One routing ticket binds the whole Explore hub, creates every sprint-7 route file as a placeholder, and routes the FESTIVAL and SHOP search kinds and Today's festival. | The ASV-240 / ASV-300 / ASV-400 pattern: one writer for the shell, hubs and search routing; screen tickets edit only their own route file. |
 | Every Explore route is on every tab. | Sprint-5 lesson (BACKLOG 9.1.1): Today, search, the villager page, the item page, the monster page and Perfection push these from other tabs; iOS pushes on the opener's stack (`:668-674`, `:2161-2215`, `:559-569`, `:2457-2462`, `:2618-2622`). |
 | The map's focus is optional query arguments on the one `map` route. | iOS has one screen with an optional `MapFocus` (`:459-466`); two routes would be two destinations for one screen. |
+| (Gate review) The routes tests assert the route and the row title, not "Coming soon". | LANES rule 14 gives each placeholder route file to its screen ticket and forbids them editing this ticket's tests; a content assertion would break as each screen lands. |
+| (Gate review) Layer stays `ui` with no screenshot. | The change is Compose routing proven by Robolectric Compose tests (the `ui` gate's test half). Every placeholder it draws is replaced by a screen ticket that commits its own golden, so a golden here would be re-recorded by six tickets. Same as 6a's ASV-400. |
 | Pro stays Coming soon. | MATRIX "Paywall + Pro benefits" is S8. |
 | The saved list ids are written into the KDoc record here, before the screens. | Frozen iOS names, one writer (sprint-6a README decision 4). |
 | After this ticket only ASV-547 (BACKLOG 13.1.7, 13.1.8) and then ASV-524 (the item page's `onShowOnMap` argument in `sharedTabDestinations`) edit `StardewShell.kt`, in that order. | The item page is registered by the shell (`StardewShell.kt:477-494`), not by a feature file; one argument there is narrower than moving the item page. |

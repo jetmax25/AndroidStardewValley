@@ -24,7 +24,7 @@ Each fix waits on what the screen shows or what the store holds, null-safely, as
 
 ## Out of scope
 
-- Teardown lock checks and test timeouts (ASV-531). Golden thresholds (ASV-546). Any production code.
+- Teardown lock checks (ASV-525) and test timeouts (ASV-531). Golden thresholds (ASV-546). Any production code.
 
 **Files:** `test/…/farm/FarmsListModelTest.kt`, `test/…/ui/equipment/EquipmentScreenTest.kt`, `test/…/ui/extras/FishPondsScreenTest.kt`, `test/…/ui/checklists/communitycenter/CommunityCenterScreenTest.kt`, `test/…/ui/machines/MachinesScreenTest.kt`, `test/…/search/SearchPerformanceTest.kt`, `docs/parity/PROCESS.md` ("Known CI flakes" only). About 120 lines (tests only).
 
