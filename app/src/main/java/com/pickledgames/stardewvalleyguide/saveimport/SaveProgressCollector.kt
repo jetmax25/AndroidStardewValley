@@ -21,7 +21,8 @@ import java.util.EnumSet
  * value stays empty; a section present but empty is no warning. A key or value the snapshot cannot use goes to
  * [SaveSnapshot.unmappedKeys] as `<field>:<raw>`. On a repeated key the last entry wins, as iOS's dictionaries.
  *
- * Numbers are read as Swift's `Int(text)` reads them ([swiftInt]: an optional sign and ASCII digits, 64-bit). The
+ * Numbers are read as Swift's `Int(text)` reads them ([SwiftText.long]: an optional sign and ASCII digits, 64-bit),
+ * and text is trimmed as Swift trims it ([SwiftText.trim]: NEL is whitespace, U+001C…U+001F are not). The
  * snapshot's counts are Kotlin `Int`s, so a count past the `Int` range (a `uint` stat over 2^31) is clamped to it;
  * an id past it (a secret note, an achievement, a bundle index) is unmapped (iOS keeps the 64-bit value; ticket
  * Decisions).
@@ -194,13 +195,13 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         lastStartedDepth = -1
         if (readingWalnuts && stack[depth - 1] == "goldenWalnutsFound") {
             readingWalnuts = false
-            walnuts = buffer.toString().trim()
+            walnuts = SwiftText.trim(buffer.toString())
             world.seen += Section.GOLDEN_WALNUTS_FOUND
         }
         val field = playerField
         val current = player
         if (field != null && current != null && depth == playerDepth + 1) {
-            val text = buffer.toString().trim()
+            val text = SwiftText.trim(buffer.toString())
             if (field == "name") {
                 current.name = current.name ?: text
             } else {
@@ -231,7 +232,7 @@ internal class SaveProgressCollector : SaveXmlEventSink {
                 owner.items.getOrPut(reading) { mutableListOf() }.add(item)
             } else if (isLeaf) {
                 keep()
-                owner.list.getOrPut(reading) { mutableListOf() }.add(buffer.toString().trim())
+                owner.list.getOrPut(reading) { mutableListOf() }.add(SwiftText.trim(buffer.toString()))
             }
         } else if (isLeaf && depth - sectionDepth <= MAX_ITEM_LEAF_DEPTH && stack[sectionDepth] == "item") {
             recordItemLeaf(stack, depth)
@@ -243,11 +244,11 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         val parts = depth - sectionDepth - 1 // 1…3 names below `item`
         val first = stack[sectionDepth + 1]
         if (first == "key") {
-            if (parts >= 2 && item.key == null) item.key = buffer.toString().trim()
+            if (parts >= 2 && item.key == null) item.key = SwiftText.trim(buffer.toString())
             return
         }
         if (first != "value") return
-        if (item.value == null) item.value = buffer.toString().trim()
+        if (item.value == null) item.value = SwiftText.trim(buffer.toString())
         val path = when (parts) {
             2 -> VALUE_PATHS[stack[sectionDepth + 2]]
             3 -> (VALUE_PATHS[stack[sectionDepth + 2]] as? Map<*, *>)?.get(stack[sectionDepth + 3])
@@ -255,7 +256,7 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         }
         if (path is String) {
             keep()
-            item.paths.getOrPut(path) { mutableListOf() }.add(buffer.toString().trim())
+            item.paths.getOrPut(path) { mutableListOf() }.add(SwiftText.trim(buffer.toString()))
         }
     }
 
@@ -411,18 +412,13 @@ internal class SaveProgressCollector : SaveXmlEventSink {
             return null
         }
 
-        private val SWIFT_INT = Regex("[+-]?[0-9]+")
-
-        /** Swift's `Int(text)`: an optional sign and ASCII digits, in the 64-bit range; anything else is null. */
-        internal fun swiftInt(text: String): Long? = if (SWIFT_INT.matches(text)) text.toLongOrNull() else null
-
-        /** A count: [swiftInt] clamped to Kotlin's `Int` range (Swift's `Int` is 64-bit). */
+        /** A count: [SwiftText.long] clamped to Kotlin's `Int` range (Swift's `Int` is 64-bit). */
         private fun count(text: String?): Int? =
-            text?.let(::swiftInt)?.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())?.toInt()
+            text?.let(SwiftText::long)?.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())?.toInt()
 
-        /** An id: [swiftInt] inside Kotlin's `Int` range, else null. */
+        /** An id: [SwiftText.int]. */
         private fun id(text: String): Int? =
-            swiftInt(text)?.takeIf { it in Int.MIN_VALUE..Int.MAX_VALUE }?.toInt()
+            SwiftText.int(text)
 
         /**
          * One player's snapshot from [owners]' sections (their sections never overlap). [warned] = the sections whose
