@@ -12,8 +12,11 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.robolectric.Shadows.shadowOf
 import org.junit.After
@@ -29,6 +32,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
+import java.util.concurrent.LinkedBlockingDeque
+import java.util.concurrent.TimeUnit
 
 /**
  * ASV-427: [TodosListModel] over [NotesSource] and a Room [FarmStore], a port of iOS `TodosViewModelTests`
@@ -294,5 +302,94 @@ class TodosListModelTest {
         store.selectFarm(farmB)
         model.awaitState { it.hasNone }
         assertEquals("a farm switch did not build its own source", 2, source.buildCount)
+    }
+
+    /**
+     * ASV-542 (iOS `TodosViewModel.reload()` reads `today` and `store.all()` together, from the one farm the model is
+     * built for): farm A (day 9) has a to-do due day 9, farm B (day 20) has none. The switch's day needs no Room read
+     * (`FarmStore.currentFarm` combines the cached farm list with the selected id, which arrives through the
+     * `SharedPreferences` listener on the main looper), but B's to-do list does. So Room's one thread ([RoomTestDb]) is
+     * held after the switch is written: the day lands, B's list waits. Every state drawn until B's list shows is
+     * recorded: none may put A's to-do under Overdue (A's list read on B's day).
+     */
+    @Test
+    fun aFarmSwitch_neverGroupsOneFarmsToDosByTheOtherFarmsDay() = runBlocking {
+        store.updateContext(farmB) { it.copy(day = 21, season = Season.SPRING, year = 1) }
+        todos.add("Ship parsnips", null, 9, TodoRepeat.NONE)
+        val model = todosModel()
+        val seen = CopyOnWriteArrayList<TodosListState>()
+        scope.launch { model.state.collect { seen += it } }
+        model.awaitState { it.titlesByGroup[TodoGroup.TODAY] == listOf("Ship parsnips") }
+
+        store.selectFarm(farmB)
+        val held = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        try {
+            room.db.queryExecutor.execute {
+                held.countDown()
+                release.await(10, TimeUnit.SECONDS)
+            }
+            assertTrue("Room's thread is held", held.await(5, TimeUnit.SECONDS))
+            // The listener delivers farm B (and its day) on the main looper; B's list waits on Room. Sample what is drawn.
+            val end = System.currentTimeMillis() + 300
+            while (System.currentTimeMillis() < end) {
+                shadowOf(Looper.getMainLooper()).idle()
+                seen += model.state.value
+                Thread.sleep(10)
+            }
+        } finally {
+            release.countDown()
+        }
+        model.awaitState { it.hasNone }
+
+        val crossed = seen.filter { it.titlesByGroup[TodoGroup.OVERDUE]?.contains("Ship parsnips") == true }
+        assertEquals("A's to-do grouped by B's day: $crossed", emptyList<TodosListState>(), crossed)
+    }
+
+    /**
+     * ASV-542: [NotesSource.todosAndDay] reads the day of the stores' own farm only. On a dispatcher that runs the newest
+     * task first (one thread, a stand-in for a multi-thread scope where the old farm's inner flow sees the new farm
+     * row before `stores` switches), a day read from whichever farm is current pairs A's list with B's day. Every pair
+     * until B's list shows is recorded: none holds A's to-do with B's day.
+     */
+    @Test
+    fun todosAndDay_neverPairsOneFarmsListWithTheOtherFarmsDay() = runBlocking {
+        store.updateContext(farmB) { it.copy(day = 21, season = Season.SPRING, year = 1) }
+        todos.add("Ship parsnips", null, 9, TodoRepeat.NONE)
+        val tasks = LinkedBlockingDeque<Runnable>()
+        val worker = Thread({
+            try {
+                while (true) tasks.takeLast().run()
+            } catch (_: InterruptedException) {
+                // Stopped by the test.
+            }
+        }, "todos-and-day-newest-first").apply { isDaemon = true }
+        worker.start()
+        val newestFirst = room.scope(Executor { tasks.addLast(it) }.asCoroutineDispatcher())
+        try {
+            val seen = CopyOnWriteArrayList<Pair<List<String>, Int>>()
+            newestFirst.launch {
+                NotesSource(store, newestFirst).todosAndDay().collect { (list, day) -> seen += list.map { it.title } to day }
+            }
+            awaitSeen(seen) { it == (listOf("Ship parsnips") to 9) }
+            store.selectFarm(farmB)
+            awaitSeen(seen) { it == (emptyList<String>() to 20) }
+
+            val crossed = seen.filter { (list, day) -> list.isNotEmpty() && day == 20 }
+            assertEquals("A's list paired with B's day: $seen", emptyList<Pair<List<String>, Int>>(), crossed)
+        } finally {
+            newestFirst.cancel()
+            worker.interrupt()
+        }
+    }
+
+    /** Waits, idling the main looper (the farm switch's listener), until the last pair in [seen] matches [last]. */
+    private fun awaitSeen(seen: List<Pair<List<String>, Int>>, last: (Pair<List<String>, Int>) -> Boolean) {
+        val end = System.currentTimeMillis() + 10_000
+        while (seen.lastOrNull()?.let(last) != true) {
+            shadowOf(Looper.getMainLooper()).idle()
+            check(System.currentTimeMillis() < end) { "timed out; pairs: $seen" }
+            Thread.sleep(5)
+        }
     }
 }
