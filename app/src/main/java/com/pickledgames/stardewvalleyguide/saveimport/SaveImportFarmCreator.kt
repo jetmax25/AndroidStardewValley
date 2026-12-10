@@ -36,7 +36,10 @@ import kotlinx.coroutines.withContext
  * made current). So a cancelled create ends as a finished one: the farm imported and current, the
  * [kotlinx.coroutines.CancellationException] delivered at the caller's next suspension.
  *
- * Farmhands (iOS `farmhands:`) are ASV-480's.
+ * Farmhands (ASV-480, iOS `createFarm(…, farmhands:)`) go to the same apply, so their roster rows and progress are
+ * written in its one transaction: when the apply throws they are rolled back with it and never committed (the empty
+ * farm is then deleted as above). A farm made from a save knows no players
+ * yet, so the caller makes them with no known players (`FarmhandImport.make`); every one is new.
  */
 class SaveImportFarmCreator(
     private val store: FarmStore,
@@ -45,17 +48,21 @@ class SaveImportFarmCreator(
     /** With the app's applier over [store] and [guideData]. */
     constructor(store: FarmStore, guideData: GuideData) : this(store, SaveImportApplier(store, guideData))
 
-    /** Creates the save's farm, applies [categories] of [diff] to it, makes it current; returns its id. See the class. */
+    /**
+     * Creates the save's farm, applies [categories] of [diff] and [farmhands] to it in the one apply, makes it current;
+     * returns its id. See the class.
+     */
     suspend fun createFarm(
         header: SaveHeader,
         diff: FarmImportDiff,
         categories: Set<ImportCategory>,
+        farmhands: List<FarmhandImport> = emptyList(),
     ): Long {
         currentCoroutineContext().ensureActive()
         return withContext(NonCancellable) {
             val id = store.createFarm(header.farmName, farmType(header.farmType))
             try {
-                applier.apply(diff, categories, id, header.uniqueMultiplayerId)
+                applier.apply(diff, categories, id, header.uniqueMultiplayerId, farmhands)
             } catch (failure: Throwable) {
                 runCatching { store.deleteFarm(id) }.exceptionOrNull()?.let(failure::addSuppressed)
                 throw failure
