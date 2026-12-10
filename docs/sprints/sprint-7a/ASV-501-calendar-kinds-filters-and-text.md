@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | none |
+| in-review | logic | none |
 
 **Parity row:** `docs/parity/MATRIX.md` → Calendar + festivals
 **iOS reference (at `034ccf35`):** `Packages/CalendarFeature/Sources/CalendarFeature/CalendarEntry.swift:8-28` (`CalendarEntryKind` gains `todo`, last; `engineKinds`; `CalendarTodo(id, title)`); `CalendarFilters.swift:11-54` (one hidden set; extras key `filter.<kind.rawValue>`, value `"off"`, a shown kind has no key, `init(extras:)`, `encoded(into:)` keeps every other key, `apply(to:)`); `CalendarEngine.swift:54-75` (`month` / `day` / `day(for:)` / `days(after:)` take `filters`, default all on; `next(kind:)` takes none); `CalendarSchedule.swift:10-33` (today / upcoming / next over the engine and a farm: no caller in the iOS app, ported as engine tests only); `CalendarText.swift:8-89` (season and weekday names, `shortWeekday` = first three letters, `date`, `month` "Spring · Year 1", `kindTitle` incl. "To-dos", `kindNoun`, the Show / Hide choice titles). Tests: `CalendarFiltersTests.swift:7` `testEveryKindIsOnByDefault`, `:18` `testADisabledFilterRemovesThatKindFromMonth`, `:34` `testEachKindCanBeFilteredAlone`, `:48` `testTheFilterSetRoundTripsThroughItsExtrasEncoding`, `:71` `testKindRawValuesArePinned`, `:79` `testTheTodoToggleIsTheNewKeyFilterTodoAndTheShippedKeysAreUnchanged`; `CalendarScheduleTests.swift:12` `testUpcomingFollowsADayAdvance`, `:29` `testUpcomingCrossesIntoTheNextYearAfterAdvancing`, `:37` `testNextFestivalFromWinter28ThroughTheFarm`, `:46` `testFiltersApplyToTodayAndUpcomingButNotNext`; `CalendarRealDataTests.swift:16` `testTheTablesLoaded` (the one case of that file sprint 3 left out).
@@ -23,11 +23,11 @@
 
 ## Acceptance criteria
 
-- [ ] `CalendarFiltersTest`: `everyKindIsOnByDefault`, `aDisabledFilterRemovesThatKindFromMonth`, `eachKindCanBeFilteredAlone`, `theFilterSetRoundTripsThroughItsExtrasEncoding`, `kindRawValuesArePinned` (the nine raws in iOS order, `todo` last), `theTodoToggleIsTheNewKeyFilterTodoAndTheShippedKeysAreUnchanged` (`filter.todo`; the eight shipped keys byte for byte).
-- [ ] `CalendarEngineTest` (its fixture engine): `upcomingFollowsADayAdvance`, `upcomingCrossesIntoTheNextYearAfterAdvancing`, `nextFestivalFromWinter28ThroughTheFarm` (each advancing a `FarmContext` with `advancedOneDay()` and reading `days(after, count)` / `next`, as iOS's fake farm advances), `filtersApplyToTodayAndUpcomingButNotNext`; over the real tables: `theTablesLoaded` (villagers, festivals and recurring events non-empty; Queen of Sauce rules present).
-- [ ] `CalendarTextTest.theWordsAreIos`: `date` of Spring 4 Year 1 is the string iOS `CalendarText.date` builds for it (weekday Thursday), `month` = "Spring · Year 1", `shortWeekday(MONDAY)` = "Mon", `kindTitle(TODO)` = "To-dos", every kind has a title and a noun as `CalendarText.swift:47-89` lists them.
-- [ ] Every existing `CalendarEngineTest` and `today/` test stays green (`./gradlew testDebugUnitTest`): the engine's default shows every kind.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `CalendarFiltersTest`: `everyKindIsOnByDefault`, `aDisabledFilterRemovesThatKindFromMonth`, `eachKindCanBeFilteredAlone`, `theFilterSetRoundTripsThroughItsExtrasEncoding`, `kindRawValuesArePinned` (the nine raws in iOS order, `todo` last), `theTodoToggleIsTheNewKeyFilterTodoAndTheShippedKeysAreUnchanged` (`filter.todo`; the eight shipped keys byte for byte).
+- [x] `CalendarEngineTest` (its fixture engine): `upcomingFollowsADayAdvance`, `upcomingCrossesIntoTheNextYearAfterAdvancing`, `nextFestivalFromWinter28ThroughTheFarm` (each advancing a `FarmContext` with `advancedOneDay()` and reading `days(after, count)` / `next`, as iOS's fake farm advances), `filtersApplyToTodayAndUpcomingButNotNext`; over the real tables: `theTablesLoaded` (villagers, festivals and recurring events non-empty; Queen of Sauce rules present).
+- [x] `CalendarTextTest.theWordsAreIos`: `date` of Spring 4 Year 1 is the string iOS `CalendarText.date` builds for it (weekday Thursday), `month` = "Spring · Year 1", `shortWeekday(MONDAY)` = "Mon", `kindTitle(TODO)` = "To-dos", every kind has a title and a noun as `CalendarText.swift:47-89` lists them.
+- [x] Every existing `CalendarEngineTest` and `today/` test stays green (`./gradlew testDebugUnitTest`): the engine's default shows every kind.
+- [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
@@ -39,7 +39,18 @@
 | The to-do kind lands here; the `CalendarEntry.Todo` case lands in ASV-505. | The filters and their pinned keys need the kind only; the case makes `today/FarmTodayDataSource.kt`'s `when (entry)` (:198-211) non-exhaustive, and ASV-534 edits that file this sprint, so the edit waits in ASV-505, which ASV-534 orders after. |
 | BACKLOG 5.8 lands here. | This ticket owns the Calendar's data files; the wrap rule is what ASV-502's `FestivalText.hours` reads. |
 | `CalendarFeatureLocalizationTests.swift:38` `testItsCatalogHoldsTheKeysItsCodeAsksFor`: not ported. | Localization is D9 / S9. |
+| (Implementer) `CalendarText.kindKey` is ported too, though Scope does not name it. | It sits inside the cited `CalendarText.swift:8-89` (the filter sheet's stable section key, never localized); ASV-504's filter sheet reads it. Pinned in `theWordsAreIos`. |
+| (Implementer) `filtersApplyToTodayAndUpcomingButNotNext` adds one check iOS's case lacks: `day(context, filters)` on Spring 13 drops the festival, `day(context)` keeps it. | iOS `CalendarSchedule.today` is `engine.day(for:filters:)`; with no `CalendarSchedule` class here, the "today" half of the case's name needs its own assertion over the engine. |
+| (Implementer) `CalendarEngineTest.Fixtures` goes from `private` to `internal`. | `CalendarFiltersTest` reads the same fixture engine, as iOS's `CalendarFiltersTests` reads `Fixtures.engine()`; no copy of the fixture rows. |
 
 ## Close-out
 
-(Implementer fills.)
+- **Done.** `TODO` kind (last), `ENGINE_KINDS`, `CalendarTodo`; `CalendarFilters` (iOS bytes: `filter.<raw>` = `off`, a shown kind has no key, other keys kept); the engine's `month` / `day` / `day(context)` / `days(after, count)` take `filters` (default all on) and apply it last, `next` takes none; `CalendarText` word for word (incl. `kindKey`); `FestivalRow.endTime` KDoc (BACKLOG 5.8). Callers that pass no filters (`today/FarmTodayDataSource.kt`) are unchanged and their tests green.
+- **Evidence.** Targeted run (`testDebugUnitTest --tests '*calendar.*' --tests '*today.*'`): `CalendarFiltersTest` 6/6, `CalendarEngineTest` 35/35 (30 before + 5 new), `CalendarTextTest` 1/1, `FarmTodayDataSourceTest` 27, `TodayViewModelTest` 41, `TodayAggregatorTest` 17 and the `ui.today` classes, 0 failures. Validate command in two runs on this tree: `assembleDebug lintDebug performanceTest` green (lint: no error outside the baseline; 5 performance classes, 0 failures) and `testDebugUnitTest verifyRoborazziDebug` green (360 classes, 3519 tests, 0 failed); the four Python checks print ok.
+- **Mutations** (each run against the `calendar.*` tests, each killed): `day(context)` without `filters.apply`; `days` without filters; `month` without filters; `encodedInto` starting from an empty map; `fromExtras` reading any value as off; `kindNoun(BIRTHDAY)` capitalised; `TODO` before `NIGHT_MARKET`; `ENGINE_KINDS` including `TODO`; `shortWeekday` taking 2 letters. Not mutable: `next` has no filters parameter to misuse (its "ignores filters" half is pinned by `filtersApplyToTodayAndUpcomingButNotNext`'s entries check).
+
+### Notes for the next Calendar tickets (checked against this branch)
+
+- **ASV-502:** season words are `CalendarText.season(Season)` ("Spring", …); `FestivalRow.endTime`'s KDoc (`guidedata/Rows.kt`) states the next-day rule: an end earlier than the start, and not `"00:00"`, ends the next day; iOS compares the `"HH:MM"` strings (`FestivalText.swift:76-80`).
+- **ASV-504:** read the toggles with `CalendarFilters.fromExtras(options.extras)` and write with `filters.encodedInto(options.extras)` under list id `calendar` (other extras keys survive); toggle with `withEnabled(kind, enabled)`. Pass the filters to `engine.month(season, year, filters)` and `engine.days(after, count, filters)`; `engine.next(kind, after)` takes none. The filter sheet's words: `CalendarText.kindTitle` (section title), `kindKey` (stable section key), `showChoice` / `hideChoice`; the grid's heads `shortWeekday`; title `month(season, year)`; a day `date(day)`. `CalendarFiltersTest` reuses `CalendarEngineTest.Fixtures` (now `internal`).
+- **ASV-505:** `CalendarEntryKind.TODO` and `CalendarTodo(id, title)` exist; the entry case `CalendarEntry.Todo` does not. Adding it makes `today/FarmTodayDataSource.kt`'s exhaustive `when (entry)` (:198-211) fail to compile until it gains `is CalendarEntry.Todo -> Unit`. No code outside `calendar/` names `CalendarEntryKind`. `CalendarFilters.apply` filters by `entry.kind`, so `Todo` entries the model adds are hidden by `filter.todo` with no filter change; filter them after adding them (the engine never makes one).

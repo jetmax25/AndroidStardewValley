@@ -12,7 +12,9 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.farm.advancedOneDay
 import com.pickledgames.stardewvalleyguide.guidedata.BooksellerVisitRow
+import com.pickledgames.stardewvalleyguide.guidedata.CalendarTables
 import com.pickledgames.stardewvalleyguide.guidedata.FestivalRow
 import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -35,12 +37,14 @@ import com.pickledgames.stardewvalleyguide.guidedata.Birthday as BirthdayRow
 /**
  * ASV-122: ports iOS `CalendarEngineTests.swift` (fixture rows, `Fixtures.swift`) and `CalendarRealDataTests.swift`
  * at `034ccf35`, plus the ticket's real-table cases (expected values read from the pinned tables with the iOS rule).
+ * ASV-501 adds iOS `CalendarScheduleTests.swift` (against the engine) and `CalendarRealDataTests.testTheTablesLoaded`.
  */
 class CalendarEngineTest {
 
     // Fixtures (iOS `Fixtures.swift`)
 
-    private object Fixtures {
+    /** Also read by [CalendarFiltersTest] (ASV-501). */
+    internal object Fixtures {
         const val SPRING_FOUR_BIRTHDAY = "Vera"
         const val RECIPE_YEAR_1 = "(O)1001"
         const val RECIPE_YEAR_2 = "(O)2002"
@@ -321,11 +325,82 @@ class CalendarEngineTest {
         assertEquals(Triple(Season.SPRING, 8, 1), Triple(next.season, next.day, next.year))
     }
 
+    // ASV-501: iOS CalendarScheduleTests, against the engine. iOS's fake farm advances its `FarmContext` with
+    // `advancedOneDay()`; `CalendarSchedule.today` is `day(for:filters:)`, `upcoming(days:)` is `days(after:count:filters:)`
+    // and `next(kind:)` is `next(kind:after:)`, each read from the farm's current context.
+
+    private fun label(day: CalendarDay) = "${day.season.raw} ${day.day} y${day.year}"
+
+    @Test
+    fun upcomingFollowsADayAdvance() {
+        var farm = context(Season.SPRING, 10)
+        assertEquals("spring 10 y1", label(engine.day(farm)))
+        val before = engine.days(after = farm, count = 7)
+        assertEquals((11..17).map { "spring $it y1" }, before.map(::label))
+
+        farm = farm.advancedOneDay()
+        assertEquals("spring 11 y1", label(engine.day(farm)))
+        assertEquals(before[0], engine.day(farm))
+        val after = engine.days(after = farm, count = 7)
+        assertEquals((12..18).map { "spring $it y1" }, after.map(::label))
+        assertEquals(before.drop(1), after.take(6))
+        assertTrue("Spring 13 is now 2 days out", Festival("shut-fest") in after[1].entries)
+    }
+
+    @Test
+    fun upcomingCrossesIntoTheNextYearAfterAdvancing() {
+        val farm = context(Season.WINTER, 27, year = 1).advancedOneDay()
+        assertEquals(listOf("spring 1 y2", "spring 2 y2"), engine.days(after = farm, count = 2).map(::label))
+        assertEquals(7, engine.days(after = farm, count = 7).size)
+    }
+
+    @Test
+    fun nextFestivalFromWinter28ThroughTheFarm() {
+        val farm = context(Season.WINTER, 27, year = 3).advancedOneDay()
+        assertEquals("winter 28 y3", label(engine.day(farm)))
+        val next = engine.next(CalendarEntryKind.FESTIVAL, after = farm)
+        assertNotNull(next)
+        assertEquals("spring 13 y4", label(next!!))
+    }
+
+    @Test
+    fun filtersApplyToTodayAndUpcomingButNotNext() {
+        val farm = context(Season.SPRING, 11)
+        val filters = CalendarFilters().withEnabled(CalendarEntryKind.FESTIVAL, false)
+        assertEquals(emptyList<CalendarEntry>(), engine.days(farm, 3, filters)[1].entriesOf(CalendarEntryKind.FESTIVAL))
+        val next = engine.next(CalendarEntryKind.FESTIVAL, after = farm)
+        assertEquals("spring 13 y1", label(next!!))
+        assertEquals(
+            "next ignores filters: the day keeps its entries",
+            listOf(Festival("shut-fest")), next.entriesOf(CalendarEntryKind.FESTIVAL),
+        )
+        assertEquals(
+            listOf(Festival("shut-fest")),
+            engine.days(farm, 3, CalendarFilters())[1].entriesOf(CalendarEntryKind.FESTIVAL),
+        )
+        // "Today": the same filters on the festival's own day (iOS `CalendarSchedule.today` is `day(for:filters:)`).
+        val festivalDay = context(Season.SPRING, 13)
+        assertEquals(emptyList<CalendarEntry>(), engine.day(festivalDay, filters).entriesOf(CalendarEntryKind.FESTIVAL))
+        assertEquals(listOf(Festival("shut-fest")), engine.day(festivalDay).entriesOf(CalendarEntryKind.FESTIVAL))
+    }
+
     // Real tables (iOS CalendarRealDataTests + the ticket's cases)
 
     private val real: CalendarEngine by lazy { runBlocking { CalendarEngine.from(GuideDataTestFiles.guideData()) } }
 
     private fun realDays(season: Season, entry: CalendarEntry, year: Int = 1) = days(season, entry, year, real)
+
+    /** ASV-501: iOS `CalendarRealDataTests.testTheTablesLoaded`. */
+    @Test
+    fun theTablesLoaded() = runBlocking {
+        val guideData = GuideDataTestFiles.guideData()
+        val tables = CalendarTables(guideData)
+        assertFalse(guideData.villagers().rows.isEmpty())
+        assertFalse(guideData.festivals().rows.isEmpty())
+        assertFalse(tables.recurringEvents().isEmpty())
+        assertNotNull(tables.queenOfSauceRules())
+        assertTrue(guideData.packLoadErrors().toString(), guideData.packLoadErrors().isEmpty())
+    }
 
     @Test
     fun realBirthdayAndLuau() {
