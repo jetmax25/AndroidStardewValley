@@ -236,7 +236,11 @@ data class FestivalRow(
     val days: List<Int>,
     /** 24-hour `"HH:MM"`, e.g. `"09:00"`. */
     val startTime: String,
-    /** 24-hour `"HH:MM"`, e.g. `"14:00"`. */
+    /**
+     * 24-hour `"HH:MM"`, e.g. `"14:00"`. An [endTime] earlier than [startTime] (and not `"00:00"`, midnight) ends on
+     * the next day, e.g. `"22:00"`–`"02:00"`, so never compare the two as times of one day (iOS
+     * `FestivalText.hours`, `FestivalText.swift:76-80`).
+     */
     val endTime: String,
     val location: String,
     val summary: String,
