@@ -15,6 +15,7 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.buildTestShellEnvironment
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -36,7 +37,7 @@ fun rememberTestShellEnvironment(
     LaunchedEffect(store, farmName) { store.currentFarm().collect { farmName.value = it?.displayName } }
     return remember(store, guideData, composer, coop, farmName) {
         val viewed: StateFlow<String> = coop?.viewedPlayer() ?: MutableStateFlow(ProgressScope.HOST)
-        ShellEnvironment(guideData, store, composer, farmName, coop, viewed)
+        buildTestShellEnvironment(guideData, store, composer, farmName, coop, viewed)
     }
 }
 

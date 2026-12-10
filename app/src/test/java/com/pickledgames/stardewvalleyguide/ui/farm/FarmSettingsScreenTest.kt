@@ -29,6 +29,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmRoute
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -297,6 +298,9 @@ class FarmSettingsScreenTest {
         waitForNo(hasTestTag(FarmSettingsMetric.coopPlayerTag(1)))
         waitFor(hasTestTag(FarmSettingsMetric.PLAYERS_TAG) and hasState("1"))
         compose.onNode(hasContentDescription("Sam, farmhand")).assertDoesNotExist()
+        // ASV-531: the removal holds the process-wide co-op lock until its publish resumes on the main thread; the test
+        // ends only once it is free, so no later test writing this farm's roster waits on it (as CoopChromeTest).
+        compose.waitUntil(TIMEOUT) { !CoopPlayers.lockFor(home).isLocked }
     }
 
     private object PlayerRecordText {
