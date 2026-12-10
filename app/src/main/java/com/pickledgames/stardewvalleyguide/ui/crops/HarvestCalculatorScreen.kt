@@ -334,9 +334,9 @@ private fun Inputs(
             name = CropsText.PLANTED_TITLE,
             value = "${CropsText.seasonTitle(inputs.plantSeason)} ${inputs.plantDay}",
             current = inputs.plantDay,
-            range = 1..FarmDate.DAYS_PER_SEASON,
+            range = HarvestCalculatorMetric.DAY_RANGE,
             tag = HarvestCalculatorMetric.DAY_TAG,
-        ) { day -> actions.update { it.copy(plantDay = day) } }
+        ) { up -> actions.update { it.copy(plantDay = stepped(it.plantDay, up, HarvestCalculatorMetric.DAY_RANGE)) } }
         CalculatorMenu(
             title = CropsText.SEASON_TITLE,
             chosen = inputs.plantSeason,
@@ -348,9 +348,9 @@ private fun Inputs(
             name = CropsText.YEAR_TITLE,
             value = inputs.plantYear.toString(),
             current = inputs.plantYear,
-            range = 1..HarvestCalculatorMetric.MAX_YEAR,
+            range = HarvestCalculatorMetric.YEAR_RANGE,
             tag = HarvestCalculatorMetric.YEAR_TAG,
-        ) { year -> actions.update { it.copy(plantYear = year) } }
+        ) { up -> actions.update { it.copy(plantYear = stepped(it.plantYear, up, HarvestCalculatorMetric.YEAR_RANGE)) } }
         CalculatorMenu(
             title = CropsText.FERTILIZER_TITLE,
             chosen = state.fertilizer?.id,
@@ -368,20 +368,22 @@ private fun Inputs(
             name = CropsText.HOW_MANY_TITLE,
             value = inputs.quantity.toString(),
             current = inputs.quantity,
-            range = 1..HarvestCalculatorMetric.MAX_QUANTITY,
+            range = HarvestCalculatorMetric.QUANTITY_RANGE,
             tag = HarvestCalculatorMetric.QUANTITY_TAG,
-        ) { quantity -> actions.update { it.copy(quantity = quantity) } }
+        ) { up -> actions.update { it.copy(quantity = stepped(it.quantity, up, HarvestCalculatorMetric.QUANTITY_RANGE)) } }
         StardewSwitch(
             CropsText.AGRICULTURIST_TITLE,
             inputs.agriculturist,
-            { on -> actions.update { it.copy(agriculturist = on) } },
+            // Flip what the model holds, not what the switch drew: two taps in one frame end where they began (iOS
+            // `Toggle(isOn: $model.agriculturist)` reads the binding at each tap).
+            { _ -> actions.update { it.copy(agriculturist = !it.agriculturist) } },
             Modifier.testTag(HarvestCalculatorMetric.AGRICULTURIST_TAG),
         )
         if (state.offersPaddy) {
             StardewSwitch(
                 CropsText.PADDY_NEAR_WATER_TITLE,
                 inputs.paddyNearWater,
-                { on -> actions.update { it.copy(paddyNearWater = on) } },
+                { _ -> actions.update { it.copy(paddyNearWater = !it.paddyNearWater) } },
                 Modifier.testTag(HarvestCalculatorMetric.PADDY_TAG),
             )
         }
@@ -527,7 +529,11 @@ private fun Add(state: HarvestCalculatorState, actions: HarvestCalculatorActions
     }
 }
 
-/** A stepper of whole numbers in [range] ([StardewStepperCard]): − and + step [current] by one. */
+/**
+ * A stepper of whole numbers in [range] ([StardewStepperCard]): − and + hand [onStep] the direction, and the caller
+ * steps the value the model holds inside its atomic update ([stepped]), so two taps inside one frame step twice (iOS
+ * `Stepper(value: $model.plantDay)` reads the binding at each tap). [current] (the drawn value) only enables the buttons.
+ */
 @Composable
 private fun Stepper(
     text: String,
@@ -536,7 +542,7 @@ private fun Stepper(
     current: Int,
     range: IntRange,
     tag: String,
-    onChange: (Int) -> Unit,
+    onStep: (up: Boolean) -> Unit,
 ) {
     StardewStepperCard(
         text = text,
@@ -544,10 +550,13 @@ private fun Stepper(
         value = value,
         canDecrement = current > range.first,
         canIncrement = current < range.last,
-        onStep = { up -> onChange((current + if (up) 1 else -1).coerceIn(range)) },
+        onStep = onStep,
         modifier = Modifier.testTag(tag),
     )
 }
+
+/** [value] one step up or down, kept in [range]: the stepper's step applied to the value the model holds. */
+private fun stepped(value: Int, up: Boolean, range: IntRange): Int = (value + if (up) 1 else -1).coerceIn(range)
 
 /**
  * iOS `CropMenuPicker` as Farm Settings draws its menus: a [StardewMenuButton] "Season: Spring" whose drop-down lists
@@ -600,6 +609,14 @@ object HarvestCalculatorMetric {
     /** iOS's steppers: "Year N" 1…99, "How many: N" 1…999 (the day is 1…28). */
     const val MAX_YEAR: Int = 99
     const val MAX_QUANTITY: Int = 999
+
+    /**
+     * Each stepper's one range, read by both its buttons' enabling (the drawn value) and its step (the model's value,
+     * [stepped]), so the two never disagree.
+     */
+    val DAY_RANGE: IntRange = 1..FarmDate.DAYS_PER_SEASON
+    val YEAR_RANGE: IntRange = 1..MAX_YEAR
+    val QUANTITY_RANGE: IntRange = 1..MAX_QUANTITY
 
     /** The profit table's quality column against one figure column. */
     const val QUALITY_WEIGHT: Float = 1.4f
