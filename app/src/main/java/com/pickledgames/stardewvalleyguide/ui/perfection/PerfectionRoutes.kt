@@ -27,6 +27,7 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopViewer
+import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopViewer
@@ -76,7 +77,7 @@ object PerfectionRoutes {
 
     /**
      * The nested graph holding the screen and the pages over it; its entry holds the group's one source
-     * ([rememberPerfectionSource]). `perfectionGroup`, a sibling of `perfection` (as `monstersGroup`, `skillsGroup`).
+     * ([rememberPerfectionHolder]). `perfectionGroup`, a sibling of `perfection` (as `monstersGroup`, `skillsGroup`).
      */
     internal val group: String get() = "${ChecklistsHubRoute.Perfection.route}Group"
 }
@@ -98,11 +99,13 @@ fun NavGraphBuilder.perfectionTabDestinations(deps: ChecklistsDependenciesProvid
 /**
  * S3's Villagers grid on the Checklists stack, its [VillagersDependencies] built from the same environment parts the
  * Villagers tab's are (`rememberVillagersDependencies`), its item detail bound to the Checklists tab. A tile pushes
- * `villager/{name}` on the Checklists tab.
+ * `villager/{name}` on the Checklists tab. The bar's farm line is the shell's ([LocalShellEnvironment]'s `farmName`),
+ * so it draws in the grid's first frame (BACKLOG 10.1.8, 13.3.3).
  */
 @Composable
 private fun PerfectionVillagersScreen(deps: ChecklistsDependencies) {
-    val villagers = remember(deps) {
+    val farmName = LocalShellEnvironment.current.farmName
+    val villagers = remember(deps, farmName) {
         VillagersDependencies(
             farmStore = deps.farmStore,
             guideData = deps.guideData,
@@ -110,6 +113,7 @@ private fun PerfectionVillagersScreen(deps: ChecklistsDependencies) {
             sprite = deps.sprite,
             openItem = deps.openItem,
             showOnMap = null,
+            farmName = farmName,
         )
     }
     VillagersGridScreen(villagers, onOpenVillager = { name -> deps.push(ShellRoutes.villager(ShellTab.Checklists, name)) })
@@ -245,11 +249,6 @@ internal fun rememberPerfectionHolder(deps: ChecklistsDependencies): PerfectionS
         ViewModelProvider.create(owner, factory)[PerfectionSourceHolder.KEY, PerfectionSourceHolder::class]
     }
 }
-
-/** The group's one shared [PerfectionSource] ([rememberPerfectionHolder]); null while it loads. */
-@Composable
-internal fun rememberPerfectionSource(deps: ChecklistsDependencies): PerfectionSource? =
-    rememberPerfectionHolder(deps).source.collectAsState().value
 
 /** The lists' [PerfectionListTrackers] over the same holder's source ([rememberPerfectionHolder]); null while it loads. */
 @Composable

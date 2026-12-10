@@ -225,23 +225,51 @@ class PerfectionTrackersTest {
     /**
      * Sprint 6b README decision 9 (iOS `PerfectionCounts.swift:49-52`): Perfection reads the row's own `building` flag,
      * never Buildings' tier rule. Big Coop ticked shows Coop built on the Buildings list ([BuildingsSnapshot.isBuilt]),
-     * and still reads not built here.
+     * and still reads not built here. The rows are named by id (ASV-536, BACKLOG 14.3.5): `bigCoop` upgrades from `coop`
+     * in the bundled `Buildings.json`.
      */
     @Test
     fun theBuildingFlagIsRawWithNoTierLogic() = runBlocking {
         withTimeout(TIMEOUT) {
             val buildings = BuildingsTables.of(GuideDataTestFiles.guideData()).buildings
-            val bigCoop = buildings.first { it.upgradesFromId != null }
-            val coop = bigCoop.upgradesFromId!!
-            store.setCompleted(farmA, BuildingsDomains.BUILDING, bigCoop.id, true)
+            val bigCoop = "bigCoop"
+            val coop = "coop"
+            assertEquals("the table holds the pair", coop, buildings.single { it.id == bigCoop }.upgradesFromId)
+            assertTrue("the table holds the lower tier", buildings.any { it.id == coop })
+            store.setCompleted(farmA, BuildingsDomains.BUILDING, bigCoop, true)
             val ticked = PerfectionBuildings.tickedIds(store, farmA).first()
-            assertEquals(setOf(bigCoop.id), ticked)
+            assertEquals(setOf(bigCoop), ticked)
             val snapshot = BuildingsSnapshot(buildings, ticked, emptyMap(), emptySet(), emptySet())
             assertTrue("Buildings' tier rule shows the lower tier built", snapshot.isBuilt(coop))
             val isBuilt = PerfectionBuildings.isBuilt(buildings.map { it.id }.toSet(), ticked)
             assertEquals(false, isBuilt(coop))
-            assertEquals(true, isBuilt(bigCoop.id))
-            assertEquals(1 to 2, PerfectionBuildings.count(listOf(coop, bigCoop.id), isBuilt))
+            assertEquals(true, isBuilt(bigCoop))
+            assertEquals(1 to 2, PerfectionBuildings.count(listOf(coop, bigCoop), isBuilt))
+        }
+    }
+
+    /**
+     * ASV-536 (BACKLOG 14.3.5): a stored `building` row that is not completed is not built. `goldClock`'s row exists
+     * (its int slot set, its completion flag false) and reads Golden Clock 0 / 1; the obelisks read as before (one
+     * built, 1 / 4). Only the completion flag counts ([PerfectionBuildings.tickedIds]), never the row's presence.
+     */
+    @Test
+    fun aBuildingRowNotCompleted_isNotBuilt() = runBlocking {
+        withTimeout(TIMEOUT) {
+            val tableIds = BuildingsTables.of(GuideDataTestFiles.guideData()).buildings.map { it.id }.toSet()
+            val clock = listOf(PerfectionBuildings.GOLD_CLOCK_ID)
+            suspend fun isBuilt() = PerfectionBuildings.isBuilt(tableIds, PerfectionBuildings.tickedIds(store, farmA).first())
+            store.setCompleted(farmA, BuildingsDomains.BUILDING, "earthObelisk", true)
+            val obelisksBefore = PerfectionBuildings.count(PerfectionBuildings.OBELISK_IDS, isBuilt())
+            assertEquals(1 to 4, obelisksBefore)
+
+            store.setValue(farmA, BuildingsDomains.BUILDING, PerfectionBuildings.GOLD_CLOCK_ID, 1)
+            val row = trackerDao.allRows(farmA)
+                .single { it.domain == BuildingsDomains.BUILDING && it.entityId == PerfectionBuildings.GOLD_CLOCK_ID }
+            assertFalse("the row exists, not completed", row.completed)
+
+            assertEquals(0 to 1, PerfectionBuildings.count(clock, isBuilt()))
+            assertEquals(obelisksBefore, PerfectionBuildings.count(PerfectionBuildings.OBELISK_IDS, isBuilt()))
         }
     }
 

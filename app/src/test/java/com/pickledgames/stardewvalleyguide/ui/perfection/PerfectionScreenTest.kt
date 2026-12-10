@@ -26,6 +26,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.buildings.BuildingsDomains
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
@@ -52,6 +53,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
@@ -61,8 +63,11 @@ import com.pickledgames.stardewvalleyguide.ui.shell.liveShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersGridMetric
+import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersGridStrings
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -119,11 +124,15 @@ class PerfectionScreenTest {
     // Hosts
 
     /** The shell on the Checklists tab, the hub's "Perfection" row tapped, the categories and the next step drawn. */
-    private fun openTheScreen() {
+    private fun openTheScreen(environment: (() -> ShellEnvironment)? = null) {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides remember { liveShellEnvironment(guideData, store, composer, room.scope()) }) {
+                CompositionLocalProvider(
+                    LocalShellEnvironment provides remember {
+                        environment?.invoke() ?: liveShellEnvironment(guideData, store, composer, room.scope())
+                    },
+                ) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
@@ -285,6 +294,63 @@ class PerfectionScreenTest {
         waitForRoute("tab/Checklists/villager/Abigail")
     }
 
+    /**
+     * ASV-536 (BACKLOG 13.3.3, the 10.1.8 regression on this path): the grid the Great Friends row pushes draws the
+     * shell's farm line in its first frame. The shell's line ("Shell Farm") differs from the store's farm ("Test"), so
+     * only the shell's can pass. The clock is held after the tap and stepped one frame at a time; the first frame that
+     * draws the grid's bar must already read "Villagers, Shell Farm". Without `farmName` passed to the grid's
+     * dependencies, that frame reads "Villagers" alone (the store's read has not landed).
+     */
+    @Test
+    fun greatFriendsGrid_drawsTheFarmLineInItsFirstFrame() {
+        openTheScreen {
+            ShellEnvironment(guideData, store, composer, MutableStateFlow(SHELL_FARM), null, MutableStateFlow(ProgressScope.HOST))
+        }
+        waitForSpoken(PerfectionTags.category(GREAT_FRIENDS), "0 / 34")
+        assertTrue("the Perfection bar reads the shell's line", hasDescription("${PerfectionStrings.TITLE}, $SHELL_FARM"))
+        compose.onNodeWithTag(PerfectionTags.category(GREAT_FRIENDS)).performScrollTo()
+        // Bare "Villagers" nodes already drawn (the tab strip's Villagers tab), so the grid's bar is the one more.
+        val before = descriptions().count { it == VillagersGridStrings.TITLE }
+        compose.mainClock.autoAdvance = false
+        try {
+            compose.onNodeWithTag(PerfectionTags.category(GREAT_FRIENDS)).performClick()
+            var frames = 0
+            while (gridBar(before) == null && frames < MAX_FRAMES) {
+                compose.mainClock.advanceTimeByFrame()
+                frames += 1
+            }
+            assertEquals(
+                "the grid's bar in its first frame (after $frames frames)",
+                "${VillagersGridStrings.TITLE}, $SHELL_FARM",
+                gridBar(before),
+            )
+        } finally {
+            compose.mainClock.autoAdvance = true
+            compose.waitForIdle()
+        }
+        waitForRoute(PerfectionRoutes.villagers)
+    }
+
+    /** Whether a node reads exactly [description]. */
+    private fun hasDescription(description: String): Boolean =
+        compose.onAllNodes(hasContentDescription(description)).fetchSemanticsNodes().isNotEmpty()
+
+    /** Every content description drawn that starts with the grid's title. */
+    private fun descriptions(): List<String> =
+        compose.onAllNodes(hasContentDescription(VillagersGridStrings.TITLE, substring = true))
+            .fetchSemanticsNodes()
+            .mapNotNull { it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() }
+
+    /**
+     * What the Villagers grid's bar reads: "Villagers, <farm>", or "Villagers" alone when one more bare "Villagers" node
+     * is drawn than the [bare] before the push; null while the grid's bar is not drawn.
+     */
+    private fun gridBar(bare: Int): String? {
+        val drawn = descriptions()
+        return drawn.firstOrNull { it.startsWith("${VillagersGridStrings.TITLE}, ") }
+            ?: VillagersGridStrings.TITLE.takeIf { drawn.count { it == VillagersGridStrings.TITLE } > bare }
+    }
+
     /** A fresh farm's next step is Great Friends (11 % over 34, the highest per-unit gain), and it opens the grid. */
     @Test
     fun theNextStep_opensWhatItNames() {
@@ -317,6 +383,15 @@ class PerfectionScreenTest {
             PerfectionDestinations.nextStep(step(PerfectionCategoryKind.FISH_CAUGHT, NextBestStepTarget.Fish("Sturgeon", null)), holds),
         )
         assertNull(PerfectionDestinations.nextStep(step(GOLDEN_WALNUTS, NextBestStepTarget.Category), holds))
+        // ASV-536 (BACKLOG 14.3.5): Obelisks and the Golden Clock open the Buildings list on the Checklists stack (iOS
+        // `perfectionRoutes(on:)`, `.obelisks` and `.goldenClock` both `makeBuildingsScreen(on:)`).
+        listOf(OBELISKS, GOLDEN_CLOCK).forEach { kind ->
+            assertEquals(
+                "$kind's step",
+                PerfectionDestination.Route(BuildingsRoutes.buildings(ShellTab.Checklists)),
+                PerfectionDestinations.nextStep(step(kind, NextBestStepTarget.Category), holds),
+            )
+        }
     }
 
     @Test
@@ -388,6 +463,42 @@ class PerfectionScreenTest {
         assertFalse("no section is drawn", hasTag(PerfectionTags.OVERALL))
     }
 
+    /**
+     * ASV-536 (BACKLOG 13.4.3, Perfection half): a table read lazily, after the source is built, that throws ends in the
+     * failure row too. `Festivals.json` is not read by `PerfectionData.load`; `NextBestStepFeed.state` reads it first
+     * when the source's next-step flow starts collecting. Its throw fails the source's scope (the per-player
+     * `channelFlow` of `sourcePerPlayer`), which that flow's `catch` hands to the holder's `onFailure`: the failure row
+     * draws, and the test process does not crash.
+     */
+    @Test
+    fun aLazilyReadTableThatThrows_showsTheFailureRow() {
+        val reads = CopyOnWriteArrayList<String>()
+        val broken = GuideData(GuideDataSource { path ->
+            reads += path
+            if (path.startsWith("Festivals")) throw IOException("unreadable: $path")
+            File(GuideDataTestFiles.assetsDir, path).inputStream()
+        })
+        val deps = ChecklistsDependencies(
+            farmStore = store,
+            guideData = broken,
+            listDisplayOptions = ListDisplayOptionsStore.create(context),
+            sprite = { SpriteResolver.resolve(context, it) },
+            openItem = {},
+            push = {},
+            backStackEntry = { null },
+        )
+        val environment = shellTestEnvironment(guideData, store)
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") { WithShellEnvironment(environment) { PerfectionScreen(deps) } }
+        }
+        waitForTag(PerfectionTags.LOAD_FAILED)
+        assertEquals(PerfectionStrings.LOAD_FAILED, spoken(PerfectionTags.LOAD_FAILED))
+        val categories = reads.indexOfFirst { it.startsWith("PerfectionCategories") }
+        val festivals = reads.indexOfFirst { it.startsWith("Festivals") }
+        assertTrue("the source's tables were read before festivals (a lazy read): $reads", categories in 0 until festivals)
+        assertFalse("no next step is drawn", hasTag(PerfectionTags.NEXT_STEP))
+    }
+
     /** A group entry stand-in: counts reads of its store and, once [destroyed], throws as Navigation does. */
     private class DestroyableOwner : ViewModelStoreOwner {
         private val store = ViewModelStore()
@@ -403,5 +514,7 @@ class PerfectionScreenTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+        const val SHELL_FARM = "Shell Farm"
+        const val MAX_FRAMES = 30
     }
 }
