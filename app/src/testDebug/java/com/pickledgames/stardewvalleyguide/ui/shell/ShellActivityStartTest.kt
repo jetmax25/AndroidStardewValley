@@ -7,7 +7,12 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
@@ -15,6 +20,9 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.runBlocking
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.CoroutineContext
 import org.junit.After
@@ -34,7 +42,8 @@ import org.robolectric.annotation.Config
  * ASV-346: what [ShellActivity.onCreate] does before its first frame, driven with `buildActivity(…).create()`, which
  * runs `onCreate` without drawing (the Compose rule in [ShellActivityTest] draws frames before a test body runs):
  * the shell's farm name is seeded before `setContent`, and the main thread's wait for it stops at the bound even when
- * the first-farm step is slow and cannot be interrupted.
+ * the first-farm step is slow and cannot be interrupted. ASV-544: a slow pack apply, run after the first frame's reads,
+ * costs the first frame neither its farm line nor its viewed player.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -121,6 +130,63 @@ class ShellActivityStartTest {
         assertOneUnnamedFarmSelected()
     }
 
+    /**
+     * ASV-544: the pack apply runs after the first frame's reads. Farm "Sunny" has the `test` fixture pack on and Ben,
+     * a farmhand this device views; the [GuideData]'s pack discovery (the apply's first read) is held on a gate past the
+     * bound. `onCreate` still returns within the bound with the farm name and Ben seeded before `setContent`; the packs
+     * are not merged yet, and land once the gate opens. The old single step read the viewed player after the apply, so
+     * the bound gave up on both.
+     */
+    @Test
+    fun aSlowPackApply_keepsTheFarmLineAndTheViewedPlayerOnTheFirstFrame() {
+        val appPreferences = context.getSharedPreferences(StardewApp.PREFS, Context.MODE_PRIVATE)
+        val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
+        val sunny = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard, enabledPacks = listOf("test")))
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, sunny).commit()
+        val coop = CoopPlayers(store, ActivePlayerPreference(appPreferences), room.scope())
+        val ben = runBlocking { coop.addPlayer(sunny, "Ben").also { coop.setViewedPlayer(sunny, it.id) } }
+        val gate = CountDownLatch(1)
+        val discovering = CountDownLatch(1)
+        val packsDir = FileGuideDataSource(GuideDataTestFiles.assetsDir)
+        val gated = object : GuideDataSource {
+            override fun open(path: String) = packsDir.open(path)
+
+            override fun list(path: String): List<String> {
+                if (path == "Packs") {
+                    discovering.countDown()
+                    gate.await(GATE_MS, TimeUnit.MILLISECONDS)
+                }
+                return packsDir.list(path)
+            }
+        }
+        val guideData = GuideData(gated, includeFixturePacks = true)
+        ShellActivity.farmStoreProvider = { store }
+        ShellActivity.guideDataProvider = { guideData }
+        try {
+            val start = System.nanoTime()
+            val activity = Robolectric.buildActivity(ShellActivity::class.java).also { controllers += it }.create().get()
+            val ms = (System.nanoTime() - start) / 1_000_000
+
+            println("ASV-544: onCreate over a held pack apply took $ms ms")
+            assertTrue("onCreate blocked for $ms ms with a 1000 ms bound", ms < MAX_CREATE_MS)
+            assertTrue("the apply reached the gate", discovering.await(GATE_MS, TimeUnit.MILLISECONDS))
+            assertEquals("the farm line", "Sunny Farm", activity.shellFarmName?.value)
+            assertEquals("the viewed-player seed", ben.id, activity.shellViewedPlayer?.value)
+            assertEquals("the packs wait for the gate", emptyList<String>(), guideData.activePacks)
+
+            gate.countDown()
+            val deadline = System.nanoTime() + 20_000_000_000L
+            while (guideData.activePacks != listOf("test") && System.nanoTime() < deadline) {
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(20)
+            }
+            assertEquals("the packs land after the gate", listOf("test"), guideData.activePacks)
+        } finally {
+            gate.countDown()
+            appPreferences.edit().clear().commit()
+        }
+    }
+
     /** Waits (idling the main looper) until the shell's name and the selected farm id have both landed. */
     private fun awaitFirstFarm(activity: ShellActivity) {
         val deadline = System.nanoTime() + 20_000_000_000L
@@ -153,6 +219,9 @@ class ShellActivityStartTest {
 
     private companion object {
         const val SLOW_MS = 6_000L
+
+        /** The longest the held pack discovery waits for its gate: a failing test still ends. */
+        const val GATE_MS = 30_000L
 
         /** The 1 s bound plus a margin for a cold `onCreate` on a slow CI machine; well under [SLOW_MS]. */
         const val MAX_CREATE_MS = 4_000L
