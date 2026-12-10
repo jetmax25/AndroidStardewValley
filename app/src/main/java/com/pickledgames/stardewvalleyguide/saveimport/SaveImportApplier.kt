@@ -1,0 +1,174 @@
+package com.pickledgames.stardewvalleyguide.saveimport
+
+import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.farm.FarmRoute
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
+import java.time.Instant
+
+/** The farm an apply names does not exist: nothing was written. iOS `SaveImportApplyError.farmNotFound`. */
+class SaveImportFarmNotFoundException(
+    val farmId: Long,
+) : IllegalStateException("No farm $farmId to import into")
+
+/**
+ * Writes a save-import diff ([FarmImportDiff]) to one farm, all or nothing (ASV-478). iOS `SaveImportApplier.swift` at
+ * `034ccf35` (class doc 24-47, `apply` 72-139, `applyFriendship` 203-216).
+ *
+ * - **One transaction.** Every write goes through ASV-495's [FarmStore.applyImport] and its [FarmStore.ImportWrites]:
+ *   one `TrackerProgressDao.inTransaction`, the farm row through `FarmDao.updateContextAtomically` joined as a nested
+ *   transaction, the rows through the tombstone-guarded writer. A throw anywhere in the block (a write's, caught or
+ *   not by the caller, or this class's own [SaveImportFarmNotFoundException]) rolls back every write of the apply and
+ *   is rethrown, as iOS's `context.rollback()` (134). This class has no transaction, lock or DAO code of its own.
+ * - **Order:** the context (date, farm type, route, remixed bundles; iOS 101-110), then the Community Center, museum,
+ *   fish and cooking flags, then friendship (spouse → hearts → dating), then the `saveImport` record ([SaveImportRecord],
+ *   iOS 128-129) last.
+ * - **Sets, never toggles,** so no check-off path (sound, `onCheckOff`, a model's toggle) runs.
+ * - **Never a `joja`, `ccRemixed` or `ccRemix` row** (sprint-6b README decision 7): the route and the remixed flag go on
+ *   the farm context only; Community Center keys go to `ccStandard` ([SaveImportKeys.flagDomain]).
+ * - **The host's rows** ([ProgressScope.HOST]) whoever is viewed: the save's `<player>` is the host (iOS
+ *   `currentSaveImportState`, `AppShellCoordinator.swift:1489-1497`; ASV-493 reads the same rows back).
+ * - Friendship writes the spouse first, then caps hearts from the spouse read back inside the transaction (14 for the
+ *   spouse, else 10, as `FriendshipProgress.setHearts`), so a new spouse's 14 hearts are within the cap. A roommate
+ *   ([SaveImportMapping.roommates], Krobus) is never set dating: the save reads Krobus as Engaged during the move-in days.
+ * - A museum key the empty farm does not list (a lost book) is never written; a cooking key that is not a `legacyKey`
+ *   is skipped (iOS `dishID`).
+ * - Crafting, shipped, secret notes, monsters and mastery are ASV-485's: [applyTrackerCategory] is their extension
+ *   point and writes nothing yet. Farmhands (iOS `applyFarmhands`) are ASV-480's.
+ *
+ * [now] is the import time's seam; nothing but a test passes it.
+ */
+class SaveImportApplier(
+    private val store: FarmStore,
+    private val guideData: GuideData,
+    private val now: () -> Instant = Instant::now,
+) {
+    /**
+     * Writes [categories] of [diff] to farm [farmId], then records [uniqueMultiplayerId] and the time, in one transaction.
+     * Throws [SaveImportFarmNotFoundException] when the farm is gone, and rethrows any write's exception; either way
+     * nothing of this apply is kept.
+     */
+    suspend fun apply(
+        diff: FarmImportDiff,
+        categories: Set<ImportCategory>,
+        farmId: Long,
+        uniqueMultiplayerId: String,
+    ) {
+        // Read before the transaction (its block cannot suspend); both are cached per pack generation (ASV-477).
+        val roommates = SaveImportMappingBuilder.mapping(guideData).roommates
+        val museumKeys = SaveImportMappingBuilder.emptyFarm(guideData).museum.known.keys
+        val importedAt = SaveImportRecord.timestamp(now())
+        val selected =
+            ImportCategory.entries.filter { it in categories }.mapNotNull { category ->
+                diff.categories[category]?.let { category to it }
+            }
+
+        store.applyImport(farmId) {
+            applyContext(selected.flatMap { it.second.changed }, farmId)
+            for ((category, part) in selected) {
+                when (category) {
+                    ImportCategory.DATE, ImportCategory.FARM_TYPE -> Unit // the context, above
+                    ImportCategory.COMMUNITY_CENTER, ImportCategory.FISH -> setFlags(category, part) { it }
+                    ImportCategory.MUSEUM -> setFlags(category, part) { key -> key.takeIf { it in museumKeys } }
+                    ImportCategory.COOKING ->
+                        setFlags(category, part) { key -> key.takeIf { SaveImportKeys.dishLegacyKey(it) != null } }
+                    ImportCategory.FRIENDSHIP -> applyFriendship(part, roommates)
+                    ImportCategory.CRAFTING, ImportCategory.SHIPPED, ImportCategory.SECRET_NOTES, ImportCategory.MONSTERS,
+                    ImportCategory.MASTERY,
+                    -> applyTrackerCategory(category, part)
+                }
+            }
+            checkpoint(RECORD_CHECKPOINT)
+            setText(SaveImportRecord.DOMAIN, SaveImportRecord.UNIQUE_MULTIPLAYER_ID, uniqueMultiplayerId)
+            setText(SaveImportRecord.DOMAIN, SaveImportRecord.LAST_IMPORTED_AT, importedAt)
+        }
+    }
+
+    /**
+     * The farm context's import fields from [changes] (date, farm type, route, remixed bundles; iOS 101-110), one write
+     * through the farm row's one write path, deciding from the row read inside the transaction. Always written, so a
+     * farm deleted before the apply throws here and the whole apply rolls back. Never a `joja` or `ccRemixed` row.
+     */
+    private fun FarmStore.ImportWrites.applyContext(
+        changes: List<FarmImportChange>,
+        farmId: Long,
+    ) {
+        val written = updateContext { context -> changes.fold(context) { ctx, change -> ctx.changedBy(change) } }
+        if (written == null) throw SaveImportFarmNotFoundException(farmId)
+    }
+
+    /**
+     * [part]'s keys of a flag [category] set done or not done in its domain (iOS `setFlags`; sets only, never a toggle).
+     * [entity] turns a key into the row id, null to skip it. Sorted, so the write order is the same every time.
+     */
+    private fun FarmStore.ImportWrites.setFlags(
+        category: ImportCategory,
+        part: CategoryDiff,
+        entity: (String) -> String?,
+    ) {
+        val domain = checkNotNull(SaveImportKeys.flagDomain(category)) { "$category has no flag domain" }
+        for (key in part.toComplete.sorted()) entity(key)?.let { setCompleted(domain, it, true, ProgressScope.HOST) }
+        for (key in part.toUncomplete.sorted()) entity(key)?.let { setCompleted(domain, it, false, ProgressScope.HOST) }
+    }
+
+    /**
+     * iOS `applyFriendship` (203-216): the spouse (the one `current` row; null clears), then hearts capped by the spouse
+     * read back inside the transaction (null clears), then dating (`on`; never a roommate), then not dating.
+     */
+    private fun FarmStore.ImportWrites.applyFriendship(
+        part: CategoryDiff,
+        roommates: Set<String>,
+    ) {
+        for (change in part.changed) {
+            if (change !is FarmImportChange.Spouse) continue
+            val row = SaveImportKeys.spouse(change.to)
+            setText(row.domain, row.entityId, row.text, ProgressScope.HOST)
+        }
+        val spouse = rows(TrackerDomains.SPOUSE, ProgressScope.HOST)[FriendshipProgress.SPOUSE_ENTRY_ID]?.textValue
+        for (change in part.changed) {
+            if (change !is FarmImportChange.Hearts) continue
+            val cap = if (change.villagerId == spouse) FriendshipProgress.MAX_PARTNER_HEARTS else FriendshipProgress.MAX_HEARTS
+            setValue(TrackerDomains.FRIENDSHIP_HEARTS, change.villagerId, change.to?.coerceIn(0, cap), ProgressScope.HOST)
+        }
+        for (id in part.toComplete.sorted()) {
+            if (id in roommates) continue
+            val row = SaveImportKeys.dating(id, true)
+            setText(row.domain, row.entityId, row.text, ProgressScope.HOST)
+        }
+        for (id in part.toUncomplete.sorted()) {
+            val row = SaveImportKeys.dating(id, false)
+            setText(row.domain, row.entityId, row.text, ProgressScope.HOST)
+        }
+    }
+
+    /**
+     * ASV-485's extension point: crafting (`SaveImportKeys.craftingDomain` of `CraftingImportKey.decode`), shipped,
+     * secret notes, mastery and the monsters' kill counts (`setValue` in `SaveImportKeys.KILLS_DOMAIN`, never a
+     * `claimed.` row), all as sets for the host, inside this same transaction. Until it lands these categories write
+     * nothing (iOS `SaveImportTrackerWrites.apply`).
+     */
+    @Suppress("UNUSED_PARAMETER", "UnusedReceiverParameter")
+    private fun FarmStore.ImportWrites.applyTrackerCategory(
+        category: ImportCategory,
+        part: CategoryDiff,
+    ) = Unit
+
+    companion object {
+        /** The [FarmStore.ImportWrites.checkpoint] just before the `saveImport` record, the apply's last two writes. */
+        const val RECORD_CHECKPOINT: String = "saveImportRecord"
+
+        /** [this] with one import [change] to its context fields; every other change leaves it as it is. */
+        internal fun FarmContext.changedBy(change: FarmImportChange): FarmContext =
+            when (change) {
+                is FarmImportChange.Date ->
+                    copy(day = change.to.day, season = SaveImportMappingBuilder.season(change.to.season), year = change.to.year)
+                is FarmImportChange.FarmType -> copy(farmType = SaveImportMappingBuilder.farmType(change.to))
+                is FarmImportChange.Route -> copy(route = if (change.toJoja) FarmRoute.JOJA else FarmRoute.COMMUNITY_CENTER)
+                is FarmImportChange.RemixedBundles -> copy(remixedBundles = change.to)
+                is FarmImportChange.Hearts, is FarmImportChange.Spouse, is FarmImportChange.Kills -> this
+            }
+    }
+}
