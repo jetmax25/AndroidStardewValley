@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,8 +63,9 @@ data class StardewMenuOption(val id: String, val title: String, val isChosen: Bo
  * `radius.card`, 20/12 padding, 44 dp minimum, 85% when pressed), as wide as its title, as iOS's button beside a
  * spacer. A [modifier] that sets a minimum size (`fillMaxWidth()`, `widthIn(min = …)`) widens the button itself, the
  * title centred in it. The drop-down lists [options] in order on an opaque `surfaceOnArt` plate (`radius.card`) under the button
- * (above when there is no room), each 44 dp in `body`, the chosen one with a check mark in its leading slot. Picking
- * one closes the drop-down and calls [onChoose] with its id; a tap outside or Back closes it.
+ * (above when there is no room), each 44 dp in `body`, the chosen one with a check mark in its leading slot; a
+ * list taller than the window scrolls, as iOS's menu does. Picking one closes the drop-down and calls [onChoose] with
+ * its id; a tap outside or Back closes it.
  *
  * TalkBack: one stop, a button named [title] with [value] (the shown choice) as its state description; each option
  * is a stop of its own, the chosen one `selected`. No Material ripple (D3).
@@ -140,6 +143,8 @@ private fun StardewMenuDropDown(options: List<StardewMenuOption>, onDismiss: () 
             modifier = Modifier
                 .width(IntrinsicSize.Max)
                 .background(colors.surfaceOnArt, RoundedCornerShape(StardewRadius.card))
+                // ASV-523: a list taller than the window scrolls, as iOS's UIMenu does (the Map's 21 hours).
+                .verticalScroll(rememberScrollState())
                 .padding(vertical = StardewSpace.xs),
         ) {
             options.forEach { option ->

@@ -123,14 +123,16 @@ class QuestDetailModel private constructor(
      * Adds a to-do titled with the page's [title], linked by [todoEntityId], due on [QuestDetailState.todoDueDay]
      * (iOS `addToTodo`), then re-reads "Added". Whether the page is doable and its due day come from a fresh read of
      * the farm's progress and date, never from the drawn state; every tap reaches the link, whose store decides under
-     * its lock and returns the open to-do instead of adding a second. Nothing with no link or when not doable; an add
-     * that fails changes nothing. An edit, never a check-off. The screen runs it through `launchEdit`.
+     * its lock and returns the open to-do instead of adding a second. Nothing with no link or when not doable; a fresh
+     * read or an add that fails changes nothing and never throws (ASV-538: iOS `addToTodo` has no failing path,
+     * `QuestsViewModels.swift:322-326`), as the bundle and item pages; cancellation still ends it. An edit, never a
+     * check-off. The screen runs it through `launchEdit`.
      */
     suspend fun addToTodo() {
         val link = links.first() ?: return
-        val fresh = state(freshCatalog())
-        if (!isDoable(fresh)) return
         try {
+            val fresh = state(freshCatalog())
+            if (!isDoable(fresh)) return
             link.add(todoEntityId, title, fresh.todoDueDay)
         } catch (e: CancellationException) {
             throw e
