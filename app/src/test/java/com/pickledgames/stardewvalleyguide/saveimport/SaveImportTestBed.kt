@@ -1,7 +1,9 @@
 package com.pickledgames.stardewvalleyguide.saveimport
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
@@ -11,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -27,7 +30,8 @@ import java.util.concurrent.TimeUnit
  * each test (it releases any held read and stops the thread).
  */
 class SaveImportTestBed {
-    var farm: CurrentFarmState
+    /** Read and written off the main thread (the model reads and writes on its IO dispatcher). */
+    @Volatile var farm: CurrentFarmState
     /** The fake reader runs off the main thread, so what it reads and records sits behind a lock. */
     val reader = ReadStub()
     var snapshot: SaveSnapshot
@@ -36,17 +40,29 @@ class SaveImportTestBed {
     var readError: Exception?
         get() = reader.locked { it.error }
         set(value) = reader.locked { it.error = value }
-    var applyError: Exception? = null
+    /** Thrown by both write seams (apply and create): nothing is recorded and the farm is unchanged. */
+    @Volatile var applyError: Exception? = null
     val reads: List<List<SaveImportItem>> get() = reader.locked { it.reads.toList() }
 
     /** Whether each read ran on [main]. */
     val readsOnMain: List<Boolean> get() = reader.locked { it.onMain.toList() }
 
-    /** Every apply and create (ASV-492), in order. */
-    val applied = mutableListOf<Applied>()
-    val created = mutableListOf<Created>()
+    /** Every apply and create (ASV-492), in order. Written off the main thread; read them after the write's job ends. */
+    val applied: MutableList<Applied> = java.util.Collections.synchronizedList(mutableListOf())
+    val created: MutableList<Created> = java.util.Collections.synchronizedList(mutableListOf())
     var finished = 0
         private set
+
+    /**
+     * ASV-492: when set, each apply and create, once counted in [writesStarted], waits for it before it writes. The
+     * wait and the write run under [NonCancellable], as the real applier's transaction (ASV-478) and `createFarm`
+     * (ASV-485) do: a write that has started commits even when its caller is cancelled, and the cancellation reaches
+     * the caller afterwards.
+     */
+    @Volatile var writeGate: CompletableDeferred<Unit>? = null
+
+    /** How many applies and creates have started, as a flow a test can wait on. */
+    val writesStarted = MutableStateFlow(0)
 
     /** How many times the farm's state was read. */
     var farmReads = 0
@@ -120,13 +136,21 @@ class SaveImportTestBed {
             mapping = { mapping },
             itemNames = { { id -> if (id == "(O)Goby") "Goby" else null } },
             applyToCurrent = { diff, categories, id, farmhands ->
-                applyError?.let { throw it }
-                applied += Applied(diff, categories, id, farmhands)
-                farm = farm.applying(diff, categories)
+                writesStarted.update { it + 1 }
+                withContext(NonCancellable) {
+                    writeGate?.await()
+                    applyError?.let { throw it }
+                    applied += Applied(diff, categories, id, farmhands)
+                    farm = farm.applying(diff, categories)
+                }
             },
             createFarm = { header, diff, categories, farmhands ->
-                applyError?.let { throw it }
-                created += Created(header, diff, categories, farmhands)
+                writesStarted.update { it + 1 }
+                withContext(NonCancellable) {
+                    writeGate?.await()
+                    applyError?.let { throw it }
+                    created += Created(header, diff, categories, farmhands)
+                }
             },
             pickedItemsSeam = pickedItems?.let { items -> { items } },
             onFinished = { finished += 1 },
@@ -148,6 +172,7 @@ class SaveImportTestBed {
 
     fun close() {
         reader.releaseAll()
+        writeGate?.complete(Unit)
         scope.cancel()
         executor.shutdown()
         executor.awaitTermination(TIMEOUT_MS, TimeUnit.MILLISECONDS)

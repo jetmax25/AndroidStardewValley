@@ -24,6 +24,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -36,12 +37,13 @@ import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * ASV-491: the Import from Save model's reading half — the one picker result path, the reading state off the main
- * thread, the preview, "Already up to date", and the messages for a save that can't be read. Ports the reading cases
- * of iOS `SaveImportViewModelTests` (`Packages/SaveImportFeature/Tests/SaveImportFeatureTests/` at `034ccf35`) by
- * name over [SaveImportTestBed]; the applying cases are ASV-492's. Below them, Android's own: the process-wide read
- * limit (ASV-498), the empty-farm diff, a farm that is gone, and the app's wiring ([SaveImportDependencies.forFarm])
- * over Room (A15) and the bundled item table. Every wait is bounded; no test sleeps.
+ * The Import from Save model. ASV-491, the reading half: the one picker result path, the reading state off the main
+ * thread, the preview, "Already up to date", and the messages for a save that can't be read. ASV-492, the applying
+ * half: apply, create a farm, cancel and done, and iOS `SaveImportExtendedPreviewTests` through the model. Ports iOS
+ * `SaveImportViewModelTests` (`Packages/SaveImportFeature/Tests/SaveImportFeatureTests/` at `034ccf35`) by name over
+ * [SaveImportTestBed]. Below them, Android's own: the process-wide read limit (ASV-498), the empty-farm diff, a farm
+ * that is gone, one write at a time, a cancelled write, and the app's wiring ([SaveImportDependencies.forFarm]) over
+ * Room (A15) and the bundled item table. Every wait is bounded; no test sleeps.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -190,6 +192,301 @@ class SaveImportModelTest {
             assertEquals("Haley", SaveImportPreview.displayName("friendshipData:Haley") { null })
         }
 
+    // Toggles and apply (iOS AC3)
+
+    @Test
+    fun testTurningMuseumOffAppliesEveryOtherCategory() =
+        bed.onMain {
+            val model = previewing()
+            model.setCategory(ImportCategory.MUSEUM, on = false)
+            assertFalse(model.isOn(ImportCategory.MUSEUM))
+            model.applyToCurrentFarm()!!.join()
+            val apply = bed.applied.first()
+            assertEquals(1, bed.applied.size)
+            assertFalse(ImportCategory.MUSEUM in apply.categories)
+            assertTrue(
+                apply.categories.containsAll(
+                    setOf(
+                        ImportCategory.FISH,
+                        ImportCategory.COOKING,
+                        ImportCategory.FRIENDSHIP,
+                        ImportCategory.DATE,
+                        ImportCategory.FARM_TYPE,
+                    ),
+                ),
+            )
+            assertEquals("the save's UniqueMultiplayerID is recorded", "-571", apply.id)
+            assertTrue("no farmhands until ASV-487", apply.farmhands.isEmpty())
+            assertEquals("museum progress unchanged", setOf("artifact|Chipped Amphora"), bed.farm.museum.done)
+            assertEquals("fish progress updated", setOf("Sunfish", "Pufferfish"), bed.farm.fish.done)
+            val phase = model.phase as SaveImportPhase.Applied
+            assertEquals("Imported into “Elm Farm”", phase.title)
+            assertFalse(phase.lines.toString(), phase.lines.any { it.startsWith("Museum") })
+            assertTrue(phase.lines.toString(), "Fish: +1 caught" in phase.lines)
+            // Android: the whole list, in row order (iOS 261).
+            assertEquals(
+                listOf(
+                    "Date: Spring 1, Year 1 → Summer 17, Year 3",
+                    "Farm type: Standard → Wilderness",
+                    "Fish: +1 caught",
+                    "Cooking: +1 cooked",
+                    "Friendship: 1 villager's hearts changed",
+                ),
+                phase.lines,
+            )
+            model.setCategory(ImportCategory.MUSEUM, on = true)
+            assertTrue(model.isOn(ImportCategory.MUSEUM))
+        }
+
+    @Test
+    fun testAFailedApplyShowsThatNothingWasImported() =
+        bed.onMain {
+            bed.applyError = TestError()
+            val model = previewing()
+            model.applyToCurrentFarm()!!.join()
+            assertEquals(SaveImportPhase.Failed("Nothing was imported", "Your farm couldn't be saved. Try again."), model.phase)
+            assertTrue(bed.applied.isEmpty())
+            assertFalse(model.state.value.applying)
+        }
+
+    /** Android: the applier's farm-not-found (ASV-478) is a failed apply too: nothing was kept. */
+    @Test
+    fun aFarmGoneDuringTheApplyShowsThatNothingWasImported() =
+        bed.onMain {
+            bed.applyError = SaveImportFarmNotFoundException(7)
+            val model = previewing()
+            model.applyToCurrentFarm()!!.join()
+            assertEquals(SaveImportPhase.Failed("Nothing was imported", "Your farm couldn't be saved. Try again."), model.phase)
+        }
+
+    // Create a farm (iOS AC4, follow-up 1)
+
+    /**
+     * The new farm's diff is made against an empty farm, never the current farm's state: Pufferfish and the Chipped
+     * Amphora (done on the current farm) are still to write, and nothing is un-checked.
+     */
+    @Test
+    fun testCreateNewFarmDiffsAgainstAnEmptyFarm() =
+        bed.onMain {
+            val model = previewing()
+            model.setCategory(ImportCategory.FRIENDSHIP, on = false)
+            model.createNewFarm()!!.join()
+            assertTrue("the current farm was written", bed.applied.isEmpty())
+            val create = bed.created.first()
+            assertEquals("Willow", create.header.farmName)
+            assertEquals(SaveFarmType.WILDERNESS, create.header.farmType)
+            assertEquals(setOf("Sunfish", "Pufferfish"), create.diff[ImportCategory.FISH].toComplete)
+            assertEquals(setOf("mineral|Emerald"), create.diff[ImportCategory.MUSEUM].toComplete)
+            assertTrue(create.diff[ImportCategory.MUSEUM].toUncomplete.isEmpty())
+            assertEquals(FarmImportDiff.make(SaveImportTestBed.emptyFarm(), bed.snapshot, bed.mapping), create.diff)
+            assertFalse("a toggle turned off is not written to the new farm", ImportCategory.FRIENDSHIP in create.categories)
+            assertTrue("no farmhands until ASV-487", create.farmhands.isEmpty())
+            val phase = model.phase as SaveImportPhase.Applied
+            assertEquals("Created “Willow”", phase.title)
+            // Android: the lines are the empty-farm diff's rows (iOS 277-279), not the current farm's.
+            assertEquals(
+                listOf(
+                    "Date: Spring 1, Year 1 → Summer 17, Year 3",
+                    "Farm type: Standard → Wilderness",
+                    "Museum: +1 donated",
+                    "Fish: +2 caught",
+                    "Cooking: +1 cooked",
+                ),
+                phase.lines,
+            )
+        }
+
+    /** Android: a failed create says so in iOS's words (274). */
+    @Test
+    fun aFailedCreateShowsThatNothingWasImported() =
+        bed.onMain {
+            bed.applyError = TestError()
+            val model = previewing()
+            model.createNewFarm()!!.join()
+            assertEquals(
+                SaveImportPhase.Failed("Nothing was imported", "The new farm couldn't be saved. Try again."),
+                model.phase,
+            )
+            assertTrue(bed.created.isEmpty())
+        }
+
+    /** iOS shows "Create New Farm from Save" under "Already up to date" too (`SaveImportViews.swift:56`). */
+    @Test
+    fun aSaveTheFarmMatchesCanStillCreateAFarm() =
+        bed.onMain {
+            bed.makeFarmMatchSave()
+            val model = previewing()
+            assertEquals(SaveImportPhase.UpToDate, model.phase)
+            assertNull("nothing to apply to the current farm", model.applyToCurrentFarm())
+            model.createNewFarm()!!.join()
+            assertEquals(1, bed.created.size)
+            assertEquals("Created “Willow”", (model.phase as SaveImportPhase.Applied).title)
+        }
+
+    // Cancel (iOS AC5)
+
+    @Test
+    fun testCancelWritesNothingAndLeaves() =
+        bed.onMain {
+            val model = previewing()
+            val before = bed.farm
+            model.cancel()
+            // Android: the writes are asynchronous, so wait out any the model started before looking.
+            model.applyJob?.join()
+            assertTrue(bed.applied.isEmpty())
+            assertTrue(bed.created.isEmpty())
+            assertEquals(before, bed.farm)
+            assertEquals(1, bed.finished)
+        }
+
+    /** Android: Done leaves after an apply, writing nothing more; Cancel during a read stops it and writes nothing. */
+    @Test
+    fun doneLeavesAfterAnApplyAndCancelMidReadWritesNothing() =
+        bed.onMain {
+            val model = previewing()
+            model.applyToCurrentFarm()!!.join()
+            model.done()
+            assertEquals(1, bed.finished)
+            assertEquals(1, bed.applied.size)
+            assertTrue(bed.created.isEmpty())
+            val other = bed.model()
+            val gate = bed.reader.holdNext()
+            val read = other.handlePicked(Result.success(SaveImportTestBed.folder))!!
+            bed.awaitStarted(2)
+            other.cancel()
+            gate.countDown()
+            read.join()
+            assertEquals(2, bed.finished)
+            assertNull("the cancelled read shows nothing", other.read)
+            assertEquals(1, bed.applied.size)
+            assertTrue(bed.created.isEmpty())
+        }
+
+    // Android: one write at a time
+
+    /**
+     * A double tap: the first apply is held; a second Apply, a Create, Cancel, Done and a pick while it runs all do
+     * nothing; once it ends, Apply again does nothing (the phase is the summary). One write in all.
+     */
+    @Test
+    fun aDoubleTapAppliesOnce() =
+        bed.onMain {
+            val model = previewing()
+            val gate = CompletableDeferred<Unit>()
+            bed.writeGate = gate
+            val first = model.applyToCurrentFarm()!!
+            assertTrue("Apply is disabled while it runs", model.state.value.applying)
+            bed.writesStarted.first { it == 1 }
+            assertNull(model.applyToCurrentFarm())
+            assertNull(model.createNewFarm())
+            model.cancel()
+            model.done()
+            assertNull("a pick during an apply is ignored", model.handlePicked(Result.success(SaveImportTestBed.folder)))
+            gate.complete(Unit)
+            first.join()
+            assertFalse(model.state.value.applying)
+            assertNull(model.applyToCurrentFarm())
+            assertEquals(1, bed.writesStarted.value)
+            assertEquals(1, bed.applied.size)
+            assertTrue(bed.created.isEmpty())
+            assertEquals(0, bed.finished)
+            assertEquals(1, bed.reads.size)
+            assertEquals("Imported into “Elm Farm”", (model.phase as SaveImportPhase.Applied).title)
+        }
+
+    /** The same for Create: a second Create and an Apply while it runs do nothing. */
+    @Test
+    fun aDoubleTapCreatesOnce() =
+        bed.onMain {
+            val model = previewing()
+            val gate = CompletableDeferred<Unit>()
+            bed.writeGate = gate
+            val first = model.createNewFarm()!!
+            bed.writesStarted.first { it == 1 }
+            assertNull(model.createNewFarm())
+            assertNull(model.applyToCurrentFarm())
+            gate.complete(Unit)
+            first.join()
+            assertNull(model.createNewFarm())
+            assertEquals(1, bed.writesStarted.value)
+            assertEquals(1, bed.created.size)
+            assertTrue(bed.applied.isEmpty())
+        }
+
+    /**
+     * The screen leaves mid-apply: its scope is cancelled while the write runs, the write commits (as the real
+     * applier's transaction does) and the cancellation reaches the model afterwards. The model never says "Nothing was
+     * imported"; the next screen's pick re-reads the farm and finds it up to date.
+     */
+    @Test
+    fun aCancelledApplyIsNotShownAsNothingImported() =
+        bed.onMain {
+            val screen = CoroutineScope(SupervisorJob() + bed.main)
+            val model = previewing(bed.model(scope = screen))
+            val gate = CompletableDeferred<Unit>()
+            bed.writeGate = gate
+            val job = model.applyToCurrentFarm()!!
+            bed.writesStarted.first { it == 1 }
+            screen.cancel()
+            gate.complete(Unit)
+            job.join()
+            assertTrue(job.isCancelled)
+            assertEquals("the write committed", 1, bed.applied.size)
+            assertNotEquals(
+                SaveImportPhase.Failed("Nothing was imported", "Your farm couldn't be saved. Try again."),
+                model.phase,
+            )
+            assertFalse(model.phase.toString(), model.phase is SaveImportPhase.Failed)
+            assertFalse(model.state.value.applying)
+            assertEquals(SaveImportPhase.UpToDate, previewing().phase)
+        }
+
+    /** The same for a create (ASV-485 finishes it under `NonCancellable`). */
+    @Test
+    fun aCancelledCreateIsNotShownAsNothingImported() =
+        bed.onMain {
+            val screen = CoroutineScope(SupervisorJob() + bed.main)
+            val model = previewing(bed.model(scope = screen))
+            val gate = CompletableDeferred<Unit>()
+            bed.writeGate = gate
+            val job = model.createNewFarm()!!
+            bed.writesStarted.first { it == 1 }
+            screen.cancel()
+            gate.complete(Unit)
+            job.join()
+            assertEquals("the write committed", 1, bed.created.size)
+            assertFalse(model.phase.toString(), model.phase is SaveImportPhase.Failed)
+        }
+
+    /** The writes run off the main thread (the seams write Room). */
+    @Test
+    fun theWritesRunOffTheMainThread() =
+        bed.onMain {
+            val threads = mutableListOf<String>()
+            val base = bed.dependencies()
+            val model =
+                previewing(
+                    bed.model(
+                        base.copy(
+                            applyToCurrent = { diff, categories, id, farmhands ->
+                                synchronized(threads) { threads += Thread.currentThread().name }
+                                base.applyToCurrent(diff, categories, id, farmhands)
+                            },
+                            createFarm = { header, diff, categories, farmhands ->
+                                synchronized(threads) { threads += Thread.currentThread().name }
+                                base.createFarm(header, diff, categories, farmhands)
+                            },
+                        ),
+                    ),
+                )
+            model.applyToCurrentFarm()!!.join()
+            previewing(model)
+            model.createNewFarm()!!.join()
+            val seen = synchronized(threads) { threads.toList() }
+            assertEquals(2, seen.size)
+            assertTrue(seen.toString(), seen.none { it.startsWith(SaveImportTestBed.MAIN_THREAD_NAME) })
+        }
+
     // Already up to date (iOS AC7)
 
     @Test
@@ -200,6 +497,15 @@ class SaveImportModelTest {
             assertEquals(SaveImportPhase.UpToDate, model.phase)
             assertEquals("Already up to date", SaveImportModel.UP_TO_DATE_TITLE)
             assertEquals("“Elm Farm” already matches this save. Nothing to import.", model.upToDateMessage)
+        }
+
+    @Test
+    fun testApplyingThenPickingTheSameSaveIsAlreadyUpToDate() =
+        bed.onMain {
+            val model = previewing()
+            model.applyToCurrentFarm()!!.join()
+            model.handlePicked(Result.success(SaveImportTestBed.folder))?.join()
+            assertEquals(SaveImportPhase.UpToDate, model.phase)
         }
 
     // Unreadable saves (iOS AC6)
@@ -458,6 +764,154 @@ class SaveImportModelTest {
             previewing(model)
             assertTrue(ImportCategory.entries.all(model::isOn))
             assertFalse(model.isExpanded(ImportCategory.FISH))
+        }
+
+    // iOS SaveImportExtendedPreviewTests (SVG-415), through the model over the bed
+
+    /** The bed's save with something in every SVG-415 category, against a farm that knows their keys. iOS `extend()`. */
+    private fun extend() {
+        bed.mapping =
+            bed.mapping.copy(
+                craftingRecipes = mapOf("Chest" to "(BC)130", "Scarecrow" to "(BC)8"),
+                shipping = mapOf("(O)24" to "parsnip"),
+                secretNotes = mapOf(1 to "note-1", 7 to "note-7"),
+                monsterGoals = mapOf("green-slime" to listOf("slimes"), "bat" to listOf("bats")),
+                masteries = mapOf(0 to "farming", 2 to "foraging"),
+            )
+        bed.farm =
+            bed.farm.copy(
+                crafting =
+                    CategoryState(
+                        known =
+                            mapOf(
+                                "learned|(BC)130" to "Learned: Chest",
+                                "crafted|(BC)130" to "Crafted: Chest",
+                                "learned|(BC)8" to "Learned: Scarecrow",
+                                "crafted|(BC)8" to "Crafted: Scarecrow",
+                            ),
+                    ),
+                shipped = CategoryState(known = mapOf("parsnip" to "Parsnip")),
+                secretNotes = CategoryState(known = mapOf("note-1" to "Secret Note #1", "note-7" to "Secret Note #7")),
+                monsters = KillsState(known = mapOf("slimes" to "Slimes", "bats" to "Bats")),
+                mastery =
+                    CategoryState(
+                        known = mapOf("farming" to "Farming Mastery", "foraging" to "Foraging Mastery"),
+                        done = setOf("foraging"),
+                    ),
+            )
+        bed.snapshot =
+            bed.snapshot.copy(
+                craftingKnown = mapOf("Chest" to 4, "Scarecrow" to 0),
+                shipped = mapOf("(O)24" to 15, "(O)388" to 200),
+                secretNotesSeen = setOf(1, 7),
+                monsterKills = mapOf("Green Slime" to 42, "Bat" to 1),
+                masteryExp = 15000,
+                masteryClaimed = setOf(0),
+                goldenWalnutsFound = 12,
+                achievements = setOf(0, 5),
+            )
+    }
+
+    /** One toggle row per applied category, named by its counts, and the names it would change. */
+    @Test
+    fun testTheFiveAppliedCategoriesEachHaveARow() =
+        bed.onMain {
+            extend()
+            val preview = previewing().preview!!
+            val rows = preview.categories.associateBy { it.id }
+            assertEquals("Crafting: +2 learned, +1 crafted", rows[ImportCategory.CRAFTING]?.title)
+            assertEquals(listOf("Crafted: Chest", "Learned: Chest", "Learned: Scarecrow"), rows[ImportCategory.CRAFTING]?.added)
+            assertEquals("Shipped: +1 shipped", rows[ImportCategory.SHIPPED]?.title)
+            assertEquals(listOf("Parsnip"), rows[ImportCategory.SHIPPED]?.added)
+            assertEquals("Secret notes: +2 found", rows[ImportCategory.SECRET_NOTES]?.title)
+            assertEquals(listOf("Secret Note #1", "Secret Note #7"), rows[ImportCategory.SECRET_NOTES]?.added)
+            assertEquals("Monster goals: 2 goals' kills changed", rows[ImportCategory.MONSTERS]?.title)
+            assertEquals(listOf("Bats: 1 kill", "Slimes: 42 kills"), rows[ImportCategory.MONSTERS]?.added)
+            assertEquals("Mastery: +1 claimed, 1 removed", rows[ImportCategory.MASTERY]?.title)
+            assertEquals(listOf("Farming Mastery"), rows[ImportCategory.MASTERY]?.added)
+            assertEquals(listOf("Foraging Mastery"), rows[ImportCategory.MASTERY]?.removed)
+            assertEquals(
+                "the 6 core rows this save changes (not the Community Center) + the 5 new",
+                11,
+                preview.categories.size,
+            )
+        }
+
+    /**
+     * Gate G1: walnuts and achievements are informational rows in G1's words; they are not categories, so no toggle
+     * exists for them and an apply never carries them.
+     */
+    @Test
+    fun testWalnutsAndAchievementsAreInformationalRowsOnly() =
+        bed.onMain {
+            extend()
+            val model = previewing()
+            val preview = model.preview!!
+            assertEquals(
+                listOf("Golden walnuts found: 12 — not tracked per location yet", "Achievements: 2 — not mapped yet"),
+                preview.information.map { it.text },
+            )
+            assertEquals(listOf("walnuts", "achievements"), preview.information.map { it.id })
+            assertFalse(preview.categories.any { it.title.contains("walnut") || it.title.contains("Achievement") })
+            model.applyToCurrentFarm()!!.join()
+            val apply = bed.applied.first()
+            assertEquals(ImportCategory.entries.toSet(), apply.categories)
+            assertEquals(
+                "carried for display only: the applier has no case for them",
+                listOf(ImportInformation.Walnuts(found = 12), ImportInformation.Achievements(count = 2)),
+                apply.diff.information,
+            )
+            val lines = (model.phase as SaveImportPhase.Applied).lines
+            assertFalse(lines.toString(), lines.any { it.contains("walnut") || it.contains("Achievement") })
+        }
+
+    /** A save the farm already matches, but with walnuts and achievements, is still "Already up to date". */
+    @Test
+    fun testInformationalRowsDoNotMakeASaveChangeAnything() =
+        bed.onMain {
+            bed.snapshot = bed.snapshot.copy(goldenWalnutsFound = 30, achievements = setOf(1))
+            bed.makeFarmMatchSave()
+            val model = previewing()
+            assertEquals(SaveImportPhase.UpToDate, model.phase)
+            assertEquals(2, model.preview!!.information.size)
+        }
+
+    /** Gate G2: a remixed bundle reads "Remixed bundles aren't imported yet: <name>" in the not-tracked list, as it is. */
+    @Test
+    fun testRemixedBundlesReadAsNotImportedYet() =
+        bed.onMain {
+            val rareCrops = checkNotNull(SaveBundleDefinition.parse("Pantry/5", "Rare Crops/O 347 1/417 1 0 433 1 0/0//5"))
+            bed.snapshot = bed.snapshot.copy(bundles = mapOf(5 to rareCrops), bundleProgress = mapOf(5 to listOf(true, false)))
+            val preview = previewing().preview!!
+            assertTrue(
+                preview.notTracked.toString(),
+                preview.notTracked.contains("Remixed bundles aren't imported yet: Rare Crops"),
+            )
+            assertEquals(
+                "Remixed bundles aren't imported yet: Pantry/9",
+                SaveImportPreview.displayName(unmapped = "Remixed bundles aren't imported yet: Pantry/9", itemName = { "Wrong" }),
+            )
+        }
+
+    /** The new sections' missing-section warnings name them in words. */
+    @Test
+    fun testMissingNewSectionsAreNamed() =
+        bed.onMain {
+            bed.snapshot =
+                bed.snapshot.copy(
+                    warnings =
+                        listOf(
+                            SaveParseWarning.MissingSection("craftingRecipes"),
+                            SaveParseWarning.MissingSection("specificMonstersKilled"),
+                        ),
+                )
+            assertEquals(
+                listOf(
+                    "Crafting recipes isn't in this save, so the app leaves it as it is.",
+                    "Monster kills isn't in this save, so the app leaves it as it is.",
+                ),
+                previewing().preview!!.warnings,
+            )
         }
 
     // Android: the app's wiring
