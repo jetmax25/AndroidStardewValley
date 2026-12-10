@@ -14,6 +14,7 @@ import com.pickledgames.stardewvalleyguide.farm.ImportHooks
 import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.farm.TrackerSlots
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.CoroutineScope
@@ -407,8 +408,9 @@ class CoopSaveImportTest {
 
     /**
      * The reads after the parse (the host's state and the co-op players the save names), on a single-player farm and
-     * on a farm with 8 imported farmhands. Android's store is Room on its own thread (no main actor); the bounds are
-     * iOS's shape with Robolectric's headroom (see the close-out).
+     * on a farm with 8 imported farmhands. Runs on the in-memory Room of [RoomTestDb], not a file-backed store as iOS's
+     * `bed(fileBacked: true)` does; Android's store is Room on its own thread (no main actor); the bounds are iOS's shape
+     * with Robolectric's headroom (see the close-out). The name is iOS's.
      */
     @Test
     fun testTheMainActorReadsAfterTheParseStayQuickOnAFileStore() =
@@ -605,6 +607,36 @@ class CoopSaveImportTest {
         }
 
     /**
+     * Two live farmhands recording the same `UniqueMultiplayerID` (`farmhand-111111` and a hand-added `p-ben`):
+     * [SaveImportFarmState.knownCoopPlayers] keeps the first by roster order, `farmhand-111111` (iOS keeps the last;
+     * Decisions), and the applier writes Ben's save to that same player, so the preview and the write agree.
+     */
+    @Test
+    fun twoPlayersRecordingOneIdAreMatchedToTheFirstByTheKnownPlayersAndTheApplier() =
+        blocking {
+            val farmId = farm()
+            val roster =
+                mapOf(
+                    benId to TrackerSlots(textValue = CoopRoster.encode(PlayerRecord(benId, "Ben", false, CoopSaveFixture.BEN_ID))),
+                    "p-ben" to TrackerSlots(textValue = CoopRoster.encode(PlayerRecord("p-ben", "Benny", false, CoopSaveFixture.BEN_ID))),
+                )
+            val pure = SaveImportFarmState.knownCoopPlayers(farmId, roster, setOf(CoopSaveFixture.BEN_ID))
+            assertEquals(benId, pure.players.getValue(CoopSaveFixture.BEN_ID).id)
+
+            for ((id, slots) in roster) store.setText(farmId, CoopRoster.DOMAIN, id, slots.textValue)
+            val known = reader.knownCoopPlayers(farmId, setOf(CoopSaveFixture.BEN_ID))
+            assertEquals("Ben", known.players.getValue(CoopSaveFixture.BEN_ID).name)
+            val ben =
+                FarmhandImport(
+                    "Ben", CoopSaveFixture.BEN_ID, FarmhandImport.Status.Existing("Ben"),
+                    FarmImportDiff(mapOf(ImportCategory.FISH to CategoryDiff(toComplete = setOf(fish("(O)132"))))),
+                )
+            applier.apply(FarmImportDiff(), emptySet(), farmId, "-1", listOf(ben))
+            assertTrue("written to the matched player", fish("(O)132") in state(farmId, benId).fish.done)
+            assertEquals("never to the other", 0, rows(farmId).count { it.playerId == "p-ben" })
+        }
+
+    /**
      * Race (deterministic, ASV-480): a co-op re-import and S6a-405's roster add leave every player and their count. The
      * co-op save was imported (and re-imported once, nothing racing), so host, Ben and Ana are on the roster and
      * `playerCount` is 3. The re-import is held at
@@ -619,6 +651,7 @@ class CoopSaveImportTest {
     @Test
     fun aCoopApplyAndARosterAddLeaveEveryPlayerAndTheirCount() {
         val addScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val release = CountDownLatch(1)
         try {
             blocking {
                 val farmId = farm()
@@ -630,7 +663,6 @@ class CoopSaveImportTest {
                 assertEquals(3, players(farmId).size)
 
                 val held = CountDownLatch(1)
-                val release = CountDownLatch(1)
                 store.importHooks =
                     object : ImportHooks {
                         override fun checkpoint(point: String) {
@@ -646,8 +678,12 @@ class CoopSaveImportTest {
                 val ioStore = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, Dispatchers.IO)
                 val addCoop = CoopPlayers(ioStore, ActivePlayerPreference(preferences), addScope)
                 val add = addScope.async { addCoop.addPlayer(farmId, "Sam") }
-                val addedWhileHeld = withTimeoutOrNull(ADD_WAIT_MS) { add.await() } != null
-                release.countDown()
+                val addedWhileHeld =
+                    try {
+                        withTimeoutOrNull(ADD_WAIT_MS) { add.await() } != null
+                    } finally {
+                        release.countDown() // never leave the apply (and Room's one thread) held
+                    }
                 apply.await()
                 val sam = add.await()
                 store.importHooks = null
@@ -661,6 +697,7 @@ class CoopSaveImportTest {
                 assertEquals("whichever ran second counted both", 4, playerCount(farmId))
             }
         } finally {
+            release.countDown() // a failure before the release must not leave the apply held
             runBlocking { addScope.coroutineContext[kotlinx.coroutines.Job]!!.cancelAndJoin() }
             addScope.cancel()
         }

@@ -349,8 +349,10 @@ class SaveImportApplierTest {
             val diff = diff(farm, incoming)
             val hooks = RecordHooks(throwAfterCheckpoint = null)
             store.importHooks = hooks
+            // One fixed clock for both applies: the record's `lastImportedAt` is compared with every other row.
+            val at = Instant.ofEpochSecond(1_700_000_000)
 
-            applier().apply(diff, ALL, farm.id, incoming.header.uniqueMultiplayerId)
+            applier { at }.apply(diff, ALL, farm.id, incoming.header.uniqueMultiplayerId)
 
             assertTrue("the apply wrote", store.slots(farm.id, TrackerDomains.FISH, "(O)145").completed)
             assertEquals(9, friendship(farm).storedHearts("Sam").first())
@@ -359,7 +361,7 @@ class SaveImportApplierTest {
             val stateAfter = state(farm)
             val second = RecordHooks(throwAfterCheckpoint = null)
             store.importHooks = second
-            applier().apply(diff, ALL, farm.id, incoming.header.uniqueMultiplayerId)
+            applier { at }.apply(diff, ALL, farm.id, incoming.header.uniqueMultiplayerId)
             assertEquals("the same writes, all the import's own", firstWrites, second.writesBeforeCheckpoint)
             assertEquals(after, rows(farm).map { listOf(it.domain, it.entityId, it.playerId, it.completed, it.intValue, it.textValue) })
             assertEquals(stateAfter, state(farm))

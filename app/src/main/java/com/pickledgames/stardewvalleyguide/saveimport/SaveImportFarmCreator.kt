@@ -37,7 +37,8 @@ import kotlinx.coroutines.withContext
  * [kotlinx.coroutines.CancellationException] delivered at the caller's next suspension.
  *
  * Farmhands (ASV-480, iOS `createFarm(…, farmhands:)`) go to the same apply, so their roster rows and progress are
- * written in its one transaction and are deleted with the farm when it throws. A farm made from a save knows no players
+ * written in its one transaction: when the apply throws they are rolled back with it and never committed (the empty
+ * farm is then deleted as above). A farm made from a save knows no players
  * yet, so the caller makes them with no known players (`FarmhandImport.make`); every one is new.
  */
 class SaveImportFarmCreator(
