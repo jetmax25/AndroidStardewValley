@@ -189,9 +189,16 @@ class SaveXmlReader internal constructor(
          * [SaveParseError.MalformedXml] with its line. An [IOException] while reading is [SaveParseError.NotASaveFolder]
          * (Android only: iOS reads a local copy, so it has no mid-read failure).
          *
-         * May block for a full collection plus finalizers (about 30 to 40 ms on an API 35 emulator) when the names
-         * interned since the last release pass [RELEASE_AFTER_NAMES]: never call it on the main thread or while holding
-         * a lock.
+         * May block for a full collection plus finalizers when the names interned since the last release pass
+         * [RELEASE_AFTER_NAMES] (about 30 to 40 ms measured in `app_process` on an API 35 emulator, with a tiny heap; a
+         * real app, with a larger heap, pays more): never call it on the main thread or while holding a lock.
+         *
+         * The release covers finished reads only: a read still running holds its parser's references (up to 8,259)
+         * until it ends, and cannot be cancelled mid-parse. On the emulator 6 concurrent 8 MB reads at the bound read
+         * and 7 aborted. So a caller keeps at most 2 reads running at once (for example a `Mutex` or a `Semaphore`, or
+         * `limitedParallelism`, around `SaveImportReader.read`): a superseded read keeps its references until it ends.
+         * Worst case: 8,192 unreleased + N running x 8,259 + the app's own references (N = 3: 32,969; N = 4: 41,228,
+         * which fits only if the app holds under about 9,900).
          */
         fun read(input: InputStream, wanted: Set<String>, sink: SaveXmlEventSink? = null): Result {
             val reader = SaveXmlReader(wanted, sink)
@@ -203,6 +210,9 @@ class SaveXmlReader internal constructor(
                 reader.locator = null
                 val interned = reader.internedNames.size + reader.fetchedNames.size + 1
                 if (internedSinceRelease.addAndGet(interned) > RELEASE_AFTER_NAMES) {
+                    // set(0), not a subtraction: a count added between two passing reads' set(0) belongs to a parse
+                    // that has finished, so the second read's collection frees it; subtracting under that race could
+                    // drive the count negative and delay a release.
                     internedSinceRelease.set(0)
                     releaseParsers(reader)
                 }
@@ -234,8 +244,9 @@ class SaveXmlReader internal constructor(
          *
          * Equal to [MAX_ELEMENT_NAMES], so a single read at the bound triggers a release itself, and at most this many
          * plus one read's 8,259 (about 16,500, a third of ART's 51,200) are unreleased at any time, plus any read still
-         * running on another thread. An unmodded save rarely pays: an import reads the farm file (a real 1.6 one
-         * interns about 810) and `SaveGameInfo` (about 335), so one collection every 7 imports or so.
+         * running on another thread (see [read]: callers keep at most 2 running). An unmodded save rarely pays: an
+         * import reads the farm file (a real 1.6 one interns about 810) and `SaveGameInfo` (about 335), so one
+         * collection every 7 imports or so.
          */
         internal const val RELEASE_AFTER_NAMES = 8192
 

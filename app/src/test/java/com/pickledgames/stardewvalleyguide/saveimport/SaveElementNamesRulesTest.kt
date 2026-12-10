@@ -264,6 +264,21 @@ class SaveElementNamesRulesTest {
     }
 
     /**
+     * A read counts every reference it interns towards the release: its distinct element names, each attribute name a
+     * sink fetched, and the parser's text buffer. The collector fetches `xsi:type` on a location (one attribute name).
+     */
+    @Test
+    fun aReadCountsItsNamesItsFetchedAttributeNamesAndItsBuffer() {
+        val farm = farm("<locations><GameLocation xsi:type=\"Farm\"><name>Farm</name></GameLocation></locations>")
+        var counted = 0
+        releases {
+            assertEquals("Ann", snapshot(farm).header.farmerName)
+            counted = SaveXmlReader.internedSinceRelease.get()
+        }
+        assertEquals(distinctNames(farm) + 1 + 1, counted)
+    }
+
+    /**
      * The floor and the ceiling the ticket asks for. Floor: 8 to 10 times the distinct element names counted in two
      * real saves (808 and 981; review of #278). Ceiling: a read holds at most one name over the element and PI bound,
      * one attribute name over its bound and one text-buffer reference; three unfinalized parsers fit ART's
