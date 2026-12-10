@@ -50,3 +50,29 @@ fun rememberToggleThenGoBack(scope: CoroutineScope, onDone: () -> Unit): (edit: 
         }
     }
 }
+
+/**
+ * A button's plain "go back" (iOS `popViewController` / `dismiss`), the go-back half of [rememberToggleThenGoBack]
+ * (ASV-543, BACKLOG 13.1.3 and 14.2.1): the returned function calls [onBack] **once per visit**. A remembered flag drops
+ * every call after the first, and a call while the screen's lifecycle is below `RESUMED` does nothing (the entry
+ * leaving after Back, or its own enter fade). UIKit stops a popped controller's buttons at once; Navigation keeps a
+ * popped page composed and tappable through its exit fade, so without this a quick second tap on Cancel or Done would
+ * go back a second time, past the opener.
+ *
+ * Callers: the farm editor's Cancel (`ui/farm/FarmEditorScreen.kt`, through its Submit's helper so the two share one
+ * visit) and Import from Save's Cancel and Done (`ui/saveimport/SaveImportRoutes.kt`, the model's `onFinished`). As
+ * for [rememberToggleThenGoBack], [onBack] must leave the page, and a page reopened from its opener is a new visit.
+ */
+@Composable
+fun rememberGoBackOnce(onBack: () -> Unit): () -> Unit {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val acted = remember { BooleanArray(1) }
+    return remember(onBack, lifecycle) {
+        {
+            if (!acted[0] && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                acted[0] = true
+                onBack()
+            }
+        }
+    }
+}
