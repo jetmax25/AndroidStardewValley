@@ -54,6 +54,7 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -353,7 +354,7 @@ class ItemDetailScreenTest {
 
     /** Farm [farmId]'s to-dos as stored. */
     private fun storedTodos(store: FarmStore, farmId: Long): List<TodoRecord> =
-        runBlocking { TodoStore(store, farmId, today = { 0 }).all() }
+        runBlocking { withTimeout(TIMEOUT) { TodoStore(store, farmId, today = { 0 }).all() } }
 
     /** Two taps in one frame, before either add has read the store; returns once both adds have finished. */
     private fun tapTwice(farmId: Long) {
@@ -388,7 +389,7 @@ class ItemDetailScreenTest {
         assertEquals("a duplicate or no to-do", listOf("Parsnip"), todos.map { it.title })
         assertEquals("(O)24", todos.single().linkedEntityId)
         assertNull(todos.single().dueDay)
-        val today = runBlocking { NotesSource.dayOf(store.currentFarm().first()) }
+        val today = runBlocking { withTimeout(TIMEOUT) { NotesSource.dayOf(store.currentFarm().first()) } }
         assertEquals(TodoGroup.NO_DATE, TodosListModel.group(todos.single().state(today), today))
     }
 
@@ -423,12 +424,17 @@ class ItemDetailScreenTest {
         tapTwice(farmA)
         waitFor(text = "Added")
 
-        runBlocking { store.selectFarm(farmB) }
+        runBlocking { withTimeout(TIMEOUT) { store.selectFarm(farmB) } }
         waitFor(text = "Add to to-do")
         tapTwice(farmB)
         waitFor(text = "Added")
 
         assertEquals(listOf("(O)24"), storedTodos(store, farmA).map { it.linkedEntityId })
         assertEquals(listOf("(O)24"), storedTodos(store, farmB).map { it.linkedEntityId })
+    }
+
+    private companion object {
+        /** ASV-531: the bound on a blocking store call from the test thread, so a held lock fails instead of hanging. */
+        const val TIMEOUT = 10_000L
     }
 }
