@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.calendar
 
+import android.app.Application
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -8,13 +9,18 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * ASV-503: [PrizeShopModel] over [FestivalFixtures]' prize shops and the bundled tables. Ports iOS
  * `FestivalViewModelTests` (`CalendarFeatureTests/FestivalViewModelTests.swift:187-241` at `034ccf35`) and
  * `AppShellTests/FestivalsWiringTests.swift:89-98` by name. "I have N" is the value the screen keeps: each `setHave`
- * returns it, and the rows are read with it.
+ * returns it, and the rows are read with it. Robolectric: `setHave(text)` reads ICU's numeric type (`android.icu`).
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
 class PrizeShopModelTest {
 
     private fun shop(festivalId: String, tables: FestivalTables = FestivalFixtures.tables, names: (String) -> String? = FestivalFixtures.itemNames::get) =
@@ -64,6 +70,14 @@ class PrizeShopModelTest {
         assertEquals(0, shop.setHave(""))
         assertEquals(0, shop.setHave(-3))
         assertEquals(PrizeShopModel.MAXIMUM, shop.setHave(5000))
+        // Swift `Int(text.filter(\.isNumber).prefix(4))`: numbers that are not ASCII digits are kept, then refused.
+        assertEquals("Arabic-Indic three", 0, shop.setHave("٣"))
+        assertEquals("full-width 12", 0, shop.setHave("１２"))
+        assertEquals("1 and a half", 0, shop.setHave("1½"))
+        assertEquals("10 squared", 0, shop.setHave("10²"))
+        assertEquals("the first four digits, clamped", PrizeShopModel.MAXIMUM, shop.setHave("12345"))
+        assertEquals("letters dropped", 42, shop.setHave("a4b2c"))
+        assertEquals("only the first four digits are read", 1, shop.setHave("00012"))
         assertNull("a festival with no prize shop shows none", FestivalFixtures.tables.prizeShop("luau"))
     }
 

@@ -1,5 +1,10 @@
 package com.pickledgames.stardewvalleyguide.calendar
 
+import android.icu.lang.UCharacter
+import android.icu.lang.UProperty
+import android.icu.text.BreakIterator
+import java.util.Locale
+
 // ASV-503: iOS `PrizeShopViewModel` (`Packages/CalendarFeature/Sources/CalendarFeature/FestivalViewModels.swift:255-343`
 // at `034ccf35`) without the view, English word for word. "I have N" is a what-if for this visit, not progress: iOS
 // keeps it in memory only and saves no key (LANES gate G4), so here it is a plain value the screen keeps
@@ -64,10 +69,30 @@ class PrizeShopModel(
     fun setHave(count: Int): Int = count.coerceIn(0, MAXIMUM)
 
     /**
-     * iOS `setHave(text:)`: the field's digits only, the first four; anything else (or empty) is 0. Then clamped, the
-     * value the screen keeps. Saves nothing.
+     * iOS `setHave(text:)`, `Int(text.filter(\.isNumber).prefix(4)) ?? 0`: the characters whose first scalar has a
+     * Unicode numeric type (ICU `NUMERIC_TYPE` not `NONE`, as Swift's `isNumber`), the first four, read as a number
+     * only when every one is an ASCII digit (Swift `Int(_:)`); anything else (or empty) is 0, so `٣`, `１２`, `1½` and
+     * `10²` are 0 as on iOS. Then clamped, the value the screen keeps. Saves nothing.
      */
-    fun setHave(text: String): Int = setHave(text.filter(Char::isDigit).take(4).toIntOrNull() ?: 0)
+    fun setHave(text: String): Int {
+        val characters = BreakIterator.getCharacterInstance(Locale.ROOT).also { it.setText(text) }
+        val kept = StringBuilder()
+        var count = 0
+        var start = characters.first()
+        var end = characters.next()
+        while (end != BreakIterator.DONE && count < 4) {
+            val numericType = UCharacter.getIntPropertyValue(text.codePointAt(start), UProperty.NUMERIC_TYPE)
+            if (numericType != UCharacter.NumericType.NONE) {
+                kept.append(text, start, end)
+                count++
+            }
+            start = end
+            end = characters.next()
+        }
+        val digits = kept.toString()
+        val asciiDigits = digits.isNotEmpty() && digits.all { it in '0'..'9' }
+        return setHave(if (asciiDigits) digits.toInt() else 0)
+    }
 
     /** The rows with [have] currency items, each marked as iOS `rows` marks it. */
     fun rows(have: Int): List<Row> = shop.stock.mapIndexed { index, stock ->
