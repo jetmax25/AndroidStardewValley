@@ -82,6 +82,29 @@ class ShopsCenterTest {
         assertTrue("every bundle complete is not read as restored", ShopsCenter.isRestored(standard(farm)))
         assertTrue(restored(farm))
 
+        // iOS completes a bundle at `numItemsNeeded` (`Records.swift:45-46`), not at every row: on a second farm check
+        // only the first `needed` rows of each bundle, one bundle a row short.
+        val second = farm()
+        val short = standard(second).flatMap { it.bundles }
+        val partial = short.filter { it.needed < it.items.size }
+        assertTrue("some standard bundles need fewer rows than they list: $partial", partial.size >= 2)
+        val lastShort = partial.first()
+        timed {
+            for (bundle in short) {
+                val rows = bundle.items.take(if (bundle == lastShort) bundle.needed - 1 else bundle.needed)
+                for (item in rows) store.setCompleted(second.id, item.key.domain, item.key.entityId, true)
+            }
+        }
+        assertFalse("a bundle one row short of needed read as restored", restored(second))
+        timed {
+            val row = lastShort.items[lastShort.needed - 1]
+            store.setCompleted(second.id, row.key.domain, row.key.entityId, true)
+        }
+        val atNeeded = standard(second)
+        assertTrue("unchecked rows remain", atNeeded.flatMap { it.bundles }.flatMap { it.items }.any { !it.isCompleted })
+        assertTrue("every bundle at its needed count is not read as restored", ShopsCenter.isRestored(atNeeded))
+        assertTrue(restored(second))
+
         assertFalse("no bundles read as restored", ShopsCenter.isRestored(emptyList()))
         assertFalse(ShopsCenter.isRestored(listOf(CcRoom("Pantry", "", emptyList()))))
         assertFalse("the fake rooms have an open bundle", ShopsCenter.isRestored(ShopsFixtures.rooms))

@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.calendar.assertEventually
+import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -13,6 +14,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -187,11 +190,23 @@ class ShopStockModelTest {
         )
         setFarm(3, Season.SPRING)
         model.state.assertEventually(ShopsFixtures.FARM_ID to "Open until 5:00 PM") { it.farmId to it.status?.text }
+        val seen = CopyOnWriteArrayList<Pair<Long?, String?>>()
+        val recorder = scope.launch { model.state.collect { seen += it.farmId to it.status?.text } }
         farm.value = ShopsFixtures.farm(3, Season.SPRING, id = 2L)
         model.state.assertEventually(2L to "Closed on Wednesdays", "farm 2's Center is not restored") {
             it.farmId to it.status?.text
         }
+        recorder.cancel()
+        assertTrue("farm 2's day was paired with farm 1's restored Center: $seen", (2L to "Open until 5:00 PM") !in seen)
+        assertTrue("the recorder saw farm 2: $seen", (2L to "Closed on Wednesdays") in seen)
         assertNotNull(model.state.value.status)
+    }
+
+    @Test
+    fun allSevenDaysReadEveryDay() {
+        assertEquals("every day", ShopsText.days(FarmWeekday.entries))
+        assertEquals("every day", ShopsText.days(FarmWeekday.entries.reversed()))
+        assertEquals("Friday and Sunday", ShopsText.days(listOf(FarmWeekday.SUNDAY, FarmWeekday.FRIDAY)))
     }
 
     /**
