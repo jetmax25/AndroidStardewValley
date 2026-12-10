@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.pickledgames.stardewvalleyguide.saveimport.ImportCategory
@@ -55,14 +56,15 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
  * - intro: the intro card, then the pick buttons and "Where are my saves?";
  * - reading: "Reading your save…" alone (also while a picked folder's children are listed, off the main thread);
  * - failed: the title and what to do, then the pick buttons;
- * - preview: the save's facts, one switch per changed category (with its names behind a show button), the
- *   informational rows (text, never a switch), the warnings, the not-tracked card, then Apply, Create and Cancel;
+ * - preview: the save's facts, a co-op save's Players card (ASV-487: the host, then one switch per farmhand that
+ *   writes), one switch per changed category (with its names behind a show button), the informational rows (text,
+ *   never a switch), the warnings, the not-tracked card, then Apply, Create and Cancel;
  * - up to date: the facts, "Already up to date", the informational and not-tracked cards, Create, Done, the pick buttons;
  * - applied: one card (the title, then the lines), Done, the pick buttons.
  *
  * Android has two pick buttons where iOS has one picker (see `SaveImportPickers.kt`). While an apply or a new farm is
  * written ([SaveImportUiState.applying]) Apply, Create, Cancel, Done and both picks are disabled; the model ignores
- * them too. The players card is ASV-487's.
+ * them too.
  */
 
 /** The screen's own words. English until the languages ticket (S9, D9). */
@@ -98,6 +100,11 @@ object SaveImportTags {
     const val HELP: String = "saveImport.helpSheet"
     const val HELP_CONSOLES: String = "saveImport.help.consoles"
     const val HELP_DONE: String = "saveImport.help.done"
+
+    const val PLAYERS: String = "saveImport.players"
+
+    /** A player row: the host's (`host`) or a farmhand's, by `UniqueMultiplayerID` (iOS `saveImport.player.<id>`). */
+    fun player(id: String): String = "saveImport.player.$id"
 
     fun category(id: ImportCategory): String = "saveImport.category.${id.name}"
 
@@ -203,6 +210,7 @@ fun SaveImportContent(
             SaveImportPhase.Preview -> {
                 state.preview?.let { preview ->
                     Facts(preview)
+                    Players(preview, state, model)
                     Categories(preview, state, model)
                     Information(preview)
                     Warnings(preview)
@@ -246,6 +254,47 @@ private fun Facts(preview: SaveImportPreview) {
     StardewCard(Modifier.semantics(mergeDescendants = true) {}.testTag(SaveImportTags.HEADER)) {
         Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.xxs)) {
             preview.facts.forEach { BodyText(it) }
+        }
+    }
+}
+
+/**
+ * A co-op save's players (ASV-487; iOS `players`, `SaveImportViews.swift:106-133`): "Players", then the host and each
+ * farmhand in save order; a farmhand that writes is one switch (on by default), the host and a removed or up-to-date
+ * player are text. Only for a save with an imported farmhand, so a single-player preview is as before. The rows' words
+ * are iOS's and say nothing about the category switches, which do not cover farmhands (ASV-480).
+ */
+@Composable
+private fun Players(preview: SaveImportPreview, state: SaveImportUiState, model: SaveImportModel) {
+    if (preview.players.isEmpty()) return
+    StardewCard(Modifier.testTag(SaveImportTags.PLAYERS)) {
+        Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.xs)) {
+            Text(
+                SaveImportPreview.PLAYERS_TITLE,
+                style = StardewTheme.textStyle(StardewTextRole.RowTitle).copy(color = StardewTheme.colors.textPrimary),
+                modifier = Modifier.semantics { heading() },
+            )
+            preview.players.forEach { player ->
+                val tag = Modifier.testTag(SaveImportTags.player(player.id))
+                if (player.isToggleable) {
+                    StardewSwitch(
+                        player.title,
+                        player.id !in state.turnedOffPlayers,
+                        { model.setPlayer(player.id, it) },
+                        tag,
+                    )
+                } else {
+                    Box(
+                        contentAlignment = Alignment.CenterStart,
+                        modifier = tag
+                            .semantics(mergeDescendants = true) {}
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = SaveImportMetric.target),
+                    ) {
+                        BodyText(player.title)
+                    }
+                }
+            }
         }
     }
 }

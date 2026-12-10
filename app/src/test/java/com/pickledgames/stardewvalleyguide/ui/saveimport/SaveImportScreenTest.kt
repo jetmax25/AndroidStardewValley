@@ -54,7 +54,11 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.saveimport.FarmImportDiff
+import com.pickledgames.stardewvalleyguide.saveimport.FarmhandImport
 import com.pickledgames.stardewvalleyguide.saveimport.ImportCategory
+import com.pickledgames.stardewvalleyguide.saveimport.KnownCoopPlayers
+import com.pickledgames.stardewvalleyguide.saveimport.SaveFarmhand
+import com.pickledgames.stardewvalleyguide.saveimport.SaveImportPreview
 import com.pickledgames.stardewvalleyguide.saveimport.SaveFixtures
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportFarmState
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportHelp
@@ -220,6 +224,51 @@ class SaveImportScreenTest {
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(SaveImportTags.HELP)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(SaveImportTags.HELP_DONE).performScrollTo().performClick()
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(SaveImportTags.HELP)).fetchSemanticsNodes().isEmpty() }
+    }
+
+    /**
+     * ASV-487 (iOS `players`, `SaveImportViews.swift:106-133`): a co-op save's Players card, after the facts and before
+     * the categories: the host and an up-to-date player are text with no switch, a farmhand that writes is one switch
+     * (on by default) whose tap turns the player off and back on; Apply then hands only the players left on to the
+     * write. A single-player save shows no Players card.
+     */
+    @Test
+    fun theRenderedPlayersCardHasOneSwitchPerFarmhandThatWrites() {
+        val model = bed.model(scope = room.scope(Dispatchers.Main))
+        showContent(model)
+        model.handlePicked(Result.success(SaveImportTestBed.folder))
+        until { model.state.value.phase == SaveImportPhase.Preview }
+        assertFalse("a single-player save has a Players card", exists(hasTestTag(SaveImportTags.PLAYERS)))
+
+        fun farmhand(name: String, id: String, fish: Map<String, Int> = emptyMap()) =
+            SaveFarmhand(name, id, SaveSnapshot(header = SaveImportTestBed.header().copy(farmerName = name, uniqueMultiplayerId = id), fishCaught = fish))
+        bed.snapshot = bed.snapshot.copy(farmhands = listOf(farmhand("Ben", "111"), farmhand("Ana", "222", mapOf("(O)145" to 1))))
+        bed.known = KnownCoopPlayers(players = mapOf("111" to KnownCoopPlayers.Player("Ben", SaveImportTestBed.emptyFarm())))
+        model.handlePicked(Result.success(SaveImportTestBed.folder))
+        compose.waitUntil(TIMEOUT) { exists(hasTestTag(SaveImportTags.PLAYERS)) }
+
+        tag(SaveImportTags.PLAYERS).assert(androidx.compose.ui.test.hasAnyDescendant(hasText(SaveImportPreview.PLAYERS_TITLE)))
+        for ((id, title) in listOf(SaveImportPreview.HOST_ID to "Mira: host", "111" to "Ben: already up to date")) {
+            val row = tag(SaveImportTags.player(id)).assert(hasText(title)).assertHeightIsAtLeast(44.dp).fetchSemanticsNode()
+            assertFalse("$title is a switch", SemanticsProperties.ToggleableState in row.config)
+        }
+        val ana = tag(SaveImportTags.player("222")).assert(hasText("Ana: new player, 1 change")).assert(isToggle)
+        ana.assertHeightIsAtLeast(44.dp).assertIsOn()
+        val top = { t: String -> tag(t).fetchSemanticsNode().boundsInRoot.top }
+        assertTrue("the Players card is after the facts", top(SaveImportTags.PLAYERS) > top(SaveImportTags.HEADER))
+        assertTrue(
+            "the Players card is before the categories",
+            top(SaveImportTags.PLAYERS) < top(SaveImportTags.category(ImportCategory.FISH)),
+        )
+
+        ana.performScrollTo().performClick()
+        assertFalse("the switch did not turn Ana off", model.isPlayerOn("222"))
+        ana.performScrollTo().performClick()
+        assertTrue("the switch did not turn Ana back on", model.isPlayerOn("222"))
+        ana.performScrollTo().performClick()
+        tag(SaveImportTags.APPLY).performScrollTo().performClick()
+        until { bed.applied.size == 1 }
+        assertEquals("Ana was turned off", emptyList<FarmhandImport>(), bed.applied.single().farmhands)
     }
 
     @Test

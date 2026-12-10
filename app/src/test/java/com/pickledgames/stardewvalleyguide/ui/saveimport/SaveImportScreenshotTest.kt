@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.saveimport.CoopSaveFixture
 import com.pickledgames.stardewvalleyguide.saveimport.SaveFixtures
 import com.pickledgames.stardewvalleyguide.saveimport.SaveFolderEntry
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportItem
@@ -32,8 +33,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The Import from Save goldens (ASV-486), on the app's first farm ("Unnamed Farm", nothing done) with the app's real
- * wiring ([saveImportDependencies]) and reader: the intro, the `pc16` save's preview against that empty farm, and two
- * farm files picked as files ("Not a save"). No sprite is drawn but the backdrop (LANES rule 4). Goldens live in
+ * wiring ([saveImportDependencies]) and reader: the intro, the `pc16` save's preview against that empty farm, the
+ * co-op `coop16` save's preview with its Players card (ASV-487), and two farm files picked as files ("Not a save"). No sprite is drawn but the backdrop (LANES rule 4). Goldens live in
  * `app/src/test/screenshots/`.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -76,6 +77,22 @@ class SaveImportScreenshotTest {
         )
         model.handlePicked(Result.success(listOf(folder)))
         capture("save_import_preview_light", model, hasText("Apply to “Unnamed Farm”"))
+    }
+
+    /** ASV-487: ASV-482's co-op save (`coop16`: Mira, Ben, Ana, a blank cabin) against the empty farm. */
+    @Test fun coop_light() {
+        val model = model()
+        val farm = CoopSaveFixture.committed(CoopSaveFixture.FOLDER)
+        val info = CoopSaveFixture.committed("SaveGameInfo")
+        val folder = SaveImportItem.Folder(
+            CoopSaveFixture.FOLDER,
+            listOf(
+                SaveFolderEntry(CoopSaveFixture.FOLDER) { farm.inputStream() },
+                SaveFolderEntry("SaveGameInfo") { info.inputStream() },
+            ),
+        )
+        model.handlePicked(Result.success(listOf(folder)))
+        capture("save_import_coop_light", model, hasTestTag(SaveImportTags.PLAYERS))
     }
 
     @Test fun failed_light() {
