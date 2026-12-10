@@ -25,7 +25,8 @@ import kotlinx.coroutines.withContext
  * 3. [FarmStore.selectFarm] of the new farm, only after the apply committed.
  *
  * On any throw from step 2 (a write's, or [SaveImportFarmNotFoundException]) the new farm is deleted
- * ([FarmStore.deleteFarm]) and the exception is rethrown; the current farm is unchanged. [FarmStore.deleteFarm]
+ * ([FarmStore.deleteFarm]) and the exception is rethrown; the current farm is unchanged. If the delete itself throws,
+ * the apply's exception is still the one rethrown, with the delete's added as suppressed. [FarmStore.deleteFarm]
  * refuses the primary (lowest id) farm, so a farm created into an empty database (never the app's case:
  * `ensureFirstFarm` runs at launch) would stay, empty.
  *
@@ -57,7 +58,7 @@ class SaveImportFarmCreator(
             try {
                 applier.apply(diff, categories, id, header.uniqueMultiplayerId)
             } catch (failure: Throwable) {
-                store.deleteFarm(id)
+                runCatching { store.deleteFarm(id) }.exceptionOrNull()?.let(failure::addSuppressed)
                 throw failure
             }
             store.selectFarm(id)

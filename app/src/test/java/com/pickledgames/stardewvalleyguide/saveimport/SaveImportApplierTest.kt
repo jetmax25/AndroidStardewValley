@@ -646,6 +646,31 @@ class SaveImportApplierTest {
         }
 
     /**
+     * A hand-built diff: a negative kill count is stored as 0 (iOS `setKills`' `max(0, kills)`); a crafting key that does
+     * not decode is skipped, and the one that does is written.
+     */
+    @Test
+    fun aHandBuiltDiffClampsKillsAndSkipsAnUndecodableCraftingKey() =
+        blocking {
+            val farm = farm()
+            val chest = mapping.craftingRecipes.getValue("Chest")
+            val diff =
+                FarmImportDiff(
+                    mapOf(
+                        ImportCategory.MONSTERS to CategoryDiff(changed = listOf(FarmImportChange.Kills("slimes", 5, -3))),
+                        ImportCategory.CRAFTING to CategoryDiff(toComplete = setOf("not-a-crafting-key", CraftingImportKey.learned(chest))),
+                    ),
+                )
+            applier().apply(diff, setOf(ImportCategory.MONSTERS, ImportCategory.CRAFTING), farm.id, "7")
+            assertEquals(0, store.slots(farm.id, SaveImportKeys.KILLS_DOMAIN, "slimes").intValue)
+            assertEquals(
+                listOf(CraftingProgress.CRAFTING_LEARNED to chest),
+                rows(farm).filter { it.domain in setOf(CraftingProgress.CRAFTING, CraftingProgress.CRAFTING_LEARNED) }
+                    .map { it.domain to it.entityId },
+            )
+        }
+
+    /**
      * A `ccStandard` key in a bundle pc16 holds but has not done (`CommunityCenterImportDiff.kt`: save is truth over the
      * matched bundles' keys only): found by setting every known key on a scratch farm and diffing pc16.
      */
