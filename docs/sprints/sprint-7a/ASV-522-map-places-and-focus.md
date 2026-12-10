@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-520 (`map/MapTables.kt`), ASV-521 (`map/MapState.kt`: `MapInputs`, `MapFocus`, `MapTime`; `map/MapPinBuilder.kt`: `MapVillager`, `MapLayer`) |
+| in-review | logic | ASV-520 (`map/MapTables.kt`), ASV-521 (`map/MapState.kt`: `MapInputs`, `MapFocus`, `MapTime`; `map/MapPinBuilder.kt`: `MapVillager`, `MapLayer`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Map + pins (+ "Show on map" on the villager detail …; BACKLOG 5.11)
 **iOS reference (at `034ccf35`):**
@@ -26,13 +26,13 @@
 
 ## Acceptance criteria
 
-- [ ] `MapPlacesTest.thePinsComeFromTheTypedLoader` (iOS `testThePinsComeFromTheTypedLoader`, `RoomTestDb`): over the bundled tables, 32 location pins, more than 0 forage pins, image width 538, villagers non-empty and holding `MapVillager("Abigail", "Abigail")`; over the fixture tables, pin ids `["forage:beach:grape", "location:trailer"]` and `villagerLocation("Abigail", 900) == "trailer"`.
-- [ ] `MapPlacesTest.villagerPlacesComeFromTheScheduleResolverOnTheFarmsDate` (iOS `testVillagerPlacesComeFromTheScheduleResolverOnTheFarmsDate`): with the farm on summer 3 (a Wednesday by `FarmDate`), for Abigail, Pierre, Sandy and Linus at 900, 1300 and 2000, `villagerLocation` equals a `ScheduleResolver(schedules).location(id, time, ScheduleFilters.default(farm.context).context)?.locationId`; `inputs().season == SUMMER`.
-- [ ] `MapPlacesTest.theSpouseIsMarriedOnTheMap`: with the viewed player's spouse set to a candidate whose schedule has a `married` variant, `villagerLocation` follows that variant; with no spouse it does not.
-- [ ] `MapPlacesTest.theViewedPlayersHeartsPlaceTheVillager`: on a co-op farm, a schedule variant gated on hearts applies when the **viewed** farmhand has those hearts and the host does not, and not after switching the view back to the host (A20, the "write after a switch" rule's read half: no write happens on the map).
-- [ ] `MapPlacesTest.villagerMapFocusIsOnlyForAPlaceOnTheMap` (the focus half of iOS `testShowOnMapIsOfferedOnlyOnTheMapAndOpensItFocused`): over the fixture tables, Sandy (desert, off the map) and Nobody (no schedule) give null; Abigail gives `MapFocus("location:trailer", VILLAGERS)`; `VILLAGER_MAP_LINK_TITLE == "Show on map (9:00 AM)"`.
-- [ ] `MapPlacesTest.forageFocusIsTheFirstInSeasonPin` (the focus half of iOS `testForageItemsWithAPinOpenTheMap`): over the bundled tables in summer, Grape `(O)398` gives layer `FORAGE` and pin `forage:backwoods:grape`, a pin of that item that spawns in summer; Parsnip `(O)24` gives null.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `MapPlacesTest.thePinsComeFromTheTypedLoader` (iOS `testThePinsComeFromTheTypedLoader`, `RoomTestDb`): over the bundled tables, 32 location pins, more than 0 forage pins, image width 538, villagers non-empty and holding `MapVillager("Abigail", "Abigail")`; over the fixture tables, pin ids `["forage:beach:grape", "location:trailer"]` and `villagerLocation("Abigail", 900) == "trailer"`.
+- [x] `MapPlacesTest.villagerPlacesComeFromTheScheduleResolverOnTheFarmsDate` (iOS `testVillagerPlacesComeFromTheScheduleResolverOnTheFarmsDate`): with the farm on summer 3 (a Wednesday by `FarmDate`), for Abigail, Pierre, Sandy and Linus at 900, 1300 and 2000, `villagerLocation` equals a `ScheduleResolver(schedules).location(id, time, ScheduleFilters.default(farm.context).context)?.locationId`; `inputs().season == SUMMER`.
+- [x] `MapPlacesTest.theSpouseIsMarriedOnTheMap`: with the viewed player's spouse set to a candidate whose schedule has a `married` variant, `villagerLocation` follows that variant; with no spouse it does not.
+- [x] `MapPlacesTest.theViewedPlayersHeartsPlaceTheVillager`: on a co-op farm, a schedule variant gated on hearts applies when the **viewed** farmhand has those hearts and the host does not, and not after switching the view back to the host (A20, the "write after a switch" rule's read half: no write happens on the map).
+- [x] `MapPlacesTest.villagerMapFocusIsOnlyForAPlaceOnTheMap` (the focus half of iOS `testShowOnMapIsOfferedOnlyOnTheMapAndOpensItFocused`): over the fixture tables, Sandy (desert, off the map) and Nobody (no schedule) give null; Abigail gives `MapFocus("location:trailer", VILLAGERS)`; `VILLAGER_MAP_LINK_TITLE == "Show on map (9:00 AM)"`.
+- [x] `MapPlacesTest.forageFocusIsTheFirstInSeasonPin` (the focus half of iOS `testForageItemsWithAPinOpenTheMap`): over the bundled tables in summer, Grape `(O)398` gives layer `FORAGE` and pin `forage:backwoods:grape`, a pin of that item that spawns in summer; Parsnip `(O)24` gives null.
+- [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
@@ -42,7 +42,26 @@
 | The map builds its resolver in `MapPlaces` with the same inputs as `FarmTodayDataSource.scheduleResolver` / `scheduledVillagers`, instead of extracting one shared helper from Today now. | iOS shares one (`scheduleVariant(on:)`, SVG-412 G5), but extracting it here would edit `today/FarmTodayDataSource.kt`, a file outside this lane, while the S7 lanes run in parallel. Recorded as BACKLOG 15.1 (S9 catch-up: one schedule-variant helper for Today and the Map). The map's places use no availability filter (iOS `mapDeps` places every villager with a schedule; Today drops the absent ones). |
 | Read the viewed player at the read, not a player captured when the screen was built. | DECISIONS A20; iOS's tracker resolves `farmhandID()` at each read. The map is not `coopScoped` in iOS (no `coopScoped(.map…)` in `AppShellCoordinator.swift`), so no switcher: the screen reads the viewed player once per open, as iOS reads the date once. |
 | No lock, no race test. | `MapPlaces` only reads; the map writes nothing (LANES rule 2 covers writes). |
+| The schedules come from `VillagerTables(guideData).schedules()` (over `guideData.schedules()`), for both the scheduled ids and the resolver. | iOS reads `deps.content.schedules()`, the loader's `cachedSchedules` (unknown-condition variants dropped), for both; `VillagerTables.schedules()` is that port and keeps every row, so the ids are `guideData.schedules()`'s. Today's resolver reads the same. |
+| `MapPlaces` takes a fourth parameter, `onReadError: (String) -> Unit` (default: `Log.w`), as `MapTables` takes `onLoadError`. | A test sees a failed read reported (`aFailedVillagersReadKeepsThePlaces`); the three named parameters are unchanged. |
+| Each answer (`inputs`, `villagerMapFocus`, `forageMapFocus`) reads the current farm, the viewed player and the per-player facts once, when called. `MapTables` is one per `MapPlaces`, so the pins are read once per instance. | iOS reads the date once per open and the pins once per loader. |
+| No farm also gives a null focus. | iOS always has a farm context; Android may have none (the scope's "no farm: null inputs"). |
+| Six Android-only tests beside the six named: `forageFocusPrefersTheFarmsSeasonThenTheFirstPin`, `aPlaceListedOffTheMapHasNoFocusEvenWithAPin`, `onlyVillagersWithAScheduleAreOnTheMap`, `theViewedPlayersHeartEventsPlaceTheVillager`, `noFarmOrNoPinsGivesNothing`, `aFailedVillagersReadKeepsThePlaces`; and two Android-only lines in `thePinsComeFromTheTypedLoader` (item name, time words). | Mutation check: without them the season preference, the fallback, the off-map guard, the schedule filter, events seen, the empty-table read and the item and time words survived (the bundled tables give the same answer either way). |
+| The tests use `RoomTestDb` and `CoopTestPlayers`, not `buildTestShellEnvironment`. | A logic test with no screen: there is no shell to build. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+**Files.** New `app/src/main/java/…/map/MapPlaces.kt`; new `app/src/test/java/…/map/MapPlacesTest.kt` (6 iOS cases by name + 6 Android-only), new `app/src/test/resources/map/Schedules.fixture.json` and `MapPins.wiring.fixture.json` (iOS `MapWiringTests.swift` `fixtureContent()`'s two tables, byte for byte apart from the Swift interpolation of `condition`). No other file.
+
+**Commands.** `./gradlew testDebugUnitTest --tests 'com.pickledgames.stardewvalleyguide.map.MapPlacesTest'`: `tests="12" skipped="0" failures="0" errors="0"`. Mutations: 21, each killed by at least one test (list in the PR). Validate command, split: `assembleDebug lintDebug performanceTest` BUILD SUCCESSFUL; `testDebugUnitTest verifyRoborazziDebug` BUILD SUCCESSFUL (3601 tests, 0 failures, 0 errors); the four Python checks exit 0.
+
+**For ASV-523 (checked against `map/MapPlaces.kt`).**
+- `MapPlaces(guideData, farmStore, player: ChecklistPlayer)`; `suspend fun inputs(): MapInputs?` is null with no farm or no `MapPins` table: draw the empty map (or nothing) then, never throw. Call it once per open (iOS reads the date and the viewed player once per open); it is not a flow, so a player switch or a date change while the map is open is not followed (iOS's map is not `coopScoped`).
+- Hold one `MapPlaces` per screen (its `MapTables` reads the pins once per instance); `inputs()` suspends on Room and the table reads, so call it off the main thread (e.g. in a `LaunchedEffect` / `produceState`).
+- `MapInputs.villagerLocation` answers from what `inputs()` read (no more suspension); `itemName` from the item graph read then; `timeTitle` is `ScheduleTime::display`.
+
+**For ASV-524 (checked against the same file).**
+- `suspend fun villagerMapFocus(villagerId): MapFocus?` is null for no entry at 9:00 AM, an off-map place (`MapPins.offMapLocationIds`), no pin, no farm or no table: no link then. Its focus is `MapFocus("location:<id>", MapLayer.VILLAGERS)`.
+- `suspend fun forageMapFocus(itemId): MapFocus?` takes the qualified id (`(O)398`), answers `MapFocus(<forage pin id>, MapLayer.FORAGE)`: the first pin by id in the farm's season, else the first; null with no pin (Parsnip `(O)24`), no farm or no table.
+- `MapPlaces.VILLAGER_MAP_LINK_TITLE == "Show on map (9:00 AM)"`; the item page's title "Show on map" is not here (ASV-524's).
+- Both focus calls read the current farm and its viewed player when called, so call them when the page is drawn (or on tap); each builds a fresh resolver.
