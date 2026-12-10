@@ -24,11 +24,11 @@
 
 ## Acceptance criteria
 
-- [ ] `StardewArtTest.aPrescaledDraw_usesTheIdentityFilter`, `StardewArtTest.anUnscaledDraw_usesNoFilter`, `StardewArtTest.aCallersFilter_winsOverTheIdentity`: `prescaledDrawFilter` returns the identity matrix filter, null, and the caller's filter respectively; the first fails when the identity is dropped (recorded).
-- [ ] `grep -rn "changeThreshold" app/src/test app/src/testDebug` lists only the thresholds Linux CI proved necessary, each with a comment naming the CI run, the differing pixel count and the cause; the close-out lists the 16 and which survived.
-- [ ] `verifyRoborazziDebug` green on Linux CI with no golden re-recorded (`git diff $(git merge-base HEAD origin/master)..HEAD --stat -- app/src/test/screenshots` empty).
-- [ ] The KDocs of `IDENTITY_FILTER`, `TrackerListRules.emptyState`, `StardewTrackerList` and `ItemSprite` are fixed; `TrackerListRulesTest.theEmptyState_isAllDone_noMatches_orNothing` green and unchanged.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `StardewArtTest.aPrescaledDraw_usesTheIdentityFilter`, `StardewArtTest.anUnscaledDraw_usesNoFilter`, `StardewArtTest.aCallersFilter_winsOverTheIdentity`: `prescaledDrawFilter` returns the identity matrix filter, null, and the caller's filter respectively; the first fails when the identity is dropped (recorded).
+- [x] `grep -rn "changeThreshold" app/src/test app/src/testDebug` lists only the thresholds Linux CI proved necessary, each with a comment naming the CI run, the differing pixel count and the cause; the close-out lists the 16 and which survived.
+- [x] `verifyRoborazziDebug` green on Linux CI with no golden re-recorded (`git diff $(git merge-base HEAD origin/master)..HEAD --stat -- app/src/test/screenshots` empty).
+- [x] The KDocs of `IDENTITY_FILTER`, `TrackerListRules.emptyState`, `StardewTrackerList` and `ItemSprite` are fixed; `TrackerListRulesTest.theEmptyState_isAllDone_noMatches_orNothing` green and unchanged.
+- [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
@@ -46,4 +46,38 @@
 
 ## Close-out
 
-(Implementer fills.)
+- Evidence per box:
+  1. `StardewArtTest` (3 cases) green locally and on Linux CI run 48610867828 (head `9b009e29`); mutations below.
+  2. `grep -rn "changeThreshold" app/src/test app/src/testDebug` finds nothing: Linux CI run 48610867828 (head `9b009e29`) passed every shot at the exact default, so no threshold survived and none needed a CI comment.
+  3. `verifyRoborazziDebug` green on Linux CI run 48610867828 (head `9b009e29`); `git diff $(git merge-base HEAD origin/master)..HEAD --stat -- app/src/test/screenshots` empty (no golden re-recorded or added).
+  4. KDocs fixed in `StardewArt.kt` (`prescaledDrawFilter`, `IDENTITY_FILTER`), `TrackerList.kt`, `StardewTrackerList.kt`, `ItemSprite.kt`; `TrackerListRulesTest.kt` not in the diff and green.
+  5. Locally (macOS): `assembleDebug lintDebug performanceTest` exit 0; `testDebugUnitTest verifyRoborazziDebug` exit 0; the four Python checks exit 0. Linux CI run 48610867828 (head `9b009e29`): success (the same command).
+- The 16 thresholds, all removed, none survived on Linux CI run 48610867828 (head `9b009e29`):
+  1. `TodayScreenshotTest.SPRITES` (0.05%)
+  2. `TodaySectionsScreenshotTest.SPRITES` (0.05%)
+  3. `CookingScreenshotTest.STATS_ICONS` (0.01%)
+  4. `MuseumScreenshotTest.SPRITES` (0.05%)
+  5. `SearchResultsScreenshotTest.SPRITES` (0.05%)
+  6. `ItemDetailScreenshotTest.SPRITES` (0.05%)
+  7. `ItemDetailScreenshotTest.PORTRAITS` (0.25%)
+  8. `HeartEventScreenshotTest.SEASON_ROW` (0.005%)
+  9. `VillagerDetailScreenshotTest.SEASON_ROW` (0.005%)
+  10. `BirthdaysScreenshotTest.HARVEY_COLUMNS` (0.006%)
+  11. `HeartEventsScreenshotTest.ABIGAIL_COLUMN` (0.003%)
+  12. `ShellScreenshotTest.SPRITES` (0.05%)
+  13. `ComponentScreenshotTest.MAP_SPRITE` (0.02%)
+  14. `ComponentScreenshotTest.STATS_DISH` (0.04%)
+  15. `ComponentScreenshotTest.STATS_LARGE_TEXT` (0.03%)
+  16. `ComponentScreenshotTest.STATS_FISH` (0.08%)
+  The plank art (`StardewPlank.kt`), named in Scope as the expected survivor, matched exactly too.
+- Mutations (each applied alone to `StardewArt.kt`, `StardewArtTest` run, the file restored byte for byte):
+  - M1 `caller ?: null` (identity dropped): `aPrescaledDraw_usesTheIdentityFilter` FAILED (expected the identity `ColorMatrixColorFilter`, was null).
+  - M2 `IDENTITY_FILTER` a saturation-0 matrix: `aPrescaledDraw_usesTheIdentityFilter` FAILED.
+  - M3 `if (prescaled) IDENTITY_FILTER else null` (caller ignored): `aCallersFilter_winsOverTheIdentity` FAILED.
+  - M4 `caller ?: IDENTITY_FILTER` (prescaled ignored): `anUnscaledDraw_usesNoFilter` FAILED.
+- Files: all on the Files line; nothing outside it. No golden changed.
+- For ASV-534 (checked against the code at `9b009e29`):
+  - `test/…/ui/villagers/VillagerDetailScreenshotTest.kt` no longer has `SEASON_ROW` or the `RoborazziOptions` import; `show()` captures with `captureRoboImage(path)` (exact). A shot ASV-534 adds there is exact by default.
+  - Its `FriendshipProgress(store, farmId)` constructions (`setSpouse` / `setHearts` in the setup, about lines 146-147) are untouched by this ticket; the one-argument edit ASV-534 plans there does not overlap this diff.
+  - The class comment now says the season icon's tie draws the same on every machine (ASV-452); `everySmallSprite_isDrawnAtATieFreeSize` still asserts the one tie.
+
