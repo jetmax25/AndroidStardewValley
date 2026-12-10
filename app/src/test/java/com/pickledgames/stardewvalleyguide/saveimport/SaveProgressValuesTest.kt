@@ -171,4 +171,32 @@ class SaveProgressValuesTest {
         assertEquals(SaveSnapshot(header), SaveSnapshot(header))
         assertNull(SaveSnapshot(header).masteryExp)
     }
+
+    // ASV-549 (BACKLOG 14.1.7): numbers and whitespace as Swift reads them
+
+    /**
+     * Swift's `Int(_:)` reads ASCII digits only (iOS `SaveProgressValues.swift:102, 109` at `034ccf35`): a stack quantity
+     * or a bundle index in Arabic-Indic digits makes the definition unreadable (null), so the collector lists the entry
+     * as unmapped, as iOS does. Kotlin's `toIntOrNull`, the code before ASV-549, read `٥` as 5 and `٠` as 0. A required
+     * count in those digits is not a number: every slot is required.
+     */
+    @Test
+    fun nonAsciiDigitsAreRefusedAsSwiftDoes() {
+        assertNull("a stack quantity", SaveBundleDefinition.parse("Pantry/0", "A/B/24 ٥ 0/0"))
+        assertNull("a bundle index", SaveBundleDefinition.parse("Pantry/٠", "A/B/24 1 0/0"))
+        assertEquals(2, bundle("Pantry/1", "A/B/24 1 0 188 1 0/0/١").requiredCount)
+        assertEquals(1, bundle("Pantry/2", "A/B/24 1 0 188 1 0/0/+1").requiredCount)
+    }
+
+    /**
+     * Swift trims `.whitespacesAndNewlines`, which holds U+0085 (NEL), and its `isWhitespace` counts NEL too (iOS
+     * `SaveProgressValues.swift:14, 20`): an id wrapped in NEL is that id, and a NEL inside an id refuses it. Kotlin's
+     * `trim()` left NEL, and trimmed U+001C, which Swift keeps.
+     */
+    @Test
+    fun aNelAroundAnIdIsTrimmedAsSwiftDoes() {
+        assertEquals("(O)72", SaveItemId.normalise("\u008572\u0085"))
+        assertNull(SaveItemId.normalise("7\u00852"))
+        assertEquals("U+001C is no Swift whitespace", "(O)\u001C72", SaveItemId.normalise("\u001C72"))
+    }
 }

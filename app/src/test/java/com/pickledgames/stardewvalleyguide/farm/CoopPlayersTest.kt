@@ -4,10 +4,15 @@ import android.app.Application
 import android.content.Context
 import android.os.Looper
 import androidx.room.Room
+import androidx.room.RoomDatabase
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.saveimport.FarmImportDiff
+import com.pickledgames.stardewvalleyguide.saveimport.FarmhandImport
+import com.pickledgames.stardewvalleyguide.saveimport.SaveImportApplier
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +39,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -165,6 +171,39 @@ class CoopPlayersTest {
                 store.slots(farm, CoopRoster.DOMAIN, ben.id).textValue
         )
         refused(CoopRoster.WriteError.UNKNOWN_ID) { coop.renamePlayer(farm, "player-nobody", "X") }
+    }
+
+    /**
+     * ASV-532 (BACKLOG 13.1.6; iOS `SDTrackerProgressService.farmhandID()` `.active`, no iOS test): a farm whose only
+     * host row is stored off the derived id is viewed as the host, so it reads and writes the host's rows (`""`).
+     */
+    @Test
+    fun aHostRowOffTheDerivedId_isViewedAsTheHost() = runBlocking<Unit> {
+        // checkAdd refuses an isHost record off the derived id, so the row is written past the service.
+        store.setText(farm, CoopRoster.DOMAIN, "host-x", CoopRoster.encode(PlayerRecord(id = "host-x", name = "Ana", isHost = true)))
+        coop.addPlayer(farm, "Ben")
+        assertEquals("host-x", coop.players(farm).first().first().id)
+
+        assertEquals(ProgressScope.HOST, coop.viewedPlayerId(farm))
+        assertEquals(ProgressScope.HOST, coop.viewedPlayer(farm).first())
+    }
+
+    /**
+     * ASV-532 (BACKLOG 13.1.6; iOS `SDCoopPlayerService.renamePlayer`, no iOS test): a second `isHost` row is refused
+     * with `SECOND_HOST` and its row is not written; the derived host is still renamed.
+     */
+    @Test
+    fun renamingASecondHostRow_isRefusedAndWritesNothing() = runBlocking<Unit> {
+        coop.renamePlayer(farm, hostId, "Ana")
+        val second = CoopRoster.encode(PlayerRecord(id = "host-x", name = "Old", isHost = true))
+        store.setText(farm, CoopRoster.DOMAIN, "host-x", second)
+        assertTrue("host-x is on the roster", coop.players(farm).first().any { it.id == "host-x" })
+
+        refused(CoopRoster.WriteError.SECOND_HOST) { coop.renamePlayer(farm, "host-x", "Mira") }
+
+        assertEquals(second, store.slots(farm, CoopRoster.DOMAIN, "host-x").textValue)
+        coop.renamePlayer(farm, hostId, "Mira")
+        assertEquals("Mira", coop.players(farm).first().first { it.id == hostId }.name)
     }
 
     @Test
@@ -422,6 +461,79 @@ class CoopPlayersTest {
         }
     }
 
+    /**
+     * ASV-549 (BACKLOG 14.1.4): an Add Player racing a save import never leaves more than [CoopRoster.ROW_LIMIT] live
+     * farmhands. The import adds its farmhands inside its own transaction without the roster lock
+     * ([SaveImportApplier.apply], its block cannot suspend), so only Room's transaction can order the two.
+     *
+     * The roster holds `ROW_LIMIT - 1` farmhands. The import (a store on [Dispatchers.IO], never [RoomTestDb.io]) adds
+     * one more and is held at [SaveImportApplier.PLAYER_COUNT_CHECKPOINT], its transaction open. Add Player is started
+     * on a second real thread (its store's `add-io` pool); once it has sent its first statement and is still running
+     * after [WAIT_MS], the gate is released. The database is a WAL file, so a read outside a transaction is not queued
+     * behind the import's. The add's read, check and write are one transaction: it waits for the import's commit, reads
+     * `ROW_LIMIT` farmhands and is refused [CoopRoster.WriteError.FULL]. With the old check outside the transaction
+     * (`rosterWrite`: `store.rows`, `checkAdd`, `store.setText`) it reads `ROW_LIMIT - 1` from the last commit, passes,
+     * waits for the import only at its write and stores a farmhand past the limit: `ROW_LIMIT + 1` live rows. Counted
+     * from the rows, since [CoopRoster.players] reads at most `ROW_LIMIT + 1` players.
+     */
+    @Test
+    fun anAddPlayerRacingAnImport_neverPassesTheRowLimit() {
+        val held = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val addBegun = CountDownLatch(1)
+        race(onQuery = {
+            if (held.count == 0L && Thread.currentThread().name.startsWith(ADD_THREAD)) addBegun.countDown()
+        }, walFile = "asv549-add-import-race.db") { racing ->
+            val farmId = racing.db.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            val adder = racing.coop(ADD_THREAD)
+            runBlocking { repeat(CoopRoster.ROW_LIMIT - 1) { adder.addPlayer(farmId, PlayerRecord("player-$it")) } }
+            val importStore = FarmStore(racing.db.getFarmDao(), racing.db.getTrackerProgressDao(), preferences, Dispatchers.IO)
+            importStore.importHooks = object : ImportHooks {
+                override fun checkpoint(point: String) {
+                    if (point != SaveImportApplier.PLAYER_COUNT_CHECKPOINT) return
+                    held.countDown()
+                    release.await(GATE_SECONDS, TimeUnit.SECONDS)
+                }
+            }
+            val applier = SaveImportApplier(importStore, GuideDataTestFiles.guideData())
+            val farmhand = FarmhandImport("Ann", ANN_UMID, FarmhandImport.Status.New, FarmImportDiff())
+            try {
+                val import = racing.pool.submit {
+                    runBlocking { applier.apply(FarmImportDiff(), emptySet(), farmId, "-1", listOf(farmhand)) }
+                }
+                assertTrue("the import reached its checkpoint", held.await(MAPPING_SECONDS, TimeUnit.SECONDS))
+                val add = racing.pool.submit<CoopRoster.WriteError?> {
+                    try {
+                        runBlocking { adder.addPlayer(farmId, "Late") }
+                        null
+                    } catch (e: CoopWriteException) {
+                        e.error
+                    }
+                }
+                assertTrue("the add began", addBegun.await(GATE_SECONDS, TimeUnit.SECONDS))
+                try {
+                    add.get(WAIT_MS, TimeUnit.MILLISECONDS)
+                    fail("the add finished while the import's transaction was open")
+                } catch (e: TimeoutException) {
+                    // Held behind the import, as expected.
+                }
+                release.countDown()
+                import.get(GATE_SECONDS, TimeUnit.SECONDS)
+                val added = add.get(GATE_SECONDS, TimeUnit.SECONDS)
+
+                val hostId = PlayerRecord.hostId(farmId)
+                val live = racing.db.getTrackerProgressDao().allRows(farmId)
+                        .filter { it.domain == CoopRoster.DOMAIN && !it.completed && it.entityId != hostId }
+                assertEquals("live farmhands", CoopRoster.ROW_LIMIT, live.size)
+                assertEquals(CoopRoster.WriteError.FULL, added)
+                assertTrue("the import's farmhand", live.any { it.entityId == PlayerRecord.farmhandId(ANN_UMID) })
+            } finally {
+                release.countDown()
+                importStore.importHooks = null
+            }
+        }
+    }
+
     // Helpers
 
     private suspend fun hearts(playerId: String): Int? = store.slots(farm, HEARTS, "abigail", playerId).intValue
@@ -437,9 +549,17 @@ class CoopPlayersTest {
         }
     }
 
-    /** A database of its own whose every statement passes [onQuery] first (on the thread that runs it). */
-    private class Racing(context: Context, onQuery: (String) -> Unit) {
-        val db: StardewDatabase = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+    /**
+     * A database of its own whose every statement passes [onQuery] first (on the thread that runs it): in memory (one
+     * connection), or, given a [walFile] name, a WAL file, where a read outside a transaction is not queued behind
+     * another thread's open transaction (ASV-549).
+     */
+    private class Racing(private val context: Context, onQuery: (String) -> Unit, private val walFile: String? = null) {
+        val db: StardewDatabase = (
+                if (walFile == null) Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+                else Room.databaseBuilder(context, StardewDatabase::class.java, walFile.also { context.deleteDatabase(it) })
+                        .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
+                )
                 .allowMainThreadQueries()
                 .setQueryCallback({ sql, _ -> onQuery(sql) }, Runnable::run)
                 .build()
@@ -465,12 +585,13 @@ class CoopPlayersTest {
             pool.shutdownNow()
             executors.forEach { it.shutdownNow() }
             db.close()
+            walFile?.let { context.deleteDatabase(it) }
             preferences.edit().clear().commit()
         }
     }
 
-    private fun race(onQuery: (String) -> Unit, body: (Racing) -> Unit) {
-        val racing = Racing(context, onQuery)
+    private fun race(onQuery: (String) -> Unit, walFile: String? = null, body: (Racing) -> Unit) {
+        val racing = Racing(context, onQuery, walFile)
         try {
             body(racing)
         } finally {
@@ -490,5 +611,12 @@ class CoopPlayersTest {
 
         const val REMOVE_CLOCK = 1_000L
         const val RENAME_CLOCK = 2_000L
+
+        /** ASV-549's race: the adder's store threads, the imported farmhand's id, and the bounded waits. */
+        const val ADD_THREAD = "add-io"
+        const val ANN_UMID = "5549"
+        const val GATE_SECONDS = 10L
+        const val MAPPING_SECONDS = 60L
+        const val WAIT_MS = 500L
     }
 }

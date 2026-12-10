@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.monsters
 
 import android.net.Uri
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -25,7 +26,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.CoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.sourcePerPlayer
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /*
  * Monsters' routes (ASV-300; iOS the Checklists hub's "Monsters" row `AppShellCoordinator.swift:230`, its builders
@@ -106,6 +109,9 @@ object MonstersStrings {
 
     /** The item reward's lead-in before its chip (iOS "Reward:"). */
     const val REWARD: String = "Reward:"
+
+    /** The row drawn under the root's bar when the Monsters tables failed to load (Android only; ASV-537, 13.4.3). */
+    const val LOAD_FAILED: String = "Monsters could not be loaded."
 }
 
 /**
@@ -117,17 +123,33 @@ object MonstersStrings {
  *
  * The holder keeps the [CoopViewer] it was built with across an activity recreation: its reads are the farm's own
  * `CoopPlayers.viewedPlayer(farmId)` ([rememberCoopViewer], ASV-496), never the shell's flow.
+ *
+ * A load that throws (an unreadable table) is caught and logged, and [loadFailed] turns true, so the root draws its
+ * failure row instead of crashing through [viewModelScope] (ASV-537, BACKLOG 13.4.3; Perfection's shape, ASV-448).
  */
 internal class MonstersSourceHolder(guideData: GuideData, store: FarmStore, viewer: CoopViewer) : ViewModel() {
+    private val failed = MutableStateFlow(false)
+
+    /** True once the tables failed to load; the group then never gets a source. */
+    val loadFailed: StateFlow<Boolean> = failed.asStateFlow()
+
     /** Null until the tables and the item graph are read. */
     val source: StateFlow<MonstersSource?> =
-        viewer.sourcePerPlayer(viewModelScope) { scope, player ->
+        viewer.sourcePerPlayer(
+            viewModelScope,
+            onFailure = { error ->
+                Log.e(TAG, "Monsters tables failed to load", error)
+                failed.value = true
+            },
+        ) { scope, player ->
             MonstersSource.load(guideData, store, scope, player, viewer.playerAt)
         }
 
     companion object {
         /** The holder's key in its owner's ViewModel store. */
         const val KEY: String = "monsters/source"
+
+        private const val TAG = "MonstersSource"
     }
 }
 
@@ -143,13 +165,20 @@ internal class MonstersSourceHolder(guideData: GuideData, store: FarmStore, view
  * screen still recomposing while it fades out after its group's entry was popped never reads that destroyed entry.
  */
 @Composable
-internal fun rememberMonstersSource(deps: ChecklistsDependencies): MonstersSource? {
+internal fun rememberMonstersSource(deps: ChecklistsDependencies): MonstersSource? =
+    rememberMonstersHolder(deps).source.collectAsState().value
+
+/**
+ * The group's [MonstersSourceHolder] behind [rememberMonstersSource], remembered as that says: the root reads
+ * its source and its [MonstersSourceHolder.loadFailed].
+ */
+@Composable
+internal fun rememberMonstersHolder(deps: ChecklistsDependencies): MonstersSourceHolder {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A Monsters screen needs a ViewModelStoreOwner" }
     val viewer = rememberCoopViewer()
-    val holder = remember(deps, local) {
+    return remember(deps, local) {
         val owner = deps.backStackEntry(MonstersRoutes.group) ?: local
         val factory = viewModelFactory { initializer { MonstersSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(owner, factory)[MonstersSourceHolder.KEY, MonstersSourceHolder::class]
     }
-    return holder.source.collectAsState().value
 }

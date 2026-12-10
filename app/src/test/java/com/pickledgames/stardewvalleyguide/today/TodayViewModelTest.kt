@@ -18,8 +18,12 @@ import java.io.IOException
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
+import com.pickledgames.stardewvalleyguide.ui.shell.ContentPackApplier
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -874,6 +878,87 @@ class TodayViewModelTest {
         settle(model)
         assertEquals(5, loads)
         assertFalse("Pack Fixture" in model.now.birthdays)
+    }
+
+    // ASV-544: one load per pack change
+
+    /** The shipped tables with the fixture packs listed, and an applier following [farm] into them, both inline. */
+    private fun followedPacks(farm: FakeFarm): Pair<GuideData, CoroutineScope> {
+        val packs = GuideData(
+                FileGuideDataSource(GuideDataTestFiles.assetsDir), Dispatchers.Unconfined, includeFixturePacks = true,
+        )
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        ContentPackApplier(farm.flow, packs).start(scope, Dispatchers.Unconfined)
+        return packs to scope
+    }
+
+    /** Waits (bounded) until [condition] holds, settling [model] between checks; returns whether it held. */
+    private fun awaitState(model: TodayViewModel, condition: () -> Boolean): Boolean {
+        val deadline = System.nanoTime() + 10_000_000_000L
+        while (!condition() && System.nanoTime() < deadline) {
+            settle(model)
+            Thread.sleep(5)
+        }
+        settle(model)
+        return condition()
+    }
+
+    /**
+     * Turning the fixture pack on for the current farm, with the applier following the farm as the shell wires it, loads
+     * the day once (iOS: the applier is the day hook's first subscriber, so Today's one reload sees the merged tables),
+     * and that load lists "Pack Fixture" (Summer 9). The old model loaded on the farm emission and again on the
+     * generation.
+     */
+    @Test
+    fun aPackChange_loadsTheDayOnce() {
+        var loads = 0
+        val farm = FakeFarm(date(Season.SUMMER, 9))
+        val (packs, scope) = followedPacks(farm)
+        val source = GuideTodayDataSource(packs)
+        try {
+            val model = TodayViewModel(dependencies(
+                    farm.flow, farm::advanceDay, load = { date -> loads++; loadDay(source)(date) }, guideData = packs,
+            ))
+            settle(model)
+            assertEquals(1, loads)
+            assertFalse("Pack Fixture" in model.now.birthdays)
+
+            loads = 0
+            farm.update(farm.current.context.copy(enabledPacks = listOf("test")))
+
+            assertTrue("the pack villager joins", awaitState(model) { "Pack Fixture" in model.now.birthdays && loads >= 1 })
+            assertEquals(listOf("test"), packs.activePacks)
+            assertEquals("one load for the pack change", 1, loads)
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    /** A switch to a farm with other packs still loads that farm's day, with its packs. */
+    @Test
+    fun aFarmSwitch_stillLoadsTheNewFarm() {
+        var loads = 0
+        val farm = FakeFarm(date(Season.SUMMER, 9))
+        val (packs, scope) = followedPacks(farm)
+        val source = GuideTodayDataSource(packs)
+        try {
+            val model = TodayViewModel(dependencies(
+                    farm.flow, farm::advanceDay, load = { date -> loads++; loadDay(source)(date) }, guideData = packs,
+            ))
+            settle(model)
+            assertEquals(1, loads)
+
+            loads = 0
+            farm.switchTo(2, "Second", date(Season.SUMMER, 9).copy(enabledPacks = listOf("test")))
+
+            assertTrue("the new farm's day, with its pack", awaitState(model) {
+                model.now.farmName == "Second Farm" && "Pack Fixture" in model.now.birthdays
+            })
+            assertTrue("the switch loaded the day: $loads", loads >= 1)
+            assertEquals(listOf("test"), packs.activePacks)
+        } finally {
+            scope.cancel()
+        }
     }
 
     companion object {

@@ -7,10 +7,20 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.activity.ComponentDialog
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,6 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 /**
  * ASV-130: the feedback email's contents and the mail app → alert fallback.
@@ -42,6 +53,9 @@ import org.robolectric.annotation.Config
  *   (one Android route: any mail app)
  * - `testFallsBackToManualAlertWhenNoMailClient`
  * - `testManualAlertShowsAddressAndCopyActions`
+ *
+ * ASV-517 (BACKLOG 8.3.1, 8.3.2): the address only in the URI; the alert's actions stacked, full width, 44 dp, buttons;
+ * the second action's copy, and Back dismissing.
  *
  * Not ported: the report-button tests (`testReportButton*`, `testTheRoundReportButtonIsACapsuleAtAnyHeight`,
  * `testReportContextFormatting`): the button is ASV-131.
@@ -171,11 +185,13 @@ class FeedbackComposerTest {
         val intent = env.started.single()
         assertEquals(Intent.ACTION_SENDTO, intent.action)
         assertEquals("mailto", intent.data?.scheme)
+        assertEquals("pickledgamesinc@gmail.com", intent.data!!.encodedSchemeSpecificPart.substringBefore('?'))
         val subject = "Stardew Guide: Incorrect info — Item: Parsnip"
         assertEquals(subject, query(intent.data!!)["subject"])
         assertEquals(subject, intent.getStringExtra(Intent.EXTRA_SUBJECT))
         assertEquals(composer.message(FeedbackKind.DATA_ISSUE, "Item: Parsnip").body, intent.getStringExtra(Intent.EXTRA_TEXT))
-        assertEquals(listOf("pickledgamesinc@gmail.com"), intent.getStringArrayExtra(Intent.EXTRA_EMAIL)?.toList())
+        // BACKLOG 8.3.1: the address reaches the mail app once, in the URI, as iOS hands it over once.
+        assertFalse(intent.hasExtra(Intent.EXTRA_EMAIL))
         assertNull(composer.alertMessage)
     }
 
@@ -234,9 +250,12 @@ class FeedbackComposerTest {
         assertEquals(composer.message(FeedbackKind.GENERAL), composer.alertMessage)
     }
 
+    /** At the goldens' size and density, where the actions' text alone is under 44 dp tall. */
     @Test
+    @Config(qualifiers = "w410dp-h1000dp-xhdpi")
     fun manualAlertShowsAddressAndCopyActions() {
-        val composer = composer(FakeEnvironment(hasMailApp = false))
+        val env = FakeEnvironment(hasMailApp = false)
+        val composer = composer(env)
         composer.present(FeedbackKind.GENERAL)
         compose.setContent { StardewTheme { FeedbackAlertHost(composer) } }
 
@@ -244,9 +263,63 @@ class FeedbackComposerTest {
         compose.onNodeWithText("pickledgamesinc@gmail.com", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Copy Address").assertIsDisplayed()
         compose.onNodeWithText("Copy Address & Device Info").assertIsDisplayed()
+
+        // BACKLOG 8.3.2: iOS's three-action alert stacks them top to bottom, each as wide as the alert.
+        val alert = compose.onNodeWithTag(FeedbackComposer.ALERT_TEST_TAG).getBoundsInRoot()
+        val actions = listOf("Copy Address", "Copy Address & Device Info", "OK")
+            .map { compose.onNodeWithText(it).getBoundsInRoot() }
+        assertTrue(actions.toString(), actions[0].bottom <= actions[1].top && actions[1].bottom <= actions[2].top)
+        for (bounds in actions) {
+            assertEquals(actions[0].width, bounds.width)
+            assertEquals(alert.left, bounds.left)
+            assertEquals(alert.right, bounds.right)
+            assertTrue(bounds.toString(), bounds.height >= StardewNamedSize.Button.minimumHeight)
+        }
+        for (title in listOf("Copy Address", "Copy Address & Device Info", "OK")) {
+            compose.onNodeWithText(title).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        }
+
+        compose.onNodeWithText("Email Not Available").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        compose.onNodeWithTag(FeedbackComposer.ALERT_TEST_TAG)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Email Not Available"))
+
         compose.onNodeWithText("OK").performClick()
         compose.onNodeWithText("Email Not Available").assertDoesNotExist()
         assertNull(composer.alertMessage)
+        assertTrue("OK copies nothing: ${env.copied}", env.copied.isEmpty())
+    }
+
+    @Test
+    fun copyAddressAndDeviceInfoActionCopiesAddressSubjectAndDeviceInfo() {
+        val env = FakeEnvironment(hasMailApp = false)
+        val composer = composer(env)
+        composer.present(FeedbackKind.DATA_ISSUE, "Item: Parsnip")
+        compose.setContent { StardewTheme { FeedbackAlertHost(composer) } }
+
+        compose.onNodeWithText("Copy Address & Device Info").performClick()
+
+        assertEquals(
+            listOf("pickledgamesinc@gmail.com\n\nSubject: Stardew Guide: Incorrect info — Item: Parsnip\n\n$summary"),
+            env.copied,
+        )
+        compose.onNodeWithText("Email Not Available").assertDoesNotExist()
+        assertNull(composer.alertMessage)
+    }
+
+    @Test
+    fun backDismissesTheAlert() {
+        val env = FakeEnvironment(hasMailApp = false)
+        val composer = composer(env)
+        composer.present(FeedbackKind.GENERAL)
+        compose.setContent { StardewTheme { FeedbackAlertHost(composer) } }
+        compose.onNodeWithText("Email Not Available").assertIsDisplayed()
+
+        val dialog = ShadowDialog.getLatestDialog() as ComponentDialog
+        compose.runOnUiThread { dialog.onBackPressedDispatcher.onBackPressed() }
+
+        compose.onNodeWithText("Email Not Available").assertDoesNotExist()
+        assertNull(composer.alertMessage)
+        assertTrue(env.copied.isEmpty())
     }
 
     /** The real environment on a device with no mail app: the alert shows and "Copy Address" fills the clipboard. */
