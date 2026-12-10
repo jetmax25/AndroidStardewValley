@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | infra | ASV-531 (`test/…/testing/RoomTestDb.kt`: the rule the check joins; `test/…/testing/RoomTestDbTest.kt`, which ASV-531 creates), ASV-530 (fallout order: its six flaky test files settle first), ASV-536 (fallout order: `PerfectionScreenTest`, `PerfectionTrackersTest`), ASV-545 (fallout order: `UpgradePlannerScreenTest`, `AnimalsScreenTest`) |
+| in-review | infra | ASV-531 (`test/…/testing/RoomTestDb.kt`: the rule the check joins; `test/…/testing/RoomTestDbTest.kt`, which ASV-531 creates), ASV-530 (fallout order: its six flaky test files settle first), ASV-536 (fallout order: `PerfectionScreenTest`, `PerfectionTrackersTest`), ASV-545 (fallout order: `UpgradePlannerScreenTest`, `AnimalsScreenTest`) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.8.2 (deleted from the backlog by the sprint-7 plan). Split out of ASV-531 at the sprint-7a gate review.
 **Parity row:** — (backlog: test infrastructure)
@@ -55,17 +55,17 @@
 
 ## Acceptance criteria
 
-- [ ] `RoomTestDbTest.aLockLeftHeld_failsTheTestThatLeftIt`: a statement run through the rule takes `CoopPlayers.lockFor(farmId)` of a farm it inserted and never releases it. It fails at teardown naming that lock, and the database is closed anyway.
-- [ ] `RoomTestDbTest.aLockReleasedWithinTheWait_passes`: a lock released 1 s after the statement ends passes.
-- [ ] `RoomTestDbTest.everyProcessLockIsChecked`: a held `CraftingProgress` lock and a held `PerfectionListModels.toggleLock` each fail, and the check's list names every map in Scope.
-- [ ] `RoomTestDbTest.anAllowListedLock_passesAndOnlyThatLock`: a statement named by a test-only entry passes with its named lock and key held, prints the entry's BACKLOG row, and still fails when a second, unlisted lock is held too, or the same lock under another key.
-- [ ] `RoomTestDbTest.aHeldLockIsReleasedForTheNextTest`: two rules in sequence. The first leaves an allow-listed `CoopPlayers.lockFor(1)` held and passes; the second takes `CoopPlayers.lockFor(1)` within 1 s and passes. The same with an unlisted held lock: the first fails, the second still takes it within 1 s.
-- [ ] Every leak case in `RoomTestDbTest` releases its own lock in a `finally` (read in review).
-- [ ] `RoomTestDbTest.everyAllowListEntryNamesABacklogRow`: every `KNOWN_HELD_LOCKS` entry has a non-blank `backlogRow` matching `^\d+(\.\d+)+$`, and that id appears as a row of `docs/sprints/BACKLOG.md` (read from the repo root).
-- [ ] `git diff --name-only $(git merge-base HEAD origin/master)..HEAD -- app/ docs/sprints/BACKLOG.md` lists only the files under **Files** (this ticket's own doc and its status surfaces are outside the filter).
-- [ ] The close-out records `grep -c "stale allow-list entry"` over the three runs' stderr (expected 0).
-- [ ] The full suite ran three times with the check on; every failure is fixed in this ticket's own tests or listed (entry plus BACKLOG row), and the close-out lists them with their count.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `RoomTestDbTest.aLockLeftHeld_failsTheTestThatLeftIt`: a statement run through the rule takes `CoopPlayers.lockFor(farmId)` of a farm it inserted and never releases it. It fails at teardown naming that lock, and the database is closed anyway.
+- [x] `RoomTestDbTest.aLockReleasedWithinTheWait_passes`: a lock released 1 s after the statement ends passes.
+- [x] `RoomTestDbTest.everyProcessLockIsChecked`: a held `CraftingProgress` lock and a held `PerfectionListModels.toggleLock` each fail, and the check's list names every map in Scope.
+- [x] `RoomTestDbTest.anAllowListedLock_passesAndOnlyThatLock`: a statement named by a test-only entry passes with its named lock and key held, prints the entry's BACKLOG row, and still fails when a second, unlisted lock is held too, or the same lock under another key.
+- [x] `RoomTestDbTest.aHeldLockIsReleasedForTheNextTest`: two rules in sequence. The first leaves an allow-listed `CoopPlayers.lockFor(1)` held and passes; the second takes `CoopPlayers.lockFor(1)` within 1 s and passes. The same with an unlisted held lock: the first fails, the second still takes it within 1 s.
+- [x] Every leak case in `RoomTestDbTest` releases its own lock in a `finally` (read in review).
+- [x] `RoomTestDbTest.everyAllowListEntryNamesABacklogRow`: every `KNOWN_HELD_LOCKS` entry has a non-blank `backlogRow` matching `^\d+(\.\d+)+$`, and that id appears as a row of `docs/sprints/BACKLOG.md` (read from the repo root).
+- [x] `git diff --name-only $(git merge-base HEAD origin/master)..HEAD -- app/ docs/sprints/BACKLOG.md` lists only the files under **Files** (this ticket's own doc and its status surfaces are outside the filter).
+- [x] The close-out records `grep -c "stale allow-list entry"` over the three runs' stderr (expected 0).
+- [x] The full suite ran three times with the check on; every failure is fixed in this ticket's own tests or listed (entry plus BACKLOG row), and the close-out lists them with their count.
+- [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
@@ -77,7 +77,19 @@
 | (Gate review) A stale allow-list entry warns, it does not fail. | The ticket that fixes a listed test may not own `RoomTestDb.kt` in its stage. Failing would force an order on it; the warning plus the BACKLOG row keeps the entry visible. |
 | (Gate review) Ordered after ASV-530, ASV-536 and ASV-545. | Those tickets edit lock-path screen tests; running the fallout after them lists each test in its final sprint-7a shape. |
 | (Plan) Ports about 0 iOS lines. | Android test infrastructure. |
+| (Implementer) `processLocks(farmIds, playerIds)` returns `List<RoomTestDb.ProcessLock>` (name, key, the `Mutex`, and how to release it), not `List<Pair<String, Mutex>>`. Still one function over one list, one line per lock. | The allow-list matches on the name **and** the key, and the release must know a map lock's map and key; a `Pair` would have had to be parsed back. ASV-534, ASV-535 and S7b-ASV-590 add an `add(mapLock(...))` or `add(ProcessLock(...))` line. |
+| (Implementer) A map lock is released by `remove(key, mutex)` on its owner's static `ConcurrentHashMap`, found by reflection (`ProcessLock.release`). | The maps are `private`; making each `internal` would be nine production edits against the ticket's one. Test code only. |
+| (Implementer) The lock check runs even when the drain fails (its failure is added as suppressed). | A failed drain would otherwise leave a held lock unreleased and deadlock the next test on its key. |
+| (Implementer) `RoomTestDb` takes `knownHeldLocks` (default `KNOWN_HELD_LOCKS`) and `lockWaitMillis` (default 5 s) as constructor parameters. | The test-only allow-list entries of `RoomTestDbTest`, and a 300 ms wait for its leak cases so each costs a fraction of a second; every suite test keeps the defaults. |
+| (Implementer) Farm ids are `1..seq` (from `sqlite_sequence`) plus the stored `Farm` ids, and only the stored ids past a `seq` of 1,000. | A test that inserts a farm with a huge explicit id would otherwise make a million map entries at teardown. |
+| (Implementer) Line cites moved since the ticket was written: `after()` is `RoomTestDb.kt:92-103` on the base (`:77-88` in Scope); `FriendshipProgress.giftLock` is at `villagers/FriendshipProgress.kt:220`. | ASV-531 and ASV-533 merged after the ticket was written. |
 
 ## Close-out
 
-(Implementer fills.)
+- **The check:** `RoomTestDb.after()` cancels the scopes, drains, then runs `checkProcessLocks()` before `db.close()`; the close and the thread stop stay in the `finally`. `processLocks` lists 11 locks: `TodoStore.lockFor` (both domains), `CoopPlayers.lockFor`, `FarmSettingsModel.addLockFor`, `PlantingsStore.lockFor`, `AnimalRosterStore.lockFor`, per player `SkillsProgress`, `EquipmentScreenSource`, `EradicationProgress` and `BuildingsProgress` `.lockFor`, and the globals `CraftingProgress.lock` (made `internal` + `@VisibleForTesting`, the one production edit) and `PerfectionListModels.toggleLock`.
+- **Full-suite runs with the check on** (`testDebugUnitTest`, the second and third with `--rerun`, base `8ee454d4`): run 1: 3,609 tests, 0 failed (7m56s); run 2: 3,609, 0 failed (7m41s); run 3: 3,609, 0 failed (8m06s). No test failed the check in any run, so `KNOWN_HELD_LOCKS` stays empty and BACKLOG section 15 gains no row (0 of the 15-entry budget; no `REPORT_ONLY` needed).
+- **`grep -c "stale allow-list entry"`** over the three runs' stderr (the Gradle logs and every result XML's `system-err`): 0, 0, 0. The only `RoomTestDb:` stderr lines in the runs are `RoomTestDbTest`'s own test-only entry (`BACKLOG 15.99`, two lines per run).
+- **Mutations** (each applied alone, `RoomTestDbTest` run, then reverted; all 10 caught): no check called (5 cases fail); match on name only (`anAllowListedLock_…`); no release (`anAllowListedLock_…`, `everyProcessLockIsChecked`, `aHeldLockIsReleased…`); no wait (`aLockReleasedWithinTheWait_passes`); the `BuildingsProgress` line dropped (`everyProcessLockIsChecked`); stored farms only, no `sqlite_sequence` (`everyProcessLockIsChecked`); roster ids not read (`everyProcessLockIsChecked`); a global lock not unlocked (`everyProcessLockIsChecked`); the stale line not printed (`anAllowListedLock_…`); a bogus allow-list entry with row 15.998 (`everyAllowListEntryNamesABacklogRow`).
+- **Validate** (split as the orchestrator set it): `assembleDebug lintDebug performanceTest` green (2m01s); `testDebugUnitTest verifyRoborazziDebug --rerun-tasks` green (9m19s; a fourth full run with the check on: 3,609 tests, 0 failed, 0 stale); the four Python checks exit 0.
+- **Open PRs checked for new process-wide locks** (at branch time): #306 (ASV-548), #316 (ASV-542), #315 (ASV-541), #317 (ASV-504), #310 (ASV-537): none adds one (#310 only moves `SkillsProgress.lockFor` and `EquipmentScreenSource.lockFor` within their files; the check calls them by name). #305 (ASV-544) adds a `private val lock = Mutex()` per `ContentPackApplier` instance (`ui/shell/ContentPackApplier.kt`), not process-wide: not for this list. Nothing left for the orchestrator to add.
+

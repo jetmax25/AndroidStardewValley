@@ -2,9 +2,27 @@ package com.pickledgames.stardewvalleyguide.testing
 
 import android.app.Application
 import android.os.Looper
+import com.pickledgames.stardewvalleyguide.animals.AnimalRosterStore
+import com.pickledgames.stardewvalleyguide.buildings.BuildingsProgress
+import com.pickledgames.stardewvalleyguide.crafting.CraftingProgress
+import com.pickledgames.stardewvalleyguide.crops.PlantingsStore
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.equipment.EquipmentScreenSource
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
+import com.pickledgames.stardewvalleyguide.farm.CoopRoster
+import com.pickledgames.stardewvalleyguide.farm.FarmSettingsModel
+import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.monsters.EradicationProgress
+import com.pickledgames.stardewvalleyguide.notes.NotesStore
+import com.pickledgames.stardewvalleyguide.notes.TodoStore
+import com.pickledgames.stardewvalleyguide.perfection.PerfectionListModels
+import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb.KnownHeldLock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,6 +37,7 @@ import org.junit.runners.model.TestTimedOutException
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.PrintStream
 import java.util.concurrent.TimeUnit
 
@@ -26,6 +45,11 @@ import java.util.concurrent.TimeUnit
  * ASV-531: [RoomTestDb]'s [TestWatchdog]. A hung database test fails at the bound with every thread's stack, the test
  * keeps Robolectric's main thread, and a shorter JUnit `@Test(timeout)` inside the watchdog still fails first with
  * JUnit's own exception.
+ *
+ * ASV-525: the teardown lock check. A statement run through a fresh rule (its own database) that leaves a process-wide
+ * lock held fails naming it, unless an allow-list entry names that test, lock and key; either way the lock is released
+ * for the next test. Every case that holds a lock on purpose also releases it in a `finally`, so the suite never relies
+ * on the check's release to stay unblocked.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -124,5 +148,239 @@ class RoomTestDbTest {
         assertEquals(TestTimedOutException::class.java, failure?.javaClass)
         assertFalse("not the watchdog's message: ${failure!!.message}", failure.message!!.contains("watchdog"))
         assertTrue("JUnit's 1 s bound, not the watchdog's 10 s: $elapsedMillis ms", elapsedMillis < 10_000)
+    }
+
+    /**
+     * A statement that takes `CoopPlayers.lockFor(farmId)` of a farm it inserted and never releases it fails at teardown
+     * naming that lock, and the database is closed anyway.
+     */
+    @Test
+    fun aLockLeftHeld_failsTheTestThatLeftIt() {
+        val rule = RoomTestDb(knownHeldLocks = emptyList(), lockWaitMillis = SHORT_WAIT)
+        var held: Mutex? = null
+        try {
+            val failure = runRule(rule) { db ->
+                held = CoopPlayers.lockFor(db.insertFarm()).also { it.lockNow() }
+            }
+
+            assertTrue("fails naming the lock: ${failure?.message}", failure?.message.orEmpty().contains("`CoopPlayers.lockFor(1)` still held at teardown"))
+            assertFalse("the database is closed anyway", rule.db.isOpen)
+        } finally {
+            held?.releaseIfHeld()
+        }
+    }
+
+    /** A lock released 1 s after the statement ends (inside the 5 s wait) passes. */
+    @Test
+    fun aLockReleasedWithinTheWait_passes() {
+        val rule = RoomTestDb(knownHeldLocks = emptyList())
+        var held: Mutex? = null
+        var releaser: Thread? = null
+        try {
+            val failure = runRule(rule) { db ->
+                val lock = CoopPlayers.lockFor(db.insertFarm()).also { it.lockNow() }
+                held = lock
+                releaser = Thread {
+                    Thread.sleep(1_000)
+                    lock.unlock()
+                }.apply { start() }
+            }
+
+            assertEquals(null, failure)
+            assertFalse("released by its holder, not by the check", held!!.isLocked)
+        } finally {
+            releaser?.join()
+            held?.releaseIfHeld()
+        }
+    }
+
+    /**
+     * A held `CraftingProgress` lock and a held `PerfectionListModels.toggleLock` each fail. Every map in Scope is
+     * checked: each lock taken through its own store's `lockFor` (not through the check's list) for a stored farm, a
+     * deleted farm, the host, a roster player and a `tracker_progress` player is named at teardown, and each map lock
+     * is then out of its map.
+     */
+    @Test
+    fun everyProcessLockIsChecked() {
+        val globals = listOf("CraftingProgress.lock" to CraftingProgress.lock, "PerfectionListModels.toggleLock" to PerfectionListModels.toggleLock)
+        for ((name, lock) in globals) {
+            try {
+                val failure = runRule(RoomTestDb(knownHeldLocks = emptyList(), lockWaitMillis = SHORT_WAIT)) { lock.lockNow() }
+
+                assertTrue("$name fails: ${failure?.message}", failure?.message.orEmpty().contains("`$name` still held at teardown"))
+                assertFalse("$name is unlocked for the next test", lock.isLocked)
+            } finally {
+                lock.releaseIfHeld()
+            }
+        }
+
+        val farms = listOf(1L, 2L)
+        val players = listOf("", "P2", "P3")
+        val held = buildMap {
+            for (farm in farms) {
+                put("TodoStore.lockFor($farm, \"todo\")", TodoStore.lockFor(farm, TodoStore.DOMAIN))
+                put("TodoStore.lockFor($farm, \"note\")", TodoStore.lockFor(farm, NotesStore.DOMAIN))
+                put("CoopPlayers.lockFor($farm)", CoopPlayers.lockFor(farm))
+                put("FarmSettingsModel.addLockFor($farm)", FarmSettingsModel.addLockFor(farm))
+                put("PlantingsStore.lockFor($farm)", PlantingsStore.lockFor(farm))
+                put("AnimalRosterStore.lockFor($farm)", AnimalRosterStore.lockFor(farm))
+                for (player in players) {
+                    put("SkillsProgress.lockFor($farm, \"$player\")", SkillsProgress.lockFor(farm, player))
+                    put("EquipmentScreenSource.lockFor($farm, \"$player\")", EquipmentScreenSource.lockFor(farm, player))
+                    put("EradicationProgress.lockFor($farm, \"$player\")", EradicationProgress.lockFor(farm, player))
+                    put("BuildingsProgress.lockFor($farm, \"$player\")", BuildingsProgress.lockFor(farm, player))
+                }
+            }
+        }
+        try {
+            val failure = runRule(RoomTestDb(knownHeldLocks = emptyList(), lockWaitMillis = SHORT_WAIT)) { db ->
+                val first = db.insertFarm("A")
+                val second = db.insertFarm("B")
+                db.db.getFarmDao().deleteFarm(Farm("B", FarmType.Standard, id = second))
+                val sql = db.db.openHelper.writableDatabase
+                sql.execSQL("INSERT INTO tracker_progress (farmId, domain, entityId, completed, textValue, playerId, uuid) VALUES ($first, '${CoopRoster.DOMAIN}', 'P2', 0, '{}', '', 'u1')")
+                sql.execSQL("INSERT INTO tracker_progress (farmId, domain, entityId, completed, playerId, uuid) VALUES ($first, 'skills', 'farming', 1, 'P3', 'u2')")
+                held.values.forEach { it.lockNow() }
+            }
+
+            val message = failure?.message.orEmpty()
+            assertEquals("the case names ${held.size} locks", 36, held.size)
+            held.keys.forEach { label -> assertTrue("$label is named: $message", message.contains("`$label` still held at teardown")) }
+            assertTrue("each map lock left its map", CoopPlayers.lockFor(2) !== held.getValue("CoopPlayers.lockFor(2)"))
+            assertTrue("each map lock left its map", BuildingsProgress.lockFor(1, "P3") !== held.getValue("BuildingsProgress.lockFor(1, \"P3\")"))
+        } finally {
+            held.values.forEach { it.releaseIfHeld() }
+        }
+    }
+
+    /**
+     * A statement named by a test-only entry passes with its named lock and key held and prints the entry's BACKLOG row;
+     * it still fails when a second, unlisted lock is held too, or the same lock under another key (and then reports the
+     * entry as stale). An entry for another test never applies.
+     */
+    @Test
+    fun anAllowListedLock_passesAndOnlyThatLock() {
+        val entry = KnownHeldLock("RoomTestDbTest", "leaks", "CoopPlayers.lockFor", "1", "15.99")
+        fun rule() = RoomTestDb(knownHeldLocks = listOf(entry), lockWaitMillis = SHORT_WAIT)
+        val held = mutableListOf<Mutex>()
+        try {
+            var failure: Throwable? = null
+            val listedErr = captureErr {
+                failure = runRule(rule()) { db -> held += CoopPlayers.lockFor(db.insertFarm()).also { it.lockNow() } }
+            }
+            assertEquals(null, failure)
+            assertTrue("prints the entry's row: $listedErr", listedErr.contains("`CoopPlayers.lockFor(1)` still held at teardown, allow-listed for RoomTestDbTest.leaks (BACKLOG 15.99)"))
+
+            failure = runRule(rule()) { db ->
+                val farm = db.insertFarm()
+                held += CoopPlayers.lockFor(farm).also { it.lockNow() }
+                held += PlantingsStore.lockFor(farm).also { it.lockNow() }
+            }
+            val message = failure?.message.orEmpty()
+            assertTrue("the unlisted lock fails: $message", message.contains("`PlantingsStore.lockFor(1)` still held at teardown"))
+            assertFalse("the listed one does not: $message", message.contains("CoopPlayers"))
+
+            val staleErr = captureErr {
+                failure = runRule(rule()) { db ->
+                    db.insertFarm("A")
+                    held += CoopPlayers.lockFor(db.insertFarm("B")).also { it.lockNow() }
+                }
+            }
+            assertTrue("another key fails: ${failure?.message}", failure?.message.orEmpty().contains("`CoopPlayers.lockFor(2)` still held at teardown"))
+            assertTrue("the free entry is stale: $staleErr", staleErr.contains("stale allow-list entry for RoomTestDbTest.leaks: `CoopPlayers.lockFor(1)`"))
+
+            failure = runRule(rule(), name = "anotherTest") { db -> held += CoopPlayers.lockFor(db.insertFarm()).also { it.lockNow() } }
+            assertTrue("another test is not listed: ${failure?.message}", failure?.message.orEmpty().contains("`CoopPlayers.lockFor(1)` still held at teardown"))
+        } finally {
+            held.forEach { it.releaseIfHeld() }
+        }
+    }
+
+    /**
+     * Two rules in sequence: the first leaves `CoopPlayers.lockFor(1)` held (allow-listed: it passes; unlisted: it
+     * fails), and the second still takes `CoopPlayers.lockFor(1)` within 1 s and passes.
+     */
+    @Test
+    fun aHeldLockIsReleasedForTheNextTest() {
+        val entry = KnownHeldLock(RoomTestDbTest::class.java.name, "leaks", "CoopPlayers.lockFor", "1", "15.99")
+        for (listed in listOf(true, false)) {
+            var held: Mutex? = null
+            try {
+                val first = runRule(RoomTestDb(knownHeldLocks = if (listed) listOf(entry) else emptyList(), lockWaitMillis = SHORT_WAIT)) { db ->
+                    held = CoopPlayers.lockFor(db.insertFarm()).also { it.lockNow() }
+                }
+                if (listed) assertEquals(null, first) else assertTrue("unlisted fails: ${first?.message}", first != null)
+
+                val second = runRule(RoomTestDb(knownHeldLocks = emptyList(), lockWaitMillis = SHORT_WAIT)) { db ->
+                    val lock = CoopPlayers.lockFor(db.insertFarm())
+                    runBlocking { withTimeout(1_000) { lock.lock() } }
+                    lock.unlock()
+                }
+                assertEquals("listed = $listed: the next test takes the lock", null, second)
+            } finally {
+                held?.releaseIfHeld()
+            }
+        }
+    }
+
+    /**
+     * Every [RoomTestDb.KNOWN_HELD_LOCKS] entry has a `backlogRow` like `15.4` that is a row of
+     * `docs/sprints/BACKLOG.md`; the rule's own check rejects a blank row, a malformed one and one BACKLOG lacks.
+     */
+    @Test
+    fun everyAllowListEntryNamesABacklogRow() {
+        val backlog = listOf(File("../docs/sprints/BACKLOG.md"), File("docs/sprints/BACKLOG.md")).first { it.isFile }.readText()
+
+        assertEquals(emptyList<String>(), backlogRowProblems(RoomTestDb.KNOWN_HELD_LOCKS, backlog))
+        fun entry(row: String) = KnownHeldLock("T", "m", "CoopPlayers.lockFor", "1", row)
+        assertEquals(emptyList<String>(), backlogRowProblems(listOf(entry("15.1")), backlog))
+        assertEquals(3, backlogRowProblems(listOf(entry(" "), entry("15"), entry("15.999")), backlog).size)
+    }
+
+    private fun backlogRowProblems(entries: List<KnownHeldLock>, backlog: String): List<String> = entries.mapNotNull { entry ->
+        val row = entry.backlogRow
+        when {
+            !Regex("""^\d+(\.\d+)+$""").matches(row) -> "${entry.test}: backlogRow `$row` is not a row id"
+            backlog.lines().none { it.startsWith("| $row |") } -> "${entry.test}: BACKLOG has no row $row"
+            else -> null
+        }
+    }
+
+    /** Runs [body] as test [name] of this class under [rule] (its own database); returns what it threw. */
+    private fun runRule(rule: RoomTestDb, name: String = "leaks", body: (RoomTestDb) -> Unit): Throwable? = try {
+        rule.apply(
+            object : Statement() {
+                override fun evaluate() = body(rule)
+            },
+            Description.createTestDescription(RoomTestDbTest::class.java, name),
+        ).evaluate()
+        null
+    } catch (t: Throwable) {
+        t
+    }
+
+    private fun captureErr(block: () -> Unit): String {
+        val stderr = ByteArrayOutputStream()
+        val originalErr = System.err
+        try {
+            System.setErr(PrintStream(stderr, true))
+            block()
+        } finally {
+            System.setErr(originalErr)
+        }
+        return stderr.toString()
+    }
+
+    private fun RoomTestDb.insertFarm(name: String = "A"): Long = db.getFarmDao().insertFarm(Farm(name, FarmType.Standard))
+
+    private fun Mutex.lockNow() = check(tryLock()) { "the lock was already held" }
+
+    private fun Mutex.releaseIfHeld() {
+        if (isLocked) unlock()
+    }
+
+    private companion object {
+        /** The leak cases' wait: short, so each costs a fraction of a second; the 1 s release case keeps the 5 s default. */
+        const val SHORT_WAIT = 300L
     }
 }
