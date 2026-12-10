@@ -33,7 +33,6 @@ import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityC
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
-import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
 import com.pickledgames.stardewvalleyguide.notes.TodoLink
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -79,7 +78,7 @@ import kotlinx.coroutines.flow.catch
  * - "Add to to-do" / "Added" under the rows (ASV-431; iOS `installTodoFooter`, `todoButtonTitle`, `addToTodo`) while
  *   the bundle is incomplete and there is a farm: linked `bundle:<name>` ([BundleScreenMetric.todoEntityId]) on the
  *   current farm's to-dos (iOS `AppShellCoordinator.todoLink(entityId:)`; one to-do store per farm id,
- *   [ItemDetailViewModel.currentFarmTodoLink]), titled with the bundle's name as the bar shows it. "Added" is re-read
+ *   [TodoLink.currentFarm]), titled with the bundle's name as the bar shows it. "Added" is re-read
  *   on every link emission (a farm switch, a to-do change), every read of the bundle's progress and after each add;
  *   the button goes as soon as the bundle completes. Every tap reaches the store, which dedupes under its lock; the
  *   page stays open (A12).
@@ -124,7 +123,7 @@ fun BundleScreen(
     val scope = rememberCoroutineScope()
     // ASV-431: the current farm's link (null with no farm), one store per farm id.
     val todoLinks = remember(deps.farmStore, name) {
-        ItemDetailViewModel.currentFarmTodoLink(deps.farmStore, BundleScreenMetric.todoEntityId(name))
+        TodoLink.currentFarm(deps.farmStore, BundleScreenMetric.todoEntityId(name))
     }
     val todoLink by produceState<TodoLink?>(null, todoLinks) {
         todoLinks.catch { e ->
