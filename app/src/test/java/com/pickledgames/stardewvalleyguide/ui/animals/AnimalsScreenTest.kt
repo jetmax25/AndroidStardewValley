@@ -644,7 +644,7 @@ class AnimalsScreenTest {
                     AnimalRoster(rosterState, rosterModel.menu, "Test Farm", onSearch = {}, onAdd = {}, onOpen = {}, onRemove = {})
                 } else {
                     AnimalChores(
-                        choresState, chores.menu, "Test Farm", onSearch = {}, onResolve = {}, onOpenRoster = {},
+                        choresState, chores.menu, "Test Farm", coop = null, onSearch = {}, onResolve = {}, onOpenRoster = {},
                         onToggle = {}, onMarkAllPetted = {}, onKeptInside = {},
                     )
                 }

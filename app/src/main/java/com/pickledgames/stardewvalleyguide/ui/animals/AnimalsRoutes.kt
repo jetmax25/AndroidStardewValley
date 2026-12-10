@@ -43,7 +43,9 @@ import kotlinx.coroutines.flow.stateIn
  * nested graph whose entry holds the group's one source (A14), and My animals ([AnimalRosterScreen]) on
  * `animals/roster` inside it. ASV-468 puts the animal type's page ([AnimalPageScreen]) on `animal/{typeId}`, a roster
  * entry's page ([AnimalEntryPageScreen]) on `animals/entry/{uuid}` and the add or edit form ([AnimalEditorScreen]) on
- * `animals/edit/{uuid}`, each beside the group.
+ * `animals/edit/{uuid}`, each beside the group. ASV-481 puts the co-op player switcher on the chores' bar alone
+ * ([AnimalChoresScreen], iOS `coopScoped(.animals, …)`, `AppShellCoordinator.swift:768`); My animals, the pages and the
+ * editor carry none, and no holder here keys on a player.
  */
 
 /** Animals' routes, each built with the tab it is pushed on. Each argument is URL-encoded with [Uri.encode]. */

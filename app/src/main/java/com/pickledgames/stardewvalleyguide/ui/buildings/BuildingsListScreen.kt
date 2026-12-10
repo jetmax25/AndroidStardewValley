@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pickledgames.stardewvalleyguide.buildings.BuildingsListModel
 import com.pickledgames.stardewvalleyguide.buildings.BuildingsListState
 import com.pickledgames.stardewvalleyguide.buildings.UpgradeRef
+import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListScreen
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
@@ -34,7 +35,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerList
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /**
@@ -56,6 +59,11 @@ import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
  *
  * [shareGroup] false keeps the source in this screen's own entry: the list drawn in place of an unknown upgrade.
  * No Report button (LANES rule 7).
+ *
+ * Co-op (ASV-481, iOS `coopScoped(.buildings, …)`, `AppShellCoordinator.swift:798`): on a farm with more than one
+ * player the bar carries the player switcher ([CoopScreen.BUILDINGS]: `toolUpgrade` and `renovation` are a player's
+ * own), on whichever tab the list is pushed (the Farm hub, Perfection on Checklists, search). An upgrade's page and the
+ * planner carry no co-op item; they follow the viewed player through the group's reads (`ChecklistPlayer`).
  */
 @Composable
 fun BuildingsListScreen(
@@ -96,6 +104,7 @@ fun BuildingsListScreen(
         model = model,
         state = state,
         farmName = rememberShellFarmName(),
+        coop = rememberCoopChrome(CoopScreen.BUILDINGS),
         onToggle = { id -> if (model != null) scope.launchEdit { model.toggle(id) } },
         modifier = modifier,
     )
@@ -103,7 +112,8 @@ fun BuildingsListScreen(
 
 /**
  * The bar and the list under it: the tracker once [model] is built and [state] loaded, else the list's header alone
- * (LANES rule 6). The search text is held here (saved) and handed to the model.
+ * (LANES rule 6). The search text is held here (saved) and handed to the model. [coop] is the bar's co-op item (the
+ * switcher on a co-op farm, else null).
  */
 @Composable
 internal fun BuildingsList(
@@ -112,12 +122,13 @@ internal fun BuildingsList(
     farmName: String?,
     onToggle: (String) -> Unit,
     modifier: Modifier = Modifier,
+    coop: CoopChrome? = null,
 ) {
     var search by rememberSaveable { mutableStateOf("") }
     if (model != null) LaunchedEffect(model, search) { model.search.value = search }
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(BuildingsListModel.SCREEN_TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(BuildingsListModel.SCREEN_TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName, coop = coop)
             val listModifier = Modifier.weight(1f).fillMaxWidth()
             if (model == null || state == null || !state.isLoaded) {
                 StardewListScreen(
