@@ -13,7 +13,7 @@ import com.pickledgames.stardewvalleyguide.quests.specialOrderRows
  * result always has its screen's row (ASV-447, BACKLOG 11.5.1 and 9.3.9).
  *
  * These are tables, not progress: nothing here reads a player's rows. A provider that reads per-player progress reads
- * the host's, `ProgressScope.HOST` (`""`), which is Android's stored form of iOS's nil host player id (ASV-008), not a
+ * the host's, `ProgressScope.HOST` (`""`), which is Android's stored form of iOS's nil host player id (ASV-006), not a
  * missing id; the co-op work (ASV-405) keys other players by their own ids beside it.
  */
 
