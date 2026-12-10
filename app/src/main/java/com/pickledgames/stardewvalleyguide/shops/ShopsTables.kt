@@ -178,7 +178,7 @@ class ShopsTables(
          * no closure row). A day off that holds only sometimes (Pierre's Wednesday before the Community Center) counts
          * as closed here; [ShopRules] lifts it. [events] are the decodable recurring events' ids and weekdays, by id.
          */
-        fun openWeekdays(
+        internal fun openWeekdays(
             shopId: String,
             events: List<Pair<String, List<FarmWeekday>>>,
             closures: List<ShopClosure>,

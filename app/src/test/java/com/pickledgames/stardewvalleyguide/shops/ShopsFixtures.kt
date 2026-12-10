@@ -6,13 +6,13 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import kotlinx.coroutines.runBlocking
 
 /**
- * The bundled tables, read once per test class (iOS `ShopsTables` in `ShopsTestBed.swift:8-24` at `034ccf35`), and the
- * small rows for the cases the bundled tables do not hold as needed (iOS `ShopsFixtures`, `:26-40`).
+ * The bundled tables, read once for the whole test run (iOS `ShopsTables` in `ShopsTestBed.swift:8-24` at `034ccf35`),
+ * and the small rows for the cases the bundled tables do not hold as needed (iOS `ShopsFixtures`, `:26-40`).
  */
 object ShopsFixtures {
 
     /** `Shops.json`, `ShopClosures.json`, `RecurringEvents.json` and `Festivals.json` as the app reads them. */
-    fun bundled(): ShopsTables = runBlocking { ShopsTables.load(GuideDataTestFiles.guideData()) }
+    val bundled: ShopsTables by lazy { runBlocking { ShopsTables.load(GuideDataTestFiles.guideData()) } }
 
     /** A shop open 9:00 to 17:00 that closes for festivals and on a dated day. */
     val shop = Shop(

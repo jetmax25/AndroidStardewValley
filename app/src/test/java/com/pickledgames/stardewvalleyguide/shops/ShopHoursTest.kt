@@ -20,7 +20,7 @@ import org.junit.Test
  */
 class ShopHoursTest {
 
-    private val tables = ShopsFixtures.bundled()
+    private val tables = ShopsFixtures.bundled
     private val f = ShopsFixtures
 
     private fun shop(id: String): Shop = checkNotNull(tables.shop(id)) { "no $id in Shops.json" }
@@ -85,6 +85,9 @@ class ShopHoursTest {
         val checkUp = status(FarmDate(day = 4, season = Season.FALL), emptyList())
         assertEquals(Kind.Closed(Reason.Dated("Owner's check-up")), checkUp.kind)
         assertEquals("Closed: Owner's check-up", checkUp.text)
+        val both = status(FarmDate(day = 4, season = Season.FALL), listOf(f.festival("fall", Season.FALL, 4, true)))
+        assertEquals("a dated closure comes before a festival", Kind.Closed(Reason.Dated("Owner's check-up")), both.kind)
+        assertEquals("an empty note reads the badge", "Closed", ShopStatus(Kind.Closed(Reason.Dated(""))).text)
     }
 
     /** The bundled Egg Festival (Spring 13, shops closed) shuts Pierre's at 10:00 on a day he would be open; Krobus
@@ -159,6 +162,10 @@ class ShopHoursTest {
         assertTrue(summer.isOpen)
         assertEquals("Opens in summer only, and also stays shut when it rains.", summer.caveat)
         assertEquals("Open until 5:00 PM. Opens in summer only, and also stays shut when it rains.", summer.text)
+        assertTrue(
+            "the Luau (Summer 11) closes the town's shops, but the stand's closure row does not close for festivals",
+            status("ice-cream-stand", day = 11, season = Season.SUMMER, time = 1400).isOpen,
+        )
     }
 
     @Test
@@ -244,6 +251,7 @@ class ShopHoursTest {
         assertEquals(2600, ShopTime.pickerValues.last())
         assertEquals(900, ShopTime.DEFAULT_TIME)
         assertEquals(1000, ShopTime.stepped(900, 2))
+        assertEquals("an off-picker time steps from 9:00 AM", 930, ShopTime.stepped(915, 1))
         assertEquals("clamped at 6:00 AM", 600, ShopTime.stepped(600, -1))
         assertEquals("clamped at 2:00 AM", 2600, ShopTime.stepped(2600, 1))
     }

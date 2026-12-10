@@ -22,7 +22,7 @@ import org.junit.Test
 class ShopsTablesTest {
 
     private val guideData = GuideDataTestFiles.guideData()
-    private val tables = ShopsFixtures.bundled()
+    private val tables = ShopsFixtures.bundled
 
     @Test
     fun theDefaultDependenciesCarryTheBundledTables() = runBlocking {
@@ -79,6 +79,23 @@ class ShopsTablesTest {
                 assertEquals(where, s["condition"], typed.condition)
             }
         }
+        val closures = guideData.untypedTable("ShopClosures.json").rows
+        assertEquals("a ShopClosures.json row was dropped", closures.size, tables.closures.size)
+        for (row in closures) {
+            val closure = checkNotNull(tables.closures.firstOrNull { it.id == row["id"] }) { "no closure ${row["id"]}" }
+            val where = "closure ${closure.id}"
+            assertEquals(where, row["shopName"], closure.shopName)
+            assertEquals(where, row["closedWeekdays"], closure.closedWeekdays.map { it.raw })
+            assertEquals(where, row["closedOnFestivals"], closure.closedOnFestivals)
+            assertEquals(where, row["note"], closure.note)
+            val extra = (row["extraClosures"] as List<*>).map { it as Map<*, *> }
+            assertEquals(
+                where,
+                extra.map { Triple(it["season"], (it["day"] as Number).toInt(), it["note"]) },
+                closure.extraClosures.map { Triple(it.season.raw, it.day, it.note) },
+            )
+        }
+        assertTrue("closedOnFestivals is never read as one value", tables.closures.map { it.closedOnFestivals }.toSet().size == 2)
         val kinds = tables.shops.flatMap { shop -> shop.stock.map { it.kind } }.toSet()
         assertEquals("every stock kind is in the bundled table", StockKind.entries.toSet(), kinds)
     }
@@ -113,6 +130,15 @@ class ShopsTablesTest {
             listOf(shop("a", stock)), listOf(closure), listOf(cart.copy(kind = "parade")), emptyList(),
         )
         assertEquals(FarmWeekday.entries - FarmWeekday.MONDAY, unknownKind.openWeekdays["a"])
+        val closureDays = FarmWeekday.entries - FarmWeekday.MONDAY
+        for ((what, event) in listOf(
+            "a dated event with no weekdays" to RecurringEventRow("a", "nightMarket", emptyList(), "winter", listOf(15), null, ""),
+            "an unknown season" to cart.copy(season = "monsoon"),
+            "an unknown weekday" to cart.copy(weekdays = listOf("friday", "funday")),
+        )) {
+            val opens = ShopsTables.of(listOf(shop("a", stock)), listOf(closure), listOf(event), emptyList()).openWeekdays["a"]
+            assertEquals("$what keeps the closure's days", closureDays, opens)
+        }
         assertTrue(read.shop("b") == null)
         val unsorted = ShopsTables.of(listOf(shop("z", stock), shop("a", stock)), emptyList(), emptyList(), emptyList())
         assertEquals("shops by id", listOf("a", "z"), unsorted.shops.map { it.id })
