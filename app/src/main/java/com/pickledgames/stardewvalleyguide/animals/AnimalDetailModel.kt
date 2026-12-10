@@ -108,7 +108,9 @@ data class AnimalDetailState(
  *   player viewed **when the write runs** ([ChecklistPlayer.forWrite]) on the farm current then, and flips through
  *   [SkillsProgress.flipToggle] (ASV-497: under the farm's and player's lock, from the stored value). Never the player
  *   the page drew, never one captured when the model was built (DECISIONS A20).
- * - [remove] removes the entry through [AnimalRosterStore] (an edit) and leaves the page ([onRemoved]).
+ * - [remove] removes the entry through [AnimalRosterStore] (an edit). The model does not leave the page: the screen goes
+ *   back in the tap's turn through `rememberToggleThenGoBack` (`ui/animals/AnimalPageScreen.kt`, DECISIONS A12);
+ *   [onRemoved] is kept for the model's tests only (iOS `onRemoved`).
  *
  * Reads key on [ChecklistPlayer.keys] (the current farm, then that farm's viewed player, each `distinctUntilChanged`;
  * A14, A20, LANES rule 3): the roster (shared) per farm, Artisan (`professionToggles` is per player) per farm and player.
@@ -139,7 +141,7 @@ class AnimalDetailModel private constructor(
     /** The host's edit form for [entryId] (iOS `openEditor`). */
     var openEditor: (() -> Unit)? = null
 
-    /** The host leaves the page after [remove] (iOS `onRemoved`). */
+    /** Called after [remove] (iOS `onRemoved`); only the model's tests set it. */
     var onRemoved: (() -> Unit)? = null
 
     /** "White Chicken", "Cat". */
@@ -246,7 +248,10 @@ class AnimalDetailModel private constructor(
         openEditor?.invoke()
     }
 
-    /** Removes the roster entry from the current farm (an edit) and leaves the page (iOS `remove`). */
+    /**
+     * Removes the roster entry from the current farm (an edit), then calls [onRemoved] (iOS `remove`); the page goes back
+     * through the screen's `rememberToggleThenGoBack`, not here.
+     */
     suspend fun remove() {
         val entryId = entryId ?: return
         val farmId = store.currentFarm().first()?.id ?: return
