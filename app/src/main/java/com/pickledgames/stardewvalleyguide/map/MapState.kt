@@ -45,7 +45,8 @@ class MapInputs(
 }
 
 /**
- * The map's layers and time for one visit (iOS gate G4: saved by nothing), and the pins they draw. Opens on no layer
+ * The map's layers and time (iOS gate G4: stored nowhere, no store key; the screen keeps them across a tab switch
+ * and rotation, A13), and the pins they draw. Opens on no layer
  * (or on [focus]'s layer) at [MapTime.DEFAULT]. Compose state, so a screen reading [layers], [time], [sections] or
  * [pinModels] redraws on a change.
  */

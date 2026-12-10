@@ -81,10 +81,13 @@ class MapStateTest {
         assertEquals("t900", sections[1].choices.firstOrNull { it.isOn }?.title)
         assertEquals("t900", sections[1].fallback?.title)
 
+        assertEquals("None", sections[0].choices.single { it.isOn }.title)
         sections[0].choices[2].select()
+        assertEquals("Forage", state.sections()[0].choices.single { it.isOn }.title)
         assertEquals(listOf(MapLayer.FORAGE, MapLayer.FORAGE), state.pinModels().map { it.layer })
         assertTrue("the villagers layer is off", times.isEmpty())
         state.sections()[0].choices[3].select()
+        assertEquals("Both", state.sections()[0].choices.single { it.isOn }.title)
         assertEquals(
             listOf("location:pierres-general-store"),
             state.pinModels().filter { it.layer == MapLayer.VILLAGERS }.map { it.id },
@@ -97,7 +100,9 @@ class MapStateTest {
         )
         assertEquals(1300, times.last())
         assertEquals("t1300", state.sections()[1].choices.firstOrNull { it.isOn }?.title)
+        assertEquals("Both", state.sections()[0].choices.single { it.isOn }.title)
         state.sections()[0].choices[0].select()
+        assertEquals("None", state.sections()[0].choices.single { it.isOn }.title)
         assertTrue(state.pinModels().isEmpty())
     }
 
@@ -133,6 +138,28 @@ class MapStateTest {
         assertEquals(listOf("forage:backwoods:grape", "forage:beach:coral"), grape.pinModels().map { it.id })
         val trailer = MapState(inputs(), MapFocus("location:trailer", MapLayer.VILLAGERS))
         assertEquals(listOf("location:pierres-general-store"), trailer.pinModels().map { it.id })
+        // A focus on an area's second item, drawn inside its area's pin (by member, not by the pin's id): no extra pin.
+        val twoInOneArea = MapPins(
+            image = null,
+            pins = listOf(
+                MapPin(
+                    "forage:backwoods:grape", MapPinKind.FORAGE, itemId = "(O)398", area = "backwoods",
+                    x = 0.8, y = 0.4, seasons = listOf(Season.SUMMER),
+                ),
+                MapPin(
+                    "forage:backwoods:spice-berry", MapPinKind.FORAGE, itemId = "(O)396", area = "backwoods",
+                    x = 0.8, y = 0.4, seasons = listOf(Season.SUMMER),
+                ),
+            ),
+            offMapLocationIds = emptyList(),
+        )
+        val spiceBerry = MapState(
+            MapInputs(pins = twoInOneArea, season = Season.SUMMER),
+            MapFocus("forage:backwoods:spice-berry", MapLayer.FORAGE),
+        )
+        val drawn = spiceBerry.pinModels()
+        assertEquals(listOf("forage:backwoods:grape"), drawn.map { it.id })
+        assertEquals(setOf("forage:backwoods:grape", "forage:backwoods:spice-berry"), drawn.single().memberPinIds)
     }
 
     /** Android-only (ASV-521 mutation check): a forage pin's name is its item's, else its text, else its id. */

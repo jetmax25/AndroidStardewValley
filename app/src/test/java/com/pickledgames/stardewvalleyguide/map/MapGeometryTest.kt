@@ -42,4 +42,18 @@ class MapGeometryTest {
         assertEquals(Offset(150f, 150f), MapGeometry.offset(Offset(200f, 200f), viewport, content))
         assertEquals(Offset(0f, 300f), MapGeometry.offset(Offset(10f, 395f), viewport, content))
     }
+
+    /**
+     * Android-only (ASV-521 review, mutation check): bounds off the origin and a non-square viewport and content; iOS's
+     * cases use bounds at (0, 0) and squares, so an origin ignored or an x clamped to the y bound passes them.
+     */
+    @Test
+    fun boundsOffTheOriginAndANonSquareContentKeepTheirOwnAxes() {
+        val rect = MapGeometry.aspectFitRect(Size(100f, 100f), Rect(10f, 20f, 310f, 420f))
+        assertEquals(Rect(10f, 70f, 310f, 370f), rect)
+        assertEquals(
+            Offset(300f, 150f),
+            MapGeometry.offset(Offset(390f, 190f), viewport = Size(100f, 50f), contentSize = Size(400f, 200f)),
+        )
+    }
 }
