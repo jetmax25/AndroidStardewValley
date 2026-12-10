@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -113,9 +112,14 @@ class MonstersSource internal constructor(
     /**
      * One write on the current farm, through the [EradicationProgress] of the player viewed **now** ([playerAt], asked
      * at write time, never [playerId]); its farm's and player's lock serializes it. Nothing with no farm.
+     *
+     * The farm is the one [farm] last replayed, read without suspending (ASV-537, BACKLOG 13.4.2): a source whose scope
+     * was cancelled before its first emission (a player switch or a pop just after the tap) never replays, and waiting
+     * for it hung the write for ever. With nothing replayed yet the write does nothing, as with no farm: no row can be
+     * tapped before the source emitted the state that drew it.
      */
     suspend fun write(action: suspend (EradicationProgress) -> Unit) {
-        val id = farm.first()?.id ?: return
+        val id = farm.replayCache.firstOrNull()?.id ?: return
         action(progressFor(id, playerAt(id)))
     }
 

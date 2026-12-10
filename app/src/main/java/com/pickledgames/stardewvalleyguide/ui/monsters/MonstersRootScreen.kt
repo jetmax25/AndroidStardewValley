@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.monsters.KillGoalsModel
 import com.pickledgames.stardewvalleyguide.monsters.MonsterListModel
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
+import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
@@ -38,6 +40,9 @@ object MonstersRoot {
 
     /** A row's test tag: `monsters.root.goals`, `monsters.root.all`. */
     fun tag(row: MonstersRootRow): String = "monsters.root.${row.key}"
+
+    /** The failure row under the bar ([MonstersStrings.LOAD_FAILED]). */
+    const val LOAD_FAILED_TAG: String = "monsters.root.loadFailed"
 }
 
 /**
@@ -46,9 +51,15 @@ object MonstersRoot {
  * 112-131` at `034ccf35`). The bar "Monsters" alone (iOS's root sets no farm line, `MonstersFeature.swift:78-81`; only
  * the lists do, `:170`; ASV-445), then two rows, "Kill goals" and "Monster list", each pushing its list on the
  * Checklists tab (both are Checklists-only routes, as the root is).
+ *
+ * The rows need no source, but the root reads the group's holder ([rememberMonstersHolder]) for its failure flag:
+ * tables that fail to load draw the failure row under the bar ([MonstersStrings.LOAD_FAILED]) instead of crashing
+ * (ASV-537).
+ * The holder lives in the group's entry, so reading it here builds the group's source as the root opens.
  */
 @Composable
 fun MonstersRootScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
+    val loadFailed = rememberMonstersHolder(deps).loadFailed.collectAsState().value
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(
@@ -56,6 +67,14 @@ fun MonstersRootScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifi
                 Modifier.padding(vertical = StardewSpace.s),
                 coop = rememberCoopChrome(CoopScreen.MONSTERS),
             )
+            if (loadFailed) {
+                StardewCenteredRow(
+                    MonstersStrings.LOAD_FAILED,
+                    Modifier
+                        .padding(horizontal = StardewSpace.s, vertical = StardewSpace.m)
+                        .testTag(MonstersRoot.LOAD_FAILED_TAG),
+                )
+            }
             Column(
                 Modifier
                     .weight(1f)

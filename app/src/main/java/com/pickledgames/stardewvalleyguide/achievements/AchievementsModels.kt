@@ -20,14 +20,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
 /*
  * The Achievements list and page models (ASV-310): iOS `AchievementsRows.swift:32-77` (status, rows, "Computed") and
@@ -140,16 +143,29 @@ class AchievementsSource(
     /** The item graph's name, or null when the graph lacks the id (iOS `itemName(_:)`). */
     fun itemName(itemId: String): String? = itemNames(itemId)
 
+    private val readers = MutableStateFlow(0)
+
+    /**
+     * How many collectors read [snapshots] now (ASV-537, BACKLOG 13.4.1): a root builds one model per source on a keyed
+     * scope, so after a co-op player switch the old source has none and the new one has the root's one.
+     */
+    internal val collectors: StateFlow<Int> = readers.asStateFlow()
+
     /** The farm's flags and counts as they change; with no farm, nothing ticked and nothing counted. */
     fun snapshots(): Flow<AchievementsSnapshot> =
         progress.flatMapLatest { it?.let(::snapshots) ?: flowOf(AchievementsSnapshot()) }.distinctUntilChanged()
+            .onStart { readers.update { it + 1 } }.onCompletion { readers.update { it - 1 } }
 
     /**
      * One write on the current farm, through the progress of the player viewed **now** ([playerAt], asked at write
      * time, never [playerId]); nothing with no farm.
+     *
+     * The farm is the one [progress] last replayed, read without suspending (ASV-537, BACKLOG 13.4.2): a source whose
+     * scope was cancelled before its first emission (a player switch or a pop just after the tap) never replays, and
+     * waiting for it hung the write for ever. With nothing replayed yet the write does nothing, as with no farm.
      */
     suspend fun write(action: suspend (AchievementsProgress) -> Unit) {
-        val id = progress.first()?.farmId ?: return
+        val id = progress.replayCache.firstOrNull()?.farmId ?: return
         action(progressFor(id, playerAt(id)))
     }
 

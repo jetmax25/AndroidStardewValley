@@ -6,15 +6,21 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.update
 
 /*
  * The Skills screen group's source (ASV-306): what iOS `SkillsFeatureDependencies` hands the three view models
@@ -112,15 +118,30 @@ class SkillsSource(
     /** The current farm's progress (null with no farm) as [playerId] sees it: one instance per farm id. */
     val progress: Flow<SkillsProgress?> = farm.map { it?.second }
 
+    private val readers = MutableStateFlow(0)
+
+    /**
+     * How many collectors read [snapshots] now (ASV-537, BACKLOG 13.4.1): a root builds one model per source on a keyed
+     * scope, so after a co-op player switch the old source has none and the new one has the root's one.
+     */
+    internal val collectors: StateFlow<Int> = readers.asStateFlow()
+
     /** Levels, chosen professions and claims as the farm and its rows change; with no farm, an empty read. */
-    fun snapshots(): Flow<SkillsSnapshot> = progress.flatMapLatest { it?.let(::snapshots) ?: flowOf(SkillsSnapshot()) }
+    fun snapshots(): Flow<SkillsSnapshot> =
+        progress.flatMapLatest { it?.let(::snapshots) ?: flowOf(SkillsSnapshot()) }
+            .onStart { readers.update { it + 1 } }.onCompletion { readers.update { it - 1 } }
 
     /**
      * One write on the current farm, as the player viewed **now** ([playerAt], asked at write time, never [playerId]),
      * handed a fresh read of that player's rows to guard it (a card not offered, a box not drawn); nothing with no farm.
+     *
+     * The farm is the one [farm] last replayed, read without suspending (ASV-537, BACKLOG 13.4.2): a source whose scope
+     * was cancelled before its first emission (a player switch or a pop just after the tap) never replays, and waiting
+     * for it hung the write for ever. With nothing replayed yet the write does nothing, as with no farm. (The guard's
+     * read is a fresh Room read of the writer's rows, not a shared flow, so it never waits on this source's scope.)
      */
     suspend fun write(action: suspend (SkillsProgress, SkillsSnapshot) -> Unit) {
-        val id = farm.first()?.first ?: return
+        val id = farm.replayCache.firstOrNull()?.first ?: return
         val writer = progressFor(id, playerAt(id))
         action(writer, snapshots(writer).first())
     }

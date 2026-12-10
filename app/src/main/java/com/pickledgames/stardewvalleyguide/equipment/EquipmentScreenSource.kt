@@ -7,15 +7,21 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
@@ -62,6 +68,14 @@ class EquipmentScreenSource(
     /** The current farm's progress (null with no farm) as [playerId] sees it: one instance per farm id. */
     val progress: Flow<EquipmentProgress?> = farm.map { it?.second }
 
+    private val readers = MutableStateFlow(0)
+
+    /**
+     * How many collectors read [states] now (ASV-537, BACKLOG 13.4.1): a root builds one model per source on a keyed
+     * scope, so after a co-op player switch the old source has none and the new one has the root's one.
+     */
+    internal val collectors: StateFlow<Int> = readers.asStateFlow()
+
     /** The farm's owned flags, `combat` mastery and Ginger Island as they change; with no farm nothing is owned. */
     fun states(): Flow<EquipmentFarmState> =
         combine(
@@ -72,17 +86,23 @@ class EquipmentScreenSource(
             context.map { it.gingerIslandUnlocked }.distinctUntilChanged(),
         ) { (owned, mastery), island -> EquipmentFarmState(owned, mastery, island) }
             .distinctUntilChanged()
+            .onStart { readers.update { it + 1 } }.onCompletion { readers.update { it - 1 } }
 
     /**
      * A box (a check-off, the only write): flips [rowId]'s owned flag when the farm can have the row now or already
      * owns it (iOS `EquipmentViewModels.swift:105-109, 324-329`). Nothing for an id no table holds, a row outside
      * [collection] (when given), a row the farm cannot have, or no farm. The player is the one viewed now ([playerAt]);
      * under that farm's and player's [lockFor], the flags are read fresh and the decision is made there.
+     *
+     * The farm is the one [farm] last replayed, read without suspending (ASV-537, BACKLOG 13.4.2): a source whose scope
+     * was cancelled before its first emission (a player switch or a pop just after the tap) never replays, and waiting
+     * for it hung the write for ever. With nothing replayed yet the toggle does nothing, as with no farm. [context] is
+     * not a shared flow (a fresh read of the store's current farm), so its `first()` never waits on this source's scope.
      */
     suspend fun toggle(rowId: String, collection: EquipmentCollection? = null) {
         val entry = catalog.entry(rowId) ?: return
         if (collection != null && entry.collection != collection) return
-        val id = farm.first()?.first ?: return
+        val id = farm.replayCache.firstOrNull()?.first ?: return
         val player = playerAt(id)
         val writer = progressFor(id, player)
         lockFor(id, player).withLock {
