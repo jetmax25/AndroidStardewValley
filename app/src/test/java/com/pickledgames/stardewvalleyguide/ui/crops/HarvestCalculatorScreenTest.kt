@@ -9,7 +9,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -46,6 +48,7 @@ import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewReportButtonMetric
+import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
@@ -54,9 +57,11 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
+import com.pickledgames.stardewvalleyguide.ui.shell.buildTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -138,11 +143,18 @@ class HarvestCalculatorScreenTest {
         sprite = { SpriteResolver.resolve(context, it) },
     )
 
+    /** A shell environment through the one test builder (ASV-531, BACKLOG 15.2): no farm line and no co-op by default. */
+    private fun testEnvironment(
+        farmName: StateFlow<String?> = MutableStateFlow(null),
+        coop: CoopPlayers? = null,
+        viewedPlayer: StateFlow<String> = MutableStateFlow(ProgressScope.HOST),
+    ): ShellEnvironment = buildTestShellEnvironment(guideData, store, composer, farmName, coop, viewedPlayer)
+
     /** The calculator of [itemId] alone on [tab], under [environment] (no co-op by default). */
     private fun showCalculator(
         itemId: String = CAULIFLOWER,
         tab: ShellTab = ShellTab.Farm,
-        environment: ShellEnvironment = ShellEnvironment(guideData, store, composer),
+        environment: ShellEnvironment = testEnvironment(),
     ) {
         val deps = deps()
         compose.setContent {
@@ -158,7 +170,7 @@ class HarvestCalculatorScreenTest {
     }
 
     private fun showShell() {
-        val environment = ShellEnvironment(guideData, store, composer)
+        val environment = testEnvironment()
         compose.setContent {
             if (composed) {
                 nav = rememberNavController()
@@ -208,18 +220,29 @@ class HarvestCalculatorScreenTest {
     /**
      * iOS `testTheCropDetailsCalculatorRowPushesTheCalculatorAndItsPlantingsRow`: the crop page's "Harvest calculator"
      * row pushes the calculator on the same tab, titled "Harvest calculator", and its "My plantings" row pushes My
-     * plantings on that tab.
+     * plantings on that tab. Run on Farm here and on Villagers below (the Farm destinations are on every tab; LANES
+     * rule 5).
      */
     @Test
     fun testTheCropDetailsCalculatorRowPushesTheCalculatorAndItsPlantingsRow() {
+        calculatorRowPushesTheCalculatorAndItsPlantingsRow(ShellTab.Farm)
+    }
+
+    /** ASV-539 (BACKLOG 13.5.5): the same on the Villagers tab, so a route hard-coded to the Farm tab fails. */
+    @Test
+    fun testTheCropDetailsCalculatorRowPushesTheCalculatorAndItsPlantingsRow_onTheVillagersTab() {
+        calculatorRowPushesTheCalculatorAndItsPlantingsRow(ShellTab.Villagers)
+    }
+
+    private fun calculatorRowPushesTheCalculatorAndItsPlantingsRow(onTab: ShellTab) {
         farm()
         showShell()
-        tab(ShellTab.Farm).performClick()
-        compose.runOnUiThread { ShellNavigator(nav).push(CropsRoutes.crop(ShellTab.Farm, CAULIFLOWER)) }
+        tab(onTab).performClick()
+        compose.runOnUiThread { ShellNavigator(nav).push(CropsRoutes.crop(onTab, CAULIFLOWER)) }
         waitFor(hasTestTag(CropPageMetric.CALCULATOR_TAG))
         compose.onNodeWithTag(CropPageMetric.CALCULATOR_TAG).performScrollTo().performClick()
         waitFor(hasTestTag(HarvestCalculatorMetric.SCREEN_TAG))
-        assertEquals("tab/Farm/crop/(O)190/calculator", route())
+        assertEquals("tab/${onTab.key}/crop/(O)190/calculator", route())
         assertTrue(compose.onAllNodes(hasContentDescription("Harvest calculator") and isHeading()).fetchSemanticsNodes().isNotEmpty())
         compose.onNode(hasText("Cauliflower") and isHeading()).assertExists()
         // No Report: only the crop page is a ReportableScreen (LANES rule 7).
@@ -227,7 +250,7 @@ class HarvestCalculatorScreenTest {
 
         compose.onNodeWithTag(HarvestCalculatorMetric.PLANTINGS_TAG).performScrollTo().performClick()
         compose.waitForIdle()
-        assertEquals("tab/Farm/crops/plantings", route())
+        assertEquals("tab/${onTab.key}/crops/plantings", route())
     }
 
     /**
@@ -312,6 +335,116 @@ class HarvestCalculatorScreenTest {
         compose.onNode(hasTestTag(HarvestCalculatorMetric.YEAR_TAG) and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "1")).assertExists()
     }
 
+    /**
+     * ASV-539 (BACKLOG 13.5.1): two taps on the Planted stepper's + inside one frame (the clock paused, both made before
+     * the page redraws) step twice, Spring 1 to Spring 3: each step reads the day the model holds (iOS
+     * `Stepper(value: $model.plantDay)`), not the day the stepper drew (which gave Spring 2).
+     */
+    @Test
+    fun twoQuickTapsOnPlantedPlus_stepTwice() {
+        farm()
+        showCalculator()
+        assertStepper(HarvestCalculatorMetric.DAY_TAG, "Spring 1")
+        quickTaps(stepperButton(StardewStepperCard.PLUS_TAG, DAY_STEPPER), times = 2)
+        assertStepper(HarvestCalculatorMetric.DAY_TAG, "Spring 3")
+    }
+
+    /**
+     * ASV-539: from 3, two quick taps on How many's minus read 1 (never 2). Then from 3 again, three taps in one frame
+     * (all drawn at 3, so minus is enabled for each): the third stays at 1, the range's floor, kept inside the model's
+     * update.
+     */
+    @Test
+    fun twoQuickTapsOnHowManyMinus_stepTwice() {
+        farm()
+        showCalculator()
+        compose.onNodeWithTag(HarvestCalculatorMetric.QUANTITY_TAG).performScrollTo()
+        repeat(2) { stepperButton(StardewStepperCard.PLUS_TAG, QUANTITY_STEPPER).performClick() }
+        assertStepper(HarvestCalculatorMetric.QUANTITY_TAG, "3")
+        quickTaps(stepperButton(StardewStepperCard.MINUS_TAG, QUANTITY_STEPPER), times = 2)
+        assertStepper(HarvestCalculatorMetric.QUANTITY_TAG, "1")
+
+        repeat(2) { stepperButton(StardewStepperCard.PLUS_TAG, QUANTITY_STEPPER).performClick() }
+        assertStepper(HarvestCalculatorMetric.QUANTITY_TAG, "3")
+        quickTaps(stepperButton(StardewStepperCard.MINUS_TAG, QUANTITY_STEPPER), times = 3)
+        assertStepper(HarvestCalculatorMetric.QUANTITY_TAG, "1")
+    }
+
+    /**
+     * ASV-539: two quick taps on Agriculturist (no frame between) end where they began, off: each flips what the model
+     * holds (iOS `Toggle(isOn: $model.agriculturist)`); setting `!drawn` set on twice. A third tap turns it on (the
+     * taps act).
+     */
+    @Test
+    fun twoQuickTapsOnAgriculturist_endWhereTheyBegan() {
+        farm()
+        showCalculator()
+        twoQuickTapsEndWhereTheyBegan(HarvestCalculatorMetric.AGRICULTURIST_TAG)
+    }
+
+    /** ASV-539: the same for Paddy near water on a paddy crop (Unmilled Rice, `(O)271`, `isPaddy` in `Crops.json`). */
+    @Test
+    fun twoQuickTapsOnPaddy_endWhereTheyBegan() {
+        farm()
+        showCalculator(itemId = UNMILLED_RICE)
+        twoQuickTapsEndWhereTheyBegan(HarvestCalculatorMetric.PADDY_TAG)
+    }
+
+    /**
+     * The switch tagged [tag] starts off; two quick taps leave it off, and one more tap turns it on. The drawn inputs
+     * follow the model a hop later (an idle wait does not cover it), so after the taps the Planted stepper's + is
+     * tapped too and the check waits until the day it set is drawn: the inputs are one value, so that frame also draws
+     * the switch as the taps left it, and the switch is read in that frame.
+     */
+    private fun twoQuickTapsEndWhereTheyBegan(tag: String) {
+        assertSwitch(tag, ToggleableState.Off)
+        quickTaps(compose.onNodeWithTag(tag), times = 2)
+        stepperButton(StardewStepperCard.PLUS_TAG, DAY_STEPPER).performScrollTo().performClick()
+        assertStepper(HarvestCalculatorMetric.DAY_TAG, "Spring 2")
+        compose.onNode(hasTestTag(tag) and SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.Off))
+            .performScrollTo().assertExists()
+        quickTaps(compose.onNodeWithTag(tag), times = 1)
+        stepperButton(StardewStepperCard.PLUS_TAG, DAY_STEPPER).performScrollTo().performClick()
+        assertStepper(HarvestCalculatorMetric.DAY_TAG, "Spring 3")
+        compose.onNode(hasTestTag(tag) and SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
+            .performScrollTo().assertExists()
+    }
+
+    /** The [sign] button ([StardewStepperCard.PLUS_TAG] or MINUS_TAG) of the [index]th stepper (0 Planted, 1 Year, 2 How many). */
+    private fun stepperButton(sign: String, index: Int) =
+        compose.onAllNodesWithTag(sign, useUnmergedTree = true)[index]
+
+    /**
+     * Taps [node] [times] times with the clock paused and no frame between the taps (all run on the UI thread in one
+     * block, each through the node's click action, so every tap sees what the last frame drew), then lets frames run.
+     */
+    private fun quickTaps(node: SemanticsNodeInteraction, times: Int) {
+        val click = checkNotNull(node.performScrollTo().fetchSemanticsNode().config[SemanticsActions.OnClick].action)
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { repeat(times) { click() } }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+    }
+
+    /**
+     * Waits (up to [TIMEOUT]) until the stepper tagged [tag] reads [value], then asserts what it reads, so a failure
+     * names the value drawn (e.g. "Spring 2" where "Spring 3" was due).
+     */
+    private fun assertStepper(tag: String, value: String) {
+        val matcher = hasTestTag(tag) and SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, value)
+        runCatching { waitFor(matcher) }
+        assertEquals(value, compose.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+    }
+
+    /** Waits until the switch tagged [tag] reads [state], then asserts it. */
+    private fun assertSwitch(tag: String, state: ToggleableState) {
+        val matcher = hasTestTag(tag) and SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, state)
+        waitFor(matcher)
+        compose.onNode(matcher).assertExists()
+    }
+
     /** Artisan on persists `professionToggles/artisan = on` for the host; Tiller stays off (one write, no branch rule). */
     @Test
     fun artisanOn_persistsForTheHost_andTillerStaysOff() {
@@ -360,17 +493,27 @@ class HarvestCalculatorScreenTest {
         assertEquals(listOf("tab/Farm/machines/calculator?input=(O)258"), pushed)
     }
 
-    /** "See all" in the shell lands on `tab/Farm/machines/calculator?input=(O)258` (Coming soon until ASV-464). */
+    /** "See all" in the shell lands on `tab/Farm/machines/calculator?input=(O)258`. */
     @Test
     fun seeAll_landsOnTheMachinesCalculatorOnTheSameTab() {
+        seeAllLandsOnTheMachinesCalculator(ShellTab.Farm)
+    }
+
+    /** ASV-539 (BACKLOG 13.5.5): on the Villagers tab, "See all" lands on `tab/Villagers/machines/calculator?input=(O)258`. */
+    @Test
+    fun seeAll_landsOnTheMachinesCalculatorOnTheSameTab_onTheVillagersTab() {
+        seeAllLandsOnTheMachinesCalculator(ShellTab.Villagers)
+    }
+
+    private fun seeAllLandsOnTheMachinesCalculator(onTab: ShellTab) {
         farm(day = 1, season = Season.SUMMER)
         showShell()
-        tab(ShellTab.Farm).performClick()
-        compose.runOnUiThread { ShellNavigator(nav).push(CropsRoutes.calculator(ShellTab.Farm, BLUEBERRY)) }
+        tab(onTab).performClick()
+        compose.runOnUiThread { ShellNavigator(nav).push(CropsRoutes.calculator(onTab, BLUEBERRY)) }
         waitFor(hasTestTag(HarvestCalculatorMetric.SEE_ALL_TAG))
         compose.onNodeWithTag(HarvestCalculatorMetric.SEE_ALL_TAG).performScrollTo().performClick()
         compose.waitForIdle()
-        assertEquals("tab/Farm/machines/calculator?input=(O)258", route())
+        assertEquals("tab/${onTab.key}/machines/calculator?input=(O)258", route())
     }
 
     /**
@@ -382,7 +525,7 @@ class HarvestCalculatorScreenTest {
     fun theFirstFrame_hasThePagesOwnTitle() {
         farm()
         val deps = deps()
-        val environment = ShellEnvironment(guideData, store, composer, MutableStateFlow("Pelican Farm"))
+        val environment = testEnvironment(farmName = MutableStateFlow("Pelican Farm"))
         compose.mainClock.autoAdvance = false
         compose.setContent {
             if (composed) {
@@ -410,7 +553,7 @@ class HarvestCalculatorScreenTest {
         compose.setContent {
             if (composed) {
                 StardewTheme(darkTheme = false, language = "en") {
-                    CompositionLocalProvider(LocalShellEnvironment provides ShellEnvironment(guideData, store, composer)) {
+                    CompositionLocalProvider(LocalShellEnvironment provides testEnvironment()) {
                         HarvestCalculatorScreen(deps, ShellTab.Farm, "(O)99999")
                     }
                 }
@@ -431,7 +574,7 @@ class HarvestCalculatorScreenTest {
         val farmId = farm()
         val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
         runBlocking { coop.addPlayer(farmId, PlayerRecord(id = SAM, name = "Sam")) }
-        showCalculator(environment = ShellEnvironment(guideData, store, composer, coop = coop, viewedPlayer = coop.viewedPlayer()))
+        showCalculator(environment = testEnvironment(coop = coop, viewedPlayer = coop.viewedPlayer()))
         chooseSpeedGro()
         assertTrue(runBlocking { withTimeout(TIMEOUT) { coop.setViewedPlayer(farmId, SAM) } })
         compose.onNodeWithTag(HarvestCalculatorMetric.ARTISAN_TAG).performScrollTo().performClick()
@@ -534,6 +677,9 @@ class HarvestCalculatorScreenTest {
         const val TIMEOUT = 10_000L
         const val CAULIFLOWER = "(O)190"
         const val BLUEBERRY = "(O)258"
+        const val UNMILLED_RICE = "(O)271"
+        const val DAY_STEPPER = 0
+        const val QUANTITY_STEPPER = 2
         const val SAM = "player-SAM"
 
         /** The first farm [farm] makes in a fresh database: the one the lock wait in [closeScreen] checks. */
