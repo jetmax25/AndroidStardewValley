@@ -164,12 +164,19 @@ class EquipmentScreenTest {
 
     /** Scrolls the list on screen to the row [tag] (a lazy list composes only what is near the screen). */
     private fun scrollTo(tag: String) {
+        // ASV-530: wait for the list before scrolling it and for the row after, so scroll timing under load cannot throw.
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasTestTag(tag))
+        waitForTag(tag)
     }
 
-    /** A box's state as TalkBack reads it: "Done" or "Not done". */
+    /**
+     * A box's state as TalkBack reads it: "Done" or "Not done"; null while the node is missing (a lazy row scrolled
+     * away or recomposing), so a read inside `waitUntil` returns false instead of throwing (ASV-530).
+     */
     private fun state(tag: String): String? =
-        compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+        compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().firstOrNull()?.config
+            ?.getOrNull(SemanticsProperties.StateDescription)
 
     private fun owned(): Set<String> = runBlocking { EquipmentProgress(store, farmId).ownedIds().first() }
 
@@ -215,11 +222,12 @@ class EquipmentScreenTest {
         waitFor("Weapons, 0 of 62")
         val sword = rowTag(EquipmentCollection.WEAPONS, GALAXY_SWORD)
         scrollTo(sword)
-        assertEquals(NOT_DONE, state(sword))
+        compose.waitUntil(TIMEOUT) { state(sword) == NOT_DONE }
 
         // The box: a check-off; the list stays.
         compose.onNodeWithTag(sword).performCustomAccessibilityActionWithLabel(StardewComponentStrings.MARK_DONE)
         compose.waitUntil(TIMEOUT) { GALAXY_SWORD in owned() }
+        waitForTag(sword)
         compose.waitUntil(TIMEOUT) { state(sword) == DONE }
         assertEquals("tab/Checklists/equipment/list/weapons", route())
 
@@ -235,13 +243,13 @@ class EquipmentScreenTest {
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText(EQUIPMENT_DETAILS).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(EQUIPMENT_DETAILS).performScrollTo().performClick()
         waitForRoute("tab/Checklists/equipment/item/(W)4")
-        waitForTag(EquipmentPageTags.OWNED)
-        assertEquals(DONE, state(EquipmentPageTags.OWNED))
+        compose.waitUntil(TIMEOUT) { state(EquipmentPageTags.OWNED) == DONE }
         assertTrue(barSays("Galaxy Sword"))
 
         // Owned toggles in place (iOS reloads; no go-back).
         compose.onNodeWithTag(EquipmentPageTags.OWNED).performClick()
         compose.waitUntil(TIMEOUT) { GALAXY_SWORD !in owned() }
+        waitForTag(EquipmentPageTags.OWNED)
         compose.waitUntil(TIMEOUT) { state(EquipmentPageTags.OWNED) == NOT_DONE }
         assertEquals("tab/Checklists/equipment/item/(W)4", route())
     }

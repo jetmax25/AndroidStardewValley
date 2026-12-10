@@ -1,0 +1,13 @@
+{"table": "MapPins", "schemaVersion": 1, "contentVersion": 8, "gameVersion": "1.6.15",
+ "generatedBy": "fixture",
+ "meta": {"image": {"name": "Rotated Map", "width": 538, "height": 818}, "offMap": ["oasis", "calico-desert"]},
+ "rows": [{"id": "location:farm", "kind": "location", "locationId": "farm", "itemId": null, "text": null, "area": null,
+   "x": 0.6013, "y": 0.4358, "seasons": []},
+  {"id": "forage:secret-woods:common-mushroom", "kind": "forage", "locationId": null, "itemId": "(O)404",
+   "text": null, "area": "secret-woods", "x": 0.5344, "y": 0.0984, "seasons": ["spring", "fall"]},
+  {"id": "location:beach", "kind": "location", "locationId": "beach", "itemId": null, "text": null, "area": null,
+   "x": 0.2035, "y": 0.7219, "seasons": []},
+  {"id": "forage:beach:party-shell", "kind": "forage", "locationId": null, "itemId": null, "text": "Party Shell",
+   "area": "beach", "x": 0.2091, "y": 0.7035, "seasons": ["summer"]},
+  {"id": "location:stardrop-saloon", "kind": "location", "locationId": "stardrop-saloon", "itemId": null,
+   "text": null, "area": null, "x": 0.4712, "y": 0.6669, "seasons": []}]}

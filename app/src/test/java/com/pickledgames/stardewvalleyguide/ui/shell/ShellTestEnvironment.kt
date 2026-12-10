@@ -36,9 +36,7 @@ fun shellTestEnvironment(
     viewedPlayer: StateFlow<String> = MutableStateFlow(ProgressScope.HOST),
 ): ShellEnvironment {
     val name = runBlocking { farmDisplayName(store.currentFarm().first()?.name.orEmpty()) }
-    return ShellEnvironment(
-        guideData, store, FeedbackComposer(NoMail), farmName = MutableStateFlow(name), coop = coop, viewedPlayer = viewedPlayer,
-    )
+    return buildTestShellEnvironment(guideData, store, FeedbackComposer(NoMail), MutableStateFlow(name), coop, viewedPlayer)
 }
 
 /**
@@ -59,10 +57,25 @@ fun liveShellEnvironment(
     composer: FeedbackComposer,
     scope: CoroutineScope,
     coop: CoopPlayers? = null,
-): ShellEnvironment = ShellEnvironment(
+): ShellEnvironment = buildTestShellEnvironment(
     guideData, store, composer, shellFarmNames(store, scope), coop,
     coop?.viewedPlayer() ?: MutableStateFlow(ProgressScope.HOST),
 )
+
+/**
+ * ASV-531: the one place a test helper builds a [ShellEnvironment]. [shellTestEnvironment] (farm line read now and
+ * fixed), [liveShellEnvironment] (read now, then following the store) and the Checklists helper
+ * (`ui/checklists/ChecklistsTestShell.kt`'s `rememberTestShellEnvironment`: null first, then following the store) each
+ * pass their own farm line and viewed player; nothing else differs.
+ */
+fun buildTestShellEnvironment(
+    guideData: GuideData,
+    store: FarmStore,
+    composer: FeedbackComposer,
+    farmName: StateFlow<String?>,
+    coop: CoopPlayers?,
+    viewedPlayer: StateFlow<String>,
+): ShellEnvironment = ShellEnvironment(guideData, store, composer, farmName, coop, viewedPlayer)
 
 /** [content] under [environment] ([LocalShellEnvironment]). */
 @Composable
