@@ -112,7 +112,7 @@ start alone: 530, 531, 532, 533, 536, 537, 538, 539, 541, 542, 543, 544, 545, 54
 | `test/…/testing/RoomTestDb.kt`, `test/…/testing/RoomTestDbTest.kt` | ASV-531 → ASV-525 → ASV-535 → ASV-534 → S7b-ASV-590 | 531: the watchdog (creates the test class); 525: the teardown lock check and its allow-list; then each ticket's locks and held-lock cases |
 | `test/…/ui/villagers/VillagerDetailScreenTest.kt` | ASV-524 → ASV-534 | 524: the "Show on map" row; 534: one call site to the read-only form |
 | `map/MapPlaces.kt` | ASV-522 → ASV-534 | 522: new; 534: the read-only villager form |
-| `docs/sprints/BACKLOG.md` (section 15) | ASV-525 only | one row per allow-list entry |
+| `docs/sprints/BACKLOG.md` (section 15) | ASV-531 → ASV-525 → S7b-ASV-590 | 531: a row per watchdog failure; 525: a row per allow-list entry; 590: a row per entry it adds (only tests of 7b tickets already merged, named in its PR) |
 | `app/build.gradle` | ASV-531 only | the Gradle `Test.timeout` |
 | `docs/parity/PROCESS.md` | ASV-530 only (the "Known CI flakes" rows it fixes) | |
 | `docs/parity/DECISIONS.md` | ASV-545 only (A12's caller list, BACKLOG 14.9.1) | |

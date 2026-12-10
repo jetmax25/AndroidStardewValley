@@ -40,7 +40,7 @@ Exactly these, and no other: `test/…/testing/RoomTestDb.kt`, `test/…/testing
 - Removing the twenty hand waits: they stay; each is harmless and some wait for more than a lock.
 - `CoopSprintFiveTest` (done by ASV-496; ASV-547 adds a case).
 
-**Files:** `test/…/testing/RoomTestDb.kt` (the watchdog only), `test/…/testing/TestWatchdog.kt` (new), `test/…/testing/RoomTestDbTest.kt` (new), `app/build.gradle` (`Test.timeout` only), `test/…/ui/checklists/CoopChecklistsTest.kt`, `test/…/ui/farm/FarmSettingsScreenTest.kt`, `test/…/ui/shell/CoopChromeTest.kt`, `test/…/ui/itemdetail/ItemDetailScreenTest.kt`, `test/…/ui/shell/ShellTestEnvironment.kt`, `test/…/ui/checklists/ChecklistsTestShell.kt`. About 240 lines (tests and test helpers about 230; Gradle about 10; no production code).
+**Files:** `test/…/testing/RoomTestDb.kt` (the watchdog only), `test/…/testing/TestWatchdog.kt` (new), `test/…/testing/RoomTestDbTest.kt` (new), `app/build.gradle` (`Test.timeout` only), `test/…/ui/checklists/CoopChecklistsTest.kt`, `test/…/ui/farm/FarmSettingsScreenTest.kt`, `test/…/ui/shell/CoopChromeTest.kt`, `test/…/ui/itemdetail/ItemDetailScreenTest.kt`, `test/…/ui/shell/ShellTestEnvironment.kt`, `test/…/ui/checklists/ChecklistsTestShell.kt`, `docs/sprints/BACKLOG.md` (section 15: a row per watchdog failure recorded). About 240 lines (tests and test helpers about 230; Gradle about 10; no production code).
 
 ## Which existing tests this may make fail
 
@@ -57,7 +57,7 @@ Exactly these, and no other: `test/…/testing/RoomTestDb.kt`, `test/…/testing
 - [ ] `FarmSettingsScreenTest.addPlayerSam_thenTheHostCannotBeRemoved_thenRemoveSamShowsTheStepperAtOne` waits for the co-op lock and passes.
 - [ ] `CoopChromeTest.testRosterEditsAndSwitchesNeverFireACheckOffOrAMilestone` asserts the rows before the removal too. It fails when a stray completion is written under Ben's id before the removal (a local edit, recorded). `choose()` checks the row exists and derives `viewing` from `PlayerRecord.progressPlayerId`.
 - [ ] `grep -rn "ShellEnvironment(" app/src/test` finds one construction site (the shared builder); no golden changed.
-- [ ] `git diff --name-only $(git merge-base HEAD origin/master)..HEAD -- app/src/test` lists only the files in "Test files this ticket may edit".
+- [ ] `git diff --name-only $(git merge-base HEAD origin/master)..HEAD -- app/src/test` lists only the files in "Test files this ticket may edit" (`-- app/src/test`).
 - [ ] The full suite ran three times; every watchdog failure is recorded as a BACKLOG row (close-out).
 - [ ] Validate command green (`.claude/sprint-config.json`).
 

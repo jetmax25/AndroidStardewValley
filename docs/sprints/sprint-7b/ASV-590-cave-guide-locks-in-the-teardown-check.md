@@ -22,14 +22,15 @@
 - Any change to the three lock maps themselves (their tickets own them).
 - Any other sprint-7b store: the Volcano, secret-area and island toggles are one-row transactions with no lock (ASV-575, ASV-580; LANES rule 2).
 
-**Files:** `test/…/testing/RoomTestDb.kt` (three list lines), `test/…/testing/RoomTestDbTest.kt` (three cases). No main code, no golden. About 60 lines.
+**Files:** `test/…/testing/RoomTestDb.kt` (three list lines), `test/…/testing/RoomTestDbTest.kt` (three cases), `docs/sprints/BACKLOG.md` (section 15: a row per allow-list entry it adds). No main code, no golden. About 60 lines.
 
 ## Acceptance criteria
 
 - [ ] `RoomTestDbTest.aHeldMinesProgressLock_failsTheTest`: a test body that leaves `MinesProgress.lockFor(farm)` held fails at teardown naming it, and the database is closed anyway.
 - [ ] `RoomTestDbTest.aHeldMinesPrepLock_failsTheTest`: the same for `MinesPrepChecklist.lockFor(farm)`.
 - [ ] `RoomTestDbTest.aHeldSkullCavernLock_failsTheTest`: the same for `SkullCavernProgress.lockFor(farm)`.
-- [ ] The full suite passes with the three maps on the list. A failure is fixed in that ticket's test if the test is this sprint's, else listed on S7a-ASV-525's allow-list with a BACKLOG row.
+- [ ] The full suite passes with the three maps on the list. This ticket edits no test file outside **Files**: a failure is listed on S7a-ASV-525's allow-list (lock name and key) with a BACKLOG row, and only for tests of 7b tickets already merged, each named in its PR.
+- [ ] Each of the three cases releases its own lock in a `finally` (S7a-ASV-525).
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents

@@ -1,9 +1,9 @@
 # Sprint 7a: Explore, part 1 (routing, Calendar, Shops, More, Map) and the sprint-6 follow-ups
 
-Sprint 7 (MATRIX "Explore (S7)") plus every BACKLOG row marked **S7** is about 75 tickets, against the 40–47 a sprint of this pipeline has run well (sprint 6a: 47, sprint 6b: 39). It is split in two (decision 1):
+Sprint 7 (MATRIX "Explore (S7)") plus every BACKLOG row marked **S7** is 77 tickets (7a 46, 7b 31), against the 40–47 a sprint of this pipeline has run well (sprint 6a: 47, sprint 6b: 39). It is split in two (decision 1):
 
 - **Sprint 7a (this folder, 46 tickets):** one routing ticket for the whole Explore hub (ASV-500); Calendar + festivals (ASV-501–509); Shops (ASV-510–514); More (ASV-515–519); Map + pins with "Show on map" (ASV-520–524); and every BACKLOG row marked S7 (ASV-525, ASV-530–549, plus BACKLOG 5.8, 5.11, 8.3.1 and 8.3.2 inside the feature tickets that own their code).
-- **Sprint 7b ([../sprint-7b/README.md](../sprint-7b/README.md), 31 tickets):** the Cave Guide with the monster page's Mines rows and the `mines` / `deepestFloor` writer (ASV-560–579), and Ginger Island with Perfection's Golden Walnuts (ASV-580–589). Its tickets start as soon as their sprint-7a dependencies merge (PROCESS "Sprints overlap").
+- **Sprint 7b ([../sprint-7b/README.md](../sprint-7b/README.md), 31 tickets):** the Cave Guide with the monster page's Mines rows and the `mines` / `deepestFloor` writer (ASV-560–579), and Ginger Island with Perfection's Golden Walnuts (ASV-580–589), plus ASV-590 (the Cave Guide's locks in the teardown check). Its tickets start as soon as their sprint-7a dependencies merge (PROCESS "Sprints overlap").
 
 Ports iOS `CalendarFeature`, `ShopsFeature`, `MoreFeature` (without its Pro settings, S8), `MapFeature`, and their `AppShell/AppShellCoordinator.swift` wiring at `034ccf35`.
 

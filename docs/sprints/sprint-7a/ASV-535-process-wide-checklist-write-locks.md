@@ -42,7 +42,7 @@ Each race test: two sources of one farm (two instances, as two tabs make), over 
 - [ ] `FishPondModelsTest.twoSourcesOnTwoThreads_neverLoseAPondStep`: two sources each step one pond's capacity +1 a hundred times; the stored value is 200 more than the start (capped as the model caps).
 - [ ] `BooksModelsTest.twoReadTogglesOnTwoSources_endWhereTheyBegan`: two sources toggle one book once each on two threads with the lock deleted; the book ends unread.
 - [ ] `grep -n "Mutex()" app/src/main/java/com/pickledgames/stardewvalleyguide/{quests/QuestsListModel.kt,secretnotes/SecretNotesListModel.kt,extras/BooksModels.kt,extras/RaccoonModels.kt,extras/FishPondModels.kt}` finds only the companion maps' `Mutex()` factories (none in `BooksModels.kt`).
-- [ ] One new case in `RoomTestDbTest` (ASV-531's class, ASV-525's lock-check cases), `aHeldChecklistSourceLock_failsTheTest`: a test body that leaves `QuestsSource.lockFor(farm)` held fails at teardown naming it.
+- [ ] One new case in `RoomTestDbTest` (ASV-531's class, ASV-525's lock-check cases), `aHeldChecklistSourceLock_failsTheTest` (it releases its own lock in a `finally`, ASV-525): a test body that leaves `QuestsSource.lockFor(farm)` held fails at teardown naming it.
 - [ ] Every existing test of the five model test files green and unchanged.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 

@@ -43,7 +43,7 @@ The four villager write paths default their write player to the player the sourc
   22. `test/…/ui/villagers/VillagerRelationshipCardTest.kt` (1)
   23. `test/…/villagers/FriendshipEditorModelTest.kt` (1)
   Plus the sprint-7a tests that build these classes before this ticket lands (the same grep at dispatch decides which do): `test/…/map/MapPlacesTest.kt` (ASV-522), `test/…/map/ShowOnMapWiringTest.kt` (ASV-524), `test/…/ui/map/MapScreenTest.kt` (ASV-523). A mechanical edit; no assertion changes.
-- `test/…/testing/RoomTestDb.kt`: add `FriendshipProgress.giftLock` (exposed `internal` with `@VisibleForTesting`, `…/villagers/FriendshipProgress.kt:191`), ASV-533's `FriendshipProgress.lockFor` map and `FriendshipEditorEdits`' editor lock map to the teardown lock check ASV-525 adds, in the form ASV-525 defines.
+- `test/…/testing/RoomTestDb.kt`: add `FriendshipProgress.giftLock` (exposed `internal` with `@VisibleForTesting`, `…/villagers/FriendshipProgress.kt:191`), ASV-533's `FriendshipProgress.lockFor` map and `FriendshipEditorEdits`' editor lock map to the teardown lock check ASV-525 adds, in the form ASV-525 defines. The editor map is keyed by farm and villager; `processLocks` has no villager list, so for it the check walks the map's own entries (the map is `internal`) and takes those whose farm id is one of the test's farms; no villager id is needed.
 
 ## Out of scope
 
@@ -56,7 +56,7 @@ The four villager write paths default their write player to the player the sourc
 
 - [ ] `grep -nE "writePlayer: suspend \(\) -> String = " app/src/main/java/com/pickledgames/stardewvalleyguide/villagers/` finds nothing.
 - [ ] `FriendshipProgressTest.aReadOnlyProgress_refusesAWrite`: `FriendshipProgress.readOnly(…).setSpouse("Abigail")` throws `IllegalStateException` and writes no row; its `spouseId()` reads as the full one does. `HeartEventProgressTest.aReadOnlyProgress_refusesAWrite`: the same for `setSeen`.
-- [ ] Two new cases in `RoomTestDbTest` (ASV-531's class, ASV-525's lock-check cases), `aHeldGiftLock_failsTheTest` and `aHeldFriendshipLock_failsTheTest`: a test body that leaves `FriendshipProgress.giftLock`, then `FriendshipProgress.lockFor(farm, player)`, held fails at teardown naming the lock.
+- [ ] Two new cases in `RoomTestDbTest` (ASV-531's class, ASV-525's lock-check cases), `aHeldGiftLock_failsTheTest` and `aHeldFriendshipLock_failsTheTest` (each releases its own lock in a `finally`, ASV-525): a test body that leaves `FriendshipProgress.giftLock`, then `FriendshipProgress.lockFor(farm, player)`, held fails at teardown naming the lock.
 - [ ] Every existing test in the 23 files and the sprint-7a map tests green with no assertion changed (the diff of each is call-site arguments only; the PR lists the files).
 - [ ] `./gradlew assembleDebug` compiles with the defaults removed (no main caller relied on them).
 - [ ] Validate command green (`.claude/sprint-config.json`).
