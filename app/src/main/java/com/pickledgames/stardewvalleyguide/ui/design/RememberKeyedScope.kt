@@ -13,9 +13,9 @@ import kotlinx.coroutines.cancel
  * scope ([rememberCoroutineScope]), cancelled when any of [keys] changes (the model built for the old keys stops
  * collecting at once) or when it leaves the composition.
  *
- * A co-op root builds its model on `rememberKeyedScope(source)`: a player switch hands the screen a new source, the root
- * builds a new model, and the old model's collectors end with its scope instead of running on the screen's scope until
- * the root leaves. Writes still go through `launchEdit` on the screen's own `rememberCoroutineScope()` (DECISIONS A13),
+ * A co-op root builds its model on `rememberKeyedScope(source, deps)`, the keys of the model's own `remember` (the
+ * Achievements list adds `tab`): a player switch hands the screen a new source, the root builds a new model, and the
+ * old model's collectors end with its scope instead of running on the screen's scope until the root leaves. Writes still go through `launchEdit` on the screen's own `rememberCoroutineScope()` (DECISIONS A13),
  * so a switch never cancels a write.
  */
 @Composable

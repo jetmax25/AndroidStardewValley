@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.equipment
 
+import androidx.annotation.VisibleForTesting
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.checklists.currentWhileActive
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -72,9 +73,11 @@ class EquipmentScreenSource(
     private val readers = MutableStateFlow(0)
 
     /**
-     * How many collectors read [states] now (ASV-537, BACKLOG 13.4.1): a root builds one model per source on a keyed
-     * scope, so after a co-op player switch the old source has none and the new one has the root's one.
+     * For tests only: how many collectors read [states] now (ASV-537, BACKLOG 13.4.1). A root builds one model per source
+     * on a keyed scope, so after a co-op player switch the old source has none and the new one has the root's one
+     * (`CoopRootModelsTest`). Nothing in the app reads it.
      */
+    @VisibleForTesting
     internal val collectors: StateFlow<Int> = readers.asStateFlow()
 
     /** The farm's owned flags, `combat` mastery and Ginger Island as they change; with no farm nothing is owned. */

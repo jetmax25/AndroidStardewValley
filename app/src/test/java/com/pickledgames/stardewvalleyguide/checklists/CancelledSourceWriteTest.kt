@@ -17,15 +17,17 @@ import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.skills.SkillsSource
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,7 +42,8 @@ import org.robolectric.annotation.Config
  * own shared flow. On the old code (`farm.first()` / `progress.first()`) each case times out (recorded in the PR).
  *
  * The Perfection cases run the write as `PerfectionSourceListTrackers` does, under [PerfectionListModels.toggleLock],
- * and check the lock is free after: on the old code a hung write held it and blocked every later Perfection tick.
+ * on its own thread, and check a later tick gets the lock: on the old code the hung write held it and blocked every
+ * later Perfection tick.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -67,6 +70,22 @@ class CancelledSourceWriteTest {
 
     /** Runs [write] as a tap's write; fails if it has not returned within [TIMEOUT] ms. */
     private fun returns(write: suspend () -> Unit) = runBlocking { withTimeout(TIMEOUT) { write() } }
+
+    /**
+     * A Perfection box's tap as `PerfectionSourceListTrackers` runs it: [write] under [PerfectionListModels.toggleLock],
+     * on a thread of its own with no timeout of its own. A later tick must then get the lock within [TIMEOUT] ms (on
+     * the old code the hung write held it for ever, so this fails first), and the tap must have returned.
+     */
+    private fun tapUnderToggleLock(write: suspend () -> Unit) = runBlocking {
+        val tap = launch(Dispatchers.Default) { PerfectionListModels.toggleLock.withLock { write() } }
+        try {
+            val later = withTimeoutOrNull(TIMEOUT) { PerfectionListModels.toggleLock.withLock { true } }
+            assertEquals("a later Perfection tick never got the toggle lock", true, later)
+            assertEquals("the tap's write never returned", true, withTimeoutOrNull(TIMEOUT) { tap.join(); true })
+        } finally {
+            tap.cancel()
+        }
+    }
 
     /** Every stored progress row of the farm, after Room's one thread ran everything it was handed. */
     private fun rows(): List<String> = runBlocking {
@@ -108,16 +127,14 @@ class CancelledSourceWriteTest {
     @Test
     fun aWriteOnASourceCancelledBeforeItsFirstEmission_returns_perfectionToggleStardrop() {
         val source = runBlocking { PerfectionSource.load(guideData, store, cancelled) }
-        returns { PerfectionListModels.toggleLock.withLock { source.toggleStardrop(source.data.stardrops.first().id) } }
-        assertFalse("the Perfection toggle lock is still held", PerfectionListModels.toggleLock.isLocked)
+        tapUnderToggleLock { source.toggleStardrop(source.data.stardrops.first().id) }
         assertNoRow()
     }
 
     @Test
     fun aWriteOnASourceCancelledBeforeItsFirstEmission_returns_perfectionToggleShipped() {
         val source = runBlocking { PerfectionSource.load(guideData, store, cancelled) }
-        returns { PerfectionListModels.toggleLock.withLock { source.toggleShipped(source.data.shipping.first().id) } }
-        assertFalse("the Perfection toggle lock is still held", PerfectionListModels.toggleLock.isLocked)
+        tapUnderToggleLock { source.toggleShipped(source.data.shipping.first().id) }
         assertNoRow()
     }
 

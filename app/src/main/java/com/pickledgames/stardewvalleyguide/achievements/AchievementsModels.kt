@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.achievements
 
+import androidx.annotation.VisibleForTesting
 import com.pickledgames.stardewvalleyguide.checklists.currentWhileActive
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
@@ -147,9 +148,11 @@ class AchievementsSource(
     private val readers = MutableStateFlow(0)
 
     /**
-     * How many collectors read [snapshots] now (ASV-537, BACKLOG 13.4.1): a root builds one model per source on a keyed
-     * scope, so after a co-op player switch the old source has none and the new one has the root's one.
+     * For tests only: how many collectors read [snapshots] now (ASV-537, BACKLOG 13.4.1). A root builds one model per source
+     * on a keyed scope, so after a co-op player switch the old source has none and the new one has the root's one
+     * (`CoopRootModelsTest`). Nothing in the app reads it.
      */
+    @VisibleForTesting
     internal val collectors: StateFlow<Int> = readers.asStateFlow()
 
     /** The farm's flags and counts as they change; with no farm, nothing ticked and nothing counted. */
