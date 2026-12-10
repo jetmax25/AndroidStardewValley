@@ -36,8 +36,9 @@ class SaveImportFarmNotFoundException(
  *   ([SaveImportMapping.roommates], Krobus) is never set dating: the save reads Krobus as Engaged during the move-in days.
  * - A museum key the empty farm does not list (a lost book) is never written; a cooking key that is not a `legacyKey`
  *   is skipped (iOS `dishID`).
- * - Crafting, shipped, secret notes, monsters and mastery are ASV-485's: [applyTrackerCategory] is their extension
- *   point and writes nothing yet. Farmhands (iOS `applyFarmhands`) are ASV-480's.
+ * - Crafting, shipped, secret notes, monsters and mastery (ASV-485) go through [applyTrackerCategory], iOS
+ *   `SaveImportTrackerWrites.apply`: crafting's two flags, the three flag domains and the goals' kill counts; never a
+ *   `secretNoteSolved` or `claimed.` row. Farmhands (iOS `applyFarmhands`) are ASV-480's.
  *
  * [now] is the import time's seam; nothing but a test passes it.
  */
@@ -147,16 +148,41 @@ class SaveImportApplier(
     }
 
     /**
-     * ASV-485's extension point: crafting (`SaveImportKeys.craftingDomain` of `CraftingImportKey.decode`), shipped,
-     * secret notes, mastery and the monsters' kill counts (`setValue` in `SaveImportKeys.KILLS_DOMAIN`, never a
-     * `claimed.` row), all as sets for the host, inside this same transaction. Until it lands these categories write
-     * nothing (iOS `SaveImportTrackerWrites.apply`).
+     * The five tracker categories (ASV-485; iOS `SaveImportTrackerWrites.apply`, `SaveImportMapping+Pipeline.swift`
+     * 325-356), for the host, inside this same transaction, as sets (never a toggle, so no check-off runs):
+     * - crafting: each key split by [CraftingImportKey.decode] into the recipe id and the flag, set in
+     *   [SaveImportKeys.craftingDomain] (`craftingLearned` or `crafting`); a key that does not decode is skipped;
+     * - shipped (`shipped`), secret notes (`secretNote`, the found flag, never `secretNoteSolved`) and mastery
+     *   (`mastery`), through [SaveImportKeys.flagDomain];
+     * - monsters: each [FarmImportChange.Kills] set as the goal's int in [SaveImportKeys.KILLS_DOMAIN], clamped at 0 as
+     *   `EradicationProgress.setKills` (iOS `max(0, kills)`). Never a `claimed.` row: "Reward claimed" is the user's.
+     *
+     * Save is truth: `toUncomplete` sets false, and a goal the save no longer counts arrives as `to = 0` and is stored
+     * as 0 (iOS `setKills(goal, 0)`), which `SaveImportFarmState` reads as no kills.
      */
-    @Suppress("UNUSED_PARAMETER", "UnusedReceiverParameter")
     private fun FarmStore.ImportWrites.applyTrackerCategory(
         category: ImportCategory,
         part: CategoryDiff,
-    ) = Unit
+    ) {
+        when (category) {
+            ImportCategory.CRAFTING ->
+                for ((keys, done) in listOf(part.toComplete to true, part.toUncomplete to false)) {
+                    for (key in keys.sorted()) {
+                        val entry = CraftingImportKey.decode(key) ?: continue
+                        setCompleted(SaveImportKeys.craftingDomain(entry), entry.recipeId, done, ProgressScope.HOST)
+                    }
+                }
+            ImportCategory.SHIPPED, ImportCategory.SECRET_NOTES, ImportCategory.MASTERY -> setFlags(category, part) { it }
+            ImportCategory.MONSTERS ->
+                for (change in part.changed) {
+                    if (change !is FarmImportChange.Kills) continue
+                    setValue(SaveImportKeys.KILLS_DOMAIN, change.goalId, maxOf(0, change.to), ProgressScope.HOST)
+                }
+            ImportCategory.DATE, ImportCategory.FARM_TYPE, ImportCategory.COMMUNITY_CENTER, ImportCategory.MUSEUM,
+            ImportCategory.FISH, ImportCategory.COOKING, ImportCategory.FRIENDSHIP,
+            -> Unit
+        }
+    }
 
     companion object {
         /** The [FarmStore.ImportWrites.checkpoint] just before the `saveImport` record, the apply's last two writes. */
