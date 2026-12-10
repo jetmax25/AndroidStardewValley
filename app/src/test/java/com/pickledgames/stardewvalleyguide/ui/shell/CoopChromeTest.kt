@@ -146,12 +146,14 @@ class CoopChromeTest {
      * (the progress id [id] resolves to) and the switch has let go of the co-op lock. Neither alone is enough (ASV-453):
      * the viewed player reads [viewing] as soon as the preference is set, while the switch still holds the lock until its
      * publish resumes on the main thread, which a blocking call from here would never let run; and the lock can still be
-     * free after the click, before the switch has taken it.
+     * free after the click, before the switch has taken it. [viewing] defaults to [PlayerRecord.progressPlayerId] (the
+     * host's is [ProgressScope.HOST], not its roster id), and the menu must offer [id]'s row before it is tapped (ASV-531).
      */
-    private fun choose(id: String, viewing: String = id) {
+    private fun choose(id: String, viewing: String = PlayerRecord.progressPlayerId(id, home)) {
         compose.waitUntil(TIMEOUT) { items(StardewPlayerSwitcherMetric.TEST_TAG) == 1 }
         compose.onNodeWithTag(StardewPlayerSwitcherMetric.TEST_TAG).performClick()
         compose.waitForIdle()
+        assertEquals("the menu offers $id", 1, items(StardewPlayerSwitcherMetric.rowTag(id)))
         compose.onNodeWithTag(StardewPlayerSwitcherMetric.rowTag(id)).performClick()
         compose.waitForIdle()
         compose.waitUntil(TIMEOUT) { !CoopPlayers.lockFor(home).isLocked && viewedId() == viewing }
@@ -255,8 +257,15 @@ class CoopChromeTest {
         timed { coop.renamePlayer(home, ben.id, "Benny") }
         choose(ben.id)
         compose.waitUntil(TIMEOUT) { viewedId() == ben.id }
-        choose(PlayerRecord.hostId(home), viewing = ProgressScope.HOST)
+        choose(PlayerRecord.hostId(home))
         compose.waitUntil(TIMEOUT) { viewedId() == ProgressScope.HOST }
+
+        // Before the removal too (ASV-531): afterwards a stray completion under Ben's id would hide behind his tombstone.
+        val before = db.getTrackerProgressDao().allRows(home)
+        assertEquals("only the roster's rows before the removal", setOf(CoopRoster.DOMAIN), before.map { it.domain }.toSet())
+        assertEquals("no completion before the removal", emptyList<String>(), before.filter { it.completed }.map { it.entityId })
+        assertTrue("Ben and Ana are on the roster", before.map { it.entityId }.containsAll(listOf(ben.id, ana.id)))
+
         timed { coop.removePlayer(home, ben.id) }
 
         val rows = db.getTrackerProgressDao().allRows(home)
