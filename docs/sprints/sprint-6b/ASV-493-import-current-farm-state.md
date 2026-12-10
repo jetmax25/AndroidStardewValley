@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-477 (`SaveImportMapping.kt`'s keys), S6a-ASV-405 (the viewed player, for `currentStateReadsTheHostWhoeverIsViewed`) |
+| in-review | logic | ASV-477 (`SaveImportMapping.kt`'s keys), S6a-ASV-405 (the viewed player, for `currentStateReadsTheHostWhoeverIsViewed`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/SaveImportMapping+Pipeline.swift` (`currentState` 161-187, `playerState` 189-230: read only, from the services); `AppShellCoordinator.swift:1489-1497` (`currentSaveImportState`: the **host's** rows whoever is viewed); tests `Packages/AppShell/Tests/AppShellTests/SaveImportMappingTests.swift` (`testCurrentStateReadsTheServices`), `SaveImportExtendedMappingTests.swift` (`testCurrentStateReadsTheFiveTrackers`).
@@ -19,17 +19,39 @@
 
 ## Acceptance criteria
 
-- [ ] `SaveImportFarmStateTest` (`RoomTestDb`) ports `testCurrentStateReadsTheServices` and `testCurrentStateReadsTheFiveTrackers` by name.
-- [ ] **The mapping and the screens agree:** one test per category (fish, cooking, museum, Community Center, crafting, shipped, secret notes, mastery, monsters, hearts, dating) writes a row through the feature's own writer (e.g. `FishingModel`'s toggle, `CommunityCenterSlots.toggle`, `CraftingProgress`) and asserts `currentState` reads it under ASV-477's key.
-- [ ] `currentStateReadsTheHostWhoeverIsViewed` (a farmhand viewed through S6a-405 still reads the host's rows); `aSpouseIsReadFromTheCurrentEntry` (a spouse set through `FriendshipProgress` reads back as that villager).
-- [ ] Validate command green.
+- [x] `SaveImportFarmStateTest` (`RoomTestDb`) ports `testCurrentStateReadsTheServices` and `testCurrentStateReadsTheFiveTrackers` by name.
+- [x] **The mapping and the screens agree:** one test per category (fish, cooking, museum, Community Center, crafting, shipped, secret notes, mastery, monsters, hearts, dating) writes a row through the feature's own writer (e.g. `FishingModel`'s toggle, `CommunityCenterSlots.toggle`, `CraftingProgress`) and asserts `currentState` reads it under ASV-477's key.
+- [x] `currentStateReadsTheHostWhoeverIsViewed` (a farmhand viewed through S6a-405 still reads the host's rows); `aSpouseIsReadFromTheCurrentEntry` (a spouse set through `FriendshipProgress` reads back as that villager).
+- [x] Validate command green.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
 | (Planning) Split from the mapping (ASV-477): it reads the farm, the mapping only the tables. About 250 iOS lines (`currentState` / `playerState` about 70, two cases, and the new per-category agreement tests). | Plan review of #204 (round 2, finding 3): ASV-477 ported about 750 iOS lines. |
+| Every flag category is the stored completed ids ∩ the empty farm's known keys; crafting decodes each known key (`CraftingImportKey.decode`) and checks its own domain. | iOS `playerState` (`SaveImportMapping+Pipeline.swift:193-226`: `template.<category>.known.keys.filter`), "only known fish are read" (`SaveImportMappingTests.swift:141`); ASV-477 close-out "For ASV-493". |
+| Monsters: each known goal's stored `eradication` int when above 0; a `claimed.` row is never read (skipped by prefix and never a known key). `KillsState.known` is the template's. | iOS `:223` (`for goal in template.monsters.known.keys where eradication.kills(goal) > 0`); orchestrator note; ASV-484 mutation 6 (the reset of an uncounted goal comes from `current.kills.keys`). |
+| Hearts over the known villagers, clamped to 0…14 for the spouse and 0…10 for anyone else; the spouse is the one `current` row's text, unfiltered; dating is text `on`. | iOS `:197-207` (`min(max(value, 0), cap)`, `friendship.spouseID` read once); `FriendshipProgress.storedHearts`. |
+| `currentState(farmId)` reads `ProgressScope.HOST` rows whoever is viewed; `playerState(farmId, playerId, farm)` reads only `PER_PLAYER_DOMAINS` (every one `ProgressScope.PER_PLAYER`, pinned by a test) and leaves the world categories and the context as the template has them. | iOS `AppShellCoordinator.swift:1489-1497`; iOS `playerState` doc ("The shared categories are left as they are"). |
+| Museum and the Community Center are `museum` / `ccStandard` ∩ known (lost books, `ccRemixed` and `joja` never read), not iOS's two services. | Sprint-6b README decision 5 (Android's keys); ASV-477's `emptyFarm` never knows a lost book. |
+| `currentState` returns null for a farm id the store does not hold. | Engineering: iOS always has a current context; Android reads by id. |
+| Each read is one `progressByDomain` query then `first()`; the context is a separate `farms().first()`. | Ticket scope ("one Room observer"); the farm row is not a tracker row. |
+| The pure halves (`currentState(template, context, rows)`, `playerState(farm, rows)`) are public on the companion. | Lets ASV-478's re-diff tests and ASV-480 reuse the rules without a second query shape. |
 
 ## Close-out
 
-(Implementer fills.)
+- **Files:** new `app/src/main/java/com/pickledgames/stardewvalleyguide/saveimport/SaveImportFarmState.kt` (`SaveImportFarmState(store, guideData)`: `currentState(farmId)`, `playerState(farmId, playerId, farm)`; companion `PER_PLAYER_DOMAINS`, `WORLD_DOMAINS`, `DOMAINS` and the pure `currentState(template, context, rows)` / `playerState(farm, rows)`); new `app/src/test/java/com/pickledgames/stardewvalleyguide/saveimport/SaveImportFarmStateTest.kt` (18 cases); this ticket. No other file touched.
+- **Evidence:** `SaveImportFarmStateTest` 18/18 pass (Robolectric, `RoomTestDb` (A15), every `runBlocking` in `withTimeout`): the two iOS cases by name (`testCurrentStateReadsTheServices` also asserts the rows are unchanged after the read), eleven "the mapping and the screens agree" cases (`a<Category>ScreenWriteIsRead`: fish, cooking, museum, Community Center, crafting, shipped, secret notes, mastery, monsters, hearts, dating), each writing through the screen's own writer (`FishingModel.toggle` with an id from `allFish`, `CookingModel.toggle` with `Dish.of` over `dishRows`, `MuseumModel.toggle` with an id from `snapshot`, `CommunityCenterSlots.toggle` with a `checklistSlots` key, `CraftingProgress.toggleLearned` / `toggleCrafted`, `ShippedProgress.toggle`, `SecretNotesProgress.toggleFound`, `SkillsProgress.toggleMastery`, `EradicationProgress.setKills`, `FriendshipProgress.setHearts` / `setDating`) and storing a row under an id no table lists that must not be read; `currentStateReadsTheHostWhoeverIsViewed` (a farmhand viewed through `CoopPlayers.setViewedPlayer`, written through `FishingModel` with `ChecklistPlayer(coop)`), `aSpouseIsReadFromTheCurrentEntry`, and three Android-only cases (`playerStateReadsOnlyThePerPlayerCategories`, `theReadDomainsKeepTheirScope`, `aMissingFarmReadsNull`). The full CI validate command green locally.
+- **Mutation proofs** (8, each applied alone by `app/build/asv493-mutations/run.py`, the test class run, the file restored and compared byte for byte with `filecmp`; every one failed the run):
+  1. `currentState` reads the viewed (farmhand) player's rows instead of the host's: `currentStateReadsTheHostWhoeverIsViewed` failed.
+  2. Unknown ids not filtered (`done = stored`): fish, cooking, museum, CC, shipped, secret notes, mastery agreement cases and `testCurrentStateReadsTheServices` failed.
+  3. `claimed.*` rows counted (every stored `eradication` row, no claimed skip): `aMonsterScreenWriteIsRead` failed.
+  4. The spouse read per villager (entity = villager id): `aSpouseIsReadFromTheCurrentEntry`, `testCurrentStateReadsTheServices` failed.
+  5. Crafting read from the wrong domain (crafted ↔ learned): `aCraftingScreenWriteIsRead`, `currentStateReadsTheHostWhoeverIsViewed` failed.
+  6. `playerState` includes the world categories (every domain and the context): `playerStateReadsOnlyThePerPlayerCategories` failed.
+  7. Hearts not clamped: `aHeartsScreenWriteIsRead`, `aSpouseIsReadFromTheCurrentEntry` failed.
+  8. A known goal at 0 kills listed: `aMonsterScreenWriteIsRead` failed.
+- **Divergence from iOS:** keys are Android's (README decision 5); museum / CC read from `museum` / `ccStandard` rows rather than iOS's two services; `currentState` returns null for a missing farm. No behaviour difference on the bundled tables. All in Decisions.
+- **For ASV-478 (apply):** the re-diff tests read the farm back with `SaveImportFarmState(store, guideData).currentState(farmId)!!` after `applyImport`; diffing the same save against it must be empty. It reads `ccStandard` only, so a write to `ccRemixed` / `joja` would not show (as intended: never write them). The spouse must be the `current` row; hearts above the cap read as the cap.
+- **For ASV-480 (co-op):** add `knownCoopPlayers` to this class; read each known farmhand with `playerState(farmId, playerId)` (the empty farm by default; pass `farm` to keep a template). It reads `PER_PLAYER_DOMAINS` only, so the world categories and the date stay the template's; `theReadDomainsKeepTheirScope` fails if a shared domain is added there. The pure `playerState(farm, rows)` takes rows in `progressByDomain`'s shape, for a read inside `ImportWrites.rows`.
+- **For ASV-491 / ASV-492 (model):** diff against `currentState(farmId)` for the current farm (host's rows whoever is viewed; never pass the viewed player), and re-read it after an apply for "Already up to date". A null result means the farm is gone: treat as nothing to diff. `SaveImportMappingBuilder.emptyFarm` stays the template for "Create New Farm from Save".
