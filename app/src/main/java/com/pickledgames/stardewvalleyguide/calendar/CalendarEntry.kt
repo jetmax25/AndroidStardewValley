@@ -7,9 +7,11 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 
 /**
  * The kinds of thing the season calendar shows, in display order: iOS `CalendarEntryKind` at `034ccf35`
- * (`Packages/CalendarFeature/Sources/CalendarFeature/CalendarEntry.swift`). [raw] is the iOS `rawValue`, which iOS
- * persists as a filter key (`filter.<kind>`): never change one. The iOS `todo` kind is not here: the engine never
- * makes one (`AppShellTodayDataSource.swift:87-90`).
+ * (`Packages/CalendarFeature/Sources/CalendarFeature/CalendarEntry.swift`). [raw] is the iOS `rawValue`, the `<kind>`
+ * of a filter's `filter.<kind>` extras key ([CalendarFilters]): persisted, so never change one.
+ *
+ * [TODO] comes last (iOS SVG-414, new key `filter.todo`). Its entries are the farm's to-dos due that day, which the
+ * screen's model adds; the engine, which reads only the tables, never makes one ([ENGINE_KINDS]).
  */
 enum class CalendarEntryKind(val raw: String) {
     BIRTHDAY("birthday"),
@@ -20,7 +22,17 @@ enum class CalendarEntryKind(val raw: String) {
     TRAVELING_CART("travelingCart"),
     KROBUS_SPECIAL("krobusSpecial"),
     NIGHT_MARKET("nightMarket"),
+    TODO("todo"),
+    ;
+
+    companion object {
+        /** The kinds [CalendarEngine] makes from the tables: every kind but [TODO] (iOS `engineKinds`). */
+        val ENGINE_KINDS: List<CalendarEntryKind> = entries.filter { it != TODO }
+    }
 }
+
+/** One of the farm's to-dos due on a day (iOS `CalendarTodo`): its [id] in the to-do store and its [title]. */
+data class CalendarTodo(val id: String, val title: String)
 
 /** One thing on one calendar day (iOS `CalendarEntry`). */
 sealed interface CalendarEntry {
