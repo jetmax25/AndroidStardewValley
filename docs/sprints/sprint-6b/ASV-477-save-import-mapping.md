@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-484 (every sub-diff's mapping fields), S6a-ASV-408 (`GuideData.packGeneration`) |
+| done | logic | ASV-484 (every sub-diff's mapping fields), S6a-ASV-408 (`GuideData.packGeneration`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/SaveImportMapping+Pipeline.swift` (`SaveImportKeys` 24-55, iOS's own store keys; `SaveImportMappingBuilder.mapping(loader:)` 63-112 from the bundled tables; `masteryIndex` 114 = `[0: farming, 1: fishing, 2: foraging, 3: mining, 4: combat]`; `emptyFarm` 118-157, every key known, nothing done; `currentState` 161-187 and `playerState` 189-230, read only; `date` / season / farm-type round trips 232-279; `quality(rarity)` 281-289 (common 0, silver 1, gold 2, iridium 4); `goldAmount` 291; `resolvedItemID` 298; museum kinds 308-314, lost books never); `AppShellCoordinator.swift:1489-1497` (`currentSaveImportState`: the **host's** rows whoever is viewed); tests `AppShellTests/SaveImportMappingTests.swift`, `SaveImportExtendedMappingTests.swift`.

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| review | logic | ASV-474 (`SaveHeader.kt`'s types, which the snapshot embeds) |
+| done | logic | ASV-474 (`SaveHeader.kt`'s types, which the snapshot embeds) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/SaveImport/Sources/SaveImport/SaveSnapshot.swift:7-125` (`SaveSnapshot`: the header, the host's per-player sections, the world sections, `warnings`, `unmappedKeys`; the farmhand types `SaveFarmhand` about 95 and `SaveSkippedFarmhand.Reason` about 110-119); `SaveProgressValues.swift` (`SaveItemID.normalise` 4-23 → `(O)<id>`, `SaveFriendshipStatus` 25-42, `SaveFriendship.hearts(points:)` 59-62 = points / 250 floored and clamped 0–14, `SaveBundleSlot` 65, `SaveBundleDefinition` 78-127 with `isComplete(flags:)` 124); tests `Packages/SaveImport/Tests/SaveImportTests/SaveProgressRulesTests.swift` (the five cases that call these types directly: 40-52, 70-75, 77-84, 86-112, 114-120).

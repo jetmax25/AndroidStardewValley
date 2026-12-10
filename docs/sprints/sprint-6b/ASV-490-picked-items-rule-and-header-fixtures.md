@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-474 (`SaveFolderReader.kt`, the fixtures) |
+| done | logic | ASV-474 (`SaveFolderReader.kt`, the fixtures) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/SaveImportFeature/Sources/SaveImportFeature/SaveImportReader.swift:55-65` (`read(_ items:)`: exactly one folder and nothing else → the folder form; no folder, exactly one file not named `SaveGameInfo` and at most one named `SaveGameInfo` → the files form; anything else → `notASaveFolder`); `SaveImportViews.swift:29` (`.fileImporter(allowedContentTypes: [.folder, .xml, .data], allowsMultipleSelection: true)`: an item is a folder or a file); tests `StardewValleyGuide/StardewValleyGuideTests/SaveImportHeaderTests.swift` (232 lines), `Packages/SaveImportFeature/Tests/SaveImportFeatureTests/SaveImportReaderTests.swift` (121 lines).

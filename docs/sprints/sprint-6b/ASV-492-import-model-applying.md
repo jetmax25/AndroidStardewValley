@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-491 (`SaveImportModel.kt`, `SaveImportModelTest.kt`, the test bed) |
+| done | logic | ASV-491 (`SaveImportModel.kt`, `SaveImportModelTest.kt`, the test bed) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/SaveImportFeature/Sources/SaveImportFeature/SaveImportViewModel.swift` (`applyToCurrentFarm` 251-265: the selected categories through the injected `applyToCurrent`, "Imported into “<farm>”" 263, "Nothing was imported" 258 with "Your farm couldn't be saved. Try again."; `createNewFarm` 267-283: the empty-farm diff through `createFarm`, "Created “<farmName>”" or "The new farm couldn't be saved…"; `cancel` 285-288, `done` 290-293); tests `Packages/SaveImportFeature/Tests/SaveImportFeatureTests/SaveImportViewModelTests.swift` (the applying cases), `SaveImportExtendedPreviewTests.swift` (all five cases).

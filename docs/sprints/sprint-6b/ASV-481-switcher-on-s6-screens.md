@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | S6a-ASV-407 (switcher, badge, `CoopScreens.kt`), S6a-ASV-424 (`CropsRoutes.kt`), ASV-464 (`MachinesRoutes.kt`), ASV-468 (`AnimalsRoutes.kt`), ASV-472 (`BuildingsRoutes.kt`), ASV-496 (viewed-player helper) |
+| done | ui | S6a-ASV-407 (switcher, badge, `CoopScreens.kt`), S6a-ASV-424 (`CropsRoutes.kt`), ASV-464 (`MachinesRoutes.kt`), ASV-468 (`AnimalsRoutes.kt`), ASV-472 (`BuildingsRoutes.kt`), ASV-496 (viewed-player helper) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Co-op players, per-player/shared progress
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoop.swift` (`CoopScreen` 15-91: `.buildings` 50 = `building`, `toolUpgrade`, `renovation`, `buildingPlan`; `.animals` 60 = `animals`, `animalRoster`, `animalChores`, `professionToggles`; `.machines` 61 = `machines`, `professionToggles`; `.crops` 62 = `plantings`, `professionToggles`; the comment above 60: these get the switcher because Artisan / Tiller are a player's own professions; `chrome` 83-87: the switcher when any source is per-player; `coopScoped` 133-152: chrome only when the farm has more than one player; the rebuild table 258-265); `AppShellCoordinator.swift:711` (`coopScoped(.crops, …)`), `745` (`.machines`), `768` (`.animals`), `798` (`.buildings`): each on the feature's **root** builder only, so pushed pages (crop page, harvest calculator, machine page, chain calculator, animal page, upgrade page, planner) carry no chrome; tests `AppShellTests/CoopChromeTests.swift` (`testEachScreenShowsItsChromeOnlyOnACoopFarm`, `testTheMountTableFollowsProgressScope`, `testEveryPerPlayerDomainAScreenReadsIsInItsSources`).

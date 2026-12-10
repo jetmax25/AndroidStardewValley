@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-475 |
+| done | logic | ASV-475 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/SaveImport/Sources/SaveImport/FarmImportDiff.swift` (`ImportCategory` 10-21: `date, farmType, communityCenter, museum, fish, cooking, friendship, crafting, shipped, secretNotes, monsters, mastery`, `perPlayer` 18-20; `SaveImportMapping` 120-165; `CategoryState` 167; `CurrentFarmState` 206-248; `FarmImportChange` 250; `ImportInformation` 265 (walnuts, achievements: information only); `CategoryDiff` 271; `FarmImportDiff.make` 340-412: "save is truth" per covered category, un-completing only keys some save id can reach; `itemDiff` 420; `CurrentFarmState.applying` 602-635, the pure model of an apply); tests `FarmImportDiffTests.swift`.

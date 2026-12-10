@@ -1,0 +1,6 @@
+== Farm (id|name|farmType|day|season|year|route|playerCount)
+1|Unnamed|Wilderness|17|summer|3|joja|1
+2|Willow|Wilderness|17|summer|3|joja|3
+== professionToggles (farmId|domain|entityId|completed|intValue|textValue|playerId)
+1|professionToggles|artisan|0||on|''
+2|professionToggles|artisan|0||on|'farmhand-111111'

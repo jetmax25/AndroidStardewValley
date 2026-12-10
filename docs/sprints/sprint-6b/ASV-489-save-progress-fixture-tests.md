@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-488 (the collector and `SaveFolderReader.snapshot`), ASV-482 (`skippedFarmhands`: the `Decoy` case of `testTheHostSnapshotIsUnchangedOnEveryFixture`) |
+| done | logic | ASV-488 (the collector and `SaveFolderReader.snapshot`), ASV-482 (`skippedFarmhands`: the `Decoy` case of `testTheHostSnapshotIsUnchangedOnEveryFixture`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuideTests/SaveImportProgressTests.swift` (287 lines: the fixture snapshots against their written values, mobile against PC, 1.5 bare ids against 1.6, friendship points to hearts, a four-slot bundle needing three, a missing Community Center, Joja membership from the host's mail, walnuts under any parent, an absent versus an empty section, the ten-megabyte timing); fixtures `StardewValleyGuide/StardewValleyGuideTests/Fixtures/Saves/` (copied by ASV-474).

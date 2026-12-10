@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/SaveImport/Sources/SaveImport/SaveXMLReader.swift:9-71` (one SAX pass, elements matched by full path, `localName` drops a `xsi:` / `p3:` prefix at 39-42, a parse error gives `malformedXML(line)`); `SaveFolderReader.swift:9-150` (header paths `readFarmFile` 96-126: `gameVersion`, `player/name|farmName|money|totalMoneyEarned|UniqueMultiplayerID`, `dayOfMonth`, `currentSeason`, `year`, `whichFarm`; `isSupported(version:)` 129-131, "1.5" / "1.6" and their dotted versions only; `resolveFarmType(whichFarm:)` 135, 0–6 by table and `meadowlandsFarmId = "MeadowlandsFarm"` 13, anything else nil plus a warning; the folder form `files(in:)` 38-48, the farm file named like its folder; `preview(saveGameInfo:)` 69-86, root `<Farmer>` `name`, `farmName`, `money`, `dayOfMonthForSaveGame`, `seasonForSaveGame` as an index, `yearForSaveGame`, used only for the `saveGameInfoMismatch` warning); `SaveHeader.swift:5-90` (`SaveSeason`, `SaveFarmType`, `SaveHeader`, `SavePreview`, `SaveParseError` 72-79: `notASaveFolder`, `unsupportedVersion(found:)`, `malformedXML(line:)`; `SaveParseWarning` 81-); fixtures `StardewValleyGuide/StardewValleyGuideTests/Fixtures/Saves/` (7 files); tests `Packages/SaveImport/Tests/SaveImportTests/SaveHeaderRulesTests.swift`, `StardewValleyGuide/StardewValleyGuideTests/SaveImportHeaderTests.swift`.

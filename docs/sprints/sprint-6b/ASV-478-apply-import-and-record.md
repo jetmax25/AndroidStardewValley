@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-493 (`currentState`, for the re-diff tests), ASV-494 (the record's ids and format), ASV-495 (`FarmStore.applyImport`, `ImportWrites`: the transaction and the guarded writes) |
+| done | logic | ASV-493 (`currentState`, for the re-diff tests), ASV-494 (the record's ids and format), ASV-495 (`FarmStore.applyImport`, `ImportWrites`: the transaction and the guarded writes) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/SwiftData/SaveImportApplier.swift` (class doc 24-47: all or nothing, sets never toggles, no check-off hook, `ccRemix`/`ccRemixed` never written, friendship in the order spouse → hearts → dating so a new spouse's 14 hearts are within the cap, a roommate never set dating; `apply(_:categories:to:…)` 72-139: one save, `context.rollback()` on a throw at 134; context fields 101-110; the `saveImport` record 128-129; `applyFriendship` 203-216); the staged store's writes keep the roster tombstone (`StardewValleyGuide/StardewValleyGuide/SwiftData/SDTrackerProgressService.swift:237, 241`, the same `TrackerProgress.swift:222-229` rule S6a-ASV-405 ports into `FarmStore`'s write); `Packages/FarmStorage/Sources/FarmStorage/SaveImportRecord.swift:6-35` (domain `saveImport`; entity ids `uniqueMultiplayerId` and `lastImportedAt`, the latter ISO-8601 via `ISO8601DateFormatter`); tests `StardewValleyGuide/StardewValleyGuideTests/SaveImportApplierTests.swift`, `Packages/FarmStorage/Tests/FarmStorageTests/SaveImportRecordTests.swift`.

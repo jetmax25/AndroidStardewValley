@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-476 (`FarmImportDiff.kt`, `FarmImportDiffTest.kt`) |
+| done | logic | ASV-476 (`FarmImportDiff.kt`, `FarmImportDiffTest.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/SaveImport/Sources/SaveImport/FarmImportDiff.swift` (`MappedSlot` / `MappedBundle` in `SaveImportMapping` 120-165; `remixedEntry` 432; `communityCenterDiff` 436-470 with the slot signatures 526-556: an unmatched or unparsable bundle sets `remixedBundles` and is listed "Remixed bundles aren't imported yet: X"; quality is part of a match; money slots match by gold; the route follows the host's `JojaMember` mail flag; `FriendshipState` 189; `friendshipDiff` 562-600: hearts capped 14 for the spouse, 10 otherwise, a roommate never dated, a villager absent from the save cleared visibly); tests `FarmImportDiffTests.swift`.

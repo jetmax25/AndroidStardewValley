@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-466, S6a-ASV-400 (`ui/animals/AnimalsRoutes.kt` placeholders) |
+| done | ui | ASV-466, S6a-ASV-400 (`ui/animals/AnimalsRoutes.kt` placeholders) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Animals + chores
 **iOS reference (at `034ccf35`):** `Packages/AnimalsFeature/Sources/AnimalsFeature/AnimalsFeature.swift:95-121` (root = today's chores, bar "Animals"; `makeRoster`), `:146-154` (the editor pops on save); `AnimalsViews.swift:43-83` (chores: "My animals" row, a card with the count and "Mark all petted", the "Animals kept inside" toggle, then planks of tick rows), `:86-135` (My animals: "Add animal" row, rows, a context / accessibility action "Remove animal"); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:260` (hub row "Animals", icon `Egg`), `:767-788` (`makeAnimalsScreen`, `animalsDeps`); tests `AnimalsScreenTests.swift:29` `testTheRootIsTitledAnimalsAndPushesTheRosterTheDetailAndTheForm` (root and roster half), `:57` `testTheRenderedRootComposesItsPartsAndTheyAct`, `:100` `testTheRenderedRosterComposesItsPartsAndItsRowsAct`; `AnimalsWiringTests.swift:57` `testTheAnimalsHubRowOpensTodaysChores`, `:73` `testAChoreIsACheckOffAndTheRosterKeptInsideAndArtisanAreNot` (chores and kept-inside half).

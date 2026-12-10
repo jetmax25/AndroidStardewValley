@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | S6a-ASV-401 (`FarmDao.updateContextAtomically`, the farm row's one write path), S6a-ASV-405 (`FarmStore.kt` order; the tombstone guard in `FarmStore`'s write) |
+| done | logic | S6a-ASV-401 (`FarmDao.updateContextAtomically`, the farm row's one write path), S6a-ASV-405 (`FarmStore.kt` order; the tombstone guard in `FarmStore`'s write) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/SwiftData/SaveImportApplier.swift` (class doc 24-47: all or nothing, sets never toggles; `apply(_:categories:to:…)` 72-139: one save, `context.rollback()` on a throw at 134); the staged store keeps the roster tombstone (`StardewValleyGuide/StardewValleyGuide/SwiftData/SDTrackerProgressService.swift:237, 241`, the `TrackerProgress.swift:222-229` rule S6a-ASV-405 ports into `FarmStore`'s write).
@@ -31,7 +31,7 @@ Split out of ASV-478 at the round-3 plan review of #204 (finding 3): the transac
 - [x] **Context race:** `aSettingsStepDuringAnImportKeepsBoth`: the block's `updateContext { it.copy(day = 17, season = SUMMER, year = 3) }` reads its `ctx`, pauses at the gate, then writes. A Farm Settings write of a column the import never writes, `FarmStore.updateContext(farmId) { it.copy(gingerIslandUnlocked = true) }`, is started on `Dispatchers.IO`; the test waits up to 2 s, then releases the gate. Real code: the step cannot finish while the transaction is open, so it runs after the commit; the end state has the import's date **and** `gingerIslandUnlocked = true`. Mutation that must fail, recorded: the block writes the context from a read taken **before** `inTransaction` opens, with the gate between that read and the transaction; the step finishes in the gap and the import's write puts `gingerIslandUnlocked` back to false.
 - [x] **Tombstone:** `anImportNeverClearsARemovedPlayersTombstone`: a `coopPlayer` row tombstoned by S6a-405's `removePlayer`, then an apply whose block calls `setCompleted(false)` and `setText` on that row through `ImportWrites`; the row stays tombstoned. Fails when `ImportWrites` writes with a plain `writeSlots` change (recorded).
 - [x] **Read inside the block:** `aReadInsideTheBlockSeesItsOwnEarlierWrite`: a block that `setText`s a `coopPlayer` row and then calls `rows("coopPlayer")` sees that row; a second test thread reading through `FarmStore` before the commit does not (it waits or sees the old state). Fails if `rows` reads through a Flow or another connection (record how).
-- [ ] Validate command green.
+- [x] Validate command green. Ticked at the sprint-6b close: CI `build` passed on #257's head (run 47368191036) and on the merge `11219a77` (`master` run 47370444842).
 
 ## Decisions taken by agents
 

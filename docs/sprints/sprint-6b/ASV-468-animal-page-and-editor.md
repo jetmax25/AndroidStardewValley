@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-467 (`AnimalsRoutes.kt`), ASV-471 (the building page "Lives in" opens) |
+| done | ui | ASV-467 (`AnimalsRoutes.kt`), ASV-471 (the building page "Lives in" opens) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Animals + chores
 **iOS reference (at `034ccf35`):** `Packages/AnimalsFeature/Sources/AnimalsFeature/AnimalsFeature.swift:124-154` (`makeDetail(animalID:)` from search, `makeDetail(entry:)`, `makeEditor(entryID:)`; the detail pops on remove, the editor pops on save); `AnimalsViews.swift:153-198` (page: title = the entry's name or the type's, "Lives in", facts, "Products" plank with four quality lines per product, the "Artisan" toggle, the Rancher note, "Edit" / "Remove animal" for an entry), `:216-253` (editor: Type menu, "Name (optional)" field, stepper "How many: N" while the name is blank, "Add" / "Save"); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:782-786` (`showBuilding` pushes the Buildings page of the building, falling back to the Buildings list), `:2174-2179` (an `animal` search result opens the type's page; an unknown id falls back to Animals); tests `AnimalsScreenTests.swift:29` (page and form half), `:128` `testTheRenderedDetailShowsTheBuildingTheProductsAndTheArtisanToggle`, `:155` `testWithoutShowBuildingTheBuildingIsPlainText`, `:166` `testTheRenderedFormSavesAndItsControlsAreAtLeast44pt`; `Packages/AppShell/Tests/AppShellTests/BuildingsWiringTests.swift:93` `testAnimalsBuildingLinkPushesTheBuildingsDetail`.
