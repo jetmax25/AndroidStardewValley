@@ -43,6 +43,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
+import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListEmptyState
@@ -56,7 +57,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
+import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -86,6 +89,10 @@ import kotlinx.coroutines.flow.stateIn
  *   view it re-reads them ([ListDisplayOptionsMenu.reload], iOS `viewWillAppear`), as the list can be live on two tabs.
  * - While the tables load the list draws its header alone (LANES rule 6); a loaded list with nothing left draws
  *   "Nothing matches", whose tap clears the search, then, with the field empty, sets All seasons.
+ * - Co-op (ASV-481, iOS `coopScoped(.crops, …)`, `AppShellCoordinator.swift:711`): on a farm with more than one player
+ *   the bar carries the player switcher ([CoopScreen.CROPS]: `plantings` is shared, `professionToggles` a player's own).
+ *   Only this root takes it; the crop page, the harvest calculator and My plantings carry no co-op item. The list's
+ *   holder reads only shared plantings, so nothing here keys on a player.
  *
  * No Report button: iOS's Crops list is not a `ReportableScreen` (only the crop page reports, LANES rule 7).
  */
@@ -116,6 +123,7 @@ fun CropsScreen(deps: FarmDependencies, tab: ShellTab, modifier: Modifier = Modi
         state = state,
         menu = model?.menu,
         farmName = rememberShellFarmName(),
+        coop = rememberCoopChrome(CoopScreen.CROPS),
         graph = loaded?.graph,
         onSearch = { text -> model?.search?.value = text },
         onAllSeasons = { model?.chooseSeason(null) },
@@ -128,7 +136,8 @@ fun CropsScreen(deps: FarmDependencies, tab: ShellTab, modifier: Modifier = Modi
 
 /**
  * The list under the bar: [state] null while it loads (the header alone), [menu] null until the model is built (the
- * header with no pills). The search text is held here and handed to the model through [onSearch].
+ * header with no pills). The search text is held here and handed to the model through [onSearch]. [coop] is the bar's
+ * co-op item (ASV-481: the switcher on a farm with more than one player, else null).
  */
 @Composable
 internal fun CropsList(
@@ -142,6 +151,7 @@ internal fun CropsList(
     onOpenTree: (FruitTreeListRow) -> Unit,
     onOpenPlantings: () -> Unit,
     modifier: Modifier = Modifier,
+    coop: CoopChrome? = null,
 ) {
     var search by rememberSaveable { mutableStateOf("") }
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -150,7 +160,7 @@ internal fun CropsList(
 
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(CropsText.SCREEN_TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+            StardewBarTitle(CropsText.SCREEN_TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName, coop = coop)
             StardewListScreen(
                 placeholder = CropsText.PLACEHOLDER,
                 search = search,

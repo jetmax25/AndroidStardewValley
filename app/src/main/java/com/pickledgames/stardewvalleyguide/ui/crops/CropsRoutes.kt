@@ -15,6 +15,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  * ([CropPageScreen]) on `crop/{itemId}` and the fruit tree page ([FruitTreePageScreen]) on `fruitTree/{id}`; ASV-423
  * the harvest calculator ([HarvestCalculatorScreen]) on `crop/{itemId}/calculator`; ASV-424 My plantings
  * ([PlantingsScreen]) on `crops/plantings` (pushed from the Crops list's "My plantings" row and the calculator's).
+ * ASV-481 puts the co-op player switcher on the Crops list's bar alone (iOS `coopScoped(.crops, …)` on the root builder,
+ * `AppShellCoordinator.swift:711`); the pages pushed from it carry none.
  */
 
 /** Crops' routes, each built with the tab it is pushed on. Each argument is URL-encoded with [Uri.encode]. */
