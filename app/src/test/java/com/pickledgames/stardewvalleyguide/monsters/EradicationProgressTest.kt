@@ -127,6 +127,19 @@ class EradicationProgressTest {
         assertEquals("a negative stored count reads as 0", 0, progress.kills("bats").first())
     }
 
+    /**
+     * A stored count below 0 counts as 0 before a step adds to it (iOS `MonstersProgress.swift:30` clamps the read):
+     * −5 then `+1` stores 1, not −4 clamped to 0 (ASV-549 review N1, the `maxOf(0, old ?: 0)` in `step`).
+     */
+    @Test
+    fun aStepFromANegativeStoredCountStartsAtZero() = runBlocking {
+        val progress = EradicationProgress(store, farmA)
+        store.setValue(farmA, EradicationProgress.DOMAIN, "bats", -5)
+        progress.step("bats", 1)
+        assertEquals(1, progress.currentKills("bats"))
+        assertEquals(1, trackerDao.allRows(farmA).single().intValue)
+    }
+
     /** iOS `testClaimedIsPerFarm`. */
     @Test
     fun claimedIsPerFarm() = runBlocking {

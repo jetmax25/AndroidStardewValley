@@ -9,8 +9,9 @@ package com.pickledgames.stardewvalleyguide.saveimport
  * - Kotlin's `toIntOrNull` / `toLongOrNull` accept any Unicode decimal digit (`Character.digit`: `"١٢"`, `"１２"`);
  *   Swift's `Int(_:)` accepts only an optional `+` or `-` and ASCII digits.
  * - Kotlin's `trim()` / `Char.isWhitespace()` leave U+0085 (NEL) and count U+001C…U+001F; Swift's
- *   `.whitespacesAndNewlines` and `Character.isWhitespace` (Unicode `White_Space`) are the reverse: general categories
- *   Zs, Zl, Zp, U+0009…U+000D and U+0085.
+ *   `Character.isWhitespace` (Unicode `White_Space`) is the reverse: general categories Zs, Zl, Zp, U+0009…U+000D and
+ *   U+0085. Swift's `.whitespacesAndNewlines` is that set plus U+200B (zero-width space, which Foundation's set holds
+ *   though it is not `White_Space`): the only difference over U+0000…U+FFFF, measured on Swift 6.4.2 (ASV-549 review).
  */
 object SwiftText {
     private val SWIFT_INT = Regex("[+-]?[0-9]+")
@@ -24,7 +25,10 @@ object SwiftText {
      */
     fun int(text: String): Int? = long(text)?.takeIf { it in Int.MIN_VALUE..Int.MAX_VALUE }?.toInt()
 
-    /** Swift's `Character.isWhitespace` (Unicode `White_Space`), which equals `.whitespacesAndNewlines` per character. */
+    /**
+     * Swift's `Character.isWhitespace` (Unicode `White_Space`): `.whitespacesAndNewlines` without U+200B. iOS tests a
+     * value's inner characters with this (`SaveProgressValues.swift:17, 20`), so a zero-width space inside an id stays.
+     */
     fun isWhitespace(char: Char): Boolean =
         char in '\u0009'..'\u000D' ||
             char == '\u0085' ||
@@ -33,6 +37,9 @@ object SwiftText {
                 else -> false
             }
 
-    /** Swift's `text.trimmingCharacters(in: .whitespacesAndNewlines)`. */
-    fun trim(text: String): String = text.trim(::isWhitespace)
+    /** Swift's `text.trimmingCharacters(in: .whitespacesAndNewlines)`: [isWhitespace] and U+200B. */
+    fun trim(text: String): String = text.trim { isWhitespace(it) || it == ZERO_WIDTH_SPACE }
+
+    /** In Foundation's `.whitespacesAndNewlines` though not Unicode `White_Space`. */
+    private const val ZERO_WIDTH_SPACE = '​'
 }

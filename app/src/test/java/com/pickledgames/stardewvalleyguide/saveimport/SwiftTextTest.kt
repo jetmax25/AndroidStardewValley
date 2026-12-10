@@ -53,6 +53,8 @@ class SwiftTextTest {
         for (c in listOf('\u001C', '\u001D', '\u001E', '\u001F', '​', 'a', '7')) {
             assertFalse("U+%04X".format(c.code), SwiftText.isWhitespace(c))
         }
+        // U+200B is in Foundation's `.whitespacesAndNewlines` (trimmed) but not `White_Space` (not isWhitespace).
+        assertEquals("7", SwiftText.trim("​7​"))
         assertEquals("\u001C7", SwiftText.trim("\u001C7 "))
         assertEquals("", SwiftText.trim(" \u0085\n"))
         assertEquals("a b", SwiftText.trim(" a b "))
