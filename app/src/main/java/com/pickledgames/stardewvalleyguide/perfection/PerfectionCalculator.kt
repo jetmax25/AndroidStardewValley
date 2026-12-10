@@ -102,7 +102,10 @@ data class PerfectionSummary(
     /** [overallTrackedFraction] rounded down with the epsilon ([ProgressCount.wholePercent]). */
     val overallTrackedWholePercent: Int? get() = overallTrackedFraction?.let(ProgressCount::wholePercent)
 
-    /** "8 of 11 categories tracked in this app" (iOS `PerfectionViewController.swift:424`). */
+    /**
+     * "N of M categories tracked in this app": [trackedCategories] (those with a count) of all [categories], counted,
+     * never a fixed number (iOS counts it, `PerfectionViewController.swift:424`).
+     */
     val trackedCaption: String get() = PerfectionText.tracked(trackedCategories.size, categories.size)
 
     companion object {
@@ -325,9 +328,7 @@ class PerfectionCalculator(
     }
 
     private fun statuses(ticked: Set<String>, museum: ProgressCount?, fish: ProgressCount?): Map<String, StardropStatus> =
-        data.stardrops.associate {
-            it.id to StardropProgress.status(it, ticked, museum?.completed ?: 0, museum?.total ?: 0, fish?.isComplete == true)
-        }
+        stardropStatuses(data.stardrops, ticked, museum, fish?.isComplete == true)
 
     /** Shipping, Great Friends, cooking and crafting. */
     private fun perUnitCounts(farmId: Long): Flow<Map<PerfectionCategoryKind, ProgressCount?>> = combine(
@@ -369,4 +370,20 @@ class PerfectionCalculator(
     /** Built of present over [ids] (iOS `buildingCount`); null when the Buildings table has none of them. */
     private fun buildingCount(ids: List<String>, isBuilt: (String) -> Boolean?): ProgressCount? =
         PerfectionBuildings.count(ids, isBuilt).let { (built, present) -> ProgressCount.counted(built, present) }
+
+    companion object {
+        /**
+         * The one stardrop status rule (BACKLOG 13.4.4): each of [rows] by id, [StardropProgress.status] over the hand
+         * ticks [ticked], the museum count [museum] (none is 0 of 0) and whether every counted fish is caught
+         * ([fishComplete]). The calculator's [stardropStatuses] and [NextBestStepFeed.state] both build theirs here.
+         */
+        internal fun stardropStatuses(
+            rows: List<StardropRow>,
+            ticked: Set<String>,
+            museum: ProgressCount?,
+            fishComplete: Boolean,
+        ): Map<String, StardropStatus> = rows.associate {
+            it.id to StardropProgress.status(it, ticked, museum?.completed ?: 0, museum?.total ?: 0, fishComplete)
+        }
+    }
 }

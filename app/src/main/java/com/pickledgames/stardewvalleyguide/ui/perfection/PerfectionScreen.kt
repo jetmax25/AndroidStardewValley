@@ -157,8 +157,8 @@ object PerfectionTags {
 /**
  * The Perfection screen, `perfection` (ASV-320): iOS `PerfectionViewController`
  * (`Packages/PerfectionFeature/Sources/PerfectionFeature/PerfectionViewController.swift` at `034ccf35`). The bar
- * "Perfection" with the farm line, then four sections over the group's one source ([rememberPerfectionSource]):
- * the overall card ("N%" or "Unavailable", "X of 11 categories tracked in this app"); the next best step (hidden when
+ * "Perfection" with the farm line, then four sections over the group's one source, read from the group's holder
+ * ([rememberPerfectionHolder]): the overall card ("N%" or "Unavailable", "X of 11 categories tracked in this app"); the next best step (hidden when
  * there is none), which opens what it names; the 11 categories in the table's order, each "c / t · p%" or
  * "Unavailable" over "W% of Perfection", a row with a route opening it on the Checklists tab and a row with none
  * drawing no arrow and taking no tap; and the other checklists, which open nothing. The overall card and every row

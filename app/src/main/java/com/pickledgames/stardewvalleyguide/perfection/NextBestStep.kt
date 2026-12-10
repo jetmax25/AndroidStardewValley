@@ -187,9 +187,9 @@ object NextBestStep {
  * ASV-448 (BACKLOG 11.6.2): the five domains ([DOMAINS]) come from one [FarmStore.progressByDomain] query, so one Room
  * observer per farm (it was seven: the stardrop statuses' three, shipped, fish, spouse and museum). Each domain keeps
  * the shared or per-player scope `progressByDomain` resolves for it, and each input is derived as its own reader did:
- * the stardrop statuses as [PerfectionCalculator.stardropStatuses] ([StardropProgress.status] over the hand ticks, the
- * museum count and every counted fish), the shipped and caught ids as [ShippedProgress.shippedIds] and the Fish list,
- * the spouse as [FriendshipProgress.spouseId], the donations as [PerfectionCounting.museumDonations].
+ * the stardrop statuses through the calculator's one rule ([PerfectionCalculator.Companion.stardropStatuses]: the
+ * hand ticks, the museum count and every counted fish), the shipped and caught ids as [ShippedProgress.shippedIds] and
+ * the Fish list, the spouse as [FriendshipProgress.spouseId], the donations as [PerfectionCounting.museumDonations].
  */
 class NextBestStepFeed(
     private val store: FarmStore,
@@ -211,9 +211,7 @@ class NextBestStepFeed(
                 val museum = PerfectionCounting.count(museumIds, done(TrackerDomains.MUSEUM))
                 val allFishCaught = PerfectionCounting.count(countedFish, caught)?.isComplete == true
                 val ticked = done(PerfectionTrackers.STARDROP)
-                val stardrops = stardropRows.associate {
-                    it.id to StardropProgress.status(it, ticked, museum?.completed ?: 0, museum?.total ?: 0, allFishCaught)
-                }
+                val stardrops = PerfectionCalculator.stardropStatuses(stardropRows, ticked, museum, allFishCaught)
                 val spouse = byDomain[TrackerDomains.SPOUSE]?.get(FriendshipProgress.SPOUSE_ENTRY_ID)?.textValue
                 NextBestStepState(
                     stardrops, done(PerfectionTrackers.SHIPPED), caught, spouse, museum?.completed ?: 0, fish, festivals,
