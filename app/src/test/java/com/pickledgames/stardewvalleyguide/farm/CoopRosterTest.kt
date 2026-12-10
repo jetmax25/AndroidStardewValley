@@ -129,6 +129,28 @@ class CoopRosterTest {
                 CoopRoster.decode(hostId, CoopRoster.encode(PlayerRecord(id = hostId, name = "A/B \"C\" \\ \n", isHost = true))))
     }
 
+    /**
+     * ASV-542 (LANES rule 10): every escaped character written as Swift's `JSONEncoder` with `.sortedKeys` writes it,
+     * with and without the optional key. These exact strings passed against the hand-written escaper this ticket
+     * deleted (bytes unchanged), and a row text already stored in those bytes still decodes.
+     */
+    @Test
+    fun encode_writesIosBytes_forEveryEscapedCharacter() {
+        val name = "A/B \"C\" \\ \n\r\t\b\u000C\u0001é"
+        val withId = """{"isHost":true,"name":"A\/B \"C\" \\ \n\r\t\b\f\u0001é","uniqueMultiplayerID":"42"}"""
+        val withoutId = """{"isHost":true,"name":"A\/B \"C\" \\ \n\r\t\b\f\u0001é"}"""
+        val record = PlayerRecord(id = hostId, name = name, isHost = true, uniqueMultiplayerId = "42")
+        assertEquals(withId, CoopRoster.encode(record))
+        assertEquals(withoutId, CoopRoster.encode(record.copy(uniqueMultiplayerId = null)))
+        assertEquals(
+                """{"isHost":false,"name":"Ben\u001f"}""",
+                CoopRoster.encode(PlayerRecord(id = "p-1", name = "Ben\u001F", isHost = false))
+        )
+        // Rows already stored in these bytes read back.
+        assertEquals(record, CoopRoster.decode(hostId, withId))
+        assertEquals(record.copy(uniqueMultiplayerId = null), CoopRoster.decode(hostId, withoutId))
+    }
+
     /** iOS R52: the read looks at no more than `rowLimit` rows, and stays fast at many times that. */
     @Test
     fun testTheReadIsBoundedByTheRowLimit() {

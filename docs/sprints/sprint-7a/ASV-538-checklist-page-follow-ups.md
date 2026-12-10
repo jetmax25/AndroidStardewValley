@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| in-review | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.4.5, 13.4.6 (deleted from the backlog by the sprint-7 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Quests + special orders (fixes on a ticked row)
@@ -25,12 +25,12 @@
 
 ## Acceptance criteria
 
-- [ ] `QuestDetailModelTest.addToTodo_aFreshReadThatThrows_changesNothingAndDoesNotThrow`: a page whose progress read throws on the add's fresh read (a throwing `progress` flow or a fake source); `addToTodo()` returns normally, the fake link records no add, and the page's to-do title is re-read once. Run on the old order it throws (recorded in the close-out).
-- [ ] `QuestDetailModelTest.addToTodo_cancelledDuringTheFreshRead_rethrows`: cancelling the add while the fresh read is suspended (a gated `progress` flow) ends it with `CancellationException`, never swallowed.
-- [ ] `TodoLinkTest.currentFarm_isNullWithNoFarm_andFollowsAFarmSwitch`: with no farm the flow emits null; with farm A current it emits A's link (not added); after an add on A it re-emits added; after a switch to farm B it emits B's link (not added); a day change on A builds no second store (the farm-id key, A14).
-- [ ] `grep -rn "ItemDetailViewModel" app/src/main/java/com/pickledgames/stardewvalleyguide/ui/quests app/src/main/java/com/pickledgames/stardewvalleyguide/ui/checklists/communitycenter` finds nothing (output recorded in the close-out).
-- [ ] The existing `QuestDetailModelTest`, `ItemDetailViewModelTest`, `BundleTodoTest`, `BundleScreenTest` and `QuestDetailScreenTest` cases pass unchanged; no golden changes.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `QuestDetailModelTest.addToTodo_aFreshReadThatThrows_changesNothingAndDoesNotThrow`: a page whose progress read throws on the add's fresh read (a throwing `progress` flow or a fake source); `addToTodo()` returns normally, the fake link records no add, and the page's to-do title is re-read once. Run on the old order it throws (recorded in the close-out).
+- [x] `QuestDetailModelTest.addToTodo_cancelledDuringTheFreshRead_rethrows`: cancelling the add while the fresh read is suspended (a gated `progress` flow) ends it with `CancellationException`, never swallowed.
+- [x] `TodoLinkTest.currentFarm_isNullWithNoFarm_andFollowsAFarmSwitch`: with no farm the flow emits null; with farm A current it emits A's link (not added); after an add on A it re-emits added; after a switch to farm B it emits B's link (not added); a day change on A builds no second store (the farm-id key, A14).
+- [x] `grep -rn "ItemDetailViewModel" app/src/main/java/com/pickledgames/stardewvalleyguide/ui/quests app/src/main/java/com/pickledgames/stardewvalleyguide/ui/checklists/communitycenter` finds nothing (output recorded in the close-out).
+- [x] The existing `QuestDetailModelTest`, `ItemDetailViewModelTest`, `BundleTodoTest`, `BundleScreenTest` and `QuestDetailScreenTest` cases pass unchanged; no golden changes.
+- [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
@@ -40,7 +40,35 @@
 | (Plan) The link moves to `notes/TodoLink.kt` (beside `TodoLink.forEntity`), not to a new file. | iOS builds the link from the to-do store in the shell, never in the item page. |
 | (Plan) Lands in sprint 7a before the Map lane's item-page "Show on map", which edits `ItemDetailViewModel.kt`; ASV-540 (also `ItemDetailViewModel.kt`) follows this ticket. | One owner per file per stage (LANES rule 1). |
 | (Plan) A failed fresh read still re-reads the title. | The existing `catch` comment ("the re-read below shows the stored state"), as the bundle page does. |
+| (Impl) The failing and the gated fresh read come from a fake source: a `QuestsSource` whose context flow reads, throws or suspends on each new collection (the page's drawn state collects it once at the start; the add's `QuestsSource.read` collects it again). | The progress flow is a replayed `SharedFlow` (`QuestsSource.progress`), so it cannot throw on the second read; the context is part of the same fresh read ("the farm's progress and date"); the ticket allows "a fake source". |
+| (Impl) `TodoLinkTest.currentFarm_…` proves "a day change builds no second store" from the emissions: a second store's `todos()` would emit the link once more; the day change gets a 500 ms quiet window (after `currentFarm()` shows the new day) before the farm switch. | `currentFarm` builds its `TodoStore` internally; no hook counts stores without changing the moved body ("same body"). Mutation M3 (no farm-id key) fails it with `[null, false, true, true]`. |
+| (Impl) No file outside **Files** was edited. | — |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+**Changes**
+- `quests/QuestDetailModel.kt` `addToTodo()` (`:131-143`): the fresh read (`state(freshCatalog())`) and the `isDoable` check moved inside the `try`; `CancellationException` still rethrows first; a failed read or add falls through to `todoReads.value += 1` (`:142`). KDoc (`:122-130`) cites iOS `QuestsViewModels.swift:322-326`.
+- `notes/TodoLink.kt`: `TodoLink.currentFarm(farmStore, entityId)` (KDoc `:54-61`, body `:62-70`) with the same body as the old `ItemDetailViewModel.currentFarmTodoLink`, KDoc citing iOS `AppShellCoordinator.todoLink(entityId:)` (`:1372-1379`).
+- `itemdetail/ItemDetailViewModel.kt`: the companion's `currentFarmTodoLink` and its KDoc removed (and the then-unused `NotesSource` import); the app constructor's link is `TodoLink.currentFarm(farmStore, itemId)` (`:128`), KDoc `:114`.
+- `ui/checklists/communitycenter/BundleScreen.kt` (`:81`, `:126`) and `ui/quests/QuestDetailScreen.kt` (`:76`, `:91`) call `TodoLink.currentFarm`; neither imports `itemdetail`.
+- `ui/checklists/ChecklistsNavGraph.kt` KDoc: the Checklists-only pages paragraph says the shopping list is also an every-tab route since ASV-443 (`:177-180`); the ASV-330 bullet names `communityCenter/shopping` (`:222-227`).
+
+**Tests added**
+- `QuestDetailModelTest.addToTodo_aFreshReadThatThrows_changesNothingAndDoesNotThrow`, `QuestDetailModelTest.addToTodo_cancelledDuringTheFreshRead_rethrows`, `TodoLinkTest.currentFarm_isNullWithNoFarm_andFollowsAFarmSwitch`. No iOS test is ported (Decisions: iOS has no failing path; the link is shell wiring).
+
+**Mutations (each run against the named test class; every one fails at least one new test)**
+- M1, the old order (fresh read and `isDoable` before the `try`): `addToTodo_aFreshReadThatThrows_…` fails with `java.lang.IllegalStateException: the fresh read failed` (the old order throws, as the box asks).
+- M2, no `catch (e: CancellationException) { throw e }`: `addToTodo_cancelledDuringTheFreshRead_rethrows` fails, `the cancellation was swallowed expected:<cancelled> but was:<returned>`.
+- M3, `currentFarm` keyed on the farm value (no `map { it?.id }.distinctUntilChanged()`): `currentFarm_…` fails, `a day change built a second store expected:<[null, false, true]> but was:<[null, false, true, true]>`.
+- M4, `flatMapConcat` for `flatMapLatest` in `currentFarm`: `currentFarm_…` times out waiting for B's link.
+- M5, no `todoReads.value += 1` after the add: `addToTodo_aFreshReadThatThrows_…` times out waiting for the re-read (and two ASV-431 cases).
+
+**Commands**
+- `./gradlew testDebugUnitTest --tests '*QuestDetailModelTest' --tests '*.notes.TodoLinkTest' --tests '*ItemDetailViewModelTest' --tests '*BundleTodoTest' --tests '*BundleScreenTest' --tests '*QuestDetailScreenTest'`: ItemDetailViewModelTest 43/0 failures, BundleTodoTest 6/0, TodoLinkTest 5/0, QuestDetailModelTest 18/0, QuestDetailScreenTest 11/0, BundleScreenTest 18/0. No golden changed (`git status` lists no `.png`).
+- `grep -rn "ItemDetailViewModel" app/src/main/java/com/pickledgames/stardewvalleyguide/ui/quests app/src/main/java/com/pickledgames/stardewvalleyguide/ui/checklists/communitycenter`: no output (exit 1).
+- Validate, in parts: `assembleDebug lintDebug performanceTest`: BUILD SUCCESSFUL in 2m 17s. `testDebugUnitTest verifyRoborazziDebug`: BUILD SUCCESSFUL in 8m 13s (3545 tests, 0 failures, 0 skipped). `check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check`: each exit 0 ("Reference data ok.", "missing 0", "guidedata check ok: 79 files match MANIFEST.json", "v4 id map and seed databases up to date").
+
+**Notes for ASV-540 and ASV-524 (`ItemDetailViewModel.kt` / `ItemDetailScreen.kt` after this ticket)**
+- `ItemDetailViewModel.kt` is 404 lines: primary constructor `:100-109` (last parameter `todoLink`, `:108`); app constructor KDoc `:112-115`, constructor `:116-118`; private constructor `:120-129` (`todoLink = TodoLink.currentFarm(farmStore, itemId)` at `:128`); `addToTodo()` `:208`; companion `:348`, its last helpers `currentFarmStatus` `:369`, `currentFarmContext` `:381`, `seasonName` `:384`. The to-do link no longer lives here: a new wiring parameter goes on the constructors above, and nothing in the companion is shared with other pages any more.
+- `ui/itemdetail/ItemDetailScreen.kt` (224 lines) is unchanged by this ticket: the ViewModel is built at `:71`, "Add to to-do" runs through `launchEdit` at `:108`, the paired buttons at `:164`.
+- A page that needs the current farm's to-do link calls `TodoLink.currentFarm(farmStore, entityId)` (`notes/TodoLink.kt:63`), never the item page.
