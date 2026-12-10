@@ -4,7 +4,7 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -37,7 +37,7 @@ object SaveImportRoutes {
     fun saveImport(tab: ShellTab): String = "${tab.route}/saveImport"
 }
 
-/** `saveImport` on [tab]: the screen, over a model owned by the screen's own scope. */
+/** `saveImport` on [tab]: the screen, over a model held in the screen's entry (its holder's `viewModelScope`). */
 fun NavGraphBuilder.saveImportDestinations(tab: ShellTab, deps: FarmDependenciesProvider) {
     composable(SaveImportRoutes.saveImport(tab)) {
         val farm = deps(tab)
@@ -52,7 +52,7 @@ fun NavGraphBuilder.saveImportDestinations(tab: ShellTab, deps: FarmDependencies
  * a page over it or a rotation keeps the preview, and a write started before it still ends in its summary on the same
  * model. Not rebuilt when the current farm changes: "Create New Farm from Save" makes the new farm current while its
  * "Created “…”" summary is up ([saveImportDependencies] reads the current farm at each call instead). [onFinished] is
- * set from composition, so Cancel and Done always pop the screen that is shown.
+ * set while the screen is composed and cleared when it leaves, so Cancel and Done pop only the screen that is shown.
  */
 internal class SaveImportModelHolder(store: FarmStore, guideData: GuideData) : ViewModel() {
     var onFinished: () -> Unit = {}
@@ -76,7 +76,12 @@ fun rememberSaveImportModel(store: FarmStore, guideData: GuideData, onFinished: 
         ViewModelProvider.create(owner, factory)[SaveImportModelHolder.KEY, SaveImportModelHolder::class]
     }
     val finish by rememberUpdatedState(onFinished)
-    SideEffect { holder.onFinished = { finish() } }
+    // Cleared when the screen leaves composition (a tab switch, a rotation), so the hidden holder never keeps a
+    // destroyed activity's Back dispatcher, and a stale call never pops another tab.
+    DisposableEffect(holder) {
+        holder.onFinished = { finish() }
+        onDispose { holder.onFinished = {} }
+    }
     return holder.model
 }
 

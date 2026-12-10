@@ -44,6 +44,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.core.app.ActivityOptionsCompat
+import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -481,6 +482,25 @@ class SaveImportScreenTest {
         }
         compose.waitUntil(TIMEOUT) { exists(hasTestTag(SaveImportTags.APPLIED)) }
         tag(SaveImportTags.APPLIED).assert(hasText("Imported into “Unnamed Farm”", substring = true))
+    }
+
+    /**
+     * The holder's pop is cleared when the screen leaves composition: after Import → Explore, a stale `onFinished`
+     * (the hidden holder still holds it) leaves the route on Explore's root.
+     */
+    @Test
+    fun aHiddenScreensPopIsClearedOnATabSwitch() {
+        blocking { store.ensureFirstFarm() }
+        val nav = showShell()
+        openImportFromTheHub(nav)
+        val holder = compose.runOnIdle {
+            ViewModelProvider.create(nav.currentBackStackEntry!!)[SaveImportModelHolder.KEY, SaveImportModelHolder::class]
+        }
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Explore.key)).performClick()
+        compose.waitUntil(TIMEOUT) { route(nav) == ShellTab.Explore.rootRoute }
+        compose.runOnUiThread { holder.onFinished() }
+        compose.waitForIdle()
+        assertEquals("a stale pop moved another tab", ShellTab.Explore.rootRoute, route(nav))
     }
 
     /** A picked folder that can't be listed shows "Couldn't open that", and the next Choose still opens a picker. */
