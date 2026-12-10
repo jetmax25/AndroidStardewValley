@@ -16,9 +16,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTileStack
 
 /**
  * The "Loved by" section: its plank, then a framed villager tile per name in [villagers], in the
- * tile column rule (ASV-166), each portrait the villager's sprite by name (a blank frame where there
- * is none, until the initials avatar lands). A tap calls [onOpenVillager] with the name. Nothing at
- * all when no villager loves the item.
+ * tile column rule (ASV-166), each portrait the villager's sprite by name; a pack villager with no
+ * portrait draws its initials avatar (`VillagerInitialsArt`, ASV-410), while an item with no sprite
+ * stays a blank frame (iOS `AppShellContentPacks.swift:16-17`). A tap calls [onOpenVillager] with the
+ * name. Nothing at all when no villager loves the item.
  *
  * The screen is a plain scrolling column, so the tiles are a [StardewTileStack], the tile grid's
  * non-lazy form (iOS draws a `Grid`, not a `LazyVGrid`, for the same reason).

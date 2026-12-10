@@ -2,17 +2,28 @@ package com.pickledgames.stardewvalleyguide.ui.villagers
 
 import android.content.Context
 import androidx.annotation.VisibleForTesting
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import com.pickledgames.stardewvalleyguide.ui.design.LocalStardewArtFallback
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtFallback
 import com.pickledgames.stardewvalleyguide.ui.design.StardewInitialsAvatar
@@ -62,14 +73,66 @@ class VillagerArt(private val villagers: Set<String>, private val hasSprite: (St
 /**
  * [villager]'s initials avatar filling the art's frame: square, as iOS's image is, at the frame's shorter side and
  * centred (iOS draws the square image aspect-fit in the frame), with the frame's own square corners.
+ *
+ * ASV-544: a plain [Layout], not `BoxWithConstraints` (a `SubcomposeLayout`, which throws when a parent asks its
+ * intrinsic size, e.g. a `Row(Modifier.height(IntrinsicSize.Min))`). The measure takes the side from the constraints
+ * (`min(maxWidth, maxHeight)`) into a state, and the avatar is composed at that side (on the next frame when the side
+ * changes, as the probe and the drawing are otherwise unchanged); its intrinsic size is a square on the given side.
  */
 @Composable
 internal fun VillagerInitialsArt(villager: String, modifier: Modifier) {
     val probe = LocalVillagerInitialsProbe.current
     if (probe != null) SideEffect { probe(villager) }
-    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        StardewInitialsAvatar(villager, side = min(maxWidth, maxHeight), shape = RectangleShape)
+    var side by remember { mutableStateOf<Dp?>(null) }
+    val policy = remember { InitialsArtMeasurePolicy { side = it } }
+    Layout(
+        content = { side?.let { StardewInitialsAvatar(villager, side = it, shape = RectangleShape) } },
+        modifier = modifier,
+        measurePolicy = policy,
+    )
+}
+
+/**
+ * [VillagerInitialsArt]'s measure, as `BoxWithConstraints(contentAlignment = Center)` measured it: the side is the
+ * constraints' shorter bounded side ([onSide], when it changes), the avatar is centred in a frame of at least the
+ * constraints' minimum. Intrinsics answer a square: the side asked about, or nothing for an unbounded one.
+ */
+private class InitialsArtMeasurePolicy(private val onSide: (Dp) -> Unit) : MeasurePolicy {
+    private var lastSide: Dp? = null
+
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val bounded = listOfNotNull(
+            constraints.maxWidth.takeIf { constraints.hasBoundedWidth },
+            constraints.maxHeight.takeIf { constraints.hasBoundedHeight },
+        )
+        val side = (bounded.minOrNull() ?: 0).toDp()
+        if (side != lastSide) {
+            lastSide = side
+            onSide(side)
+        }
+        val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val width = (placeables.maxOfOrNull { it.width } ?: 0).coerceIn(constraints.minWidth, constraints.maxWidth)
+        val height = (placeables.maxOfOrNull { it.height } ?: 0).coerceIn(constraints.minHeight, constraints.maxHeight)
+        return layout(width, height) {
+            placeables.forEach {
+                it.place(Alignment.Center.align(IntSize(it.width, it.height), IntSize(width, height), layoutDirection))
+            }
+        }
     }
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        square(height)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        square(height)
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        square(width)
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        square(width)
+
+    private fun square(other: Int): Int = if (other == Constraints.Infinity) 0 else other
 }
 
 /**
