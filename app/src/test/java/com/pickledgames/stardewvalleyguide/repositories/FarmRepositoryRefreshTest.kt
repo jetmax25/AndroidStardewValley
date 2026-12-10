@@ -18,6 +18,7 @@ import io.reactivex.Single
 import io.reactivex.disposables.Disposable
 import io.reactivex.plugins.RxJavaPlugins
 import io.reactivex.schedulers.Schedulers
+import io.reactivex.subjects.PublishSubject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -36,6 +37,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -527,6 +529,128 @@ class FarmRepositoryRefreshTest {
 
     private var refreshRemovedFirst = false
 
+    /**
+     * ASV-532 review B1: the Edit Farms screen keeps a copy of the farm list. After the new UI deletes B and a refresh
+     * removes it, saving C at its stale position 2 neither crashes nor writes elsewhere, and saving the deleted B
+     * writes nothing (no row under B's id, C kept); an unsaved copy at a position the cache no longer has writes nothing.
+     */
+    @Test
+    fun anEditFarmsSaveFromAStaleList_neverCrashesNorLosesAFarm() {
+        farmDao.insertFarm(Farm("A", FarmType.Standard))
+        farmDao.insertFarm(Farm("B", FarmType.Standard))
+        farmDao.insertFarm(Farm("C", FarmType.Standard))
+        val repo = repository()
+        val copied = repo.getFarms().blockingGet().map { it.copy() }
+        settle()
+
+        assertTrue(runBlocking { store.deleteFarm(copied[1].id) })
+        assertEventually("B removed: ${repo.getFarms().blockingGet().map { it.name }}") {
+            repo.getFarms().blockingGet().map { it.name } == listOf("A", "C")
+        }
+
+        repo.updateFarm(copied[2].copy(name = "C2"), 2).blockingGet()
+        assertEquals(listOf("A", "C2"), repo.getFarms().blockingGet().map { it.name })
+
+        val deleted = copied[1].copy(name = "B2", fishes = mutableSetOf("Pufferfish"))
+        assertEquals(0, repo.updateFarm(deleted, 1).blockingGet())
+        assertEquals(0, repo.updateFarm(Farm("Unsaved", FarmType.Standard), 5).blockingGet())
+        settle()
+        assertEquals(listOf("A", "C2"), repo.getFarms().blockingGet().map { it.name })
+        assertEquals(emptyList<Any>(), trackerDao.allRows(copied[1].id))
+        assertEquals(listOf("A", "C2"), farmDao.getAllFarms().blockingGet().map { it.name })
+    }
+
+    /** ASV-532 review: a new-UI delete of a farm above the selection keeps the same farm selected (re-indexed). */
+    @Test
+    fun aNewUiDeleteAboveTheSelection_keepsTheSameFarmSelected() {
+        val p = farmDao.insertFarm(Farm("P", FarmType.Standard))
+        val b = farmDao.insertFarm(Farm("B", FarmType.Standard))
+        val s = farmDao.insertFarm(Farm("S", FarmType.Standard))
+        val t = farmDao.insertFarm(Farm("T", FarmType.Standard))
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, s).commit()
+        val repo = repository()
+        assertEquals(s, repo.getSelectedFarm().blockingGet()!!.id)
+        settle()
+        repo.recordSelectedFarmChanges()
+
+        assertTrue(runBlocking { store.deleteFarm(b) })
+
+        assertEventually("farms: ${repo.getFarms().blockingGet().map { it.id }}") {
+            repo.getFarms().blockingGet().map { it.id } == listOf(p, s, t)
+        }
+        assertEquals(s, repo.getSelectedFarm().blockingGet()!!.id)
+        settle()
+        assertEquals(s, repo.getSelectedFarm().blockingGet()!!.id)
+        assertEquals(emptyList<Farm>(), emitted.toList())
+    }
+
+    /**
+     * ASV-532 review: a farm an old screen added, which the new UI deletes before any refresh ran, is removed by the
+     * next refresh (its id is in that refresh's snapshot of the old screens' inserts).
+     */
+    @Test
+    fun anOldScreenAddTheNewUiDeletesBeforeARefresh_isRemovedByThatRefresh() {
+        farmDao.insertFarm(Farm("A", FarmType.Standard))
+        val changes = PublishSubject.create<Unit>()
+        val repo = FarmRepository(farmDao, preferences, LegacyChecklistAdapter(trackerDao, { map }), changes, main)
+        repo.getFarms().blockingGet()
+        val late = repo.addFarm(Farm("Late", FarmType.Standard)).blockingGet()
+        assertEquals(listOf("A", "Late"), repo.getFarms().blockingGet().map { it.name })
+        assertTrue(runBlocking { store.deleteFarm(late.id) })
+
+        changes.onNext(Unit)
+
+        assertEventually("Late removed: ${repo.getFarms().blockingGet().map { it.name }}") {
+            repo.getFarms().blockingGet().map { it.name } == listOf("A")
+        }
+    }
+
+    /**
+     * ASV-532 review: an old screen's add that lands after a refresh's farm read and before that refresh would take its
+     * snapshot of the old screens' inserts is kept (the snapshot is taken before the read).
+     */
+    @Test
+    fun anOldScreenAddDuringARefreshsFarmRead_isKept() {
+        farmDao.insertFarm(Farm("A", FarmType.Standard))
+        val changes = PublishSubject.create<Unit>()
+        val armed = AtomicBoolean(false)
+        val added = AtomicReference<Farm?>(null)
+        lateinit var repo: FarmRepository
+        val dao = delegatingDao(afterGetAll = {
+            if (armed.getAndSet(false)) added.set(repo.addFarm(Farm("Late", FarmType.Standard)).blockingGet())
+        })
+        repo = FarmRepository(dao, preferences, LegacyChecklistAdapter(trackerDao, { map }), changes, main)
+        repo.getFarms().blockingGet()
+        armed.set(true)
+        val runsBefore = mainRuns.get()
+
+        changes.onNext(Unit)
+
+        // The add's own cache update is one main task, the refresh's apply the next.
+        assertEventually("the refresh applied after the add") { added.get() != null && mainRuns.get() >= runsBefore + 2 }
+        assertEquals(listOf("A", "Late"), repo.getFarms().blockingGet().map { it.name })
+        assertSame(added.get(), repo.getSelectedFarm().blockingGet())
+    }
+
+    /**
+     * ASV-532 review N2: an old-screen delete of the farm the new UI chose meanwhile (`SELECTED_FARM_ID` names it, the
+     * old screens' selection is another farm) writes the old screens' selection back, so both UIs agree.
+     */
+    @Test
+    fun anOldScreenDeleteOfTheNewUisChoice_writesTheOldScreensSelectionBack() {
+        val a = farmDao.insertFarm(Farm("A", FarmType.Standard))
+        farmDao.insertFarm(Farm("B", FarmType.Standard))
+        val repo = FarmRepository(farmDao, preferences, LegacyChecklistAdapter(trackerDao, { map }))
+        val farms = repo.getFarms().blockingGet()
+        assertEquals(a, repo.getSelectedFarm().blockingGet()!!.id)
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farms[1].id).commit()
+
+        repo.deleteFarm(farms[1], 1).blockingAwait()
+
+        assertEquals(a, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(a, repo.getSelectedFarm().blockingGet()!!.id)
+    }
+
     /** Whether the repository under test no longer lists farm [id] (read on the test's io thread, after an apply ran). */
     private fun removedFirst(id: Long): Boolean {
         val gone = repoUnderTest?.getFarms()?.blockingGet()?.toList()?.none { it.id == id } == true
@@ -535,8 +659,11 @@ class FarmRepositoryRefreshTest {
     }
 
     /** [farmDao] with [afterInsert] / [afterDelete] run after each `insertFarm` / `deleteFarm`, before it returns. */
-    private fun delegatingDao(afterInsert: (Long) -> Unit = {}, afterDelete: (Long) -> Unit = {}) = object : FarmDao() {
-        override fun getAllFarms(): Single<List<Farm>> = farmDao.getAllFarms()
+    private fun delegatingDao(
+            afterInsert: (Long) -> Unit = {}, afterDelete: (Long) -> Unit = {}, afterGetAll: () -> Unit = {}
+    ) = object : FarmDao() {
+        override fun getAllFarms(): Single<List<Farm>> =
+                Single.fromCallable { farmDao.getAllFarms().blockingGet().also { afterGetAll() } }
         override fun observeFarms(): Flow<List<Farm>> = farmDao.observeFarms()
         override fun insertFarm(farm: Farm): Long = farmDao.insertFarm(farm).also(afterInsert)
         override fun deleteFarm(farm: Farm) = farmDao.deleteFarm(farm).also { afterDelete(farm.id) }

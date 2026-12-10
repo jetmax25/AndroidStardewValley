@@ -135,10 +135,11 @@ class FarmRepository(
 
     /**
      * The farm the Edit Farms screen means by [farm] at [position]. Id 0 is never a saved farm (Room ids start at 1):
-     * it is an unsaved copy the screen listed, so the cached farm at [position] is the real one. A non-zero id is used
-     * as given.
+     * it is an unsaved copy the screen listed, so the cached farm at [position] is the real one, or null when the
+     * cache no longer has that position (a refresh removed a farm the screen's copied list still shows, ASV-532). A
+     * non-zero id is used as given.
      */
-    private fun resolve(farm: Farm, position: Int): Farm = if (farm.id == 0L) farms[position] else farm
+    private fun resolve(farm: Farm, position: Int): Farm? = if (farm.id == 0L) farms.getOrNull(position) else farm
 
     fun toggleSelectedFarm(direction: Int): Single<Farm> {
         return getFarms()
@@ -206,10 +207,17 @@ class FarmRepository(
     /**
      * Saves the Edit Farms dialog's edit of the farm at [position]: its name and type on the farm row, its checklists
      * through [checklists]. A [farm] with id 0 (an unsaved copy the screen listed) is saved on the cached farm at
-     * [position], with that farm's id; a non-zero id is used as given (ASV-102).
+     * [position], with that farm's id; a non-zero id is used as given (ASV-102). A farm the adapter no longer tracks
+     * (deleted here or by the new UI, ASV-532) writes nothing and emits 0; the cache is updated by id, never by
+     * [position], since the screen's copied list may be stale.
      */
     fun updateFarm(farm: Farm, position: Int): Single<Int> {
-        val target = if (farm.id == 0L) farm.copy(id = resolve(farm, position).id) else farm
+        val target = if (farm.id == 0L) {
+            farm.copy(id = (resolve(farm, position) ?: return Single.just(0)).id)
+        } else {
+            farm
+        }
+        if (checklists.version(target.id) < 0) return Single.just(0)
         checklists.stage(target)
         return Single.create<Int> { emitter ->
             var updated = 0
@@ -218,7 +226,9 @@ class FarmRepository(
                         checklists.persist(target.id)
                     }) return@create
             emitter.finishOnMain {
-                farms[position] = target
+                // By id: a refresh may have removed or moved farms since the screen copied its list (ASV-532).
+                val index = farms.indexOfFirst { it.id == target.id }
+                if (index >= 0) farms[index] = target
                 settled(target.id)
                 updated
             }
@@ -233,7 +243,7 @@ class FarmRepository(
      * thread), as [updateFarm] does.
      */
     fun deleteFarm(farm: Farm, position: Int): Completable {
-        val target = resolve(farm, position)
+        val target = resolve(farm, position) ?: return Completable.complete()
         return Single.create<Unit> { emitter ->
             if (!emitter.io {
                         farmDao.deleteFarm(target)
@@ -250,8 +260,13 @@ class FarmRepository(
                         select(farms[0], 0)
                         selectedFarmSubject.onNext(farms[0])
                     }
-                } else if (index in 0 until selectedFarmIndex) {
-                    selectedFarmIndex--
+                } else {
+                    farms.indexOfFirst { it.id == selectedFarmId }.takeIf { it >= 0 }?.let { selectedFarmIndex = it }
+                    // The new UI chose the deleted farm meanwhile: both UIs agree on the old screens' selection.
+                    if (sharedPreferences.getLong(SELECTED_FARM_ID, -1) == target.id && farms.isNotEmpty()) {
+                        val i = selectedFarmIndex.coerceIn(farms.indices)
+                        select(farms[i], i)
+                    }
                 }
             }
         }.ignoreElement()
