@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The farm's friendship hearts, its spouse or roommate, and talked-to, gifts and dating: a port of iOS
@@ -30,10 +31,17 @@ import kotlinx.coroutines.sync.withLock
  * player [writePlayer] names **when the write runs** (a co-op screen passes `CoopPlayers.viewedPlayerId(farmId)`, iOS
  * `farmhandID()` at write time, `SDTrackerProgressService.swift:174-193, 233-250`), and every read a write decides from
  * is that player's, read fresh inside it. The default writes [playerId]'s rows, as before.
+ *
+ * The spouse writes and the writes that decide from the spouse ([setSpouse], [togglePartner], [setHearts], [setDating])
+ * and [HeartEventProgress.toggleIf]'s spouse-only gate run under [lockFor] (farm, write player), process-wide, each
+ * deciding from a read made inside it: iOS makes each read and its write in one main-actor turn
+ * (`VillagerRelationshipModel.swift:96-101`), so a partner change on one screen never lands between another screen's
+ * read and write (ASV-533).
  */
 class FriendshipProgress(
         private val store: FarmStore,
-        private val farmId: Long,
+        /** The farm this reads and writes ([lockFor]'s first key). */
+        val farmId: Long,
         private val playerId: String = ProgressScope.HOST,
         /** The player a write lands on, asked at each write (never a player captured when this was built). */
         private val writePlayer: suspend () -> String = { playerId }
@@ -48,19 +56,27 @@ class FriendshipProgress(
     /** The Villagers id of the farm's spouse or roommate, or null. */
     fun spouseId(): Flow<String?> = text(TrackerDomains.SPOUSE, SPOUSE_ENTRY_ID)
 
-    /** Makes [villagerId] the farm's one spouse or roommate; null clears it. */
-    suspend fun setSpouse(villagerId: String?) =
-            store.setText(farmId, TrackerDomains.SPOUSE, SPOUSE_ENTRY_ID, villagerId, writePlayer())
+    /** Makes [villagerId] the farm's one spouse or roommate; null clears it. Under [lockFor]. */
+    suspend fun setSpouse(villagerId: String?) {
+        val player = writePlayer()
+        lockFor(farmId, player).withLock {
+            store.setText(farmId, TrackerDomains.SPOUSE, SPOUSE_ENTRY_ID, villagerId, player)
+        }
+    }
 
     /**
      * Makes [villagerId] the spouse or roommate of the player a write lands on, or clears them when they already are
      * (the spouse read for that player now, never from what a screen drew). Returns whether they are the partner after.
+     * The read and the write run under [lockFor], so two toggles from "no partner" end with no partner, as iOS's two
+     * main-actor toggles do.
      */
     suspend fun togglePartner(villagerId: String): Boolean {
         val player = writePlayer()
-        val isPartner = currentSpouseId(player) == villagerId
-        store.setText(farmId, TrackerDomains.SPOUSE, SPOUSE_ENTRY_ID, if (isPartner) null else villagerId, player)
-        return !isPartner
+        return lockFor(farmId, player).withLock {
+            val isPartner = currentSpouseId(player) == villagerId
+            store.setText(farmId, TrackerDomains.SPOUSE, SPOUSE_ENTRY_ID, if (isPartner) null else villagerId, player)
+            !isPartner
+        }
     }
 
     fun isPartner(villagerId: String): Flow<Boolean> = spouseId().map { it == villagerId }.distinctUntilChanged()
@@ -74,11 +90,16 @@ class FriendshipProgress(
                 hearts?.coerceIn(0, cap)
             }.distinctUntilChanged()
 
-    /** Stores [hearts] clamped to 0…[cap] (iOS clamps on write, `Friendship.swift:55-57`); null clears the value. */
+    /**
+     * Stores [hearts] clamped to 0…[cap] (iOS clamps on write, `Friendship.swift:55-57`); null clears the value. The
+     * cap's spouse read and the write run under [lockFor].
+     */
     suspend fun setHearts(hearts: Int?, villagerId: String) {
         val player = writePlayer()
-        val cap = capFor(currentSpouseId(player) == villagerId)
-        store.setValue(farmId, TrackerDomains.FRIENDSHIP_HEARTS, villagerId, hearts?.coerceIn(0, cap), player)
+        lockFor(farmId, player).withLock {
+            val cap = capFor(currentSpouseId(player) == villagerId)
+            store.setValue(farmId, TrackerDomains.FRIENDSHIP_HEARTS, villagerId, hearts?.coerceIn(0, cap), player)
+        }
     }
 
     fun isDating(villagerId: String): Flow<Boolean> =
@@ -86,13 +107,16 @@ class FriendshipProgress(
 
     /**
      * An edit (text), never a check-off. Writes only when [allow] passes for whether [villagerId] is the partner of the
-     * player the write lands on, read now; returns whether it wrote.
+     * player the write lands on, read now; returns whether it wrote. The read, the check and the write run under
+     * [lockFor].
      */
     suspend fun setDating(dating: Boolean, villagerId: String, allow: (isPartner: Boolean) -> Boolean = { true }): Boolean {
         val player = writePlayer()
-        if (!allow(currentSpouseId(player) == villagerId)) return false
-        store.setText(farmId, TrackerDomains.FRIENDSHIP_DATING, villagerId, if (dating) DATING_ON_VALUE else null, player)
-        return true
+        return lockFor(farmId, player).withLock {
+            if (!allow(currentSpouseId(player) == villagerId)) return@withLock false
+            store.setText(farmId, TrackerDomains.FRIENDSHIP_DATING, villagerId, if (dating) DATING_ON_VALUE else null, player)
+            true
+        }
     }
 
     fun talkedToday(villagerId: String): Flow<Boolean> =
@@ -189,5 +213,20 @@ class FriendshipProgress(
 
         /** iOS runs `logGift` on the main actor; this keeps its read-check-write from interleaving. */
         private val giftLock = Mutex()
+
+        /**
+         * One lock per farm and player, kept for as long as the process runs (one small entry per farm and player), as
+         * `SkillsProgress.lockFor`: on the companion, so every [FriendshipProgress] and [HeartEventProgress] of a farm
+         * and player share it, and keyed, so writes on other farms or players never wait on it. Never taken inside
+         * [giftLock] or the other way round. A caller that also holds a screen's own lock (the villager page's
+         * `FriendshipEditorEdits.editLockFor`) takes that one first, never this one first, so the two never deadlock.
+         */
+        private val locks = ConcurrentHashMap<Pair<Long, String>, Mutex>()
+
+        /**
+         * The lock every spouse read-and-write of farm [farmId] for [playerId] (the player the write lands on) runs
+         * under: [setSpouse], [togglePartner], [setHearts], [setDating] and [HeartEventProgress.toggleIf].
+         */
+        internal fun lockFor(farmId: Long, playerId: String): Mutex = locks.computeIfAbsent(farmId to playerId) { Mutex() }
     }
 }

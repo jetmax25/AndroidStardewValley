@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| in-review | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.3.1, 13.3.2, and the `ui/villagers/FriendshipEdits.kt` (`FriendshipEditorEdits`) part of 12.1 (deleted from the backlog by the sprint-7 plan; 12.1's other five files are ASV-535).
 **Parity row:** `docs/parity/MATRIX.md` → Villagers (friendship, heart events): fixes on ticked rows
@@ -31,15 +31,15 @@
 
 ## Acceptance criteria
 
-- [ ] `HeartEventsModelRoomTest.aSpouseOnlyEvent_afterASwitch_isDecidedForTheWritePlayer` (deterministic, no timing): the host's spouse is Abigail, the farmhand Sam has none; the model is built for the host and its state drawn, then the `writePlayer` lambda is switched to return Sam (the switch lands); `toggle(Abigail's 14-heart event)` returns false, Sam's `villagerEventIds` row for it is absent and the host's rows are untouched. A second case first sets Sam's spouse to Abigail: the tick lands on Sam's row. On the old `toggle` (drawn spouse) the first case writes Sam's row (recorded).
-- [ ] `HeartEventsModelRoomTest.aSpouseOnlyEvent_followsTheSpouseOfOneFarm` (no co-op): iOS `testAFourteenHeartEventIsTickableOnlyForThePartnerUnlessTicked` over Room: locked with no spouse and with another spouse, tickable once Abigail is the spouse, untickable after the spouse is cleared. Every existing `HeartEventsModelTest` case green and unchanged.
-- [ ] `FriendshipProgressTest.twoPartnerTogglesOnTwoThreads_endWithNoPartner`: two `FriendshipProgress` instances of one farm and player over a `FarmStore` built with `io = Dispatchers.IO` on a database the test opens itself, each `togglePartner("Abigail")` once on its own thread; a Room query callback holds each spouse read until both have read (the gate of `HeartEventsModelRoomTest.twoTogglesOnTwoThreadsEndWhereTheyBegan`, `:176`); the stored spouse ends null. With the lock removed it ends `"Abigail"` (recorded).
-- [ ] `FriendshipProgressTest.aPartnerClearAndASpouseOnlyTick_onTwoThreads_neverLeaveTheEventSeenWithNoSpouse`: one thread clears Abigail as partner while the other ticks her 14-heart event through `HeartEventProgress.toggleIf`, gated so both have started; repeated 50 times, the event is never left seen while the spouse is null after a run in which the clear's read came first (recorded with the lock removed).
-- [ ] `FriendshipListModelTest.twoTalkedTogglesOnTwoThreads_endWhereTheyBegan`: two `FriendshipListModel`s of one farm toggle one villager's talked-to box once each on two real threads with a gate; the box ends unticked with `FriendshipTalkedToggles` deleted (the Room transaction is the lock).
-- [ ] `FriendshipEditsTest.twoEditorsOfOneVillager_writeInTapOrder`: two `FriendshipEditorEdits` over two `FriendshipEditorModel`s of one farm and villager, each on its own scope over `Dispatchers.IO`; the first one's write is held by a gate while the second taps; the store ends on the second (last) tap's hearts. With the per-instance lock it ends on the first (recorded).
-- [ ] `grep -rn "FriendshipTalkedToggles" app/src` finds nothing.
-- [ ] Every race test runs its writers on two real threads, never on `RoomTestDb.io` (one thread; sprint-6a LANES rule 2).
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `HeartEventsModelRoomTest.aSpouseOnlyEvent_afterASwitch_isDecidedForTheWritePlayer` (deterministic, no timing): the host's spouse is Abigail, the farmhand Sam has none; the model is built for the host and its state drawn, then the `writePlayer` lambda is switched to return Sam (the switch lands); `toggle(Abigail's 14-heart event)` returns false, Sam's `villagerEventIds` row for it is absent and the host's rows are untouched. A second case first sets Sam's spouse to Abigail: the tick lands on Sam's row. On the old `toggle` (drawn spouse) the first case writes Sam's row (recorded).
+- [x] `HeartEventsModelRoomTest.aSpouseOnlyEvent_followsTheSpouseOfOneFarm` (no co-op): iOS `testAFourteenHeartEventIsTickableOnlyForThePartnerUnlessTicked` over Room: locked with no spouse and with another spouse, tickable once Abigail is the spouse, untickable after the spouse is cleared. Every existing `HeartEventsModelTest` case green and unchanged.
+- [x] `FriendshipProgressTest.twoPartnerTogglesOnTwoThreads_endWithNoPartner`: two `FriendshipProgress` instances of one farm and player over a `FarmStore` built with `io = Dispatchers.IO` on a database the test opens itself, each `togglePartner("Abigail")` once on its own thread; a Room query callback holds each spouse read until both have read (the gate of `HeartEventsModelRoomTest.twoTogglesOnTwoThreadsEndWhereTheyBegan`, `:176`); the stored spouse ends null. With the lock removed it ends `"Abigail"` (recorded).
+- [x] `FriendshipProgressTest.aPartnerClearAndASpouseOnlyTick_onTwoThreads_neverLeaveTheEventSeenWithNoSpouse`: one thread clears Abigail as partner while the other ticks her 14-heart event through `HeartEventProgress.toggleIf`, gated so both have started; repeated 50 times, the event is never left seen while the spouse is null after a run in which the clear's read came first (recorded with the lock removed).
+- [x] `FriendshipListModelTest.twoTalkedTogglesOnTwoThreads_endWhereTheyBegan`: two `FriendshipListModel`s of one farm toggle one villager's talked-to box once each on two real threads with a gate; the box ends unticked with `FriendshipTalkedToggles` deleted (the Room transaction is the lock).
+- [x] `FriendshipEditsTest.twoEditorsOfOneVillager_writeInTapOrder`: two `FriendshipEditorEdits` over two `FriendshipEditorModel`s of one farm and villager, each on its own scope over `Dispatchers.IO`; the first one's write is held by a gate while the second taps; the store ends on the second (last) tap's hearts. With the per-instance lock it ends on the first (recorded).
+- [x] `grep -rn "FriendshipTalkedToggles" app/src` finds nothing.
+- [x] Every race test runs its writers on two real threads, never on `RoomTestDb.io` (one thread; sprint-6a LANES rule 2).
+- [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
@@ -49,7 +49,40 @@
 | (Plan) The spouse gate reads the write player's spouse in `HeartEventProgress.toggleIf` under `FriendshipProgress.lockFor`, not inside `FarmStore.toggleCompletedIf`'s transaction. | `FarmStore.toggleCompletedIf` is ASV-532's in sprint 7a (13.1.6); the lock makes the spouse read and the toggle one step for every Android writer of `spouse` except the save import, which writes inside its own transaction and is truth (6b README decision 11). |
 | (Plan) `FriendshipEditorEdits`' lock is keyed by farm and villager, not by player. | The write player is resolved inside the write (DECISIONS A20), after the lock is taken; keying on the farm is coarser but never lossy (the argument of BACKLOG 12.1's note on `PerfectionListModels.toggleLock`). |
 | (Plan) `FriendshipTalkedToggles` is deleted, not moved. | BACKLOG 12.1 sprint-6a note and 13.3.2: `toggleTalked` is one Room transaction; LANES rule 2 (no dead lock code). |
+| (Implementer) **File outside Files:** `…/villagers/FriendshipEditorModel.kt` gains one read-only property, `val farmId: Long get() = friendship.farmId`, and `FriendshipProgress`'s constructor `farmId` becomes a public `val`. | Scope says "`FriendshipEditorModel` exposes both" farm id and villager id for `editLockFor(farmId, villagerId)`; on `d0adb3ef` it exposed only `villagerId` and holds its `FriendshipProgress` privately. The other way (passing the farm id into `FriendshipEditorEdits`) would have edited `ui/villagers/FriendshipEditorScreen.kt`, also outside Files, and put a second source of the farm id beside the model's. ASV-534's Files do not list `FriendshipEditorModel.kt`, so this claims no file another sprint-7a ticket edits. |
+| (Implementer) `HeartEventProgress.toggle` (the ungated flip) calls `FarmStore.toggleCompletedIf` directly, taking no lock and reading no spouse; only `toggleIf` (gated) takes `FriendshipProgress.lockFor`. | `toggle` decides from no spouse, so the lock would order nothing; and routing it through `toggleIf` would put a spouse read (the same `TrackerProgressDao.find` SQL) in front of `HeartEventsModelRoomTest.twoTogglesOnTwoThreadsEndWhereTheyBegan`'s gate and the mutex in front of its transaction, so that test would no longer show the `@Transaction` is the lock. |
+| (Implementer) The editor lock map (`FriendshipEditorEdits.editLocks`) is `internal` and `@VisibleForTesting`; `FriendshipProgress.locks` stays `private` behind `internal fun lockFor`. | ASV-534 adds both maps to `RoomTestDb`'s teardown check and says the editor map is walked by its own entries ("the map is `internal`"); ASV-534 does not own `FriendshipEdits.kt`, so the visibility lands here. It owns `FriendshipProgress.kt` and can widen `locks` there if its form needs the entries. |
+| (Implementer) In the clear-and-tick race test each `FarmStore` runs on its own named one-thread `io`, and the query callback records whose spouse read came first; the gate waits at most 100 ms (the two-partner test keeps 1 s). | Under the lock the first reader holds the mutex, so its gate always times out; 50 rounds at 1 s would cost 50 s. 100 ms keeps the test near 6 s and is still far longer than the two `io` threads need to reach their reads without the lock (the mutation failed in round 0). The test also asserts at least one run had the clear's read first, so it cannot pass vacuously. |
 
 ## Close-out
 
-(Implementer fills.)
+**What changed**
+
+- `HeartEventProgress.toggleIf(eventId, allow: (seen, spouseId) -> Boolean)` resolves the write player once, then under `FriendshipProgress.lockFor(farmId, player)` reads that player's `spouse` row (`slots(…, SPOUSE, "current", player)`) and runs `FarmStore.toggleCompletedIf` for the same player, handing `allow` the stored flag and that spouse.
+- `HeartEventsModel.toggle` gates on `now.copy(spouseId = spouse).canTick(current.copy(isSeen = seen))`; the island (G3) stays the farm's drawn value. The `@VisibleForTesting` seam constructor reads `spouseId.first()` for its `allow`; `HeartEventsModelTest` is unchanged and green.
+- `FriendshipProgress` companion: `private val locks` + `internal fun lockFor(farmId, playerId): Mutex` (the `SkillsProgress.lockFor` shape). `setSpouse`, `togglePartner`, `setHearts`, `setDating` resolve the write player, then read and write under it. `logGift` keeps `giftLock`.
+- `FriendshipTalkedToggles` deleted; `FriendshipScreen` calls `model.toggleTalked(id)` in `launchEdit`; KDoc updated.
+- `FriendshipEditorEdits`: the lock is `editLockFor(model.farmId, model.villagerId)` from a companion `ConcurrentHashMap<Pair<Long, String>, Mutex>`; the KDoc says it is taken outside `FriendshipProgress.lockFor`, never inside.
+
+**Evidence** (local, `d0adb3ef` base): the full validate command green (see the PR body); mutation runs below each failed the named test and passed after restoring.
+
+| Mutation (main code) | Test that failed | Failure |
+|---|---|---|
+| M1 `togglePartner` without `lockFor` | `FriendshipProgressTest.twoPartnerTogglesOnTwoThreads_endWithNoPartner` | `expected null, but was:<Abigail>` |
+| M1 (same) | `FriendshipProgressTest.aPartnerClearAndASpouseOnlyTick_…` | `round 0: the clear read first, yet the event is seen with no spouse` |
+| M2 `toggleIf` without `lockFor` | `FriendshipProgressTest.aPartnerClearAndASpouseOnlyTick_…` | `round 0: the clear read first, yet the event is seen with no spouse` |
+| M3 `HeartEventsModel.toggle` on the drawn spouse (`now.canTick(…)`, the old rule) | `HeartEventsModelRoomTest.aSpouseOnlyEvent_afterASwitch_isDecidedForTheWritePlayer` | `Sam has no spouse` (the tick returned true and wrote Sam's row) |
+| M4 per-instance editor lock (`Mutex()`) | `FriendshipEditsTest.twoEditorsOfOneVillager_writeInTapOrder` | `the last tap's hearts expected:<3> but was:<5>` |
+| M5 `FriendshipProgress.toggleTalked` as a `slots` read then `setCompleted` (no transaction) | `FriendshipListModelTest.twoTalkedTogglesOnTwoThreads_endWhereTheyBegan` | `two toggles left the box ticked` |
+| M6 `toggleIf` hands `allow` no spouse (`allow(seen, null)`) | `HeartEventsModelRoomTest.aSpouseOnlyEvent_followsTheSpouseOfOneFarm` (and `…afterASwitch…`) | `AssertionError` at the "tickable once Abigail is the spouse" step; `Sam's spouse is Abigail` |
+
+`aSpouseOnlyEvent_followsTheSpouseOfOneFarm` ports iOS `testAFourteenHeartEventIsTickableOnlyForThePartnerUnlessTicked`'s steps over Room; the old code also passed it (no switch), so M3 does not fail it, M6 does. Race tests: `FarmStore`s on two-thread or two named one-thread executors, callers on a two-thread pool, databases opened by the test; none uses `RoomTestDb.io`.
+
+**Notes for ASV-534 (checked against this branch's code)**
+
+- Lock maps for the `RoomTestDb` teardown check: `FriendshipProgress.locks` (`private`, companion; keyed `farmId to playerId`, the player being the one the write lands on as `writePlayer()` returned it, not `ProgressScope.storedPlayerId`), reached through `internal fun FriendshipProgress.lockFor(farmId, playerId)`; `FriendshipEditorEdits.editLocks` (`internal`, `@VisibleForTesting`, companion; keyed `farmId to villagerId`), reached through `internal fun editLockFor(farmId, villagerId)`. `FriendshipProgress.giftLock` is still `private` (ASV-534 exposes it).
+- Every lock-taking write calls `writePlayer()` **before** taking `lockFor` (the key needs the player): `setSpouse`, `togglePartner`, `setHearts`, `setDating`, `HeartEventProgress.toggleIf`. A required write player changes no lock order.
+- `HeartEventProgress.toggle` (ungated) takes no lock and reads no spouse; `setSeen` likewise.
+- New test sites that build `FriendshipProgress` / `HeartEventProgress` with the default write player (ASV-534's mechanical edit): `test/…/ui/villagers/FriendshipEditsTest.kt` (new here; not on ASV-534's Files list: two `FriendshipProgress(store, farm, …)`, one already passing `writePlayer`), `FriendshipProgressTest` (the two race tests: `FriendshipProgress(stores[0], farm)`, `HeartEventProgress(stores[1], farm)`), `FriendshipListModelTest.twoTalkedTogglesOnTwoThreads_endWhereTheyBegan` (`FriendshipProgress(racingStore, farm)`), `HeartEventsModelRoomTest.aSpouseOnlyEvent_*` (`FriendshipProgress(store, farmId)`, `FriendshipProgress(store, farmId, SAM)`, `HeartEventProgress(store, farmId)`, `HeartEventsModel.forFarm(…)` with and without `writePlayer`).
+- `FriendshipEditorModel.farmId` (new) reads `FriendshipProgress.farmId` (now a public `val`).
+
