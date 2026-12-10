@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.farm
 
+import com.pickledgames.stardewvalleyguide.notes.IosJson
+import com.pickledgames.stardewvalleyguide.notes.IosJsonObject
 import com.squareup.moshi.JsonReader
 import okio.Buffer
 import java.util.logging.Logger
@@ -36,15 +38,17 @@ object CoopRoster {
 
     /**
      * The row text for [record]: JSON with iOS's keys, sorted, a null [PlayerRecord.uniqueMultiplayerId] left out, and
-     * strings escaped as Swift's `JSONEncoder` does (`/` as `\/`). The id is the row's entity id, so it is not repeated.
-     * The exact bytes iOS writes: `{"isHost":false,"name":"Ben","uniqueMultiplayerID":"42"}`.
+     * strings escaped as Swift's `JSONEncoder` does (`/` as `\/`): the one iOS JSON writer, [IosJsonObject.write] over
+     * [IosJson.quote]d values (ASV-542). The id is the row's entity id, so it is not repeated. The exact bytes iOS
+     * writes: `{"isHost":false,"name":"Ben","uniqueMultiplayerID":"42"}`.
      */
-    fun encode(record: PlayerRecord): String {
-        val out = StringBuilder("{\"isHost\":").append(record.isHost)
-        out.append(",\"name\":").appendJsonString(record.name)
-        record.uniqueMultiplayerId?.let { out.append(",\"uniqueMultiplayerID\":").appendJsonString(it) }
-        return out.append('}').toString()
-    }
+    fun encode(record: PlayerRecord): String = IosJsonObject.write(
+            listOfNotNull(
+                    "isHost" to record.isHost.toString(),
+                    "name" to IosJson.quote(record.name),
+                    record.uniqueMultiplayerId?.let { "uniqueMultiplayerID" to IosJson.quote(it) },
+            )
+    )
 
     /**
      * The record a row holds, or null when its text is not a JSON object of the record's shape (iOS: `JSONDecoder`
@@ -154,25 +158,6 @@ object CoopRoster {
         if (current.any { it.id == record.id }) return WriteError.DUPLICATE_ID
         if (current.size - 1 >= ROW_LIMIT) return WriteError.FULL
         return null
-    }
-
-    /** A string value as Swift's `JSONEncoder` writes it: `"`, `\`, `/` and control characters escaped. */
-    private fun StringBuilder.appendJsonString(value: String): StringBuilder {
-        append('"')
-        for (c in value) {
-            when (c) {
-                '"' -> append("\\\"")
-                '\\' -> append("\\\\")
-                '/' -> append("\\/")
-                '\n' -> append("\\n")
-                '\r' -> append("\\r")
-                '\t' -> append("\\t")
-                '\b' -> append("\\b")
-                '\u000C' -> append("\\f")
-                else -> if (c < ' ') append("\\u").append(String.format("%04x", c.code)) else append(c)
-            }
-        }
-        return append('"')
     }
 
     /** A JSON string, never a number read as one (Swift's `JSONDecoder` refuses a number for a `String`). */

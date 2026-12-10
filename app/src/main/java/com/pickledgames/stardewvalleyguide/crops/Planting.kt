@@ -4,6 +4,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farmcalc.FarmLocation
 import com.pickledgames.stardewvalleyguide.notes.IosJson
+import com.pickledgames.stardewvalleyguide.notes.IosJsonObject
 import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.JsonReader
 import okio.Buffer
@@ -62,21 +63,31 @@ data class Planting(
 
     /**
      * The stored text, in iOS's bytes (LANES rule 10): Swift's `JSONEncoder` with `.sortedKeys`, keys sorted at every
-     * level, a null [Modifiers.fertilizerId] or [quantity] left out, strings escaped by [IosJson.quote].
+     * level, a null [Modifiers.fertilizerId] or [quantity] left out, strings escaped by [IosJson.quote]. Each level is
+     * one [IosJsonObject.write], so the key order is that helper's (iOS: one encoder, ASV-542).
      */
-    fun encode(): String = buildString {
-        append("{\"cropItemId\":").append(IosJson.quote(cropItemId))
-        append(",\"id\":").append(IosJson.quote(id))
-        append(",\"location\":").append(IosJson.quote(location))
-        append(",\"modifiers\":{\"agriculturist\":").append(modifiers.agriculturist)
-        modifiers.fertilizerId?.let { append(",\"fertilizerId\":").append(IosJson.quote(it)) }
-        append(",\"paddyNearWater\":").append(modifiers.paddyNearWater).append('}')
-        append(",\"plantedOn\":{\"day\":").append(plantedOn.day)
-        append(",\"season\":").append(IosJson.quote(plantedOn.season))
-        append(",\"year\":").append(plantedOn.year).append('}')
-        quantity?.let { append(",\"quantity\":").append(it) }
-        append('}')
-    }
+    fun encode(): String = IosJsonObject.write(
+            listOfNotNull(
+                    "cropItemId" to IosJson.quote(cropItemId),
+                    "id" to IosJson.quote(id),
+                    "location" to IosJson.quote(location),
+                    "modifiers" to IosJsonObject.write(
+                            listOfNotNull(
+                                    "agriculturist" to modifiers.agriculturist.toString(),
+                                    modifiers.fertilizerId?.let { "fertilizerId" to IosJson.quote(it) },
+                                    "paddyNearWater" to modifiers.paddyNearWater.toString(),
+                            )
+                    ),
+                    "plantedOn" to IosJsonObject.write(
+                            listOf(
+                                    "day" to plantedOn.day.toString(),
+                                    "season" to IosJson.quote(plantedOn.season),
+                                    "year" to plantedOn.year.toString(),
+                            )
+                    ),
+                    quantity?.let { "quantity" to it.toString() },
+            )
+    )
 
     companion object {
         /** A new planting id, as iOS `UUID().uuidString` (upper case). */
