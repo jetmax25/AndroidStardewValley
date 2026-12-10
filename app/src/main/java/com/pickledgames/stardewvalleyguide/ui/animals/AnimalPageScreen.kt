@@ -72,7 +72,9 @@ import kotlinx.coroutines.flow.first
  * - An id the tables do not hold draws the Animals root in place, on this route ([AnimalsRootInPlace]; iOS
  *   `openSearchResult`: "an id the table no longer holds falls back to Animals").
  *
- * No Report button: iOS's animal detail is not a `ReportableScreen` (LANES rule 7). No co-op item until ASV-481.
+ * No Report button: iOS's animal detail is not a `ReportableScreen` (LANES rule 7). No co-op item, by design: iOS mounts
+ * the player switcher on roots only (`coopScoped(.animals, …)` on the Animals root, [AnimalChoresScreen]); a pushed page
+ * carries none (LANES rule 15).
  */
 @Composable
 fun AnimalPageScreen(deps: FarmDependencies, tab: ShellTab, typeId: String, modifier: Modifier = Modifier) {
@@ -126,7 +128,8 @@ fun AnimalPageScreen(deps: FarmDependencies, tab: ShellTab, typeId: String, modi
  *   removed) draws the Animals root in place, on this route ([AnimalsRootInPlace]): no stale page, no crash. iOS
  *   pushes nothing there (`AnimalsFeature.swift`, `openEntry`'s `guard`); Android's route is already pushed.
  *
- * No Report button (LANES rule 7); no co-op item until ASV-481.
+ * No Report button (LANES rule 7). No co-op item, by design: iOS mounts the player switcher on roots only
+ * (`coopScoped(.animals, …)` on the Animals root, [AnimalChoresScreen]); a pushed page carries none (LANES rule 15).
  */
 @Composable
 fun AnimalEntryPageScreen(deps: FarmDependencies, tab: ShellTab, entryId: String, modifier: Modifier = Modifier) {
