@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.navigation.NavHostController
@@ -30,6 +32,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
@@ -41,11 +44,12 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
-import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.buildTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
@@ -85,7 +89,9 @@ class FarmsScreenTest {
             override fun copyToClipboard(text: String) = Unit
         },
     ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
-    private val environment = ShellEnvironment(GuideDataTestFiles.guideData(), store, composer)
+    private val environment = buildTestShellEnvironment(
+        GuideDataTestFiles.guideData(), store, composer, MutableStateFlow(null), null, MutableStateFlow(ProgressScope.HOST),
+    )
     private lateinit var nav: NavHostController
 
     private val home = db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
@@ -237,6 +243,61 @@ class FarmsScreenTest {
         compose.waitUntil(TIMEOUT) { runBlocking { store.farms().first() }.map { it.id } == listOf(home) }
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(row(beach))).fetchSemanticsNodes().isEmpty() }
         assertNotNull(compose.onNodeWithTag(row(home)).fetchSemanticsNode())
+    }
+
+    /**
+     * ASV-543 (BACKLOG 13.1.3): the editor stays composed and tappable through its exit fade; a second tap on Cancel
+     * about 200 ms after the first does not go back a second time, past the Farms list to the Farm hub.
+     */
+    @Test
+    fun aDoubleTapOnCancel_popsOnce() {
+        showFarms()
+        compose.onNodeWithTag(FarmsMetric.ADD_TAG).performClick()
+        assertEquals("tab/Farm/farms/edit/-1", route())
+        waitFor(FarmEditorMetric.CANCEL_TAG)
+        compose.waitForIdle()
+
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag(FarmEditorMetric.CANCEL_TAG).performClick()
+        compose.mainClock.advanceTimeBy(200)
+        // Still composed while it fades out: the same button takes the second tap.
+        compose.onNodeWithTag(FarmEditorMetric.CANCEL_TAG).performClick()
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(hasTestTag(FarmEditorMetric.CANCEL_TAG)).fetchSemanticsNodes().isEmpty() &&
+                route() == FarmRoutes.farms(ShellTab.Farm)
+        }
+        compose.waitForIdle()
+
+        assertEquals("one pop, back on the Farms list", FarmRoutes.farms(ShellTab.Farm), route())
+        assertNotNull(compose.onNodeWithTag(row(beach)).fetchSemanticsNode())
+        assertEquals("Cancel saves nothing", 2, runBlocking { store.farms().first() }.size)
+    }
+
+    /**
+     * ASV-543 (BACKLOG 13.1.3): the primary farm's row takes no long press, so TalkBack is offered no long-click action
+     * on it; a deletable row keeps its long press and its "Delete" custom action.
+     */
+    @Test
+    fun thePrimaryFarmRow_offersNoLongClickAction() {
+        showFarms()
+        val primary = rowNode(home).fetchSemanticsNode()
+        assertNull("the primary row offers a long click", primary.config.getOrNull(SemanticsActions.OnLongClick))
+
+        val other = rowNode(beach).fetchSemanticsNode()
+        assertNotNull("a deletable row lost its long click", other.config.getOrNull(SemanticsActions.OnLongClick))
+        assertEquals(
+            listOf(FarmsStrings.DELETE),
+            other.config.getOrNull(SemanticsActions.CustomActions)?.map { it.label },
+        )
+        // Moving the clearing semantics outside the clickable keeps each row a TalkBack button that opens (PR #312).
+        for ((name, node) in listOf("primary" to primary, "deletable" to other)) {
+            assertEquals("$name row's role", Role.Button, node.config.getOrNull(SemanticsProperties.Role))
+            assertNotNull("$name row's click", node.config.getOrNull(SemanticsActions.OnClick))
+        }
+        rowNode(beach).performSemanticsAction(SemanticsActions.OnLongClick)
+        compose.onNodeWithTag(FarmsMetric.deleteTag(beach)).assertExists()
+        assertEquals("tab/Farm/farms", route())
     }
 
     private companion object {

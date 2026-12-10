@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.monsters
 
+import com.pickledgames.stardewvalleyguide.checklists.currentWhileActive
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -10,7 +11,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -66,7 +66,7 @@ class MonstersSource internal constructor(
     private val progressFor: (Long, String) -> EradicationProgress,
     /** Farm [Long]'s reach as it changes. */
     reachFor: (Long) -> Flow<MonsterReach>,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     /** An item's display name from the item graph; null falls back to its id. */
     private val itemNames: (String) -> String? = { null },
     /** Whose rows the reads show: the viewed player when the source was built. */
@@ -113,9 +113,14 @@ class MonstersSource internal constructor(
     /**
      * One write on the current farm, through the [EradicationProgress] of the player viewed **now** ([playerAt], asked
      * at write time, never [playerId]); its farm's and player's lock serializes it. Nothing with no farm.
+     *
+     * The farm comes from [farm] through [currentWhileActive] (ASV-537, BACKLOG 13.4.2): its replay, or its first
+     * emission waited for only while the source's [scope] is active. A source whose scope was cancelled before its
+     * first emission (a player switch or a pop just after the tap) never replays, and waiting for it hung the write
+     * for ever; now the write does nothing there, as with no farm.
      */
     suspend fun write(action: suspend (EradicationProgress) -> Unit) {
-        val id = farm.first()?.id ?: return
+        val id = farm.currentWhileActive(scope)?.id ?: return
         action(progressFor(id, playerAt(id)))
     }
 

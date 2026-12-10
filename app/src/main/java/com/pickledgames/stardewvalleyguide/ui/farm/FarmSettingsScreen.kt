@@ -268,7 +268,7 @@ private fun LazyListScope.dateSection(context: FarmContext, onChange: (FarmSetti
         SettingsMenuRow(
             title = FarmSettingsStrings.SEASON,
             chosen = context.season,
-            choices = Season.entries.map { it to FarmSettingsStrings.season(it) },
+            choices = Season.entries.map { it to it.displayName },
             tag = FarmSettingsMetric.SEASON_TAG,
         ) { season -> onChange(FarmSettingsChange.SeasonChange(season)) }
     }
@@ -636,9 +636,6 @@ object FarmSettingsStrings {
     fun day(day: Int): String = "$DAY $day"
     fun year(year: Int): String = "$YEAR $year"
     fun players(count: Int): String = "$PLAYERS $count"
-
-    /** iOS `rawValue.capitalized`: "Spring". */
-    fun season(season: Season): String = season.raw.replaceFirstChar { it.uppercaseChar() }
 
     fun route(route: FarmRoute): String = when (route) {
         FarmRoute.COMMUNITY_CENTER -> COMMUNITY_CENTER

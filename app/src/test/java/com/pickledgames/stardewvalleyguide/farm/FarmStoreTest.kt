@@ -87,6 +87,25 @@ class FarmStoreTest {
         assertEquals(emptyList<Any>(), trackerDao.allRows(farm))
     }
 
+    /**
+     * ASV-532 (BACKLOG 13.1.6): on a roster tombstone the one-way guard keeps the row completed, and the call returns
+     * that stored flag, not the flipped one; a plain domain still returns the new flag.
+     */
+    @Test
+    fun toggleCompletedIf_onATombstone_returnsTheFlagAsStored() = runBlocking {
+        val farm = newFarm("A")
+        store.setText(farm, CoopRoster.DOMAIN, "player-B", "{\"isHost\":false,\"name\":\"Ben\"}")
+        store.setCompleted(farm, CoopRoster.DOMAIN, "player-B", true)
+
+        assertEquals(true, store.toggleCompletedIf(farm, CoopRoster.DOMAIN, "player-B") { true })
+        assertTrue("the row stays completed", store.slots(farm, CoopRoster.DOMAIN, "player-B").completed)
+
+        assertEquals(true, store.toggleCompletedIf(farm, TrackerDomains.FISH, "(O)128") { true })
+        assertEquals(false, store.toggleCompletedIf(farm, TrackerDomains.FISH, "(O)128") { true })
+        assertEquals(null, store.toggleCompletedIf(farm, TrackerDomains.FISH, "(O)128") { false })
+        assertEquals(false, store.slots(farm, TrackerDomains.FISH, "(O)128").completed)
+    }
+
     @Test
     fun eachFarmsProgressStaysOnItsOwnFarm() = runBlocking {
         val a = newFarm("A")

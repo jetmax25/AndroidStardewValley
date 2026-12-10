@@ -35,6 +35,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -49,6 +50,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
@@ -73,7 +75,7 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
-import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.buildTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
@@ -81,6 +83,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -325,6 +328,55 @@ class SaveImportScreenTest {
         assertEquals("the screen stays on the Farm tab", "tab/Farm/saveImport", route(nav))
         tag(SaveImportTags.DONE).performScrollTo().performClick()
         compose.waitUntil(TIMEOUT) { route(nav) == ShellTab.Farm.rootRoute }
+    }
+
+    // ASV-543
+
+    /**
+     * BACKLOG 14.2.1: the screen stays composed and tappable through its exit fade; a second tap on Cancel, or on Done
+     * after "Created “Willow”", about 200 ms after the first does not pop a second time, past the Farm hub (whose Back
+     * would switch to Today).
+     */
+    @Test
+    fun aDoubleTapOnCancelOrDone_popsOnce() {
+        blocking { store.ensureFirstFarm() }
+        val nav = showShell()
+        openImportFromTheHub(nav)
+        pickFolder()
+        doubleTap(SaveImportTags.CANCEL)
+        assertOnTheFarmHub(nav, SaveImportTags.CANCEL)
+
+        openImportFromTheHub(nav)
+        pickFolder()
+        tag(SaveImportTags.CREATE).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { exists(hasTestTag(SaveImportTags.APPLIED)) }
+        tag(SaveImportTags.APPLIED).assert(hasText("Created “Willow”"))
+        doubleTap(SaveImportTags.DONE)
+        assertOnTheFarmHub(nav, SaveImportTags.DONE)
+    }
+
+    /** Two clicks on [buttonTag], the second 200 ms into the exit fade (the clock held between them). */
+    private fun doubleTap(buttonTag: String) {
+        tag(buttonTag).performScrollTo()
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        tag(buttonTag).performClick()
+        compose.mainClock.advanceTimeBy(200)
+        // Still composed while it fades out: the same button takes the second tap.
+        tag(buttonTag).performClick()
+        compose.mainClock.autoAdvance = true
+    }
+
+    /** After [buttonTag]'s double tap: the screen gone, one pop, the Farm tab showing its hub. */
+    private fun assertOnTheFarmHub(nav: NavHostController, buttonTag: String) {
+        compose.waitUntil(TIMEOUT) {
+            !exists(hasTestTag(buttonTag)) && route(nav) == ShellTab.Farm.rootRoute &&
+                exists(hasTestTag(hubTestTag(ShellTab.Farm)))
+        }
+        compose.waitForIdle()
+        assertEquals("$buttonTag popped once", ShellTab.Farm.rootRoute, route(nav))
+        assertTrue("$buttonTag: the Farm hub shows", exists(hasTestTag(hubTestTag(ShellTab.Farm))))
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Farm.key)).assertIsSelected()
     }
 
     // ASV-486
@@ -653,7 +705,9 @@ class SaveImportScreenTest {
 
     private fun showShell(): NavHostController {
         lateinit var nav: NavHostController
-        val environment = ShellEnvironment(guideData, store, composer)
+        val environment = buildTestShellEnvironment(
+            guideData, store, composer, MutableStateFlow(null), null, MutableStateFlow(ProgressScope.HOST),
+        )
         compose.setContent {
             nav = rememberNavController()
             CompositionLocalProvider(
