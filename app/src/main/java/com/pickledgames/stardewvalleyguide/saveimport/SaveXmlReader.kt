@@ -382,9 +382,9 @@ class SaveXmlReader internal constructor(
          * `<SaveGame xmlns:xsi=… xmlns:xsd=…>`); no fixture has a reference (no `&` at all). The game's
          * `XmlSerializer` writes values as element text, never in attributes, comments or CDATA, and escapes only
          * `&`, `<` and `>` as short entity references, so 65,536 units is 600 times its longest tag. At the ceiling,
-         * Expat's re-parse of one token over its 8,096-byte buffer fills (`ExpatParser`) is a few hundred kilobytes
-         * of work, not the gigabytes of a 4 MB token. The same count in both encodings: a UTF-16 token of N units is
-         * 2N bytes.
+         * Expat's re-parse of one token over its 8,096-byte buffer fills (`ExpatParser`) is about 270 KB of work in
+         * UTF-8 and about 1.1 MB in UTF-16 (a 128 KB token over 16 fills), not the gigabytes of a 4 MB token. The same
+         * count in both encodings: a UTF-16 token of N units is 2N bytes.
          */
         const val MAX_TOKEN_UNITS = 64 * 1024
 
@@ -516,7 +516,8 @@ class SaveXmlReader internal constructor(
 }
 
 /**
- * The stream the parser reads (ASV-548): counts the file's bytes and the current markup token's length, so neither
+ * The stream the parser reads (ASV-548): counts the file's bytes and the current token's length (markup, or a
+ * reference in text), so neither
  * [SaveXmlReader.MAX_FARM_BYTES] nor [SaveXmlReader.MAX_TOKEN_UNITS] can be passed. It throws [Refusal] (an
  * [IOException], which both parsers pass on from a read) carrying the [SaveParseError]; [SaveXmlReader.read] unwraps
  * it. A token's line is the stream's own count of line ends, the line the token has reached: a line feed, a carriage

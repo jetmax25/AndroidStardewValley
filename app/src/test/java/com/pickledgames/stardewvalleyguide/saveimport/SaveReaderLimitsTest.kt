@@ -15,8 +15,9 @@ import java.nio.charset.Charset
 /**
  * ASV-548 (BACKLOG 14.1.1, 14.1.2), Android only: iOS has no such bound, so no iOS test is ported. The byte ceiling
  * ([SaveXmlReader.MAX_FARM_BYTES]), the kept-entry ceiling ([SaveProgressCollector.MAX_KEPT_ENTRIES]), an
- * `OutOfMemoryError` shown as "Save too large", and the markup-token bound ([SaveXmlReader.MAX_TOKEN_UNITS]) with its
- * scanner's quotes, comments, CDATA, processing instructions and UTF-16 code units.
+ * `OutOfMemoryError` shown as "Save too large", and the token bound ([SaveXmlReader.MAX_TOKEN_UNITS], markup and
+ * references in text) with its scanner's quotes, comments, CDATA, processing instructions, references and UTF-16
+ * code units.
  */
 class SaveReaderLimitsTest {
     @get:Rule
@@ -68,7 +69,10 @@ class SaveReaderLimitsTest {
         // count changes this.
         assertEquals("pc16 keeps its items, list entries and item leaves", 96, base)
         assertEquals("the 10 MB fixture keeps pc16's entries", base, tenMegabytes)
-        assertTrue("coop16 keeps $coop, pc16 $base", coop * 100 < SaveProgressCollector.MAX_KEPT_ENTRIES)
+        // Review of #306: the ceiling is 10,000 a player for the host and 64 farmhands; coop16's three players keep
+        // a tiny fraction of even one player's share.
+        assertEquals(650_000, SaveProgressCollector.MAX_KEPT_ENTRIES)
+        assertTrue("coop16 keeps $coop, pc16 $base", coop * 10 < SaveProgressCollector.MAX_KEPT_ENTRIES_PER_PLAYER)
 
         val atCeiling = withMail(pc16, SaveProgressCollector.MAX_KEPT_ENTRIES - base)
         assertEquals(SaveProgressCollector.MAX_KEPT_ENTRIES, kept(atCeiling))
@@ -135,7 +139,7 @@ class SaveReaderLimitsTest {
             )
         }
 
-    // The markup-token bound
+    // The token bound (markup, and references in text)
 
     /** A 4 MB attribute value, comment, CDATA section and processing instruction: each refused within 2 s. */
     @Test(timeout = 60_000)
@@ -226,6 +230,34 @@ class SaveReaderLimitsTest {
         assertEquals("SaveGame", read(document("<junk>$atCeiling</junk>")).root)
         val past = "&#0${atCeiling.substring(2)}"
         assertEquals(SaveParseError.MalformedXml(2), parseError { read(document("<junk>$past</junk>")) })
+
+        // The same in UTF-16 (review of #306): the reference is counted in units there too.
+        for (charset in listOf(Charsets.UTF_16LE, Charsets.UTF_16BE)) {
+            val at = utf16(document("<junk>$atCeiling</junk>", "utf-16"), charset)
+            assertEquals("$charset", "SaveGame", read(at).root)
+            val long = utf16(document("<junk>&#${"0".repeat(FOUR_MEGABYTES)}65;</junk>", "utf-16"), charset)
+            assertEquals("$charset", SaveParseError.MalformedXml(2), parseError { read(long) })
+        }
+    }
+
+    /**
+     * An entity reference with a 4 MB name is refused once the bound is passed, well before the parser has read the
+     * name (review of #306). The JDK parser refuses the undeclared entity anyway, and by default a name past 1,000
+     * characters too, so the test lifts its name limit (`jdk.xml.maxXMLNameLimit`; Android's Expat has none) and
+     * asserts how much of the file was read.
+     */
+    @Test(timeout = 60_000)
+    fun aLongEntityName_isRefusedBeforeItIsRead() {
+        val bytes = document("<junk>&${"a".repeat(FOUR_MEGABYTES)};</junk>").toByteArray(Charsets.UTF_8)
+        val counting = Counting(ByteArrayInputStream(bytes))
+        val previous = System.getProperty(NAME_LIMIT)
+        System.setProperty(NAME_LIMIT, "0")
+        try {
+            assertEquals(SaveParseError.MalformedXml(2), parseError { read(counting) })
+        } finally {
+            if (previous == null) System.clearProperty(NAME_LIMIT) else System.setProperty(NAME_LIMIT, previous)
+        }
+        assertTrue("read ${counting.count} bytes", counting.count < 1024 * 1024)
     }
 
     /** A tag of exactly [SaveXmlReader.MAX_TOKEN_UNITS] units reads; one unit more is refused. */
@@ -325,6 +357,16 @@ class SaveReaderLimitsTest {
         }
     }
 
+    /** Counts the bytes read from [inner]. */
+    private class Counting(private val inner: InputStream) : InputStream() {
+        var count = 0L
+            private set
+
+        override fun read(): Int = inner.read().also { if (it >= 0) count++ }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int = inner.read(b, off, len).also { if (it > 0) count += it }
+    }
+
     /** Hands out one byte per read. */
     private class Trickle(bytes: ByteArray) : InputStream() {
         private val inner = ByteArrayInputStream(bytes)
@@ -336,5 +378,8 @@ class SaveReaderLimitsTest {
 
     private companion object {
         const val FOUR_MEGABYTES = 4 * 1024 * 1024
+
+        /** The JDK parser's longest-name limit (0: none). */
+        const val NAME_LIMIT = "jdk.xml.maxXMLNameLimit"
     }
 }

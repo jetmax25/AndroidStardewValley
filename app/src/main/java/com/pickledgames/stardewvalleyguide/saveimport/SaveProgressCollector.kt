@@ -336,8 +336,13 @@ internal class SaveProgressCollector : SaveXmlEventSink {
          * farmhands) 101. A late-game player keeps about 1,800 (review of #306: mail, recipes, shipped items, stats,
          * friendships, monsters). So the ceiling is [MAX_KEPT_ENTRIES_PER_PLAYER] for each of the host and the
          * [SaveSnapshot.FARMHAND_LIMIT] farmhands read in full (the world's sections share it): a full 65-player save
-         * of late-game players still reads, as iOS reads it (D1). At the ceiling a read holds about 650,000 short
-         * entries, some tens of megabytes of heap; a file that reaches it is at least about 12 MB of `<string>` leaves.
+         * of late-game players still reads, as iOS reads it (D1).
+         *
+         * Heap at the ceiling (review of #306, JVM, by the shape of the kept entries): empty `<a/>` list leaves, a
+         * 2.6 MB file, 30 MB (about 46 bytes an entry); `<string>` leaves, 17.4 MB, 41 MB; empty `<item/>`s, 4.6 MB,
+         * 51 MB; items with a key and a value, 37.5 MB, 113 MB (about 174 bytes an entry). So a read at the ceiling
+         * can hold 30 to 113 MB: on a small heap (128 to 192 MB) it may still run out, and the model's
+         * `OutOfMemoryError` catch, shown as [SaveParseError.TooLarge], is the backstop there.
          */
         internal const val MAX_KEPT_ENTRIES = MAX_KEPT_ENTRIES_PER_PLAYER * (SaveSnapshot.FARMHAND_LIMIT + 1)
 
