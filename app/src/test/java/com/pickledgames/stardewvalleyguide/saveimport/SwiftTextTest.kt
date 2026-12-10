@@ -47,16 +47,16 @@ class SwiftTextTest {
     fun nelIsWhitespace() {
         assertEquals("7", SwiftText.trim("\u0085 7 \u0085"))
         assertTrue(SwiftText.isWhitespace('\u0085'))
-        for (c in listOf(' ', '\t', '\n', '\u000B', '\u000C', '\r', ' ', ' ', ' ', ' ', ' ', '　')) {
+        for (c in listOf(' ', '\t', '\n', '\u000B', '\u000C', '\r', '\u00A0', '\u2007', '\u202F', '\u2028', '\u2029', '\u3000')) {
             assertTrue("U+%04X".format(c.code), SwiftText.isWhitespace(c))
         }
-        for (c in listOf('\u001C', '\u001D', '\u001E', '\u001F', '​', 'a', '7')) {
+        for (c in listOf('\u001C', '\u001D', '\u001E', '\u001F', '\u200B', 'a', '7')) {
             assertFalse("U+%04X".format(c.code), SwiftText.isWhitespace(c))
         }
         // U+200B is in Foundation's `.whitespacesAndNewlines` (trimmed) but not `White_Space` (not isWhitespace).
-        assertEquals("7", SwiftText.trim("​7​"))
+        assertEquals("7", SwiftText.trim("\u200B7\u200B"))
         assertEquals("\u001C7", SwiftText.trim("\u001C7 "))
         assertEquals("", SwiftText.trim(" \u0085\n"))
-        assertEquals("a b", SwiftText.trim(" a b "))
+        assertEquals("a b", SwiftText.trim("\u2028a b\u00A0"))
     }
 }

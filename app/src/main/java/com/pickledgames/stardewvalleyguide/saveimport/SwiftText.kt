@@ -41,5 +41,5 @@ object SwiftText {
     fun trim(text: String): String = text.trim { isWhitespace(it) || it == ZERO_WIDTH_SPACE }
 
     /** In Foundation's `.whitespacesAndNewlines` though not Unicode `White_Space`. */
-    private const val ZERO_WIDTH_SPACE = '​'
+    private const val ZERO_WIDTH_SPACE = '\u200B'
 }
