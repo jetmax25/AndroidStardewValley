@@ -77,6 +77,6 @@
   9. `updateSelectedFarm` guard off (a tick on the removed farm writes): same test.
   10. `ownInserts` guard off: `anOldScreenAddDuringARefreshsReadIsNeverRemoved`.
   11. `addFarm` appends without replacing: `aRefreshThatAppendsAnOldScreensNewFarmFirst_leavesItListedOnce`.
-  12. `deleteFarm` removes by position (the old code): M12_RESULT.
+  12. `deleteFarm` removes by position (the old code): `anOldScreenDeleteAfterARefreshRemovedTheFarm_removesOnlyThatFarm` (`FarmRepositoryEditFarmsTest` stays green under it).
 - **13.1.5:** `grep -n "replaceFirstChar" …/ui/farm/FarmSettingsScreen.kt` finds nothing; `verifyRoborazziDebug` in the validate run leaves the `FarmSettingsScreenshotTest` goldens unchanged.
 - **For ASV-549 (verified against the code on this branch):** `CoopPlayers.rosterWrite` is still the one roster write path (lock `lockFor(farmId)`, decide from `store.rows` read inside it, then `store.updateContext` for `playerCount`, then `publish`); `renamePlayer` now throws `SECOND_HOST` before any write, so the import / Add Player race fix can keep refusals inside `write`. `FarmStore.writeNow` now returns `TrackerProgressDao.Slots` (the guarded slots written); `ImportWrites.rowWrite` ignores it, and `write` still returns `Unit`. `toggleCompletedIf` no longer goes through `write`: it calls `withContext(io) { writeNow(...) }` itself. `CoopPlayers.resolve` is private and takes the roster it is given; `viewedPlayerId(farmId)` reads the roster fresh, as before. `CoopRoster.kt` is unchanged.
