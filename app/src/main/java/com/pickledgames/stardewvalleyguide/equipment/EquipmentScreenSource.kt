@@ -1,21 +1,29 @@
 package com.pickledgames.stardewvalleyguide.equipment
 
+import androidx.annotation.VisibleForTesting
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.checklists.currentWhileActive
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
@@ -48,7 +56,7 @@ class EquipmentScreenSource(
     /** Farm [Long]'s progress as player [String] sees it: once per farm id for the reads, and once per write. */
     private val progressFor: (farmId: Long, playerId: String) -> EquipmentProgress,
     private val context: Flow<FarmContext>,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     /** Whose rows the reads show: the viewed player when the source was built. */
     private val playerId: String = ProgressScope.HOST,
     /** The viewed player of a farm, asked at write time (`CoopPlayers.viewedPlayerId`); the host with no co-op. */
@@ -62,6 +70,16 @@ class EquipmentScreenSource(
     /** The current farm's progress (null with no farm) as [playerId] sees it: one instance per farm id. */
     val progress: Flow<EquipmentProgress?> = farm.map { it?.second }
 
+    private val readers = MutableStateFlow(0)
+
+    /**
+     * For tests only: how many collectors read [states] now (ASV-537, BACKLOG 13.4.1). A root builds one model per source
+     * on a keyed scope, so after a co-op player switch the old source has none and the new one has the root's one
+     * (`CoopRootModelsTest`). Nothing in the app reads it.
+     */
+    @VisibleForTesting
+    internal val collectors: StateFlow<Int> = readers.asStateFlow()
+
     /** The farm's owned flags, `combat` mastery and Ginger Island as they change; with no farm nothing is owned. */
     fun states(): Flow<EquipmentFarmState> =
         combine(
@@ -72,17 +90,25 @@ class EquipmentScreenSource(
             context.map { it.gingerIslandUnlocked }.distinctUntilChanged(),
         ) { (owned, mastery), island -> EquipmentFarmState(owned, mastery, island) }
             .distinctUntilChanged()
+            .onStart { readers.update { it + 1 } }.onCompletion { readers.update { it - 1 } }
 
     /**
      * A box (a check-off, the only write): flips [rowId]'s owned flag when the farm can have the row now or already
      * owns it (iOS `EquipmentViewModels.swift:105-109, 324-329`). Nothing for an id no table holds, a row outside
      * [collection] (when given), a row the farm cannot have, or no farm. The player is the one viewed now ([playerAt]);
      * under that farm's and player's [lockFor], the flags are read fresh and the decision is made there.
+     *
+     * The farm comes from [farm] through [currentWhileActive] (ASV-537, BACKLOG 13.4.2): its replay, or its first
+     * emission waited for only while the source's [scope] is active. A source whose scope was cancelled before its
+     * first emission (a player switch or a pop just after the tap) never replays, and waiting for it hung the write
+     * for ever; now the write does nothing there, as with no farm.
+     * [context] is not a shared flow (a fresh read of the store's current farm), so its `first()` never waits on this
+     * source's scope.
      */
     suspend fun toggle(rowId: String, collection: EquipmentCollection? = null) {
         val entry = catalog.entry(rowId) ?: return
         if (collection != null && entry.collection != collection) return
-        val id = farm.first()?.first ?: return
+        val id = farm.currentWhileActive(scope)?.first ?: return
         val player = playerAt(id)
         val writer = progressFor(id, player)
         lockFor(id, player).withLock {

@@ -14,6 +14,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.Birthday
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.models.Farm
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -25,6 +26,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * [FriendshipProgress] over a Room in-memory [FarmStore]: the exact `tracker_progress` rows it writes, and a
@@ -280,6 +286,117 @@ class FriendshipProgressTest {
         assertEquals(emptyList<TrackerProgressEntry>(), trackerDao.allRows(farm))
     }
 
+    // ASV-533 (BACKLOG 13.3.2): the spouse read-and-writes under FriendshipProgress.lockFor, on two real threads.
+
+    /**
+     * Two [FriendshipProgress] instances of one farm and player each toggle Abigail as partner once, on two real
+     * threads, each over its own [FarmStore] with its own one-thread `io` on a database this test opens (A15's
+     * no-live-collector case; never `RoomTestDb.io`, one thread, which would queue them). A query callback holds each
+     * spouse read until both have read (the gate of `HeartEventsModelRoomTest.twoTogglesOnTwoThreadsEndWhereTheyBegan`):
+     * without the lock both reads are held there together, both read "no partner" and both write Abigail. Under the
+     * lock the second read waits for the first write (the first reader's gate times out), so the partner is set and
+     * cleared again.
+     */
+    @Test
+    fun twoPartnerTogglesOnTwoThreads_endWithNoPartner() {
+        val reads = CountDownLatch(2)
+        racing({ _, domain -> if (domain == TrackerDomains.SPOUSE) hold(reads, 1_000) }) { db, stores ->
+            val farm = db.getFarmDao().insertFarm(Farm("Race", FarmType.Standard))
+            val results = onTwoThreads(
+                    { FriendshipProgress(stores[0], farm).togglePartner("Abigail") },
+                    { FriendshipProgress(stores[1], farm).togglePartner("Abigail") }
+            )
+            assertNull(runBlocking { stores[0].slots(farm, TrackerDomains.SPOUSE, FriendshipProgress.SPOUSE_ENTRY_ID) }.textValue)
+            assertEquals(setOf(true, false), results.toSet())
+        }
+    }
+
+    /**
+     * One thread clears Abigail as partner ([FriendshipProgress.togglePartner]) while the other ticks her 14-heart
+     * event through [HeartEventProgress.toggleIf] with the spouse-only gate; a query callback holds each spouse read
+     * until both have read (or 100 ms), so both have started. Each store has its own named `io` thread, so the
+     * callback records whose spouse read came first. Repeated [RACE_ROUNDS] times: in every run where the clear read
+     * first, the event is never left seen with no spouse (the tick reads the spouse after the clear wrote it). Without
+     * the lock both read Abigail, so the tick lands after the clear.
+     */
+    @Test
+    fun aPartnerClearAndASpouseOnlyTick_onTwoThreads_neverLeaveTheEventSeenWithNoSpouse() {
+        val reads = AtomicReference(CountDownLatch(0))
+        val first = AtomicReference<String?>(null)
+        racing({ thread, domain ->
+            if (domain == TrackerDomains.SPOUSE) {
+                first.compareAndSet(null, thread)
+                hold(reads.get(), 100)
+            }
+        }) { db, stores ->
+            var clearFirst = 0
+            repeat(RACE_ROUNDS) { round ->
+                val farm = db.getFarmDao().insertFarm(Farm("Race $round", FarmType.Standard))
+                runBlocking { FriendshipProgress(stores[0], farm).setSpouse("Abigail") }
+                reads.set(CountDownLatch(2))
+                first.set(null)
+                onTwoThreads(
+                        { FriendshipProgress(stores[0], farm).togglePartner("Abigail") },
+                        { HeartEventProgress(stores[1], farm).toggleIf(ABIGAIL_14) { seen, spouse -> seen || spouse == "Abigail" } }
+                )
+                val spouse = runBlocking { stores[0].slots(farm, TrackerDomains.SPOUSE, FriendshipProgress.SPOUSE_ENTRY_ID) }
+                val seen = runBlocking {
+                    stores[0].slots(farm, TrackerDomains.VILLAGER_EVENT_IDS, HeartEventProgress.entityId(ABIGAIL_14))
+                }.completed
+                assertNull("round $round", spouse.textValue)
+                if (first.get() == IO_NAMES[0]) {
+                    clearFirst++
+                    assertFalse("round $round: the clear read first, yet the event is seen with no spouse", seen)
+                }
+            }
+            assertTrue("no run had the clear's read first", clearFirst > 0)
+        }
+    }
+
+    /** Counts [reads] down and waits for the other reader, at most [millis]. */
+    private fun hold(reads: CountDownLatch, millis: Long) {
+        if (reads.count == 0L) return
+        reads.countDown()
+        reads.await(millis, TimeUnit.MILLISECONDS)
+    }
+
+    /**
+     * A database this test opens, whose row reads (`TrackerProgressDao.find`) call [onRead] with the reading thread's
+     * name (without the coroutine debug suffix " @coroutine#N") and the domain, and two [FarmStore]s over it, each on its
+     * own one-thread `io` named [IO_NAMES]. Closed after [body] returns, when nothing collects from it.
+     */
+    private fun racing(onRead: (thread: String, domain: Any?) -> Unit, body: (StardewDatabase, List<FarmStore>) -> Unit) {
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+                .allowMainThreadQueries()
+                .setQueryCallback({ sql, args ->
+                    if (sql.startsWith(ROW_READ)) onRead(Thread.currentThread().name.substringBefore(" @"), args.getOrNull(1))
+                }, Runnable::run)
+                .build()
+        val ios = IO_NAMES.map { name -> Executors.newSingleThreadExecutor { Thread(it, name) } }
+        try {
+            body(racing, ios.map { FarmStore(racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, it.asCoroutineDispatcher()) })
+        } finally {
+            ios.forEach(ExecutorService::shutdownNow)
+            racing.close()
+        }
+    }
+
+    /** Runs [a] and [b] together, each on its own real thread, released at once; their results in order. */
+    private fun <A, B> onTwoThreads(a: suspend () -> A, b: suspend () -> B): List<Any?> {
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val start = CountDownLatch(1)
+            val calls = listOf(
+                    pool.submit<Any?> { start.await(); runBlocking { a() } },
+                    pool.submit<Any?> { start.await(); runBlocking { b() } }
+            )
+            start.countDown()
+            return calls.map { it.get(10, TimeUnit.SECONDS) }
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
     private suspend fun gifts(): String? = store.slots(farm, TrackerDomains.FRIENDSHIP_GIFTS, "Abigail").textValue
 
     private fun assertRow(row: TrackerProgressEntry, domain: String, entityId: String, playerId: String) {
@@ -287,5 +404,18 @@ class FriendshipProgressTest {
         assertEquals(domain, row.domain)
         assertEquals(entityId, row.entityId)
         assertEquals(playerId, row.playerId)
+    }
+
+    private companion object {
+        /** `TrackerProgressDao.find`: the row read of a spouse read and of every row write. */
+        const val ROW_READ = "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? AND entityId = ?"
+
+        /** The clear's store's `io` thread, then the tick's. */
+        val IO_NAMES = listOf("friendship-race-clear", "friendship-race-tick")
+
+        /** Abigail's 14-heart event (spouse-only, gate G2). */
+        const val ABIGAIL_14 = 154
+
+        const val RACE_ROUNDS = 50
     }
 }

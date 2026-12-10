@@ -82,31 +82,32 @@ class CalendarEngine(
         Closure(row.shopName, weekdays, row.closedOnFestivals, extra)
     }
 
-    // Days
+    // Days: each takes [CalendarFilters] (all on by default), applied last as iOS `:54-75`; [next] takes none
 
     /** The 28 days of [season] in farm year [year], day 1 first. */
-    fun month(season: Season, year: Int): List<CalendarDay> =
-        (1..DAYS_PER_SEASON).map { day(season, it, year) }
+    fun month(season: Season, year: Int, filters: CalendarFilters = CalendarFilters()): List<CalendarDay> =
+        (1..DAYS_PER_SEASON).map { day(season, it, year, filters) }
 
     /** One day; [day] is clamped to 1-28 and [year] to at least 1, as `FarmContext` does. */
-    fun day(season: Season, day: Int, year: Int): CalendarDay = day(CalendarDay.context(season, day, year))
+    fun day(season: Season, day: Int, year: Int, filters: CalendarFilters = CalendarFilters()): CalendarDay =
+        day(CalendarDay.context(season, day, year), filters)
 
     /** The date [context] is on. */
-    fun day(context: FarmContext): CalendarDay {
+    fun day(context: FarmContext, filters: CalendarFilters = CalendarFilters()): CalendarDay {
         val c = context.clamped()
-        return CalendarDay(c.season, c.day, c.year, entries(c))
+        return filters.apply(CalendarDay(c.season, c.day, c.year, entries(c)))
     }
 
     /**
      * The [count] days after [after]'s day (tomorrow first), crossing seasons and years; [after] is not included.
      * [after] is clamped first, as [day] does.
      */
-    fun days(after: FarmContext, count: Int): List<CalendarDay> {
+    fun days(after: FarmContext, count: Int, filters: CalendarFilters = CalendarFilters()): List<CalendarDay> {
         val result = ArrayList<CalendarDay>()
         var current = after.clamped()
         repeat(count.coerceAtLeast(0)) {
             current = current.advancedOneDay()
-            result.add(day(current))
+            result.add(day(current, filters))
         }
         return result
     }
@@ -114,7 +115,7 @@ class CalendarEngine(
     /**
      * The first day after [after]'s day with an entry of [kind], looking ahead a full Queen of Sauce cycle plus a
      * year (every kind recurs within that); null when the tables never produce [kind]. [after] is clamped first, as
-     * [day] does.
+     * [day] does. Takes no filters: it names its kind, and the day it returns keeps all its entries (iOS).
      */
     fun next(kind: CalendarEntryKind, after: FarmContext): CalendarDay? {
         val cycleYears = maxOf(rules?.scheduleYears ?: 1, 1) + 1

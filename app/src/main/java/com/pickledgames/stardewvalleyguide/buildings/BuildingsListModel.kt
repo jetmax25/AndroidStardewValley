@@ -59,7 +59,10 @@ data class BuildingsListState(
 class BuildingsListModel(
     private val reads: BuildingsReads,
     displayOptions: ListDisplayOptionsStore,
-    /** The screen's own scope (A14): the state is collected there. */
+    /**
+     * The group holder's scope (A14; `BuildingsSourceHolder`'s `viewModelScope`, `ui/buildings/BuildingsRoutes.kt`): the
+     * state is collected there, so the list's state outlives a page or the planner pushed over it.
+     */
     scope: CoroutineScope,
 ) {
     constructor(

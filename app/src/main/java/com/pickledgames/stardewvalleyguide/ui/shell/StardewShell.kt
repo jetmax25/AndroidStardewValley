@@ -52,12 +52,17 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.currentFarmId
 import com.pickledgames.stardewvalleyguide.search.SearchState
 import com.pickledgames.stardewvalleyguide.search.SearchViewModel
@@ -142,12 +147,13 @@ object ShellStrings {
  * the environment ([ProgressKeyWatch]).
  *
  * A player switch (ASV-407, iOS `reloadForPlayerSwitch` → `popOtherTabsToRoot`) does the same: the watch follows the
- * pair (current farm id, [ShellEnvironment.viewedPlayer]), each `distinctUntilChanged`, so a change of either marks the
- * other tabs, and the visible stack stays and re-reads through its flows (README decision 9). Today's root (the
- * default [todayRoot], [TodayRoute]) starts the watch too, as iOS always shows the switcher there: a switch made from
- * Today right after the activity is re-created still pops the other tabs. The first pair the watch reads is the one
- * already shown, so the viewed player seeded before the first frame (the debug shell activity, ASV-405) never pops anything; a
- * host read after that seed would pop restored stacks on a rotation.
+ * pair (current farm id, that farm's own viewed player, `CoopPlayers.viewedPlayer(farmId)`, DECISIONS A20; the host
+ * with no co-op service), keyed on the farm id with `flatMapLatest` and the pair `distinctUntilChanged` ([progressKeys],
+ * ASV-547), so a farm or player switch emits one pair and marks the other tabs, and the visible stack stays and
+ * re-reads through its flows (README decision 9). Today's root (the default [todayRoot], [TodayRoute]) starts the
+ * watch too, as iOS always shows the switcher there: a switch made from Today right after the activity is re-created
+ * still pops the other tabs. The first pair the watch reads is the stored farm and player already shown, never the
+ * shell's [ShellEnvironment.viewedPlayer] seed, so a shell whose seed was missed (or a rotation) never pops anything.
  *
  * [todayRoot] null (the default) is Today's own screen, [TodayRoute]; a host passes another (the shell goldens' settled
  * Today), which does not start the watch, so it may draw with no [LocalShellEnvironment].
@@ -186,7 +192,7 @@ fun StardewShell(
         LaunchedEffect(source) {
             // The first pair is the farm and player already shown; each later one is a farm or player switch (never a
             // day change or a rename).
-            progressKeys(source.store, source.viewedPlayer).drop(1).collect {
+            progressKeys(source.store, source.coop).drop(1).collect {
                 staleTabs = (staleTabs + ShellTab.entries.filter { it != selectedNow }.map { it.key }).distinct()
             }
         }
@@ -261,7 +267,8 @@ fun StardewShell(
 
 /**
  * The shell's view of the current farm and viewed player for the switch pop (ASV-402, ASV-407): [source] is the
- * [LocalShellEnvironment]'s [FarmStore] and [ShellEnvironment.viewedPlayer], set by the first destination that reads
+ * [LocalShellEnvironment]'s [FarmStore] and co-op service ([ShellEnvironment.coop], whose per-farm `viewedPlayer(farmId)`
+ * the watch reads, ASV-547; never the shell's [ShellEnvironment.viewedPlayer] flow), set by the first destination that reads
  * the environment through a dependencies provider, or by Today's own root ([Attach]), so a shell drawn without an
  * environment (the hub goldens) never reads one. Every screen that can switch farms (Farms, Farm Settings, a save
  * import) is such a destination, and Today's root is the first screen shown, so the watch is running before any
@@ -269,8 +276,8 @@ fun StardewShell(
  */
 @Stable
 private class ProgressKeyWatch {
-    /** What the watch follows: the store's current farm id and the viewed player. */
-    class Source(val store: FarmStore, val viewedPlayer: StateFlow<String>)
+    /** What the watch follows: the store's current farm id and, through [coop], that farm's viewed player. */
+    class Source(val store: FarmStore, val coop: CoopPlayers?)
 
     var source: Source? by mutableStateOf(null)
         private set
@@ -280,20 +287,31 @@ private class ProgressKeyWatch {
         val environment = LocalShellEnvironment.current
         SideEffect {
             val now = source
-            if (now == null || now.store !== environment.farmStore || now.viewedPlayer !== environment.viewedPlayer) {
-                source = Source(environment.farmStore, environment.viewedPlayer)
+            if (now == null || now.store !== environment.farmStore || now.coop !== environment.coop) {
+                source = Source(environment.farmStore, environment.coop)
             }
         }
     }
 }
 
 /**
- * What a switch pop follows (ASV-407): the current farm id and the viewed player, each distinct and the pair distinct, so
- * a day change, a rename or a roster edit that keeps the viewed player emits nothing. Each pair read is handed to
+ * What a switch pop follows (ASV-407, ASV-547): the current farm id and **that farm's own** viewed player
+ * (`coop.viewedPlayer(farmId)`, DECISIONS A20; [ProgressScope.HOST] with no farm or no co-op service), the pair
+ * distinct, so a day change, a rename or a roster edit that keeps the viewed player emits nothing. Keyed on the farm id
+ * (`flatMapLatest`), so a farm switch emits one pair, the new farm's with its stored player, never a mix of the old and
+ * new; and the first pair is the stored player, never the shell's seed. Each pair read is handed to
  * [ShellProgressKeys.onRead] first (tests).
  */
-internal fun progressKeys(store: FarmStore, viewedPlayer: StateFlow<String>) =
-    combine(store.currentFarmId(), viewedPlayer) { farmId, player -> ShellProgressKey(farmId, player) }
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun progressKeys(store: FarmStore, coop: CoopPlayers?): Flow<ShellProgressKey> =
+    store.currentFarmId()
+        .flatMapLatest { id ->
+            if (id == null || coop == null) {
+                flowOf(ShellProgressKey(id, ProgressScope.HOST))
+            } else {
+                coop.viewedPlayer(id).map { ShellProgressKey(id, it) }
+            }
+        }
         .distinctUntilChanged()
         .onEach { key -> ShellProgressKeys.onRead?.invoke(key) }
 
@@ -302,7 +320,7 @@ data class ShellProgressKey(val farmId: Long?, val playerId: String)
 
 /** Seam for tests: sees every pair the shell's switch watch reads, the first one (what is already shown) included. */
 @VisibleForTesting
-object ShellProgressKeys {
+internal object ShellProgressKeys {
     @Volatile
     var onRead: ((ShellProgressKey) -> Unit)? = null
 }
@@ -606,16 +624,21 @@ class ShellNavigator(private val navController: NavHostController) {
     internal fun currentRoute(): String? {
         val entry = navController.currentBackStackEntry ?: return null
         val arguments = entry.arguments
-        var route = entry.destination.route ?: return null
-        for ((name, argument) in entry.destination.arguments) {
-            val value = arguments?.let { argument.type[it, name] }
-            route = if (value != null) {
-                route.replace("{$name}", value.toString())
-            } else {
-                route.replace(Regex("[?&][^?&=/]+=\\{${Regex.escape(name)}\\}"), "")
-            }
+        val pattern = entry.destination.route ?: return null
+        val values = entry.destination.arguments.mapValues { (name, argument) -> arguments?.let { argument.type[it, name] } }
+        // ASV-547 (BACKLOG 13.1.8): the pattern is normalised before any value is filled in, so a value holding `&` or
+        // `?` reads back as is. Each null optional segment is dropped; a dropped first query segment leaves the next one
+        // starting with `&`, which becomes the `?`.
+        var route = pattern
+        for ((name, value) in values) {
+            if (value == null) route = route.replace(Regex("[?&][^?&=/]+=\\{${Regex.escape(name)}\\}"), "")
         }
-        // A dropped first query segment leaves the next one starting with `&`.
-        return if ('?' !in route) route.replaceFirst('&', '?') else route
+        if ('?' !in route) route = route.replaceFirst('&', '?')
+        // Then every argument at once, so a filled value is never searched again.
+        return PLACEHOLDER.replace(route) { match -> values[match.groupValues[1]]?.toString() ?: match.value }
+    }
+
+    private companion object {
+        val PLACEHOLDER = Regex("\\{([^{}]+)\\}")
     }
 }
