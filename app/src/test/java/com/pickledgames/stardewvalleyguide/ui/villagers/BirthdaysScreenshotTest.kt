@@ -49,8 +49,8 @@ import kotlin.math.roundToInt
  *
  * The one exception is Harvey (Winter 14, 64 × 65): fitted in 192 px he draws 189 × 192, and 189/64 has one tie (drawn
  * column 94). No square box avoids it while the 64-tall faces beside him stay tie-free (his width is a multiple of 64
- * only at a height that is 65/64 of one). Since ASV-452 a tie is drawn by `StardewArtScaler`, which takes the lower source pixel in integer arithmetic, so it draws the same on every machine and
- * every golden compares exactly.
+ * only at a height that is 65/64 of one). Since ASV-452 a tie is drawn by `StardewArtScaler`, which takes the lower
+ * source pixel in integer arithmetic, so it draws the same on every machine and every golden compares exactly.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

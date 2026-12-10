@@ -81,8 +81,8 @@ import org.robolectric.annotation.GraphicsMode
  * The one exception is the birthday's season icon: every season is 48 × 32 in a square 32 dp box, so it draws
  * 64 × 43, and 43/32 has one tie (the sample on source row 16). No density avoids it without a tie on the gift sprites
  * (a 48 × 32 icon is tie-free only in a box of 48 or 96 px, where 24 dp sprites draw 36 or 72 px from 48).
- * Since ASV-452 a tie is drawn by `StardewArtScaler`, which takes the lower source pixel in integer arithmetic, so it draws the same on every machine and every
- * golden compares exactly.
+ * Since ASV-452 a tie is drawn by `StardewArtScaler`, which takes the lower source pixel in integer arithmetic, so it
+ * draws the same on every machine and every golden compares exactly.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

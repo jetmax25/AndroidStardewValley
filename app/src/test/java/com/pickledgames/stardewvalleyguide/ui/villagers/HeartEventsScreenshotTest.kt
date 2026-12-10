@@ -55,8 +55,8 @@ import kotlin.math.roundToInt
  *
  * The one exception is Abigail (58 × 65): fitted in 192 px she draws 171 × 192, and 171/58 has one tie (drawn column
  * 85). No square box makes both her and the 64-tall faces tie-free at a whole density (her width is even only at
- * heights that are not multiples of 64). Since ASV-452 a tie is drawn by `StardewArtScaler`, which takes the lower source pixel in integer arithmetic, so it draws the same on every machine and
- * every golden compares exactly.
+ * heights that are not multiples of 64). Since ASV-452 a tie is drawn by `StardewArtScaler`, which takes the lower
+ * source pixel in integer arithmetic, so it draws the same on every machine and every golden compares exactly.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

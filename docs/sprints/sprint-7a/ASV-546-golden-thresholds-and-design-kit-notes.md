@@ -52,6 +52,7 @@
   3. `verifyRoborazziDebug` green on Linux CI run 48610867828 (head `9b009e29`); `git diff $(git merge-base HEAD origin/master)..HEAD --stat -- app/src/test/screenshots` empty (no golden re-recorded or added).
   4. KDocs fixed in `StardewArt.kt` (`prescaledDrawFilter`, `IDENTITY_FILTER`), `TrackerList.kt`, `StardewTrackerList.kt`, `ItemSprite.kt`; `TrackerListRulesTest.kt` not in the diff and green.
   5. Locally (macOS): `assembleDebug lintDebug performanceTest` exit 0; `testDebugUnitTest verifyRoborazziDebug` exit 0; the four Python checks exit 0. Linux CI run 48610867828 (head `9b009e29`): success (the same command).
+  Also green on Linux CI run 48614714925 (head `ed383d95`, the close-out commit): 282 of 282 goldens unchanged.
 - The 16 thresholds, all removed, none survived on Linux CI run 48610867828 (head `9b009e29`):
   1. `TodayScreenshotTest.SPRITES` (0.05%)
   2. `TodaySectionsScreenshotTest.SPRITES` (0.05%)
@@ -80,4 +81,8 @@
   - `test/…/ui/villagers/VillagerDetailScreenshotTest.kt` no longer has `SEASON_ROW` or the `RoborazziOptions` import; `show()` captures with `captureRoboImage(path)` (exact). A shot ASV-534 adds there is exact by default.
   - Its `FriendshipProgress(store, farmId)` constructions (`setSpouse` / `setHearts` in the setup, about lines 146-147) are untouched by this ticket; the one-argument edit ASV-534 plans there does not overlap this diff.
   - The class comment now says the season icon's tie draws the same on every machine (ASV-452); `everySmallSprite_isDrawnAtATieFreeSize` still asserts the one tie.
-
+- Review fixes (#314, comments only): the empty-list KDocs (`TrackerList.kt`, `StardewTrackerList.kt`) now say null holds only while no search is typed (with one typed, `ListEmptyState.resolve` gives "Nothing matches", as iOS `TrackerListState.swift:116-127`), that the plank shows only with a non-null `progressTitle`, and that a caller draws its own row when `rows` is empty and `emptyState` is null; the four villager class comments' new lines are wrapped at 120 columns.
+- For the orchestrator (not done here; candidate backlog rows):
+  - The call site `StardewArt.kt` `drawFitted` (`prescaled = drawn !== image`) is not pinned by a test: `StardewArtTest` pins `prescaledDrawFilter` only. A `drawFitted` pixel test at a non-integer scale (a pre-scaled sprite drawn with the identity filter, an integer-scale one without) would pin it.
+  - Dead `options` seams left at the exact default: `CookingScreenshotTest.shoot(options = null)`, `MuseumScreenshotTest.captureDetail(options)`, `ItemDetailScreenshotTest.capture(options)`, `BirthdaysScreenshotTest.capture(options)`, `HeartEventsScreenshotTest.capture(options)`; no caller passes anything else now.
+  - The premise "Linux CI and macOS round a nearest-neighbour sample that lands exactly on a pixel edge differently" in the class comments of `BirthdaysScreenshotTest`, `HeartEventsScreenshotTest` and `VillagerDetailScreenshotTest` predates ASV-452: `StardewArtScaler` now resolves every tie in integer arithmetic, so the tie-free sizing those comments describe is no longer needed for exact goldens.

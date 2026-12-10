@@ -36,8 +36,9 @@ import kotlin.math.roundToInt
  * Drawn as the villager page's goldens are (`VillagerDetailScreenshotTest`, the same header): at 410 dp, xhdpi, the
  * portrait's box is 192 − 2 × 13 = 166 px and Abigail (58 × 65) draws 148 × 166, tie-free. The one exception is the
  * birthday's season icon, 48 × 32 in a 32 dp box: it draws 64 × 43, and 43/32 has one tie (source row 16); no density
- * frees it while the portrait stays tie-free (see that class). Since ASV-452 a tie is drawn by `StardewArtScaler`, which takes the lower source pixel in integer arithmetic, so it draws the same on every machine and
- * these goldens compare exactly. [everySprite_isDrawnAtATieFreeSize] checks both.
+ * frees it while the portrait stays tie-free (see that class). Since ASV-452 a tie is drawn by `StardewArtScaler`,
+ * which takes the lower source pixel in integer arithmetic, so it draws the same on every machine and these goldens
+ * compare exactly. [everySprite_isDrawnAtATieFreeSize] checks both.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
