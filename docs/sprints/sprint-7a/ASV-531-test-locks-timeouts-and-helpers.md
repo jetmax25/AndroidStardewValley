@@ -1,0 +1,68 @@
+# ASV-531: Make a held lock or a hung test fail fast: a teardown lock check, a per-test watchdog, Gradle task timeouts, bounded co-op test waits and one test-shell helper (BACKLOG 13.8.2, 13.8.3, 14.8.2, 13.8.6, 13.8.7)
+
+| Status | Layer | Depends on |
+|--------|-------|------------|
+| todo | infra | — |
+
+**Backlog:** `docs/sprints/BACKLOG.md` 13.8.2, 13.8.3, 14.8.2, 13.8.6 (the rest: `CoopSprintFiveTest`'s timeouts were done by ASV-496, #260; `withTimeout` at `test/…/ui/shell/CoopSprintFiveTest.kt:134-145` on `c3204d5b`), 13.8.7 (deleted from the backlog by the sprint-7 plan).
+**Parity row:** — (backlog: test infrastructure)
+**iOS reference (at `034ccf35`):** none (test infrastructure of the Android suite).
+
+## Scope
+
+- **13.8.2 the teardown lock check, `test/…/testing/RoomTestDb.kt`.** `after()` (`:77-88`) cancels the scopes, drains Room's thread and closes the database; it never checks that the process-wide store locks are free, so a test that leaves one held deadlocks a later test in the same JVM (#227 hung CI for 45 minutes); twenty test files wait by hand (`grep -rl isLocked app/src/test`: 20 files). Add, after `drain()` and before `db.close()`, a check over every process-wide lock, keyed by what the test's database holds, with **one production edit only**:
+  - the farm ids: `1..seq` from `sqlite_sequence` for `Farm` (every farm the test ever inserted, deleted ones included), else `SELECT id FROM Farm`;
+  - the player ids: `ProgressScope.HOST` (`""`), every distinct `playerId` of `tracker_progress`, and every roster entity id (`CoopRoster.DOMAIN` rows);
+  - the maps, through their existing `internal` `lockFor` (each `computeIfAbsent` makes an unheld lock for a key never used, which passes): `TodoStore.lockFor(farmId, domain)` for `TodoStore.DOMAIN` and `NotesStore.DOMAIN` (`notes/TodoStore.kt:204`), `CoopPlayers.lockFor(farmId)` (`farm/CoopPlayers.kt:236`), `FarmSettingsModel.addLockFor(farmId)` (`farm/FarmSettingsModel.kt:281`), `PlantingsStore.lockFor(farmId)` (`crops/PlantingsStore.kt:90`), `AnimalRosterStore.lockFor(farmId)` (`animals/AnimalRosterStore.kt:81`), and per player `SkillsProgress.lockFor` (`skills/SkillsProgress.kt:196`), `EquipmentScreenSource.lockFor` (`equipment/EquipmentScreenSource.kt:107`), `EradicationProgress.lockFor` (`monsters/EradicationProgress.kt:94`), `BuildingsProgress.lockFor` (`buildings/BuildingsProgress.kt:280`);
+  - the global locks: `PerfectionListModels.toggleLock` (`perfection/PerfectionListModels.kt:215`, already `internal`) and `CraftingProgress`'s `lock` (`crafting/CraftingProgress.kt:130`, `private`: made `internal` with `@VisibleForTesting`, the one production edit). `FriendshipProgress.giftLock` (`villagers/FriendshipProgress.kt:191`, `private`) is added to the check by ASV-534, which edits that file; the per-instance locks that BACKLOG 12.1 moves onto process-wide maps (Quests, Secret notes, Books, Raccoon, Fish ponds) are added by ASV-535 as it makes them. Both say so in their Scope.
+  - The check waits up to 5 s for every lock to be free (idling the main looper and draining Room between polls, so a write that releases on the main thread can finish), then fails the test with the names and keys of the locks still held ("`CoopPlayers.lockFor(3)` still held at teardown"). The database still closes and Room's thread still stops when the check fails (the existing `finally`).
+  - The check is one function over one list (`processLocks(farmIds, playerIds): List<Pair<String, Mutex>>`), so ASV-534 and ASV-535 each add a line.
+- **13.8.3 a per-test watchdog and Gradle task timeouts.** No JUnit `Timeout`, no `@Test(timeout)` and no `Test.timeout` exist (`grep -rn "rules.Timeout\|@Test(timeout" app/src/test`: none; `app/build.gradle`'s `tasks.withType(Test)` blocks at `:111`, `:135` and `:161` set no timeout); the only bound is the job's `timeout-minutes: 45` (the CI workflow `android.yml:20`).
+  - New `test/…/testing/TestWatchdog.kt`: a `TestRule` that runs the test **on the thread JUnit gave it** (Robolectric runs each test on its sandbox's main thread; JUnit's `Timeout` / `FailOnTimeout` moves the statement to a new thread, which breaks a Robolectric test's looper and Compose rule: try `Timeout` first and record what fails), starts a daemon timer, and on expiry prints every thread's stack (`Thread.getAllStackTraces()`) to stderr and interrupts the test thread (`runBlocking`, a `Mutex.lock` under `runBlocking` and `Thread.sleep` all end on an interrupt); the test then fails with a message naming the bound. The bound is 3 × the slowest single test of a full `testDebugUnitTest` run (read from `app/build/test-results/`, recorded), rounded up to whole minutes.
+  - `RoomTestDb` applies it (it becomes a `TestRule` wrapping its `ExternalResource` behaviour, still outermost, `ORDER` unchanged): 186 of the suite's 355 test files use `RoomTestDb`, every one that opens a database, which is where every recorded hang came from (#227's held lock, ASV-453's `CoopChromeTest`). No test class is edited to get it.
+  - `app/build.gradle`: `tasks.withType(Test).configureEach { timeout = Duration.ofMinutes(N) }` (one N for `testDebugUnitTest`, one for `performanceTest`): each about 1.5 × the task's current CI duration (read from three recent CI runs, recorded), both under the job's 45 minutes, so a hang outside a `RoomTestDb` test still ends the task with Gradle's own failure instead of the job's cancel. Single-writer hotspot (PROCESS "Parallelism"): claimed at dispatch.
+- **14.8.2 `test/…/ui/checklists/CoopChecklistsTest.kt`.** Bare `runBlocking` with no timeout at `:135` (`addSam`), `:138` (`setViewedPlayer`) and `:143` (`farm()`); `:146` is already bounded (`withTimeout` at `:148`). Wrap each in `withTimeout(TIMEOUT)` as `:140` does.
+- **13.8.6 (the rest).**
+  - `test/…/ui/farm/FarmSettingsScreenTest.kt`: the `@After` (`clear`, `:100-103`) clears preferences only; after `addPlayerSam_thenTheHostCannotBeRemoved_thenRemoveSamShowsTheStepperAtOne` (`:263`, its KDoc's "Remove Sam" at `:260`) the co-op lock may still be held. The teardown check above now catches it; the test itself waits for `!CoopPlayers.lockFor(home).isLocked` after "Remove Sam", as `CoopChromeTest` does (`:157`).
+  - `test/…/ui/shell/CoopChromeTest.kt`: `testRosterEditsAndSwitchesNeverFireACheckOffOrAMilestone` (`:251-266`) reads the rows only after removing Ben (`:260`, rows read `:262-265`), so a stray completion under Ben's id is hidden behind his tombstone; read and assert the rows (no completion, only roster rows) once before `removePlayer` too. `choose(id, viewing = id)` (`:151-158`) has no precondition and a default `viewing = id` that is wrong for the host (whose progress id is `ProgressScope.HOST`, as the call at `:258` has to pass): default `viewing` to `PlayerRecord.progressPlayerId(id, home)` and assert the chosen row exists before tapping it.
+  - `test/…/ui/itemdetail/ItemDetailScreenTest.kt`: bare `runBlocking` at `:356`, `:391` and `:426` (`:322` runs inside `waitUntil`); wrap each in `withTimeout`.
+- **13.8.7 one test-shell helper.** `test/…/ui/shell/ShellTestEnvironment.kt` (`shellTestEnvironment` `:31`, `liveShellEnvironment` `:55`, `WithShellEnvironment` `:68`) and `test/…/ui/checklists/ChecklistsTestShell.kt` (`rememberTestShellEnvironment` `:29`, `WithTestShell` `:45`, `TestShell.composer`) each build a `ShellEnvironment`. Make one builder (in `ShellTestEnvironment.kt`) the only place a test `ShellEnvironment` is constructed, and turn `ChecklistsTestShell.kt`'s two functions into thin delegates to it, keeping every function's signature and its first frame (the Checklists helper's farm line starts `null` and follows the store; `shellTestEnvironment`'s is read now and fixed; `liveShellEnvironment`'s is read now and follows): **no call site changes** (33 test files call the Checklists helper, 14 the shell one), so no other ticket's test file is touched and no golden moves.
+
+## Out of scope
+
+- The flakes of ASV-530 (other test files). The 12.1 locks and `giftLock` (ASV-535 and ASV-534 add them to the check). Removing the twenty hand waits (they stay; each is harmless and some wait for more than a lock). `CoopSprintFiveTest` (done by ASV-496; ASV-547 adds a case).
+
+**Files:** `test/…/testing/RoomTestDb.kt`, `test/…/testing/TestWatchdog.kt` (new), `test/…/testing/RoomTestDbTest.kt` (new), `app/build.gradle` (`Test.timeout` only), `…/crafting/CraftingProgress.kt` (the lock's visibility), `test/…/ui/checklists/CoopChecklistsTest.kt`, `test/…/ui/farm/FarmSettingsScreenTest.kt`, `test/…/ui/shell/CoopChromeTest.kt`, `test/…/ui/itemdetail/ItemDetailScreenTest.kt`, `test/…/ui/shell/ShellTestEnvironment.kt`, `test/…/ui/checklists/ChecklistsTestShell.kt`. About 330 lines (Kotlin main about 3; tests and test helpers about 310; Gradle about 10).
+
+## Which existing tests this may make fail
+
+- **The teardown check:** any test that ends while a write it started still holds a process-wide lock past the 5 s wait. Known: `FarmSettingsScreenTest.addPlayerSam_thenTheHostCannotBeRemoved_thenRemoveSamShowsTheStepperAtOne` (fixed here). Likely candidates are the screen tests whose last step ticks through a locked path with no hand wait (Skills, Equipment, Monsters / Kill goals, Crafting, Perfection, Animals, Buildings, Notes and to-do screens). A lock held past 5 s after the test's own work is a real defect (a write that never finishes or a test that ends mid-write): each failure is fixed in that test by waiting for its write, or recorded as a new BACKLOG row when the production write never releases. The full suite runs three times before review and every failure is listed in the close-out.
+- **The watchdog:** a test slower than the bound (3 × the slowest measured test, so none on the run it is measured from); a test that swallows an interrupt.
+- **Gradle `Test.timeout`:** none, unless the task's duration grows past 1.5 × today's; the close-out records the figures.
+
+## Acceptance criteria
+
+- [ ] `RoomTestDbTest.aLockLeftHeld_failsTheTestThatLeftIt`: a statement run through the rule that takes `CoopPlayers.lockFor(farmId)` of a farm it inserted and never releases it fails at teardown naming that lock, and the database is closed anyway. `RoomTestDbTest.aLockReleasedWithinTheWait_passes`: a lock released 1 s after the statement ends passes. `RoomTestDbTest.everyProcessLockIsChecked`: a held `CraftingProgress` lock and a held `PerfectionListModels.toggleLock` each fail, and the check's list names every map in Scope.
+- [ ] `RoomTestDbTest.aHungTestFailsWithEveryThreadsStack`: a statement blocked in `runBlocking { CompletableDeferred<Unit>().await() }` under a 2 s watchdog fails within 5 s, its failure names the bound, and stderr holds the `room-test-db` thread's stack. `RoomTestDbTest.theWatchdogKeepsRobolectricsThread`: a Robolectric test under the rule sees `Looper.getMainLooper().isCurrentThread` true.
+- [ ] `testDebugUnitTest` and `performanceTest` carry the configured `timeout` (printed by a one-off `doFirst` or `./gradlew help --task`, recorded); the bounds and the durations they come from are in the close-out.
+- [ ] `CoopChecklistsTest` has no `runBlocking` without a `withTimeout` inside it (grep recorded), and `ItemDetailScreenTest` none at the three cited calls.
+- [ ] `FarmSettingsScreenTest.addPlayerSam_thenTheHostCannotBeRemoved_thenRemoveSamShowsTheStepperAtOne` waits for the co-op lock and passes under the teardown check.
+- [ ] `CoopChromeTest.testRosterEditsAndSwitchesNeverFireACheckOffOrAMilestone` asserts the rows before the removal too, and fails when a stray completion is written under Ben's id before the removal (a local edit, recorded); `choose()` checks the row exists and derives `viewing` from `PlayerRecord.progressPlayerId`.
+- [ ] `grep -rn "ShellEnvironment(" app/src/test` finds one construction site (the shared builder); no test file outside this ticket's Files changed; no golden changed.
+- [ ] The full suite ran three times, every listed failure fixed or recorded (close-out).
+- [ ] Validate command green (`.claude/sprint-config.json`).
+
+## Decisions taken by agents
+
+| Decision | Why |
+|---|---|
+| (Plan) The lock check reads the keys from the test's database and calls the existing `internal` `lockFor`s, rather than adding a lock registry to production code. | One production edit (`CraftingProgress`'s visibility) instead of about ten: the lock files are edited by other sprint-7 tickets (ASV-532, ASV-533, ASV-537, ASV-549), so a registry would order this ticket against all of them. A key no row records (a lock under a farm the test never inserted) escapes the check: accepted, every recorded hang was on the test's own farm. |
+| (Plan) The watchdog rides on `RoomTestDb`, not a base class or a rule added to 355 test files. | A rule in every class would touch every test file (a suite-wide hotspot); every recorded hang was in a database test. Gradle's `Test.timeout` bounds the rest. |
+| (Plan) A watchdog that interrupts, not JUnit's `Timeout`, unless the implementer shows `Timeout` keeps Robolectric's thread. | `FailOnTimeout` runs the statement on a new thread; Robolectric tests run on the sandbox's main thread. Recorded either way. |
+| (Plan) 13.8.7 without call-site edits. | 47 test files call the two helpers; editing them would collide with most sprint-7 tickets' tests. |
+| (Plan) No dependency; ASV-534 and ASV-535 depend on this ticket (they add their locks to the check). Tickets that edit `FarmSettingsScreenTest`, `CoopChromeTest`, `ItemDetailScreenTest` or `CoopChecklistsTest` follow it. | Infra startable on day one (the brief). |
+| (Plan) Ports about 0 iOS lines. | Android test infrastructure. |
+
+## Close-out
+
+(Implementer fills.)

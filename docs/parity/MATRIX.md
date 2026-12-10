@@ -47,13 +47,13 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Animals + chores | `AnimalsFeature` | — | S6b | ASV-460 (#253), ASV-465 (#259), ASV-466 (#268), ASV-467 (#275), ASV-468 (#276) | [x] |
 | Buildings, tools, renovations (+ Perfection's Obelisks and Golden Clock counts and their "Buildings" route, deferred by S5 ASV-318 / ASV-320) | `BuildingsFeature` | — | S6b | ASV-469 (#255), ASV-470 (#265), ASV-471 (#270), ASV-472 (#272), ASV-473 (#273) (Perfection's Obelisks and Golden Clock) | [x] |
 | Notes & to-dos | `NotesFeature` | — | S6a | ASV-425 (#206), ASV-426 (#210), ASV-427 (#215), ASV-428 (#227), ASV-429 (#242, Today's to-dos), ASV-430 (#230), ASV-431 (#240) ("Add to to-do" on the item, bundle and quest pages, the three iOS screens; calendar to-do marks S7; goals S8) | [x] |
-| **Explore (S7)** | | | | | |
-| Map + pins (+ "Show on map" on the villager detail, moved from the Villagers row at Sprint 3 close; BACKLOG 5.11) | `MapFeature`, `AppShellCoordinator.swift` `villagerMapFocus` | — | S7 | | [ ] |
-| Ginger Island (+ Perfection's Golden Walnuts count and its "Ginger Island" route, deferred by S5 ASV-318 / ASV-320) (co-op switcher, iOS `coopScoped`, `CoopScreen.GINGER_ISLAND`, `AppShellCoordinator.swift:520` at `034ccf35`) | `IslandFeature` | — | S7 | | [ ] |
-| Cave guide (+ the monster page's Mines rows open their floor, and the `mines`/`deepestFloor` writer, deferred by S5 ASV-304) (co-op switcher, iOS `coopScoped`, `CoopScreen.CAVE_GUIDE`, `AppShellCoordinator.swift:476` at `034ccf35`) | `CaveGuideFeature` | — | S7 | | [ ] |
-| Calendar + festivals (co-op switcher, iOS `coopScoped`, `CoopScreen.CALENDAR`, `AppShellCoordinator.swift:580` at `034ccf35`) | `CalendarFeature` | — | S7 | | [ ] |
-| Shops | `ShopsFeature` | — | S7 | | [ ] |
-| More (feedback, privacy, sound, about/credits) | `MoreFeature` | — | S7 | | [ ] |
+| **Explore (S7, split into S7a and S7b: `docs/sprints/sprint-7a/`, `sprint-7b/`)** | | | | | |
+| Map + pins (+ "Show on map" on the villager detail, moved from the Villagers row at Sprint 3 close; BACKLOG 5.11) | `MapFeature`, `AppShellCoordinator.swift` `villagerMapFocus` | — | S7a | S7a: ASV-500 (routing), ASV-520, ASV-521, ASV-522, ASV-523, ASV-524 ("Show on map" on the villager and forage item pages, BACKLOG 5.11) | [ ] |
+| Ginger Island (+ Perfection's Golden Walnuts count and its "Ginger Island" route, deferred by S5 ASV-318 / ASV-320) (co-op switcher, iOS `coopScoped`, `CoopScreen.GINGER_ISLAND`, `AppShellCoordinator.swift:520` at `034ccf35`) | `IslandFeature` | — | S7b | S7b: ASV-580, ASV-581, ASV-582, ASV-583, ASV-584, ASV-585, ASV-586, ASV-587, ASV-588, ASV-589 (Perfection's Golden Walnuts); routing S7a ASV-500 | [ ] |
+| Cave guide (+ the monster page's Mines rows open their floor, and the `mines`/`deepestFloor` writer, deferred by S5 ASV-304) (co-op switcher, iOS `coopScoped`, `CoopScreen.CAVE_GUIDE`, `AppShellCoordinator.swift:476` at `034ccf35`) | `CaveGuideFeature` | — | S7b | S7b: ASV-560 to ASV-579 (ASV-562 the `mines` writer, ASV-570 the monster page's Mines rows); routing S7a ASV-500 | [ ] |
+| Calendar + festivals (co-op switcher, iOS `coopScoped`, `CoopScreen.CALENDAR`, `AppShellCoordinator.swift:580` at `034ccf35`) | `CalendarFeature` | — | S7a | S7a: ASV-500 (routing, Today's festival, festival search), ASV-501 to ASV-509 (Shared badge: `festivalBring` is shared, sprint-7a README decision 4) | [ ] |
+| Shops | `ShopsFeature` | — | S7a | S7a: ASV-500 (routing, shop search), ASV-510 to ASV-514 | [ ] |
+| More (feedback, privacy, sound, about/credits) | `MoreFeature` | — | S7a | S7a: ASV-500 (routing), ASV-515 to ASV-519 (pack attributions in ASV-516/518; Pro settings and the UMP privacy form S8) | [ ] |
 | **Pro (S8)** | | | | | |
 | Paywall + Pro benefits, grandfathering | `PurchasesFeature`, `CoreKit/ProEntitlement.swift`, `PurchaseManager.swift` | Pro = ad-free | S8 | | [ ] |
 | Ads rules + UMP consent | `AdManager.swift` | banner + interstitial | S8 | | [ ] |

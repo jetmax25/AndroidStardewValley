@@ -1,0 +1,45 @@
+# ASV-546: Drop the golden thresholds that predate exact sprite scaling, pin the pre-scaled draw's colour filter, and fix the design kit's empty-list and sprite notes (BACKLOG 13.8.5, 13.7.2, 13.7.1, 13.7.3)
+
+| Status | Layer | Depends on |
+|--------|-------|------------|
+| todo | logic | — |
+
+**Backlog:** `docs/sprints/BACKLOG.md` 13.8.5, 13.7.2, 13.7.1, 13.7.3 (deleted from the backlog by the sprint-7 plan; 13.7.2's device frame-time trace is deferred, see Out of scope).
+**Parity row:** `docs/parity/MATRIX.md` → Compose + design system (fixes on a ticked row).
+**iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/Patterns/List/Tracker/TrackerListState.swift:113-127` (`emptyState`: "`nil` when there are no rows at all"); `Packages/CoreUI/Sources/CoreUI/Components/ListEmptyState.swift:24-31` (`resolve`); `Packages/CoreUI/Tests/CoreUITests/TrackerListStateTests.swift:138` (`testTheEmptyStateIsAllDoneNoMatchesOrNothing`, already ported as `TrackerListRulesTest.theEmptyState_isAllDone_noMatches_orNothing`, `test/…/ui/design/TrackerListRulesTest.kt:246`).
+
+## Scope
+
+- **13.8.5 the thresholds.** Sixteen `changeThreshold`s in twelve screenshot classes predate ASV-452's deterministic nearest-neighbour scaling, each justified as a tie pixel of a non-integer sprite scale: `test/…/ui/today/TodayScreenshotTest.kt:173`, `test/…/ui/today/TodaySectionsScreenshotTest.kt:172`, `test/…/ui/checklists/cooking/CookingScreenshotTest.kt:145`, `test/…/ui/checklists/museum/MuseumScreenshotTest.kt:148`, `test/…/ui/search/SearchResultsScreenshotTest.kt:53`, `test/…/ui/itemdetail/ItemDetailScreenshotTest.kt:160, 167`, `test/…/ui/villagers/HeartEventScreenshotTest.kt:120`, `test/…/ui/villagers/VillagerDetailScreenshotTest.kt:307`, `test/…/ui/villagers/BirthdaysScreenshotTest.kt:171`, `test/…/ui/villagers/HeartEventsScreenshotTest.kt:181`, and in `app/src/testDebug/…`: `ui/shell/ShellScreenshotTest.kt:168`, `ui/design/catalog/ComponentScreenshotTest.kt:250, 257, 260, 267` (the map sprite and the stats shots). Remove each (the shot takes the class's default exact `RoborazziOptions()`), together with the class comment that justifies it (`TodaySectionsScreenshotTest.kt:55`, the season-icon comments at `HeartEventScreenshotTest.kt:77` and `VillagerDetailScreenshotTest.kt:200`, `ItemDetailScreenshotTest.kt:155-158`). Linux CI decides: a shot that fails on CI without its threshold gets it back, with the CI run, the differing pixel count and the cause in a comment (plank art, `ui/design/StardewPlank.kt:195-215`, is not pre-scaled and is the expected survivor). No golden is re-recorded to make a shot pass (LANES rule 4).
+- **13.7.2 the pre-scaled draw's colour filter.** `…/ui/design/StardewArt.kt` draws every pre-scaled sprite with `colorFilter = colorFilter ?: if (drawn !== image) IDENTITY_FILTER else null` (`:399`); `IDENTITY_FILTER`'s KDoc (`:403-409`) says that with it "only the tie pixels change", while 20 of ASV-452's 45 re-recorded goldens moved by ±1 at non-tie, half-transparent edges (#241). Correct the KDoc: what the filter does (the scaled draw's blend pipeline for the 1:1 draw), what it costs (the draw leaves Skia's sprite blitter / the GPU's draw-texture fast path on devices, unmeasured), and that the goldens moved at non-tie edges too. Move the choice into one `internal fun prescaledDrawFilter(caller: ColorFilter?, prescaled: Boolean): ColorFilter?` used at `:399`, so a test pins it.
+- **13.7.1 the empty list's note.** `TrackerListRules.emptyState` (`…/ui/design/TrackerList.kt:113-127`) returns null for a list with no rows at all, as iOS does (`TrackerListState.swift:113-127`; ported and pinned by `TrackerListRulesTest.theEmptyState_isAllDone_noMatches_orNothing`), so `StardewTrackerList` (`…/ui/design/StardewTrackerList.kt:66` reads it; `:85-91` draws the empty row only when it is non-null) draws its plank and header alone when it loads empty, against LANES rule 6. No screen hits it today. Keep iOS's rule (D1) and say it in both KDocs (`TrackerList.kt`'s `emptyState`, `StardewTrackerList.kt:17-39`): a caller whose list can load with no rows draws its own empty row (in `header`, or its own `StardewListEmptyState`), and the rule's test stays as it is.
+- **13.7.3** `…/ui/design/ItemSprite.kt:5-7` KDoc: "Cooking, Community Center and Gifts delegate to it"; `ItemSprite.` is used by 15 main files across 8 features on `c3204d5b` (animals, buildings, checklists, crops, machines, quests, today, villagers; `grep -rl "ItemSprite\." app/src/main`). Say it is the one item-sprite lookup every item list and page uses, naming no caller list that can go stale.
+
+## Out of scope
+
+- 13.7.2's device frame-time trace of the identity filter: deferred to S9's performance pass (DECISIONS A4: the emulator is for exit demos only; a frame trace on a device needs its own exception).
+- A design change to the empty-list rule (iOS parity, D1). Any golden re-recording.
+
+**Files:** `…/ui/design/StardewArt.kt`, `…/ui/design/TrackerList.kt` (KDoc), `…/ui/design/StardewTrackerList.kt` (KDoc), `…/ui/design/ItemSprite.kt` (KDoc); tests `test/…/ui/design/StardewArtTest.kt` (new; beside `StardewArtScalerTest` and `StardewArtCacheTest`), and the twelve screenshot classes named in Scope (threshold lines and their comments only). About 120 lines (Kotlin main about 25, tests about 95).
+
+## Acceptance criteria
+
+- [ ] `StardewArtTest.aPrescaledDraw_usesTheIdentityFilter`, `StardewArtTest.anUnscaledDraw_usesNoFilter`, `StardewArtTest.aCallersFilter_winsOverTheIdentity`: `prescaledDrawFilter` returns the identity matrix filter, null, and the caller's filter respectively; the first fails when the identity is dropped (recorded).
+- [ ] `grep -rn "changeThreshold" app/src/test app/src/testDebug` lists only the thresholds Linux CI proved necessary, each with a comment naming the CI run, the differing pixel count and the cause; the close-out lists the 16 and which survived.
+- [ ] `verifyRoborazziDebug` green on Linux CI with no golden re-recorded (`git diff $(git merge-base HEAD origin/master)..HEAD --stat -- app/src/test/screenshots` empty).
+- [ ] The KDocs of `IDENTITY_FILTER`, `TrackerListRules.emptyState`, `StardewTrackerList` and `ItemSprite` are fixed; `TrackerListRulesTest.theEmptyState_isAllDone_noMatches_orNothing` green and unchanged.
+- [ ] Validate command green (`.claude/sprint-config.json`).
+
+## Decisions taken by agents
+
+| Decision | Why |
+|---|---|
+| (Plan) 13.7.1 keeps the null empty state and documents it, rather than drawing an empty row for an empty list. | iOS returns nil for no rows (`TrackerListState.swift:113-127`, its test at `TrackerListStateTests.swift:138`, already ported): D1. LANES rule 6 binds the screen, which can draw its own row. |
+| (Plan) 13.7.2 and 13.8.5 in one ticket. | Both are ASV-452 (#241) follow-ups on the same pre-scaled draw; the KDoc's claim and the thresholds stand or fall on the same Linux CI run. |
+| (Plan) The frame-time trace is deferred to S9. | DECISIONS A4. |
+| (Plan) No dependency. The twelve screenshot classes are edited by no other sprint-7a ticket; a feature lane that later edits one of them follows this ticket. | One owner per file per stage. |
+| (Plan) Ports about 30 iOS lines (the `emptyState` rule and `resolve`, for the KDoc; no test newly ported). | Budget rule. |
+
+## Close-out
+
+(Implementer fills.)
