@@ -95,10 +95,10 @@ class TrackerDomainIndex(
  * control characters with a short escape written that way, every other one below U+0020 as `\u00xx`, and everything
  * else (non-ASCII included) written as is.
  *
- * The one escaper for iOS's JSON bytes: the index here, [IosJsonObject.write]'s keys and the payloads of [TodoStore] and
- * [NotesStore], the animals' roster entries (`animals/RosterEntry`), and (ASV-542) the co-op roster's rows (`farm/CoopRoster.encode`) and the plantings
- * (`crops/Planting.encode`), both through [IosJsonObject.write]. A new writer of iOS JSON text uses these two, never
- * its own escaper.
+ * The one escaper for iOS's JSON bytes: the index here, [IosJsonObject.write]'s keys, the payloads of [TodoStore] and
+ * [NotesStore], the animals' roster entries (`animals/RosterEntry`), and (ASV-542) the co-op roster's rows
+ * (`farm/CoopRoster.encode`) and the plantings (`crops/Planting.encode`), both through [IosJsonObject.write]. A new
+ * writer of iOS JSON text uses these two, never its own escaper.
  */
 internal object IosJson {
     private const val HEX = "0123456789abcdef"
