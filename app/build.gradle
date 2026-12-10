@@ -164,6 +164,16 @@ tasks.withType(Test).configureEach {
     }
 }
 
+// Task timeouts (ASV-531, BACKLOG 13.8.3). A hang outside a RoomTestDb test (whose
+// TestWatchdog fails it first) ends the task with Gradle's own timeout failure
+// instead of running into the CI job's 45-minute cancel. Each bound is about
+// 1.5 x the task's slowest of three recent master CI runs (ASV-531 close-out:
+// testDebugUnitTest 9m15s, 10m00s, 10m37s; performanceTest 14 s, 15 s, 19 s),
+// rounded up to whole minutes; both stay under the job's 45 minutes.
+tasks.withType(Test).configureEach {
+    timeout = java.time.Duration.ofMinutes(name == "performanceTest" ? 1 : 16)
+}
+
 // Room writes each database version's schema here (ASV-006); the files are committed.
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
