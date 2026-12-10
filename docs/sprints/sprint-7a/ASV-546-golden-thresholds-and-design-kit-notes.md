@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | — |
+| in-review | ui | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.8.5, 13.7.2, 13.7.1, 13.7.3 (deleted from the backlog by the sprint-7 plan; 13.7.2's device frame-time trace is deferred, see Out of scope).
 **Parity row:** `docs/parity/MATRIX.md` → Compose + design system (fixes on a ticked row).
@@ -40,6 +40,9 @@
 | (Gate review) Layer `ui`. | It edits twelve screenshot classes and its proof is `verifyRoborazziDebug`, the `ui` gate; no golden is re-recorded. |
 | (Plan) No dependency. The twelve screenshot classes are edited by no other sprint-7a ticket; a feature lane that later edits one of them follows this ticket. | One owner per file per stage. |
 | (Plan) Ports about 30 iOS lines (the `emptyState` rule and `resolve`, for the KDoc; no test newly ported). | Budget rule. |
+| (Implementer) `ItemSprite`'s KDoc calls it the shared lookup for item lists and pages and points at `grep -rl "ItemSprite\." app/src/main` for its callers, rather than "the one lookup every item list and page uses". | Scope's wording would be false today: about ten main files still read `graph.item(id)?.spriteKey` directly (`grep -rn "\.spriteKey" app/src/main`, e.g. `ui/crafting/CraftingListScreen.kt`, `ui/checklists/fishing/FishingScreen.kt`); moving them is out of Scope. |
+| (Implementer) Six screenshot classes lose their now-unused `RoborazziOptions` import; Cooking keeps its `options = null` path; Museum, Birthdays, Heart events, Item detail and the component catalog keep their `options` parameter at the exact default. | "Threshold lines and their comments only": the smallest edit that leaves no dead reference; the parameters are the classes' own seams. |
+| (Implementer) `TodaySectionsScreenshotTest` keeps its blank villager faces ([NO_FACES]); only the comment changes. | Drawing the faces would change the goldens (no re-recording, LANES rule 4). |
 
 ## Close-out
 

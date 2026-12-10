@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
-import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.search.SearchState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
@@ -41,17 +40,10 @@ class SearchResultsScreenshotTest {
             StardewTheme(darkTheme = dark, language = "en") { SearchScreenForTest(query, state) }
         }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = SPRITES)
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
     private companion object {
-        /**
-         * The sprites draw nearest-neighbour; Linux CI may sample a source row of a non-integer-scaled sprite
-         * differently from macOS (as `ItemDetailScreenshotTest.SPRITES`). A changed line of text differs by thousands
-         * of pixels, far over 0.05%.
-         */
-        val SPRITES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0005f))
-
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle
         }

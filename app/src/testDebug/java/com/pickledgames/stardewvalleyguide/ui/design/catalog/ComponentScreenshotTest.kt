@@ -52,8 +52,8 @@ class ComponentScreenshotTest {
     @Test fun woodTabStrip_light() = capture("component_wood_tab_strip_light", dark = false) { WoodTabStripSection() }
     @Test fun woodTabStrip_dark() = capture("component_wood_tab_strip_dark", dark = true) { WoodTabStripSection() }
 
-    @Test fun hubRow_light() = capture("component_hub_row_light", dark = false, options = MAP_SPRITE) { HubRowSection() }
-    @Test fun hubRow_dark() = capture("component_hub_row_dark", dark = true, options = MAP_SPRITE) { HubRowSection() }
+    @Test fun hubRow_light() = capture("component_hub_row_light", dark = false) { HubRowSection() }
+    @Test fun hubRow_dark() = capture("component_hub_row_dark", dark = true) { HubRowSection() }
 
     @Test fun hubScreen_light() = capture("component_hub_screen_light", dark = false) { HubScreenSection() }
     @Test fun hubScreen_dark() = capture("component_hub_screen_dark", dark = true) { HubScreenSection() }
@@ -61,8 +61,8 @@ class ComponentScreenshotTest {
     @Test fun listScreen_light() = capture("component_list_screen_light", dark = false) { ListScreenSection() }
     @Test fun listScreen_dark() = capture("component_list_screen_dark", dark = true) { ListScreenSection() }
 
-    @Test fun spriteRow_light() = capture("component_row_sprite_light", dark = false, options = MAP_SPRITE) { SpriteRowSection() }
-    @Test fun spriteRow_dark() = capture("component_row_sprite_dark", dark = true, options = MAP_SPRITE) { SpriteRowSection() }
+    @Test fun spriteRow_light() = capture("component_row_sprite_light", dark = false) { SpriteRowSection() }
+    @Test fun spriteRow_dark() = capture("component_row_sprite_dark", dark = true) { SpriteRowSection() }
 
     @Test fun detailHeader_light() = capture("component_detail_header_light", dark = false) { DetailHeaderSection() }
     @Test fun detailHeader_dark() = capture("component_detail_header_dark", dark = true) { DetailHeaderSection() }
@@ -164,12 +164,12 @@ class ComponentScreenshotTest {
 
     // ASV-210: the stats block: a fish's three quality rows, a dish's one row, and the fish at an accessibility text
     // size (its values stacked under each star).
-    @Test fun statsFish_light() = capture("component_stats_fish_light", dark = false, options = STATS_FISH) { StatsFishSection() }
-    @Test fun statsFish_dark() = capture("component_stats_fish_dark", dark = true, options = STATS_FISH) { StatsFishSection() }
-    @Test fun statsDish_light() = capture("component_stats_dish_light", dark = false, options = STATS_DISH) { StatsDishSection() }
-    @Test fun statsDish_dark() = capture("component_stats_dish_dark", dark = true, options = STATS_DISH) { StatsDishSection() }
+    @Test fun statsFish_light() = capture("component_stats_fish_light", dark = false) { StatsFishSection() }
+    @Test fun statsFish_dark() = capture("component_stats_fish_dark", dark = true) { StatsFishSection() }
+    @Test fun statsDish_light() = capture("component_stats_dish_light", dark = false) { StatsDishSection() }
+    @Test fun statsDish_dark() = capture("component_stats_dish_dark", dark = true) { StatsDishSection() }
     @Test fun statsLargeText_light() =
-        capture("component_stats_large_text_light", dark = false, options = STATS_LARGE_TEXT) { StatsFishSection(largeText = true) }
+        capture("component_stats_large_text_light", dark = false) { StatsFishSection(largeText = true) }
 
     // ASV-242: the tracker list over iOS's preview rows, and its empty state (a search that matches nothing) under the
     // progress plank.
@@ -238,33 +238,8 @@ class ComponentScreenshotTest {
     private companion object {
         const val TAG = "component"
 
-        /** Every shot compares exactly, except the two below. */
+        /** Every shot compares exactly. */
         val EXACT = RoborazziOptions()
-
-        /**
-         * The two shots that draw the `Map` sprite (2.4 times wider than tall, drawn 48 dp
-         * nearest-neighbour) may differ by 0.02% of their pixels: Linux CI samples one source row
-         * of it differently from macOS, 53 pixels (0.011%) of the hub-row shot. A changed digit in a
-         * row figure already differs by about 128 pixels (0.026%), so a real change still fails.
-         */
-        val MAP_SPRITE = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0002f))
-
-        // ASV-210: the stats shots draw the 48 px `Gold` / `Health` / `Energy` art at 36 px (and the stars),
-        // nearest-neighbour at a non-integer ratio, which Linux CI samples differently from macOS (as `Map`). CI
-        // noise as Roborazzi measured it (PR #116 review), against a one-digit change in the same shot:
-
-        /** Dish pair: 31 px of noise (0.019%); 0.04% allows 66 px, a changed digit is about 125 px. */
-        val STATS_DISH = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0004f))
-
-        /** Large text: 156 px of noise (0.023%); 0.03% allows 207 px, a changed digit is 364 px (0.053%). */
-        val STATS_LARGE_TEXT = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0003f))
-
-        /**
-         * Fish pair: 158 px of noise (0.066%) is more than a 2 → 3 digit change (125 px), so no threshold catches
-         * every digit here: 0.08% (191 px) pins the layout and art only. The same Catfish figures stay pinned by the
-         * large-text shot (0.03%) and by `StardewStatsBlockTest`.
-         */
-        val STATS_FISH = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0008f))
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle

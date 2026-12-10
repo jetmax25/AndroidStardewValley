@@ -21,6 +21,10 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
  * then each section's plain plank and its [StardewRow]s, or [StardewListEmptyState] in place of the rows. No bar: the
  * bar is the host's.
  *
+ * The empty row is [TrackerListRules.emptyState]'s, which is null for a list with no rows at all (as iOS): loaded
+ * empty, the list draws its plank and [header] alone. A caller whose list can load with no rows draws its own empty
+ * row, in [header] or as its own [StardewListEmptyState].
+ *
  * What shows and in what order is [TrackerListRules] under [menu]'s current options (iOS `TrackerListState`); the sheet
  * behind "Sort & filter" is [menu]'s ([trackerMenu]: Sort, Completed, Relevant now). [rows] is every row of the list,
  * shown or not: the plank counts them all. [progressTitle] null draws no plank (a list that is not a checklist).

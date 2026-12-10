@@ -24,7 +24,6 @@ import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.IntSize
 import androidx.test.core.app.ApplicationProvider
-import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -81,9 +80,9 @@ import org.robolectric.annotation.GraphicsMode
  *
  * The one exception is the birthday's season icon: every season is 48 × 32 in a square 32 dp box, so it draws
  * 64 × 43, and 43/32 has one tie (the sample on source row 16). No density avoids it without a tie on the gift sprites
- * (a 48 × 32 icon is tie-free only in a box of 48 or 96 px, where 24 dp sprites draw 36 or 72 px from 48). So these
- * goldens allow [SEASON_ROW] of their pixels to differ: one drawn row of the 64 px icon, 64 of 820 × 1800. The goldens
- * scrolled past the header (the gift menu, the marriage cards) do not draw it and compare exactly.
+ * (a 48 × 32 icon is tie-free only in a box of 48 or 96 px, where 24 dp sprites draw 36 or 72 px from 48).
+ * Since ASV-452 a tie is drawn by `StardewArtScaler`, which takes the lower source pixel in integer arithmetic, so it draws the same on every machine and every
+ * golden compares exactly.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -197,7 +196,7 @@ class VillagerDetailScreenshotTest {
         // ASV-345's "Can be married" badge after the name: the heart at the line icon's 32 dp (30 × 30 art, 32/15).
         val badge = (32 * density).roundToInt()
         assertDrawnTieFree(StardewHeartMeter.HEART_ICON, IntSize(badge, badge), IntSize(64, 64))
-        // The season icon: 64 × 43, whose one tie the goldens' threshold allows (see the class comment).
+        // The season icon: 64 × 43, whose one tie draws the same on every machine (see the class comment).
         val line = (32 * density).roundToInt()
         assertEquals(IntSize(64, 43), drawn("Fall", IntSize(line, line)).first)
         assertEquals(1, (0 until 43).count { (2 * it + 1) * 32 % (2 * 43) == 0 })
@@ -291,7 +290,7 @@ class VillagerDetailScreenshotTest {
                 compose.onAllNodesWithTag(VillagerRelationshipTags.MARRIAGE, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = SEASON_ROW)
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
     private companion object {
@@ -302,9 +301,6 @@ class VillagerDetailScreenshotTest {
 
         /** Abigail's first love in in-game order. */
         const val FIRST_LOVE = "Amethyst"
-
-        /** The season icon's one tied row (see the class comment): 64 px of 820 × 1800, under 0.005%. */
-        val SEASON_ROW = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.00005f))
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle

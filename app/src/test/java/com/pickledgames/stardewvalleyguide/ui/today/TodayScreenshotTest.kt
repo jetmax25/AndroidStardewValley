@@ -6,7 +6,6 @@ import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
-import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
@@ -122,7 +121,7 @@ class TodayScreenshotTest {
             }
         }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = SPRITES)
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
     private fun dependencies(farm: Flow<StoredFarm?>) = TodayDependencies(
@@ -168,9 +167,6 @@ class TodayScreenshotTest {
 
         /** Drawn with its box done. */
         const val DAFFODIL = "(O)18"
-
-        /** As `ItemDetailScreenshotTest.SPRITES`: nearest-neighbour sprites may sample differently on Linux CI. */
-        val SPRITES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0005f))
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle

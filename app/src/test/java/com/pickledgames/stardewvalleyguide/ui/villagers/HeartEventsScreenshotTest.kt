@@ -55,8 +55,8 @@ import kotlin.math.roundToInt
  *
  * The one exception is Abigail (58 × 65): fitted in 192 px she draws 171 × 192, and 171/58 has one tie (drawn column
  * 85). No square box makes both her and the 64-tall faces tie-free at a whole density (her width is even only at
- * heights that are not multiples of 64). So the whole-list goldens allow [ABIGAIL_COLUMN] of their pixels to differ:
- * one 192 px column of her one row, 192 of 1568 × 4160. Alex's list compares exactly.
+ * heights that are not multiples of 64). Since ASV-452 a tie is drawn by `StardewArtScaler`, which takes the lower source pixel in integer arithmetic, so it draws the same on every machine and
+ * every golden compares exactly.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -83,9 +83,9 @@ class HeartEventsScreenshotTest {
         compose.waitUntil(ART_TIMEOUT_MS) { StardewArtCache.isIdle }
     }
 
-    @Test fun whole_light() = capture("heart_events_light", whole(), title = HeartEventsStrings.TITLE, dark = false, options = ABIGAIL_COLUMN)
+    @Test fun whole_light() = capture("heart_events_light", whole(), title = HeartEventsStrings.TITLE, dark = false)
 
-    @Test fun whole_dark() = capture("heart_events_dark", whole(), title = HeartEventsStrings.TITLE, dark = true, options = ABIGAIL_COLUMN)
+    @Test fun whole_dark() = capture("heart_events_dark", whole(), title = HeartEventsStrings.TITLE, dark = true)
 
     @Test fun oneVillager_light() = capture("heart_events_one_villager_light", alex(), title = "Alex's Events", dark = false)
 
@@ -176,9 +176,6 @@ class HeartEventsScreenshotTest {
         const val FARM = "Test Farm"
         const val ABIGAIL = "Abigail"
         const val ART_TIMEOUT_MS = 10_000L
-
-        /** Abigail's one tied column (see the class comment): 192 px of 1568 × 4160, under 0.003%. */
-        val ABIGAIL_COLUMN = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.00003f))
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle
