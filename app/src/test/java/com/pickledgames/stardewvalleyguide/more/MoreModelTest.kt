@@ -72,6 +72,13 @@ class MoreModelTest {
         assertEquals("Version", version.title)
         assertEquals("the version is the row's second line", "9.9.9 (42)", version.subtitle)
         assertEquals("the version opens nothing", StardewRowAccessory.None, version.accessory)
+        assertEquals(listOf("Version", "Game data: Stardew Valley Wiki", "Licence: CC BY-NC-SA 3.0"), about.map { it.title })
+        assertEquals(listOf("9.9.9 (42)", "stardewvalleywiki.com", null), about.map { it.subtitle })
+        assertEquals(
+            "the wiki and the licence leave the app",
+            listOf(StardewRowAccessory.None, StardewRowAccessory.LeavesApp, StardewRowAccessory.LeavesApp),
+            about.map { it.accessory },
+        )
         val footer = more.footer(MoreSection.ABOUT)
         assertTrue(footer.contains("Stardew Valley Wiki"))
         assertTrue(footer.contains("stardewvalleywiki.com"))
@@ -146,6 +153,8 @@ class MoreModelTest {
         val row = state.rows(MoreSection.SOUND).single()
         assertEquals("Sound effects", row.title)
         assertEquals("more_sound_effects_row", row.testTag)
+        assertEquals("the switch acts in place", StardewRowAccessory.InPlace, row.accessory)
+        assertEquals("the switch's own tag", "more_sound_effects", MoreTags.SOUND_EFFECTS)
         assertEquals("Sound", more.header(MoreSection.SOUND))
         assertEquals("Plays a sound when you check off or un-check an item.", more.footer(MoreSection.SOUND))
     }
