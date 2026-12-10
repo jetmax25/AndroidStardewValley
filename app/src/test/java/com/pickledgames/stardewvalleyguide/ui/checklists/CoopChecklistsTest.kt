@@ -132,15 +132,17 @@ class CoopChecklistsTest {
 
     // The roster
 
-    private fun addSam(): PlayerRecord = runBlocking { PlayerRecord(id = SAM, name = "Sam").also { coop.addPlayer(home, it) } }
+    private fun addSam(): PlayerRecord = runBlocking {
+        withTimeout(TIMEOUT) { PlayerRecord(id = SAM, name = "Sam").also { coop.addPlayer(home, it) } }
+    }
 
     private fun view(id: String) {
-        assertTrue(runBlocking { coop.setViewedPlayer(home, id) })
+        assertTrue(runBlocking { withTimeout(TIMEOUT) { coop.setViewedPlayer(home, id) } })
         // The shell's flow (what the screens re-key on) follows the switch.
         runBlocking { withTimeout(TIMEOUT) { environment.viewedPlayer.first { it == PlayerRecord.progressPlayerId(id, home) } } }
     }
 
-    private fun farm(): StoredFarm = runBlocking { store.farms().first().single { it.id == home } }
+    private fun farm(): StoredFarm = runBlocking { withTimeout(TIMEOUT) { store.farms().first().single { it.id == home } } }
 
     /** `domain/entity/player` of every completed row of [domain] on the farm, sorted. */
     private fun completed(domain: String): List<String> = runBlocking {
@@ -190,7 +192,7 @@ class CoopChecklistsTest {
 
     /** Runs every query Room was handed (its one thread is the store's), then lets the screen recompose. */
     private fun settle() {
-        runBlocking { withContext(room.io) {} }
+        runBlocking { withTimeout(TIMEOUT) { withContext(room.io) {} } }
         compose.waitForIdle()
     }
 
@@ -293,7 +295,7 @@ class CoopChecklistsTest {
     @Test
     fun aCheckOffAfterASwitchToSam_landsOnSam() {
         addSam()
-        runBlocking { store.setCompleted(home, TrackerDomains.COOKED_DISHES, FRIED_EGG, true) }
+        runBlocking { withTimeout(TIMEOUT) { store.setCompleted(home, TrackerDomains.COOKED_DISHES, FRIED_EGG, true) } }
         host()
         show(CoopScreen.COOKING)
         compose.waitUntil(TIMEOUT) { friedEgg(cooked = true) }
@@ -376,7 +378,7 @@ class CoopChecklistsTest {
     @Test
     fun aGroupSourceFollowsASwitchAfterTheActivityIsRecreated() {
         addSam()
-        runBlocking { store.setCompleted(home, QuestsDomains.QUEST, INTRODUCTIONS, true, SAM) }
+        runBlocking { withTimeout(TIMEOUT) { store.setCompleted(home, QuestsDomains.QUEST, INTRODUCTIONS, true, SAM) } }
         // The first activity: its co-op service's shell flow runs in a scope that dies with it.
         val firstActivity = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val firstCoop = CoopPlayers(store, ActivePlayerPreference(preferences), firstActivity)
@@ -400,7 +402,7 @@ class CoopChecklistsTest {
         }
         compose.waitForIdle()
 
-        assertTrue(runBlocking { secondCoop.setViewedPlayer(home, SAM) })
+        assertTrue(runBlocking { withTimeout(TIMEOUT) { secondCoop.setViewedPlayer(home, SAM) } })
         compose.waitUntil(TIMEOUT) { introductions(done = true) }
     }
 
