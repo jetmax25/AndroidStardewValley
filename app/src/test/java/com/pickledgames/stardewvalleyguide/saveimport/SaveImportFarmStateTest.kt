@@ -286,6 +286,9 @@ class SaveImportFarmStateTest {
             eradication.setKills(other, 0)
             store.setValue(farm.id, SaveImportKeys.KILLS_DOMAIN, UNKNOWN_ID, 5)
             store.setValue(farm.id, SaveImportKeys.KILLS_DOMAIN, EradicationProgress.CLAIMED_PREFIX + slimes, 7)
+            // iOS `max(0, v) > 0`: a negative raw count on a known goal is not a kill count.
+            val third = emptyFarm.monsters.known.keys.first { it != slimes && it != other }
+            store.setValue(farm.id, SaveImportKeys.KILLS_DOMAIN, third, -5)
             assertEquals(mapOf(slimes to 12), state(farm).monsters.kills)
         }
 
@@ -297,7 +300,12 @@ class SaveImportFarmStateTest {
             FriendshipProgress(store, farm.id).setHearts(5, mapping.villagers.getValue("Abigail"))
             store.setValue(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, mapping.villagers.getValue("Sam"), 20)
             store.setValue(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, UNKNOWN_ID, 4)
-            assertEquals(mapOf("Abigail" to 5, "Sam" to FriendshipProgress.MAX_HEARTS), state(farm).friendship.hearts)
+            // iOS `min(max(value, 0), cap)` (`SaveImportMapping+Pipeline.swift:204`): a negative raw value reads 0.
+            store.setValue(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, mapping.villagers.getValue("Leah"), -3)
+            assertEquals(
+                mapOf("Abigail" to 5, "Sam" to FriendshipProgress.MAX_HEARTS, "Leah" to 0),
+                state(farm).friendship.hearts,
+            )
         }
 
     /** `FriendshipProgress.setDating` → the villager in `friendship.dating`; un-dating and an unknown id are not read. */
@@ -310,6 +318,7 @@ class SaveImportFarmStateTest {
             friendship.setDating(true, mapping.villagers.getValue("Leah"))
             friendship.setDating(false, mapping.villagers.getValue("Leah"))
             store.setText(farm.id, TrackerDomains.FRIENDSHIP_DATING, UNKNOWN_ID, FriendshipProgress.DATING_ON_VALUE)
+            store.setText(farm.id, TrackerDomains.FRIENDSHIP_DATING, mapping.villagers.getValue("Maru"), "off")
             assertEquals(setOf("Haley"), state(farm).friendship.dating)
         }
 
@@ -367,6 +376,9 @@ class SaveImportFarmStateTest {
             assertEquals(mapOf("Krobus" to FriendshipProgress.MAX_PARTNER_HEARTS, "Penny" to FriendshipProgress.MAX_HEARTS), state.friendship.hearts)
             friendship.setSpouse(null)
             assertNull(state(farm).friendship.spouse)
+            // iOS reads `spouseID` unfiltered: an id no table lists (a pack villager gone) still reads back as itself.
+            friendship.setSpouse(UNKNOWN_ID)
+            assertEquals(UNKNOWN_ID, state(farm).friendship.spouse)
         }
 
     // Android-only
