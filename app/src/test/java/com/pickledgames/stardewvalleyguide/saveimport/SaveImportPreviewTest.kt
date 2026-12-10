@@ -417,6 +417,29 @@ class SaveImportPreviewTest {
         assertEquals(listOf("Item 126"), routeOnly.notTracked)
     }
 
+    /**
+     * Rows and not-tracked names follow [ImportCategory] order (iOS `ImportCategory.allCases`, 63 and 73), whatever
+     * order the diff's map was filled in.
+     */
+    @Test
+    fun rowsAndNotTrackedNamesFollowTheCategoryOrderNotTheMapsOrder() {
+        val backwards =
+            FarmImportDiff(
+                linkedMapOf(
+                    ImportCategory.MASTERY to CategoryDiff(toComplete = setOf("farming"), unmapped = listOf("mastery_5")),
+                    ImportCategory.FISH to CategoryDiff(toComplete = setOf("Pufferfish"), unmapped = listOf("(O)RiverJelly")),
+                    ImportCategory.DATE to
+                        CategoryDiff(changed = listOf(FarmImportChange.Date(springOne, summer17)), unmapped = listOf("(O)126")),
+                ),
+            )
+        val preview = preview(backwards)
+        assertEquals(
+            listOf("Date: Spring 1, Year 1 → Summer 17, Year 3", "Fish: +1 caught", "Mastery: +1 claimed"),
+            preview.categories.map { it.title },
+        )
+        assertEquals(listOf("Item 126", "River Jelly", "mastery_5"), preview.notTracked)
+    }
+
     /** Gate G1's informational rows, after the categories, never a category. */
     @Test
     fun walnutsAndAchievementsReadAsGateG1() {
