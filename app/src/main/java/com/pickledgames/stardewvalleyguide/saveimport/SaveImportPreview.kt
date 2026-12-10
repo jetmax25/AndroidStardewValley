@@ -4,13 +4,13 @@ package com.pickledgames.stardewvalleyguide.saveimport
 // `SaveImportHelp.swift` (`Packages/SaveImportFeature/Sources/SaveImportFeature/` at `034ccf35`), and the three
 // category-row words of `SaveImportViews.swift` (`showTitle`, `hideTitle`, "Removed: …"). Pure Kotlin, no `Context`:
 // the strings are iOS's English, verbatim, with the English plural variations of iOS's String Catalog
-// (`scripts/add_plural_variations.rb`). Other languages are sprint 9's (D9). The co-op player rows (`player`,
-// `skippedWarnings`, `playersSummary`, `playersTitle`) are ASV-487's.
+// (`scripts/add_plural_variations.rb`). Other languages are sprint 9's (D9). The co-op player rows (`players`,
+// `player`, `skippedWarnings`, `playersSummary`, `PLAYERS_TITLE`) are ASV-487's.
 
 /**
  * What the preview shows, as text: the save's header, one row per category the import would change, the parser's
  * warnings, and the save's entries the app does not track. Pure, so every word is testable. iOS `SaveImportPreview`
- * (6-76), without the players (ASV-487).
+ * (6-76). [players] is last (iOS has it after `facts`) so the positional constructor is unchanged.
  */
 data class SaveImportPreview(
     /** Farmer, Farm, Date ("Summer 17, Year 3"), Farm type, Game version; in that order. */
@@ -22,6 +22,11 @@ data class SaveImportPreview(
     val warnings: List<String>,
     /** The save's entries the app has nothing for, by name, first occurrence kept: never an error. */
     val notTracked: List<String>,
+    /**
+     * A co-op save's players: the host, then each imported farmhand in save order (ASV-487). Empty for a save with no
+     * imported farmhand, so a single-player preview is as before. iOS `players`.
+     */
+    val players: List<Player> = emptyList(),
 ) {
     /** One category row. iOS `SaveImportPreview.Category`. */
     data class Category(
@@ -36,6 +41,16 @@ data class SaveImportPreview(
         val itemCount: Int get() = added.size + removed.size
     }
 
+    /** One row of a co-op save's player list. iOS `SaveImportPreview.Player` (26-34). */
+    data class Player(
+        /** [HOST_ID], or the farmhand's `UniqueMultiplayerID` (the test tag's last part). */
+        val id: String,
+        /** "Ben: new player, 5 changes". */
+        val title: String,
+        /** A farmhand that writes something has a switch; the host and a removed or up-to-date player do not. */
+        val isToggleable: Boolean,
+    )
+
     /** A row the preview shows but never applies. [id] is `walnuts` or `achievements`. iOS `Information`. */
     data class Information(
         val id: String,
@@ -44,19 +59,27 @@ data class SaveImportPreview(
 
     companion object {
         const val NOT_TRACKED_TITLE: String = "Not tracked by the app yet"
+
+        /** The Players card's title. iOS `playersTitle` (47). */
+        const val PLAYERS_TITLE: String = "Players"
+
+        /** The host row's [Player.id]. iOS `"host"` (69). */
+        const val HOST_ID: String = "host"
         const val NOT_TRACKED_NOTE: String =
             "These are in your save, but the app has no checklist entry for them yet. Nothing is wrong with your save."
 
         /**
          * The preview of [diff] (the save against [farm]) for [snapshot]. [itemName] names a save item id through the
-         * app's tables (null when it has none). iOS `init(snapshot:diff:farm:farmhands:itemName:)` (53-76) without the
-         * farmhands.
+         * app's tables (null when it has none). [farmhands] are the save's farmhands diffed against the farm's co-op
+         * players (ASV-487): with none, [players] is empty. iOS `init(snapshot:diff:farm:farmhands:itemName:)` (53-76);
+         * `farmhands` comes last here so the earlier positional calls are unchanged.
          */
         fun make(
             snapshot: SaveSnapshot,
             diff: FarmImportDiff,
             farm: CurrentFarmState,
             itemName: (String) -> String?,
+            farmhands: List<FarmhandImport> = emptyList(),
         ): SaveImportPreview {
             val header = snapshot.header
             return SaveImportPreview(
@@ -74,13 +97,85 @@ data class SaveImportPreview(
                         if (part.isEmpty) null else category(category, part, farm)
                     },
                 information = diff.information.map(::information),
-                warnings = (header.warnings + snapshot.warnings).map(::warning),
+                warnings = (header.warnings + snapshot.warnings).map(::warning) + skippedWarnings(snapshot.skippedFarmhands),
                 notTracked =
                     ImportCategory.entries
                         .flatMap { diff[it].unmapped }
                         .map { displayName(it, itemName) }
                         .distinct(),
+                // iOS 69-70: the host first, no switch, only when there are farmhands.
+                players =
+                    if (farmhands.isEmpty()) {
+                        emptyList()
+                    } else {
+                        listOf(Player(HOST_ID, "${header.farmerName}: host", isToggleable = false)) + farmhands.map(::player)
+                    },
             )
+        }
+
+        // Players (ASV-487)
+
+        /**
+         * A farmhand's row: "<name>: new player, N changes" with a switch; an existing player "<name>[ (<app name> in
+         * the app)]: N changes" with a switch only when it writes, else "…: already up to date" and no switch; a
+         * removed one "<name>: removed from this farm, so not imported", no switch. N counts every category's
+         * `toComplete`, `toUncomplete` and `changed`. iOS `player(_:)` (230-250).
+         */
+        fun player(farmhand: FarmhandImport): Player {
+            val changes =
+                ImportCategory.entries.sumOf { category ->
+                    val part = farmhand.diff[category]
+                    part.toComplete.size + part.toUncomplete.size + part.changed.size
+                }
+            val counted = plural(changes, "change", "changes")
+            val id = farmhand.uniqueMultiplayerId
+            return when (val status = farmhand.status) {
+                FarmhandImport.Status.New -> Player(id, "${farmhand.name}: new player, $counted", isToggleable = true)
+                is FarmhandImport.Status.Existing -> {
+                    val who = if (status.name == farmhand.name || status.name.isEmpty()) "" else " (${status.name} in the app)"
+                    val title =
+                        if (farmhand.writes) "${farmhand.name}$who: $counted" else "${farmhand.name}$who: already up to date"
+                    Player(id, title, isToggleable = farmhand.writes)
+                }
+                FarmhandImport.Status.Removed ->
+                    Player(id, "${farmhand.name}: removed from this farm, so not imported", isToggleable = false)
+            }
+        }
+
+        /**
+         * The farmhand slots left out that need saying, as warnings: one line per slot with no id or a repeated id, then
+         * one "Only the first 64 …" line when any slot is over the limit (never a count: the list of over-limit slots
+         * is capped, ASV-482). A blank cabin is no one, so it is never mentioned. iOS `skippedWarnings` (252-265).
+         */
+        fun skippedWarnings(skipped: List<SaveSkippedFarmhand>): List<String> {
+            val lines =
+                skipped.mapNotNull { slot ->
+                    when (slot.reason) {
+                        SaveSkippedFarmhand.Reason.BLANK_CABIN, SaveSkippedFarmhand.Reason.OVER_LIMIT -> null
+                        SaveSkippedFarmhand.Reason.NO_UNIQUE_MULTIPLAYER_ID ->
+                            "The farmhand ${slot.name} has no player id in this save, so they aren't imported."
+                        SaveSkippedFarmhand.Reason.DUPLICATE_ID ->
+                            "The farmhand ${slot.name} has the same player id as another player, so they're read once."
+                    }
+                }
+            val overLimit = skipped.any { it.reason == SaveSkippedFarmhand.Reason.OVER_LIMIT }
+            return if (overLimit) lines + "Only the first ${SaveSnapshot.FARMHAND_LIMIT} farmhands in this save are imported." else lines
+        }
+
+        /**
+         * The applied line an apply or a new farm adds for its farmhands, "Players: 2 new, 1 updated" (an existing
+         * player counts as updated); empty without farmhands. iOS `playersSummary` (267-276).
+         */
+        fun playersSummary(farmhands: List<FarmhandImport>): List<String> {
+            if (farmhands.isEmpty()) return emptyList()
+            val new = farmhands.count { it.status == FarmhandImport.Status.New }
+            val updated = farmhands.size - new
+            val parts =
+                buildList {
+                    if (new > 0) add("$new new")
+                    if (updated > 0) add("$updated updated")
+                }
+            return listOf("Players: ${parts.joinToString(", ")}")
         }
 
         // Categories

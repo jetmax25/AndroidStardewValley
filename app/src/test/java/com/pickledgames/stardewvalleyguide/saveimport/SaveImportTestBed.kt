@@ -20,8 +20,9 @@ import java.util.concurrent.TimeUnit
 /**
  * A small farm, mapping and save for the import model's tests: two fish, two museum pieces, one dish, three villagers.
  * The save catches Sunfish (new) and Pufferfish, donates Emerald, and drops the farm's Chipped Amphora. iOS
- * `SaveImportTestBed.swift` at `034ccf35`, without the co-op lines (ASV-487 adds `known` and the farmhand records).
- * Shared by ASV-491 (reading), ASV-492 (applying) and ASV-487 (players): add fields, do not change the defaults.
+ * `SaveImportTestBed.swift` at `034ccf35`, with its co-op lines added by ASV-487 ([known], [knownReads]; the farmhands
+ * each write got are in [applied] / [created]). Shared by ASV-491 (reading), ASV-492 (applying) and ASV-487 (players):
+ * add fields, do not change the defaults (the farm knows no co-op player).
  *
  * Threads: the model's scope runs on [main], one named thread standing in for Android's main thread; [onMain] runs a
  * test body there, bounded by a timeout, so a body's suspension lets the model's continuations run. Call [close] after
@@ -66,6 +67,13 @@ class SaveImportTestBed {
     /** How many times the farm's state was read. */
     var farmReads = 0
         private set
+
+    /** ASV-487: the farm's co-op players, as `knownPlayers` answers (iOS `known`). Read off the main thread. */
+    @Volatile var known: KnownCoopPlayers = KnownCoopPlayers()
+
+    /** ASV-487: every co-op player read's ids, and whether it ran on [main], in order. iOS `knownReads`. */
+    val knownReads: MutableList<Set<String>> = java.util.Collections.synchronizedList(mutableListOf())
+    val knownReadsOnMain: MutableList<Boolean> = java.util.Collections.synchronizedList(mutableListOf())
     var farmName = "Elm Farm"
 
     /** Null: the farm is gone. */
@@ -133,6 +141,11 @@ class SaveImportTestBed {
             },
             emptyFarm = { emptyFarm() },
             mapping = { mapping },
+            knownPlayers = { ids ->
+                knownReadsOnMain += isOnMain()
+                knownReads += ids
+                known
+            },
             itemNames = { { id -> if (id == "(O)Goby") "Goby" else null } },
             applyToCurrent = { diff, categories, id, farmhands ->
                 writesStarted.update { it + 1 }
@@ -178,6 +191,12 @@ class SaveImportTestBed {
         const val MAIN_THREAD_NAME = "save-import-test-main"
 
         val springOne = SaveFarmDate(day = 1, season = SaveSeason.SPRING, year = 1)
+
+        /**
+         * Whether the caller runs on the bed's main thread. startsWith: with coroutine debugging on (tests), a thread's
+         * name carries " @coroutine#N" while it runs one.
+         */
+        fun isOnMain(): Boolean = Thread.currentThread().name.startsWith(MAIN_THREAD_NAME)
 
         /** A picked save folder (the reader is a fake: nothing is opened). */
         val folder: List<SaveImportItem> = listOf(SaveImportItem.Folder("Mira_1", emptyList()))

@@ -16,6 +16,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.saveimport.KnownCoopPlayers
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportApplier
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportDependencies
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportFarmCreator
@@ -113,6 +114,8 @@ fun saveImportDependencies(store: FarmStore, guideData: GuideData, onFinished: (
     // farm-dependent field of forFarm must be replaced here with a current() lookup (see NO_FARM).
     return forFarm(NO_FARM).copy(
         currentFarm = { current()?.currentFarm?.invoke() },
+        // ASV-487: the co-op players of the farm current now, never NO_FARM's (every farmhand would preview as new).
+        knownPlayers = { ids -> current()?.knownPlayers?.invoke(ids) ?: KnownCoopPlayers() },
         applyToCurrent = { diff, categories, uniqueMultiplayerId, farmhands ->
             val now = current() ?: error("No current farm to import into")
             now.applyToCurrent(diff, categories, uniqueMultiplayerId, farmhands)
@@ -122,7 +125,7 @@ fun saveImportDependencies(store: FarmStore, guideData: GuideData, onFinished: (
 
 /**
  * The id the farm-independent dependencies are built with; never read as a farm. Every farm-dependent field of
- * [SaveImportDependencies.forFarm] (today `currentFarm` and `applyToCurrent`; ASV-487's `knownPlayers` next) must be
+ * [SaveImportDependencies.forFarm] (`currentFarm`, `knownPlayers` and `applyToCurrent`) must be
  * replaced in [saveImportDependencies]'s `copy` with a [current] lookup, or the app reads farm -1.
  */
 private const val NO_FARM: Long = -1L

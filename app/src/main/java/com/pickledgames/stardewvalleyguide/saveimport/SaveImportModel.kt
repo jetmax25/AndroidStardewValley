@@ -25,8 +25,9 @@ import java.util.concurrent.atomic.AtomicInteger
 // The Import from Save screen's model: pick → reading → preview, "Already up to date" or why the save can't be read
 // (ASV-491), then apply, create a farm, cancel and done (ASV-492). iOS `SaveImportViewModel.swift` and
 // `SaveImportFeature.swift` (`SaveImportFeatureDependencies`) in `Packages/SaveImportFeature/Sources/SaveImportFeature/`
-// at `034ccf35`. The co-op farmhands and the Players card are ASV-487's; the screen, the help sheet and the two pickers
-// are ASV-486's. Nothing here is a check-off: no ad, no `onCheckOff` (R21).
+// at `034ccf35`. The co-op farmhands (their diffs, one switch each, the farmhands handed to the one write) are
+// ASV-487's; the screen, the help sheet and the two pickers are ASV-486's. Nothing here is a check-off: no ad, no
+// `onCheckOff` (R21).
 
 /** The farm an import diffs against: its name and its state as the import sees it. */
 data class SaveImportCurrentFarm(
@@ -58,6 +59,13 @@ data class SaveImportDependencies(
      */
     val itemNames: suspend () -> (String) -> String?,
     /**
+     * The current farm's co-op players a save's farmhands can match, by `UniqueMultiplayerID` (ASV-480
+     * [SaveImportFarmState.knownCoopPlayers]): only the ids passed are read. Called off the main thread, after the
+     * read, only for a save with farmhands. iOS `knownPlayers` (`AppShellCoordinator.swift:1460-1462`). The default
+     * knows no one.
+     */
+    val knownPlayers: suspend (Set<String>) -> KnownCoopPlayers = { KnownCoopPlayers() },
+    /**
      * Writes the chosen categories of a diff to the current farm, recording the save's `UniqueMultiplayerID`, and the
      * farmhands left on. All or nothing; throws when the store refuses. iOS `applyToCurrent`. Called by ASV-492; wired
      * to ASV-478's applier by ASV-486.
@@ -81,7 +89,9 @@ data class SaveImportDependencies(
         /**
          * The app's wiring for farm [farmId] (iOS `AppShellCoordinator.swift`, the `SaveImportFeatureDependencies` it
          * builds, 1455-1477): the host's state through ASV-493's [SaveImportFarmState.currentState] (never the viewed
-         * player), ASV-477's empty farm and mapping, and the item names through [saveItemName] over the item graph.
+         * player), ASV-477's empty farm and mapping, farm [farmId]'s co-op players through ASV-480's
+         * [SaveImportFarmState.knownCoopPlayers], and the item names through [saveItemName] over the item graph.
+         * `saveImportDependencies` (`ui/saveimport/SaveImportRoutes.kt`) replaces every field that reads [farmId].
          */
         fun forFarm(
             farmId: Long,
@@ -101,6 +111,7 @@ data class SaveImportDependencies(
                 },
                 emptyFarm = { SaveImportMappingBuilder.emptyFarm(guideData) },
                 mapping = { SaveImportMappingBuilder.mapping(guideData) },
+                knownPlayers = { ids -> farmState.knownCoopPlayers(farmId, ids) },
                 itemNames = {
                     val graph = guideData.itemGraph()
                     val lookup: (String) -> String? = { id -> saveItemName(id) { graph.item(it)?.name } }
@@ -170,6 +181,11 @@ data class SaveImportUiState(
     /** Categories whose item names are shown. iOS `expanded`. */
     val expanded: Set<ImportCategory> = emptySet(),
     /**
+     * Farmhands (by `UniqueMultiplayerID`) turned off; every other farmhand that writes is written. Reset by every pick,
+     * as [turnedOff]. iOS `turnedOffPlayers` (46).
+     */
+    val turnedOffPlayers: Set<String> = emptySet(),
+    /**
      * An apply or a new farm is being written (ASV-492). The screen disables Apply, Create, Cancel, Done and Choose
      * while it is true; the model ignores them too. Android only: iOS writes synchronously on the main actor.
      */
@@ -190,6 +206,10 @@ data class SaveImportRead(
     /** The same save diffed against an empty farm, for "Create New Farm from Save" (iOS `freshDiff`). */
     val freshDiff: FarmImportDiff,
     val preview: SaveImportPreview,
+    /** The save's farmhands against the farm's co-op players (iOS `farmhands`); empty for a single-player save. */
+    val farmhands: List<FarmhandImport> = emptyList(),
+    /** The same farmhands against an empty farm that knows no players, for a new farm (iOS `freshFarmhands`). */
+    val freshFarmhands: List<FarmhandImport> = emptyList(),
 )
 
 /**
@@ -227,8 +247,8 @@ class SaveReadLimit(
 
 /**
  * The import screen's state: pick → reading → preview (or "Already up to date", or a message) → apply → summary. iOS
- * `SaveImportViewModel`. A page model owned by the screen's `rememberCoroutineScope` ([scope], whose
- * dispatcher is the main thread); every public function is called on that thread.
+ * `SaveImportViewModel`. A page model held by the screen's `SaveImportModelHolder` (`ui/saveimport/SaveImportRoutes.kt`),
+ * whose `viewModelScope` is [scope] (its dispatcher is the main thread); every public function is called on that thread.
  *
  * - Every way in (both pickers, and [SaveImportDependencies.pickedItemsSeam]) goes through [handlePicked].
  * - The read and the diffs never run on the main thread: [handlePicked] shows [SaveImportPhase.Reading] at once and
@@ -236,6 +256,10 @@ class SaveReadLimit(
  *   counter: the older read's result is dropped, and a read still waiting for a permit never starts.
  * - The preview diffs the save against the current farm (the host's rows, whoever is viewed) and, for "Create New
  *   Farm from Save", against an empty farm. Each category it would change is one toggle, on by default.
+ * - A co-op save's farmhands are diffed in the same off-main read, against the farm's co-op players
+ *   ([SaveImportDependencies.knownPlayers], asked only when the save has farmhands) and against no players. Each
+ *   farmhand that writes is one switch, on by default; a removed or up-to-date one has none. The switched-on ones go
+ *   to the same write as the categories, whatever the category switches say (iOS `applyFarmhands` takes no categories).
  * - Applying writes only the categories left on, off the main thread, one write at a time ([SaveImportUiState.applying]);
  *   a new farm writes them from the empty-farm diff and never touches the farm that was current (ASV-492).
  */
@@ -269,9 +293,26 @@ class SaveImportModel(
     /** The categories an apply writes: every category but the ones turned off. */
     val selectedCategories: Set<ImportCategory> get() = ImportCategory.entries.toSet() - state.value.turnedOff
 
-    /** Whether "Apply" writes anything: a category of the preview left on (ASV-487 adds the farmhands). */
+    /** Whether "Apply" writes anything: a category of the preview left on, or a farmhand left on. iOS `canApply` (96-98). */
     val canApply: Boolean
-        get() = state.value.preview?.categories.orEmpty().any { it.id in selectedCategories }
+        get() =
+            state.value.preview?.categories.orEmpty().any { it.id in selectedCategories } ||
+                selectedFarmhands(read?.farmhands.orEmpty()).isNotEmpty()
+
+    /** Whether the farmhand with this `UniqueMultiplayerID` is written. iOS `isPlayerOn` (89). */
+    fun isPlayerOn(uniqueMultiplayerId: String): Boolean = uniqueMultiplayerId !in state.value.turnedOffPlayers
+
+    /** iOS `setPlayer` (91-93). */
+    fun setPlayer(
+        uniqueMultiplayerId: String,
+        on: Boolean,
+    ) = mutableState.update {
+        it.copy(turnedOffPlayers = if (on) it.turnedOffPlayers - uniqueMultiplayerId else it.turnedOffPlayers + uniqueMultiplayerId)
+    }
+
+    /** The farmhands of [all] an apply writes: those that write something and were not turned off. iOS 100-103. */
+    fun selectedFarmhands(all: List<FarmhandImport>): List<FarmhandImport> =
+        all.filter { it.writes && isPlayerOn(it.uniqueMultiplayerId) }
 
     fun isOn(category: ImportCategory): Boolean = category !in state.value.turnedOff
 
@@ -346,7 +387,12 @@ class SaveImportModel(
 
     private fun stale(ticket: Int): Boolean = ticket != generation.get()
 
-    /** Read, then diff; on [ioDispatcher]. Null when a newer pick replaced this one. iOS `parseOffMain`, `diffOffMain`. */
+    /**
+     * Read, then diff (the host's against the farm and an empty farm, and each farmhand's against the farm's co-op
+     * player with its id and against an empty farm); on [ioDispatcher]. The co-op players are asked for only after the
+     * read and only for a save with farmhands, by the save's ids (iOS gate B1). Null when a newer pick replaced this
+     * one. iOS `parseOffMain`, `diffOffMain` (188-209) and 158-172.
+     */
     private suspend fun readAndDiff(
         items: List<SaveImportItem>,
         ticket: Int,
@@ -357,11 +403,16 @@ class SaveImportModel(
                 readLimit.withPermit { if (stale(ticket)) null else dependencies.read(items) } ?: return null
             if (stale(ticket)) return null
             val farm = dependencies.currentFarm() ?: return Outcome.Failed(FARM_GONE_TITLE, FARM_GONE_MESSAGE)
+            val ids = snapshot.farmhands.map { it.uniqueMultiplayerId }.toSet()
+            val known = if (ids.isEmpty()) KnownCoopPlayers() else dependencies.knownPlayers(ids)
             val mapping = dependencies.mapping()
+            val empty = dependencies.emptyFarm()
             val diff = FarmImportDiff.make(farm.state, snapshot, mapping)
-            val fresh = FarmImportDiff.make(dependencies.emptyFarm(), snapshot, mapping)
-            val preview = SaveImportPreview.make(snapshot, diff, farm.state, dependencies.itemNames())
-            Outcome.Read(SaveImportRead(snapshot, farm, diff, fresh, preview))
+            val fresh = FarmImportDiff.make(empty, snapshot, mapping)
+            val farmhands = FarmhandImport.make(snapshot.farmhands, known, empty, mapping)
+            val freshFarmhands = FarmhandImport.make(snapshot.farmhands, KnownCoopPlayers(), empty, mapping)
+            val preview = SaveImportPreview.make(snapshot, diff, farm.state, dependencies.itemNames(), farmhands)
+            Outcome.Read(SaveImportRead(snapshot, farm, diff, fresh, preview, farmhands, freshFarmhands))
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -370,7 +421,10 @@ class SaveImportModel(
         }
     }
 
-    /** iOS `show` (211-226), on the main thread. */
+    /**
+     * iOS `show` (211-226), on the main thread: "Already up to date" only when neither the host's diff nor any
+     * farmhand writes (iOS 224).
+     */
     private fun show(outcome: Outcome) {
         when (outcome) {
             is Outcome.Failed -> {
@@ -380,9 +434,10 @@ class SaveImportModel(
             }
             is Outcome.Read -> {
                 read = outcome.read
+                val upToDate = outcome.read.diff.isEmpty && outcome.read.farmhands.none { it.writes }
                 mutableState.value =
                     SaveImportUiState(
-                        phase = if (outcome.read.diff.isEmpty) SaveImportPhase.UpToDate else SaveImportPhase.Preview,
+                        phase = if (upToDate) SaveImportPhase.UpToDate else SaveImportPhase.Preview,
                         preview = outcome.read.preview,
                         farmName = outcome.read.farm.name,
                     )
@@ -397,9 +452,9 @@ class SaveImportModel(
         private set
 
     /**
-     * "Apply to “<farm>”": writes the categories left on to the current farm through
-     * [SaveImportDependencies.applyToCurrent], off the main thread, then shows "Imported into “<farm>”" with the applied
-     * categories' rows. A failed write (the applier's farm-not-found or any write error: nothing was kept) shows
+     * "Apply to “<farm>”": writes the categories and the farmhands left on ([selectedFarmhands]) to the current farm
+     * through [SaveImportDependencies.applyToCurrent], off the main thread, then shows "Imported into “<farm>”" with the
+     * applied categories' rows and the players line. A failed write (the applier's farm-not-found or any write error: nothing was kept) shows
      * "Nothing was imported". Only from the preview with something to write ([canApply]; iOS disables the button
      * otherwise), and once at a time: a second tap while the first runs, or after it ended, does nothing (returns
      * null). iOS `applyToCurrentFarm` (251-264).
@@ -413,13 +468,13 @@ class SaveImportModel(
         val current = state.value
         if (current.applying || current.phase != SaveImportPhase.Preview || !canApply) return null
         val categories = selectedCategories
-        // ASV-487 adds the farmhands left on (iOS `selectedFarmhands(farmhands)`) and `playersSummary` to the lines.
-        val farmhands = emptyList<FarmhandImport>()
+        // iOS 254: the farmhands left on, whatever the category switches say.
+        val farmhands = selectedFarmhands(read.farmhands)
         return write(
             failure = SaveImportPhase.Failed(NOTHING_IMPORTED_TITLE, APPLY_FAILED_MESSAGE),
         ) {
             dependencies.applyToCurrent(read.diff, categories, read.snapshot.header.uniqueMultiplayerId, farmhands)
-            SaveImportPhase.Applied(importedTitle(read.farm.name), appliedLines(read.preview, categories))
+            SaveImportPhase.Applied(importedTitle(read.farm.name), appliedLines(read.preview, categories, farmhands))
         }
     }
 
@@ -437,7 +492,8 @@ class SaveImportModel(
             return null
         }
         val categories = selectedCategories
-        val farmhands = emptyList<FarmhandImport>()
+        // iOS 270: the farmhands left on, diffed against a farm that knows no players.
+        val farmhands = selectedFarmhands(read.freshFarmhands)
         return write(
             failure = SaveImportPhase.Failed(NOTHING_IMPORTED_TITLE, CREATE_FAILED_MESSAGE),
         ) {
@@ -445,7 +501,7 @@ class SaveImportModel(
             // so a throw here is a write that never started, never a farm made and reported as "Nothing was imported".
             val fresh = SaveImportPreview.make(read.snapshot, read.freshDiff, dependencies.emptyFarm(), dependencies.itemNames())
             dependencies.createFarm(read.snapshot.header, read.freshDiff, categories, farmhands)
-            SaveImportPhase.Applied(createdTitle(read.snapshot.header.farmName), appliedLines(fresh, categories))
+            SaveImportPhase.Applied(createdTitle(read.snapshot.header.farmName), appliedLines(fresh, categories, farmhands))
         }
     }
 
@@ -529,11 +585,16 @@ class SaveImportModel(
         /** After a new farm; [farmName] is the save's farm name as written ([SaveHeader.farmName]). iOS 281. */
         fun createdTitle(farmName: String): String = "Created “$farmName”"
 
-        /** The applied rows: the titles of [preview]'s rows for [categories], in row order. iOS 261, 277-279. */
+        /**
+         * The applied rows: the titles of [preview]'s rows for [categories], in row order, then the players line for
+         * the [farmhands] written ("Players: 1 new"; none without farmhands). iOS 261-262, 277-280.
+         */
         fun appliedLines(
             preview: SaveImportPreview,
             categories: Set<ImportCategory>,
-        ): List<String> = preview.categories.filter { it.id in categories }.map { it.title }
+            farmhands: List<FarmhandImport> = emptyList(),
+        ): List<String> =
+            preview.categories.filter { it.id in categories }.map { it.title } + SaveImportPreview.playersSummary(farmhands)
 
         fun upToDateMessage(farmName: String): String = "“$farmName” already matches this save. Nothing to import."
 
