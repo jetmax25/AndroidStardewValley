@@ -74,15 +74,21 @@ import kotlin.coroutines.CoroutineContext
  * teardown"), unless [knownHeldLocks] lists that test, lock and key (one stderr line with its BACKLOG row). Either way it
  * then releases every lock still held: a map lock is removed from its map, so the next test's `lockFor` makes a fresh
  * one; a global lock is `unlock()`ed (`withLock` locks with a null owner). The maps are JVM-wide and farm ids restart
- * at 1 in every database, so a lock left held would deadlock the next test on that key. Risk: the leaking coroutine, if
- * it ever resumes, then unlocks a lock that is no longer locked (or no longer in its map) and throws
- * `IllegalStateException` in its own scope; the scopes are cancelled before the check, so it normally never resumes,
- * and a throw there is that test's defect, already reported.
+ * at 1 in every database, so a lock left held would deadlock the next test on that key. A map lock's holder, if it ever
+ * resumes, unlocks its own (still locked, now unmapped) lock and does not throw. Risk, for the two global locks only:
+ * their holder, if it ever resumes, unlocks a lock the check already unlocked and throws `IllegalStateException` in its
+ * own scope; the scopes are cancelled before the check, so it normally never resumes, and a throw there is that test's
+ * defect, already reported.
+ *
+ * The keys are read on a daemon thread bounded by [lockWaitMillis] (at least 2 s): a transaction left open (after a drain timeout)
+ * holds the in-memory database's only connection, and the pool's wait ignores interrupts. When the read times out or
+ * fails, the check names that and checks every locked entry of every lock map instead ([lockedMapEntries]).
  */
 class RoomTestDb(
     private val watchdog: TestWatchdog = TestWatchdog(),
     private val knownHeldLocks: List<KnownHeldLock> = KNOWN_HELD_LOCKS,
     private val lockWaitMillis: Long = LOCK_WAIT_MILLIS,
+    private val drainTimeoutMillis: Long = DRAIN_TIMEOUT_MILLIS,
 ) : TestRule {
 
     private val roomThread: ExecutorService = Executors.newSingleThreadExecutor { task ->
@@ -155,7 +161,7 @@ class RoomTestDb(
         do {
             check(++passes <= MAX_DRAIN_PASSES) { "Room was still being handed work after $MAX_DRAIN_PASSES drains" }
             val before = handed.get()
-            roomThread.submit {}.get(DRAIN_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            roomThread.submit {}.get(drainTimeoutMillis, TimeUnit.MILLISECONDS)
             shadowOf(Looper.getMainLooper()).idle()
         } while (handed.get() != before)
     }
@@ -163,32 +169,41 @@ class RoomTestDb(
     /** ASV-525: waits for, reports and then releases every process-wide lock this database's keys name. */
     private fun checkProcessLocks() {
         val problems = mutableListOf<String>()
-        val keys = runCatching { farmIds() to playerIds() }
-            .onFailure { problems += "the lock check could not read the farm and player ids: $it" }
-            .getOrDefault(emptySet<Long>() to emptySet())
-        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(lockWaitMillis)
-        var held = processLocks(keys.first, keys.second).filter { it.mutex.isLocked }
-        while (held.isNotEmpty() && System.nanoTime() < deadline) {
-            Thread.sleep(LOCK_POLL_MILLIS)
-            settle()
-            held = held.filter { it.mutex.isLocked }
-        }
-
-        val entries = knownHeldLocks.filter { it.names(test) }
-        for (lock in held) {
-            val entry = entries.firstOrNull { it.matches(lock) }
-            if (entry == null) {
-                problems += "`${lock.label}` still held at teardown"
+        var held = emptyList<ProcessLock>()
+        try {
+            val keys = readKeys()
+            val locks = if (keys != null) {
+                processLocks(keys.first, keys.second)
             } else {
-                System.err.println("RoomTestDb: `${lock.label}` still held at teardown, allow-listed for ${entry.test} (BACKLOG ${entry.backlogRow})")
+                problems += "the lock check could not read the farm and player ids: Room's connection is held (a transaction left open?); every locked map entry is checked instead"
+                processLocks(emptySet(), emptySet()) + lockedMapEntries()
             }
-        }
-        entries.filter { entry -> held.none { entry.matches(it) } }.forEach { entry ->
-            System.err.println("RoomTestDb: stale allow-list entry for ${entry.test}: `${entry.label}` was free at teardown; remove it (BACKLOG ${entry.backlogRow})")
-        }
-        // Released after reporting, listed or not, so the next test on the same key never inherits it.
-        for (lock in held) {
-            runCatching { lock.release() }.onFailure { problems += "`${lock.label}` could not be released: $it" }
+            val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(lockWaitMillis)
+            held = locks.filter { it.mutex.isLocked }
+            while (held.isNotEmpty() && System.nanoTime() < deadline) {
+                Thread.sleep(LOCK_POLL_MILLIS)
+                settle()
+                held = held.filter { it.mutex.isLocked }
+            }
+
+            val entries = knownHeldLocks.filter { it.names(test) }
+            for (lock in held) {
+                val entry = entries.firstOrNull { it.matches(lock) }
+                if (entry == null) {
+                    problems += "`${lock.label}` still held at teardown"
+                } else {
+                    System.err.println("RoomTestDb: `${lock.label}` still held at teardown, allow-listed for ${entry.test} (BACKLOG ${entry.backlogRow})")
+                }
+            }
+            entries.filter { entry -> held.none { entry.matches(it) } }.forEach { entry ->
+                System.err.println("RoomTestDb: stale allow-list entry for ${entry.test}: `${entry.label}` was free at teardown; remove it (BACKLOG ${entry.backlogRow})")
+            }
+        } finally {
+            // Released after reporting (or after the wait threw), listed or not, so the next test on the same key never
+            // inherits it.
+            for (lock in held) {
+                runCatching { lock.release() }.onFailure { problems += "`${lock.label}` could not be released: $it" }
+            }
         }
         if (problems.isNotEmpty()) {
             throw AssertionError(problems.joinToString("\n", prefix = "RoomTestDb: a process-wide lock check failed (ASV-525):\n"))
@@ -206,14 +221,31 @@ class RoomTestDb(
     }
 
     /**
-     * Every farm the test ever inserted: `1..seq` from `sqlite_sequence` (deleted farms included), else the `Farm` ids.
-     * A database the test never opened holds none.
+     * The farm and player ids, read on a daemon thread within [lockWaitMillis] (at least [MIN_KEY_READ_MILLIS]); null when the read timed out (Room's only
+     * connection held by an open transaction: the reader stays blocked on it, as a daemon) or failed.
+     */
+    private fun readKeys(): Pair<Set<Long>, Set<String>>? {
+        val reader = Executors.newSingleThreadExecutor { task -> Thread(task, "room-test-db-lock-keys").apply { isDaemon = true } }
+        return try {
+            reader.submit<Pair<Set<Long>, Set<String>>> { farmIds() to playerIds() }.get(maxOf(lockWaitMillis, MIN_KEY_READ_MILLIS), TimeUnit.MILLISECONDS)
+        } catch (_: Exception) {
+            null
+        } finally {
+            reader.shutdown()
+        }
+    }
+
+    /**
+     * Every farm the test ever inserted: `1..seq` from `sqlite_sequence` (deleted farms included), the `Farm` ids, and
+     * every `farmId` of `tracker_progress` (rows written for a farm with no `Farm` row). A database the test never opened
+     * holds none.
      */
     private fun farmIds(): Set<Long> {
         if (!db.isOpen) return emptySet()
         val sqlite = db.openHelper.readableDatabase
         val seq = sqlite.query("SELECT seq FROM sqlite_sequence WHERE name = 'Farm'").use { if (it.moveToFirst()) it.getLong(0) else null }
-        val rows = sqlite.query("SELECT id FROM Farm").use { cursor -> buildSet { while (cursor.moveToNext()) add(cursor.getLong(0)) } }
+        val sql = "SELECT id FROM Farm UNION SELECT DISTINCT farmId FROM tracker_progress"
+        val rows = sqlite.query(sql).use { cursor -> buildSet { while (cursor.moveToNext()) add(cursor.getLong(0)) } }
         return if (seq != null && seq <= MAX_SEQUENCE_FARMS) (1..seq).toSet() + rows else rows
     }
 
@@ -246,15 +278,11 @@ class RoomTestDb(
                 if (mutex.isLocked) mutex.unlock()
                 return
             }
-            val removed = owner.declaredFields
-                .filter { Modifier.isStatic(it.modifiers) && ConcurrentHashMap::class.java.isAssignableFrom(it.type) }
-                .any { field ->
-                    field.isAccessible = true
-                    @Suppress("UNCHECKED_CAST")
-                    (field.get(null) as ConcurrentHashMap<Any, Mutex>).remove(mapKey, mutex)
-                }
+            val removed = lockMaps(owner).any { it.remove(mapKey, mutex) }
             check(removed) { "not found in ${owner.simpleName}'s lock map" }
         }
+
+        internal val mapOwner: Class<*>? get() = owner
     }
 
     /**
@@ -283,11 +311,15 @@ class RoomTestDb(
         /** Outermost rule order, so the Compose rule (default order) disposes the screen before the database closes. */
         const val ORDER = Int.MIN_VALUE
         const val MAX_DRAIN_PASSES = 50
-        private const val DRAIN_TIMEOUT_SECONDS = 30L
+        /** How long one drain pass waits for Room's thread. */
+        const val DRAIN_TIMEOUT_MILLIS = 30_000L
 
         /** How long teardown waits for every process-wide lock to be free (ASV-525). */
         const val LOCK_WAIT_MILLIS = 5_000L
         private const val LOCK_POLL_MILLIS = 20L
+
+        /** The key read's floor, so a short [lockWaitMillis] (the leak cases' 300 ms) never times out a healthy read. */
+        private const val MIN_KEY_READ_MILLIS = 2_000L
 
         /** Past this `sqlite_sequence` value only the farms still stored are checked (a test that set a huge id). */
         private const val MAX_SEQUENCE_FARMS = 1_000L
@@ -322,6 +354,29 @@ class RoomTestDb(
             add(ProcessLock("CraftingProgress.lock", "", CraftingProgress.lock, owner = null, mapKey = null))
             add(ProcessLock("PerfectionListModels.toggleLock", "", PerfectionListModels.toggleLock, owner = null, mapKey = null))
         }
+
+        /** [owner]'s static lock maps (a companion's `private val locks` compiles to a static field of the class). */
+        private fun lockMaps(owner: Class<*>): List<ConcurrentHashMap<Any, Mutex>> = owner.declaredFields
+            .filter { Modifier.isStatic(it.modifiers) && ConcurrentHashMap::class.java.isAssignableFrom(it.type) }
+            .map { field ->
+                field.isAccessible = true
+                @Suppress("UNCHECKED_CAST")
+                field.get(null) as ConcurrentHashMap<Any, Mutex>
+            }
+
+        /**
+         * The fallback when the keys cannot be read: every locked entry, under any key, of every map [processLocks]
+         * names (found through a probe farm 0, whose fresh locks are unheld).
+         */
+        internal fun lockedMapEntries(): List<ProcessLock> =
+            processLocks(listOf(0L), listOf(ProgressScope.HOST))
+                .mapNotNull { lock -> lock.mapOwner?.let { lock.name to it } }
+                .distinct()
+                .flatMap { (name, owner) ->
+                    lockMaps(owner).flatMap { map ->
+                        map.entries.filter { it.value.isLocked }.map { mapLock(name, owner, it.key, it.value) }
+                    }
+                }
 
         /** A lock of [owner]'s static lock map under [mapKey]; its key reads as the `lockFor` arguments (`1, "todo"`). */
         private fun mapLock(name: String, owner: Class<*>, mapKey: Any, mutex: Mutex): ProcessLock {
