@@ -72,6 +72,29 @@ class RoomTestDbTest {
         assertFalse("the interrupt does not outlive the test", Thread.currentThread().isInterrupted)
     }
 
+    /**
+     * A test that ends on the watchdog's interrupt without throwing (it spins until interrupted, then returns) still
+     * fails naming the bound, and the interrupt never reaches the next rule's teardown or the next test.
+     */
+    @Test
+    fun anInterruptNeverOutlivesTheWatchdog() {
+        val spins = object : Statement() {
+            override fun evaluate() {
+                while (!Thread.currentThread().isInterrupted) Thread.onSpinWait()
+            }
+        }
+        val failure = try {
+            TestWatchdog(boundMillis = 500)
+                .apply(spins, Description.createTestDescription(RoomTestDbTest::class.java, "spins")).evaluate()
+            null
+        } catch (t: Throwable) {
+            t
+        }
+
+        assertTrue("the failure names the bound: ${failure?.message}", failure?.message.orEmpty().contains("bound of 500 ms"))
+        assertFalse("the interrupt does not outlive the test", Thread.interrupted())
+    }
+
     /** A Robolectric test under the rule runs on Robolectric's main thread (JUnit's `Timeout` would move it). */
     @Test
     fun theWatchdogKeepsRobolectricsThread() {
