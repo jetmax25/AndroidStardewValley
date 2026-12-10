@@ -10,7 +10,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * The add or edit form (ASV-466): iOS `AnimalEditorModel` (`AnimalDetailViewModels.swift:16-78` at `034ccf35`): the
  * type (when adding), an optional name, and how many when unnamed. Saving writes the roster through ASV-465's
- * [AnimalRosterStore] (an edit, under its farm lock) and leaves the form ([onDone]).
+ * [AnimalRosterStore] (an edit, under its farm lock). The model does not leave the form: the screen goes back in the
+ * tap's turn through `rememberToggleThenGoBack` (`ui/animals/AnimalEditorScreen.kt`, DECISIONS A12); [onDone] is kept
+ * for the model's tests only (iOS `onDone`).
  *
  * iOS decision (SVG-230): an entry's type is fixed once added (remove it and add another); a named entry is one animal
  * ([RosterEntry]'s rule: a blank name keeps the count, a name makes it 1).

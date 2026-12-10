@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.ui.buildings
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavHostController
@@ -67,6 +69,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -81,14 +84,18 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * ASV-472: the upgrade planner ([UpgradePlannerScreen]) over the bundled Buildings, ToolUpgrades and Renovations tables,
  * the item graph and an in-memory Room, in the real shell. It ports iOS `BuildingsScreenTests`
  * (`testTheRenderedPlannerDrawsTargetsClintGoldAndMaterialsWhichOpenTheirItems`, `testAnEmptyPlannerSaysHowToAddATarget`)
  * at `034ccf35` by name, and adds the ticket's `planningOnThePageShowsHereAfterBack`, the holder tests (A14, A18) and
- * the loading rule (LANES rule 6). Routes are asserted with [ShellNavigator.currentRoute]; expected texts are iOS's,
+ * the loading rule (LANES rule 6). ASV-545 adds the planner model's per-visit scope, the real screen's loading rule while
+ * Room's thread is held, and a material opened off the Farm tab (BACKLOG 14.3.6). Routes are asserted with [ShellNavigator.currentRoute]; expected texts are iOS's,
  * written out here, never read from the model. Every `runBlocking` is under [withTimeout]; every wait holds the
  * condition the next line asserts.
  */
@@ -538,6 +545,89 @@ class UpgradePlannerScreenTest {
         }
         assertEquals(two, lookups)
         assertSame(held, heldIn(group))
+    }
+
+    // ASV-545 (BACKLOG 14.3.6)
+
+    /** The top-level coroutines of [holder]'s `viewModelScope`: its source and the list model's collectors. */
+    private fun children(holder: BuildingsSourceHolder): Int =
+        compose.runOnIdle { checkNotNull(holder.viewModelScope.coroutineContext[Job]).children.count() }
+
+    /**
+     * A14, `UpgradePlannerScreen`'s KDoc ("The planner model is this visit's, on the screen's scope"): the planner pushed
+     * over the list builds its model on the screen's `rememberCoroutineScope()`, never on the group holder's
+     * `viewModelScope`, so the holder's scope gains no coroutine while the planner is open and keeps none once it is
+     * popped (the model's `stateIn` would stay there, collecting, for as long as the group lives).
+     */
+    @Test
+    fun thePlannersModelLivesOnTheVisitsScope_notTheHolders() {
+        openTheList()
+        val holder = heldIn(checkNotNull(groupEntry(ShellTab.Farm)))
+        compose.waitUntil(TIMEOUT) { compose.runOnIdle { holder.source.value } != null }
+        val before = children(holder)
+        plannerRow().performClick()
+        waitFor(empty())
+        assertEquals("tab/Farm/buildings/planner", route())
+        assertSame(holder, heldIn(checkNotNull(groupEntry(ShellTab.Farm))))
+        assertEquals("the planner put a coroutine on the holder's scope", before, children(holder))
+        back()
+        compose.waitUntil(TIMEOUT) { route() == "tab/Farm/buildings" && exists(row(COOP)) }
+        assertEquals("tab/Farm/buildings", route())
+        assertEquals("the popped planner left a coroutine on the holder's scope", before, children(holder))
+    }
+
+    /**
+     * LANES rule 6 on the real screen (not [UpgradePlanner] with a hand-set state, as [whileItLoadsOnlyTheBarDraws]): with
+     * Coop planned and Room's thread held by a gate, the planner pushed on the Farm tab loads its catalog (no Room read)
+     * but cannot read the farm's progress, so it draws its bar alone, neither the content nor the empty text; once the
+     * gate opens, Coop's target row.
+     */
+    @Test
+    fun theRealScreenWhileRoomIsBlocked_drawsOnlyTheBar() {
+        plan(COOP)
+        val gate = CountDownLatch(1)
+        room.db.queryExecutor.execute { gate.await(TIMEOUT, TimeUnit.MILLISECONDS) }
+        try {
+            showShell()
+            tab(ShellTab.Farm).performClick()
+            push(BuildingsRoutes.planner(ShellTab.Farm))
+            // The group's source (the catalog, read from the bundled tables, not Room) resumes on the main thread.
+            compose.waitUntil(TIMEOUT) {
+                shadowOf(Looper.getMainLooper()).idle()
+                val group = groupEntry(ShellTab.Farm)
+                group != null && holds(group) && compose.runOnIdle { heldIn(group).source.value } != null
+            }
+            compose.waitForIdle()
+            assertEquals("tab/Farm/buildings/planner", route())
+            bar("Upgrade planner, Test Farm").assertExists()
+            assertFalse("the content drew before the farm was read", exists(content()))
+            assertFalse("the empty text drew before the farm was read", exists(empty()))
+            assertFalse(exists(target(COOP)))
+        } finally {
+            gate.countDown()
+        }
+        waitForLabel(target(COOP), "Coop, 4,000g · Wood × 300, Stone × 100")
+        assertTrue(exists(content()))
+        assertEquals("Coop, 4,000g · Wood × 300, Stone × 100", label(target(COOP)))
+        assertFalse(exists(empty()))
+    }
+
+    /**
+     * LANES rule 5: the planner opened on the Checklists tab opens a material's item page on that tab
+     * (`tab/Checklists/item/<id>`), as [theRenderedPlannerDrawsTargetsClintGoldAndMaterialsWhichOpenTheirItems] does on
+     * the Farm tab.
+     */
+    @Test
+    fun aMaterialOnTheChecklistsTab_opensItsItemOnThatTab() {
+        plan(COOP)
+        openThePlanner(ShellTab.Checklists)
+        assertEquals("tab/Checklists/buildings/planner", route())
+        waitForLabel(material(WOOD), "Wood × 300")
+        val wood = material(WOOD).performScrollTo()
+        assertEquals("Wood × 300", label(wood))
+        wood.performClick()
+        assertEquals("tab/Checklists/item/$WOOD", route())
+        tab(ShellTab.Checklists).assertIsSelected()
     }
 
     private companion object {
