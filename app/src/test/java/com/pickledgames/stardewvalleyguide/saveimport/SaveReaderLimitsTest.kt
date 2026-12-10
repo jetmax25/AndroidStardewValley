@@ -64,6 +64,9 @@ class SaveReaderLimitsTest {
         val tenMegabytes = kept(SaveFixtures.tenMegabyteFarm(directory.root).readText())
         val coop = kept(SaveFixtures::class.java.getResourceAsStream("/saves/coop16/coop16")!!.use { it.readBytes() }
             .toString(Charsets.UTF_8))
+        // Pinned (review of #306): pc16's items, list entries and item leaves all count, so dropping any one kind of
+        // count changes this.
+        assertEquals("pc16 keeps its items, list entries and item leaves", 96, base)
         assertEquals("the 10 MB fixture keeps pc16's entries", base, tenMegabytes)
         assertTrue("coop16 keeps $coop, pc16 $base", coop * 100 < SaveProgressCollector.MAX_KEPT_ENTRIES)
 
@@ -87,6 +90,31 @@ class SaveReaderLimitsTest {
         assertTrue(at > open.length)
         val mail = buildString { for (index in 0 until count) append("<string>mail$index</string>") }
         return text.substring(0, at) + mail + text.substring(at)
+    }
+
+    /**
+     * One `fishCaught` item whose `value/ArrayOfInt` leaves fill the ceiling: every leaf a rule reads counts, as well as
+     * the item, so one leaf more than the ceiling allows is refused.
+     */
+    @Test
+    fun anItemFullOfKeptLeaves_isRefusedAsTooLarge() {
+        val pc16 = SaveFixtures.text("pc16.farm")
+        val room = SaveProgressCollector.MAX_KEPT_ENTRIES - kept(pc16) - 1 // the item itself counts one
+        assertEquals(SaveProgressCollector.MAX_KEPT_ENTRIES, kept(withFish(pc16, room)))
+        assertEquals(SaveParseError.TooLarge, parseError { kept(withFish(pc16, room + 1)) })
+    }
+
+    /** [text] with one more host `fishCaught` item holding [count] `int` leaves. */
+    private fun withFish(text: String, count: Int): String {
+        val open = "<fishCaught>"
+        val at = text.indexOf(open) + open.length
+        assertTrue(at > open.length)
+        val item = buildString {
+            append("<item><key><string>(O)999</string></key><value><ArrayOfInt>")
+            for (index in 0 until count) append("<int>1</int>")
+            append("</ArrayOfInt></value></item>")
+        }
+        return text.substring(0, at) + item + text.substring(at)
     }
 
     // Out of memory
@@ -180,6 +208,65 @@ class SaveReaderLimitsTest {
         }
     }
 
+    /**
+     * A character reference in text is one Expat token (review of #306): `&#` and 4 MB of leading zeros, well-formed,
+     * is refused within 2 s; a reference of exactly [SaveXmlReader.MAX_TOKEN_UNITS] units reads, one unit more is
+     * refused.
+     */
+    @Test(timeout = 60_000)
+    fun aLongReferenceInText_isRefusedAsMalformed() {
+        val start = System.nanoTime()
+        val error = parseError { read(document("<junk>&#${"0".repeat(FOUR_MEGABYTES)}65;</junk>")) }
+        val elapsed = (System.nanoTime() - start) / 1e9
+        assertEquals(SaveParseError.MalformedXml(2), error)
+        assertTrue("refused in $elapsed s", elapsed < 2)
+
+        val atCeiling = "&#${"0".repeat(SaveXmlReader.MAX_TOKEN_UNITS - "&#65;".length)}65;"
+        assertEquals(SaveXmlReader.MAX_TOKEN_UNITS, atCeiling.length)
+        assertEquals("SaveGame", read(document("<junk>$atCeiling</junk>")).root)
+        val past = "&#0${atCeiling.substring(2)}"
+        assertEquals(SaveParseError.MalformedXml(2), parseError { read(document("<junk>$past</junk>")) })
+    }
+
+    /** A tag of exactly [SaveXmlReader.MAX_TOKEN_UNITS] units reads; one unit more is refused. */
+    @Test
+    fun aTokenOfExactlyTheCeiling_reads() {
+        val at = "<x a=\"${"a".repeat(SaveXmlReader.MAX_TOKEN_UNITS - "<x a=\"\"/>".length)}\"/>"
+        assertEquals(SaveXmlReader.MAX_TOKEN_UNITS, at.length)
+        assertEquals("SaveGame", read(document(at)).root)
+        assertEquals(SaveParseError.MalformedXml(2), parseError { read(document(at.replace("<x a=\"", "<x a=\"a"))) })
+    }
+
+    /**
+     * The scanner keeps its state across reads: one byte per read, past the 64 KB prolog prefix, thousands of short
+     * comments, CDATA sections, PIs and quoted `>`s read in UTF-8, UTF-16LE and UTF-16BE (a run of `-` or `]`, or half
+     * a UTF-16 unit, dropped between reads would join them into one long token), and a UTF-16 lookalike token past
+     * the ceiling is still refused.
+     */
+    @Test(timeout = 60_000)
+    fun oneBytePerRead_scansAsOneStream() {
+        val short = buildString {
+            append("<junk>${"x".repeat(70_000)}</junk>")
+            repeat(3_000) { append("<!--a--><j><![CDATA[b]]></j><?p q?><x a=\"1>2\" b='3>4'/>") }
+        }
+        assertEquals("SaveGame", read(Trickle(document(short).toByteArray(Charsets.UTF_8))).root)
+        val past = "\u3E22\u3E3E".repeat(SaveXmlReader.MAX_TOKEN_UNITS / 2 + 1)
+        for (charset in listOf(Charsets.UTF_16LE, Charsets.UTF_16BE)) {
+            assertEquals("$charset", "SaveGame", read(Trickle(utf16(document(short, "utf-16"), charset))).root)
+            val long = utf16(document("<junk>${"x".repeat(40_000)}</junk><x a=\"$past\"/>", "utf-16"), charset)
+            assertEquals("$charset", SaveParseError.MalformedXml(2), parseError { read(Trickle(long)) })
+        }
+    }
+
+    /** A refusal names its line whether lines end in LF, CR LF or CR alone (XML 1.0's line ends). */
+    @Test
+    fun aRefusal_namesItsLineForEveryLineEnd() {
+        for (end in listOf("\n", "\r\n", "\r")) {
+            val text = "<?xml version=\"1.0\" encoding=\"utf-8\"?>$end<SaveGame>$end$end<x a=\"${"a".repeat(70_000)}\"/></SaveGame>"
+            assertEquals(end.replace("\r", "CR").replace("\n", "LF"), SaveParseError.MalformedXml(4), parseError { read(text) })
+        }
+    }
+
     /** A save whose markup sits on line 2: `<SaveGame>` + [body] + `</SaveGame>`. */
     private fun document(body: String, encoding: String = "utf-8"): String =
         "<?xml version=\"1.0\" encoding=\"$encoding\"?>\n<SaveGame>$body</SaveGame>"
@@ -189,8 +276,10 @@ class SaveReaderLimitsTest {
 
     private fun read(text: String): SaveXmlReader.Result = read(text.toByteArray(Charsets.UTF_8))
 
-    private fun read(bytes: ByteArray): SaveXmlReader.Result =
-        SaveXmlReader.read(ByteArrayInputStream(bytes), emptySet(), SaveProgressCollector())
+    private fun read(bytes: ByteArray): SaveXmlReader.Result = read(ByteArrayInputStream(bytes))
+
+    private fun read(input: InputStream): SaveXmlReader.Result =
+        SaveXmlReader.read(input, emptySet(), SaveProgressCollector())
 
     private fun parseError(body: () -> Unit): SaveParseError {
         try {
@@ -234,6 +323,15 @@ class SaveReaderLimitsTest {
             position < tailStart -> ' '.code.toByte()
             else -> tail[(position - tailStart).toInt()]
         }
+    }
+
+    /** Hands out one byte per read. */
+    private class Trickle(bytes: ByteArray) : InputStream() {
+        private val inner = ByteArrayInputStream(bytes)
+
+        override fun read(): Int = inner.read()
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int = if (len == 0) 0 else inner.read(b, off, 1)
     }
 
     private companion object {

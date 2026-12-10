@@ -23,7 +23,6 @@ class SaveImportHeaderTest {
     @get:Rule
     val directory = TemporaryFolder()
 
-
     /** A save folder with the farm file named like the folder, plus extra files (name to fixture). */
     private fun saveFolder(farm: String?, saveGameInfo: String? = null, extra: Map<String, String> = emptyMap()): File {
         val folder = File(directory.root, SaveFixtures.FOLDER_NAME).apply { mkdirs() }

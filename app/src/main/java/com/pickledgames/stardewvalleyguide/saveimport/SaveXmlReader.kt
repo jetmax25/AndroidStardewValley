@@ -76,10 +76,11 @@ interface SaveXmlEventSink {
  * names of the two kinds together; one more is [SaveParseError.MalformedXml].
  *
  * Android only, not iOS (ASV-548): what the parser reads after [checkProlog] passes through [BoundedSaveStream], which
- * refuses a file past [MAX_FARM_BYTES] ([SaveParseError.TooLarge]) and a markup token longer than [MAX_TOKEN_UNITS]
+ * refuses a file past [MAX_FARM_BYTES] ([SaveParseError.TooLarge]) and a token longer than [MAX_TOKEN_UNITS]
  * ([SaveParseError.MalformedXml]). Android's Expat before 2.6.0 re-parses an unfinished token from its start on every
- * buffer fill (CVE-2023-52425), so a multi-megabyte attribute value, comment, CDATA section or processing instruction
- * costs time quadratic in its length; the prolog guard covers only the prolog. The `external/expat` version of each
+ * buffer fill (CVE-2023-52425), so a multi-megabyte attribute value, comment, CDATA section, processing instruction or
+ * character or entity reference in text (`&#` and 4 MB of leading zeros is well-formed) costs time quadratic in its
+ * length; the prolog guard covers only the prolog. The `external/expat` version of each
  * release from `minSdk` 29 up, read from AOSP's `METADATA` (its `version` field) at the release's first tag:
  * - Android 10, `R_2_2_6`:
  *   `https://android.googlesource.com/platform/external/expat/+/refs/tags/android-10.0.0_r1/METADATA`
@@ -98,9 +99,12 @@ interface SaveXmlEventSink {
  *
  * So Android 10 to 14 (API 29 to 34) parse with an Expat older than 2.6.0 as tagged (a later security patch may have
  * moved a device; the bound does not rely on either). Every tag has a `METADATA`, so no `README.version` was needed.
- * The token bound makes the quadratic case impossible on all of them: a token is refused at [MAX_TOKEN_UNITS], whose
- * re-parse cost is small. Text between tags is not one Expat token past a buffer fill, so it is not bounded
- * (`SaveReaderLimitsTest.aMultiMegabyteTextNode_readsInLinearTime`).
+ * The token bound caps the quadratic case for every token kind [BoundedSaveStream] scans (markup, and references in
+ * text): such a token is refused at [MAX_TOKEN_UNITS], whose re-parse cost is small. Plain character data between
+ * tags is reported by Expat in pieces as it arrives, not held as one token, so it is not bounded
+ * (`SaveReaderLimitsTest.aMultiMegabyteTextNode_readsInLinearTime`). A token kind Expat holds whole that the scanner
+ * does not know would not be bounded: the scanner covers every kind XML 1.0 allows after the prolog (tags, comments,
+ * CDATA, PIs, references).
  *
  * The constructor is internal only so a test can drive [startElement] with its own attributes; callers use [read].
  */
@@ -214,8 +218,10 @@ class SaveXmlReader internal constructor(
         /**
          * Reads [input] to the end and returns the root and the first text of each [wanted] path; [sink], when given,
          * also receives every element. The caller closes [input]. A document type declaration or a parse error is
-         * [SaveParseError.MalformedXml] with its line. An [IOException] while reading is [SaveParseError.NotASaveFolder]
-         * (Android only: iOS reads a local copy, so it has no mid-read failure).
+         * [SaveParseError.MalformedXml] with its line. A file past [MAX_FARM_BYTES], or a read keeping more than
+         * [SaveProgressCollector.MAX_KEPT_ENTRIES] entries, is [SaveParseError.TooLarge]; a token past
+         * [MAX_TOKEN_UNITS] is [SaveParseError.MalformedXml]. Any other [IOException] while reading is
+         * [SaveParseError.NotASaveFolder] (Android only: iOS reads a local copy, so it has no mid-read failure).
          *
          * May block for a full collection plus finalizers when the names interned since the last release pass
          * [RELEASE_AFTER_NAMES] (about 30 to 40 ms measured in `app_process` on an API 35 emulator, with a tiny heap; a
@@ -365,17 +371,20 @@ class SaveXmlReader internal constructor(
         const val MAX_FARM_BYTES: Long = 100L * 1024 * 1024
 
         /**
-         * The longest markup token (a tag with its attributes, a comment, a CDATA section or a processing instruction),
-         * in code units of the file's encoding, a read may meet; one more is [SaveParseError.MalformedXml] at the line
-         * reached. Android only, not iOS (ASV-548, BACKLOG 14.1.2; see the class KDoc for Expat's CVE-2023-52425).
+         * The longest token (a tag with its attributes, a comment, a CDATA section, a processing instruction, or a
+         * character or entity reference in text, `&` to `;`), in code units of the file's encoding, a read may meet;
+         * one more is [SaveParseError.MalformedXml] at the line reached; exactly this many reads. Android only, not
+         * iOS (ASV-548, BACKLOG 14.1.2; see the class KDoc for Expat's CVE-2023-52425).
          *
-         * Measured (ASV-548) with this scanner's states over every committed fixture (`app/src/test/resources/saves`):
-         * the longest token is 1,069 units (a fixture author's comment in `pc16.farm.xml`, `mobile16.farm.xml` and
-         * `coop16/coop16`), the longest element tag 109 (the root `<SaveGame xmlns:xsi=… xmlns:xsd=…>`). The game's
-         * `XmlSerializer` writes values as element text, never in attributes, comments or CDATA, so 65,536 units is
-         * 600 times its longest tag. At the ceiling, Expat's re-parse of one token over its 8 KB buffer fills (`ExpatParser`) is a few
-         * hundred kilobytes of work, not the gigabytes of a 4 MB token. The same count in both encodings: a UTF-16
-         * token of N units is 2N bytes.
+         * Measured (ASV-548) with this scanner's states, references included, over every committed fixture
+         * (`app/src/test/resources/saves`): the longest token is still 1,069 units (a fixture author's comment in
+         * `pc16.farm.xml`, `mobile16.farm.xml` and `coop16/coop16`); the longest element tag 109 (the root
+         * `<SaveGame xmlns:xsi=… xmlns:xsd=…>`); no fixture has a reference (no `&` at all). The game's
+         * `XmlSerializer` writes values as element text, never in attributes, comments or CDATA, and escapes only
+         * `&`, `<` and `>` as short entity references, so 65,536 units is 600 times its longest tag. At the ceiling,
+         * Expat's re-parse of one token over its 8,096-byte buffer fills (`ExpatParser`) is a few hundred kilobytes
+         * of work, not the gigabytes of a 4 MB token. The same count in both encodings: a UTF-16 token of N units is
+         * 2N bytes.
          */
         const val MAX_TOKEN_UNITS = 64 * 1024
 
@@ -510,7 +519,8 @@ class SaveXmlReader internal constructor(
  * The stream the parser reads (ASV-548): counts the file's bytes and the current markup token's length, so neither
  * [SaveXmlReader.MAX_FARM_BYTES] nor [SaveXmlReader.MAX_TOKEN_UNITS] can be passed. It throws [Refusal] (an
  * [IOException], which both parsers pass on from a read) carrying the [SaveParseError]; [SaveXmlReader.read] unwraps
- * it. A token's line is the stream's own count of line feeds, the line the token has reached.
+ * it. A token's line is the stream's own count of line ends, the line the token has reached: a line feed, a carriage
+ * return, or the pair `CR LF` (one line end), as XML 1.0 normalizes them.
  *
  * The token scanner runs over **code units in the encoding [SaveXmlReader.checkProlog] detected**: 16-bit units in
  * UTF-16BE or UTF-16LE, read in that byte order (a unit split across two reads is joined), else bytes. A delimiter
@@ -519,7 +529,9 @@ class SaveXmlReader internal constructor(
  * multi-byte sequence is 0x80 or above, so bytes are the units. The states, counted in units in every state but
  * [State.TEXT]:
  * - `TEXT`: `<` starts a token ([State.OPEN] reads on to tell which): `<!--` is a `COMMENT`, `<![CDATA[` a `CDATA`,
- *   `<?` a `PI`; `<!` (a doctype or declaration) and any other `<` a `TAG`.
+ *   `<?` a `PI`; `<!` (a doctype or declaration) and any other `<` a `TAG`. `&` starts a `REF`.
+ * - `REF` (a character or entity reference in text, review of #306): until `;` (back to `TEXT`). Expat holds an
+ *   unfinished reference whole, so `&#` and megabytes of leading zeros re-parse quadratically without the count.
  * - `TAG`: `"` enters `TAG_DQ`, `'` enters `TAG_SQ`, `>` ends the token. A doctype's internal subset (`[`…`]`) never
  *   gets here: the prolog guard refuses any doctype, so `TAG` needs no bracket state.
  * - `TAG_DQ` until the next `"`, `TAG_SQ` until the next `'` (back to `TAG`; a `>` inside is counted, not an end).
@@ -529,7 +541,7 @@ private class BoundedSaveStream(private val input: InputStream, charset: Charset
     /** A refusal on its way through the parser, which passes an [IOException] from its input on to its caller. */
     class Refusal(val error: SaveParseError) : IOException(error.message)
 
-    private enum class State { TEXT, OPEN, TAG, TAG_DQ, TAG_SQ, COMMENT, CDATA, PI }
+    private enum class State { TEXT, OPEN, TAG, TAG_DQ, TAG_SQ, COMMENT, CDATA, PI, REF }
 
     /** Whether units are 16-bit (UTF-16BE or UTF-16LE), and their byte order; else every byte is a unit (UTF-8). */
     private val utf16 = charset == Charsets.UTF_16BE || charset == Charsets.UTF_16LE
@@ -542,7 +554,7 @@ private class BoundedSaveStream(private val input: InputStream, charset: Charset
 
     private var state = State.TEXT
 
-    /** The current token's length in units, from its `<`. */
+    /** The current token's length in units, from its `<` or `&`. */
     private var length = 0
 
     /** In [State.OPEN]: the opener being matched after `<` (`!--` or `![CDATA[`), and how many of its units matched. */
@@ -553,6 +565,9 @@ private class BoundedSaveStream(private val input: InputStream, charset: Charset
     private var run = 0
 
     private var line = 1
+
+    /** Whether the last unit was a carriage return, so a line feed after it ends no second line. */
+    private var afterCarriageReturn = false
 
     override fun read(): Int {
         val one = ByteArray(1)
@@ -587,13 +602,17 @@ private class BoundedSaveStream(private val input: InputStream, charset: Charset
     override fun close() = input.close()
 
     private fun scan(unit: Int) {
-        if (unit == '\n'.code) line++
+        if (unit == '\r'.code || (unit == '\n'.code && !afterCarriageReturn)) line++
+        afterCarriageReturn = unit == '\r'.code
         if (state == State.TEXT) {
             if (unit == '<'.code) {
                 state = State.OPEN
                 length = 1
                 opener = null
                 matched = 0
+            } else if (unit == '&'.code) {
+                state = State.REF
+                length = 1
             }
             return
         }
@@ -606,6 +625,7 @@ private class BoundedSaveStream(private val input: InputStream, charset: Charset
             State.COMMENT -> run = closing(unit, '-', 2)
             State.CDATA -> run = closing(unit, ']', 2)
             State.PI -> run = closing(unit, '?', 1)
+            State.REF -> if (unit == ';'.code) state = State.TEXT
             State.TEXT -> Unit
         }
     }

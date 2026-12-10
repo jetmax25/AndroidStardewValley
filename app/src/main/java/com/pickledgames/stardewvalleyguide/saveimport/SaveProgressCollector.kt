@@ -319,6 +319,12 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         internal const val MAX_OVER_LIMIT_LISTED = 256
 
         /**
+         * The share of [MAX_KEPT_ENTRIES] for each player root read in full: about 5.5 times a late-game player's
+         * 1,800 kept entries (review of #306).
+         */
+        internal const val MAX_KEPT_ENTRIES_PER_PLAYER = 10_000
+
+        /**
          * The most entries one read keeps: every `item` of a section (`owner.items`), every leaf of a list section
          * (`owner.list`), and every [VALUE_PATHS] leaf of an item (`Item.paths`), counted together over the world and
          * every player; one more is [SaveParseError.TooLarge]. Android only, not iOS (ASV-548, BACKLOG 14.1.1): each
@@ -327,11 +333,13 @@ internal class SaveProgressCollector : SaveXmlEventSink {
          *
          * Measured (ASV-548): `pc16.farm.xml` and `mobile16.farm.xml` keep 96 entries each, the 10 MB fixture
          * (`SaveFixtures.tenMegabyteFarm`, pc16 plus filler locations) the same 96, and `coop16` (a host and two
-         * farmhands) 101. A late-game save's lists (mail, recipes, shipped items, stats, friendships, monsters) are
-         * a few thousand at most, so 100,000 is about 1,000 times the fixtures and a wide margin over any real save;
-         * at the ceiling a read holds a few megabytes of entries.
+         * farmhands) 101. A late-game player keeps about 1,800 (review of #306: mail, recipes, shipped items, stats,
+         * friendships, monsters). So the ceiling is [MAX_KEPT_ENTRIES_PER_PLAYER] for each of the host and the
+         * [SaveSnapshot.FARMHAND_LIMIT] farmhands read in full (the world's sections share it): a full 65-player save
+         * of late-game players still reads, as iOS reads it (D1). At the ceiling a read holds about 650,000 short
+         * entries, some tens of megabytes of heap; a file that reaches it is at least about 12 MB of `<string>` leaves.
          */
-        internal const val MAX_KEPT_ENTRIES = 100_000
+        internal const val MAX_KEPT_ENTRIES = MAX_KEPT_ENTRIES_PER_PLAYER * (SaveSnapshot.FARMHAND_LIMIT + 1)
 
         /**
          * The leaf paths under an item's `value` a rule reads beyond the first: a name maps to the path itself (`string`)
