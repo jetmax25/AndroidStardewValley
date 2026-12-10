@@ -135,6 +135,7 @@ class SaveImportTestBed {
     fun model(
         dependencies: SaveImportDependencies = dependencies(),
         readLimit: SaveReadLimit = SaveImportModel.READ_LIMIT,
+        scope: CoroutineScope = this.scope,
     ): SaveImportModel = SaveImportModel(dependencies, scope, readLimit = readLimit)
 
     /** Suspends until [count] reads have started (no polling, no sleep). */

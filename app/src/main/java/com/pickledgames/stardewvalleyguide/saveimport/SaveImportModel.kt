@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.saveimport
 
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -26,8 +27,9 @@ import java.util.concurrent.atomic.AtomicInteger
 // cancel, done, the `Applied` phase's words) is ASV-492's; the co-op farmhands and the Players card are ASV-487's; the
 // screen, the help sheet and the two pickers are ASV-486's. Nothing here is a check-off: no ad, no `onCheckOff` (R21).
 
-/** The farm an import diffs against: its name (for "Apply to …") and its state as the import sees it. */
+/** The farm an import diffs against: its name and its state as the import sees it. */
 data class SaveImportCurrentFarm(
+    /** The farm's display name ("Elm Farm" for a farm stored as "Elm"), for "Apply to …". iOS `displayName`. */
     val name: String,
     val state: CurrentFarmState,
 )
@@ -91,7 +93,8 @@ data class SaveImportDependencies(
             val farmState = SaveImportFarmState(store, guideData)
             return SaveImportDependencies(
                 currentFarm = {
-                    val name = store.farms().first().firstOrNull { it.id == farmId }?.name
+                    // iOS `currentFarmName`: `farmService.currentFarm.displayName` (`AppShellCoordinator.swift:1456`).
+                    val name = store.farms().first().firstOrNull { it.id == farmId }?.displayName
                     val state = farmState.currentState(farmId)
                     if (name == null || state == null) null else SaveImportCurrentFarm(name, state)
                 },
@@ -156,7 +159,10 @@ sealed interface SaveImportPhase {
 data class SaveImportUiState(
     val phase: SaveImportPhase = SaveImportPhase.Intro,
     val preview: SaveImportPreview? = null,
-    /** The current farm's name as the last read found it ("Apply to …", "… already matches this save."). */
+    /**
+     * The current farm's display name as the last read found it ("Apply to …", "… already matches this save."); empty
+     * until the first read (the bar's farm line is the screen's, not this).
+     */
     val farmName: String = "",
     /** Categories turned off. Everything else is written. iOS `turnedOff`. */
     val turnedOff: Set<ImportCategory> = emptySet(),
@@ -289,7 +295,7 @@ class SaveImportModel(
      * The one result path: what a picker handed over. A failure shows "Couldn't open that"; an empty pick (the picker
      * was dismissed) changes nothing. Otherwise shows [SaveImportPhase.Reading] at once, then reads and diffs off the
      * main thread and shows the preview, "Already up to date", or why the save can't be read. Returns the read's job,
-     * or null when nothing is read. iOS `handlePickerResult` (126-187).
+     * or null when nothing is read. iOS `handlePickerResult` (126-177).
      */
     fun handlePicked(result: Result<List<SaveImportItem>>): Job? {
         val items =
@@ -395,7 +401,7 @@ class SaveImportModel(
 
         fun upToDateMessage(farmName: String): String = "“$farmName” already matches this save. Nothing to import."
 
-        /** The title and text for a save that can't be read. iOS `message(for:)` (228-249). */
+        /** The title and text for a save that can't be read. iOS `message(for:)` (228-246). */
         fun message(error: Throwable): Pair<String, String> {
             val versions = "The app reads saves from version 1.5 and 1.6."
             return when (error) {

@@ -14,6 +14,10 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -29,6 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * ASV-491: the Import from Save model's reading half — the one picker result path, the reading state off the main
@@ -348,6 +353,71 @@ class SaveImportModelTest {
             assertEquals(SaveImportPhase.Preview, model.phase)
         }
 
+    /**
+     * The screen leaves while its read is held: the read cannot be cancelled mid-parse, so it runs to its end, and then
+     * its permit comes back; a new screen's pick reads. [throws]: the held read throws instead of returning.
+     */
+    private fun leaveMidRead(throws: Boolean) =
+        bed.onMain {
+            val limit = SaveReadLimit(1)
+            val screen = CoroutineScope(SupervisorJob() + bed.main)
+            val gate = bed.reader.holdNext()
+            if (throws) bed.readError = SaveParseError.MalformedXml(3)
+            val job = bed.model(bed.dependencies(), limit, screen).handlePicked(Result.success(SaveImportTestBed.folder))!!
+            bed.awaitStarted(1)
+            bed.readError = null
+            screen.cancel()
+            gate.countDown()
+            job.join()
+            limit.running.first { it == 0 }
+            val model = bed.model(readLimit = limit)
+            model.handlePicked(Result.success(SaveImportTestBed.folder))!!.join()
+            assertEquals(SaveImportPhase.Preview, model.phase)
+            assertEquals(2, bed.reads.size)
+        }
+
+    @Test
+    fun leavingTheScreenMidReadReturnsThePermit() = leaveMidRead(throws = false)
+
+    @Test
+    fun leavingTheScreenWhileAHeldReadThrowsReturnsThePermit() = leaveMidRead(throws = true)
+
+    /**
+     * The main thread's own generation check: the first pick's read is done and its farm read is held; a second pick
+     * (an unsupported save) shows its message; then the farm read is released. The first pick's preview is dropped on
+     * the main thread, though nothing on the IO side checks again after the farm read.
+     */
+    @Test
+    fun aReadThatEndsAfterANewerPickIsDroppedOnTheMainThread() =
+        bed.onMain {
+            val farmRead = CompletableDeferred<Unit>()
+            val release = CompletableDeferred<Unit>()
+            val calls = AtomicInteger()
+            val base = bed.dependencies()
+            val model =
+                bed.model(
+                    base.copy(
+                        currentFarm = {
+                            if (calls.incrementAndGet() == 1) {
+                                farmRead.complete(Unit)
+                                release.await()
+                            }
+                            base.currentFarm()
+                        },
+                    ),
+                )
+            val first = model.handlePicked(Result.success(SaveImportTestBed.folder))!!
+            farmRead.await()
+            bed.readError = SaveParseError.UnsupportedVersion("1.4.5")
+            model.handlePicked(Result.success(SaveImportTestBed.folder))!!.join()
+            assertEquals(unsupported, model.phase)
+            release.complete(Unit)
+            first.join()
+            assertEquals(unsupported, model.phase)
+            assertNull(model.read)
+            assertNull(model.preview)
+        }
+
     // Android: the diffs
 
     /** "Create New Farm from Save" diffs against an empty farm, never the current farm's state (iOS follow-up 1). */
@@ -405,7 +475,8 @@ class SaveImportModelTest {
     /**
      * [SaveImportDependencies.forFarm] over Room and the bundled tables: the preview diffs against the **host's** rows
      * while a farmhand is viewed (ASV-493), and names unmapped items through the item table, `(UNSOURCED)` rows
-     * included (iOS `saveItemName`), never `{ null }` ("Item 126", "Ol Slitherlegs").
+     * included (iOS `saveItemName`), never `{ null }` ("Item 126", "Ol Slitherlegs"). The farm is stored as "Elm": the
+     * apply button reads its display name, "Elm Farm" (iOS `displayName`).
      */
     @Test
     fun theAppWiringDiffsTheHostAndNamesItemsFromTheTable() {
@@ -418,7 +489,7 @@ class SaveImportModelTest {
         val farmId =
             runBlocking {
                 withTimeout(SaveImportTestBed.TIMEOUT_MS) {
-                    val id = room.db.getFarmDao().insertFarm(Farm("Elm Farm", FarmType.Standard))
+                    val id = room.db.getFarmDao().insertFarm(Farm("Elm", FarmType.Standard))
                     val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
                     val ben = coop.addPlayer(id, "Ben")
                     FishingModel(guideData.fish().rows, store, options, Season.SPRING).toggle(id, "(O)128")
@@ -446,7 +517,7 @@ class SaveImportModelTest {
             // The app's wiring with the bed's fake reader in place of the save reader.
             val model = previewing(bed.model(dependencies.copy(read = bed.reader::read)))
             assertEquals(SaveImportPhase.Preview, model.phase)
-            assertEquals("Apply to “Elm Farm”", model.applyTitle)
+            assertEquals("the farm's display name, as iOS", "Apply to “Elm Farm”", model.applyTitle)
             val fish = model.preview!!.categories.single { it.id == ImportCategory.FISH }
             assertEquals("the viewed farmhand's fish were diffed", listOf("Sunfish"), fish.added)
             assertTrue(model.preview!!.notTracked.containsAll(listOf("Strange Doll (green)", "Ol' Slitherlegs")))
