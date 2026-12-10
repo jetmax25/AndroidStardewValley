@@ -15,7 +15,11 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
@@ -27,8 +31,13 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmRoutes
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmsStrings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -36,6 +45,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.Collections
 
 /**
  * ASV-402 (BACKLOG 11.1.2, iOS `farmDidSwitch` → `popOtherTabsToRoot`, `AppShellCoordinator.swift:2039-2046`): a farm
@@ -45,6 +55,10 @@ import org.robolectric.annotation.Config
  *
  * On the shell before ASV-402 [aSwitchOnTheFarmTab_sendsTheOtherTabsToTheirRoots] fails: Villagers comes back on
  * Abigail's schedule (`tab/Villagers/villager/Abigail/schedule`).
+ *
+ * ASV-547 (BACKLOG 13.1.7, DECISIONS A20): the watch keys on the farm's own viewed player
+ * (`CoopPlayers.viewedPlayer(farmId)`), never the shell's [ShellEnvironment.viewedPlayer] flow; what it reads is seen
+ * through [ShellProgressKeys].
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h1400dp")
@@ -72,17 +86,21 @@ class FarmSwitchPopTest {
     private val home = db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
     private val beach = db.getFarmDao().insertFarm(Farm("Beach", FarmType.Beach))
 
+    /** Every pair the shell's switch watch read, in order (ASV-547). */
+    private val keys: MutableList<ShellProgressKey> = Collections.synchronizedList(mutableListOf())
+
     @After
     fun clear() {
+        ShellProgressKeys.onRead = null
         preferences.edit().clear().commit()
     }
 
-    private fun showShell() {
+    private fun showShell(shellEnvironment: ShellEnvironment = environment) {
         preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, home).commit()
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides environment) {
+                CompositionLocalProvider(LocalShellEnvironment provides shellEnvironment) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
@@ -164,7 +182,116 @@ class FarmSwitchPopTest {
         assertEquals("tab/Farm/farms", route())
     }
 
+    /**
+     * Idles the main looper until [condition] holds (at most [TIMEOUT]): a farm switch made off the UI reaches the watch
+     * through the store's preference listener on the main looper, which `waitUntil` alone did not drain here.
+     */
+    private fun idleUntil(condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (true) {
+            compose.waitForIdle()
+            if (condition()) return
+            check(System.currentTimeMillis() < end) { "Condition still not satisfied after $TIMEOUT ms; read ${keys.toList()}" }
+            Thread.sleep(POLL)
+        }
+    }
+
+    /** A co-op service on this test's farms, with Sam added to Home and viewed there; returns Sam's progress id. */
+    private fun samViewedOnHome(coop: CoopPlayers): String = runBlocking {
+        withTimeout(TIMEOUT) {
+            val sam = coop.addPlayer(home, "Sam")
+            coop.setViewedPlayer(home, sam.id)
+            PlayerRecord.progressPlayerId(sam.id, home)
+        }
+    }
+
+    /**
+     * The scope a test's [CoopPlayers] keeps its shell-wide `viewedPlayer()` hot in, on a held dispatcher: that flow
+     * moves only when the test advances it ([advanceHeldUntil]). `viewedPlayer(farmId)`, which the watch reads, never
+     * uses it.
+     */
+    private val held = StandardTestDispatcher()
+    private val heldScope = CoroutineScope(SupervisorJob() + held)
+
+    @After
+    fun cancelHeld() {
+        heldScope.cancel()
+    }
+
+    /** Runs the held dispatcher (and idles the UI) until [condition] holds, at most [TIMEOUT]. */
+    private fun advanceHeldUntil(condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (true) {
+            held.scheduler.advanceUntilIdle()
+            compose.waitForIdle()
+            if (condition()) return
+            check(System.currentTimeMillis() < end) { "Held flow still not there after $TIMEOUT ms; read ${keys.toList()}" }
+            Thread.sleep(POLL)
+        }
+    }
+
+    /**
+     * ASV-547 (BACKLOG 13.1.7): with Sam viewed on Home and the host on Beach, a switch from Home to Beach reads one
+     * new pair, Beach's with its host, and nothing after it. The shell's own flow is the real `coop.viewedPlayer()`
+     * (as `ShellActivity` passes it) on a held dispatcher: it holds Sam when the farm switches and moves to the host only
+     * when the test advances it, so a watch over `combine(currentFarmId, shell flow)` reads `(Beach, Sam)` first,
+     * every run (recorded in the ticket's close-out).
+     */
+    @Test
+    fun aFarmSwitch_readsOnePairPerSwitch() {
+        val coop = CoopPlayers(store, ActivePlayerPreference(preferences), heldScope)
+        val sam = samViewedOnHome(coop)
+        val shellFlow = coop.viewedPlayer()
+        advanceHeldUntil { shellFlow.value == sam }
+        ShellProgressKeys.onRead = { keys += it }
+        showShell(ShellEnvironment(GuideDataTestFiles.guideData(), store, composer, coop = coop, viewedPlayer = shellFlow))
+        idleUntil { keys.lastOrNull() == ShellProgressKey(home, sam) }
+        val before = keys.size
+
+        runBlocking { withTimeout(TIMEOUT) { store.selectFarm(beach) } }
+        idleUntil { keys.size > before }
+        assertEquals(listOf(ShellProgressKey(beach, ProgressScope.HOST)), keys.toList().drop(before))
+
+        advanceHeldUntil { shellFlow.value == ProgressScope.HOST }
+        assertEquals(
+            "no pair after the shell's flow catches up",
+            listOf(ShellProgressKey(beach, ProgressScope.HOST)),
+            keys.toList().drop(before),
+        )
+    }
+
+    /**
+     * ASV-547 (BACKLOG 13.1.7): the shell's own flow is the unseeded `coop.viewedPlayer()` on a held dispatcher (a shell
+     * whose seed was missed: it reads the host) while Home's stored viewed player is Sam. Today is shown and Villagers
+     * holds Abigail's page; the dispatcher is then advanced, so the shell flow's late read of Sam lands. Nobody switched,
+     * so Villagers keeps Abigail's page. The watch on the shell flow read host then Sam and popped it (recorded in the
+     * ticket's close-out).
+     */
+    @Test
+    fun aStoredFarmhandWithNoSeed_popsNothing() {
+        val coop = CoopPlayers(store, ActivePlayerPreference(preferences), heldScope)
+        val sam = samViewedOnHome(coop)
+        val unseeded = coop.viewedPlayer()
+        assertEquals("the missed seed reads the host", ProgressScope.HOST, unseeded.value)
+        ShellProgressKeys.onRead = { keys += it }
+        showShell(ShellEnvironment(GuideDataTestFiles.guideData(), store, composer, coop = coop, viewedPlayer = unseeded))
+        select(ShellTab.Villagers)
+        push(ShellRoutes.villager(ShellTab.Villagers, "Abigail"))
+        assertEquals("tab/Villagers/villager/Abigail", route())
+        select(ShellTab.Today)
+        assertEquals(ShellTab.Today.rootRoute, route())
+        idleUntil { keys.isNotEmpty() }
+        assertEquals("the shell's flow still holds the host", ProgressScope.HOST, unseeded.value)
+
+        advanceHeldUntil { unseeded.value == sam }
+        idleUntil { ShellProgressKey(home, sam) in keys.toList() }
+
+        select(ShellTab.Villagers)
+        assertEquals("Villagers keeps its pushed page", "tab/Villagers/villager/Abigail", route())
+    }
+
     private companion object {
         const val TIMEOUT = 30_000L
+        const val POLL = 10L
     }
 }
