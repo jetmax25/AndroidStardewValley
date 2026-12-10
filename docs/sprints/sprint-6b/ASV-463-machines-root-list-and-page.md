@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in review | ui | ASV-461, S6a-ASV-400 (`ui/machines/MachinesRoutes.kt` placeholders, `FarmNavGraph.kt`) |
+| done | ui | ASV-461, S6a-ASV-400 (`ui/machines/MachinesRoutes.kt` placeholders, `FarmNavGraph.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Machines / artisan
 **iOS reference (at `034ccf35`):** `Packages/ArtisanFeature/Sources/ArtisanFeature/ArtisanFeature.swift:63-72` (root bar title "Machines"; rows "Machine list", "Chain calculator"), `:75-83` (`make`, `makeMachineDetail`: bar titled with the machine's name; nil for an unknown id), `:120-150` (the root re-reads on each appearance; bar "Machines" + farm line), `:154-205` (list and detail controllers); `ArtisanViews.swift:64-82` (list rows: sprite, box, opens the page), `:100-136` (page: title, source card, "Owned" toggle row, "Open <name>" row, "Recipes" plank); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:258` (hub row "Machines", icon `Keg`), `:744-758` (`makeMachinesScreen`, `artisanDeps`), `:2168-2173` (a `machine` search result opens the page; an unknown id falls back to the Machines root); tests `ArtisanScreenTests.swift:28` `testActivatingEachRootRowPushesItsOwnScreen`, `:44` `testAMachineRowPushesItsDetailAndTheCalculatorOpensPreset` (the detail half), `:57` `testTheRenderedMachineListComposesItsPartsAndItsRowsAct`, `:112` `testTheRenderedDetailShowsOwnedAndTheRecipes`; `MachinesWiringTests.swift:44` `testTheMachinesHubRowOpensTheMachinesRoot`.

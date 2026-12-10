@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-479 (`SaveImportPreview.kt`), ASV-493 (`currentState`, the host whoever is viewed) |
+| done | logic | ASV-479 (`SaveImportPreview.kt`), ASV-493 (`currentState`, the host whoever is viewed) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/SaveImportFeature/Sources/SaveImportFeature/SaveImportFeature.swift:14-60` (dependencies: the current farm's name for "Apply to …" and the bar's second line, `currentFarm`, `emptyFarm`, `mapping`, `knownPlayers`, `applyToCurrent`, `createFarm`); `SaveImportViewModel.swift` (phases 24-33: `intro`, `reading`, `failed(title, message)`, `preview`, `upToDate`, `applied(title, lines)`; texts 59-76: "Already up to date", "Choose Save Folder", "Create New Farm from Save", "Apply to “<farm>”"; per-category on/off and expand 82-112; `choose()` 114-123 and its picker seam; `handlePickerResult` 126-177: the read off the main thread, a generation counter so a newer pick replaces an older read, "Couldn't open that" 142; `parseOffMain` / `diffOffMain` 189-209; `show` 211-226; `message(for:)` 228-246: "Unsupported game version", "Not a save", "Damaged save", "Couldn't read the save"); tests `Packages/SaveImportFeature/Tests/SaveImportFeatureTests/SaveImportViewModelTests.swift` (the reading cases), the test bed `SaveImportTestBed.swift`.

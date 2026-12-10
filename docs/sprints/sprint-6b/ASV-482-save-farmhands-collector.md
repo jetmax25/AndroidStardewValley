@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-488 (`SaveProgressCollector.kt`) |
+| done | logic | ASV-488 (`SaveProgressCollector.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker); Co-op players, per-player/shared progress
 **iOS reference (at `034ccf35`):** `Packages/SaveImport/Sources/SaveImport/SaveProgressCollector.swift` (`farmhandLimit = 64` 37; `playerRoot` 148-157: `SaveGame/farmhands/Farmer` (1.6) and a pre-1.6 cabin's `…/indoors/farmhand`; `snapshot(header:)` 209-245: each farmhand's own player sections, skipped as `blankCabin`, `noUniqueMultiplayerID`, `duplicateID` (the host's or an earlier farmhand's id) or `overLimit`); `SaveSnapshot.swift:95-119` (`SaveFarmhand`, `SaveSkippedFarmhand.Reason`); the co-op fixture `StardewValleyGuideTests/CoopSaveImportTests.swift` from line 10 (`CoopSaveFixture`: pc16's `<farmhands>` block replaced by Ben `111111`, Ana `222222` and one empty cabin) and the inline XML in `Packages/SaveImport/Tests/SaveImportTests/CoopSaveRulesTests.swift:53`; tests `CoopSaveRulesTests.swift` (read half).

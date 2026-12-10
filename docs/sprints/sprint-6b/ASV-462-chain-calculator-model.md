@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-460, S6a-ASV-417, S6a-ASV-422 (Artisan and Tiller as single writes, `setToggle`; merged, #226), ASV-496 (viewed-player helper), ASV-497 (`SkillsProgress.flipToggle`) |
+| done | logic | ASV-460, S6a-ASV-417, S6a-ASV-422 (Artisan and Tiller as single writes, `setToggle`; merged, #226), ASV-496 (viewed-player helper), ASV-497 (`SkillsProgress.flipToggle`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Machines / artisan
 **iOS reference (at `034ccf35`):** `Packages/ArtisanFeature/Sources/ArtisanFeature/MachineViewModels.swift:206-306` (`ChainCalculatorViewModel`: screen "Chain calculator", placeholder "Item to process…" `:211`, empty-results text "No machine makes anything from this item"; candidates = items with a non-empty `outputs` at normal quality without Artisan, sorted by (name, id); quality is session state, not stored; optional preset `inputItemID`; rows = `MachineChainCalculator.outputs` + `chains`; title = machine names joined " → "; detail = output name · "<g> each" · days · "+<gain> a run" when days < 1, else "<perDay> a day"; raw line "Sell raw: <g> each"; the Artisan toggle reads and writes `professionToggles`/`artisan`); `ArtisanFeature.swift:86-89` (`makeCalculator(inputItemID:)`); `Packages/FarmCalc/Sources/FarmCalc/MachineChainCalculator.swift` (ported by S6a-ASV-417); `Packages/FarmStorage/Sources/FarmStorage/TrackerProgress.swift:64-86` (`ProfessionToggle.set`: one raw text write); tests `ChainCalculatorViewModelTests.swift:25-110`, `MachinesWiringTests.swift:60` `testOwnedIsACheckOffAndTheCalculatorsControlsAreNot`, `:80` `testSeeAllPushesTheCalculatorPresetToTheCropsItem`.

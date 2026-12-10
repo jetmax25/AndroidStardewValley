@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-471 (`BuildingsRoutes.kt`) |
+| done | ui | ASV-471 (`BuildingsRoutes.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Buildings, tools, renovations
 **iOS reference (at `034ccf35`):** `Packages/BuildingsFeature/Sources/BuildingsFeature/BuildingsViews.swift:134-173` (planner: "Targets" plank with each target's cost text and " · Done"; "Clint's Blacksmith" plank with one line per tool target; "Gold: Xg"; "Shopping list" plank; the empty text), `BuildingsViewModels.swift:210-280` (`UpgradePlannerViewModel`), `BuildingsFeature.swift:100-108` (`makePlanner`); tests `BuildingsScreenTests.swift:104` `testTheRenderedPlannerDrawsTargetsClintGoldAndMaterialsWhichOpenTheirItems`, `:134` `testAnEmptyPlannerSaysHowToAddATarget`.
@@ -20,7 +20,7 @@
 
 ## Acceptance criteria
 
-- [x] `UpgradePlannerScreenTest` (`RoomTestDb`): `theRenderedPlannerDrawsTargetsClintGoldAndMaterialsWhichOpenTheirItems` (Big Coop and Pickaxe Gold planned on Spring 27: the Clint line, the gold total, Wood in the shopping list opens Wood's item route); `anEmptyPlannerSaysHowToAddATarget`; `planningOnThePageShowsHereAfterBack` (tick "In upgrade plan" on a page, Back to the list, open the planner: the target is listed, the list row shows "Planned").
+- [x] `UpgradePlannerScreenTest` (`RoomTestDb`): `theRenderedPlannerDrawsTargetsClintGoldAndMaterialsWhichOpenTheirItems` (iOS's three targets, Coop, Big Coop and Copper Pickaxe: the Clint line, the gold total, Wood in the shopping list opens Wood's item route; first written "Big Coop and Pickaxe Gold planned on Spring 27", corrected at the sprint-6b close, see Decisions); `anEmptyPlannerSaysHowToAddATarget`; `planningOnThePageShowsHereAfterBack` (tick "In upgrade plan" on a page, Back to the list, open the planner: the target is listed, the list row shows "Planned").
 - [x] Goldens above, exact on Linux.
 - [x] Validate command green.
 
@@ -29,7 +29,7 @@
 | Decision | Why |
 |---|---|
 | The planner model is built per visit (`remember(loaded, deps, tab)`, on the screen's `rememberCoroutineScope()`), with `openRow` set where it is built; the group's holder keeps nothing of this screen, so there is no `DisposableEffect` to clear. | A14: a page's own model uses the page's scope. A per-visit model cannot carry a closed screen's navigator (the stale-callback finding of #270). |
-| The planner reads `rememberBuildingsSource(deps, tab)` and only `source.reads`, `source.catalog` and `source.graph`, never `source.list`. | It sits in the group's nested graph, so it shares the group's holder under the list (A14); pushed from the list drawn in place of an unknown upgrade it is the group's only screen, and must not build a list model nobody draws. |
+| The planner reads `rememberBuildingsSource(deps, tab)` and only `source.reads`, `source.catalog` and `source.graph`, never `source.list`. | It sits in the group's nested graph, so it shares the group's holder over the list (A14); pushed from the list drawn in place of an unknown upgrade it is the group's only screen, and must not build a list model nobody draws. |
 | `openRow` pushes only an id the catalog names (`UpgradeRef.parse` then `catalog.name`). | iOS `makePlanner`'s `guard let detail = makeDetail(...) else { return }`. |
 | The bar carries the farm line. | iOS `UpgradePlannerHostingController.viewWillAppear` calls `setStardewBarTitle(screen:farm:)`, unlike the upgrade page. |
 | While the catalog loads or before the farm's progress is read once, the bar alone draws (not the empty text). | LANES rule 6; the empty text before the first read would flash on a farm with targets. |
@@ -41,6 +41,7 @@
 | The planner golden plans Coop and the Copper Pickaxe on top of the shared setup (Coop built, Big Coop planned); the empty golden unplans Big Coop. Both inside their own test, the shared `setUp` unchanged. | The golden then shows every part of the screen (" · Done", Clint's plank, three materials); the four ASV-471 goldens keep their setup and bytes. |
 | Tests beyond the AC: `noToolTargetDrawsNoClintPlankAndABuiltTargetSaysDone`, `clintsLinesFollowTheFarmsDate`, `whileItLoadsOnlyTheBarDraws`, `thePlannerOverTheListSharesTheGroupsSource`, `thePlannerAloneInItsGroupHoldsTheGroupsSource`, `theEntryIsLookedUpOncePerScreen`. | Each pins an iOS branch (`clintLines.isEmpty`, the date re-read), the loading rule or A14 / A18, and each fails under a mutation below. |
 | iOS's "at least 44 pt" check is kept for the Wood row (`assertHeightIsAtLeast(44.dp)`). | The one size iOS's planner test asserts. |
+| No co-op planner test here (added at the sprint-6b close, review of #272). | The planner has no switcher of its own; the co-op cases (a tool target's " · Done" following the viewed player) are ASV-481's, which mounts the switcher (`SprintSixCoopChromeTest.thePlannersToolDoneFollowsTheViewedPlayer`). |
 
 ## Close-out
 

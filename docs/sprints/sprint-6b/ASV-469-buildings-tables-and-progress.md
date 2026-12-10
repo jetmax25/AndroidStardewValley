@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Buildings, tools, renovations
 **iOS reference (at `034ccf35`):** `Packages/GuideData/Sources/GuideData/GDBuildings.swift:7-76` (`GDBuilding`: builder robin / wizard, category farm / house / magic, materials, footprint, summary, buildDays, `upgradesFromID`), `:78-116` (`GDToolUpgrade`: tool, level copper…iridium with `tier`, bar item and quantity, `daysAtBlacksmith`, gold), `:118-137` (`GDRenovation`: `requiresID`, gold); decoders `PipelineRows.swift` `BuildingRow` (`:1306`), `ToolUpgradeRow` (`:1342`), `RenovationRow` (`:1362`); order `PipelineGuideDataLoader.swift:684-689` (each by `inGameOrder`); `Packages/BuildingsFeature/Sources/BuildingsFeature/BuildingsProgress.swift:11, 18, 23, 30` (domains `building`, `toolUpgrade`, `renovation`, `buildingPlan`), `:33-62` (`UpgradeKind`, `UpgradeRef`, `rowID` = `<kind>:<id>`, the parser), `:69` (`plannedValue = "on"`), `:84-120` (`isTicked`, `isBuilt` = ticked or a later tier ticked, computed never written; `laterTiers` breadth-first over `upgradesFromID`; `toggleBuilding` a check-off), `:123-144` (`toolLevel`, `isDone` = level ≥ tier, `toggleTool`: marking L stores L, un-marking stores L − 1, 0 stores nothing; `lowerLevel`), `:147-155` (renovations), `:158-166` (`isPlanned`, `setPlanned` text `on` / nil); tests `BuildingsProgressTests.swift:21-105` (5 cases), `BuildingsWiringTests.swift:19` `testTheTablesComeFromTheTypedLoader`, `:62` `testBuildingAndRenovationBoxesAreCheckOffsAndThePlannerAndToolLevelsAreNot`.
@@ -24,7 +24,7 @@
 - [x] `BuildingsProgressTest` ports by name: `theDomainsAndThePlanValueArePinned`, `markingGoldReportsCopperAndSteelDoneAndUnmarkingGoldKeepsThem`, `aLaterTierShowsTheLowerTiersBuiltWithoutWritingThem`, `farmAIsNotShownOnFarmB`, `onlyABuildingOrRenovationBoxIsACheckOff`; plus `aRowIdRoundTrips` (`building:coop`, `toolUpgrade:pickaxe.gold`, `renovation:<id>`; an unknown kind or an empty id parses to null).
 - [x] Same test: `twoConcurrentToolTogglesActOnEachOthersWrite`: two `toggleTool(pickaxe.gold)` calls on **two threads** from level 0 end at level 2 (mark gold = 3, then un-mark = gold − 1 = 2, as iOS `testMarkingGold…` asserts), never at 3 twice; it fails with the lock removed or with a decision taken before the lock (close-out records how).
 - [x] `BuildingsTablesTest`: `theTablesComeFromTheTypedLoader` (26 buildings, 23 tool rows, 9 renovations from the bundled tables, in `inGameOrder`); every material names an item in `Items.json` (the data half of `testTheBundledTablesMakeEveryRowAndNameEveryMaterial`).
-- [ ] Validate command green (locally: the ticket's tests, `lintDebug` and the Python checks; the full run is CI's).
+- [x] Validate command green (locally: the ticket's tests, `lintDebug` and the Python checks; the full run is CI's). Ticked at the sprint-6b close: CI `build` passed on #255's head (run 47370520555) and on the merge `49674d79` (`master` run 47373299438).
 - [x] Every race test in this ticket runs its writers on two real threads: each `FarmStore` it races is built with `io = Dispatchers.IO` (or over a database the test opens itself), never with `io = RoomTestDb.io`, which is one thread (`RoomTestDb.kt` about lines 48–71): a store built on it queues the second write behind the first, hiding the race (sprint-6a LANES rule 2).
 
 ## Decisions taken by agents

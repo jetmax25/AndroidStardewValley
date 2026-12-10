@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | S6a-ASV-422, S6a-ASV-423 (both merged) |
+| done | logic | S6a-ASV-422, S6a-ASV-423 (both merged) |
 
 **Origin:** split out of ASV-496 at the sprint-6a close (review of #256, round 3). It owns BACKLOG 13.0.2. It has no sprint-6b dependency. It lands before ASV-462 and 466; their Depends on name it.
 

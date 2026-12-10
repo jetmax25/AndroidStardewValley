@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-477 (the mapping's item names; the diff types under it) |
+| done | logic | ASV-477 (the mapping's item names; the diff types under it) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/SaveImportFeature/Sources/SaveImportFeature/SaveImportPreview.swift` (342 lines: `SaveImportPreview` 6-78, the fact rows Farmer / Farm / Date ("Summer 17, Year 3") / Farm type / Game version, one category row per changed category with its title (`title(_:)` 80) and counts ("Museum: +2 donated, 1 removed"), "Show N changes (X)" / "Hide changes (X)", "Removed: X"; `information(_:)` 98 for walnuts and achievements; `category(…)` 107-208; `date` 210, `farmType` 214, `warning` 278 and `sectionName` 289 ("<section> isn't in this save, so the app leaves it as it is."), `displayName(unmapped:itemName:)` 312 ("Remixed bundles aren't imported yet: X"), `spelledOut` 328; the player rows `player` 230, `skippedWarnings` 253 and `playersSummary` 268 are ASV-487's); `SaveImportHelp.swift` (39 lines: "Where are my saves?", every platform's folder including Android's `Android/data/com.chucklefish.stardewvalley/files/Saves`, the consoles line).

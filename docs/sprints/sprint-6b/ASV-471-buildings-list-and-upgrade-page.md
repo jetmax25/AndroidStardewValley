@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-470, S6a-ASV-400 (`ui/buildings/BuildingsRoutes.kt` placeholders) |
+| done | ui | ASV-470, S6a-ASV-400 (`ui/buildings/BuildingsRoutes.kt` placeholders) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Buildings, tools, renovations
 **iOS reference (at `034ccf35`):** `Packages/BuildingsFeature/Sources/BuildingsFeature/BuildingsViews.swift:27-61` (`BuildingsListView`: a tracker list with the pinned planner header), `:63-130` (`UpgradeDetailView` / `UpgradeDetailContent`: the done row, the plan row, planks "About" and "Materials", a material row opens its item); `BuildingsFeature.swift:74-98` (`make`, `makeDetail(rowID:)`, `makeDetail(buildingID:)`; every screen re-reads on appearance and on a farm change); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:262` (hub row "Buildings", icon `Hardwood`), `:797-814` (`makeBuildingsScreen`, `buildingsDeps`), `:2186-2191` (an `upgrade` search result opens the page; an id the tables no longer hold falls back to the Buildings list); tests `BuildingsScreenTests.swift:29` `testTheRenderedChecklistComposesItsPartsAndItsRowsAct`, `:67` `testAComputedRowOffersNoBox`, `:80` `testTheRenderedDetailDrawsItsBoxesFactsAndMaterialsWhichAct`; `BuildingsListViewModelTests.swift:108` `testTheFactoryPushesTheDetailAndThePlanner`; `BuildingsWiringTests.swift:46` `testTheBuildingsHubRowOpensTheChecklist`, `:62` `testBuildingAndRenovationBoxesAreCheckOffsAndThePlannerAndToolLevelsAreNot`; `SearchTests.swift:597` `testADeluxeBarnSearchOpensTheBuildingsDetail`, `:614` `testAnUpgradeNoLongerInTheTablesFallsBackToBuildings`.

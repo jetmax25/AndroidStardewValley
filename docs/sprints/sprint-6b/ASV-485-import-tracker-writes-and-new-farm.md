@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-478 (`SaveImportApplier.kt`), S6a-ASV-401 (farm create / select / delete) |
+| done | logic | ASV-478 (`SaveImportApplier.kt`), S6a-ASV-401 (farm create / select / delete) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Save import (file picker)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/SaveImportMapping+Pipeline.swift:325-356` (`SaveImportTrackerWrites.apply`: crafting learned and crafted, shipped, secret notes, mastery, monster kills; set writes only, never a toggle); `AppShellCoordinator.swift:1528-1531` (`static func createFarm(from:…)`: a farm named after the save, of the save's type or Standard, the diff written to it, then made current; on a throw the added farm is deleted and nothing switches); `StardewValleyGuide/StardewValleyGuide/SwiftData/SaveImportApplier.swift:72-139`; tests `AppShellTests/SaveImportWiringTests.swift`, `AppShellTests/SaveImportExtendedMappingTests.swift` (`testTrackerWritesSetEachDomainAndNeverToggle`), `StardewValleyGuideTests/SaveImportApplierTests.swift` (the cases below), `StardewValleyGuideTests/SaveImportDiffTests.swift`.

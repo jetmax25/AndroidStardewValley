@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | S6a-ASV-411, S6a-ASV-412, S6a-ASV-413, S6a-ASV-423 (all merged) |
+| done | ui | S6a-ASV-411, S6a-ASV-412, S6a-ASV-413, S6a-ASV-423 (all merged) |
 
 **Origin:** added at the sprint-6a close (reviews of #256). It owns BACKLOG 13.0.1 and 13.9.1 (13.0.2, the Artisan / Tiller flip, is ASV-497; the villager `= { playerId }` defaults are BACKLOG 13.3.4, S7). It lands before ASV-462, 466, 470, 473 and 481; their Depends on name it.
 
