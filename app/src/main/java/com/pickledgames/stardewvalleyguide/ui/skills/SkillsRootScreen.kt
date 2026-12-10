@@ -17,7 +17,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
@@ -25,12 +24,14 @@ import com.pickledgames.stardewvalleyguide.skills.SkillsRootModel
 import com.pickledgames.stardewvalleyguide.skills.SkillsSource
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
+import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFactCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
+import com.pickledgames.stardewvalleyguide.ui.design.rememberKeyedScope
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -42,8 +43,17 @@ object SkillsRootTags {
     const val FARMER_LEVEL: String = "skills.farmerLevel"
     const val MASTERY: String = "skills.mastery"
 
+    /** The failure row under the bar ([SkillsRootStrings.LOAD_FAILED]). */
+    const val LOAD_FAILED: String = "skills.loadFailed"
+
     /** A skill's row: `skills.row.<skill id>`. */
     fun row(skillId: String): String = "skills.row.$skillId"
+}
+
+/** The Skills root's own words beyond its model's. English only until S9 (D9). */
+object SkillsRootStrings {
+    /** The row drawn under the bar when the Skills tables failed to load (Android only; ASV-537, BACKLOG 13.4.3). */
+    const val LOAD_FAILED: String = "Skills could not be loaded."
 }
 
 /**
@@ -55,11 +65,16 @@ object SkillsRootTags {
  * (a Checklists-only route: the root is only ever on that tab).
  *
  * The source is the group's ([rememberSkillsSource]) and follows the current farm itself, so an edit on a pushed page
- * shows here on Back; the model is this screen's.
+ * shows here on Back; the model is this screen's, one per source ([rememberKeyedScope]: a co-op player switch stops the
+ * old player's model, ASV-537). Tables that fail to load draw the failure row under the bar
+ * ([SkillsRootStrings.LOAD_FAILED]).
  */
 @Composable
 fun SkillsRootScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
-    val source = rememberSkillsSource(deps, ShellTab.Checklists)
+    // One holder read (A14): the source and the failed flag both come from it.
+    val holder = rememberSkillsHolder(deps, ShellTab.Checklists)
+    val source = holder.source.collectAsState().value
+    val loadFailed = holder.loadFailed.collectAsState().value
     val farmName = rememberShellFarmName()
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
@@ -69,6 +84,14 @@ fun SkillsRootScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier
                 farm = farmName,
                 coop = rememberCoopChrome(CoopScreen.SKILLS),
             )
+            if (loadFailed) {
+                StardewCenteredRow(
+                    SkillsRootStrings.LOAD_FAILED,
+                    Modifier
+                        .padding(horizontal = StardewSpace.s, vertical = StardewSpace.m)
+                        .testTag(SkillsRootTags.LOAD_FAILED),
+                )
+            }
             if (source != null) SkillsRootContent(source, deps, Modifier.weight(1f).fillMaxWidth())
         }
     }
@@ -77,7 +100,8 @@ fun SkillsRootScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier
 /** iOS `SkillsRootContent`: `space.l` at the sides, `space.m` on top and between the blocks. */
 @Composable
 private fun SkillsRootContent(source: SkillsSource, deps: ChecklistsDependencies, modifier: Modifier = Modifier) {
-    val scope = rememberCoroutineScope()
+    // The model's collectors end with its source (ASV-537); the model writes nothing, so no write runs on this scope.
+    val scope = rememberKeyedScope(source, deps)
     val model = remember(source, deps) {
         SkillsRootModel(source, scope).also { model ->
             model.openSkill = { id -> deps.push(SkillsRoutes.skill(ShellTab.Checklists, id)) }

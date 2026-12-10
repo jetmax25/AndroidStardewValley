@@ -117,6 +117,12 @@ internal class SaveProgressCollector : SaveXmlEventSink {
     private var item = Item()
     private var walnuts: String? = null
 
+    /** The entries kept so far ([keep]): at most [MAX_KEPT_ENTRIES]. */
+    private var kept = 0
+
+    /** For tests: the items, list entries and item leaves this read has kept. */
+    internal val keptEntryCount: Int get() = kept
+
     override fun didStart(stack: List<String>, attributes: SaveXmlAttributes) {
         val depth = stack.size
         lastStartedDepth = depth
@@ -221,8 +227,10 @@ internal class SaveProgressCollector : SaveXmlEventSink {
         // no path is joined. With SaveXmlReader.MAX_NAME_LENGTH, each element costs a bounded amount of work.
         if (depth == sectionDepth + 1) {
             if (stack[depth - 1] == "item") {
+                keep()
                 owner.items.getOrPut(reading) { mutableListOf() }.add(item)
             } else if (isLeaf) {
+                keep()
                 owner.list.getOrPut(reading) { mutableListOf() }.add(buffer.toString().trim())
             }
         } else if (isLeaf && depth - sectionDepth <= MAX_ITEM_LEAF_DEPTH && stack[sectionDepth] == "item") {
@@ -245,7 +253,15 @@ internal class SaveProgressCollector : SaveXmlEventSink {
             3 -> (VALUE_PATHS[stack[sectionDepth + 2]] as? Map<*, *>)?.get(stack[sectionDepth + 3])
             else -> null
         }
-        if (path is String) item.paths.getOrPut(path) { mutableListOf() }.add(buffer.toString().trim())
+        if (path is String) {
+            keep()
+            item.paths.getOrPut(path) { mutableListOf() }.add(buffer.toString().trim())
+        }
+    }
+
+    /** Counts one more kept entry; past [MAX_KEPT_ENTRIES], the read is [SaveParseError.TooLarge]. */
+    private fun keep() {
+        if (++kept > MAX_KEPT_ENTRIES) throw SaveParseError.TooLarge
     }
 
     // Snapshot
@@ -301,6 +317,34 @@ internal class SaveProgressCollector : SaveXmlEventSink {
          * this is never shown. 256 is four times the limit; the game's own player limit is 8.
          */
         internal const val MAX_OVER_LIMIT_LISTED = 256
+
+        /**
+         * The share of [MAX_KEPT_ENTRIES] for each player root read in full: about 5.5 times a late-game player's
+         * 1,800 kept entries (review of #306).
+         */
+        internal const val MAX_KEPT_ENTRIES_PER_PLAYER = 10_000
+
+        /**
+         * The most entries one read keeps: every `item` of a section (`owner.items`), every leaf of a list section
+         * (`owner.list`), and every [VALUE_PATHS] leaf of an item (`Item.paths`), counted together over the world and
+         * every player; one more is [SaveParseError.TooLarge]. Android only, not iOS (ASV-548, BACKLOG 14.1.1): each
+         * entry is a few dozen bytes of text in the save but a hundred or more of heap, so a crafted file of tiny
+         * entries under [SaveXmlReader.MAX_FARM_BYTES] could still exhaust Android's heap.
+         *
+         * Measured (ASV-548): `pc16.farm.xml` and `mobile16.farm.xml` keep 96 entries each, the 10 MB fixture
+         * (`SaveFixtures.tenMegabyteFarm`, pc16 plus filler locations) the same 96, and `coop16` (a host and two
+         * farmhands) 101. A late-game player keeps about 1,800 (review of #306: mail, recipes, shipped items, stats,
+         * friendships, monsters). So the ceiling is [MAX_KEPT_ENTRIES_PER_PLAYER] for each of the host and the
+         * [SaveSnapshot.FARMHAND_LIMIT] farmhands read in full (the world's sections share it): a full 65-player save
+         * of late-game players still reads, as iOS reads it (D1).
+         *
+         * Heap at the ceiling (review of #306, JVM, by the shape of the kept entries): empty `<a/>` list leaves, a
+         * 2.6 MB file, 30 MB (about 46 bytes an entry); `<string>` leaves, 17.4 MB, 41 MB; empty `<item/>`s, 4.6 MB,
+         * 51 MB; items with a key and a value, 37.5 MB, 113 MB (about 174 bytes an entry). So a read at the ceiling
+         * can hold 30 to 113 MB: on a small heap (128 to 192 MB) it may still run out, and the model's
+         * `OutOfMemoryError` catch, shown as [SaveParseError.TooLarge], is the backstop there.
+         */
+        internal const val MAX_KEPT_ENTRIES = MAX_KEPT_ENTRIES_PER_PLAYER * (SaveSnapshot.FARMHAND_LIMIT + 1)
 
         /**
          * The leaf paths under an item's `value` a rule reads beyond the first: a name maps to the path itself (`string`)
