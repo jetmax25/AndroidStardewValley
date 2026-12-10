@@ -73,6 +73,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.math.abs
 
 /**
  * ASV-428: the Notes & To-dos screens as drawn, ports of iOS `NotesScreenTests` and `NotesWiringTests` (at
@@ -385,6 +386,44 @@ class NotesScreenTest {
         restoration.emulateSavedInstanceStateRestore()
         waitFor(hasTestTag(NotesTags.TEXT_FIELD) and hasText("Plan the barn"))
     }
+
+    /**
+     * ASV-541 (BACKLOG 14.2.2): the editors' shared frame keeps its scroll across a recreation. A note long enough to
+     * scroll is scrolled to its Save button; the editor is then recreated while its model reloads (its first frame is an
+     * empty column, which used to clamp the restored offset to 0), and once the text is back the offset is the one
+     * before (±1 px).
+     */
+    @Test
+    fun aLongEditorScrolledDown_keepsItsScrollAcrossRecreation() {
+        val text = (1..200).joinToString("\n") { "Line %03d of the barn plan".format(it) }
+        val note = blocking { notesA.add(text) }!!
+        val source = NotesSource(store, room.scope())
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                NoteEditorScreen(source, noteId = note.id, farmName = null, onBack = {})
+            }
+        }
+        val loaded = hasTestTag(NotesTags.TEXT_FIELD) and hasText("Line 200 of the barn plan", substring = true)
+        waitFor(loaded)
+        compose.onNode(editorScroll).performScrollToNode(hasTestTag(NotesTags.SAVE))
+        compose.waitForIdle()
+        val before = scrollOffset()
+        assertTrue("the editor did not scroll: $before", before > 0f)
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        waitFor(loaded)
+        // Wait for the offset asserted; a timeout falls through to the assertion, which names the offset seen.
+        runCatching { compose.waitUntil(TIMEOUT) { abs(scrollOffset() - before) <= 1f } }
+        assertEquals(before, scrollOffset(), 1f)
+    }
+
+    /** The editor frame's scrolling column: the one node with a vertical scroll range. */
+    private val editorScroll = SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+
+    private fun scrollOffset(): Float = compose.onNode(editorScroll).fetchSemanticsNode()
+        .config[SemanticsProperties.VerticalScrollAxisRange].value()
 
     @Test
     fun testToDosAndNotesArePerFarm() {

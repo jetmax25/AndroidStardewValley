@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,6 +32,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -55,6 +57,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
+import com.pickledgames.stardewvalleyguide.ui.design.StardewPopupMenu
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSwitch
@@ -62,6 +65,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.rememberToggleThenGoBack
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -179,6 +183,11 @@ private fun TodoEditorContent(
 /**
  * An editor's frame (iOS `NotesEditorHostingController` over a `ScrollView`): the bar [title] with [farmName], then
  * [content] scrolling, `space.l` in from the sides and `space.m` apart.
+ *
+ * The scroll offset survives a recreation (a rotation) as iOS's `ScrollView`'s does (ASV-541, BACKLOG 14.2.2): a
+ * recreated editor's model loads after its first frame, whose empty column clamps a restored [ScrollState] to 0, so
+ * the offset is also kept in [rememberEditorScroll]'s own saved target and scrolled back to once the content is tall
+ * enough to hold it.
  */
 @Composable
 internal fun NotesEditorFrame(
@@ -187,6 +196,7 @@ internal fun NotesEditorFrame(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    val scroll = rememberEditorScroll()
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(title, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
@@ -195,7 +205,7 @@ internal fun NotesEditorFrame(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scroll)
                     .padding(horizontal = StardewSpace.l)
                     .padding(top = StardewSpace.m, bottom = StardewSpace.l),
             ) {
@@ -204,6 +214,34 @@ internal fun NotesEditorFrame(
         }
     }
 }
+
+/**
+ * The editor frame's [ScrollState], whose offset outlives a recreation that redraws an empty column first. The saved
+ * value is the offset at save time, or the target still waiting to be applied (a second rotation before the content
+ * loaded keeps it). After a restore the target is scrolled to once [ScrollState.maxValue] can hold it; a drag before
+ * then drops it, so the restore never moves a page the player has already moved.
+ */
+@Composable
+private fun rememberEditorScroll(): ScrollState {
+    val scroll = rememberScrollState()
+    val restore = rememberSaveable(
+        saver = Saver<EditorScrollRestore, Int>(
+            save = { if (it.target > 0) it.target else scroll.value },
+            restore = { EditorScrollRestore(it) },
+        ),
+    ) { EditorScrollRestore(0) }
+    LaunchedEffect(scroll, restore) {
+        val target = restore.target
+        if (target <= 0) return@LaunchedEffect
+        snapshotFlow { scroll.maxValue >= target || scroll.isScrollInProgress }.first { it }
+        if (!scroll.isScrollInProgress) scroll.scrollTo(target)
+        restore.target = 0
+    }
+    return scroll
+}
+
+/** The offset a recreated editor frame still has to scroll back to (0: none). */
+private class EditorScrollRestore(var target: Int)
 
 /**
  * The editors' text field (iOS a plain `TextField` in a card): `body` in `textPrimary`, its [placeholder] in
@@ -276,7 +314,7 @@ internal fun <T> NotesMenuPicker(title: String, value: String, choices: List<Pai
             Text(value, style = body.copy(color = colors.textSecondary))
         }
         if (open) {
-            NotesPopupMenu(
+            StardewPopupMenu(
                 options = choices.map { (choice, words) -> words to { open = false; onChoose(choice) } },
                 onDismiss = { open = false },
             )
