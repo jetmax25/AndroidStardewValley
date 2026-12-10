@@ -21,7 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
+import com.pickledgames.stardewvalleyguide.notes.TodoLink
 import com.pickledgames.stardewvalleyguide.quests.QuestDetailModel
 import com.pickledgames.stardewvalleyguide.quests.QuestDetailState
 import com.pickledgames.stardewvalleyguide.quests.QuestItemRow
@@ -73,7 +73,7 @@ object QuestDetailMetric {
  * as iOS `viewWillAppear` calls `reload()`, and it follows a farm switch with the source. An item row opens the item
  * on [tab]. Writes run as edits a quick Back press cannot cancel ([launchEdit]); none leaves the page, as on iOS.
  * "Add to to-do" (ASV-431) links the current farm's to-dos by `quest:<id>` (iOS `AppShellCoordinator.todoLink(entityId:)`,
- * one to-do store per farm id, [ItemDetailViewModel.currentFarmTodoLink]); every tap reaches the store, which dedupes
+ * one to-do store per farm id, [TodoLink.currentFarm]); every tap reaches the store, which dedupes
  * under its lock.
  *
  * An id neither table holds shows the Quests list on [tab] in its place (iOS `AppShellCoordinator.swift:2192-2197`).
@@ -88,7 +88,7 @@ fun QuestDetailScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, m
     }
     val scope = rememberCoroutineScope()
     val model = remember(source, id) {
-        val todoLink = ItemDetailViewModel.currentFarmTodoLink(deps.farmStore, QuestDetailModel.todoEntityId(id))
+        val todoLink = TodoLink.currentFarm(deps.farmStore, QuestDetailModel.todoEntityId(id))
         QuestDetailModel.of(id, source, scope, todoLink)
     }
     if (model == null) {
