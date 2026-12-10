@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
+import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,29 +9,17 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartsStepper
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipEditorModel
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipEditorState
-import com.pickledgames.stardewvalleyguide.villagers.FriendshipListModel
+import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 
 /*
  * The Friendship screens' writes (ASV-176), kept in order. iOS writes on the main thread as each tap lands, so two
  * quick taps always act one after the other on what the first one wrote. Here a store write suspends (Room), so two
  * taps that land before the store answers would both act on the old value; these helpers put the taps back in order.
  */
-
-/**
- * The list's talked-to box, one tap at a time. [FriendshipListModel.toggleTalked] reads the box from the store and
- * writes the other state, so two taps running together would both read "not talked" and both write "talked". Here each
- * toggle waits for the one before it to finish writing (a FIFO [Mutex]), so it reads what that one wrote: two quick
- * taps tick the box and untick it again, as on iOS.
- */
-internal class FriendshipTalkedToggles(private val model: FriendshipListModel) {
-    private val lock = Mutex()
-
-    /** Toggles [villagerId]'s box after every earlier toggle has written. False for a villager who is away (no box). */
-    suspend fun toggle(villagerId: String): Boolean = lock.withLock { model.toggleTalked(villagerId) }
-}
 
 /**
  * The villager page's hearts stepper and dating switch over [model], drawn from what the taps asked for and written in
@@ -41,7 +30,13 @@ internal class FriendshipTalkedToggles(private val model: FriendshipListModel) {
  *   keeps one of these per model, so a farm switch starts a new one that has not loaded.
  * - Each tap steps from the value the last tap asked for ([hearts], [dating]), not from the store's, which a write
  *   still running has not changed yet: two quick taps on + are two steps, as iOS's stepper.
- * - The writes run one at a time in tap order (a FIFO [Mutex]), so the store ends on the last tap's value.
+ * - The writes run one at a time in tap order (a FIFO [Mutex]), so the store ends on the last tap's value. The lock is
+ *   process-wide, one per farm and villager ([editLockFor]), so a villager page open on two tabs (two of these,
+ *   DECISIONS A18) orders its writes as one (ASV-533). It is keyed by farm, not player: the write player is resolved
+ *   inside the write, after the lock is taken (A20), and a coarser key is never lossy.
+ * - This lock is always taken outside [FriendshipProgress.lockFor] (each write takes that one inside, through
+ *   [FriendshipProgress.setHearts] and [FriendshipProgress.setDating]), never the other way round, so the two never
+ *   deadlock.
  * - While a write is running the store's answers do not move the drawn value back (an answer from before the write
  *   would undo the tap on screen); the next answer once none is running is drawn again (an edit made elsewhere). A
  *   write finishing does not by itself redraw from the last answer, which may be from before it: the drawn value is
@@ -52,7 +47,7 @@ internal class FriendshipEditorEdits(
     private val model: FriendshipEditorModel,
     private val scope: CoroutineScope,
 ) {
-    private val lock = Mutex()
+    private val lock = editLockFor(model.farmId, model.villagerId)
     private var heartsWrites = 0
     private var datingWrites = 0
 
@@ -114,5 +109,18 @@ internal class FriendshipEditorEdits(
             }
         }
         return true
+    }
+
+    companion object {
+        /**
+         * One lock per farm and villager, kept for as long as the process runs (one small entry per pair). Internal
+         * for the test teardown's held-lock check, which walks its entries by farm id (ASV-534).
+         */
+        @VisibleForTesting
+        internal val editLocks = ConcurrentHashMap<Pair<Long, String>, Mutex>()
+
+        /** The lock every villager page's hearts and dating writes on farm [farmId] for [villagerId] run under, FIFO. */
+        internal fun editLockFor(farmId: Long, villagerId: String): Mutex =
+            editLocks.computeIfAbsent(farmId to villagerId) { Mutex() }
     }
 }

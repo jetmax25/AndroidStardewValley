@@ -6,7 +6,6 @@ import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
-import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
@@ -51,8 +50,8 @@ import org.robolectric.annotation.GraphicsMode
  *
  * Tall enough for the whole screen, at mdpi to keep these tall goldens small. The real days draw the
  * villagers' faces as blank frames ([NO_FACES]): a face (61×64) is scaled by a fraction into its 48 dp
- * frame, and nearest-neighbour sampling at a fraction differs on Linux CI by enough, over some 35
- * faces, to fail an exact comparison. The fixed state keeps its three faces (within the threshold).
+ * frame (a choice from before ASV-452's exact scaling, kept so the goldens stay as recorded). The fixed
+ * state keeps its three faces, compared exactly.
  * `./gradlew recordRoborazziDebug` rewrites the goldens.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -158,7 +157,7 @@ class TodaySectionsScreenshotTest {
             }
         }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = SPRITES)
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
     private companion object {
@@ -167,9 +166,6 @@ class TodaySectionsScreenshotTest {
 
         /** The fixed state's screen is shorter than a real spring day's (which lists every open bundle item). */
         const val ALL_KINDS_SIZE = "w411dp-h2900dp-mdpi"
-
-        /** As `TodayScreenshotTest.SPRITES`: nearest-neighbour sprites may sample differently on Linux CI. */
-        val SPRITES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.0005f))
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle

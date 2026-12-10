@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
@@ -16,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
+import java.util.concurrent.atomic.AtomicReference
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
 import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
@@ -23,13 +25,12 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.feedback.rememberFeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.settings.AppSettings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
-import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -65,6 +66,11 @@ class ShellActivity : ComponentActivity() {
     var shellFarmName: StateFlow<String?>? = null
         private set
 
+    /** The shell's viewed player as [ShellEnvironment] carries it (seeded by the start step), set before `setContent`. For tests. */
+    @VisibleForTesting
+    var shellViewedPlayer: StateFlow<String>? = null
+        private set
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         spriteWarmUp(applicationContext)
@@ -72,6 +78,8 @@ class ShellActivity : ComponentActivity() {
         runCatching { backdropPrewarm(applicationContext, windowSizePx(), isDarkAppearance()) }
         enableEdgeToEdge()
         val store = farmStoreProvider(applicationContext)
+        // ASV-515: the saved font choice themes the whole shell and follows a change made on More.
+        val settings = settingsProvider(applicationContext)
         // ASV-333: a farmless database gets its first farm before the shell reads the current farm (iOS
         // AppLaunchCoordinator calls ensureDefaultFarm at launch). It runs on every create, a re-created activity too: an
         // activity destroyed before its step finished may have left the database farmless, and with a farm it is one count.
@@ -84,8 +92,9 @@ class ShellActivity : ComponentActivity() {
             store, ActivePlayerPreference(applicationContext.getSharedPreferences(StardewApp.PREFS, MODE_PRIVATE)),
             lifecycleScope,
         )
-        // ASV-409: the farm's content packs are merged in the same step (so the first frame's reads have them), then
-        // followed on every change of the current farm's packs (iOS `subscribeContentPacks`).
+        // ASV-409: the farm's content packs are merged in the same step, after the name and the viewed player (ASV-544:
+        // within the bound the first frame's reads have them; past it only the packs land late), then followed on every
+        // change of the current farm's packs (iOS `subscribeContentPacks`).
         val guideData = guideDataProvider(applicationContext)
         val packs = ContentPackApplier(store, guideData)
         val first = firstFarmName(store, coop, packs)
@@ -94,6 +103,7 @@ class ShellActivity : ComponentActivity() {
         shellFarmName = farmNames
         lifecycleScope.launch { store.currentFarm().map { it?.displayName }.collect { farmNames.value = it } }
         val viewedPlayer = coop.viewedPlayer(first?.viewed)
+        shellViewedPlayer = viewedPlayer
         setContent {
             val farmName by farmNames.collectAsState()
             val feedback = rememberFeedbackComposer()
@@ -103,7 +113,8 @@ class ShellActivity : ComponentActivity() {
             val navController = rememberNavController()
             val shellNavigator = remember(navController) { ShellNavigator(navController) }
             SideEffect { navigator = shellNavigator }
-            StardewTheme {
+            ShellTheme(settings) {
+                themeProbe?.invoke()
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {
                     StardewShell(farmName = farmName, navController = navController)
                 }
@@ -124,12 +135,16 @@ class ShellActivity : ComponentActivity() {
      * ASV-405: the same step reads the current farm's viewed player ([CoopPlayers.currentViewed]), the seed of
      * [CoopPlayers.viewedPlayer]; a failed read leaves it null (the host until the first read).
      *
-     * ASV-409: the same step merges the current farm's content packs ([ContentPackApplier.applyCurrent]), so Today's
-     * first load and every first read of the villagers have them; past the bound the follower ([ContentPackApplier.start])
-     * applies them and the readers reload on the generation.
+     * ASV-409: the same step then merges the current farm's content packs ([ContentPackApplier.applyCurrent]), so within
+     * the bound Today's first load and every first read of the villagers have them. ASV-544: the merge runs after the
+     * name and the viewed player are set aside for the first frame ([FirstFrame]), so a slow pack discovery never costs
+     * the first frame its farm line or its viewed player: at the bound the wait returns what was read, the step finishes
+     * the merge in the background, and the readers reload on the generation (as they do for the follower's later
+     * changes, [ContentPackApplier.start]). Only the packs land late.
      */
     private fun firstFarmName(store: FarmStore, coop: CoopPlayers, packs: ContentPackApplier): FirstFrame? {
-        val step = lifecycleScope.async(Dispatchers.IO) {
+        val first = AtomicReference<FirstFrame?>()
+        val step = lifecycleScope.launch(Dispatchers.IO) {
             try {
                 withContext(NonCancellable) { store.ensureFirstFarm() }
             } catch (e: CancellationException) {
@@ -137,9 +152,13 @@ class ShellActivity : ComponentActivity() {
             } catch (_: Exception) {
                 // Best effort: the shell starts anyway, and the name is still read.
             }
-            val name = store.currentFarm().first()?.displayName
-            // ASV-409: never throws but on cancellation (a failed apply is skipped; the follower tries again).
-            packs.applyCurrent()
+            val name = try {
+                store.currentFarm().first()?.displayName
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
             val viewed = try {
                 coop.currentViewed()
             } catch (e: CancellationException) {
@@ -147,9 +166,13 @@ class ShellActivity : ComponentActivity() {
             } catch (_: Exception) {
                 null
             }
-            FirstFrame(name, viewed)
+            first.set(FirstFrame(name, viewed))
+            // ASV-544: after the first frame's reads. Never throws but on cancellation: a failed farm read or apply
+            // returns false (logged) and changes nothing; the follower tries again on the next change.
+            packs.applyCurrent()
         }
-        return runCatching { runBlocking { withTimeoutOrNull(FIRST_FARM_TIMEOUT_MS) { step.await() } } }.getOrNull()
+        runCatching { runBlocking { withTimeoutOrNull(FIRST_FARM_TIMEOUT_MS) { step.join() } } }
+        return first.get()
     }
 
     /** What [firstFarmName]'s step reads for the first frame: the farm's display name and its viewed player. */
@@ -190,6 +213,14 @@ class ShellActivity : ComponentActivity() {
         var farmStoreProvider: (Context) -> FarmStore = { context ->
             (context.applicationContext as StardewApp).component.farmStore()
         }
+
+        /** Seam for tests: where the activity gets its [AppSettings] (ASV-515), read once in `onCreate`. */
+        @VisibleForTesting
+        var settingsProvider: (Context) -> AppSettings = AppSettings::create
+
+        /** Seam for tests: a composable drawn inside the shell's theme, beside the shell, to read the theme in scope. */
+        @VisibleForTesting
+        var themeProbe: (@Composable () -> Unit)? = null
 
         /** Seam for tests: where the activity gets its [GuideData]. */
         @VisibleForTesting

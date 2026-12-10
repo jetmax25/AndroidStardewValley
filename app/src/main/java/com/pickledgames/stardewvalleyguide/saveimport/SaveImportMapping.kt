@@ -86,7 +86,7 @@ object SaveImportKeys {
     fun dish(legacyKey: Int): String = legacyKey.toString()
 
     /** The `legacyKey` of a cooking key; null for any other text. iOS `SaveImportKeys.dishID`. */
-    fun dishLegacyKey(key: String): Int? = key.toIntOrNull()
+    fun dishLegacyKey(key: String): Int? = SwiftText.int(key)
 
     /** One `tracker_progress` text row. */
     data class TextRow(
@@ -340,7 +340,7 @@ object SaveImportMappingBuilder {
     /** The gold of a money slot named like "2,500g"; null for any other name. iOS `goldAmount` (291-296). */
     fun goldAmount(name: String): Int? {
         if (!name.endsWith("g")) return null
-        return name.dropLast(1).replace(",", "").toIntOrNull()
+        return SwiftText.int(name.dropLast(1).replace(",", ""))
     }
 
     private val QUALITY_IN_PARENS = Regex("""\s*\([^)]*Quality\)$""")

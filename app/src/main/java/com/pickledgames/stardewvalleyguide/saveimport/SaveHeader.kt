@@ -86,6 +86,12 @@ sealed class SaveParseError(message: String) : Exception(message, null, false, f
     data class UnsupportedVersion(val found: String?) : SaveParseError("unsupported version: $found")
 
     data class MalformedXml(val line: Int) : SaveParseError("malformed XML at line $line")
+
+    /**
+     * Android only, not iOS (ASV-548): a file past [SaveXmlReader.MAX_FARM_BYTES], a read keeping more than
+     * [SaveProgressCollector.MAX_KEPT_ENTRIES] entries, or a read that ran out of memory.
+     */
+    data object TooLarge : SaveParseError("save too large")
 }
 
 /** A header fact the reader noticed but read past. iOS `SaveParseWarning`. */

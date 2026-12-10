@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.crafting
 
+import androidx.annotation.VisibleForTesting
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
@@ -126,8 +127,9 @@ class CraftingProgress(
         /** The [CRAFTING] text id holding the chosen chips. Persisted: never change it. iOS `materialsID`. */
         const val MATERIALS_ID: String = "materials"
 
-        /** iOS toggles on the main actor; this keeps a read-then-write from interleaving. */
-        private val lock = Mutex()
+        /** iOS toggles on the main actor; this keeps a read-then-write from interleaving. Internal for `RoomTestDb`'s teardown lock check (ASV-525). */
+        @VisibleForTesting
+        internal val lock = Mutex()
 
         /**
          * The current farm's progress as [player] views it ([ChecklistPlayer.keys]: re-made on a farm switch or a player

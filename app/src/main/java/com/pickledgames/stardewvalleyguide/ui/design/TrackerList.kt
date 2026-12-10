@@ -113,7 +113,13 @@ class TrackerListRules(val options: ListDisplayOptions) {
     /**
      * What the list says in place of rows when it shows none ([ListEmptyState.resolve]): "All done" when only
      * hide-completed hides them, "Nothing matches" when the search or "Relevant now" does, null when there are rows to
-     * show or no rows at all.
+     * show, or when there are no rows at all and no search is typed.
+     *
+     * A list with no rows at all gets null while no search is typed (with one typed it is "Nothing matches"), as
+     * iOS's `TrackerListState.emptyState` does (`TrackerListState.swift:113-127` at `034ccf35`; D1).
+     * [StardewTrackerList] then draws no empty row: only its progress plank (when its `progressTitle` is non-null)
+     * and its header. A caller whose list can load with no rows draws its own empty row, in its `header` or its own
+     * [StardewListEmptyState], when `rows` is empty and this is null (LANES rule 6).
      */
     fun <R : TrackerRow> emptyState(rows: List<R>, search: String = ""): ListEmptyState? {
         if (visibleRows(rows, search).isNotEmpty()) return null

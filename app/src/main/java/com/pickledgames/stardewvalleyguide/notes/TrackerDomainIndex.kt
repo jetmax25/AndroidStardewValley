@@ -6,6 +6,7 @@ import com.pickledgames.stardewvalleyguide.farm.TrackerSlots
 import com.squareup.moshi.JsonDataException
 import com.squareup.moshi.JsonReader
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import okio.Buffer
@@ -32,8 +33,11 @@ class TrackerDomainIndex(
         require(ProgressScope.of(domain) == ProgressScope.SHARED) { "The index of $domain must be a shared domain" }
     }
 
-    /** The index as it reads now and after every change of the domain (iOS `ids`). */
-    fun ids(): Flow<List<String>> = store.progress(farmId, domain).map(::union)
+    /**
+     * The index as it reads now and after every change of it (iOS `ids`, read on demand). A row change that leaves the
+     * ids as they were (a completion flag, an edited text) emits nothing (LANES rule 3, ASV-542).
+     */
+    fun ids(): Flow<List<String>> = store.progress(farmId, domain).map(::union).distinctUntilChanged()
 
     /** The index as it reads now. */
     suspend fun current(): List<String> = ids().first()
@@ -90,6 +94,11 @@ class TrackerDomainIndex(
  * JSON string text as iOS's `JSONEncoder` writes it (LANES rule 10): `"` and `\` escaped, `/` escaped as `\/`, the
  * control characters with a short escape written that way, every other one below U+0020 as `\u00xx`, and everything
  * else (non-ASCII included) written as is.
+ *
+ * The one escaper for iOS's JSON bytes: the index here, [IosJsonObject.write]'s keys, the payloads of [TodoStore] and
+ * [NotesStore], the animals' roster entries (`animals/RosterEntry`), and (ASV-542) the co-op roster's rows
+ * (`farm/CoopRoster.encode`) and the plantings (`crops/Planting.encode`), both through [IosJsonObject.write]. A new
+ * writer of iOS JSON text uses these two, never its own escaper.
  */
 internal object IosJson {
     private const val HEX = "0123456789abcdef"

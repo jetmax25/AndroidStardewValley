@@ -49,9 +49,8 @@ import kotlin.math.roundToInt
  *
  * The one exception is Harvey (Winter 14, 64 × 65): fitted in 192 px he draws 189 × 192, and 189/64 has one tie (drawn
  * column 94). No square box avoids it while the 64-tall faces beside him stay tie-free (his width is a multiple of 64
- * only at a height that is 65/64 of one). So the Winter golden allows [HARVEY_COLUMNS] of its pixels to differ: one
- * 192 px column of each of his two drawings (the calendar and the row), 384 of 1568 × 4160. The Spring goldens compare
- * exactly.
+ * only at a height that is 65/64 of one). Since ASV-452 a tie is drawn by `StardewArtScaler`, which takes the lower
+ * source pixel in integer arithmetic, so it draws the same on every machine and every golden compares exactly.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -82,7 +81,7 @@ class BirthdaysScreenshotTest {
 
     @Test fun spring_dark() = capture("birthdays_dark", Season.SPRING, dark = true)
 
-    @Test fun winter_light() = capture("birthdays_winter_light", Season.WINTER, dark = false, options = HARVEY_COLUMNS)
+    @Test fun winter_light() = capture("birthdays_winter_light", Season.WINTER, dark = false)
 
     @Test fun everySprite_isDrawnAtATieFreeSize() {
         val density = context.resources.displayMetrics.density
@@ -166,9 +165,6 @@ class BirthdaysScreenshotTest {
         const val FARM = "Test Farm"
         const val HARVEY = "Harvey"
         const val ART_TIMEOUT_MS = 10_000L
-
-        /** Harvey's two tied columns (see the class comment): 384 px of 1568 × 4160, under 0.006%. */
-        val HARVEY_COLUMNS = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.00006f))
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle

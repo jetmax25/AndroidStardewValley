@@ -299,6 +299,39 @@ class NextBestStepTest {
         }
     }
 
+    // MARK: ASV-536 (BACKLOG 13.4.4)
+
+    /**
+     * ASV-536: the feed and the calculator build each stardrop's status by one rule
+     * ([PerfectionCalculator.Companion.stardropStatuses]). Over a farm with every museum donation made, every counted fish
+     * caught and one stardrop hand-ticked, the feed's statuses equal the calculator's, and both prove the museum and
+     * Master Angler stardrops (so the comparison is not two all-false maps).
+     */
+    @Test
+    fun theFeedsStardropStatuses_matchTheCalculators() = runBlocking {
+        val museumIds = PerfectionCounting.museumDonationIds(guideData)
+        val countedFish = PerfectionCounting.countedFishIds(guideData)
+        store.applyImport(farm) {
+            museumIds.forEach { setCompleted(TrackerDomains.MUSEUM, it, true) }
+            countedFish.forEach { setCompleted(TrackerDomains.FISH, it, true) }
+            setCompleted(PerfectionTrackers.STARDROP, "mines-floor-100", true)
+        }
+        val calculator = PerfectionCalculator(store, guideData, data)
+
+        val fed = withTimeout(10_000) { NextBestStepFeed(store, guideData, calculator).state(farm).first().stardrops }
+        val calculated = withTimeout(10_000) { calculator.stardropStatuses(farm).first() }
+
+        assertEquals(calculated, fed)
+        assertEquals(data.stardrops.map { it.id }.toSet(), fed.keys)
+        assertTrue("the hand tick reads", fed["mines-floor-100"]?.handTicked == true)
+        val proven = data.stardrops.filter { fed[it.id]?.computed == true }
+        assertTrue(
+            "the museum and Master Angler stardrops are proven: $proven",
+            proven.any { it.museumDonations != null } &&
+                proven.any { it.achievementId == StardropProgress.MASTER_ANGLER_ACHIEVEMENT_ID },
+        )
+    }
+
     /** Every Great Friends villager at their hearts and every skill at 10, so fish leads ([fishFarm]). */
     private suspend fun finishFriendsAndSkills(id: Long) {
         data.friendship.forEach { store.setValue(id, TrackerDomains.FRIENDSHIP_HEARTS, it.villagerId, it.hearts) }
