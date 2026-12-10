@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.achievements
 
 import android.net.Uri
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -25,8 +26,10 @@ import com.pickledgames.stardewvalleyguide.ui.shell.CoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.sourcePerPlayer
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 
@@ -72,6 +75,15 @@ object AchievementsRoutes {
 /** The Achievements list's bar title, equal to the hub row's title (iOS `AchievementsFeatureFactory.title`). */
 object AchievementsScreenStrings {
     const val TITLE: String = "Achievements"
+
+    /** The row drawn under the list's bar when the Achievements table failed to load (Android only; ASV-537). */
+    const val LOAD_FAILED: String = "Achievements could not be loaded."
+}
+
+/** The Achievements list's test tags. */
+object AchievementsListTags {
+    /** The failure row under the bar ([AchievementsScreenStrings.LOAD_FAILED]). */
+    const val LOAD_FAILED: String = "achievements.loadFailed"
 }
 
 /**
@@ -107,17 +119,33 @@ fun NavGraphBuilder.achievementsDestinations(tab: ShellTab, deps: ChecklistsDepe
  *
  * The holder keeps the [CoopViewer] it was built with across an activity recreation: its reads are the farm's own
  * `CoopPlayers.viewedPlayer(farmId)` ([rememberCoopViewer], ASV-496), never the shell's flow.
+ *
+ * A load that throws (an unreadable table) is caught and logged, and [loadFailed] turns true, so the root draws its
+ * failure row instead of crashing through [viewModelScope] (ASV-537, BACKLOG 13.4.3; Perfection's shape, ASV-448).
  */
 internal class AchievementsSourceHolder(guideData: GuideData, store: FarmStore, viewer: CoopViewer) : ViewModel() {
+    private val failed = MutableStateFlow(false)
+
+    /** True once the tables failed to load; the group then never gets a source. */
+    val loadFailed: StateFlow<Boolean> = failed.asStateFlow()
+
     /** Null until the table and the item graph are read. */
     val source: StateFlow<AchievementsSource?> =
-        viewer.sourcePerPlayer(viewModelScope) { scope, player ->
+        viewer.sourcePerPlayer(
+            viewModelScope,
+            onFailure = { error ->
+                Log.e(TAG, "Achievements table failed to load", error)
+                failed.value = true
+            },
+        ) { scope, player ->
             AchievementsSource.load(guideData, store, scope, player, viewer.playerAt)
         }
 
     companion object {
         /** The holder's key in its owner's ViewModel store. */
         const val KEY: String = "achievements/source"
+
+        private const val TAG = "AchievementsSource"
     }
 }
 
@@ -133,13 +161,20 @@ internal class AchievementsSourceHolder(guideData: GuideData, store: FarmStore, 
  * screen still recomposing while it fades out after its group's entry was popped never reads that destroyed entry.
  */
 @Composable
-internal fun rememberAchievementsSource(deps: ChecklistsDependencies): AchievementsSource? {
+internal fun rememberAchievementsSource(deps: ChecklistsDependencies): AchievementsSource? =
+    rememberAchievementsHolder(deps).source.collectAsState().value
+
+/**
+ * The group's [AchievementsSourceHolder] behind [rememberAchievementsSource], remembered as that says: the root reads
+ * its source and its [AchievementsSourceHolder.loadFailed].
+ */
+@Composable
+internal fun rememberAchievementsHolder(deps: ChecklistsDependencies): AchievementsSourceHolder {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "An achievements screen needs a ViewModelStoreOwner" }
     val viewer = rememberCoopViewer()
-    val holder = remember(deps, local) {
+    return remember(deps, local) {
         val owner = deps.backStackEntry(AchievementsRoutes.group) ?: local
         val factory = viewModelFactory { initializer { AchievementsSourceHolder(deps.guideData, deps.farmStore, viewer) } }
         ViewModelProvider.create(owner, factory)[AchievementsSourceHolder.KEY, AchievementsSourceHolder::class]
     }
-    return holder.source.collectAsState().value
 }

@@ -39,7 +39,10 @@ data class SkillsRootState(
  */
 class SkillsRootModel(
     private val source: SkillsSource,
-    /** The screen's own scope (its `rememberCoroutineScope()`, A14), not the source's: the state is collected there. */
+    /**
+     * The screen's own scope, not the source's: the state is collected there. The root passes
+     * `rememberKeyedScope(source, deps)` (the model's own `remember` keys, ASV-537), so a new source stops this model.
+     */
     scope: CoroutineScope,
 ) {
     /** Where the host pushes a skill's page (`skill/{id}`). */

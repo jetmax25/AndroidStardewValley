@@ -22,6 +22,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -41,6 +42,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * [FriendshipListModel] (ASV-175) over a Room in-memory [FarmStore] and a real [ListDisplayOptionsStore]: a
@@ -461,6 +465,72 @@ class FriendshipListModelTest {
     }
 
     private fun field(type: Class<*>, name: String) = type.getDeclaredField(name).apply { isAccessible = true }
+
+    /**
+     * ASV-533 (BACKLOG 13.3.2): two [FriendshipListModel]s of one farm toggle Abigail's talked-to box once each, on
+     * two real threads, over a [FarmStore] on a two-thread `io` and a database this test opens (never `RoomTestDb.io`,
+     * one thread). A query callback holds each talked-to row read until both have read (or a second). With the
+     * screen's per-model talked-to lock deleted, the lock is the Room transaction under
+     * [FriendshipProgress.toggleTalked] (`FarmStore.toggleCompleted`): the second read waits for the first write, so
+     * the box ends unticked.
+     */
+    @Test
+    fun twoTalkedTogglesOnTwoThreads_endWhereTheyBegan() {
+        val reads = CountDownLatch(2)
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+                .allowMainThreadQueries()
+                .setQueryCallback({ sql, args ->
+                    if (sql.startsWith(ROW_READ) && args.getOrNull(1) == TrackerDomains.FRIENDSHIP_TALKED && reads.count > 0) {
+                        reads.countDown()
+                        reads.await(1, TimeUnit.SECONDS)
+                    }
+                }, Runnable::run)
+                .build()
+        val io = Executors.newFixedThreadPool(2)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val racingStore = FarmStore(
+                    racing.getFarmDao(), racing.getTrackerProgressDao(),
+                    context.getSharedPreferences("friendship-list-race", Context.MODE_PRIVATE), io.asCoroutineDispatcher()
+            )
+            val farm = racing.getFarmDao().insertFarm(Farm("Race", FarmType.Standard))
+            val models = List(2) {
+                val progress = FriendshipProgress(racingStore, farm)
+                FriendshipListModel(
+                        villagers = flowOf(Fixture.villagers),
+                        marriages = flowOf(Fixture.marriages),
+                        context = racingStore.farms().map { farms -> farms.firstOrNull { it.id == farm }?.context }
+                                .filterNotNull(),
+                        friendship = FriendshipSnapshot.observe(racingStore, farm),
+                        displayOptions = displayOptions,
+                        flipTalked = { id -> progress.toggleTalked(id) }
+                )
+            }
+            val start = CountDownLatch(1)
+            val calls = models.map { model ->
+                pool.submit<Boolean> {
+                    start.await()
+                    runBlocking { model.toggleTalked("Abigail") }
+                }
+            }
+            start.countDown()
+            assertEquals(listOf(true, true), calls.map { it.get(10, TimeUnit.SECONDS) })
+            assertFalse(
+                    "two toggles left the box ticked",
+                    racing.getTrackerProgressDao().allRows(farm)
+                            .any { it.domain == TrackerDomains.FRIENDSHIP_TALKED && it.completed }
+            )
+        } finally {
+            pool.shutdownNow()
+            io.shutdownNow()
+            racing.close()
+        }
+    }
+
+    private companion object {
+        /** `TrackerProgressDao.find`: the row read inside `writeSlots`. */
+        const val ROW_READ = "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? AND entityId = ?"
+    }
 
     /** iOS `FriendshipFixture`: two dateable, one not, Kent and Leo (the away classes), Krobus (the roommate). */
     private object Fixture {
