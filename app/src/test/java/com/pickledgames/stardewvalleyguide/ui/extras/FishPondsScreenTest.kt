@@ -147,15 +147,18 @@ class FishPondsScreenTest {
 
     private fun waitForRoute(expected: String) = compose.waitUntil(TIMEOUT) { route() == expected }
 
-    /** What TalkBack reads for the node tagged [tag] (a row: "title, subtitle"). */
+    /**
+     * What TalkBack reads for the node tagged [tag] (a row: "title, subtitle"); null while the node is missing, so a
+     * read inside `waitUntil` returns false instead of throwing (ASV-530, as ASV-413 did for `SkillsScreenTest`).
+     */
     private fun label(tag: String): String? =
-        compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)
-            ?.joinToString()
+        compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().firstOrNull()?.config
+            ?.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
 
-    /** The capacity card's value as TalkBack reads it ("3"). */
+    /** The capacity card's value as TalkBack reads it ("3"); null while the card is missing (ASV-530). */
     private fun capacityValue(): String? =
-        compose.onNodeWithTag(FishPondTags.CAPACITY).fetchSemanticsNode().config
-            .getOrNull(SemanticsProperties.StateDescription)
+        compose.onAllNodes(hasTestTag(FishPondTags.CAPACITY)).fetchSemanticsNodes().firstOrNull()?.config
+            ?.getOrNull(SemanticsProperties.StateDescription)
 
     private fun capacityOf(pond: String): Int? = runBlocking { ExtrasProgress(store, farmId).capacity(pond).first() }
 
@@ -176,7 +179,8 @@ class FishPondsScreenTest {
     fun theCriteriaWalk_rootThenGobyAddedAndStepped_thenMyPondsListsIt() {
         openFromTheFarmHub()
         assertEquals("tab/Farm/fishPonds", route())
-        assertEquals("My ponds, No ponds yet", label(MY_PONDS_ROW))
+        // The row's tag can be drawn before its count loads: wait for the label itself (ASV-530).
+        compose.waitUntil(TIMEOUT) { label(MY_PONDS_ROW) == "My ponds, No ponds yet" }
         compose.waitUntil(TIMEOUT) { label(FISH_ROW) == "Fish, 73 fish" }
 
         compose.onNodeWithTag(FISH_ROW).performClick()
@@ -190,7 +194,7 @@ class FishPondsScreenTest {
         waitForTag(FishPondTags.CAPACITY)
         compose.waitUntil(TIMEOUT) { capacityValue() == "3" }
         assertEquals(3, capacityOf("goby"))
-        assertEquals(FishPondDetailModel.CAPACITY_NAME, label(FishPondTags.CAPACITY))
+        compose.waitUntil(TIMEOUT) { label(FishPondTags.CAPACITY) == FishPondDetailModel.CAPACITY_NAME }
         // The population-3 quest is the open one; iOS stays on the page after Add.
         assertTrue(hasTag("${FishPondTags.OPEN_PREFIX}.gate.3.(O)$GOBY_GATE_3_FIRST"))
         assertFalse(hasTag(FishPondTags.ADD))
@@ -209,9 +213,7 @@ class FishPondsScreenTest {
         compose.waitUntil(TIMEOUT) { label(MY_PONDS_ROW) == "My ponds, 1 pond" }
         compose.onNodeWithTag(MY_PONDS_ROW).performClick()
         waitForRoute("tab/Farm/fishPonds/list/myPonds")
-        waitForTag(pondRow("goby"))
-        val goby = label(pondRow("goby")).orEmpty()
-        assertTrue(goby, goby.startsWith("Goby, Capacity 5 · "))
+        compose.waitUntil(TIMEOUT) { label(pondRow("goby")).orEmpty().startsWith("Goby, Capacity 5 · ") }
         assertFalse(hasTag(PondListTags.EMPTY_NOTE))
     }
 

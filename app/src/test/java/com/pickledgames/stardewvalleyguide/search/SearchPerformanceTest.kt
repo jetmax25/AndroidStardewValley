@@ -5,7 +5,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import java.lang.management.ManagementFactory
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
@@ -89,30 +91,61 @@ private fun worstQuery(alphabet: String): Pair<String, List<Synonym>> {
     return terms.joinToString(" ") to synonyms
 }
 
-private fun timed(query: String, engine: SearchEngine, repeats: Int = 3): Double {
-    var worst = 0.0
-    repeat(repeats) {
-        val start = System.nanoTime()
-        val results = engine.search(query)
-        val elapsed = (System.nanoTime() - start) / 1e6
-        assertNotNull(results)
-        worst = maxOf(worst, elapsed)
-    }
-    return worst
+/**
+ * One search's time, in ms: [cpu] the calling thread's CPU time, which the budgets hold (ASV-530), and [wall] the median
+ * wall time of its runs, which only the backstop ([WALL_BACKSTOP_MS]) holds. iOS times the wall clock
+ * (`SearchPerformanceTests.swift:43-47` at `034ccf35`) on a dedicated simulator; a loaded machine's wall time measures
+ * the machine, not the search (BACKLOG 13.8.4). The thread's CPU clock does not see a search that blocks, work it hands
+ * to another thread, or GC run on other threads: those are held only to the backstop.
+ */
+private class Timing(val cpu: Double, val wall: Double) {
+    override fun toString() = "cpu ms=$cpu wall ms=$wall"
+}
+
+private val threads = ManagementFactory.getThreadMXBean()
+
+private fun measure(query: String, engine: SearchEngine): Timing {
+    val cpu = threads.currentThreadCpuTime
+    val wall = System.nanoTime()
+    assertNotNull(engine.search(query))
+    return Timing((threads.currentThreadCpuTime - cpu) / 1e6, (System.nanoTime() - wall) / 1e6)
+}
+
+/**
+ * The worst CPU time of [repeats] runs, as iOS takes it, and their median wall time: the backstop holds the median, as
+ * `SearchKeystrokePerformanceTest`'s does, so one stall on a busy runner does not fail it.
+ */
+private fun timed(query: String, engine: SearchEngine, repeats: Int = 3): Timing {
+    val runs = List(repeats) { measure(query, engine) }
+    return Timing(runs.maxOf { it.cpu }, runs.map { it.wall }.sorted()[repeats / 2])
 }
 
 /**
  * The median of 3 runs: the every-shape test holds this to the limit, where iOS takes the worst, so one GC pause or
  * a CPU-steal spike on a shared CI runner does not fail the build while a slower algorithm still does.
  */
-private fun timedMedian(query: String, engine: SearchEngine): Double {
-    val runs = List(3) {
-        val start = System.nanoTime()
-        assertNotNull(engine.search(query))
-        (System.nanoTime() - start) / 1e6
-    }
-    return runs.sorted()[1]
+private fun timedMedian(query: String, engine: SearchEngine): Timing {
+    val runs = List(3) { measure(query, engine) }
+    return Timing(runs.map { it.cpu }.sorted()[1], runs.map { it.wall }.sorted()[1])
 }
+
+/**
+ * Holds [time] to [budget] of CPU, after checking the clock measured something (a disabled clock reads the same before
+ * and after, so 0 would pass any budget), and to the wall-time backstop.
+ */
+private fun assertUnder(what: String, time: Timing, budget: Double) {
+    assertTrue("$what measured ${time.cpu} ms of CPU: the clock measures nothing", time.cpu > 0.0)
+    assertTrue("$what took ${time.cpu} ms of CPU", time.cpu < budget)
+    assertTrue("$what took ${time.wall} ms of wall time", time.wall < WALL_BACKSTOP_MS)
+}
+
+/**
+ * The wall-time backstop on each search's median wall time (ASV-530), as `SearchKeystrokePerformanceTest`'s
+ * (ASV-335/ASV-450): ten times the CPU budget, so it fails only a search that blocks or does an order of magnitude more
+ * work, never a busy runner. It is the only bound on what the thread's CPU clock misses: blocking, work done off the
+ * calling thread, and GC on other threads.
+ */
+private const val WALL_BACKSTOP_MS = 1000.0
 
 /** One untimed pass first: the JVM compiles hot code on first use, where iOS runs native code from the start. */
 private fun warmUp(engine: SearchEngine, queries: List<String>) {
@@ -126,6 +159,15 @@ private fun warmUp(engine: SearchEngine, queries: List<String>) {
  * screen, not here.
  */
 class SearchPerformanceTest {
+
+    /** The budgets hold thread CPU time (ASV-530, as `SearchKeystrokePerformanceTest` since ASV-335): turn it on. */
+    @Before
+    fun cpuClock() {
+        assertTrue("the JVM measures thread CPU time", threads.isCurrentThreadCpuTimeSupported)
+        // A supported but disabled clock reads -1 before and after, so every search would measure 0: turn it on.
+        if (!threads.isThreadCpuTimeEnabled) threads.isThreadCpuTimeEnabled = true
+        assertTrue("thread CPU time is enabled", threads.isThreadCpuTimeEnabled)
+    }
 
     private fun content(): Pair<List<SearchEntity>, List<Synonym>> = runBlocking {
         val content = CoreSearchEntities(GuideDataTestFiles.guideData())
@@ -156,13 +198,18 @@ class SearchPerformanceTest {
         assertEquals(50, queries.size)
         warmUp(engine, queries)
 
-        var slowest = "" to 0.0
+        var slowest = "" to Timing(0.0, 0.0)
+        var slowestWall = "" to Timing(0.0, 0.0)
         for (query in queries) {
             val time = timed(query, engine)
-            if (time > slowest.second) slowest = query to time
-            assertTrue("$query took $time ms", time < BUDGET_MS)
+            if (time.cpu > slowest.second.cpu) slowest = query to time
+            if (time.wall > slowestWall.second.wall) slowestWall = query to time
+            assertUnder(query, time, BUDGET_MS)
         }
-        println("PERF representative corpus=${engine.entityCount} slowest=${slowest.first} ms=${slowest.second}")
+        println(
+            "PERF representative corpus=${engine.entityCount} slowest=${slowest.first} ${slowest.second} " +
+                "slowest wall=${slowestWall.first} ${slowestWall.second}",
+        )
     }
 
     /**
@@ -173,7 +220,7 @@ class SearchPerformanceTest {
     @Test
     fun everyShapeOfQueryAtEveryCorpus() {
         val (real, synonyms) = content()
-        var worst = "" to 0.0
+        var worst = "" to Timing(0.0, 0.0)
         for ((name, alphabet) in listOf("letters" to WHOLE_ALPHABET, "adversarial" to WORST_ALPHABET)) {
             for (size in listOf(real.size, 2_500, 5_000)) {
                 val corpus = padded(real, size, alphabet)
@@ -181,22 +228,23 @@ class SearchPerformanceTest {
                 val shapes = shapes(alphabet)
                 warmUp(engine, shapes.flatMap { it.queries })
                 for (shape in shapes) {
-                    val time = shape.queries.maxOf { timedMedian(it, engine) }
-                    println("PERF corpus=$name/$size shape=${shape.name} ms=$time")
-                    if (size <= 2_500) assertTrue("$name/$size ${shape.name} took $time ms", time < BUDGET_MS)
-                    if (time > worst.second) worst = "$name/$size ${shape.name}" to time
+                    val times = shape.queries.map { timedMedian(it, engine) }
+                    val time = Timing(times.maxOf { it.cpu }, times.maxOf { it.wall })
+                    println("PERF corpus=$name/$size shape=${shape.name} $time")
+                    if (size <= 2_500) times.forEach { assertUnder("$name/$size ${shape.name}", it, BUDGET_MS) }
+                    if (time.cpu > worst.second.cpu) worst = "$name/$size ${shape.name}" to time
                 }
 
                 val (query, derivedSynonyms) = worstQuery(alphabet)
                 val synonymous = SearchEngine(corpus, derivedSynonyms)
                 warmUp(synonymous, listOf(query))
                 val time = timedMedian(query, synonymous)
-                println("PERF corpus=$name/$size shape=derived worst ms=$time")
-                if (size <= 2_500) assertTrue("$name/$size derived worst took $time ms", time < DERIVED_BUDGET_MS)
-                if (time > worst.second) worst = "$name/$size derived worst" to time
+                println("PERF corpus=$name/$size shape=derived worst $time")
+                if (size <= 2_500) assertUnder("$name/$size derived worst", time, DERIVED_BUDGET_MS)
+                if (time.cpu > worst.second.cpu) worst = "$name/$size derived worst" to time
             }
         }
-        println("PERF worst ${worst.first} ms=${worst.second}")
+        println("PERF worst ${worst.first} ${worst.second}")
     }
 
     /**
@@ -214,7 +262,7 @@ class SearchPerformanceTest {
             try {
                 warmUp(engine, listOf(query))
                 val time = timed(query, engine, repeats = 10)
-                println("PERF background-priority derived worst corpus=${engine.entityCount} ms=$time")
+                println("PERF background-priority derived worst corpus=${engine.entityCount} $time")
             } catch (error: Throwable) {
                 failure.set(error)
             }
