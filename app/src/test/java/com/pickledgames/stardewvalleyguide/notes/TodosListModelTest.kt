@@ -3,7 +3,9 @@ package com.pickledgames.stardewvalleyguide.notes
 import android.app.Application
 import android.content.Context
 import android.os.Looper
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
@@ -12,8 +14,13 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.robolectric.Shadows.shadowOf
 import org.junit.After
@@ -29,6 +36,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * ASV-427: [TodosListModel] over [NotesSource] and a Room [FarmStore], a port of iOS `TodosViewModelTests`
@@ -294,5 +306,77 @@ class TodosListModelTest {
         store.selectFarm(farmB)
         model.awaitState { it.hasNone }
         assertEquals("a farm switch did not build its own source", 2, source.buildCount)
+    }
+
+    /**
+     * ASV-542 (iOS `TodosViewModel.reload()` reads `today` and `store.all()` together, from the one farm the model is
+     * built for): farm A (day 9) has a to-do due day 9, farm B (day 20) has none. B's to-do query is held at Room's
+     * query callback while the switch lands, so the farm's day reaches the model before B's list does. Every state
+     * drawn until B's list shows is recorded: none may put A's to-do under Overdue (A's list read on B's day).
+     *
+     * Its own database (Room's default multi-thread query pool), so holding one query never stops the farm read that
+     * moves the day.
+     */
+    @Test
+    fun aFarmSwitch_neverGroupsOneFarmsToDosByTheOtherFarmsDay() = runBlocking {
+        val armed = AtomicBoolean(false)
+        val held = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val gated = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+                .allowMainThreadQueries()
+                .setQueryCallback({ sql, args ->
+                    if (armed.get() && sql.startsWith(DOMAIN_READ) && args.getOrNull(1) == TodoStore.DOMAIN &&
+                            args.getOrNull(0)?.toString() == gatedFarmB.get().toString()) {
+                        held.countDown()
+                        release.await(10, TimeUnit.SECONDS)
+                    }
+                }, Runnable::run)
+                .build()
+        val switchPreferences = context.getSharedPreferences("todos-list-model-switch", Context.MODE_PRIVATE)
+        val modelScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        try {
+            val gatedStore = FarmStore(gated.getFarmDao(), gated.getTrackerProgressDao(), switchPreferences, Dispatchers.IO)
+            val a = gated.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            val b = gated.getFarmDao().insertFarm(Farm("B", FarmType.Standard))
+            gatedFarmB.set(b)
+            gatedStore.selectFarm(a)
+            gatedStore.updateContext(a) { it.copy(day = 10, season = Season.SPRING, year = 1) }
+            gatedStore.updateContext(b) { it.copy(day = 21, season = Season.SPRING, year = 1) }
+            TodoStore(gatedStore, a, today = { 9 }).add("Ship parsnips", null, 9, TodoRepeat.NONE)
+
+            val model = TodosListModel(NotesSource(gatedStore, modelScope), displayOptions, modelScope)
+            val seen = CopyOnWriteArrayList<TodosListState>()
+            modelScope.launch { model.state.collect { seen += it } }
+            model.state.await { it.isLoaded && it.titlesByGroup[TodoGroup.TODAY] == listOf("Ship parsnips") }
+
+            armed.set(true)
+            gatedStore.selectFarm(b)
+            model.state.await { held.count == 0L }
+            // B's list is held; the switch's day has landed (the farms read is not gated). Sample what is drawn.
+            assertEquals(b, gatedStore.currentFarm().first()?.id)
+            val end = System.currentTimeMillis() + 300
+            while (System.currentTimeMillis() < end) {
+                shadowOf(Looper.getMainLooper()).idle()
+                seen += model.state.value
+                Thread.sleep(10)
+            }
+            release.countDown()
+            model.state.await { it.isLoaded && it.hasNone }
+
+            val crossed = seen.filter { it.titlesByGroup[TodoGroup.OVERDUE]?.contains("Ship parsnips") == true }
+            assertEquals("A's to-do grouped by B's day: $crossed", emptyList<TodosListState>(), crossed)
+        } finally {
+            release.countDown()
+            modelScope.cancel()
+            gated.close()
+            switchPreferences.edit().clear().commit()
+        }
+    }
+
+    private val gatedFarmB = AtomicLong(-1)
+
+    private companion object {
+        /** `TrackerProgressDao.observeDomain`'s SQL: the to-do list's re-query. */
+        const val DOMAIN_READ = "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? AND playerId = ?"
     }
 }

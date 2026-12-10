@@ -7,16 +7,23 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * ASV-425: a port of iOS `IndexUnionTests` (`Packages/FarmStorage/Tests/FarmStorageTests/IndexUnionTests.swift` at
@@ -119,6 +126,42 @@ class TrackerDomainIndexTest {
                 store.slots(farm, "todo", TrackerDomainIndex.INDEX_ID).textValue
         )
         assertEquals(ids, index.current())
+    }
+
+    /**
+     * ASV-542 (LANES rule 3): [TrackerDomainIndex.ids] emits only a changed index. A completion flag set on a listed
+     * to-do changes its row but not the ids, so it adds no emission; adding a to-do (its text row, then the index
+     * write) emits once. The flag's re-query is let through Room before the add starts ([settle]), so the two never
+     * coalesce into one emission.
+     */
+    @Test
+    fun ids_doesNotReEmitAnUnchangedIndex() = runBlocking {
+        val index = TrackerDomainIndex(store, farm, "todo")
+        val first = "00000000-0000-0000-0000-0000000000A1"
+        val second = "00000000-0000-0000-0000-0000000000A2"
+        store.setText(farm, "todo", first, """{"repeat":"none","title":"Ship parsnips"}""")
+        index.write(listOf(first))
+        val emissions = CopyOnWriteArrayList<List<String>>()
+        room.scope(Dispatchers.IO).launch { index.ids().collect { emissions += it } }
+        await(emissions) { emissions.lastOrNull() == listOf(first) }
+
+        store.setCompleted(farm, "todo", first, true)
+        settle()
+        assertTrue("the flag is written", store.slots(farm, "todo", first).completed)
+        // iOS `add`: the text row, then the index with the id appended.
+        store.setText(farm, "todo", second, """{"repeat":"none","title":"Water crops"}""")
+        index.write(listOf(first, second))
+        settle()
+        await(emissions) { emissions.lastOrNull() == listOf(first, second) }
+        assertEquals(listOf(listOf(first), listOf(first, second)), emissions.toList())
+    }
+
+    /** Lets Room's thread run what a write queued: the invalidation refresh, then the observer's re-query. */
+    private suspend fun settle() = repeat(4) { withContext(room.io) {} }
+
+    private suspend fun await(seen: List<List<String>>, condition: () -> Boolean) {
+        val met = withTimeoutOrNull(10_000) { while (!condition()) delay(5) }
+        checkNotNull(met) { "timed out; emissions: $seen" }
     }
 
     @Test

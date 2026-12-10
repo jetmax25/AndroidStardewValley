@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| in-review | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.1.9, 13.6.1 (deleted from the backlog by the sprint-7 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Notes & to-dos (fixes on a ticked row); Co-op players, per-player/shared progress and Crops (profit, my plantings, fruit trees, best use) (the two writers, bytes unchanged)
@@ -28,14 +28,14 @@
 
 ## Acceptance criteria
 
-- [ ] `CoopRosterTest.encode_writesIosBytes_forEveryEscapedCharacter`: a record named `"A/B \"C\" \\ \n\r\t\b\u000C\u0001é"` with and without `uniqueMultiplayerId` encodes to the exact text (written out in the test: `{"isHost":true,"name":"A\/B \"C\" \\ \n\r\t\b\f\u0001é","uniqueMultiplayerID":"42"}` and the same without the last key); run against the old encoder before the change, the same strings pass (recorded: bytes unchanged). The existing round-trip cases (`:119-129`) pass unchanged.
-- [ ] `PlantingsStoreTest.encode_writesIosBytes_withAndWithoutTheOptionalKeys`: a planting with a fertilizer and a quantity, and one with neither, encode to exact texts written out in the test (keys sorted at every level, `/` as `\/`); the old `encode` gives the same strings (recorded). `testThePlantingFormatIsTheIndexAndOneJSONTextPerUUID` (`:93`, iOS's case) passes unchanged.
-- [ ] `grep -n "appendJsonString" app/src/main/java/com/pickledgames/stardewvalleyguide/farm/CoopRoster.kt` finds nothing.
-- [ ] `TodosListModelTest.aFarmSwitch_neverGroupsOneFarmsToDosByTheOtherFarmsDay`: farm A on day 9 with a to-do due day 9 ("Today"), farm B on day 20 with none; the test holds B's to-do re-query with a Room query-callback gate, switches to B, and records every `state` emission until B's list shows; no emission puts A's to-do under "Overdue". On the old `combine` the held query lets one such emission through (recorded).
-- [ ] `TodosListModelTest.aDayChangeReGroupsWithoutRebuildingTheSource` (existing A14 case) passes unchanged.
-- [ ] `TrackerDomainIndexTest.ids_doesNotReEmitAnUnchangedIndex`: collecting `ids()` of the to-do domain, a completion flag set on a listed to-do (same ids) adds no emission; adding a to-do emits once.
-- [ ] No golden changes.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `CoopRosterTest.encode_writesIosBytes_forEveryEscapedCharacter`: a record named `"A/B \"C\" \\ \n\r\t\b\u000C\u0001é"` with and without `uniqueMultiplayerId` encodes to the exact text (written out in the test: `{"isHost":true,"name":"A\/B \"C\" \\ \n\r\t\b\f\u0001é","uniqueMultiplayerID":"42"}` and the same without the last key); run against the old encoder before the change, the same strings pass (recorded: bytes unchanged). The existing round-trip cases (`:119-129`) pass unchanged.
+- [x] `PlantingsStoreTest.encode_writesIosBytes_withAndWithoutTheOptionalKeys`: a planting with a fertilizer and a quantity, and one with neither, encode to exact texts written out in the test (keys sorted at every level, `/` as `\/`); the old `encode` gives the same strings (recorded). `testThePlantingFormatIsTheIndexAndOneJSONTextPerUUID` (`:93`, iOS's case) passes unchanged.
+- [x] `grep -n "appendJsonString" app/src/main/java/com/pickledgames/stardewvalleyguide/farm/CoopRoster.kt` finds nothing.
+- [x] `TodosListModelTest.aFarmSwitch_neverGroupsOneFarmsToDosByTheOtherFarmsDay`: farm A on day 9 with a to-do due day 9 ("Today"), farm B on day 20 with none; the test holds B's to-do re-query with a Room query-callback gate, switches to B, and records every `state` emission until B's list shows; no emission puts A's to-do under "Overdue". On the old `combine` the held query lets one such emission through (recorded).
+- [x] `TodosListModelTest.aDayChangeReGroupsWithoutRebuildingTheSource` (existing A14 case) passes unchanged.
+- [x] `TrackerDomainIndexTest.ids_doesNotReEmitAnUnchangedIndex`: collecting `ids()` of the to-do domain, a completion flag set on a listed to-do (same ids) adds no emission; adding a to-do emits once.
+- [x] No golden changes.
+- [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
@@ -45,7 +45,29 @@
 | (Plan) Keep `IosJson` / `IosJsonObject` in place and point the two writers at them, instead of moving them to a new file. | A move of a shared helper is its own single-writer ticket (LANES rule 1); the row asks for one escaper, not a new home. |
 | (Plan) No persisted name changes: every byte written stays the same, pinned by exact-text tests that also pass on the old code. | D10 / LANES rule 10. |
 | (Plan) No lock or two-thread test: no read-modify-write changes here. | LANES rule 2 applies to writes; these are encoders and a read pairing. |
+| (Impl) The KDoc naming the two new callers is `IosJson`'s (in `notes/TrackerDomainIndex.kt`, a Files entry); `IosJsonObject`'s KDoc (in `notes/TodoStore.kt`) is not edited. | `TodoStore.kt` is Out of scope ("no edit"); `IosJson`'s KDoc names both helpers and every caller, so one place says it. |
+| (Impl) `NotesSource.todos()` is deleted with `today`: after the change its only reader (`TodosListModel.state`) reads `todosAndDay()`, and no other main or test code calls it (grep). | A second way to read the list unpaired from its day is the bug this ticket removes; same file, same scope line. |
+| (Impl) The `ids()` test writes its rows and the index directly, not through the class's `add` helper. | That helper appends to `index.current()`, which already lists the new live row, so the stored index holds the id twice (a test-helper quirk, left as is: other tests use it and only read `current()`). |
+| (Impl) The farm-switch test builds its own Room database (default multi-thread query pool, `FarmStore` on `Dispatchers.IO`) instead of `RoomTestDb`. | Holding B's to-do query on `RoomTestDb`'s one thread would also hold the farms read that moves the day, so the race could not happen. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+- Files: the ticket's eight Files entries and this ticket; nothing else. No golden added, changed or re-recorded (`git status` after `verifyRoborazziDebug`: only those nine files).
+- Code:
+  - `farm/CoopRoster.kt`: `encode` is `IosJsonObject.write` over `IosJson.quote`d values (`isHost` as `true`/`false`, `uniqueMultiplayerID` left out when null); `appendJsonString` deleted. Decoder, `checkAdd`, `ROW_LIMIT` untouched.
+  - `crops/Planting.kt`: `encode()` is one `IosJsonObject.write` per level (`modifiers`, `plantedOn` nested `write` results).
+  - `notes/TrackerDomainIndex.kt`: `ids()` ends in `.distinctUntilChanged()`; `IosJson`'s KDoc names every caller, the two new ones included.
+  - `notes/TodosListModel.kt`: `NotesSource.todosAndDay()` (inside `stores.flatMapLatest`, the to-dos combined with `farm.filter { it?.id == s.farmId }.map(::dayOf).distinctUntilChanged()`); `TodosListModel.state` reads it; `NotesSource.today` and `NotesSource.todos()` deleted (no other reader).
+- Tests added (all four new, by the ticket's names): `CoopRosterTest.encode_writesIosBytes_forEveryEscapedCharacter`, `PlantingsStoreTest.encode_writesIosBytes_withAndWithoutTheOptionalKeys`, `TodosListModelTest.aFarmSwitch_neverGroupsOneFarmsToDosByTheOtherFarmsDay`, `TrackerDomainIndexTest.ids_doesNotReEmitAnUnchangedIndex`. The two byte tests also decode their literal texts (rows written by the old writer still read). iOS cases kept green unchanged: `testTheRowTextIsSortedKeyJSONWithoutTheId`, `testThePlantingFormatIsTheIndexAndOneJSONTextPerUUID`, `aDayChangeReGroupsWithoutRebuildingTheSource`.
+- Old code (tests first, main code at `0dedfd54`; the four classes, 54 tests): 2 failed. Both byte tests passed (bytes unchanged). `aFarmSwitch_neverGroupsOneFarmsToDosByTheOtherFarmsDay` FAILED: "A's to-do grouped by B's day: [TodosListState(… group=OVERDUE, rows=[… title=Ship parsnips …])…]". `ids_doesNotReEmitAnUnchangedIndex` failed then on a test-helper quirk (see Decisions), so its old-code failure is M1 below.
+- Mutations (applied together, one run of the four classes, 54 tests, then each file restored byte for byte):
+  - M1 `ids()` without `.distinctUntilChanged()`: `ids_doesNotReEmitAnUnchangedIndex` FAILED (`[[A1], [A1], [A1, A2], …]`, the flag's re-emission).
+  - M2 `CoopRoster.encode` writes the name unescaped (`"\"" + name + "\""`): `encode_writesIosBytes_forEveryEscapedCharacter` and `testTheRowTextIsSortedKeyJSONWithoutTheId` FAILED.
+  - M3 `Planting.encode` writes `"fertilizerId":null` when there is none: `encode_writesIosBytes_withAndWithoutTheOptionalKeys` and `aPlantingWithNoFertilizerOrQuantityLeavesThoseKeysOut` FAILED.
+  - M4 `todosAndDay` without the `filter { it?.id == s.farmId }` (day read from any current farm): survived. The new inner subscribes to the shared farm flow after it already replays farm B, so the held B query never shows it; the filter covers only the window where the old inner sees B's farm before `stores` switches, which this gate does not open. The old two-flow `combine` (the bug itself) is killed, as recorded above.
+- Validate (local, this tree): `assembleDebug lintDebug performanceTest` BUILD SUCCESSFUL in 2m 12s; `testDebugUnitTest verifyRoborazziDebug` BUILD SUCCESSFUL in 7m 54s (3559 tests, 0 failures, 0 errors, 0 skipped); `check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check` all exit 0.
+- Downstream notes (checked against the code at this head):
+  - A new writer of iOS JSON text uses `IosJsonObject.write` (`notes/TodoStore.kt`) and `IosJson.quote` (`notes/TrackerDomainIndex.kt`); callers now: `TrackerDomainIndex`, `TodoStore`, `NotesStore`, `animals/RosterEntry`, `farm/CoopRoster`, `crops/Planting`. Both are `internal`, so any module-internal package can use them; a move to a shared file is still its own single-writer ticket.
+  - `TrackerDomainIndex.ids()` / `current()` have no main-code reader at this head (`TodoStore` and `NotesStore` read `TrackerDomainIndex.union` over their own `progress` read); a future reader of `ids()` gets only changed indexes.
+  - `NotesSource` no longer has `today` or `todos()`; a screen that needs the to-do list with its day reads `todosAndDay()`. The to-do editor's `today` (`todoEditor`, `todayOf`) is unchanged.
+  - ASV-525 (teardown lock check): the new tests take no lock. The farm-switch test owns its own database and scope and closes both in `finally` (gate released there too, and it times out after 10 s by itself); the `ids()` test's collector is on `room.scope(Dispatchers.IO)`, cancelled by `RoomTestDb`.
