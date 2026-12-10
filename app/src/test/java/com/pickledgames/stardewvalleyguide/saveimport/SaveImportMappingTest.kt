@@ -18,12 +18,18 @@ import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
+import com.squareup.moshi.Moshi
+import com.squareup.moshi.Types
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -37,7 +43,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
+import java.io.InputStream
+import java.nio.file.Files
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * ASV-477: the mapping table and the empty farm from the bundled tables, in Android's keys (sprint-6b README decision
@@ -330,7 +341,149 @@ class SaveImportMappingTest {
             assertNotNull(emptyFarm.friendship.known[hearts.entityId])
         }
 
+    // ASV-549 (BACKLOG 14.1.7, 14.1.8)
+
+    /**
+     * Swift's `Int(_:)` reads ASCII digits only (iOS `SaveImportMapping+Pipeline.swift:30-32` `dishID`, `:291-294`
+     * `goldAmount` at `034ccf35`). Kotlin's `toIntOrNull`, the code before ASV-549, read both as numbers (194, 2500).
+     */
+    @Test
+    fun dishAndGoldKeysAreAsciiOnly() {
+        assertNull(SaveImportKeys.dishLegacyKey("١٩٤"))
+        assertNull(SaveImportMappingBuilder.goldAmount("٢,٥٠٠g"))
+        assertEquals(194, SaveImportKeys.dishLegacyKey("194"))
+        assertEquals(2_500, SaveImportMappingBuilder.goldAmount("2,500g"))
+    }
+
+    /**
+     * A bundle slot with no `itemId` resolves its item over the **merged** item graph (`buildMapping`'s
+     * `graph = guideData.itemGraph()`, ASV-477 Decisions). The bundled tables are copied with one standard slot renamed
+     * to "Pack Parsnip High Quality", an item only a pack holds; once the pack is active the slot maps to that item.
+     * Over the vanilla graph (`guideData.vanillaItemGraph()`) the slot stays unresolved: null.
+     */
+    @Test
+    fun anUnnamedSlotResolvesOverTheMergedItemGraph() =
+        blocking {
+            val root = Files.createTempDirectory("asv549-pack").toFile()
+            try {
+                val packs = packsGuideData(root)
+                assertTrue(packs.setActivePacks(listOf(PACK)))
+                val slot =
+                    SaveImportMappingBuilder.mapping(packs).bundles.single { it.name == QUALITY_CROPS }.slots
+                        .single { it.key.endsWith(".$PACK_SLOT") }
+                assertEquals(PACK_ITEM, slot.itemId)
+                assertEquals("the slot's gold quality", 2, slot.quality)
+            } finally {
+                root.deleteRecursively()
+            }
+        }
+
+    /**
+     * `cached` reads `packGeneration` **before** the build (KDoc of `SaveImportMappingBuilder.mapping`), so a build that
+     * races a pack change is stored under the old generation and the next call rebuilds. The build is held by a gate
+     * (the source blocks its first read of `Fish.json`, the first table the build opens) while `setActivePacks` moves
+     * the generation; once released, the next `mapping()` is a new instance. With the generation read after the build,
+     * the stale table is stored under the new generation and the next call returns it.
+     */
+    @Test
+    fun aBuildThatRacesAPackChange_isRebuiltOnTheNextCall() {
+        val building = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val source =
+            object : GuideDataSource {
+                private val files = FileGuideDataSource(GuideDataTestFiles.assetsDir)
+
+                override fun open(path: String): InputStream {
+                    if (path == "Fish.json" && building.count > 0) {
+                        building.countDown()
+                        release.await(GATE_SECONDS, TimeUnit.SECONDS)
+                    }
+                    return files.open(path)
+                }
+
+                override fun list(path: String): List<String> = files.list(path)
+            }
+        val packs = GuideData(source, includeFixturePacks = true)
+        try {
+            runBlocking(Dispatchers.Default) {
+                val build = async(Dispatchers.Default) { SaveImportMappingBuilder.mapping(packs) }
+                assertTrue("the build reached its gate", withContext(Dispatchers.IO) { building.await(GATE_SECONDS, TimeUnit.SECONDS) })
+                val before = packs.packGeneration.value
+                assertTrue(packs.setActivePacks(listOf("test")))
+                assertEquals(before + 1, packs.packGeneration.value)
+                release.countDown()
+                val raced = withTimeout(TIMEOUT_MS) { build.await() }
+                val next = SaveImportMappingBuilder.mapping(packs)
+                assertNotSame("the raced build was kept for the new generation", raced, next)
+                assertSame(next, SaveImportMappingBuilder.mapping(packs))
+            }
+        } finally {
+            release.countDown()
+        }
+    }
+
+    /**
+     * The bundled tables with `Bundles.json` copied into [root] with Quality Crops' "Parsnip High Quality" slot renamed
+     * [PACK_SLOT], and one pack, [PACK], whose `Items.json` adds [PACK_ITEM] named "Pack Parsnip".
+     */
+    private fun packsGuideData(root: File): GuideData {
+        val moshi = Moshi.Builder().build()
+        val json = moshi.adapter<Map<String, Any?>>(Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java))
+        val assets = GuideDataTestFiles.assetsDir
+        val bundles = json.fromJson(File(assets, "Bundles.json").readText())!!
+
+        @Suppress("UNCHECKED_CAST")
+        val rows =
+            (bundles["rows"] as List<Map<String, Any?>>).map { bundle ->
+                if (bundle["name"] != QUALITY_CROPS) return@map bundle
+                val items =
+                    (bundle["items"] as List<Map<String, Any?>>).map { item ->
+                        if (item["name"] == "Parsnip High Quality") item + ("name" to PACK_SLOT) else item
+                    }
+                bundle + ("items" to items)
+            }
+        File(root, "Bundles.json").writeText(json.toJson(bundles + ("rows" to rows)))
+
+        @Suppress("UNCHECKED_CAST")
+        val parsnip = (json.fromJson(File(assets, "Items.json").readText())!!["rows"] as List<Map<String, Any?>>).first { it["id"] == "(O)24" }
+        val folder = File(root, "Packs/$PACK").apply { mkdirs() }
+        File(folder, "Items.json").writeText(
+            json.toJson(
+                mapOf(
+                    "table" to "Items", "schemaVersion" to 1, "contentVersion" to 1, "gameVersion" to "1.6.15",
+                    "rows" to listOf(parsnip + mapOf("id" to PACK_ITEM, "name" to "Pack Parsnip", "aliases" to emptyList<String>())),
+                ),
+            ),
+        )
+        File(folder, "manifest.json").writeText(
+            json.toJson(
+                mapOf(
+                    "id" to PACK, "name" to "Pack $PACK", "version" to "1.0.0", "attribution" to "Synthetic",
+                    "gameVersion" to "1.6.15", "schemaVersion" to 1, "tables" to listOf("Items.json"),
+                ),
+            ),
+        )
+        val source =
+            object : GuideDataSource {
+                private fun file(path: String): File =
+                    when {
+                        path == "Bundles.json" || path == "Packs" || path.startsWith("Packs/") -> File(root, path)
+                        else -> File(assets, path)
+                    }
+
+                override fun open(path: String): InputStream = file(path).inputStream()
+
+                override fun list(path: String): List<String> = file(path).list()?.toList().orEmpty()
+            }
+        return GuideData(source)
+    }
+
     private companion object {
         const val TIMEOUT_MS = 60_000L
+        const val GATE_SECONDS = 10L
+        const val QUALITY_CROPS = "Quality Crops Bundle"
+        const val PACK = "asv549"
+        const val PACK_SLOT = "Pack Parsnip High Quality"
+        const val PACK_ITEM = "asv549:Pack Parsnip"
     }
 }

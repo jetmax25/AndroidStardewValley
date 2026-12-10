@@ -201,7 +201,7 @@ class SaveXmlReader internal constructor(
 
     override fun endElement(uri: String?, localName: String?, qName: String?) {
         if (capturing) {
-            values[stack.joinToString("/")] = buffer.toString().trim()
+            values[stack.joinToString("/")] = SwiftText.trim(buffer.toString())
             capturing = false
         }
         sink?.didEnd(stack)

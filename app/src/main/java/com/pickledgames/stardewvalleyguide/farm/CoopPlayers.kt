@@ -33,7 +33,8 @@ class CoopWriteException(val error: CoopRoster.WriteError) : Exception("Co-op ro
  * player is device-local ([preference]). Every roster write is a read-modify-write under the process-wide lock of its
  * farm ([lockFor], LANES rule 2): it decides from a fresh read inside the lock, writes, then stores the farm's
  * `playerCount` through [FarmStore.updateContext] (the one farm-row write path, LANES rule 13), the roster read again
- * and [CoopPlayerCount.playerCount] applied inside that transaction to the `ctx` it hands over.
+ * and [CoopPlayerCount.playerCount] applied inside that transaction to the `ctx` it hands over. [addPlayer] also makes
+ * its read, check and writes one Room transaction, which orders it against a save import's (ASV-549).
  *
  * Never a check-off: no write here sets a completion flag on a progress domain (only the roster's tombstone).
  *
@@ -134,12 +135,27 @@ class CoopPlayers(
 
     /**
      * Adds [record] as given (a save import, sprint 6b, names the id and the `uniqueMultiplayerID`), through
-     * [CoopRoster.checkAdd] on the rows read inside the lock. Throws [CoopWriteException] when it refuses.
+     * [CoopRoster.checkAdd]. Throws [CoopWriteException] when it refuses, having written nothing.
+     *
+     * Under the lock, and the roster read, [CoopRoster.checkAdd], the row write and the `playerCount` write are one
+     * Room transaction ([FarmStore.inTransaction]; ASV-549, BACKLOG 14.1.4): a save import adds farmhands inside its own
+     * transaction without the lock (its block cannot suspend), so only the transaction orders the two. The import
+     * commits wholly before the read (the add then sees its farmhands and refuses past [CoopRoster.ROW_LIMIT]) or waits
+     * until the add has committed (the import's own `checkAdd` then refuses), so the live farmhands never pass the limit.
      */
     suspend fun addPlayer(farmId: Long, record: PlayerRecord) {
-        rosterWrite(farmId) { rows ->
-            CoopRoster.checkAdd(record, farmId, rows)?.let { throw CoopWriteException(it) }
-            store.setText(farmId, CoopRoster.DOMAIN, record.id, CoopRoster.encode(record))
+        lockFor(farmId).withLock {
+            store.inTransaction {
+                val rows = store.rowsNow(farmId, CoopRoster.DOMAIN)
+                val before = CoopRoster.players(farmId, rows).size
+                CoopRoster.checkAdd(record, farmId, rows)?.let { throw CoopWriteException(it) }
+                store.setTextNow(farmId, CoopRoster.DOMAIN, record.id, CoopRoster.encode(record))
+                store.updateContextNow(farmId) { ctx ->
+                    val players = CoopRoster.players(farmId, store.rowsNow(farmId, CoopRoster.DOMAIN)).size
+                    ctx.copy(playerCount = CoopPlayerCount.playerCount(players, before, ctx.playerCount))
+                }
+            }
+            publish(farmId)
         }
     }
 

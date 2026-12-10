@@ -50,7 +50,7 @@ class CalendarEngine(
         Birthday(villager.name, season, birthday.day)
     }
 
-    private val festivals: List<Festival> = festivals.filter(::isDecodable)
+    private val festivals: List<Festival> = festivals.filter(FestivalTables::isDecodable)
         .sortedBy { it.inGameOrder }
         .map { Festival(it.id, seasonOf(it.season)!!, it.days, it.shopsClosed) }
 
@@ -252,14 +252,5 @@ class CalendarEngine(
             val days = raw.mapNotNull(FarmWeekday::fromRaw)
             return if (days.size == raw.size) days else null
         }
-
-        /** iOS `FestivalRow.dto`: an unknown season, shop-stock kind or bring-list purpose drops the festival. */
-        private fun isDecodable(row: FestivalRow): Boolean =
-            seasonOf(row.season) != null &&
-                row.shopStock.all { it.kind in FESTIVAL_STOCK_KINDS } &&
-                row.bringList.all { it.purpose in FESTIVAL_BRING_PURPOSES }
-
-        private val FESTIVAL_STOCK_KINDS = setOf("item", "recipe")
-        private val FESTIVAL_BRING_PURPOSES = setOf("eggHunt", "luauSoup", "grangeDisplay", "other")
     }
 }

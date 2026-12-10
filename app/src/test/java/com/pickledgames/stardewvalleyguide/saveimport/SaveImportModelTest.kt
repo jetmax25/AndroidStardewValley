@@ -218,7 +218,7 @@ class SaveImportModelTest {
                 ),
             )
             assertEquals("the save's UniqueMultiplayerID is recorded", "-571", apply.id)
-            assertTrue("no farmhands until ASV-487", apply.farmhands.isEmpty())
+            assertTrue("the test bed's snapshot has no farmhands, so none is passed", apply.farmhands.isEmpty())
             assertEquals("museum progress unchanged", setOf("artifact|Chipped Amphora"), bed.farm.museum.done)
             assertEquals("fish progress updated", setOf("Sunfish", "Pufferfish"), bed.farm.fish.done)
             val phase = model.phase as SaveImportPhase.Applied
@@ -282,7 +282,7 @@ class SaveImportModelTest {
             assertTrue(create.diff[ImportCategory.MUSEUM].toUncomplete.isEmpty())
             assertEquals(FarmImportDiff.make(SaveImportTestBed.emptyFarm(), bed.snapshot, bed.mapping), create.diff)
             assertFalse("a toggle turned off is not written to the new farm", ImportCategory.FRIENDSHIP in create.categories)
-            assertTrue("no farmhands until ASV-487", create.farmhands.isEmpty())
+            assertTrue("the test bed's snapshot has no farmhands, so none is passed", create.farmhands.isEmpty())
             val phase = model.phase as SaveImportPhase.Applied
             assertEquals("Created “Willow”", phase.title)
             // Android: the lines are the empty-farm diff's rows (iOS 277-279), not the current farm's.

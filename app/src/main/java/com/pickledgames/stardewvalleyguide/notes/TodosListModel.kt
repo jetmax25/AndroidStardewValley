@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -38,8 +39,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * The current farm's to-do and note stores (iOS `NotesFeatureDependencies.todos` / `.notes`), one pair per farm id.
  *
  * **One source per farm id (A14, LANES rule 3).** [stores] keys on `currentFarm().map { it?.id }.distinctUntilChanged()`,
- * so a day change, a rename or a context edit never builds a new pair (a farm switch does); [today] follows the
- * current farm's date on its own. The host remembers one [NotesSource] per screen group (ASV-428) and hands it to
+ * so a day change, a rename or a context edit never builds a new pair (a farm switch does); [todosAndDay] pairs a
+ * pair's to-dos with its own farm's date. The host remembers one [NotesSource] per screen group (ASV-428) and hands it to
  * every list model; an editor takes the pair it opens on ([current]).
  *
  * The stores' own `today` is read fresh from farm [FarmNotesStores.farmId]'s row at each write ([dayOf]), never from
@@ -61,14 +62,21 @@ class NotesSource(
             .map { id -> id?.let(::build) }
             .shareIn(scope, SharingStarted.Eagerly, replay = 1)
 
-    /** The current farm's day as `FarmDate.absoluteDay` (0 with no farm), what the to-do groups read. */
-    val today: Flow<Int> = farm.map { dayOf(it) }.distinctUntilChanged()
-
     /** How many store pairs this source has built: one per farm id it has shown (the A14 test reads it). */
     internal val buildCount: Int get() = builds.get()
 
-    /** The current farm's to-dos, in index order (empty with no farm). */
-    fun todos(): Flow<List<TodoRecord>> = stores.flatMapLatest { it?.todos?.todos() ?: flowOf(emptyList()) }
+    /**
+     * The current farm's to-dos (index order) with that same farm's day as `FarmDate.absoluteDay`: what the to-do groups
+     * read (iOS `TodosViewModel.reload()` reads `today` and `store.all()` together, from the one farm it is built for).
+     * Both halves come from the stores' farm [FarmNotesStores.farmId], so a pair never holds one farm's list and
+     * another's day: on a farm switch nothing is emitted until the new farm's list has been read (ASV-542). A day
+     * change or rename re-pairs without rebuilding the stores (A14). Empty and 0 with no farm.
+     */
+    fun todosAndDay(): Flow<Pair<List<TodoRecord>, Int>> = stores.flatMapLatest { s ->
+        if (s == null) return@flatMapLatest flowOf(emptyList<TodoRecord>() to 0)
+        val day = farm.filter { it?.id == s.farmId }.map(::dayOf).distinctUntilChanged()
+        combine(s.todos.todos(), day) { todos, today -> todos to today }
+    }
 
     /** The current farm's notes, in index order (empty with no farm). */
     fun notes(): Flow<List<NoteRecord>> = stores.flatMapLatest { it?.notes?.notes() ?: flowOf(emptyList()) }
@@ -183,7 +191,7 @@ class TodosListModel(
     var openNotesList: (() -> Unit)? = null
 
     val state: StateFlow<TodosListState> =
-            combine(source.todos(), source.notes().map { it.size }, source.today, menu.options, search) { todos, notes, today, options, text ->
+            combine(source.todosAndDay(), source.notes().map { it.size }, menu.options, search) { (todos, today), notes, options, text ->
                 state(todos, notes, today, options, text)
             }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, TodosListState())
 
