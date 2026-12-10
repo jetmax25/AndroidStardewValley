@@ -397,11 +397,12 @@ class RaccoonModelsTest {
     /**
      * Two sources of one farm (two tabs, DECISIONS A18), each writing on its own real thread over a [FarmStore] with
      * `Dispatchers.IO` on a database this test opens. From request 1 ticked (the stump done), one source unticks 1 while
-     * the other ticks 2. Each write is held after its guard read until the other source has read too (the tick until the
-     * untick has landed), so with a lock per source the tick acts on a read the untick made stale and leaves 2 ticked
-     * with 1 unticked, past the next request. Under the farm's lock the tick reads after the untick or before it: 2 is
-     * never ticked once 1 is unticked (the untick first: nothing ticked; the tick first: 2 alone, the untick of 1 is
-     * allowed on any ticked request).
+     * the other ticks 2. The untick's write starts first and is held, inside its lock, until the tick has made its guard
+     * read (at most 1 s); the tick is then held until the untick has landed. With a lock per source (or a guard read
+     * made before the lock) the tick acts on a read the untick made stale and leaves 2 ticked with 1 unticked, past the
+     * next request. Under the farm's lock the tick reads only after the untick has landed: 1 is the next again, 2 has no
+     * box, and nothing is ticked. (Had the tick come first, 2 alone would be ticked: an untick of 1 is allowed on any
+     * ticked request, as on iOS.)
      */
     @Test
     fun twoSourcesOnTwoThreads_neverTickPastTheNextRequest() {
@@ -423,14 +424,14 @@ class RaccoonModelsTest {
             fun tab() = RaccoonSource(requests, flowOf(RaccoonFarm(flags, quests)), sources, items)
             val unticker = tab()
             val ticker = tab()
+            val untickInside = CountDownLatch(1)
             val tickerRead = CountDownLatch(1)
             val untickLanded = CountDownLatch(1)
             val landed = CopyOnWriteArrayList<String>()
-            val start = CountDownLatch(1)
             val untick = pool.submit {
-                start.await()
                 runBlocking {
                     unticker.write { progress, catalog ->
+                        untickInside.countDown()
                         tickerRead.await(1, TimeUnit.SECONDS)
                         RaccoonListModel.toggleRequest(progress, catalog, "1")
                         landed += "untick"
@@ -438,8 +439,8 @@ class RaccoonModelsTest {
                     }
                 }
             }
+            assertTrue("the untick took its lock", untickInside.await(10, TimeUnit.SECONDS))
             val tick = pool.submit {
-                start.await()
                 runBlocking {
                     ticker.write { progress, catalog ->
                         tickerRead.countDown()
@@ -449,13 +450,11 @@ class RaccoonModelsTest {
                     }
                 }
             }
-            start.countDown()
             untick.get(10, TimeUnit.SECONDS)
             tick.get(10, TimeUnit.SECONDS)
 
-            val done = runBlocking { flags.doneRequestIds().first() }
-            val serial = if (landed.first() == "untick") emptySet() else setOf("2")
-            assertEquals("the taps landed $landed", serial, done)
+            assertEquals(listOf("untick", "tick"), landed.toList())
+            assertEquals("2 ticked past the next", emptySet<String>(), runBlocking { flags.doneRequestIds().first() })
         } finally {
             sources.cancel()
             pool.shutdownNow()

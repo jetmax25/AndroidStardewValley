@@ -261,12 +261,13 @@ class QuestsListModelTest {
     /**
      * Two sources of one farm (two tabs, DECISIONS A18), each writing on its own real thread over a [FarmStore] with
      * `Dispatchers.IO` on a database this test opens. From the opener done, one source unticks it while the other ticks
-     * the follow-up, whose box shows only while the opener is done. Each write is held after its guard read until the
-     * other source has read too (the ticker's until the untick has landed), so with a lock per source the ticker acts on
-     * a read the untick made stale and ticks a quest with no box. Under the farm's lock the ticker reads after the untick
-     * or before it: the end state is the two taps' in the order they landed (the untick first: nothing done; the tick
-     * first: the follow-up alone). The toggles themselves are one transaction each, so two plain ticks never lose one
-     * (the ticket's "two different quests" case passes with or without the lock); the lock keeps every write's guard.
+     * the follow-up, whose box shows only while the opener is done. The untick's write starts first and is held, inside
+     * its lock, until the tick has made its guard read (at most 1 s); the tick is then held until the untick has landed.
+     * With a lock per source (or a guard read made before the lock) the tick acts on a read the untick made stale and
+     * ticks a quest with no box. Under the farm's lock the tick reads only after the untick has landed, so nothing is
+     * done: the two taps' end state in the order they landed. The toggles themselves are one transaction each, so two
+     * plain ticks of two quests never lose one (the ticket's first case passes with or without the lock); the lock keeps
+     * every write's guard.
      */
     @Test
     fun twoSourcesOnTwoThreads_neverLoseAQuestTick() {
@@ -287,14 +288,14 @@ class QuestsListModelTest {
             )
             val unticker = tab()
             val ticker = tab()
+            val untickInside = CountDownLatch(1)
             val tickerRead = CountDownLatch(1)
             val untickLanded = CountDownLatch(1)
             val landed = CopyOnWriteArrayList<String>()
-            val start = CountDownLatch(1)
             val untick = pool.submit {
-                start.await()
                 runBlocking {
                     unticker.write { progress, catalog ->
+                        untickInside.countDown()
                         tickerRead.await(1, TimeUnit.SECONDS)
                         catalog.toggleQuest(progress, "opener")
                         landed += "untick"
@@ -302,8 +303,8 @@ class QuestsListModelTest {
                     }
                 }
             }
+            assertTrue("the untick took its lock", untickInside.await(10, TimeUnit.SECONDS))
             val tick = pool.submit {
-                start.await()
                 runBlocking {
                     ticker.write { progress, catalog ->
                         tickerRead.countDown()
@@ -313,13 +314,11 @@ class QuestsListModelTest {
                     }
                 }
             }
-            start.countDown()
             untick.get(10, TimeUnit.SECONDS)
             tick.get(10, TimeUnit.SECONDS)
 
-            val done = runBlocking { quests.doneQuestIds().first() }
-            val serial = if (landed.first() == "untick") emptySet() else setOf("follow-up")
-            assertEquals("the taps landed $landed", serial, done)
+            assertEquals(listOf("untick", "tick"), landed.toList())
+            assertEquals("the tick acted on the untick's stale read", emptySet<String>(), runBlocking { quests.doneQuestIds().first() })
         } finally {
             sources.cancel()
             pool.shutdownNow()
