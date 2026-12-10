@@ -240,7 +240,10 @@ class FarmRepository(
      * at [position]; a non-zero id is used as given. If it was the selected farm, the first remaining farm is selected,
      * written to [SELECTED_FARM_ID] and emitted on [getSelectedFarmChanges]; if it sat above the selection, the same
      * farm stays selected (ASV-102). The cached farm is resolved when this is called (the screens call it on the main
-     * thread), as [updateFarm] does.
+     * thread), as [updateFarm] does; an unsaved copy at a [position] the cache no longer has (a refresh removed a farm
+     * the screen's copied list still shows) deletes nothing and completes (ASV-532). When another farm was selected
+     * but [SELECTED_FARM_ID] names the deleted one (the new UI chose it meanwhile), the old screens' selection is
+     * written back to [SELECTED_FARM_ID], so both UIs agree (ASV-532).
      */
     fun deleteFarm(farm: Farm, position: Int): Completable {
         val target = resolve(farm, position) ?: return Completable.complete()
@@ -385,6 +388,8 @@ class FarmRepository(
 
     /** Reads every cached farm on `Schedulers.io()`, then applies the result on [mainScheduler]. */
     private fun refresh(): Maybe<Unit> = Single.create<Read> { emitter ->
+        // Farms this read loaded into the adapter, with the version each load left (ASV-532).
+        val loaded = HashMap<Long, Long>()
         val read = try {
             val seenInserts = ownInserts.toSet()
             // Every farm row; [farms] itself is not read here, off the main thread.
@@ -396,6 +401,7 @@ class FarmRepository(
                 if (version < 0) {
                     // A farm made elsewhere (the new UI, ASV-532): loaded as the first load does, appended by apply.
                     checklists.load(row)
+                    loaded[row.id] = checklists.version(row.id)
                     added += row
                 } else {
                     tracked += ReadFarm(row.id, version, row.name, row.farmType, checklists.read(row.id))
@@ -403,6 +409,9 @@ class FarmRepository(
             }
             Read(tracked, added, rows.mapTo(HashSet()) { it.id }, seenInserts)
         } catch (e: Exception) {
+            // No apply will append the farms this read loaded: untrack them (unless something changed them since), so
+            // the next refresh loads and appends them instead of taking them for cached farms (ASV-532).
+            for ((id, version) in loaded) if (checklists.version(id) == version) checklists.forget(id)
             // A disposed refresh (or a closed database) must not reach RxJavaPlugins: there is no global handler.
             emitter.tryOnError(e)
             return@create

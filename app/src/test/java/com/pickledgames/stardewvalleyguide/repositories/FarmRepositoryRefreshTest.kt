@@ -554,6 +554,9 @@ class FarmRepositoryRefreshTest {
         val deleted = copied[1].copy(name = "B2", fishes = mutableSetOf("Pufferfish"))
         assertEquals(0, repo.updateFarm(deleted, 1).blockingGet())
         assertEquals(0, repo.updateFarm(Farm("Unsaved", FarmType.Standard), 5).blockingGet())
+        repo.deleteFarm(Farm("Unsaved", FarmType.Standard), 5).blockingAwait()
+        assertEquals(listOf("A", "C2"), repo.getFarms().blockingGet().map { it.name })
+        assertEquals(listOf("A", "C2"), farmDao.getAllFarms().blockingGet().map { it.name })
         settle()
         assertEquals(listOf("A", "C2"), repo.getFarms().blockingGet().map { it.name })
         assertEquals(emptyList<Any>(), trackerDao.allRows(copied[1].id))
@@ -638,17 +641,93 @@ class FarmRepositoryRefreshTest {
      */
     @Test
     fun anOldScreenDeleteOfTheNewUisChoice_writesTheOldScreensSelectionBack() {
-        val a = farmDao.insertFarm(Farm("A", FarmType.Standard))
-        farmDao.insertFarm(Farm("B", FarmType.Standard))
+        farmDao.insertFarm(Farm("A", FarmType.Standard))
+        val b = farmDao.insertFarm(Farm("B", FarmType.Standard))
+        val c = farmDao.insertFarm(Farm("C", FarmType.Standard))
         val repo = FarmRepository(farmDao, preferences, LegacyChecklistAdapter(trackerDao, { map }))
         val farms = repo.getFarms().blockingGet()
-        assertEquals(a, repo.getSelectedFarm().blockingGet()!!.id)
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farms[1].id).commit()
+        assertEquals(b, repo.toggleSelectedFarm(FarmRepository.RIGHT).blockingGet().id)
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, c).commit()
 
-        repo.deleteFarm(farms[1], 1).blockingAwait()
+        repo.deleteFarm(farms[2], 2).blockingAwait()
 
-        assertEquals(a, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
-        assertEquals(a, repo.getSelectedFarm().blockingGet()!!.id)
+        assertEquals("the old screens' selection, not the first farm", b, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(b, repo.getSelectedFarm().blockingGet()!!.id)
+    }
+
+    /** ASV-532 review N2, negative: an old-screen delete of a farm `SELECTED_FARM_ID` does not name writes no selection. */
+    @Test
+    fun anOldScreenDeleteOfAnotherFarm_leavesTheNewUisChoice() {
+        farmDao.insertFarm(Farm("A", FarmType.Standard))
+        val b = farmDao.insertFarm(Farm("B", FarmType.Standard))
+        val c = farmDao.insertFarm(Farm("C", FarmType.Standard))
+        val repo = FarmRepository(farmDao, preferences, LegacyChecklistAdapter(trackerDao, { map }))
+        val farms = repo.getFarms().blockingGet()
+        assertEquals(b, repo.toggleSelectedFarm(FarmRepository.RIGHT).blockingGet().id)
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, c).commit()
+
+        repo.deleteFarm(farms[0], 0).blockingAwait()
+
+        assertEquals(c, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(b, repo.getSelectedFarm().blockingGet()!!.id)
+    }
+
+    /**
+     * ASV-532 review: a refresh whose read fails after it loaded a farm the new UI made leaves no trace in the adapter,
+     * so the next refresh loads and appends that farm (it is never tracked but uncached until a restart).
+     */
+    @Test
+    fun aRefreshThatFailsAfterLoadingANewFarm_letsTheNextRefreshAppendIt() {
+        farmDao.insertFarm(Farm("A", FarmType.Standard))
+        val changes = PublishSubject.create<Unit>()
+        val failNextRead = AtomicBoolean(false)
+        val failedReads = AtomicInteger()
+        val dao = object : FarmDao() {
+            override fun getAllFarms(): Single<List<Farm>> = Single.fromCallable {
+                val rows = farmDao.getAllFarms().blockingGet()
+                if (!failNextRead.getAndSet(false)) return@fromCallable rows
+                // The new farm first, then a row whose read throws: the refresh loads the new farm, then fails.
+                val newFarm = rows.single { it.name == "New" }
+                object : AbstractList<Farm>() {
+                    override val size = 2
+                    override fun get(index: Int): Farm {
+                        if (index == 0) return newFarm
+                        failedReads.incrementAndGet()
+                        throw IllegalStateException("read failed")
+                    }
+                }
+            }
+            override fun observeFarms(): Flow<List<Farm>> = farmDao.observeFarms()
+            override fun insertFarm(farm: Farm): Long = farmDao.insertFarm(farm)
+            override fun deleteFarm(farm: Farm) = farmDao.deleteFarm(farm)
+            override fun updateFarm(farm: Farm): Int = farmDao.updateFarm(farm)
+            override fun updateNameAndType(id: Long, name: String, farmType: String): Int =
+                    farmDao.updateNameAndType(id, name, farmType)
+            override fun updateContext(id: Long, day: Int, season: String, year: Int, farmType: String, route: String,
+                    remixedBundles: Boolean, gingerIslandUnlocked: Boolean, playerCount: Int,
+                    enabledPacks: String): Int = farmDao.updateContext(id, day, season, year, farmType, route,
+                    remixedBundles, gingerIslandUnlocked, playerCount, enabledPacks)
+            override suspend fun countFarms(): Int = error("unused")
+            override suspend fun insertRowSuspending(farm: Farm): Long = error("unused")
+            override fun farmById(id: Long): Farm? = farmDao.farmById(id)
+            override fun primaryFarmId(): Long? = farmDao.primaryFarmId()
+            override fun insertRow(farm: Farm): Long = error("unused")
+            override fun deleteRow(farm: Farm) = error("unused")
+            override fun deleteTrackerRows(farmId: Long) = error("unused")
+            override fun deleteLegacyRows(farmId: Long) = error("unused")
+        }
+        val repo = FarmRepository(dao, preferences, LegacyChecklistAdapter(trackerDao, { map }), changes, main)
+        repo.getFarms().blockingGet()
+        val created = runBlocking { store.createFarm("New", FarmType.Standard) }
+        failNextRead.set(true)
+
+        changes.onNext(Unit)
+        changes.onNext(Unit)
+
+        assertEventually("New appended after the failed read: ${repo.getFarms().blockingGet().map { it.name }}") {
+            failedReads.get() == 1 && repo.getFarms().blockingGet().map { it.id }.contains(created)
+        }
+        assertEquals(listOf("A", "New"), repo.getFarms().blockingGet().map { it.name })
     }
 
     /** Whether the repository under test no longer lists farm [id] (read on the test's io thread, after an apply ran). */
