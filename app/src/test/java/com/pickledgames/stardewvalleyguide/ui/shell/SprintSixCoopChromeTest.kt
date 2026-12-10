@@ -141,8 +141,9 @@ import org.robolectric.annotation.GraphicsMode
  *
  * Screens are hosted alone under a [ShellEnvironment] holding a real [CoopPlayers] ([liveShellEnvironment]), or inside
  * the whole [StardewShell] where a test reads a group's holder from its back-stack entry. A check that no chrome is
- * drawn waits first for the page's content and for [RosterProbe], a roster read mounted in the same frame as the page,
- * so the page's own roster read has had the same time to land.
+ * drawn waits first for the page's content and for [RosterProbe], mounted in the same frame as the page: a roster read
+ * and the switcher's own reads (`rememberCoopChrome`, non-null once the farm and its two players are read), so a page's
+ * own co-op item has had the same reads to land.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h2400dp")
@@ -235,16 +236,23 @@ class SprintSixCoopChromeTest {
 
     private fun shows(tag: String): Boolean = compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
 
-    private fun probeShows(players: Int): Boolean =
-        compose.onAllNodes(hasTestTag(PROBE_TAG) and hasText("roster $players")).fetchSemanticsNodes().isNotEmpty()
+    /** The probe shows [players] read and, as the switcher's own reads give it, whether a co-op item would draw. */
+    private fun probeShows(players: Int, chrome: Boolean): Boolean =
+        compose.onAllNodes(hasTestTag(PROBE_TAG) and hasText("roster $players, chrome $chrome")).fetchSemanticsNodes()
+            .isNotEmpty()
 
     private fun probeDrawn(): Boolean = shows(PROBE_TAG)
 
-    /** The roster's size as read now through [CoopPlayers.players], drawn once read (null draws nothing). */
+    /**
+     * The roster's size as read now through [CoopPlayers.players] (drawn once read; null draws nothing), and whether
+     * `rememberCoopChrome` (Today's row: always the switcher on a co-op farm) gives an item through the same reads a
+     * screen's bar makes.
+     */
     @Composable
     private fun RosterProbe() {
         val players by remember { coop.players(home) }.collectAsState(initial = null)
-        players?.let { Text("roster ${it.size}", Modifier.testTag(PROBE_TAG)) }
+        val chrome = rememberCoopChrome(CoopScreen.TODAY) != null
+        players?.let { Text("roster ${it.size}, chrome $chrome", Modifier.testTag(PROBE_TAG)) }
     }
 
     /** [screens] hosted alone, the one at [index] drawn under [RosterProbe] (a new probe per screen). */
@@ -351,17 +359,29 @@ class SprintSixCoopChromeTest {
     )
 
     /**
+     * The roots drawn in place of a page whose id the tables do not hold (iOS `openSearchResult` falls back to the
+     * feature's root builder, `AppShellCoordinator.swift:2168-2191`): an unknown machine, animal type and upgrade.
+     */
+    private fun rootsInPlace(): List<Pair<String, @Composable () -> Unit>> = listOf(
+        MachinesRootMetric.SCREEN_TAG to { MachinePageScreen(deps, ShellTab.Farm, UNKNOWN_MACHINE) },
+        AnimalChoresMetric.ROSTER_TAG to { AnimalPageScreen(deps, ShellTab.Farm, UNKNOWN) },
+        BuildingsListMetric.PLANNER_TAG to { UpgradePageScreen(deps, ShellTab.Farm, UNKNOWN) },
+    )
+
+    /**
      * The four roots on a farm with the host alone draw no co-op item; once Sam is added each draws the switcher, and
-     * never the Shared badge (each lists `professionToggles`, a player's own, or a tool level).
+     * never the Shared badge (each lists `professionToggles`, a player's own, or a tool level). The roots drawn in place
+     * of an unknown machine, animal type or upgrade draw it too.
      */
     @Test
     fun theFourRootsShowTheSwitcherOnlyOnACoopFarm() {
         val roots = roots()
+        val inPlace = rootsInPlace()
         var shown by mutableIntStateOf(0)
-        host(environment(), roots.map { it.second }) { shown }
+        host(environment(), (roots + inPlace).map { it.second }) { shown }
         roots.forEachIndexed { index, (tag, _) ->
             compose.runOnIdle { shown = index }
-            compose.waitUntil(TIMEOUT) { shows(tag) && probeDrawn() && !probeShows(2) }
+            compose.waitUntil(TIMEOUT) { shows(tag) && probeDrawn() && !probeShows(2, chrome = true) }
             compose.waitForIdle()
             assertEquals("root $index on a host-only farm", 0, chips())
             assertEquals("root $index on a host-only farm", 0, badges())
@@ -371,6 +391,11 @@ class SprintSixCoopChromeTest {
             compose.runOnIdle { shown = index }
             compose.waitUntil(TIMEOUT) { shows(tag) && chips() == 1 }
             assertEquals("root $index drew the Shared badge", 0, badges())
+        }
+        inPlace.forEachIndexed { index, (tag, _) ->
+            compose.runOnIdle { shown = roots.size + index }
+            compose.waitUntil(TIMEOUT) { shows(tag) && chips() == 1 }
+            assertEquals("root in place $index drew the Shared badge", 0, badges())
         }
     }
 
@@ -401,7 +426,7 @@ class SprintSixCoopChromeTest {
         host(environment(), screens) { shown }
         pages.forEachIndexed { index, (tag, _) ->
             compose.runOnIdle { shown = index }
-            compose.waitUntil(TIMEOUT) { shows(tag) && probeShows(2) }
+            compose.waitUntil(TIMEOUT) { shows(tag) && probeShows(2, chrome = true) }
             compose.waitForIdle()
             assertEquals("page $tag drew the switcher", 0, chips())
             assertEquals("page $tag drew the Shared badge", 0, badges())
@@ -437,7 +462,7 @@ class SprintSixCoopChromeTest {
      * stays unset), and ticking Keg's Owned writes the host's (shared) `machines` row.
      */
     @Test
-    fun withSamViewed_artisanAndTheToolAreSamsAndAMachineIsTheHosts() {
+    fun withSamViewed_artisanTillerAndTheToolAreSamsAndAMachineIsTheHosts() {
         val sam = addSam()
         view(sam)
         var shown by mutableIntStateOf(0)
@@ -455,6 +480,11 @@ class SprintSixCoopChromeTest {
         compose.waitUntil(TIMEOUT) { profession(ARTISAN, sam) == "on" }
         assertEquals("on", profession(ARTISAN, sam))
         assertNull("Artisan wrote the host's row", profession(ARTISAN, ProgressScope.HOST))
+        compose.waitUntil(TIMEOUT) { !SkillsProgress.lockFor(home, sam).isLocked }
+        compose.onNodeWithTag(HarvestCalculatorMetric.TILLER_TAG).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { profession(TILLER, sam) == "on" }
+        assertEquals("on", profession(TILLER, sam))
+        assertNull("Tiller wrote the host's row", profession(TILLER, ProgressScope.HOST))
 
         compose.runOnIdle { shown = 1 }
         scrollToRow(COPPER_PICKAXE)
@@ -638,6 +668,9 @@ class SprintSixCoopChromeTest {
         const val KEG = "(BC)12"
         const val WHITE_CHICKEN = "white-chicken"
         const val ARTISAN = "artisan"
+        const val TILLER = "tiller"
+        const val UNKNOWN = "none"
+        const val UNKNOWN_MACHINE = "(BC)none"
         const val PICKAXE = "pickaxe"
         const val COPPER_PICKAXE_TARGET = "Copper Pickaxe, 2,000g · Copper Bar × 5"
         val COPPER_PICKAXE = UpgradeRef(UpgradeKind.TOOL_UPGRADE, "pickaxe.copper")
