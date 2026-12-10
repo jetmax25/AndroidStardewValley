@@ -1,0 +1,102 @@
+package com.pickledgames.stardewvalleyguide.calendar
+
+// ASV-503: iOS `PrizeShopViewModel` (`Packages/CalendarFeature/Sources/CalendarFeature/FestivalViewModels.swift:255-343`
+// at `034ccf35`) without the view, English word for word. "I have N" is a what-if for this visit, not progress: iOS
+// keeps it in memory only and saves no key (LANES gate G4), so here it is a plain value the screen keeps
+// (`rememberSaveable`, A13) and passes in; this model holds no state and writes nothing.
+
+/**
+ * A festival-currency shop with "I have N <currency>". Buy mode (Calico Egg Merchant): a row is affordable when its
+ * cost is at most N. Sequence mode (the Trout Derby booth): each tag pays out the next prize in stock order, so with N
+ * tags the first N rows are "Reached".
+ */
+class PrizeShopModel(
+    val shop: PrizeShopRow,
+    /** The item graph's name for an item id; null for an id it does not hold (the raw id is shown, as iOS). */
+    private val itemName: (String) -> String?,
+) {
+    /** A row's mark (iOS `PrizeShopViewModel.State`). */
+    enum class State { AFFORDABLE, REACHED }
+
+    data class Row(
+        /** The row's index in the shop's stock. */
+        val id: Int,
+        val itemId: String,
+        /** "Bait ×20"; the name alone for one. */
+        val title: String,
+        /** "20 Calico Eggs · up to 10 · one of these each day". */
+        val subtitle: String,
+        val state: State?,
+    ) {
+        /** "Affordable", "Reached", or null. */
+        val stateText: String?
+            get() = when (state) {
+                State.AFFORDABLE -> AFFORDABLE_TEXT
+                State.REACHED -> REACHED_TEXT
+                null -> null
+            }
+    }
+
+    /** Where the host opens an item's detail (iOS `dependencies.openItem`). */
+    var openItem: ((String) -> Unit)? = null
+
+    /** "Calico Eggs". */
+    val currencyName: String = FestivalText.plural(itemName(shop.currencyItemId) ?: shop.currencyItemId)
+
+    /** "Calico Egg shop" / "Golden Tag prizes". */
+    val title: String
+        get() {
+            val singular = itemName(shop.currencyItemId) ?: shop.currencyItemId
+            return if (shop.mode == PrizeShopMode.SEQUENCE) "$singular prizes" else "$singular shop"
+        }
+
+    /** How the shop pays out, in the app's words. */
+    val explanation: String
+        get() = when (shop.mode) {
+            PrizeShopMode.BUY -> "Spend $currencyName on any row. Rows you can afford with what you have are marked."
+            PrizeShopMode.SEQUENCE -> "Each ${oneCurrency()} pays out the next prize, in this order."
+        }
+
+    /** "I have 100 Calico Eggs". */
+    fun haveText(have: Int): String = "I have $have $currencyName"
+
+    /** iOS `setHave(_:)`: [count] clamped to 0…[MAXIMUM], the value the screen keeps. Saves nothing. */
+    fun setHave(count: Int): Int = count.coerceIn(0, MAXIMUM)
+
+    /**
+     * iOS `setHave(text:)`: the field's digits only, the first four; anything else (or empty) is 0. Then clamped, the
+     * value the screen keeps. Saves nothing.
+     */
+    fun setHave(text: String): Int = setHave(text.filter(Char::isDigit).take(4).toIntOrNull() ?: 0)
+
+    /** The rows with [have] currency items, each marked as iOS `rows` marks it. */
+    fun rows(have: Int): List<Row> = shop.stock.mapIndexed { index, stock ->
+        val name = itemName(stock.itemId) ?: stock.itemId
+        val title = if (stock.quantity > 1) "$name ×${stock.quantity}" else name
+        val parts = mutableListOf("${stock.cost} ${if (stock.cost == 1) oneCurrency() else currencyName}")
+        stock.limit?.let { parts += "up to $it" }
+        if (stock.rotating) parts += ONE_EACH_DAY
+        val state = when (shop.mode) {
+            PrizeShopMode.BUY -> if (stock.cost <= have) State.AFFORDABLE else null
+            PrizeShopMode.SEQUENCE -> if (index < have) State.REACHED else null
+        }
+        Row(index, stock.itemId, title, parts.joinToString(" · "), state)
+    }
+
+    fun open(row: Row) {
+        openItem?.invoke(row.itemId)
+    }
+
+    /** iOS `itemName(currency) ?? currencyName`: one item's name, or the plural when the graph has no name. */
+    private fun oneCurrency(): String = itemName(shop.currencyItemId) ?: currencyName
+
+    companion object {
+        const val AFFORDABLE_TEXT: String = "Affordable"
+        const val REACHED_TEXT: String = "Reached"
+
+        /** The most "I have" holds (iOS `maximum`). */
+        const val MAXIMUM: Int = 999
+
+        const val ONE_EACH_DAY: String = "one of these each day"
+    }
+}
