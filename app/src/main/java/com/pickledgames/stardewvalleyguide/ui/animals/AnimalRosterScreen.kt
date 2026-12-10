@@ -70,7 +70,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
  * - Until the tables are loaded and the roster read once, only the bar and the list's header draw (LANES rule 6); so
  *   too on an entry opened again, until the shared model's state carries this entry's (empty) search.
  *
- * No Report button (LANES rule 7); no co-op item (ASV-481): the roster is shared (A20).
+ * No Report button (LANES rule 7). No co-op item: iOS mounts the player switcher on roots only (`coopScoped(.animals, …)`
+ * on the Animals root, [AnimalChoresScreen]), and My animals is a pushed page (LANES rule 15); the roster is shared besides
+ * (A20).
  */
 @Composable
 fun AnimalRosterScreen(deps: FarmDependencies, tab: ShellTab, modifier: Modifier = Modifier) {

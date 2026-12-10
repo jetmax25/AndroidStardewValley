@@ -36,6 +36,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
@@ -256,6 +257,15 @@ class AnimalsScreenTest {
     private fun label(node: SemanticsNodeInteraction): String =
         node.fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
 
+    /** Waits until [node]'s label reads [expected] (the node alone may still carry an earlier label). */
+    private fun waitForLabel(node: SemanticsNodeInteraction, expected: String) {
+        compose.waitUntil(TIMEOUT) { runCatching { label(node) }.getOrNull() == expected }
+    }
+
+    private fun height(node: SemanticsNodeInteraction): Int = node.fetchSemanticsNode().size.height
+
+    private val minimum: Float get() = with(compose.density) { 44.dp.toPx() }
+
     private fun customAction(node: SemanticsNodeInteraction, label: String) {
         val action = node.fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == label }
         compose.runOnUiThread { action.action() }
@@ -327,7 +337,7 @@ class AnimalsScreenTest {
     /**
      * iOS `testTheRootIsTitledAnimalsAndPushesTheRosterTheDetailAndTheForm`, its root and roster half: the root is
      * "Animals"; "My animals" pushes the roster, titled "My animals"; "Add animal" pushes the form's route and a row its
-     * entry's (both Coming soon until ASV-468).
+     * entry's. The form and the entry page are built (ASV-468); this test asserts their routes only.
      */
     @Test
     fun theRootIsTitledAnimalsAndPushesTheRosterTheEntryAndTheForm() {
@@ -429,7 +439,7 @@ class AnimalsScreenTest {
         addAnimal().performClick()
         waitForRoute("tab/Farm/animals/edit/new")
         back()
-        waitFor(entryRow(cow))
+        waitForLabel(entryRow(cow), "Daisy, White Cow · Barn")
 
         plank("Barn").assertExists()
         plank("Coop").assertExists()
@@ -485,7 +495,7 @@ class AnimalsScreenTest {
         assertNotNull(timed { farmStore.slots(farmId, AnimalsDomains.ANIMAL_ROSTER, hen.id).textValue })
         assertEquals(listOf("Henrietta"), entries().map { it.name })
         assertEquals(AnimalsKeys.ON, keptInside())
-        waitFor(entryRow(hen))
+        waitForLabel(entryRow(hen), "Henrietta, White Chicken · Coop")
         assertEquals("Henrietta, White Chicken · Coop", label(entryRow(hen)))
 
         val pet = AnimalChore.Pet.id(hen.id)
@@ -622,6 +632,73 @@ class AnimalsScreenTest {
         waitFor(chore(pet))
         assertTrue(onUi { model.menu.options.value.showCompleted })
         assertTrue("showing the completed toggled the chore", completed(pet))
+    }
+
+    /**
+     * The chores' "Nothing matches" state (`AnimalChoresScreen`'s `NoMatches` → `search = ""`): a search that matches no
+     * chore draws the shared empty row in place of every row; its tap clears the field, and the chores come back.
+     */
+    @Test
+    fun theChoresNothingMatchesRow_clearsTheSearchOnTap() {
+        val hen = add("white-chicken", name = "Hen")
+        val pet = AnimalChore.Pet.id(hen.id)
+        openTheRoot()
+        waitFor(chore(pet))
+        val model = source().chores
+        choresField().performTextInput("zzz")
+        waitFor(emptyRow(ListEmptyState.NoMatches))
+        compose.waitUntil(TIMEOUT) { !exists(chore(pet)) && onUi { model.search.value } == "zzz" }
+        assertFalse("a chore drew beside the empty row", exists(chore(pet)))
+        assertEquals("zzz", onUi { model.search.value })
+
+        emptyRow(ListEmptyState.NoMatches).performClick()
+        compose.waitUntil(TIMEOUT) {
+            exists(chore(pet)) && onUi { model.search.value } == "" && !exists(emptyRow(ListEmptyState.NoMatches))
+        }
+        assertTrue("the chores did not come back", exists(chore(pet)))
+        assertEquals("", onUi { model.search.value })
+        assertFalse(exists(emptyRow(ListEmptyState.NoMatches)))
+        compose.onNode(hasSetTextAction() and hasText("zzz")).assertDoesNotExist()
+    }
+
+    /**
+     * 44 dp targets (the `minimum` / `height` check of `AnimalPageScreenTest`): the chores' "My animals" row, a chore
+     * row, "Mark all petted" (iOS `AnimalsScreenTests`, `testTheRenderedRootComposesItsPartsAndTheyAct`), a My animals
+     * entry row, and every row (pill) of the chores' "Sort & filter" sheet. Every row under 44 dp is named in one
+     * failure.
+     */
+    @Test
+    fun theRowsAndTheChoresSheet_areAtLeast44DpTall() {
+        val hen = add("white-chicken", name = "Hen")
+        val pet = AnimalChore.Pet.id(hen.id)
+        val under = mutableListOf<String>()
+        fun check(name: String, node: SemanticsNodeInteraction) {
+            if (height(node) < minimum) under += name
+        }
+        openTheRoot()
+        waitFor(chore(pet))
+        check("My animals", myAnimals())
+        check("the chore row", chore(pet))
+        check("Mark all petted", compose.onNodeWithTag(AnimalChoresMetric.MARK_ALL_TAG))
+
+        myAnimals().performClick()
+        waitForRoute("tab/Farm/animals/roster")
+        waitFor(entryRow(hen))
+        check("the entry row", entryRow(hen))
+        back()
+        waitForRoute("tab/Farm/animals")
+        waitFor(chore(pet))
+
+        compose.onNodeWithContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true).performClick()
+        waitFor(compose.onNodeWithTag(StardewFilterSheetMetric.TEST_TAG))
+        val sheetRows = hasClickAction() and hasAnyAncestor(hasTestTag(StardewFilterSheetMetric.TEST_TAG))
+        val pills = compose.onAllNodes(sheetRows).fetchSemanticsNodes()
+        assertTrue("the sheet drew no row", pills.isNotEmpty())
+        pills.forEach { node ->
+            val name = node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString().orEmpty()
+            if (node.size.height < minimum) under += "the sheet's \"$name\""
+        }
+        assertEquals("rows under 44 dp", emptyList<String>(), under)
     }
 
     /**
