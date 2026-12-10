@@ -37,13 +37,14 @@ import kotlinx.coroutines.flow.stateIn
  * Buildings' routes (ASV-400; iOS the Farm hub's "Buildings" row and `openSearchResult`'s `.upgrade`,
  * `AppShellCoordinator.swift:2186-2191`: the upgrade, or the Buildings root when the id is gone). Registered on every
  * tab's graph by `farmDestinations`. ASV-471 puts the Buildings list ([BuildingsListScreen]) on `buildings`, the start of
- * a nested graph whose entry holds the group's one source (A14), and the upgrade page ([UpgradePageScreen]) on
- * `upgrade/{rowId}` beside it: pushed over the list it shares the group's source, pushed on any tab with no list under it
- * (a search result, Animals' building link, Perfection) it holds its own per-entry source (A18). ASV-472 puts the
- * upgrade planner ([UpgradePlannerScreen]) on `buildings/planner`, in the group's graph: it shares the group's source,
- * under the list or as the group's only screen. ASV-481 puts the co-op player switcher on the list's bar alone
- * ([BuildingsListScreen], iOS `coopScoped(.buildings, …)`, `AppShellCoordinator.swift:798`); the page and the planner
- * carry none and follow the viewed player through [BuildingsSourceHolder]'s reads.
+ * a nested graph whose entry holds the group's one source (A14); the list is also pushed on the Checklists tab by
+ * Perfection's Obelisks and Golden Clock rows (ASV-473). The upgrade page ([UpgradePageScreen]) is on `upgrade/{rowId}`
+ * beside it: pushed over the list it shares the group's source, pushed on any tab with no list under it (a search
+ * result, Animals' building link) it holds its own per-entry source (A18). ASV-472 puts the upgrade planner
+ * ([UpgradePlannerScreen]) on `buildings/planner`, in the group's graph: it shares the group's source, under the list or
+ * as the group's only screen. ASV-481 puts the co-op player switcher on the list's bar alone ([BuildingsListScreen], iOS
+ * `coopScoped(.buildings, …)`, `AppShellCoordinator.swift:798`); the page and the planner carry none and follow the
+ * viewed player through [BuildingsSourceHolder]'s reads.
  */
 
 /** Buildings' routes, each built with the tab it is pushed on. Each argument is URL-encoded with [Uri.encode]. */
