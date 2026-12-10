@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,14 +28,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRadius
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -149,7 +155,7 @@ fun rememberFeedbackComposer(): FeedbackComposer {
  * Draws [composer]'s "Email Not Available" alert while it is up, as iOS's three-action `UIAlertController`
  * draws it (BACKLOG 8.3.2), in Stardew roles: the title bold and centred over the centred message, then the
  * three actions stacked full width in iOS order ("Copy Address", "Copy Address & Device Info", "OK"), each
- * title centred under a hairline separator, "OK" (iOS's `.cancel`) last and bold. 270 dp wide, as iOS's alert.
+ * title centred under a one-pixel separator, at least 44 dp tall, "OK" (iOS's `.cancel`) last and bold. 270 dp wide, as iOS's alert.
  * Tapping outside or Back dismisses it. Place it once in the screen that calls [FeedbackComposer.present];
  * it needs a [StardewTheme].
  */
@@ -162,6 +168,7 @@ fun FeedbackAlertHost(composer: FeedbackComposer) {
         Column(
             modifier = Modifier
                 .testTag(FeedbackComposer.ALERT_TEST_TAG)
+                .semantics { paneTitle = FeedbackComposer.EMAIL_NOT_AVAILABLE }
                 .width(ALERT_WIDTH)
                 .clip(RoundedCornerShape(StardewRadius.card))
                 .background(colors.surfaceCard),
@@ -176,6 +183,7 @@ fun FeedbackAlertHost(composer: FeedbackComposer) {
                     style = StardewTheme.textStyle(StardewTextRole.RowTitle).copy(fontWeight = FontWeight.Bold),
                     color = colors.textPrimary,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { heading() },
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -192,12 +200,19 @@ fun FeedbackAlertHost(composer: FeedbackComposer) {
     }
 }
 
-/** One full-width alert action: a hairline separator, then its centred title. */
+/**
+ * One full-width alert action: a one-pixel separator, then its centred title in a button at least
+ * [StardewNamedSize.Button.minimumHeight] tall (D3's 44 dp hit target).
+ */
 @Composable
 private fun AlertAction(title: String, style: TextStyle, onClick: () -> Unit) {
-    HorizontalDivider(thickness = Dp.Hairline, color = StardewTheme.colors.separator)
+    HorizontalDivider(thickness = (1f / LocalDensity.current.density).dp, color = StardewTheme.colors.separator)
     Box(
-        modifier = Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null, onClick = onClick).padding(horizontal = 16.dp, vertical = 11.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = StardewNamedSize.Button.minimumHeight)
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 11.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(title, style = style, textAlign = TextAlign.Center)
