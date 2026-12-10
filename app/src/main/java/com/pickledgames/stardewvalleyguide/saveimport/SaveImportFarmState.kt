@@ -1,9 +1,11 @@
 package com.pickledgames.stardewvalleyguide.saveimport
 
 import com.pickledgames.stardewvalleyguide.crafting.CraftingProgress
+import com.pickledgames.stardewvalleyguide.farm.CoopRoster
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmRoute
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.farm.TrackerSlots
@@ -51,7 +53,69 @@ class SaveImportFarmState(
         return playerState(farm ?: SaveImportMappingBuilder.emptyFarm(guideData), rows)
     }
 
+    /**
+     * Farm [farmId]'s co-op players a save's farmhands ([uniqueMultiplayerIds]) can match (ASV-480; iOS
+     * `knownCoopPlayers`, `AppShellCoordinator.swift:1503-1527`): each live farmhand recording one of those ids, with its
+     * state read from its own rows ([playerState] over [farm], the empty farm when null), and which of those ids belong
+     * to removed players. Only the save's ids are read: a player the save does not name costs nothing, and no id reads
+     * nothing at all. One roster read ([CoopRoster.players] over the `coopPlayer` rows, at most `ROW_LIMIT + 1`
+     * players), then one [playerState] per match. Never writes.
+     */
+    suspend fun knownCoopPlayers(
+        farmId: Long,
+        uniqueMultiplayerIds: Set<String>,
+        farm: CurrentFarmState? = null,
+    ): KnownCoopPlayers {
+        if (uniqueMultiplayerIds.isEmpty()) return KnownCoopPlayers()
+        val known = knownCoopPlayers(farmId, store.rows(farmId, CoopRoster.DOMAIN), uniqueMultiplayerIds)
+        val template = farm ?: SaveImportMappingBuilder.emptyFarm(guideData)
+        val players =
+            known.players.mapValues { (_, record) ->
+                KnownCoopPlayers.Player(
+                    record.name,
+                    playerState(farmId, PlayerRecord.progressPlayerId(record.id, farmId), template),
+                )
+            }
+        return KnownCoopPlayers(players, known.removed)
+    }
+
+    /** The roster half of [knownCoopPlayers]: the matched live farmhands' records by id, and the removed ids. */
+    data class KnownRoster(
+        val players: Map<String, PlayerRecord>,
+        val removed: Set<String>,
+    )
+
     companion object {
+        /**
+         * The roster half of [knownCoopPlayers], pure, over farm [farmId]'s roster [rows] (entity id → slots): the live
+         * non-host players ([CoopRoster.players]) recording one of [uniqueMultiplayerIds] (the first by roster order when
+         * two record the same id, the one the applier writes to), and the removed ids: a tombstoned row's recorded id,
+         * or the id a derived `farmhand-<id>` row names, at most [CoopRoster.SCAN_LIMIT] tombstones by id. Only
+         * [uniqueMultiplayerIds] are kept, and a removed id is never also a player.
+         */
+        fun knownCoopPlayers(
+            farmId: Long,
+            rows: Map<String, TrackerSlots>,
+            uniqueMultiplayerIds: Set<String>,
+        ): KnownRoster {
+            val players = linkedMapOf<String, PlayerRecord>()
+            for (player in CoopRoster.players(farmId, rows)) {
+                if (player.isHost) continue
+                val id = player.uniqueMultiplayerId ?: continue
+                if (id in uniqueMultiplayerIds && id !in players) players[id] = player
+            }
+            val prefix = PlayerRecord.farmhandId("")
+            val removed = mutableSetOf<String>()
+            for (rowId in rows.filterValues { it.completed }.keys.sorted().take(CoopRoster.SCAN_LIMIT)) {
+                rows[rowId]?.textValue?.let { CoopRoster.decode(rowId, it) }?.uniqueMultiplayerId
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let(removed::add)
+                if (rowId.startsWith(prefix)) removed += rowId.removePrefix(prefix)
+            }
+            removed.retainAll(uniqueMultiplayerIds)
+            return KnownRoster(players.filterKeys { it !in removed }, removed)
+        }
+
         /** The domains of the per-player categories: every one is [ProgressScope.PER_PLAYER]. */
         val PER_PLAYER_DOMAINS: List<String> =
             listOf(
