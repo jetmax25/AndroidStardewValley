@@ -396,16 +396,30 @@ internal fun DrawScope.drawFitted(image: ImageBitmap, colorFilter: ColorFilter? 
         dstOffset = IntOffset(((size.width - width) / 2).roundToInt(), ((size.height - height) / 2).roundToInt()),
         dstSize = IntSize(width, height),
         filterQuality = StardewArtTokens.HubIcon.filterQuality,
-        colorFilter = colorFilter ?: if (drawn !== image) IDENTITY_FILTER else null,
+        colorFilter = prescaledDrawFilter(colorFilter, prescaled = drawn !== image),
     )
 }
 
 /**
- * A no-op colour filter for the pre-scaled 1:1 draw (ASV-452). Without one, Skia draws an unscaled,
- * unfiltered bitmap with its sprite blitter, whose blend moves half-transparent edges by ±1 from the
- * scaled draw's; under a sheet's scrim, Linux's own ±1 then made ±2, past Roborazzi's per-pixel
- * margin (PR #241's first CI run). With it, the draw takes the same pipeline as a scaled sprite, so
- * only the tie pixels change.
+ * The colour filter of a [drawFitted] draw: the caller's own [caller] when it has one; else, for a [prescaled] sprite
+ * (drawn 1:1 after [StardewArtScaler]), [IDENTITY_FILTER]; else none.
+ */
+internal fun prescaledDrawFilter(caller: ColorFilter?, prescaled: Boolean): ColorFilter? =
+    caller ?: if (prescaled) IDENTITY_FILTER else null
+
+/**
+ * A no-op colour filter for the pre-scaled 1:1 draw (ASV-452).
+ *
+ * What it does: a colour filter takes the draw off Skia's sprite blitter (the path for an unscaled, unfiltered bitmap)
+ * and onto the blend pipeline a scaled sprite's draw takes. Without it, the sprite blitter's blend moved
+ * half-transparent edges by ±1 from the scaled draw's; under a sheet's scrim, Linux's own ±1 then made ±2, past
+ * Roborazzi's per-pixel margin (PR #241's first CI run).
+ *
+ * What it costs: on a device the draw leaves the sprite blitter (and the GPU's draw-texture fast path) for the general
+ * pipeline. Unmeasured; a frame-time trace is deferred to the S9 performance pass (ASV-546).
+ *
+ * Not only the tie pixels change with it: 20 of ASV-452's 45 re-recorded goldens also moved by ±1 at half-transparent
+ * edges that are not ties (#241). The goldens are recorded with it, so dropping it moves them again.
  */
 private val IDENTITY_FILTER = ColorFilter.colorMatrix(ColorMatrix())
 

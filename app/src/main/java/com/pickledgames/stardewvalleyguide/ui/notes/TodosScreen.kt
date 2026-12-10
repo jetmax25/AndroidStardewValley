@@ -1,29 +1,14 @@
 package com.pickledgames.stardewvalleyguide.ui.notes
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,17 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import com.pickledgames.stardewvalleyguide.notes.NotesText
 import com.pickledgames.stardewvalleyguide.notes.TodoRow
 import com.pickledgames.stardewvalleyguide.notes.TodosListModel
@@ -50,24 +26,19 @@ import com.pickledgames.stardewvalleyguide.notes.TodosListState
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
-import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListScreen
-import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
-import com.pickledgames.stardewvalleyguide.ui.design.StardewRadius
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRemovableRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
-import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
-import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
-import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Notes & To-dos (ASV-428), iOS `TodosView` / `TodosRows` (`Packages/NotesFeature/Sources/NotesFeature/
@@ -181,7 +152,13 @@ internal fun TodosList(
 
 @Composable
 private fun TodoRowItem(row: TodoRow, onToggle: (String) -> Unit, onOpen: (String) -> Unit, onDelete: (String) -> Unit) {
-    NotesDeletable(onDelete = { onDelete(row.id) }, modifier = Modifier.testTag(NotesTags.todo(row.title))) { actions ->
+    StardewRemovableRow(
+        actionName = NotesText.DELETE,
+        onRemove = { onDelete(row.id) },
+        swipe = true,
+        modifier = Modifier.testTag(NotesTags.todo(row.title)),
+        swipeTag = NotesTags.SWIPE_DELETE,
+    ) { actions ->
         StardewRow(
             title = row.title,
             subtitle = row.subtitle,
@@ -232,124 +209,6 @@ internal fun NotesListFrame(
     if (sheetOpen) {
         StardewFilterSheet(menu, onDismiss = { sheetOpen = false })
     }
-}
-
-/**
- * A row's "Delete" (iOS `notesDeletable` / `NotesSwipeToDelete`): the accessibility action handed to [content] (the
- * row clears and sets its own semantics, so it carries the action itself), a long press that opens a menu with
- * "Delete", and a leftward swipe past [NotesMetric.swipeThreshold] that shows a "Delete" button beside the row (a
- * rightward one hides it). No confirmation, as iOS (README decision 7).
- */
-@Composable
-internal fun NotesDeletable(
-    onDelete: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable (actions: List<CustomAccessibilityAction>) -> Unit,
-) {
-    var revealed by rememberSaveable { mutableStateOf(false) }
-    var menuOpen by rememberSaveable { mutableStateOf(false) }
-    val threshold = with(LocalDensity.current) { NotesMetric.swipeThreshold.toPx() }
-    val across = remember { FloatArray(1) }
-    val actions = remember(onDelete) { listOf(CustomAccessibilityAction(NotesText.DELETE) { onDelete(); true }) }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StardewSpace.s),
-        // The inset is inside the gestures, so a swipe that starts at the row's edge is still the row's.
-        modifier = modifier
-            .draggable(
-                orientation = Orientation.Horizontal,
-                state = rememberDraggableState { delta -> across[0] += delta },
-                onDragStarted = { across[0] = 0f },
-                onDragStopped = {
-                    if (across[0] < -threshold) revealed = true else if (across[0] > threshold) revealed = false
-                },
-            )
-            .pointerInput(Unit) {
-                // On the Initial pass, before the row's own tap: a press held past the long-press timeout without
-                // moving opens the menu, and the rest of that gesture is consumed so the row does not open too.
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    val released = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
-                        while (true) {
-                            val change = awaitPointerEvent(PointerEventPass.Initial).changes
-                                .firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed || (change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
-                        }
-                    }
-                    if (released == null) {
-                        menuOpen = true
-                        do {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            event.changes.forEach { it.consume() }
-                        } while (event.changes.any { it.pressed })
-                    }
-                }
-            }
-            .stardewRowInset(),
-    ) {
-        Box(Modifier.weight(1f)) {
-            content(actions)
-            if (menuOpen) {
-                NotesPopupMenu(
-                    options = listOf(NotesText.DELETE to { menuOpen = false; onDelete() }),
-                    onDismiss = { menuOpen = false },
-                )
-            }
-        }
-        if (revealed) {
-            StardewButton(
-                title = NotesText.DELETE,
-                onClick = {
-                    revealed = false
-                    onDelete()
-                },
-                // As wide as its word: the button fills the width it is given.
-                modifier = Modifier.width(IntrinsicSize.Max).testTag(NotesTags.SWIPE_DELETE),
-            )
-        }
-    }
-}
-
-/**
- * A small drop-down of [options] (words, action) over its anchor's trailing end, on an opaque `surfaceOnArt` plate
- * (`radius.card`), each 44 dp in `body`: the long-press menu and the editors' pickers (iOS a system `Menu`, drawn here
- * as `StardewMenuButton`'s is). A tap outside or Back closes it.
- */
-@Composable
-internal fun NotesPopupMenu(options: List<Pair<String, () -> Unit>>, onDismiss: () -> Unit) {
-    val colors = StardewTheme.colors
-    Popup(alignment = Alignment.TopEnd, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
-        Column(
-            Modifier
-                .width(IntrinsicSize.Max)
-                .background(colors.surfaceOnArt, RoundedCornerShape(StardewRadius.card))
-                .padding(vertical = StardewSpace.xs),
-        ) {
-            options.forEach { (title, action) ->
-                Box(
-                    contentAlignment = Alignment.CenterStart,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = StardewNamedSize.Button.minimumHeight)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            role = Role.Button,
-                            onClick = action,
-                        )
-                        .padding(horizontal = StardewSpace.l, vertical = StardewSpace.s),
-                ) {
-                    Text(title, style = StardewTheme.textStyle(StardewTextRole.Body))
-                }
-            }
-        }
-    }
-}
-
-/** The Notes & To-dos screens' fixed values (iOS `NotesMetric`). */
-internal object NotesMetric {
-    /** How far a row is dragged sideways before the swipe counts (iOS 50 pt). */
-    val swipeThreshold = 50.dp
 }
 
 /** The Notes & To-dos screens' test tags: iOS's accessibility identifiers. */

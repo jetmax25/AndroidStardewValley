@@ -69,9 +69,23 @@ object SaveMonsterName {
         return slug.toString()
     }
 
-    /** Swift's `Character.isLetter || isNumber`: letters, and every number category (Nd, Nl, No). */
+    /**
+     * Swift's `Character.isLetter || isNumber` (iOS `FarmImportDiff.swift:64` at `034ccf35`): Unicode's `Alphabetic`
+     * property ([Character.isAlphabetic]: the letters, Nl and `Other_Alphabetic`) or a number category (Nd, Nl, No).
+     * Swift's `isNumber` is `Numeric_Type` != None, which adds only letters and private-use code points to N*.
+     *
+     * Compared over every code point on JDK 21 (Unicode 15.0) against Swift 6.4 (ASV-549): `Character.isLetter` (the
+     * port before ASV-549) missed 1,493 code points Swift counts and the JVM defines (the `Other_Alphabetic` marks
+     * and symbols, e.g. U+0345, U+05B0…U+05BD, U+0610…U+061A, the circled letters U+24B6…U+24E9); none the other way.
+     * [Character.isAlphabetic] misses 68: U+0363…U+036F and U+1DD3…U+1DE6 (combining Latin small letters, made
+     * `Other_Alphabetic` after Unicode 15), and 35 private-use code points in U+F882…U+F8D6 that Apple's data gives a
+     * numeric type; none the other way. A code point unassigned in Unicode 15 (9,713 that Swift's newer data counts)
+     * is no letter here. Swift also reads by grapheme, so a mark after a letter stays in that letter's `Character`
+     * whatever its own property; this reads by code point. Every monster and goal name of the tables slugs to its id
+     * either way (`FarmImportDiffTest.everyMonsterNameSlugsAsOnIos`).
+     */
     private fun isLetterOrNumber(point: Int): Boolean =
-        Character.isLetter(point) ||
+        Character.isAlphabetic(point) ||
             when (Character.getType(point).toByte()) {
                 Character.DECIMAL_DIGIT_NUMBER, Character.LETTER_NUMBER, Character.OTHER_NUMBER -> true
                 else -> false

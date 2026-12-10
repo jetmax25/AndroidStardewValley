@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -207,6 +208,20 @@ private fun FarmRow(
                 .defaultMinSize(minHeight = StardewRowMetric.minimumSide)
                 .background(colors.surfaceRow)
                 .then(swipe)
+                // Outside the clickable, so it replaces the clickable's own semantics (ASV-543): a farm that cannot be
+                // deleted offers TalkBack no long-click action, as its long press does nothing. This also drops the
+                // clickable's RequestFocus action and Focused state from the row's semantics; keyboard focus (the
+                // clickable's focusable) and TalkBack focus are unaffected.
+                .clearAndSetSemantics {
+                    contentDescription = "${row.title}, ${row.typeLine}"
+                    role = Role.Button
+                    selected = row.isCurrent
+                    onClick { onOpen(); true }
+                    if (row.canDelete) {
+                        onLongClick { onShowDelete(!deleteShown); true }
+                        customActions = listOf(CustomAccessibilityAction(FarmsStrings.DELETE) { onDelete(); true })
+                    }
+                }
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -215,15 +230,6 @@ private fun FarmRow(
                     // A long press on a farm that cannot be deleted does nothing (it is not a tap).
                     onLongClick = { if (row.canDelete) onShowDelete(!deleteShown) },
                 )
-                .clearAndSetSemantics {
-                    contentDescription = "${row.title}, ${row.typeLine}"
-                    role = Role.Button
-                    selected = row.isCurrent
-                    onClick { onOpen(); true }
-                    if (row.canDelete) {
-                        customActions = listOf(CustomAccessibilityAction(FarmsStrings.DELETE) { onDelete(); true })
-                    }
-                }
                 .padding(horizontal = StardewRowMetric.paddingHorizontal, vertical = StardewRowMetric.paddingVertical),
         ) {
             Text(

@@ -1,0 +1,294 @@
+package com.pickledgames.stardewvalleyguide.more
+
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackMessage
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.ui.design.FontStyle
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+
+/*
+ * The More screen's sections, rows and actions, with no drawing (ASV-516). iOS source (`034ccf35`):
+ * `Packages/MoreFeature/Sources/MoreFeature/MoreFeature.swift:4-104` and `MoreViewController.swift` (its table data
+ * source and `didSelectRowAt`, less the drawing); `Packages/AppShell/Sources/AppShell/AppShellContentPacks.swift:42-45`
+ * (`packAttributions`). ASV-518 draws it; ASV-519 adds the Privacy section; S8 supplies the Pro settings hook.
+ */
+
+/**
+ * The saved sound choice, stored by the host as "muted". The More screen shows the opposite: "Sound effects" is on
+ * when [isMuted] reads false. A flow, not iOS's closure, so the switch follows a change made elsewhere (iOS re-reads
+ * it in `viewWillAppear`, `MoreViewController.swift:170-175`). iOS: `SoundEffectsSetting`.
+ */
+class SoundEffectsSetting(
+    val isMuted: Flow<Boolean>,
+    val setMuted: (Boolean) -> Unit,
+)
+
+/**
+ * The saved font choice. [select] is the host's: it saves the choice and applies it, so the choice takes effect at
+ * once and the model holds no storage key. iOS: `FontStyleSetting`.
+ */
+class FontStyleSetting(
+    val current: Flow<FontStyle>,
+    val select: (FontStyle) -> Unit,
+)
+
+/** One attribution line About lists, such as a content pack's ([title] its name, [text] whom its facts come from). */
+data class AboutAttribution(val title: String, val text: String)
+
+/**
+ * About's attribution rows: one per installed pack, [AboutAttribution.title] its name and [AboutAttribution.text] its
+ * attribution. Fixture packs appear only when [guideData] was built with them (iOS gate D2). iOS:
+ * `AppShellCoordinator.packAttributions` (`AppShellContentPacks.swift:42-45`).
+ */
+suspend fun packAttributions(guideData: GuideData): List<AboutAttribution> =
+    guideData.installedPacks().map { AboutAttribution(title = it.name, text = it.attribution) }
+
+/** The More screen's sections, in iOS's order (`MoreViewController.Section`, less `privacy` (ASV-519) and `debug`). */
+enum class MoreSection { CONTACT, PRO, SOUND, TEXT, ABOUT }
+
+/** What selecting a row does (iOS `didSelectRowAt`, `MoreViewController.swift:309-333`). */
+sealed interface MoreAction {
+    /** Starts the feedback email of [kind]. */
+    data class SendFeedback(val kind: FeedbackKind) : MoreAction
+
+    /** Opens the host's Pro settings screen. */
+    data object ProSettings : MoreAction
+
+    /** Hands [style] to the host's font setting. */
+    data class SelectFont(val style: FontStyle) : MoreAction
+
+    /** Leaves the app for [url]. */
+    data class OpenUrl(val url: String) : MoreAction
+
+    /** Opens nothing: the version, an attribution, and the Sound row (its switch acts, through [MoreModel.setSoundEffects]). */
+    data object None : MoreAction
+}
+
+/**
+ * One row. [subtitle] is the second line; [accessory] names the action as iOS's `StardewRowContent.Accessory`;
+ * [isMarked] is the font in use; [testTag] is iOS's accessibility identifier.
+ */
+data class MoreRow(
+    val title: String,
+    val subtitle: String? = null,
+    val accessory: StardewRowAccessory,
+    val isMarked: Boolean = false,
+    val testTag: String,
+    val action: MoreAction,
+)
+
+/** What the screen shows: its sections, each with its rows, and the saved mute ([isMuted] null with no Sound setting). */
+data class MoreState(
+    val sections: List<Pair<MoreSection, List<MoreRow>>>,
+    val isMuted: Boolean?,
+)
+
+/**
+ * The More screen's logic. Each null hook hides its section, as iOS (`MoreViewController.swift:177-188`): no
+ * [proSettings], no Pro; no [soundEffects], no Sound; no [fontStyle], no Text. Contact and About are always listed.
+ * [attributions] are About's rows after the licence (the host reads them once, when it builds the screen).
+ */
+class MoreModel(
+    private val soundEffects: SoundEffectsSetting?,
+    private val fontStyle: FontStyleSetting?,
+    private val proSettings: (() -> Unit)?,
+    private val attributions: List<AboutAttribution>,
+    private val diagnostics: () -> FeedbackDiagnostics,
+    private val openUrl: (String) -> Unit,
+    private val sendFeedback: (FeedbackKind) -> Unit,
+) {
+    /** The sections and rows, again whenever the saved mute or font changes. */
+    val state: Flow<MoreState> = combine(
+        soundEffects?.isMuted?.distinctUntilChanged() ?: flowOf(null),
+        fontStyle?.current?.distinctUntilChanged() ?: flowOf(null),
+    ) { muted, font -> MoreState(sections(font), muted) }
+
+    private fun sections(font: FontStyle?): List<Pair<MoreSection, List<MoreRow>>> = buildList {
+        add(MoreSection.CONTACT to contactRows())
+        if (proSettings != null) add(MoreSection.PRO to listOf(proRow()))
+        if (soundEffects != null) add(MoreSection.SOUND to listOf(soundRow()))
+        if (fontStyle != null) add(MoreSection.TEXT to FontStyle.entries.map { fontRow(it, isMarked = it == font) })
+        add(MoreSection.ABOUT to aboutRows())
+    }
+
+    private fun contactRows(): List<MoreRow> = listOf(
+        MoreRow(
+            title = MoreStrings.SEND_FEEDBACK,
+            accessory = StardewRowAccessory.Opens,
+            testTag = MoreTags.SEND_FEEDBACK,
+            action = MoreAction.SendFeedback(FeedbackKind.GENERAL),
+        ),
+        MoreRow(
+            title = MoreStrings.REPORT_INFO,
+            accessory = StardewRowAccessory.Opens,
+            testTag = MoreTags.REPORT_INFO,
+            action = MoreAction.SendFeedback(FeedbackKind.DATA_ISSUE),
+        ),
+    )
+
+    private fun proRow() = MoreRow(
+        title = MoreStrings.PRO_SETTINGS,
+        accessory = StardewRowAccessory.Opens,
+        testTag = MoreTags.PRO_SETTINGS,
+        action = MoreAction.ProSettings,
+    )
+
+    /** iOS draws a toggle row; the switch is [MoreTags.SOUND_EFFECTS], the row [MoreTags.SOUND_EFFECTS_ROW]. */
+    private fun soundRow() = MoreRow(
+        title = MoreStrings.SOUND_EFFECTS,
+        accessory = StardewRowAccessory.InPlace,
+        testTag = MoreTags.SOUND_EFFECTS_ROW,
+        action = MoreAction.None,
+    )
+
+    private fun fontRow(style: FontStyle, isMarked: Boolean) = MoreRow(
+        title = MoreStrings.fontTitle(style),
+        accessory = StardewRowAccessory.InPlace,
+        isMarked = isMarked,
+        testTag = MoreTags.font(style),
+        action = MoreAction.SelectFont(style),
+    )
+
+    private fun aboutRows(): List<MoreRow> = listOf(
+        MoreRow(
+            title = MoreStrings.VERSION,
+            subtitle = diagnostics().appVersion,
+            accessory = StardewRowAccessory.None,
+            testTag = MoreTags.ABOUT_VERSION,
+            action = MoreAction.None,
+        ),
+        MoreRow(
+            title = MoreStrings.WIKI_ROW,
+            subtitle = MoreStrings.WIKI_HOST,
+            accessory = StardewRowAccessory.LeavesApp,
+            testTag = MoreTags.ABOUT_WIKI,
+            action = MoreAction.OpenUrl(WIKI_URL),
+        ),
+        MoreRow(
+            title = MoreStrings.LICENCE_ROW,
+            accessory = StardewRowAccessory.LeavesApp,
+            testTag = MoreTags.ABOUT_LICENSE,
+            action = MoreAction.OpenUrl(LICENCE_URL),
+        ),
+    ) + attributions.mapIndexed { index, attribution ->
+        MoreRow(
+            title = attribution.title,
+            subtitle = attribution.text,
+            accessory = StardewRowAccessory.None,
+            testTag = MoreTags.aboutPack(index),
+            action = MoreAction.None,
+        )
+    }
+
+    /** The section's title (iOS `titleForHeaderInSection`). */
+    fun header(section: MoreSection): String = when (section) {
+        MoreSection.CONTACT -> MoreStrings.HEADER_CONTACT
+        MoreSection.PRO -> MoreStrings.HEADER_PRO
+        MoreSection.SOUND -> MoreStrings.HEADER_SOUND
+        MoreSection.TEXT -> MoreStrings.HEADER_TEXT
+        MoreSection.ABOUT -> MoreStrings.HEADER_ABOUT
+    }
+
+    /** The text under the section (iOS `titleForFooterInSection`). */
+    fun footer(section: MoreSection): String = when (section) {
+        MoreSection.CONTACT -> SUPPORT_FOOTER
+        MoreSection.PRO -> MoreStrings.FOOTER_PRO
+        MoreSection.SOUND -> MoreStrings.FOOTER_SOUND
+        MoreSection.TEXT -> MoreStrings.FOOTER_TEXT
+        MoreSection.ABOUT -> WIKI_CREDIT
+    }
+
+    /** What a tap on [row] does (iOS `didSelectRowAt`): the version, an attribution and the Sound row open nothing. */
+    fun select(row: MoreRow) {
+        when (val action = row.action) {
+            is MoreAction.SendFeedback -> sendFeedback(action.kind)
+            MoreAction.ProSettings -> proSettings?.invoke()
+            is MoreAction.SelectFont -> fontStyle?.select?.invoke(action.style)
+            is MoreAction.OpenUrl -> openUrl(action.url)
+            MoreAction.None -> Unit
+        }
+    }
+
+    /** The Sound switch flipped to [isOn]: writes the inverse, muted when off (iOS `configureSound`'s `onChange`). */
+    fun setSoundEffects(isOn: Boolean) {
+        soundEffects?.setMuted?.invoke(!isOn)
+    }
+
+    companion object {
+        /** The wiki the game facts come from. iOS: `WikiAttribution.wikiURL`. */
+        const val WIKI_URL: String = "https://stardewvalleywiki.com"
+
+        /** The wiki's licence. iOS: `WikiAttribution.licenseURL`. */
+        const val LICENCE_URL: String = "https://creativecommons.org/licenses/by-nc-sa/3.0/"
+
+        /** About's footer (P1-3 data sourcing rule). iOS: `WikiAttribution.credit`. */
+        const val WIKI_CREDIT: String = "Game facts in this app come from the Stardew Valley Wiki " +
+            "(stardewvalleywiki.com), used under the Creative Commons Attribution-NonCommercial-ShareAlike 3.0 licence."
+
+        /**
+         * Contact's footer. iOS says "iOS version"; here "Android version", which the email's body sends
+         * (`FeedbackMessage.body`, "Android Version"; ticket Decisions).
+         */
+        const val SUPPORT_FOOTER: String = "Emails go to ${FeedbackMessage.SUPPORT_ADDRESS}. Your app version, " +
+            "Android version, and device model are included to help us fix problems faster."
+    }
+}
+
+/**
+ * The More screen's words. English only for now, as [FeedbackKind] keeps its words: the languages ticket (S9, D9)
+ * moves them to string resources with the iOS translations.
+ */
+object MoreStrings {
+    /** The screen's bar title. */
+    const val TITLE: String = "More"
+    const val HEADER_CONTACT: String = "Contact the Developer"
+    const val HEADER_PRO: String = "Pro"
+    const val HEADER_SOUND: String = "Sound"
+    const val HEADER_TEXT: String = "Text"
+    const val HEADER_ABOUT: String = "About"
+    const val FOOTER_PRO: String = "Reminders about your farm's next day."
+    const val FOOTER_SOUND: String = "Plays a sound when you check off or un-check an item."
+    const val FOOTER_TEXT: String = "Text size follows your device's setting."
+    const val SEND_FEEDBACK: String = "Send Feedback"
+    const val REPORT_INFO: String = "Report Missing/Incorrect Info"
+    const val PRO_SETTINGS: String = "Pro settings"
+    const val SOUND_EFFECTS: String = "Sound effects"
+    const val PIXEL_FONT: String = "Pixel font"
+    const val SYSTEM_FONT: String = "System font"
+    const val VERSION: String = "Version"
+    const val WIKI_ROW: String = "Game data: Stardew Valley Wiki"
+    const val WIKI_HOST: String = "stardewvalleywiki.com"
+    const val LICENCE_ROW: String = "Licence: CC BY-NC-SA 3.0"
+
+    /** What the More screen calls [style]. iOS: `FontStyle.title`. */
+    fun fontTitle(style: FontStyle): String = when (style) {
+        FontStyle.Pixel -> PIXEL_FONT
+        FontStyle.System -> SYSTEM_FONT
+    }
+}
+
+/** iOS's accessibility identifiers, used as test tags. */
+object MoreTags {
+    const val ROOT: String = "more_root"
+    const val SEND_FEEDBACK: String = "more_send_feedback"
+    const val REPORT_INFO: String = "more_report_info"
+    const val PRO_SETTINGS: String = "more_pro_settings"
+
+    /** The Sound switch, the row's one stop. */
+    const val SOUND_EFFECTS: String = "more_sound_effects"
+    const val SOUND_EFFECTS_ROW: String = "more_sound_effects_row"
+    const val ABOUT_VERSION: String = "more_about_version"
+    const val ABOUT_WIKI: String = "more_about_wiki"
+    const val ABOUT_LICENSE: String = "more_about_license"
+
+    /** `more_font_<pixel|system>`: iOS's `FontStyle` raw value, which [FontStyle.key] is. */
+    fun font(style: FontStyle): String = "more_font_${style.key}"
+
+    /** `more_about_pack_<index>`. */
+    fun aboutPack(index: Int): String = "more_about_pack_$index"
+}
