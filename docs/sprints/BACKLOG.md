@@ -18,6 +18,8 @@ Sources: sprint 1 close-out (PR reviews #36–#45 and the sprint 1 exit demo); s
 
 **Sprint 6b close (2026-12-10).** All 39 sprint-6b tickets merged (#252–#291 except #256: ASV-460–498). 13.0.1 and 13.9.1 are done (ASV-496, #260: one viewed-player helper, DECISIONS A20), 13.0.2 is done (ASV-497, #264: `SkillsProgress.flipToggle`), and 13.8.6's `CoopSprintFiveTest` timeouts are done (ASV-496). Section 14 holds the sprint-6b follow-ups (28 rows, each checked against `master` `4a4f3a81`; source PR in brackets).
 
+**Sprint 7 plan (2026-12-10).** Sprint 7 is split into 7a and 7b (`docs/sprints/sprint-7a/README.md`, decision 1). Every row marked **S7** is pulled into a sprint-7a ticket and removed here: 5.8 (ASV-501), 5.11 (ASV-524), 8.3.1 (ASV-517), 8.3.2 (ASV-517), 12.1 (ASV-533, 535), 13.1.1 (ASV-532), 13.1.3 (ASV-543), 13.1.5 (ASV-532), 13.1.6 (ASV-532), 13.1.7 (ASV-547), 13.1.8 (ASV-547), 13.1.9 (ASV-542), 13.2.1 (ASV-544), 13.2.2 (ASV-544), 13.2.3 (ASV-544), 13.3.1 (ASV-533), 13.3.2 (ASV-533), 13.3.3 (ASV-536), 13.3.4 (ASV-534), 13.4.1 (ASV-537), 13.4.2 (ASV-537), 13.4.3 (ASV-537, 536), 13.4.4 (ASV-536), 13.4.5 (ASV-538), 13.4.6 (ASV-538), 13.4.7 (ASV-537), 13.5.1 (ASV-539), 13.5.2 (ASV-541), 13.5.3 (ASV-540), 13.5.4 (ASV-540), 13.5.5 (ASV-539), 13.6.1 (ASV-542), 13.7.1 (ASV-546), 13.7.2 (ASV-546), 13.7.3 (ASV-546), 13.8.1 (ASV-530), 13.8.2 (ASV-525, split from ASV-531 at the gate review), 13.8.3 (ASV-531), 13.8.4 (ASV-530), 13.8.5 (ASV-546), 13.8.6 (ASV-531), 13.8.7 (ASV-531), 13.9.2 (ASV-544), 13.9.3 (ASV-544), 14.1.1 (ASV-548), 14.1.2 (ASV-548), 14.1.3 (ASV-549), 14.1.4 (ASV-549), 14.1.7 (ASV-549), 14.1.8 (ASV-549), 14.1.9 (ASV-549), 14.1.10 (ASV-548), 14.1.13 (ASV-549), 14.1.14 (ASV-549), 14.2.1 (ASV-543), 14.2.2 (ASV-541), 14.3.2 (ASV-545), 14.3.3 (ASV-545, 539), 14.3.4 (ASV-535), 14.3.5 (ASV-536, 545), 14.3.6 (ASV-545), 14.3.8 (ASV-545), 14.8.1 (ASV-530), 14.8.2 (ASV-531), 14.8.3 (ASV-547), 14.9.1 (ASV-545). 14.1.5 and 14.3.1 stay, re-targeted to the S9 catch-up pass: iOS at `034ccf35` has the same data, and the tables are never hand-edited (DECISIONS A1; sprint-7a README decision 9). Rows still marked **S2** or **S4** (carried since sprints 1–4) are not pulled and carry to the S8 plan.
+
 ## 2. Components and art
 
 | # | Follow-up | Sprint | Why |
@@ -65,10 +67,8 @@ Sources: sprint 1 close-out (PR reviews #36–#45 and the sprint 1 exit demo); s
 | 5.4 | ASV-007: tighten the shell screenshot tolerance to 0.02 %. | S2 | The current tolerance can hide small regressions. |
 | 5.5 | ASV-007: fix the `SpriteResolver` comment about the warm-up owner. | S2 | Comment names the wrong caller. |
 | 5.7 | KDoc: `StatRow` energy can be negative. | S4 (Cooking; no S3 screen reads it) | Prevents a wrong clamp when Villagers/food use it. |
-| 5.8 | KDoc: `FestivalRow.endTime` wraps past midnight. | S7 | Prevents a wrong time comparison in Explore. |
 | 5.9 | S8 ads: put `initializeAds()` behind UMP consent and the Pro check. | S8 | D8: consent before ads; Pro shows none. |
 | 5.10 | S8 ads: remove the age-gate leftovers (`AdsService.verifyAge` / `isAgeVerified`, unused `adsService` injections, `areAdsEnabled()` always true). | S8 | Dead code left after A2. |
-| 5.11 | Villager detail "Show on map (9:00 AM)": resolve the villager's place on the farm's date (S3 ASV-163 resolver) and open the map focused there; fill `VillagersDependencies.showOnMap` (S3 ASV-167). | S7 (Map) | MATRIX Villagers row; iOS `AppShellCoordinator.swift` `villagerMapFocus`, SVG-326. |
 
 ## 6. Docs (ASV-006)
 
@@ -107,8 +107,6 @@ From the sprint-2 PR reviews (PR number in brackets) and the exit demo. Already 
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 8.3.1 | The feedback intent passes the address twice (in the `mailto:` URI and `EXTRA_EMAIL`), still true at `5554c0a` (#57). | S7 (More: feedback) | Some mail apps show the recipient twice. |
-| 8.3.2 | "Email Not Available" dialog: button alignment and bold weight vs iOS (#57). | S7 | Visual parity. |
 | 8.3.3 | Feedback and item strings into one strings file (#57). | S9 **(S1 2.11)** | Translation (D9). |
 | 8.3.4 | `TablePrice` museum fallback is untested; the recipe rows filter (cooking + full stats) differs from iOS (#61). | S4 | Prices and recipe rows on the item page can drift silently. |
 | 8.3.5 | The item screen is blank until the first status emission (#81). | S4 | A visible empty frame on every item open. |
@@ -263,9 +261,7 @@ Already fixed by later sprint-5 merges, so not listed (35 notes): every ASV-302 
 
 Found while planning sprint 6 (`grep "Mutex()" app/src/main/java` on `master` `83825602`).
 
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 12.1 | Write locks held per instance, not process-wide per farm and player (sprint-5 lesson): `quests/QuestsListModel.kt` (`writes`), `secretnotes/SecretNotesListModel.kt` (`writes`), `extras/BooksModels.kt`, `extras/RaccoonModels.kt`, `extras/FishPondModels.kt` (`writes`), `ui/villagers/FriendshipEdits.kt` (`FriendshipEditorEdits`' lock; see the sprint-6a note below). Move each onto a process-wide map keyed by farm id (and player id for a per-player domain), reading fresh inside it, with a two-thread test that fails without it. `monsters/EradicationProgress.kt` is ASV-445. **Sprint-6a close:** `equipment/EquipmentScreenSource.kt` was fixed by ASV-413 (#245, `lockFor` at `:107`); `perfection/PerfectionListModels.kt`'s `toggleLock` (`:215`) sits on an `object`, so it is already process-wide (one lock for every farm, coarse but not lossy) and is off this row; of the two `FriendshipEdits.kt` locks, `FriendshipTalkedToggles`' (`:29`) is redundant (`toggleTalked` is one Room transaction) and is removed by 13.3.2, not moved; only `FriendshipEditorEdits`' (`:55`) stays on this row. | S7 | Two screens of one farm on two tabs (each its own per-entry source, DECISIONS A18) can each take their own lock and lose a write. |
+All rows pulled into sprint 7a (see the "Sprint 7 plan" note at the top).
 
 ## 13. Sprint 6a follow-ups
 
@@ -284,89 +280,44 @@ Already fixed by later sprint-6a merges, so not listed: the MasteryListScreenTes
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 13.1.1 | Old screens are not told about farms made or deleted in the new shell: `repositories/FarmRepository.kt:366-393` `apply()` only updates farms already in its cache (`:370-371`); `farm/FarmStore.kt` `createFarm` (`:68-76`) and `deleteFarm` (`:96-104`) do not notify it. A tick on the old screens can then write under a deleted farm id (#209). | S7 | Old screens ship until S9 (D11); stray rows never cleaned up. |
 | 13.1.2 | **Done (ASV-495, #257):** `FarmStore.deleteFarm` (`farm/FarmStore.kt:108-116` on `ad0a8318`) now hands the selection to the first remaining farm by name, then id (`FarmsListModel.ORDER`), as iOS. Was: deleting the current farm selected the primary farm (lowest id); iOS selects the first farm by name (#223). | Done | Parity (D1): a different farm is current after a delete. |
-| 13.1.3 | Farm editor: Cancel calls `onBackPressed()` with no once-per-visit guard (`ui/farm/FarmEditorScreen.kt:78, 84`; only Submit uses `rememberToggleThenGoBack`, `:79`), so two quick taps leave the Farms list (the same plain pop on Import from Save is 14.2.1); the primary farm row offers TalkBack a long-press that does nothing (`ui/farm/FarmsScreen.kt:210-218`) (#223). | S7 | A double back; a dead accessibility action. |
 | 13.1.4 | The farm-type menu uses `StardewMenuButton`'s fill look (`ui/farm/FarmEditorScreen.kt:175-183`), not iOS's leading-aligned row-glass button (#223). | S9 | Polish. |
-| 13.1.5 | `FarmSettingsScreen.kt:641` builds the season name by hand (`season.raw.replaceFirstChar { … }`, used at `:271`) next to the `Season.displayName` member (`farm/FarmContext.kt:11`) (#248). | S7 | Copies of one rule drift (the 11.1.8 lesson). |
-| 13.1.6 | Co-op roster: `PlayerRecord.progressPlayerId` maps only `host-<farmId>` to the host (`farm/PlayerRecord.kt:67-68`), where iOS treats any `isHost` record as the host and refuses a second host on rename; `FarmStore.toggleCompletedIf` returns `false` for a tombstoned row that stays completed (`farm/FarmStore.kt:199-214`, guard at `:228-230`; no caller today) (#214). | S7 (no 6b ticket owns `PlayerRecord.kt`; ASV-480 imports farmhands, not hosts) | Latent parity gap and a wrong return value. |
-| 13.1.7 | The shell's tab-pop watch keys on the shell's `StateFlow` (`ui/shell/StardewShell.kt:286-287`), not `coop.viewedPlayer(farmId)`: a missed seed pops the other tabs on the first host-to-farmhand change, and a farm switch can emit up to three pairs; `ShellProgressKeys.onRead` (`:295-299`) is a public test hook (#237). | S7 (ASV-496 leaves the watch on the shell's flow) | A needless pop; test API in the module's surface. |
-| 13.1.8 | `StardewShell.kt:603-610` (test route read-back) fills argument values before turning the first `&` into `?`, so a value containing `&` reads back wrong (#207). | S7 | Latent: no route asserts such a value today. |
-| 13.1.9 | The three hand-written iOS JSON writers: `CoopRoster` keeps its own escaper (`farm/CoopRoster.kt:160-175`, `encode` `:42-46`) beside `IosJson.quote` (`notes/TrackerDomainIndex.kt:94-114`), and `Planting.encode` (`crops/Planting.kt:67-79`) builds its object by hand beside `IosJsonObject` (`notes/TodoStore.kt:294-298`) (#206, #208, #213). | S7 | A fix to escaping or key order in one copy misses the others and breaks byte parity with iOS (D10). |
 
 ### 13.2 Content packs
 
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 13.2.1 | Pack applier: `packs.applyCurrent()` runs inline in `ShellActivity`'s 1 s all-or-nothing start bound (`app/src/debug/…/ui/shell/ShellActivity.kt:140-152`), so a slow discovery drops the farm line and viewed-player seed from the first frame; `ContentPackApplier` has no lock and reads `farm.first()` outside its try (`ui/shell/ContentPackApplier.kt:38, 44-54`), so the start apply and the follower can land out of order and a Room failure throws through the step (the comment at `ShellActivity.kt:141` says it never throws); no test pins `applyCurrent` or `packs.start` (`:92, 142`) (#225). | S7 | Inert today (the only bundled pack is a hidden fixture); wrong once a real pack ships. |
-| 13.2.2 | Today loads twice on a pack change: `today/TodayViewModel.kt:166-168` reloads on `packGeneration` and `:175` again on `combine(farm, viewedPlayer)` (#225). | S7 | Double work; the end state is right. |
-| 13.2.3 | `ui/itemdetail/ItemLovedBy.kt:19-20` KDoc still says a pack villager draws a blank frame "until the initials avatar lands" (it has landed); `VillagerInitialsArt` uses `BoxWithConstraints` (`ui/villagers/VillagerArt.kt:70`), which throws on intrinsic measurement at a future unsized call site (#243). | S7 | A stale comment; a latent crash. |
+All rows pulled into sprint 7a (see the "Sprint 7 plan" note at the top).
 
 ### 13.3 Villagers
 
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 13.3.1 | `HeartEventsModel.toggle` decides the spouse-only rule from the drawn player (`villagers/HeartEventsModel.kt:213-216`) while it writes for the write player (#246). | S7 | Just after a player switch, a spouse-only event can be ticked for a player who is not that villager's spouse. |
-| 13.3.2 | `FriendshipProgress.togglePartner` reads `currentSpouseId` then writes with no lock or transaction (`villagers/FriendshipProgress.kt:59-64`); `FriendshipTalkedToggles`' `Mutex` and KDoc are now redundant (`ui/villagers/FriendshipEdits.kt:22-33`; `toggleTalked` is one Room transaction) (#246). | S7 (with 12.1) | A double tap can leave a partner where iOS ends with none; dead lock code (LANES rule 2). |
-| 13.3.3 | Perfection's Villagers grid builds `VillagersDependencies` without `farmName` (`ui/perfection/PerfectionRoutes.kt:107-114`), so its farm line draws one frame late (#246). | S7 | The 10.1.8 regression on that path. |
-| 13.3.4 | Make the villager write player required: drop the `writePlayer = { playerId }` defaults at `villagers/FriendshipProgress.kt:39`, `HeartEventProgress.kt:25`, `FriendshipListModel.kt:383` and `HeartEventsModel.kt:278`, so a new caller cannot write for the player captured when the source was built. The screens already pass the write-time lookup (`ui/villagers/VillagersNavGraph.kt:94`, `FriendshipListModel.kt:385`, `HeartEventsModel.kt:280`). The read-only callers that would have to pass one too: `ui/villagers/ScheduleScreen.kt:112, 115`, `today/FarmTodayDataSource.kt:86-87`, `perfection/PerfectionTrackers.kt:215`, `perfection/PerfectionListModels.kt:130`, and about 70 test call sites (76 constructor calls in 23 test files on `ad0a8318`). Moved out of sprint-6b ASV-496 at the review of #256, round 3. | S7 | Latent, not live. Too large for ASV-496 (about 70 test edits), and `PerfectionTrackers.kt` is ASV-473's file in 6b (a cross-lane edit); a read-only caller could take a non-defaulted read-only constructor instead. |
+All rows pulled into sprint 7a (see the "Sprint 7 plan" note at the top).
 
 ### 13.4 Checklists (sprints 4 and 5)
 
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 13.4.1 | The Skills, Equipment and Achievements roots build their model in `remember(source, …)` on a `rememberCoroutineScope()` (`ui/skills/SkillsRootScreen.kt:80-81`, `ui/equipment/EquipmentRootScreen.kt:74-75`, `ui/achievements/AchievementsListScreen.kt:76-78`), so each player switch leaves the old model collecting until the root leaves (#245). | S7 | Leaked collectors per switch. |
-| 13.4.2 | Writes read the source's own shared farm flow inside `NonCancellable` (`monsters/MonstersSource.kt:118`, `skills/SkillsSource.kt:123`, `equipment/EquipmentScreenSource.kt:85`, `perfection/PerfectionSource.kt:98, 104`, `achievements/AchievementsModels.kt:152`): a source cancelled before its first emission suspends the write for ever, and in Perfection it holds the global `toggleLock` (#245). | S7 | Low-probability hang that blocks every later Perfection tick. |
-| 13.4.3 | The Achievements, Equipment and Monsters holders pass no `onFailure` to `CoopViewer.sourcePerPlayer` (`AchievementsRoutes.kt:115`, `EquipmentRoutes.kt:164`, `MonstersRoutes.kt` about `:117`), so a table that fails to load crashes through `viewModelScope` (`ui/shell/CoopViewer.kt:101`) instead of showing a failure row; no test pins Perfection's failure row for a lazily read table (#217, #245). | S7 | A crash where Perfection shows an error. |
-| 13.4.4 | `rememberPerfectionSource` (`ui/perfection/PerfectionRoutes.kt:252-254`) has no caller, while KDocs (`:80`, `PerfectionScreen.kt:155`) still call it the read path; the stardrop status rule is written twice (`perfection/NextBestStep.kt:213-216`, `perfection/PerfectionCalculator.kt:316-318`) (#217). | S7 | Dead code that misleads; the suggestion and the count can disagree. |
-| 13.4.5 | `ChecklistsNavGraph.kt:177` still calls the shopping list Checklists-only, and the ASV-330 bullet (`:220-223`) omits the per-tab `communityCenter/shopping` (`CommunityCenterRoutes.kt:42, 77`) (#224). | S7 | A KDoc that misleads the next routing change (A11). |
-| 13.4.6 | Quest page "Add to to-do" reads `freshCatalog()` before its `try` (`quests/QuestDetailModel.kt:131`, try `:133-139`), so a failed read escapes where the bundle and item pages swallow it; `currentFarmTodoLink` lives in `itemdetail/ItemDetailViewModel.kt:387` (parameter `itemId`), so bundles (`BundleScreen.kt:127`) and quests (`QuestDetailScreen.kt:91`) import the item page's ViewModel (#240). | S7 | An uncaught failure; a feature depending on another's ViewModel. |
-| 13.4.7 | `skills/SkillsProgress.kt:86` says "Returns the level now stored", wrong when the stored value is out of range (#218). | S7 | A comment that misleads. |
+All rows pulled into sprint 7a (see the "Sprint 7 plan" note at the top).
 
 ### 13.5 Crops
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 13.5.1 | The harvest calculator's steppers and the Agriculturist / Paddy switches compute from the drawn value (`ui/crops/HarvestCalculatorScreen.kt:549`, copied in at `:341, 355, 375`; switches `:379, 386`), so two quick taps give +1 instead of +2 or set one value twice; compute inside `actions.update { … }` (#249). | S7 | A lost second tap. |
-| 13.5.2 | My plantings has a swipe-to-Remove iOS lacks (`ui/crops/PlantingsScreen.kt:218-247`, `SWIPE_REMOVE_TAG` `:303`); `ui.crops` imports the notes-internal `NotesPopupMenu` (`PlantingsScreen.kt:68`; defined `ui/notes/TodosScreen.kt:319`) and copies `NotesDeletable` (`TodosScreen.kt:244`) as `PlantingRemovable` (`:225`); move both into `ui/design` in one single-writer ticket (#251). | S7 | Parity (D1) and duplicated components. |
-| 13.5.3 | A Crops fruit-tree row opens the tree page directly (`ui/crops/CropsScreen.kt:123`; KDoc `:78` notes the difference); iOS opens the fruit's item page with the tree as its "Crops details" (`CropsListViewController.swift:348-358`); needs an optional domain route on `item/{id}` (#229, #236). | S7 | Parity (D1): a different page order. |
-| 13.5.4 | Latent data rules: `CropRow.sellPrice` (`crops/CropsRows.kt:50-51`) shows a quality's price even when its energy or health is missing, where iOS drops that quality (`PipelineRows.swift:43-44`); a fruit tree with no known season stays under All seasons (`crops/CropsListModel.kt:469-486`), where iOS drops the row (`PipelineRows.swift:237`), and `knownSeasons` re-sorts the table's order (`CropsRows.kt:33, 39`) (#216, #229). | S7 | Nothing shows wrong with the bundled tables today; a future table would. |
-| 13.5.5 | The harvest calculator's route tests run only on the Farm tab (`test/ui/crops/HarvestCalculatorScreenTest.kt:129` default and every case) (#249). | S7 | A hard-coded tab would pass (LANES rule 5). |
 | 13.5.6 | `StardewDetailHeader` has no name-above layout (iOS `nameAbove: true`, `ui/design/StardewDetailHeader.kt:97-118`), so the crop and fruit-tree pages keep the name beside the frame and long names (Sunflower, Powdermelon, Pomegranate) break mid-word at 360–412 dp (recorded as a deviation in ASV-421, line 38) (#236). | S9 | Layout. |
 
 ### 13.6 Notes and to-dos
 
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 13.6.1 | `TodosListModel` takes `today` straight from the farm (`notes/TodosListModel.kt:65`) while the rows wait on a re-query (`:60-62, 71, 74`), so the `combine` at `:185-188` can pair the old farm's to-dos with the new farm's day for one emission (hidden today because a farm switch pops the tab); `TrackerDomainIndex.ids()` has no `distinctUntilChanged` (`notes/TrackerDomainIndex.kt:36`; only `.first()` reads it today) (#215, #227). | S7 | A one-frame wrong grouping; needless redraws for a future collector (LANES rule 3). |
+All rows pulled into sprint 7a (see the "Sprint 7 plan" note at the top).
 
 ### 13.7 Design system
 
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 13.7.1 | `TrackerListRules.emptyState` returns null for a list with no rows and no plank (`ui/design/TrackerList.kt:113-127`), so `StardewTrackerList` (`:66, 85-91`) draws its header alone when it loads empty, against LANES rule 6; its KDoc (`:18-39`) does not warn. No screen hits it today (#221). | S7 | A future caller shows a bare header. |
-| 13.7.2 | `StardewArt.kt:403-409` (`IDENTITY_FILTER` KDoc) says only tie pixels change, while 20 of ASV-452's 45 goldens moved ±1 at non-tie edges; every pre-scaled sprite now draws through a colour filter on devices (`:399`), off the GPU's draw-texture fast path, with no frame-time trace and no test that pins the filter (#241). | S7 | A wrong comment; an unmeasured device cost. |
-| 13.7.3 | `ui/design/ItemSprite.kt:5-7` KDoc names 3 callers (Cooking, Community Center, Gifts); `ItemSprite` has 15 caller files across 8 features on `4a8b4969` (#248). | S7 | A stale comment. |
+All rows pulled into sprint 7a (see the "Sprint 7 plan" note at the top).
 
 ### 13.8 Tests and CI
 
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 13.8.1 | Fix the remaining known CI flakes (PROCESS "Known CI flakes"): `FarmsListModelTest` (`:123`, `:229`; three CI failures), `EquipmentScreenTest.tickingGalaxySword…` (`state()` at `:172` calls `fetchSemanticsNode()` inside `waitUntil` at `:223`; scroll timing under load), `FishPondsScreenTest.theCriteriaWalk…` (asserts `label(MY_PONDS_ROW)` at once, `:179`; `label()` at `:151-153`), `CommunityCenterScreenTest` (capture a signature first). Use null-safe reads and waits, as ASV-413 and ASV-454 did. | S7 (no 6b ticket owns these tests) | Each rerun hides a real race and costs a CI run. |
-| 13.8.2 | `RoomTestDb` (`test/testing/RoomTestDb.kt:77-98`) does not check at teardown that the process-wide store locks are free (`TodoStore.lockFor`, `CoopPlayers.lockFor`, `PlantingsStore`, `SkillsProgress`, `EradicationProgress`, `EquipmentScreenSource`, `FarmSettingsModel.addLockFor`, and the global Perfection, gift and crafting locks); seven test classes wait by hand. Add an `after()` check over every `lockFor` map, failing the test that left one held (#227). | S7 | A test that leaves a lock held deadlocks a later test in the same JVM (#227 hung CI for 45 minutes). |
-| 13.8.3 | No per-test or per-task timeout: no JUnit `Timeout` rule or `@Test(timeout)` anywhere, no `Test.timeout` in `app/build.gradle`; the only bound is the job's `timeout-minutes: 45` (`.github/workflows/android.yml:20`). Add a project-wide JUnit `Timeout` rule (base class or shared rule) and a Gradle `Test.timeout`. | S7 | One deadlocked test burns the whole CI job instead of failing with a stack trace. |
-| 13.8.4 | `SearchPerformanceTest` holds wall-clock times to 100 ms (`test/search/SearchPerformanceTest.kt:163, 186, 195`; budgets `:250, 256`) and failed 1 of 3 local runs under load (#233); measure thread CPU time as ASV-335 did, or bound only on CI. | S7 | A timing test that flakes on a loaded machine. |
-| 13.8.5 | Golden thresholds that predate ASV-452's deterministic scaling and are probably removable (each justified as nearest-neighbour ties): `TodayScreenshotTest.kt:173`, `TodaySectionsScreenshotTest.kt:172`, `CookingScreenshotTest.kt:145`, `MuseumScreenshotTest.kt:148`, `SearchResultsScreenshotTest.kt:53`, `ItemDetailScreenshotTest.kt:160, 167`, `HeartEventScreenshotTest.kt:120`, `VillagerDetailScreenshotTest.kt:307`, `BirthdaysScreenshotTest.kt:171`, `HeartEventsScreenshotTest.kt:181`, `ShellScreenshotTest.kt:168`, and `ComponentScreenshotTest.kt:250, 257, 260, 267` (the stats shots). Remove each and let Linux CI decide; plank art (`StardewPlank.kt:195-215`) is not pre-scaled and may still need slack (#241). | S7 | 16 thresholds across 12 files, each able to hide a small real change (LANES rule 4). |
-| 13.8.6 | Co-op tests: `CoopSprintFiveTest` blocks without timeouts (`:134-136, 139-141, 156, 159`); `FarmSettingsScreenTest`'s `@After` (`:100-103`) does not wait for the co-op lock after "Remove Sam" (`:260`); `CoopChromeTest`'s roster-edits test removes Ben before reading rows (`:251-266`), so a stray completion under Ben's id is invisible, and `choose()` (`:151-158`) has no precondition and a default `viewing = id` that is wrong for the host; `ItemDetailScreenTest`'s bare `runBlocking` calls (`:356, 391, 426`) (#227, #245, #247). | `CoopSprintFiveTest`'s timeouts: done (ASV-496, #260; `withTimeout` at `test/ui/shell/CoopSprintFiveTest.kt:134-145` on `4a4f3a81`); the rest S7 (with 13.8.2) | A regression hangs instead of failing (ASV-453's lesson), or passes unseen. |
-| 13.8.7 | Two test-shell helpers do one job: `test/ui/shell/ShellTestEnvironment.kt` (`:31, 55, 68`) and `test/ui/checklists/ChecklistsTestShell.kt` (`:29, 45`) (#245). | S7 | They drift. |
+All rows pulled into sprint 7a (see the "Sprint 7 plan" note at the top).
 
 ### 13.9 Docs
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
 | 13.9.1 | **Done (ASV-496, #260: DECISIONS A20).** The co-op write rule is binding in README decision 9 (fixed at the close) but not in `docs/parity/DECISIONS.md`: record "reads key on `coop.viewedPlayer(farmId)`; writes call `CoopPlayers.viewedPlayerId(farmId)` at write time" as a DECISIONS row (#244). **Owner: sprint-6b ASV-496**, whose PR adds the row with the helper it ships (the 6b plan has merged, #204). | Done (#260) | The rule binds 6b's switcher tickets; DECISIONS is frozen outside planning. |
-| 13.9.2 | `ui/shell/ContentPackApplierTest.kt:39-41` header does not say the iOS fixture-pack test is ported in `FarmSettingsScreenTest.kt:68-71` (#225). | S7 | Tidy. |
-| 13.9.3 | `search/providers/ProgressSearchRows.kt:16` cites ASV-008 for the host's `""` player id; it is ASV-006 (`docs/sprints/sprint-1/ASV-006-farm-model-and-migration.md:17`) (#228). | S7 | A citation that sends the reader to the wrong ticket. |
 
 ## 14. Sprint 6b follow-ups
 
@@ -378,51 +329,34 @@ Already fixed by later sprint-6b merges or in the close-out PR, so not listed: t
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 14.1.1 | No ceiling on a picked save's file size or item count: the reader bounds names, attributes and processing-instruction targets (`saveimport/SaveXmlReader.kt:24-25, 74, 107, 131, 136, 160-162`) and the collector's leaf depth (ASV-488), but not the bytes or the number of items, and heap grows about 5 to 21 times per byte of save in the reviews' measurements; an `OutOfMemoryError` is not caught as "Couldn't read the save" (#267, #286). Add a size and item ceiling with its own message, measured on the 10 MB fixture. | S7 | A very large or crafted file can crash the app instead of showing an error. |
-| 14.1.2 | Android's Expat before 2.6.0 re-parses a large unfinished token on every buffer fill (CVE-2023-52425, quadratic time); the reader's threat-model KDoc (`saveimport/SaveXmlReader.kt`) does not name it, and no test times a single multi-megabyte attribute value or text node on device (#267). Record the Android versions affected and bound or time it. | S7 | A crafted save can stall the read on older Android versions. |
-| 14.1.3 | The import's kill write does not take `EradicationProgress`'s process-wide lock (`monsters/EradicationProgress.kt:20, 33`; the import writes kills in `saveimport/SaveImportApplier.kt:248-252, 270` inside Room's transaction): a +1 step that read before the apply and writes after it can overwrite the imported count (recorded in ASV-485's Decisions; the apply's block cannot suspend to take the `Mutex`) (#287). | S7 | A kill count can be lost in a narrow race; the next import restores it (save is truth). |
-| 14.1.4 | `CoopPlayers.addPlayer` checks the roster under its own `lockFor(farmId)` but outside Room's transaction (`farm/CoopPlayers.kt:139-143`, `rosterWrite` `:198-199`), while the import adds farmhands inside the transaction without that lock (`saveimport/SaveImportApplier.kt:168-187`, `CoopRoster.checkAdd` at `:183`); an Add Player racing an import can leave `CoopRoster.ROW_LIMIT` + 1 farmhands (`farm/CoopRoster.kt:24, 155`) (#289). | S7 | The roster can exceed its limit by one; reads cap at `ROW_LIMIT + 1` so nothing crashes. |
-| 14.1.5 | Nine `ShippingCollection.json` rows carry `(UNSOURCED)…` ids (Carrot, Broccoli, Summer Squash, Powdermelon, Moss, Mystic Syrup, Dried Fruit, Dried Mushrooms, Smoked Fish), so no save id maps to them and shipping them never imports (`saveimport/SaveImportMapping.kt:252-253`); iOS has the same gap (ASV-477 close-out) (#281). | S7 (data) | Shipped progress for those nine items is never imported. |
+| 14.1.5 | Nine `ShippingCollection.json` rows carry `(UNSOURCED)…` ids (Carrot, Broccoli, Summer Squash, Powdermelon, Moss, Mystic Syrup, Dried Fruit, Dried Mushrooms, Smoked Fish), so no save id maps to them and shipping them never imports (`saveimport/SaveImportMapping.kt:252-253`); iOS has the same gap (ASV-477 close-out) (#281). | S9 (catch-up; iOS `034ccf35` has the same data byte for byte, sprint-7a README decision 9) | Shipped progress for those nine items is never imported. |
 | 14.1.6 | Farmhands are written whatever the category switches say (each farmhand has only its own switch; iOS the same), and the preview does not say so (#289). | S9 (copy) | A player who turns Fish off still gets each farmhand's fish. |
-| 14.1.7 | Kotlin's `toIntOrNull` / `toLongOrNull` accept non-ASCII digits where Swift's `Int(_:)` does not: `saveimport/SaveFolderReader.kt:185, 225, 227`, `SaveProgressValues.kt:26, 127, 134-135`, `SaveImportMapping.kt:89, 343` (the collector's `swiftInt`, `SaveProgressCollector.kt:373`, is guarded by a regex); `trim()` also differs from Swift's on U+0085 (#262, #263). | S7 | A crafted save can be read where iOS refuses it. |
-| 14.1.8 | Untested mapping rules: `resolvedItemId` over the merged (pack) item graph, and the cache reading `packGeneration` before the build (`saveimport/SaveImportMapping.kt`; ASV-477 Decisions) (#281). | S7 | A regression in either passes CI. |
-| 14.1.9 | Unpinned save rules: the journal scrap cut-off (`saveimport/TrackerImportDiff.kt:85, 154`; the test uses 1004, `test/saveimport/FarmImportDiffTest.kt:607`; pin 999 and 1000, the `< 1000` cut-off); "the first `goldenWalnutsFound` wins" (`saveimport/SaveProgressCollector.kt:125`; mutation M12 survives; iOS the same gap) (#279, #280). | S7 | An off-by-one or a later-wins change passes CI. |
-| 14.1.10 | Test tidy: the 10 MB generator is copied in `test/saveimport/SaveSnapshotPerformanceTest.kt:27-50` and `SaveImportHeaderPerformanceTest.kt:27-51` (move to `SaveFixtures.tenMegabyteFarm`); `SaveImportHeaderTest.kt:26` keeps its own `folderName` beside `SaveFixtures`' (#279). | S7 | Two copies drift. |
 | 14.1.11 | `SECRET_NOTE_UNMAPPED_PREFIX` (`saveimport/TrackerImportDiff.kt:91`) and `REMIXED_BUNDLES_NOTE` (`CommunityCenterImportDiff.kt:12`) are English text that `SaveImportPreview` matches by prefix; when strings move into resources (2.11, D9) the match must move with them (#280). | S9 (with 2.11) | A translation would break the preview's matching. |
 | 14.1.12 | The help text says "iPhone" on Android (`saveimport/SaveImportPreview.kt:460-484`: "Copy it to your iPhone…", "Files → On My iPhone → Stardew Valley"; `ui/saveimport/SaveImportHelpSheet.kt:33` notes it), ported verbatim under the alpha fence (#284, #290). | S9 (copy) | Wrong platform words in the help. |
-| 14.1.13 | `SaveMonsterName.slug` (`saveimport/TrackerImportDiff.kt:56-74`) ports Swift's `isLetter || isNumber` as Java's categories (L*, Nd, Nl, No); the two can disagree on a few code points; record the divergence in its KDoc or a test (#280). | S7 | A monster name with an unusual character could slug differently from iOS. |
-| 14.1.14 | Stale words: `saveimport/SaveFolderReader.kt:46, 82, 110` say the read takes "the host player's progress" (farmhands too since ASV-482); `test/saveimport/SaveImportModelTest.kt:221, 285` assert "no farmhands until ASV-487"; ASV-489's ticket (`:36, :52`) says only its own test pins the farmhand walnut rule (`CoopSaveRulesTest` pins it too) (#279, #282 notes). | S7 | Comments that mislead. |
 
 ### 14.2 Screens and navigation
 
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 14.2.1 | Import from Save's Cancel and Done pop with no once-per-visit guard: the model's `onFinished` (`saveimport/SaveImportModel.kt:541-551`) calls the route's plain `rememberGoBack` (`ui/saveimport/SaveImportRoutes.kt:45, 135-137`), as the farm editor's Cancel (13.1.3); a double tap during the exit fade pops twice (ASV-486 Decisions) (#290). The note and to-do editors' save and Delete are already guarded (`ui/notes/NoteEditorScreen.kt:43`, `TodoEditorScreen.kt:92`, `rememberToggleThenGoBack`). Route Cancel and Done through `rememberToggleThenGoBack` or one guarded go-back in `ui/design`. | S7 | A double tap leaves the screen beneath too. |
-| 14.2.2 | `NotesEditorFrame` (`ui/notes/TodoEditorScreen.kt:184`, scroll at `:198`), shared by the to-do, note and animal editors, was reported to reset its scroll on rotation (review of #276); confirm on device and fix in the one frame. | S7 | A long form jumps to the top on rotation. |
+All rows pulled into sprint 7a (see the "Sprint 7 plan" note at the top).
 
 ### 14.3 Machines, animals and buildings
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 14.3.1 | Of the 67 `(BC)` items in `Items.json`, only Keg (`(BC)12`) has a `spriteKey`, so every other machine row and page draws no art; iOS has the same data gap (#261). | S7 (data) | Missing art on the Machines screens. |
-| 14.3.2 | `buildings/BuildingsListModel.kt:62` calls its `scope` "the screen's own scope (A14)"; the list's model is built on the holder's `viewModelScope` (`ui/buildings/BuildingsRoutes.kt:126`) (#282 note). | S7 | A comment that misleads. |
-| 14.3.3 | Stale KDocs after ASV-481 and ASV-468: `ui/animals/AnimalPageScreen.kt:75, 129` ("No co-op item until ASV-481": none, by design); `ui/animals/AnimalRosterScreen.kt:73` (the reason is iOS's root-only `coopScoped`, not only A20); `animals/AnimalEditorModel.kt:13` and `animals/AnimalDetailModel.kt:111` (the models no longer "leave": the screens go back through `rememberToggleThenGoBack`, `onDone` / `onRemoved` are test-only); `test/ui/crops/HarvestCalculatorScreenTest.kt:363` and `test/ui/animals/AnimalsScreenTest.kt:330` ("Coming soon until ASV-464 / ASV-468") (#276, #282). | S7 | Comments that mislead. |
-| 14.3.4 | `secretnotes/SecretNotesProgress.kt:37` says "the only writers are the two boxes"; the import writes `secretNote` too (ASV-485 close-out) (#287). | S7 | A comment that misleads the next lock change. |
-| 14.3.5 | Perfection's Buildings rows: `perfection/PerfectionCalculator.kt:105` KDoc still says "8 of 11 categories" (now 10 of 11); `PerfectionTrackersTest` has no `completed = false` building row case and names `bigCoop` / `coop` loosely; no `nextStep` test for the Golden Clock route (`perfection/NextBestStep.kt:90, 162`); `ui/buildings/BuildingsRoutes.kt:42` does not say Perfection pushes the list (#273). | S7 | Gaps that let a regression through; a stale count. |
-| 14.3.6 | Upgrade planner tests: pin the per-visit model scope (the holder's job children), a screen-level LANES rule-6 test with a blocked `room.io`, and a material opened off the Farm tab (#272). | S7 | Untested screen rules. |
+| 14.3.1 | Of the 67 `(BC)` items in `Items.json`, only Keg (`(BC)12`) has a `spriteKey`, so every other machine row and page draws no art; iOS has the same data gap (#261). | S9 (catch-up; iOS `034ccf35` has the same data byte for byte, sprint-7a README decision 9) | Missing art on the Machines screens. |
 | 14.3.7 | Upgrade planner polish: the planner's private `PlannerFactCard` and the upgrade page's facts card are two copies (ASV-472 Decisions); the planner's list rebuilds with a flash on Back (#272). | S9 | Polish and one shared card. |
-| 14.3.8 | `AnimalsScreenTest` hardening: a tap test for the chores "nothing matches" state; the 44 dp checks on three rows and the chores sheet; the wait before `label(entryRow(hen))` (`test/ui/animals/AnimalsScreenTest.kt:488-489`) must wait for the label itself (#275). | S7 | A flaky or missing check. |
 
 ### 14.8 Tests and CI
 
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 14.8.1 | `MachinesScreenTest.theRenderedPageShowsOwnedAndTheRecipes` taps `MachinePageMetric.OPEN_TAG` at once after `back()` (`test/ui/machines/MachinesScreenTest.kt:369-370`); wait for the node first. Listed in PROCESS "Known CI flakes" (#274). | S7 | A cold-run flake. |
-| 14.8.2 | `test/ui/checklists/CoopChecklistsTest.kt` blocks with bare `runBlocking` and no timeout (`:135, 138, 143, 146`) (ledger, after #244). | S7 (with 13.8.3) | A regression hangs instead of failing. |
-| 14.8.3 | `test/ui/shell/CoopSprintFiveTest.kt:234` (`aSwitchAfterTheShellIsRebuilt_followsTheNewShellsViewedPlayer`) checks only a read after the shell is rebuilt; add a write after the rebuild that lands on the viewed player (#260). | S7 | The write half of A20 after recreation is unpinned. |
+All rows pulled into sprint 7a (see the "Sprint 7 plan" note at the top).
 
 ### 14.9 Docs
 
-| # | Follow-up | Sprint | Why |
+All rows pulled into sprint 7a (see the "Sprint 7 plan" note at the top).
+
+## 15. Sprint 7 plan rows
+
+Rows found while planning and gating sprint 7. ASV-525 adds its teardown allow-list rows here (one per entry, 15.2 onward).
+
+| # | Item | Sprint | Why |
 |---|---|---|---|
-| 14.9.1 | DECISIONS A12's caller list lacks the animal editor's Save (`ui/animals/AnimalEditorScreen.kt:108`) and the entry page's "Remove animal" (`ui/animals/AnimalPageScreen.kt:158`), both through `rememberToggleThenGoBack` (ASV-468 close-out) (#276). | S7 | The binding list is incomplete. |
+| 15.1 | Today and the Map each build the schedule variant and resolver from the same inputs (`today/FarmTodayDataSource.kt` `scheduleResolver` / `scheduledVillagers`; sprint-7a ASV-522's `map/MapPlaces.kt`). iOS keeps one helper, `scheduleVariant(on:)` (defined at `AppShellCoordinator.swift:2693`; Today calls it at `AppShellTodayDataSource.swift:107`; SVG-412 G5). Extract one shared helper and call it from both. | S9 (catch-up) | Two copies of one rule drift; extracting it in sprint 7 would edit `FarmTodayDataSource.kt` outside the Map lane while the lanes run in parallel (ASV-522 Decisions). |
