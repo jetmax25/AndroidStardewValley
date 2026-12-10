@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.ui.shell
 
 import androidx.compose.runtime.Immutable
 import com.pickledgames.stardewvalleyguide.ui.checklists.checklistsHubRowRoute
+import com.pickledgames.stardewvalleyguide.ui.explore.exploreHubRowRoute
 import com.pickledgames.stardewvalleyguide.ui.farm.farmHubRowRoute
 import com.pickledgames.stardewvalleyguide.ui.villagers.villagersHubRowRoute
 
@@ -35,14 +36,17 @@ enum class ShellTab(val key: String, val title: String) {
      * Where row [row] of this tab's hub goes: the Villagers tab's rows open that tab's own routes
      * ([villagersHubRowRoute], ASV-167), the Checklists tab's rows that tab's own routes
      * ([checklistsHubRowRoute], ASV-200), the Farm hub's rows the Farm features' routes on the Farm tab
-     * ([farmHubRowRoute], ASV-400: `tab/Farm/farmSettings` … `tab/Farm/notes`, Fish Ponds `tab/Farm/fishPonds`);
-     * every other row (Goal Planner, Crop Planner, the Explore hub's) opens its [comingSoonRoute].
+     * ([farmHubRowRoute], ASV-400: `tab/Farm/farmSettings` … `tab/Farm/notes`, Fish Ponds `tab/Farm/fishPonds`), the
+     * Explore hub's rows the Explore features' routes on the Explore tab ([exploreHubRowRoute], ASV-500:
+     * `tab/Explore/map` … `tab/Explore/more`); every other row (Goal Planner, Crop Planner, Pro) opens its
+     * [comingSoonRoute].
      */
     fun hubRowRoute(row: Int): String = when (this) {
         Villagers -> villagersHubRowRoute(row)
         Checklists -> checklistsHubRowRoute(row)
         Farm -> farmHubRowRoute(row)
-        else -> null
+        Explore -> exploreHubRowRoute(row)
+        Today -> null
     } ?: comingSoonRoute(row)
 
     /** The hub's rows, in iOS order; Today has no hub. */
@@ -69,9 +73,9 @@ data class ShellHubRow(
 /**
  * Every hub row iOS has, per tab, in iOS order, transcribed from
  * `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift` at `034ccf35`
- * (`makeRootTabBarController`, lines 178–279). Every row opens the shell's "Coming soon" screen
- * until its feature is built; the Villagers rows open the Villagers tab's own routes (ASV-167),
- * which show Coming soon until their S3 screens land.
+ * (`makeRootTabBarController`, lines 178–279). Each tab's rows open their features' routes
+ * ([ShellTab.hubRowRoute]: Villagers ASV-167, Checklists ASV-200, Farm ASV-400, Explore ASV-500), each Coming soon
+ * until its screen lands; Goal Planner, Crop Planner and Pro open the shell's "Coming soon" screen until S8.
  */
 object ShellHubs {
 

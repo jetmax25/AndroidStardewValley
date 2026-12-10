@@ -4,6 +4,7 @@ import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchKind
 import com.pickledgames.stardewvalleyguide.search.providers.HeartEventsSearchProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsRoutes
+import com.pickledgames.stardewvalleyguide.ui.explore.ExploreRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -35,6 +36,8 @@ sealed interface SearchDestination {
  *   a skill and an achievement (ASV-300), a machine, an animal and a building upgrade (their Farm routes, ASV-400);
  * - a heart event opens its page, `event/{id}` on the searched tab (ASV-173, iOS `.heartEvent`), the id read as
  *   [HeartEventsSearchProvider] writes it ([heartEventRoute]);
+ * - a festival opens its page and a shop its stock on the searched tab, an unparsable id the festival list or Shops
+ *   ([ExploreRoutes.searchRoute], ASV-500);
  * - every other kind would open its own detail, falling back to the list that holds it. None of those screens is
  *   in the new app yet, so each opens Coming soon naming that list's hub row ([comingSoonFeature]); each sprint
  *   that builds the screen replaces its line here.
@@ -51,6 +54,8 @@ object SearchRouting {
             SearchKind.ITEM, SearchKind.RECIPE -> SearchDestination.Item(entity.title)
             SearchKind.VILLAGER -> SearchDestination.Villager(entity.title)
             SearchKind.HEART_EVENT -> SearchDestination.Route(heartEventRoute(entity, tab))
+            SearchKind.FESTIVAL, SearchKind.SHOP ->
+                SearchDestination.Route(checkNotNull(ExploreRoutes.searchRoute(entity, tab)))
             else -> ChecklistsRoutes.searchRoute(entity, tab)?.let { SearchDestination.Route(it) }
                 ?: SearchDestination.ComingSoon(checkNotNull(comingSoonFeature(entity.kind)))
         }
@@ -60,17 +65,16 @@ object SearchRouting {
      * The hub row (its title in `ShellHubs`) whose screen a [kind] with no item id falls back to on iOS, or null for
      * a kind that never opens Coming soon (an item, a recipe, a villager, a heart event, and the kinds
      * [ChecklistsRoutes.searchRoute] always routes: a bundle, a museum entry, a monster, a skill, an achievement,
-     * ASV-300; a machine, an animal, a building upgrade, ASV-400). Exhaustive, so a new [SearchKind] does not compile until it is routed.
+     * ASV-300; a machine, an animal, a building upgrade, ASV-400; a festival and a shop, [ExploreRoutes.searchRoute],
+     * ASV-500). Exhaustive, so a new [SearchKind] does not compile until it is routed.
      */
     fun comingSoonFeature(kind: SearchKind): String? = when (kind) {
         SearchKind.ITEM, SearchKind.RECIPE, SearchKind.VILLAGER, SearchKind.HEART_EVENT,
         SearchKind.BUNDLE, SearchKind.MUSEUM, SearchKind.MONSTER, SearchKind.SKILL, SearchKind.ACHIEVEMENT,
-        SearchKind.MACHINE, SearchKind.ANIMAL, SearchKind.UPGRADE -> null
-        SearchKind.FESTIVAL -> "Calendar"
+        SearchKind.MACHINE, SearchKind.ANIMAL, SearchKind.UPGRADE, SearchKind.FESTIVAL, SearchKind.SHOP -> null
         SearchKind.CRAFTING -> "Crafting"
         SearchKind.QUEST -> "Quests"
         SearchKind.SECRET_NOTE -> "Secret Notes"
-        SearchKind.SHOP -> "Shops"
     }
 
     /**

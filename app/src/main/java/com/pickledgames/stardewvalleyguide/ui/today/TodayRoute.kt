@@ -28,6 +28,7 @@ import com.pickledgames.stardewvalleyguide.today.TodayCheckOff
 import com.pickledgames.stardewvalleyguide.today.TodayDay
 import com.pickledgames.stardewvalleyguide.today.TodayDependencies
 import com.pickledgames.stardewvalleyguide.today.TodayViewModel
+import com.pickledgames.stardewvalleyguide.ui.calendar.CalendarRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.FishingRoutes
 import com.pickledgames.stardewvalleyguide.ui.crops.CropsRoutes
 import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
@@ -44,12 +45,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
-
-/** The Coming soon titles Today's rows open until their sprints bind the real screens (ASV-136). */
-object TodayRouteStrings {
-    /** A festival row → the festival's detail on the Calendar, until its sprint. */
-    const val CALENDAR: String = "Calendar"
-}
 
 /**
  * The Today tab's root (ASV-136): [TodayScreen] over a [TodayViewModel] built from the
@@ -128,8 +123,9 @@ const val TODAY_PREFERENCES: String = "today"
  * - Rows push on the Today tab: villagers and their schedules on the villager routes, items on the
  *   item detail, Fishing on the Fishing list `tab/Today/fishing` (ASV-217, as iOS pushes Fishing on
  *   the Today stack); Crops on the Crops list `tab/Today/crops` and a to-do on its editor `tab/Today/todo/{id}`
- *   (ASV-400, iOS `openCrops` / `openTodo` → `pushTodoEditor`); a festival on Coming soon naming the screen
- *   ([TodayRouteStrings]) until its sprint binds it. [navigator] is read at each tap; null opens nothing.
+ *   (ASV-400, iOS `openCrops` / `openTodo` → `pushTodoEditor`); a festival on its page `tab/Today/festival/{id}`
+ *   (ASV-500, iOS `openFestival` pushes the festival's detail on the Today stack). [navigator] is read at each tap;
+ *   null opens nothing.
  */
 fun todayDependencies(
     store: FarmStore,
@@ -166,7 +162,7 @@ fun todayDependencies(
         openFishing = { open { push(FishingRoutes.list(tab)) } },
         openItem = { id -> open { openItem(tab, id) } },
         openTodo = { id -> open { push(NotesRoutes.todo(tab, id)) } },
-        openFestival = { open { openComingSoon(tab, TodayRouteStrings.CALENDAR) } },
+        openFestival = { id -> open { push(CalendarRoutes.festival(tab, id)) } },
         openSchedule = { _, name -> open { openVillagerSchedule(tab, name) } },
         viewedPlayer = viewedPlayer,
     )
