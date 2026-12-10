@@ -369,6 +369,95 @@ class FarmRepositoryRefreshTest {
     }
 
     /**
+     * ASV-532 (BACKLOG 13.1.1): a farm the new UI creates shows in the old screens' farms without a restart, with its
+     * checklists tracked, so an old-screen tick on it is saved.
+     */
+    @Test
+    fun aFarmCreatedThroughFarmStore_appearsInTheOldScreensFarms() {
+        val repo = repository()
+        val first = repo.getSelectedFarm().blockingGet()!!
+        settle()
+        repo.recordSelectedFarmChanges()
+
+        val created = runBlocking { store.createFarm("Second", FarmType.Forest) }
+
+        assertEventually("farms: ${repo.getFarms().blockingGet().map { it.id }}") {
+            repo.getFarms().blockingGet().map { it.id } == listOf(first.id, created)
+        }
+        val farm = repo.getFarms().blockingGet()[1]
+        assertEquals("Second", farm.name)
+        assertEquals(FarmType.Forest, farm.farmType)
+        assertSame("the selection stays", first, repo.getSelectedFarm().blockingGet())
+        farm.fishes += "Pufferfish"
+        repo.updateSelectedFarm(farm).blockingGet()
+        runBlocking { assertEquals(setOf(pufferfish.entityId), store.completedIds(created, pufferfish.domain).first()) }
+        settle()
+        assertEquals(listOf(first.id, created), repo.getFarms().blockingGet().map { it.id })
+        assertEquals(emptyList<Farm>(), emitted.toList())
+    }
+
+    /**
+     * ASV-532 (BACKLOG 13.1.1): the selected farm deleted through the new UI leaves the old screens' farms; the
+     * selection follows `SELECTED_FARM_ID` as `FarmStore.deleteFarm` left it (the first by name, "Alpha", not the
+     * cache's first farm), emitted once; a later old-screen tick on the removed farm writes nothing.
+     */
+    @Test
+    fun aFarmDeletedThroughFarmStore_leavesTheOldScreens_andTheSelectionFollows() {
+        val primary = farmDao.insertFarm(Farm("Zed", FarmType.Standard))
+        val selected = farmDao.insertFarm(Farm("Mid", FarmType.Standard))
+        val alpha = farmDao.insertFarm(Farm("Alpha", FarmType.Standard))
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, selected).commit()
+        val repo = repository()
+        val removed = repo.getSelectedFarm().blockingGet()!!
+        assertEquals(selected, removed.id)
+        settle()
+        repo.recordSelectedFarmChanges()
+
+        assertTrue(runBlocking { store.deleteFarm(selected) })
+
+        assertEventually("farms: ${repo.getFarms().blockingGet().map { it.id }}, emitted: ${emitted.map { it.id }}") {
+            repo.getFarms().blockingGet().map { it.id } == listOf(primary, alpha) && emitted.isNotEmpty()
+        }
+        settle()
+        assertEquals(alpha, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals("emitted once", listOf(alpha), emitted.map { it.id })
+        assertEquals(alpha, repo.getSelectedFarm().blockingGet()!!.id)
+
+        removed.fishes += "Pufferfish"
+        assertEquals(0, repo.updateSelectedFarm(removed).blockingGet())
+        settle()
+        assertEquals(emptyList<Any>(), trackerDao.allRows(selected))
+        assertEquals(listOf(primary, alpha), repo.getFarms().blockingGet().map { it.id })
+    }
+
+    /**
+     * ASV-532: an old screen's `addFarm` that lands between a refresh's read and its apply is not taken for a farm the
+     * new UI deleted: it is never missing from the cache after it was added, and it stays the selected farm.
+     */
+    @Test
+    fun anOldScreenAddDuringARefreshsReadIsNeverRemoved() {
+        val repo = repository()
+        val farm = repo.getSelectedFarm().blockingGet()!!
+        settle()
+        val added = AtomicReference<Farm?>(null)
+        val missing = AtomicInteger()
+        beforeNextMainTask.set {
+            added.set(repo.addFarm(Farm("Late", FarmType.Standard)).blockingGet())
+            afterEachMainTask.set { if (repo.getFarms().blockingGet().none { it === added.get() }) missing.incrementAndGet() }
+        }
+
+        runBlocking { store.setCompleted(farm.id, quartz.domain, quartz.entityId, true) }
+
+        assertEventually("added during the read, then refreshed") {
+            added.get() != null && "QuartzMinerals" in farm.museumItems
+        }
+        settle()
+        assertEquals("applies that dropped the added farm", 0, missing.get())
+        assertEquals(listOf(farm.id, added.get()!!.id), repo.getFarms().blockingGet().map { it.id })
+        assertSame(added.get(), repo.getSelectedFarm().blockingGet())
+    }
+
+    /**
      * ASV-107 (D10): `addFarm` subscribed on io, with the production main scheduler. The caller disposes after the row
      * is inserted and before the main looper runs: the farm still reaches the cache, the subscriber gets nothing, and
      * nothing reaches `RxJavaPlugins`.
