@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-520 (`map/MapTables.kt`: `MapPins`, `MapPin`) |
+| in-review | logic | ASV-520 (`map/MapTables.kt`: `MapPins`, `MapPin`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Map + pins (+ "Show on map" on the villager detail …; BACKLOG 5.11)
 **iOS reference (at `034ccf35`):**
@@ -26,15 +26,15 @@
 
 ## Acceptance criteria
 
-- [ ] `MapGeometryTest.aPinMapsThroughTheImageRectAndScalesWithZoom` (iOS `testAPinMapsThroughTheImageRectAndScalesWithZoom`): in `(0, 100, 1000, 800)`, `(0.5, 0.25)` is `(500, 300)`, and `(1000, 600)` at zoom 2.
-- [ ] `MapGeometryTest.theAspectFitRectOfTheRotatedMapIsCentredAcross` (iOS `testTheAspectFitRectOfTheRotatedMapIsCentredAcross`): 538 × 818 in 375 × 500 is 500 tall, `538 × 500 / 818` wide, centred at x 187.5, top 0 (within 0.001); in 375 × 1000 it is 375 wide, centred at y 500; an empty image gives `Rect.Zero`.
-- [ ] `MapGeometryTest.centringOffsetStaysInsideTheContent` (iOS `testCentringOffsetStaysInsideTheContent`): `(200, 200)` in 100 × 100 over 400 × 400 → `(150, 150)`; `(10, 395)` → `(0, 300)`.
-- [ ] `MapPinBuilderTest.summerKeepsTheSummerPinAndDropsTheSpringOnlyOne` (iOS `testSummerKeepsTheSummerPinAndDropsTheSpringOnlyOne`): summer's backwoods pin reads `["Grape"]` and no pin holds the leek; spring's reads `["Leek"]`, spring has 2 pins, the beach pin reads `["Coral"]` (text, no item id).
-- [ ] `MapPinBuilderTest.villagersArePlacedByTheResolverAndNilOrOffMapIsOmitted` (iOS `testVillagersArePlacedByTheResolverAndNilOrOffMapIsOmitted`): all 5 villagers asked at 1300; pins `location:pierres-general-store` (`["Caroline", "Pierre"]`, at 0.5, 0.25) and `location:trailer` (`["Penny"]`); Abigail (nil) and Sandy (off the map) absent.
-- [ ] `MapStateTest.aFocusedOutOfSeasonPinIsStillDrawn` (iOS `testAFocusedOutOfSeasonPinIsStillDrawn`): summer, focus `forage:backwoods:leek` / forage: `pinModels()` holds a pin whose members include the leek; the layers are `{FORAGE}`.
-- [ ] `MapStateTest.layerAndTimeChoicesRedrawThePins` (the model half of iOS `testLayerAndTimeChoicesRedrawThePins`): sections titled "Layers", "Time"; Layers' choices "None", "Villagers", "Forage", "Both", default "None"; 21 Time choices, on and default `t900`; Forage → two forage pins and the resolver not asked; Both → the villager pin `location:pierres-general-store` asked at 900; `t1300` → asked at 1300, pin `location:trailer`, `t1300` on; None → no pins.
-- [ ] `MapStateTest.aNewStateOpensOnNoneAt900`: a state with no focus has no layers and time 900 after another state was set to Both at 1500 (the model half of iOS `testLayersAndTimeAreNotSaved`; ASV-523 ports the rest).
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `MapGeometryTest.aPinMapsThroughTheImageRectAndScalesWithZoom` (iOS `testAPinMapsThroughTheImageRectAndScalesWithZoom`): in `(0, 100, 1000, 800)`, `(0.5, 0.25)` is `(500, 300)`, and `(1000, 600)` at zoom 2. Evidence: passes (`Rect(0, 100, 1000, 900)` in left/top/right/bottom, exact `Offset` equality as iOS's `XCTAssertEqual` on `CGPoint`); mutations G4, G5 fail it.
+- [x] `MapGeometryTest.theAspectFitRectOfTheRotatedMapIsCentredAcross` (iOS `testTheAspectFitRectOfTheRotatedMapIsCentredAcross`): 538 × 818 in 375 × 500 is 500 tall, `538 × 500 / 818` wide, centred at x 187.5, top 0 (within 0.001); in 375 × 1000 it is 375 wide, centred at y 500; an empty image gives `Rect.Zero`. Evidence: passes; mutations G1, G2, G3 fail it.
+- [x] `MapGeometryTest.centringOffsetStaysInsideTheContent` (iOS `testCentringOffsetStaysInsideTheContent`): `(200, 200)` in 100 × 100 over 400 × 400 → `(150, 150)`; `(10, 395)` → `(0, 300)`. Evidence: passes; mutations G6, G7 fail it.
+- [x] `MapPinBuilderTest.summerKeepsTheSummerPinAndDropsTheSpringOnlyOne` (iOS `testSummerKeepsTheSummerPinAndDropsTheSpringOnlyOne`): summer's backwoods pin reads `["Grape"]` and no pin holds the leek; spring's reads `["Leek"]`, spring has 2 pins, the beach pin reads `["Coral"]` (text, no item id). Evidence: passes over `MapFixture` (iOS `MapFeatureTests.swift:49-73`, in `MapStateTest.kt`); mutation B7 fails it.
+- [x] `MapPinBuilderTest.villagersArePlacedByTheResolverAndNilOrOffMapIsOmitted` (iOS `testVillagersArePlacedByTheResolverAndNilOrOffMapIsOmitted`): all 5 villagers asked at 1300; pins `location:pierres-general-store` (`["Caroline", "Pierre"]`, at 0.5, 0.25) and `location:trailer` (`["Penny"]`); Abigail (nil) and Sandy (off the map) absent. Evidence: passes; mutations B1, B3 fail it.
+- [x] `MapStateTest.aFocusedOutOfSeasonPinIsStillDrawn` (iOS `testAFocusedOutOfSeasonPinIsStillDrawn`): summer, focus `forage:backwoods:leek` / forage: `pinModels()` holds a pin whose members include the leek; the layers are `{FORAGE}`. Evidence: passes; mutations S1, S2 fail it.
+- [x] `MapStateTest.layerAndTimeChoicesRedrawThePins` (the model half of iOS `testLayerAndTimeChoicesRedrawThePins`): sections titled "Layers", "Time"; Layers' choices "None", "Villagers", "Forage", "Both", default "None"; 21 Time choices, on and default `t900`; Forage → two forage pins and the resolver not asked; Both → the villager pin `location:pierres-general-store` asked at 900; `t1300` → asked at 1300, pin `location:trailer`, `t1300` on; None → no pins. Evidence: passes (also asserts the section keys "Layers", "Time"); mutations B3, S3, S4, S5, S6, S7, S8, S9, S12 fail it.
+- [x] `MapStateTest.aNewStateOpensOnNoneAt900`: a state with no focus has no layers and time 900 after another state was set to Both at 1500 (the model half of iOS `testLayersAndTimeAreNotSaved`; ASV-523 ports the rest). Evidence: passes; mutations S7, S9 (the time held in a companion, shared across states) fail it.
+- [x] Validate command green (`.claude/sprint-config.json`). Evidence: the PR body (run in parts, each in the foreground).
 
 ## Decisions taken by agents
 
@@ -44,7 +44,29 @@
 | The state uses `ListDisplayOptionsMenu.Section` / `Choice` (`ui/design/ListDisplayOptionsMenu.kt:192`) but no `ListDisplayOptionsStore`. | iOS builds `ListDisplayOptionsMenu.Section`s for its own pill bar and writes no `listDisplayOptions` key (gate G4, `MapFeatureViewController.swift:9-11`). |
 | Geometry in `Float` over Compose's `Rect`, not `Double`. | The screen draws in Compose's float pixels; the iOS tests' tolerances (0.001 on values under 1000) hold in `Float`. |
 | `MapLayer.raw` is the route's `layer` argument. | ASV-500's `MapRoutes.mapFocus(tab, pinId, layer)` carries a string; iOS's `MapLayer` raw values are the stable choice. |
+| Five Android-only tests: `MapPinBuilderTest.villagerPinsAreByIdWhateverTheVillagersOrder`, `anAreaIsOnePinAtItsFirstIdWithItsNamesOnceAToZ`, `aLayerReadsFromItsRouteWord`; `MapStateTest.aFocusedPinNoLayerDrewComesFirstAndOnce`, `aForagePinIsNamedByItsItemThenItsTextThenItsId`. | Mutations B2, B4, B5, B6, B8, B9, S10, S11, S13, S14 survived the iOS cases: iOS's fixture has one item per area and season, its villagers come in id order, and no iOS case reads a pin's name through the inputs, the focused pin's place in the list, or `MapLayer.fromRaw`. |
+| `MapLayer.fromRaw(raw: String?)` takes a nullable word. | The route's `layer` argument is nullable (`MapRoutes.mapDestinations`); ASV-523 passes it straight through. |
+| `MapState.layers` / `time` are read-only properties over private Compose state, set through `setLayers` / `setTime`. | A `var` with a private setter named `layers` clashes on the JVM with `fun setLayers(...)`; the ticket names both functions. |
+| `MapState.focus` is public (`val`). | ASV-523 needs it to apply the zoom-on-focus once; iOS's `focus` is internal to the module and read by the same controller. |
+| `MapGeometry.pinPoint(normalized: Offset, …)` takes the pin's `x`/`y` as a `Float` `Offset`. | iOS takes a `CGPoint`; ASV-523 builds it from `MapPinModel.x`/`y` (`Double`, 0…1 inclusive, so no clamp). |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+**Files.** New `app/src/main/java/…/map/MapPinBuilder.kt`, `…/map/MapGeometry.kt`, `…/map/MapState.kt`; new `app/src/test/java/…/map/MapGeometryTest.kt` (3 iOS cases), `…/map/MapPinBuilderTest.kt` (2 iOS cases + 3 Android-only), `…/map/MapStateTest.kt` (`MapFixture`, 2 iOS model halves + `aNewStateOpensOnNoneAt900` + 2 Android-only). No other file.
+
+**Commands.** `./gradlew testDebugUnitTest --tests 'com.pickledgames.stardewvalleyguide.map.*'`: `MapGeometryTest tests="3"`, `MapPinBuilderTest tests="5"`, `MapStateTest tests="5"`, `MapTablesTest tests="10"`, all `failures="0" errors="0"`. Mutations: 30, each killed by at least one test (list in the PR). Validate command: the PR body.
+
+**For ASV-522 (checked against `map/MapState.kt`, `map/MapPinBuilder.kt`).**
+- Package `com.pickledgames.stardewvalleyguide.map`. `MapInputs(pins: MapPins = EMPTY, season: farm.Season = SPRING, villagers: List<MapVillager> = [], villagerLocation: (villagerId: String, time: Int) -> String? = null-answering, itemName: (itemId: String) -> String? = null-answering, timeTitle: (Int) -> String = toString)`: a plain class (lambdas, no equality); every default is iOS's.
+- `villagerLocation` is called once per villager per `pinModels()` with the Villagers layer on (never with it off), at `MapState.time`; it answers a `ScheduleLocations` id; `MapPins.pin(id)` turns it into a pin, so an off-map id needs no special case.
+- `itemName` gets `MapPin.itemId` (`(O)404`); null falls back to `MapPin.text`, then the pin id (`MapInputs.name`).
+- `MapFocus(pinId: String, layer: MapLayer)` is a data class; `MapTime.DEFAULT` is `const val 900` (the time "Show on map" resolves at); `MapTime.CHOICES` is 600…2600 step 100.
+- `MapVillager(id, name)`: `id` is what `villagerLocation` is asked with; `name` is drawn and sorted A–Z.
+
+**For ASV-523 (checked against the same files and `map/MapGeometry.kt`).**
+- `MapState(inputs, focus: MapFocus? = null)`: `layers` and `time` are Compose state (read in composition, they recompose); `sections()` and `pinModels()` are plain functions recomputed per call, so call them in composition. No `rememberSaveable`: hold the state with `remember` for one visit.
+- `sections()`: keys `MapState.LAYERS_SECTION_KEY` / `TIME_SECTION_KEY` ("Layers", "Time"), titles equal; each `Choice.select` sets the state. Time choice titles are `inputs.timeTitle(time)`.
+- `pinModels()`: forage pins, then villager pins (draw villagers last, on top, as iOS); a focused forage pin no layer drew comes first; a focus on a location pin adds nothing if the Villagers layer did not draw it.
+- `MapPinModel.id` is unique per list (a location pin id or an area's first forage id): usable as the `map_pin_<id>` tag; `lines` are the names, A–Z.
+- `MapGeometry`: `aspectFitRect(imageSize: Size, bounds: Rect): Rect` (`Rect.Zero` for an empty image or bounds), `pinPoint(normalized: Offset, imageRect: Rect): Offset`, `zoomed(rect, zoomScale: Float)`, `offset(centering: Offset, viewport: Size, contentSize: Size): Offset` (clamped to 0…content − viewport). No rounding inside: whole-pixel rounding is the screen's (its ticket).
+- The focus's layer comes from the route through `MapLayer.fromRaw(layerArg)` (null for an unknown word: then no focus).
