@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.saveimport
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -21,11 +22,11 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicInteger
 
-// The Import from Save screen's model, reading half (ASV-491): pick → reading → preview, "Already up to date" or why
-// the save can't be read. iOS `SaveImportViewModel.swift` and `SaveImportFeature.swift` (`SaveImportFeatureDependencies`)
-// in `Packages/SaveImportFeature/Sources/SaveImportFeature/` at `034ccf35`. The applying half (apply, create a farm,
-// cancel, done, the `Applied` phase's words) is ASV-492's; the co-op farmhands and the Players card are ASV-487's; the
-// screen, the help sheet and the two pickers are ASV-486's. Nothing here is a check-off: no ad, no `onCheckOff` (R21).
+// The Import from Save screen's model: pick → reading → preview, "Already up to date" or why the save can't be read
+// (ASV-491), then apply, create a farm, cancel and done (ASV-492). iOS `SaveImportViewModel.swift` and
+// `SaveImportFeature.swift` (`SaveImportFeatureDependencies`) in `Packages/SaveImportFeature/Sources/SaveImportFeature/`
+// at `034ccf35`. The co-op farmhands and the Players card are ASV-487's; the screen, the help sheet and the two pickers
+// are ASV-486's. Nothing here is a check-off: no ad, no `onCheckOff` (R21).
 
 /** The farm an import diffs against: its name and its state as the import sees it. */
 data class SaveImportCurrentFarm(
@@ -148,7 +149,7 @@ sealed interface SaveImportPhase {
     /** The save changes nothing on the current farm. */
     data object UpToDate : SaveImportPhase
 
-    /** After an apply or a new farm: the summary lines (ASV-492 sets it). */
+    /** After an apply or a new farm: the summary lines. */
     data class Applied(
         val title: String,
         val lines: List<String>,
@@ -168,6 +169,11 @@ data class SaveImportUiState(
     val turnedOff: Set<ImportCategory> = emptySet(),
     /** Categories whose item names are shown. iOS `expanded`. */
     val expanded: Set<ImportCategory> = emptySet(),
+    /**
+     * An apply or a new farm is being written (ASV-492). The screen disables Apply, Create, Cancel, Done and Choose
+     * while it is true; the model ignores them too. Android only: iOS writes synchronously on the main actor.
+     */
+    val applying: Boolean = false,
 )
 
 /** One-off requests to the screen, which owns the pickers (ASV-486). */
@@ -220,8 +226,8 @@ class SaveReadLimit(
 }
 
 /**
- * The import screen's state: pick → reading → preview (or "Already up to date", or a message). iOS
- * `SaveImportViewModel` (reading half). A page model owned by the screen's `rememberCoroutineScope` ([scope], whose
+ * The import screen's state: pick → reading → preview (or "Already up to date", or a message) → apply → summary. iOS
+ * `SaveImportViewModel`. A page model owned by the screen's `rememberCoroutineScope` ([scope], whose
  * dispatcher is the main thread); every public function is called on that thread.
  *
  * - Every way in (both pickers, and [SaveImportDependencies.pickedItemsSeam]) goes through [handlePicked].
@@ -230,6 +236,8 @@ class SaveReadLimit(
  *   counter: the older read's result is dropped, and a read still waiting for a permit never starts.
  * - The preview diffs the save against the current farm (the host's rows, whoever is viewed) and, for "Create New
  *   Farm from Save", against an empty farm. Each category it would change is one toggle, on by default.
+ * - Applying writes only the categories left on, off the main thread, one write at a time ([SaveImportUiState.applying]);
+ *   a new farm writes them from the empty-farm diff and never touches the farm that was current (ASV-492).
  */
 class SaveImportModel(
     val dependencies: SaveImportDependencies,
@@ -245,7 +253,7 @@ class SaveImportModel(
     /** Requests to the screen; each is delivered once. */
     val events: Flow<SaveImportEvent> = eventChannel.receiveAsFlow()
 
-    /** The last read shown, or null (ASV-492 applies from it). iOS `snapshot`, `diff`, `freshDiff`. */
+    /** The last read shown, or null; apply and create write from it. iOS `snapshot`, `diff`, `freshDiff`. */
     var read: SaveImportRead? = null
         private set
 
@@ -281,8 +289,12 @@ class SaveImportModel(
 
     // Picking
 
-    /** "Choose Save Folder": asks the screen for the picker, or hands the seam's items to the same result path. */
+    /**
+     * "Choose Save Folder": asks the screen for the picker, or hands the seam's items to the same result path. Ignored
+     * while an apply or a new farm is written.
+     */
     fun choose() {
+        if (state.value.applying) return
         val seam = dependencies.pickedItemsSeam
         if (seam != null) {
             handlePicked(Result.success(seam()))
@@ -296,8 +308,13 @@ class SaveImportModel(
      * was dismissed) changes nothing. Otherwise shows [SaveImportPhase.Reading] at once, then reads and diffs off the
      * main thread and shows the preview, "Already up to date", or why the save can't be read. Returns the read's job,
      * or null when nothing is read. iOS `handlePickerResult` (126-177).
+     *
+     * A pick that arrives while an apply or a new farm is written is ignored (returns null, reads nothing): its read
+     * could start before the write commits and show a preview of the farm as it was (ASV-492; iOS's buttons cannot be
+     * tapped mid-apply, which is synchronous).
      */
     fun handlePicked(result: Result<List<SaveImportItem>>): Job? {
+        if (state.value.applying) return null
         val items =
             result.getOrElse {
                 generation.incrementAndGet()
@@ -373,7 +390,110 @@ class SaveImportModel(
         }
     }
 
-    // ASV-492: applyToCurrentFarm(), createNewFarm(), cancel() and done() go here, over [read] and [selectedCategories].
+    // Actions (ASV-492)
+
+    /** The write in flight (an apply or a new farm), if any. */
+    var applyJob: Job? = null
+        private set
+
+    /**
+     * "Apply to “<farm>”": writes the categories left on to the current farm through
+     * [SaveImportDependencies.applyToCurrent], off the main thread, then shows "Imported into “<farm>”" with the applied
+     * categories' rows. A failed write (the applier's farm-not-found or any write error: nothing was kept) shows
+     * "Nothing was imported". Only from the preview with something to write ([canApply]; iOS disables the button
+     * otherwise), and once at a time: a second tap while the first runs, or after it ended, does nothing (returns
+     * null). iOS `applyToCurrentFarm` (251-264).
+     *
+     * Leaving the screen never cancels the write (DECISIONS A13): it runs through [launchEdit], so a Back queued behind
+     * the tap, or the screen's scope ending while the seam is suspended before its write, still writes and ends in the
+     * summary.
+     */
+    fun applyToCurrentFarm(): Job? {
+        val read = read ?: return null
+        val current = state.value
+        if (current.applying || current.phase != SaveImportPhase.Preview || !canApply) return null
+        val categories = selectedCategories
+        // ASV-487 adds the farmhands left on (iOS `selectedFarmhands(farmhands)`) and `playersSummary` to the lines.
+        val farmhands = emptyList<FarmhandImport>()
+        return write(
+            failure = SaveImportPhase.Failed(NOTHING_IMPORTED_TITLE, APPLY_FAILED_MESSAGE),
+        ) {
+            dependencies.applyToCurrent(read.diff, categories, read.snapshot.header.uniqueMultiplayerId, farmhands)
+            SaveImportPhase.Applied(importedTitle(read.farm.name), appliedLines(read.preview, categories))
+        }
+    }
+
+    /**
+     * "Create New Farm from Save": adds a farm named after the save and writes the categories left on, diffed against
+     * an empty farm ([SaveImportRead.freshDiff], never the current farm's state), through
+     * [SaveImportDependencies.createFarm], then shows "Created “<save's farm name>”" with the rows of that diff. A
+     * failed write shows "Nothing was imported". From the preview or "Already up to date", once at a time.
+     * Never cancelled by leaving the screen, as [applyToCurrentFarm] (A13). iOS `createNewFarm` (267-282).
+     */
+    fun createNewFarm(): Job? {
+        val read = read ?: return null
+        val current = state.value
+        if (current.applying || (current.phase != SaveImportPhase.Preview && current.phase != SaveImportPhase.UpToDate)) {
+            return null
+        }
+        val categories = selectedCategories
+        val farmhands = emptyList<FarmhandImport>()
+        return write(
+            failure = SaveImportPhase.Failed(NOTHING_IMPORTED_TITLE, CREATE_FAILED_MESSAGE),
+        ) {
+            // iOS 277-279: the rows of a second preview, over the fresh diff and the empty farm. Made before the write,
+            // so a throw here is a write that never started, never a farm made and reported as "Nothing was imported".
+            val fresh = SaveImportPreview.make(read.snapshot, read.freshDiff, dependencies.emptyFarm(), dependencies.itemNames())
+            dependencies.createFarm(read.snapshot.header, read.freshDiff, categories, farmhands)
+            SaveImportPhase.Applied(createdTitle(read.snapshot.header.farmName), appliedLines(fresh, categories))
+        }
+    }
+
+    /**
+     * Runs [body] (the write, then the phase to show) on [ioDispatcher], with [SaveImportUiState.applying] set from
+     * this call until it ends. Launched with [launchEdit] (undispatched, under `NonCancellable`; DECISIONS A13): the
+     * screen's scope ending, before the write starts or while it is suspended, never stops it, and the phase and
+     * [SaveImportUiState.applying] are always set at its end. A throw shows [failure]; a `CancellationException` the
+     * seam itself throws is rethrown and never shown as "Nothing was imported" (whether it wrote is unknown, ASV-478).
+     */
+    private fun write(
+        failure: SaveImportPhase.Failed,
+        body: suspend () -> SaveImportPhase.Applied,
+    ): Job {
+        mutableState.update { it.copy(applying = true) }
+        val job =
+            scope.launchEdit {
+                try {
+                    val phase =
+                        try {
+                            withContext(ioDispatcher) { body() }
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (error: Exception) {
+                            failure
+                        }
+                    mutableState.update { it.copy(phase = phase) }
+                } finally {
+                    mutableState.update { it.copy(applying = false) }
+                }
+            }
+        applyJob = job
+        return job
+    }
+
+    /** "Cancel": leaves without writing anything (stops a read in flight). Ignored while a write runs. iOS 285-288. */
+    fun cancel() {
+        if (state.value.applying) return
+        generation.incrementAndGet()
+        readJob?.cancel()
+        dependencies.onFinished()
+    }
+
+    /** "Done": leaves. Ignored while a write runs. iOS 290-292. */
+    fun done() {
+        if (state.value.applying) return
+        dependencies.onFinished()
+    }
 
     companion object {
         /** At most two save reads at once, process-wide (ASV-498: two runs fit ART's JNI global table with room). */
@@ -397,7 +517,23 @@ class SaveImportModel(
         const val FARM_GONE_TITLE: String = "Farm not found"
         const val FARM_GONE_MESSAGE: String = "The farm to import into no longer exists. Go back, choose a farm and try again."
 
+        const val NOTHING_IMPORTED_TITLE: String = "Nothing was imported"
+        const val APPLY_FAILED_MESSAGE: String = "Your farm couldn't be saved. Try again."
+        const val CREATE_FAILED_MESSAGE: String = "The new farm couldn't be saved. Try again."
+
         fun applyTitle(farmName: String): String = "Apply to “$farmName”"
+
+        /** After an apply; [farmName] is the farm's display name, as "Apply to …". iOS 263. */
+        fun importedTitle(farmName: String): String = "Imported into “$farmName”"
+
+        /** After a new farm; [farmName] is the save's farm name as written ([SaveHeader.farmName]). iOS 281. */
+        fun createdTitle(farmName: String): String = "Created “$farmName”"
+
+        /** The applied rows: the titles of [preview]'s rows for [categories], in row order. iOS 261, 277-279. */
+        fun appliedLines(
+            preview: SaveImportPreview,
+            categories: Set<ImportCategory>,
+        ): List<String> = preview.categories.filter { it.id in categories }.map { it.title }
 
         fun upToDateMessage(farmName: String): String = "“$farmName” already matches this save. Nothing to import."
 
