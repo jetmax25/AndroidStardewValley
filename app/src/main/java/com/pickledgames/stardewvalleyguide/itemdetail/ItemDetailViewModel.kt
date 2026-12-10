@@ -11,7 +11,6 @@ import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
 import com.pickledgames.stardewvalleyguide.guidedata.ItemSource
 import com.pickledgames.stardewvalleyguide.guidedata.ItemUse
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
-import com.pickledgames.stardewvalleyguide.notes.NotesSource
 import com.pickledgames.stardewvalleyguide.notes.TodoLink
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import kotlinx.coroutines.CancellationException
@@ -112,7 +111,7 @@ class ItemDetailViewModel(
     /**
      * The app's wiring: the tables from [guideData], the season and the status from [farmStore]'s current farm
      * (the host's view: Android has no viewing-player choice yet), the domain from [ItemDomain], the to-do link from
-     * the current farm's [TodoStore] ([currentFarmTodoLink]).
+     * the current farm's [TodoStore] ([TodoLink.currentFarm]).
      */
     constructor(itemId: String, guideData: GuideData, farmStore: FarmStore) : this(
         itemId, guideData, farmStore, ItemStatus(farmStore, guideData),
@@ -126,7 +125,7 @@ class ItemDetailViewModel(
         status = currentFarmStatus(farmStore, itemStatus, itemId),
         toggleStatus = itemStatus::toggle,
         domainName = { id -> ItemDomain(guideData).name(id) },
-        todoLink = currentFarmTodoLink(farmStore, itemId),
+        todoLink = TodoLink.currentFarm(farmStore, itemId),
     )
 
     private val showAllSeasons = MutableStateFlow(false)
@@ -377,21 +376,6 @@ class ItemDetailViewModel(
             if (e is CancellationException) throw e
             emit(emptyList())
         }
-
-        /**
-         * The "Add to to-do" link of [itemId] on the current farm (iOS `AppShellCoordinator.addToTodoLink(for:)`); null
-         * with no farm. One [TodoStore] per farm id (A14): a day change or a rename keeps it, a farm switch builds the
-         * new farm's, so no link outlives its farm. Re-emits on every change of the farm's to-dos, so "Added" follows
-         * a to-do ticked or removed elsewhere. The store's `today` is the farm row read fresh at each operation.
-         */
-        fun currentFarmTodoLink(farmStore: FarmStore, itemId: String): Flow<TodoLink?> =
-            farmStore.currentFarm().map { it?.id }.distinctUntilChanged()
-                .map { farmId ->
-                    farmId?.let { id ->
-                        TodoStore(farmStore, id, today = { NotesSource.dayOf(farmStore.farms().first().firstOrNull { it.id == id }) })
-                    }
-                }
-                .flatMapLatest { store -> store?.todos()?.map { TodoLink.forEntity(store, itemId) } ?: flowOf(null) }
 
         /** The current farm's context; a new farm's default when there is no farm. */
         fun currentFarmContext(farmStore: FarmStore): Flow<FarmContext> =

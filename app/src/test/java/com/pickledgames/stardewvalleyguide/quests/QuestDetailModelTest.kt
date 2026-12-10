@@ -11,10 +11,16 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.notes.TodoLink
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -296,6 +302,90 @@ class QuestDetailModelTest {
     fun testNoHostLinkHasNoButton() {
         fall8()
         assertNull(detail(GETTING_STARTED).awaitState().addToTodoTitle)
+    }
+
+    // ASV-538: the add's fresh read (the farm's progress and date) that fails or is cancelled.
+
+    /** How [failingDetail]'s context read behaves: [READ] passes through, [FAIL] throws, [GATE] suspends. */
+    private enum class ContextRead { READ, FAIL, GATE }
+
+    private val contextRead = MutableStateFlow(ContextRead.READ)
+
+    /** Completed when a [ContextRead.GATE]d read is suspended. */
+    private val gated = CompletableDeferred<Unit>()
+
+    /** How many times the fake link was read: the page's "Added" re-reads. */
+    private val linkReads = MutableStateFlow(0)
+
+    /**
+     * The page of [id] over a source whose context flow behaves per [contextRead] on each new collection: the page's
+     * drawn state collects it once at the start (as [ContextRead.READ]), the add's fresh read ([QuestsSource.read])
+     * collects it again.
+     */
+    private fun failingDetail(id: String): QuestDetailModel {
+        val context = flow {
+            when (contextRead.value) {
+                ContextRead.READ -> emitAll(farm)
+                ContextRead.FAIL -> throw IllegalStateException("the fresh read failed")
+                ContextRead.GATE -> {
+                    gated.complete(Unit)
+                    awaitCancellation()
+                }
+            }
+        }
+        val failing = QuestsSource(bundledQuests, bundledOrders, flowOf(progress), context, scope, graph)
+        val entity = QuestDetailModel.todoEntityId(id)
+        val counted = TodoLink(
+            isAdded = {
+                linkReads.value += 1
+                entity in open
+            },
+            addDue = { addedId, title, due ->
+                added += "$addedId|$title|${due ?: "nil"}"
+                open += addedId
+            },
+        )
+        return QuestDetailModel.of(id, failing, scope, flowOf(counted))!!
+    }
+
+    @Test
+    fun addToTodo_aFreshReadThatThrows_changesNothingAndDoesNotThrow() = runBlocking {
+        fall8()
+        val model = failingDetail(GETTING_STARTED)
+        assertEquals(TodoLink.ADD_TITLE, model.awaitState { it.addToTodoTitle == TodoLink.ADD_TITLE }.addToTodoTitle)
+        val before = linkReads.value
+        contextRead.value = ContextRead.FAIL
+
+        model.addToTodo() // returns normally: the old order threw here
+
+        assertEquals("a failed read added a to-do", emptyList<String>(), added.toList())
+        val reads = withTimeout(10_000) { linkReads.first { it >= before + 1 } }
+        assertEquals("the to-do title is re-read once", before + 1, reads)
+        assertEquals(TodoLink.ADD_TITLE, model.state.value.addToTodoTitle)
+    }
+
+    @Test
+    fun addToTodo_cancelledDuringTheFreshRead_rethrows() = runBlocking {
+        fall8()
+        val model = failingDetail(GETTING_STARTED)
+        model.awaitState { it.addToTodoTitle == TodoLink.ADD_TITLE }
+        contextRead.value = ContextRead.GATE
+        var outcome = "running"
+        val add = launch {
+            try {
+                model.addToTodo()
+                outcome = "returned"
+            } catch (e: CancellationException) {
+                outcome = "cancelled"
+                throw e
+            }
+        }
+        withTimeout(10_000) { gated.await() }
+        assertTrue("the fresh read is suspended", gated.isCompleted)
+        add.cancel()
+        add.join()
+        assertEquals("the cancellation was swallowed", "cancelled", outcome)
+        assertEquals(emptyList<String>(), added.toList())
     }
 
     private companion object {

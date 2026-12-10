@@ -175,7 +175,9 @@ fun checklistsHubRowRoute(row: Int): String? = ChecklistsHubRoute.entries.getOrN
  * ([ChecklistsHubRoute]). Community Center, Museum, Fishing and Cooking (ASV-200), and Quests, Secret
  * Notes, Raccoon Requests, Crafting and Books (ASV-240) are registered by their feature's route file,
  * with that feature's Checklists-only pages (the shopping list, a special orders board, a raccoon
- * request, the crafting materials); Books and Raccoon Requests share `ui/extras/ExtrasRoutes.kt`, which
+ * request, the crafting materials; since ASV-443 the shopping list is also an every-tab route,
+ * [CommunityCenterRoutes.perTabShopping], registered on the other tabs by [communityCenterDestinations]);
+ * Books and Raccoon Requests share `ui/extras/ExtrasRoutes.kt`, which
  * registers both rows once. ASV-300: Monsters, Perfection, Skills, Achievements and Equipment, likewise with
  * their Checklists-only pages (Kill goals and the monster list, the Stardrops and Shipping lists, Mastery,
  * an equipment collection, row and the weapon comparison). Exhaustive: a new row does not compile unrouted.
@@ -219,8 +221,10 @@ fun NavGraphBuilder.checklistsTabDestinations(deps: ChecklistsDependenciesProvid
  *   Perfection has no every-tab page.
  * - ASV-330: on every tab but Checklists (whose own graph registers each already), the pages an every-tab page's
  *   fallback list pushes on its own tab: a special orders board `quests/orders/{board}` ([questsDestinations]), the
- *   "Ingredients I have" picker `crafting/materials` ([craftingDestinations]) and the Museum list `museum`
- *   ([museumDestinations], for Secret Notes' "Museum" row).
+ *   "Ingredients I have" picker `crafting/materials` ([craftingDestinations]), the Museum list `museum`
+ *   ([museumDestinations], for Secret Notes' "Museum" row) and (ASV-443) the shopping list `communityCenter/shopping`
+ *   ([communityCenterDestinations], [CommunityCenterRoutes.perTabShopping], for the Community Center list's shopping
+ *   row).
  */
 fun NavGraphBuilder.checklistDestinations(tab: ShellTab, deps: ChecklistsDependenciesProvider) {
     communityCenterDestinations(tab, deps)
