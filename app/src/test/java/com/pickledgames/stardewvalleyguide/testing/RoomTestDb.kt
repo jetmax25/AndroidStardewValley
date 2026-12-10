@@ -33,11 +33,13 @@ import org.robolectric.Shadows.shadowOf
 import java.lang.reflect.Modifier
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
 
@@ -161,7 +163,11 @@ class RoomTestDb(
         do {
             check(++passes <= MAX_DRAIN_PASSES) { "Room was still being handed work after $MAX_DRAIN_PASSES drains" }
             val before = handed.get()
-            roomThread.submit {}.get(drainTimeoutMillis, TimeUnit.MILLISECONDS)
+            try {
+                roomThread.submit {}.get(drainTimeoutMillis, TimeUnit.MILLISECONDS)
+            } catch (e: TimeoutException) {
+                throw TimeoutException("Room's thread still busy after $drainTimeoutMillis ms").apply { initCause(e) }
+            }
             shadowOf(Looper.getMainLooper()).idle()
         } while (handed.get() != before)
     }
@@ -171,11 +177,11 @@ class RoomTestDb(
         val problems = mutableListOf<String>()
         var held = emptyList<ProcessLock>()
         try {
-            val keys = readKeys()
+            val (keys, unread) = readKeys()
             val locks = if (keys != null) {
                 processLocks(keys.first, keys.second)
             } else {
-                problems += "the lock check could not read the farm and player ids: Room's connection is held (a transaction left open?); every locked map entry is checked instead"
+                problems += "the lock check could not read the farm and player ids: $unread; every locked map entry is checked instead"
                 processLocks(emptySet(), emptySet()) + lockedMapEntries()
             }
             val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(lockWaitMillis)
@@ -221,15 +227,21 @@ class RoomTestDb(
     }
 
     /**
-     * The farm and player ids, read on a daemon thread within [lockWaitMillis] (at least [MIN_KEY_READ_MILLIS]); null when the read timed out (Room's only
-     * connection held by an open transaction: the reader stays blocked on it, as a daemon) or failed.
+     * The farm and player ids, read on a daemon thread within [lockWaitMillis] (at least [MIN_KEY_READ_MILLIS]), and
+     * null; or null and why they could not be read. On a timeout (Room's only connection held by an open transaction)
+     * the reader stays blocked until `db.close()` wakes it, and then exits.
      */
-    private fun readKeys(): Pair<Set<Long>, Set<String>>? {
+    private fun readKeys(): Pair<Pair<Set<Long>, Set<String>>?, String?> {
         val reader = Executors.newSingleThreadExecutor { task -> Thread(task, "room-test-db-lock-keys").apply { isDaemon = true } }
         return try {
-            reader.submit<Pair<Set<Long>, Set<String>>> { farmIds() to playerIds() }.get(maxOf(lockWaitMillis, MIN_KEY_READ_MILLIS), TimeUnit.MILLISECONDS)
-        } catch (_: Exception) {
-            null
+            reader.submit<Pair<Set<Long>, Set<String>>> { farmIds() to playerIds() }
+                .get(maxOf(lockWaitMillis, MIN_KEY_READ_MILLIS), TimeUnit.MILLISECONDS) to null
+        } catch (_: TimeoutException) {
+            null to "Room's connection is held (a transaction left open?)"
+        } catch (e: ExecutionException) {
+            null to "${e.cause}"
+        } catch (e: Exception) {
+            null to "$e"
         } finally {
             reader.shutdown()
         }
@@ -374,7 +386,7 @@ class RoomTestDb(
                 .distinct()
                 .flatMap { (name, owner) ->
                     lockMaps(owner).flatMap { map ->
-                        map.entries.filter { it.value.isLocked }.map { mapLock(name, owner, it.key, it.value) }
+                        map.entries.filter { (it.value as? Mutex)?.isLocked == true }.map { mapLock(name, owner, it.key, it.value) }
                     }
                 }
 

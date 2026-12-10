@@ -361,24 +361,36 @@ class RoomTestDbTest {
         val latch = CountDownLatch(1)
         val rule = RoomTestDb(knownHeldLocks = emptyList(), lockWaitMillis = SHORT_WAIT, drainTimeoutMillis = 500)
         var held: Mutex? = null
+        var skills: Mutex? = null
         try {
-            val started = System.nanoTime()
+            var teardownStarted = 0L
             val failure = runRule(rule) { db ->
                 held = CoopPlayers.lockFor(db.insertFarm()).also { it.lockNow() }
-                db.io.asExecutor().execute { db.db.runInTransaction(Runnable { latch.await(60, TimeUnit.SECONDS) }) }
+                skills = SkillsProgress.lockFor(1, "").also { it.lockNow() }
+                CraftingProgress.lock.lockNow()
+                // runCatching: the transaction's end throws once teardown has closed the database under it.
+                db.io.asExecutor().execute { runCatching { db.db.runInTransaction(Runnable { latch.await(60, TimeUnit.SECONDS) }) } }
                 Thread.sleep(100) // the transaction has begun on Room's thread
+                teardownStarted = System.nanoTime()
             }
-            val elapsedMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
+            val teardownMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - teardownStarted)
 
-            assertTrue("ends within 500 + 2,000 + 300 ms + 2 s margin: $elapsedMillis ms", elapsedMillis < 4_800)
+            assertTrue("teardown ends within 500 + 2,000 + 300 ms + a 1.7 s margin: $teardownMillis ms", teardownMillis < 4_500)
             val messages = failure.allMessages()
             assertTrue("the drain timed out: $messages", failure is TimeoutException)
+            assertTrue("names the busy thread: $messages", messages.contains("Room's thread still busy after 500 ms"))
             assertTrue("names the held connection: $messages", messages.contains("Room's connection is held"))
             assertTrue("checks the maps anyway: $messages", messages.contains("`CoopPlayers.lockFor(1)` still held at teardown"))
+            assertTrue("a pair-keyed map too: $messages", messages.contains("`SkillsProgress.lockFor(1, \"\")` still held at teardown"))
+            assertTrue("and the global locks: $messages", messages.contains("`CraftingProgress.lock` still held at teardown"))
             assertTrue("and releases the lock", CoopPlayers.lockFor(1) !== held)
+            assertTrue("and the pair-keyed one", SkillsProgress.lockFor(1, "") !== skills)
+            assertFalse("and the global one", CraftingProgress.lock.isLocked)
         } finally {
             latch.countDown()
             held?.releaseIfHeld()
+            skills?.releaseIfHeld()
+            CraftingProgress.lock.releaseIfHeld()
         }
     }
 
