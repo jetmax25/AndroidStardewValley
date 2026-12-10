@@ -208,6 +208,9 @@ class FarmTodayDataSource(
                 }
                 CalendarEntry.Bookseller -> bookseller = true
                 is CalendarEntry.Birthday, CalendarEntry.KrobusSpecial -> Unit
+                // ASV-505: the engine never makes a to-do entry (only the Calendar's model adds one); this branch only
+                // keeps the `when` exhaustive.
+                is CalendarEntry.Todo -> Unit
             }
         }
         TodayCalendarDay(festivals, shops, cart, queen, bookseller)
