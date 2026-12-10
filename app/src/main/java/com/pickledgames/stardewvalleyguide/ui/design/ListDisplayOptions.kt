@@ -84,6 +84,11 @@ data class ListDisplayOptions(
  * - sprint 6 (recorded by ASV-400 before the screens, sprint-6a README decision 4): `crops` (its extras `order`,
  *   `tooLate`, `giant`, `regrowing`), `crops.plantings`, `notes.todos`, `notes.notes`; sprint 6b's
  *   `artisan.machines`, `animals.chores`, `animals.roster`, `buildings`.
+ * - sprint 7 (recorded by ASV-500 before the screens, iOS `static let listID`): `calendar` (its extras
+ *   `filter.<kind>`), `calendar.festivals` (its extra `hidePast`), `shops`, `shops.stock`, `island.walnuts`,
+ *   `island.parrotUnlocks`, `island.fieldOffice`, `island.journalScraps`, `caveGuide.floors`, `caveGuide.treasure`,
+ *   `caveGuide.prep`, `caveGuide.qiTargets`, `caveGuide.volcano`, `caveGuide.forge`, `caveGuide.secretAreas`. The Map
+ *   saves none (iOS gate G4).
  *
  * Each is its model's `LIST_ID` (or `listId(…)`); a new list adds its id here.
  */
