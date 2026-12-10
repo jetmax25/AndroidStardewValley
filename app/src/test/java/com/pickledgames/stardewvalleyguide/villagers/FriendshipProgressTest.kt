@@ -290,11 +290,12 @@ class FriendshipProgressTest {
 
     /**
      * Two [FriendshipProgress] instances of one farm and player each toggle Abigail as partner once, on two real
-     * threads, over a [FarmStore] on a two-thread `io` and a database this test opens (A15's no-live-collector case;
-     * never `RoomTestDb.io`, one thread, which would queue them). A query callback holds each spouse read until both
-     * have read (the gate of `HeartEventsModelRoomTest.twoTogglesOnTwoThreadsEndWhereTheyBegan`). Under the lock the
-     * second read waits for the first write, so the partner is set and cleared again; without it both read "no
-     * partner" and both write Abigail.
+     * threads, each over its own [FarmStore] with its own one-thread `io` on a database this test opens (A15's
+     * no-live-collector case; never `RoomTestDb.io`, one thread, which would queue them). A query callback holds each
+     * spouse read until both have read (the gate of `HeartEventsModelRoomTest.twoTogglesOnTwoThreadsEndWhereTheyBegan`):
+     * without the lock both reads are held there together, both read "no partner" and both write Abigail. Under the
+     * lock the second read waits for the first write (the first reader's gate times out), so the partner is set and
+     * cleared again.
      */
     @Test
     fun twoPartnerTogglesOnTwoThreads_endWithNoPartner() {
@@ -303,7 +304,7 @@ class FriendshipProgressTest {
             val farm = db.getFarmDao().insertFarm(Farm("Race", FarmType.Standard))
             val results = onTwoThreads(
                     { FriendshipProgress(stores[0], farm).togglePartner("Abigail") },
-                    { FriendshipProgress(stores[0], farm).togglePartner("Abigail") }
+                    { FriendshipProgress(stores[1], farm).togglePartner("Abigail") }
             )
             assertNull(runBlocking { stores[0].slots(farm, TrackerDomains.SPOUSE, FriendshipProgress.SPOUSE_ENTRY_ID) }.textValue)
             assertEquals(setOf(true, false), results.toSet())

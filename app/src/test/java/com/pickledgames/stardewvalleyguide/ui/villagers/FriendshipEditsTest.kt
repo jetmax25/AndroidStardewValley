@@ -59,10 +59,10 @@ class FriendshipEditsTest {
         val preferences = context.getSharedPreferences("friendship-edits-test", Context.MODE_PRIVATE)
         val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, Dispatchers.IO)
         val scopes = List(2) { CoroutineScope(Dispatchers.IO + Job()) }
+        val gate = CompletableDeferred<Unit>()
         try {
             val farm = db.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
             runBlocking { FriendshipProgress(store, farm).setHearts(4, ABIGAIL.id) }
-            val gate = CompletableDeferred<Unit>()
             val held = FriendshipProgress(store, farm, writePlayer = { gate.await(); ProgressScope.HOST })
             val first = FriendshipEditorEdits(FriendshipEditorModel(ABIGAIL, held), scopes[0])
             val second = FriendshipEditorEdits(FriendshipEditorModel(ABIGAIL, FriendshipProgress(store, farm)), scopes[1])
@@ -78,6 +78,8 @@ class FriendshipEditsTest {
 
             assertEquals("the last tap's hearts", 3, hearts(store, farm))
         } finally {
+            // Never leave the first write parked inside editLockFor(farm, "Abigail"): the lock is process-wide.
+            gate.complete(Unit)
             scopes.forEach { it.cancel() }
             db.close()
         }

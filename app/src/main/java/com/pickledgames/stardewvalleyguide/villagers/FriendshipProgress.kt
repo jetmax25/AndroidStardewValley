@@ -211,7 +211,12 @@ class FriendshipProgress(
         /** The text stored for a villager the farmer is dating. Persisted: never change it. */
         const val DATING_ON_VALUE = "on"
 
-        /** iOS runs `logGift` on the main actor; this keeps its read-check-write from interleaving. */
+        /**
+         * iOS runs `logGift` on the main actor; this keeps its read-check-write from interleaving. It is not [lockFor]:
+         * a gift and a partner change made at once ([togglePartner]) keep no real-time order between them, but every
+         * interleaving equals the gift first (it reads the spouse once, before the change lands), so nothing is lost
+         * (sprint-7a gate review).
+         */
         private val giftLock = Mutex()
 
         /**
