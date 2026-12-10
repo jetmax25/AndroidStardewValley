@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -102,10 +103,19 @@ class CoopRootModelsTest {
         }
     }
 
-    /** Recomposes (the frame a new source asks for), then checks [condition], until it holds or [TIMEOUT] passes. */
-    private fun settleUntil(condition: () -> Boolean) = compose.waitUntil(TIMEOUT) {
-        compose.waitForIdle()
-        condition()
+    /**
+     * Recomposes (the frame a new source asks for), then checks [condition], until it holds or [TIMEOUT] passes; a
+     * timeout fails with [state], what was seen last.
+     */
+    private fun settleUntil(state: () -> String, condition: () -> Boolean) {
+        try {
+            compose.waitUntil(TIMEOUT) {
+                compose.waitForIdle()
+                condition()
+            }
+        } catch (timeout: ComposeTimeoutException) {
+            throw AssertionError("${timeout.message}; ${state()}", timeout)
+        }
     }
 
     /** The holder the root built in [group] (the factory is never called: the root made it first). */
@@ -120,14 +130,21 @@ class CoopRootModelsTest {
         source: () -> StateFlow<S?>,
         collectors: (S) -> Int,
     ) {
-        settleUntil { source().value?.let(collectors) == 1 }
+        settleUntil({ "host source collectors: ${source().value?.let(collectors)}" }) {
+            source().value?.let(collectors) == 1
+        }
         val hostSource = checkNotNull(source().value)
         assertEquals("the host's root model does not collect", 1, collectors(hostSource))
 
         players.add(home, SAM)
         players.view(home, SAM)
 
-        settleUntil {
+        val seen = {
+            val now = source().value
+            "a new source: ${now != null && now !== hostSource}, host source collectors: ${collectors(hostSource)}, " +
+                "current source collectors: ${now?.let(collectors)}"
+        }
+        settleUntil(seen) {
             val now = source().value
             now != null && now !== hostSource && collectors(now) == 1 && collectors(hostSource) == 0
         }

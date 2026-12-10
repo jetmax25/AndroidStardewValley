@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.skills
 
+import com.pickledgames.stardewvalleyguide.checklists.currentWhileActive
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -104,7 +105,7 @@ class SkillsSource(
     farmId: Flow<Long?>,
     /** Farm [Long]'s progress as player [String] sees it: once per farm id for the reads, and once per write. */
     private val progressFor: (farmId: Long, playerId: String) -> SkillsProgress,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     /** Whose rows the reads show: the viewed player when the source was built. */
     private val playerId: String = ProgressScope.HOST,
     /** The viewed player of a farm, asked at write time (`CoopPlayers.viewedPlayerId`); the host with no co-op. */
@@ -135,13 +136,14 @@ class SkillsSource(
      * One write on the current farm, as the player viewed **now** ([playerAt], asked at write time, never [playerId]),
      * handed a fresh read of that player's rows to guard it (a card not offered, a box not drawn); nothing with no farm.
      *
-     * The farm is the one [farm] last replayed, read without suspending (ASV-537, BACKLOG 13.4.2): a source whose scope
-     * was cancelled before its first emission (a player switch or a pop just after the tap) never replays, and waiting
-     * for it hung the write for ever. With nothing replayed yet the write does nothing, as with no farm. (The guard's
-     * read is a fresh Room read of the writer's rows, not a shared flow, so it never waits on this source's scope.)
+     * The farm comes from [farm] through [currentWhileActive] (ASV-537, BACKLOG 13.4.2): its replay, or its first
+     * emission waited for only while the source's [scope] is active. A source whose scope was cancelled before its
+     * first emission (a player switch or a pop just after the tap) never replays, and waiting for it hung the write
+     * for ever; now the write does nothing there, as with no farm.
+     * The guard's read is a fresh Room read of the writer's rows, not a shared flow.
      */
     suspend fun write(action: suspend (SkillsProgress, SkillsSnapshot) -> Unit) {
-        val id = farm.replayCache.firstOrNull()?.first ?: return
+        val id = farm.currentWhileActive(scope)?.first ?: return
         val writer = progressFor(id, playerAt(id))
         action(writer, snapshots(writer).first())
     }

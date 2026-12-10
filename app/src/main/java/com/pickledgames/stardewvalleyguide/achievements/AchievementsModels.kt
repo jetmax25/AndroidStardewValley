@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.achievements
 
+import com.pickledgames.stardewvalleyguide.checklists.currentWhileActive
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -121,7 +122,7 @@ class AchievementsSource(
     private val progressFor: (farmId: Long, playerId: String) -> AchievementsProgress,
     /** [playerId]'s counts. */
     private val counts: AchievementCounts,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     /** An item's display name from the item graph; null when the graph lacks it. */
     private val itemNames: (String) -> String? = { null },
     /** Whose rows the reads show: the viewed player when the source was built. */
@@ -160,12 +161,13 @@ class AchievementsSource(
      * One write on the current farm, through the progress of the player viewed **now** ([playerAt], asked at write
      * time, never [playerId]); nothing with no farm.
      *
-     * The farm is the one [progress] last replayed, read without suspending (ASV-537, BACKLOG 13.4.2): a source whose
-     * scope was cancelled before its first emission (a player switch or a pop just after the tap) never replays, and
-     * waiting for it hung the write for ever. With nothing replayed yet the write does nothing, as with no farm.
+     * The farm comes from [progress] through [currentWhileActive] (ASV-537, BACKLOG 13.4.2): its replay, or its first
+     * emission waited for only while the source's [scope] is active. A source whose scope was cancelled before its
+     * first emission (a player switch or a pop just after the tap) never replays, and waiting for it hung the write
+     * for ever; now the write does nothing there, as with no farm.
      */
     suspend fun write(action: suspend (AchievementsProgress) -> Unit) {
-        val id = progress.replayCache.firstOrNull()?.farmId ?: return
+        val id = progress.currentWhileActive(scope)?.farmId ?: return
         action(progressFor(id, playerAt(id)))
     }
 
