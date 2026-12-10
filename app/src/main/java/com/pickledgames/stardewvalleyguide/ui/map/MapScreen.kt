@@ -8,7 +8,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +25,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,8 +42,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -85,6 +84,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRadius
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.prescaledDrawFilter
 import com.pickledgames.stardewvalleyguide.ui.design.rememberStardewBitmap
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import kotlinx.coroutines.Dispatchers
@@ -106,7 +106,7 @@ import kotlin.math.roundToInt
  * - Exact goldens (sprint-7a LANES rule 4): at rest the visible part of the image is pre-scaled nearest-neighbour by
  *   [StardewArtScaler.sourceIndices] (ASV-452's integer indices), only the pixels on screen, and drawn 1:1 at whole
  *   pixels; while a finger is down the bitmap is drawn by Skia with `FilterQuality.None` instead, and the pre-scale is
- *   redone when the gesture ends.
+ *   redone when the gesture ends. Zoom is by pinch only: iOS's scroll view has no double tap.
  */
 
 /** The screen's words (iOS `makeMapScreen`'s title and the filter bar's menu title). */
@@ -162,7 +162,11 @@ data class MapViewportInfo(
         MapGeometry.pinPoint(Offset(x.toFloat(), y.toFloat()), MapGeometry.zoomed(imageRect, zoom)) - pan
 
     companion object {
-        val Key = SemanticsPropertyKey<MapViewportInfo>("MapViewportInfo")
+        /**
+         * The hook's key: a function read when a test asks, so the map never recomposes for its semantics on a zoom or
+         * pan.
+         */
+        val Key = SemanticsPropertyKey<() -> MapViewportInfo>("MapViewportInfo")
     }
 }
 
@@ -210,12 +214,6 @@ class MapViewport internal constructor(zoom: Float, pan: Offset, focusApplied: B
         val moved = (pan + centroid) * factor - centroid - panChange
         zoom = newZoom
         pan = clamp(moved, newZoom)
-    }
-
-    /** A double tap: twice the zoom about [at], and back to 1 from the maximum. */
-    internal fun doubleTap(at: Offset) {
-        val next = if (zoom >= MapScreenMetric.MAXIMUM_ZOOM) MapScreenMetric.MINIMUM_ZOOM else zoom * 2
-        transform(at, Offset.Zero, next / zoom)
     }
 
     /**
@@ -286,13 +284,12 @@ fun MapScreen(
     state: MapState,
     pins: MapPins,
     imageName: String,
-    focus: MapFocus?,
     modifier: Modifier = Modifier,
     viewport: MapViewport = rememberMapViewport(),
 ) {
     MapScaffold(modifier) {
         MapFilterBar(state)
-        MapView(state, pins, imageName, focus, viewport, Modifier.weight(1f).fillMaxWidth().padding(top = StardewSpace.s))
+        MapView(state, pins, imageName, viewport, Modifier.weight(1f).fillMaxWidth().padding(top = StardewSpace.s))
     }
 }
 
@@ -362,10 +359,10 @@ private fun MapView(
     state: MapState,
     pins: MapPins,
     imageName: String,
-    focus: MapFocus?,
     viewport: MapViewport,
     modifier: Modifier,
 ) {
+    val focus = state.focus
     val bitmap = rememberStardewBitmap(imageName)
     val imageSize = pins.image?.let { Size(it.width.toFloat(), it.height.toFloat()) }
         ?: bitmap?.let { Size(it.width.toFloat(), it.height.toFloat()) }
@@ -378,10 +375,13 @@ private fun MapView(
     LaunchedEffect(imageRect, focusPin) { viewport.applyFocusOnce(focusPin, imageRect) }
     // iOS rebuilds the pins only on a layer or time change.
     val models = remember(state, state.layers, state.time) { state.pinModels() }
+    // Zoom and pan are read only in the draw, the pins' layout and the test hook below, never here: a gesture
+    // re-draws and re-places without recomposing the map.
     val rest = rememberRestFrame(bitmap, imageRect, viewport)
-    val zoom = viewport.zoom
-    val pan = viewport.pan
-    val atRest = rest != null && rest.key == restKey(bitmap, imageRect, viewport)
+    val info by rememberUpdatedState {
+        val key = restKey(bitmap, imageRect, viewport)
+        MapViewportInfo(viewport.zoom, viewport.pan, viewport.size, imageRect, key != null && rest.value?.key == key)
+    }
     Box(
         modifier
             .clipToBounds()
@@ -391,10 +391,7 @@ private fun MapView(
             }
             .semantics {
                 testTag = MapScreenMetric.SCROLL_TAG
-                mapViewport = MapViewportInfo(zoom, pan, size, imageRect, atRest)
-            }
-            .pointerInput(viewport) {
-                detectTapGestures(onDoubleTap = { viewport.doubleTap(it) })
+                mapViewport = { info() }
             }
             .pointerInput(viewport) {
                 awaitEachGesture {
@@ -417,7 +414,7 @@ private fun MapView(
             },
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val frame = rest
+            val frame = rest.value
             if (frame != null && frame.key == restKey(bitmap, imageRect, viewport)) {
                 drawImage(
                     image = frame.bitmap,
@@ -426,7 +423,7 @@ private fun MapView(
                     dstOffset = frame.at,
                     dstSize = IntSize(frame.bitmap.width, frame.bitmap.height),
                     filterQuality = FilterQuality.None,
-                    colorFilter = IDENTITY_FILTER,
+                    colorFilter = prescaledDrawFilter(null, prescaled = true),
                 )
             } else if (bitmap != null) {
                 val draw = drawnRect(imageRect, viewport.zoom, viewport.pan)
@@ -545,19 +542,24 @@ private class RestFrame(val key: RestKey, val bitmap: ImageBitmap, val at: IntOf
 
 /**
  * The rest frame for the current zoom and pan, redone off the main thread whenever they settle (a finger lifts, a
- * double tap, a focus); a newer state cancels an older pre-scale. Counted as art work ([StardewArtCache.tracked]), so a
- * test's idling check waits for it. Null until the first one is done or when it fails (the Skia draw stays).
+ * focus, a zoom set in code), never while a finger is down; a newer state cancels an older pre-scale. The bitmap's
+ * pixels are read once, in that job. Counted as art work ([StardewArtCache.tracked]), so a test's idling check waits for
+ * it. Null until the first one is done or when it fails (the Skia draw stays). The key is derived state, so a gesture
+ * (a null key throughout) recomposes nothing.
  */
 @Composable
-private fun rememberRestFrame(bitmap: ImageBitmap?, imageRect: Rect, viewport: MapViewport): RestFrame? {
-    var frame: RestFrame? by remember { mutableStateOf(null) }
-    val pixels = remember(bitmap) { bitmap?.let(::pixelsOf) }
-    val key = if (viewport.gesturing) null else restKey(bitmap, imageRect, viewport)
+private fun rememberRestFrame(bitmap: ImageBitmap?, imageRect: Rect, viewport: MapViewport): State<RestFrame?> {
+    val frame = remember { mutableStateOf<RestFrame?>(null) }
+    val pixels = remember(bitmap) { lazy { bitmap?.let(::pixelsOf) } }
+    val key by remember(bitmap, imageRect, viewport) {
+        derivedStateOf { if (viewport.gesturing) null else restKey(bitmap, imageRect, viewport) }
+    }
     LaunchedEffect(key, pixels) {
-        if (key == null || pixels == null || frame?.key == key) return@LaunchedEffect
+        val wanted = key
+        if (wanted == null || frame.value?.key == wanted) return@LaunchedEffect
         StardewArtCache.tracked {
-            val made = withContext(Dispatchers.Default) { restFrame(key, pixels) }
-            if (made != null) frame = made
+            val made = withContext(Dispatchers.Default) { pixels.value?.let { restFrame(wanted, it) } }
+            if (made != null) frame.value = made
         }
     }
     return frame
@@ -593,9 +595,3 @@ private fun restFrame(key: RestKey, source: Source): RestFrame? = try {
 } catch (error: RuntimeException) {
     null
 }
-
-/**
- * A no-op colour filter on the 1:1 draw, as `StardewArt.drawFitted`'s (ASV-452): the draw takes the scaled-bitmap
- * pipeline rather than Skia's sprite blitter, whose blend differs between machines.
- */
-private val IDENTITY_FILTER = ColorFilter.colorMatrix(ColorMatrix())

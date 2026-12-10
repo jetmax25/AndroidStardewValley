@@ -105,7 +105,7 @@ private fun MapDestination(guideData: GuideData, farmStore: FarmStore, focus: Ma
         MapLoading()
         return
     }
-    MapScreen(rememberMapState(loaded, focus), loaded.pins, MapScreenMetric.IMAGE_NAME, focus)
+    MapScreen(rememberMapState(loaded, focus), loaded.pins, MapScreenMetric.IMAGE_NAME)
 }
 
 /**

@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
@@ -28,6 +29,7 @@ import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtScaler
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -159,7 +161,7 @@ class MapScreenTest {
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {
                 viewport = rememberMapViewport()
-                MapScreen(rememberMapState(inputs, focus), inputs.pins, MapScreenMetric.IMAGE_NAME, focus, viewport = viewport)
+                MapScreen(rememberMapState(inputs, focus), inputs.pins, MapScreenMetric.IMAGE_NAME, viewport = viewport)
             }
         }
         compose.waitForIdle()
@@ -182,7 +184,7 @@ class MapScreenTest {
         compose.onAllNodes(hasTestTag(MapScreenMetric.SCROLL_TAG)).fetchSemanticsNodes().isNotEmpty()
     }
 
-    private fun info(): MapViewportInfo = scroll().fetchSemanticsNode().config[MapViewportInfo.Key]
+    private fun info(): MapViewportInfo = scroll().fetchSemanticsNode().config[MapViewportInfo.Key]()
 
     private val isPin = SemanticsMatcher("a map pin") {
         it.config.getOrElseNullable(SemanticsProperties.TestTag) { null }?.startsWith("map_pin_") == true
@@ -364,12 +366,14 @@ class MapScreenTest {
         push(MapRoutes.mapFocus(ShellTab.Explore, "forage:beach:coral", "forage"))
         waitForMap()
         compose.waitUntil(TIMEOUT) { info().zoom == MapScreenMetric.FOCUS_ZOOM }
-        // A double tap moves off the focus: the switch back must not centre the focus again.
-        scroll().performTouchInput { doubleClick(center) }
+        // A pinch moves off the focus: the switch back must not centre the focus again.
+        scroll().performTouchInput {
+            pinch(center - Offset(10f, 0f), center - Offset(60f, 0f), center + Offset(10f, 0f), center + Offset(60f, 0f))
+        }
         compose.waitForIdle()
         val zoom = info().zoom
         val pan = info().pan
-        assertEquals(2 * MapScreenMetric.FOCUS_ZOOM, zoom, 0.001f)
+        assertTrue("pinched past the focus zoom: $zoom", zoom > MapScreenMetric.FOCUS_ZOOM)
         pill("Villagers").performClick()
         compose.waitForIdle()
         chooseTime("9:00 AM", "3:00 PM")
@@ -473,27 +477,120 @@ class MapScreenTest {
         assertEquals(emptyList<String>(), pinTags())
     }
 
-    /** Android only: a pinch zooms within 1…8 and a double tap doubles the zoom, back to 1 from 8. */
+    /**
+     * Android only: a pinch zooms within 1…8, and a zoom set back to 1 keeps the content in view (the pan clamped). A
+     * double tap does nothing (iOS's scroll view has no double-tap zoom; DECISIONS D1).
+     */
     @Test
-    fun pinchAndDoubleTapZoomWithinOneToEight() {
+    fun aPinchZoomsWithinOneToEightAndADoubleTapDoesNothing() {
         val viewport = showScreen(inputs())
+        scroll().performTouchInput { doubleClick(center) }
+        compose.waitForIdle()
+        assertEquals("a double tap does not zoom", 1f, info().zoom, 0.001f)
         scroll().performTouchInput {
             pinch(center - Offset(10f, 0f), center - Offset(150f, 0f), center + Offset(10f, 0f), center + Offset(150f, 0f))
         }
         compose.waitForIdle()
         val pinched = info().zoom
         assertTrue("zoomed in: $pinched", pinched > 2f && pinched <= 8f)
-        compose.runOnUiThread { viewport.zoomTo(1f) }
-        scroll().performTouchInput { doubleClick(center) }
-        compose.waitForIdle()
-        assertEquals(2f, info().zoom, 0.001f)
         compose.runOnUiThread { viewport.zoomTo(100f) }
         compose.waitForIdle()
         assertEquals("at most 8", 8f, info().zoom, 0.001f)
         scroll().performTouchInput { doubleClick(center) }
         compose.waitForIdle()
-        assertEquals("back to 1 from 8", 1f, info().zoom, 0.001f)
+        assertEquals("a double tap does not zoom out either", 8f, info().zoom, 0.001f)
+        compose.runOnUiThread { viewport.zoomTo(1f) }
+        compose.waitForIdle()
+        assertEquals(1f, info().zoom, 0.001f)
+        assertEquals("the pan is clamped to the content", Offset.Zero, info().pan)
+    }
+
+    /**
+     * Android only (LANES rule 4): the exact rest frame is not redone while a finger is down. Zoomed to 2 and at rest, a
+     * drag moves the map; until the finger lifts the image is the scaled draw (not at rest), and after it lifts the rest
+     * frame for the new pan is drawn.
+     */
+    @Test
+    fun theRestFrameWaitsForTheFingerToLift() {
+        compose.registerIdlingResource(artIdle)
+        val viewport = showScreen(inputs())
+        compose.runOnUiThread { viewport.zoomTo(2f) }
+        compose.waitUntil(TIMEOUT) { info().atRest }
+        val before = info().pan
+        scroll().performTouchInput {
+            down(center)
+            moveBy(Offset(-40f, -40f))
+            moveBy(Offset(-40f, -40f))
+        }
+        compose.waitForIdle()
+        assertTrue("the drag moved the map", info().pan != before)
+        assertFalse("no rest frame while the finger is down", info().atRest)
+        scroll().performTouchInput { up() }
+        compose.waitUntil(TIMEOUT) { info().atRest }
+    }
+
+    /** The names of a pin stacked with several villagers are read as one TalkBack stop, joined ", " (iOS `accessibilityLabel`). */
+    @Test
+    fun aStackedPinReadsItsNamesJoined() {
+        showScreen(
+            inputs().let { base ->
+                MapInputs(
+                    pins = base.pins,
+                    season = base.season,
+                    villagers = listOf(MapVillager("Pierre", "Pierre"), MapVillager("Caroline", "Caroline"), MapVillager("Abigail", "Abigail")),
+                    villagerLocation = { _, _ -> "pierres-general-store" },
+                    timeTitle = ScheduleTime::display,
+                )
+            },
+        )
+        pill("Villagers").performClick()
+        compose.waitForIdle()
+        pin("location:pierres-general-store").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Abigail, Caroline, Pierre")),
+        )
+        compose.onNodeWithText("Abigail\nCaroline\nPierre", useUnmergedTree = true).assertExists()
+    }
+
+    /** A focus on a pin the table does not hold opens the plain map at zoom 1 on the focus's layer (iOS `applyFocusOnce`). */
+    @Test
+    fun anUnknownFocusPinOpensThePlainMap() {
+        summer3()
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(MapRoutes.mapFocus(ShellTab.Explore, "forage:nowhere:nothing", "forage"))
+        waitForMap()
+        compose.waitForIdle()
+        assertEquals("not zoomed onto any pin", 1f, info().zoom, 0.001f)
         assertEquals(Offset.Zero, info().pan)
+        pill("Forage").assertIsSelected()
+    }
+
+    /** A layer word the map does not know is no focus: the plain Map, on None at zoom 1. */
+    @Test
+    fun anUnknownLayerWordOpensThePlainMap() {
+        summer3()
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(MapRoutes.mapFocus(ShellTab.Explore, "forage:beach:coral", "trees"))
+        waitForMap()
+        compose.waitForIdle()
+        assertEquals(1f, info().zoom, 0.001f)
+        pill("None").assertIsSelected()
+        assertEquals(emptyList<String>(), pinTags())
+    }
+
+    /**
+     * The Time menu's 21 hours all can be picked on a phone: the drop-down scrolls to the last, 2:00 AM (iOS's menu
+     * scrolls).
+     */
+    @Test
+    fun theLastHourCanBePickedOnAPhone() {
+        showScreen(inputs())
+        timeMenu("9:00 AM").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("2:00 AM").performScrollTo().performClick()
+        compose.waitForIdle()
+        timeMenu("2:00 AM").assertIsDisplayed()
     }
 
     /**
@@ -519,6 +616,10 @@ class MapScreenTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        val artIdle = object : IdlingResource {
+            override val isIdleNow: Boolean get() = StardewArtCache.isIdle
+        }
         const val FARMHAND = "farmhand-1"
 
         /** iOS `MapFixture.pins` as a `MapPins` table (ASV-521's [MapFixture]). */

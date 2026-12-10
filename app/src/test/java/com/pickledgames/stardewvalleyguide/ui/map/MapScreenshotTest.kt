@@ -91,15 +91,15 @@ class MapScreenshotTest {
             StardewTheme(darkTheme = dark, language = "en") {
                 val state = rememberMapState(inputs, focus)
                 androidx.compose.runtime.LaunchedEffect(state) { if (layers != null) state.setLayers(layers) }
-                MapScreen(state, inputs.pins, MapScreenMetric.IMAGE_NAME, focus)
+                MapScreen(state, inputs.pins, MapScreenMetric.IMAGE_NAME)
             }
         }
         compose.waitUntil(TIMEOUT) {
             compose.onAllNodes(hasTestTag(MapScreenMetric.SCROLL_TAG)).fetchSemanticsNodes().isNotEmpty() &&
-                compose.onNodeWithTag(MapScreenMetric.SCROLL_TAG).fetchSemanticsNode().config[MapViewportInfo.Key].atRest
+                compose.onNodeWithTag(MapScreenMetric.SCROLL_TAG).fetchSemanticsNode().config[MapViewportInfo.Key]().atRest
         }
         compose.waitForIdle()
-        val info = compose.onNodeWithTag(MapScreenMetric.SCROLL_TAG).fetchSemanticsNode().config[MapViewportInfo.Key]
+        val info = compose.onNodeWithTag(MapScreenMetric.SCROLL_TAG).fetchSemanticsNode().config[MapViewportInfo.Key]()
         assertEquals(if (focus != null) MapScreenMetric.FOCUS_ZOOM else 1f, info.zoom, 0f)
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
