@@ -229,6 +229,10 @@ class SaveImportMappingTest {
             assertTrue(second.villagers.values.containsAll(packVillagers))
             assertFalse(first.villagers.values.any { it in packVillagers })
             assertEquals("Penny", second.villagers["Penny"])
+            // The rebuilt empty farm knows the pack's villager too; the one built before the change does not.
+            val rebuiltFarm = SaveImportMappingBuilder.emptyFarm(packs)
+            assertTrue("$packVillagers in ${rebuiltFarm.friendship.known.keys}", rebuiltFarm.friendship.known.keys.containsAll(packVillagers))
+            assertFalse(farm.friendship.known.keys.any { it in packVillagers })
         }
 
     /**
