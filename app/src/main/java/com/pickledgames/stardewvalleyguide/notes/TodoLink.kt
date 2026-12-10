@@ -1,5 +1,14 @@
 package com.pickledgames.stardewvalleyguide.notes
 
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+
 /**
  * An "Add to to-do" button's link to the farm's to-dos (iOS `TodoLink`, `NotesTodos.swift` at `034ccf35`; SVG-405's
  * `ItemTodoLink` shape, shared by the item page (ASV-430) and the bundle and quest pages (ASV-431)).
@@ -41,5 +50,23 @@ class TodoLink(
                 isAdded = { store.openTask(entityId) != null },
                 addDue = { id, title, dueDay -> store.add(title, id, dueDay, TodoRepeat.NONE) }
         )
+
+        /**
+         * The "Add to to-do" link of [entityId] on [farmStore]'s current farm (iOS `AppShellCoordinator.todoLink(entityId:)`,
+         * `AppShellCoordinator.swift:1372-1379` at `034ccf35`: the shell's link over the to-do store, shared by the item,
+         * bundle and quest pages); null with no farm. One [TodoStore] per farm id (A14): a day change or a rename keeps
+         * it, a farm switch builds the new farm's, so no link outlives its farm. Re-emits on every change of the farm's
+         * to-dos, so "Added" follows a to-do ticked or removed elsewhere. The store's `today` is the farm row read fresh
+         * at each operation. Moved here from the item page's ViewModel by ASV-538.
+         */
+        @OptIn(ExperimentalCoroutinesApi::class)
+        fun currentFarm(farmStore: FarmStore, entityId: String): Flow<TodoLink?> =
+                farmStore.currentFarm().map { it?.id }.distinctUntilChanged()
+                        .map { farmId ->
+                            farmId?.let { id ->
+                                TodoStore(farmStore, id, today = { NotesSource.dayOf(farmStore.farms().first().firstOrNull { it.id == id }) })
+                            }
+                        }
+                        .flatMapLatest { store -> store?.todos()?.map { forEntity(store, entityId) } ?: flowOf(null) }
     }
 }
