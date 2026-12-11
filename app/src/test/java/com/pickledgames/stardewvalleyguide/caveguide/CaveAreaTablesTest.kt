@@ -186,6 +186,41 @@ class CaveAreaTablesTest {
     }
 
     /**
+     * iOS `SkullCavernRulesRow.id` and `SkullCavernPlannerConstantsRow.id` are required: a row without it fails the
+     * table's decode, so both one-row tables are null, and the other tables still load.
+     */
+    @Test
+    fun aOneRowTableWithoutItsIdIsNull() = runBlocking {
+        val tables = CaveAreaTables.of(fixture(mapOf(
+            CaveAreaTables.SKULL_CAVERN_RULES to rules(
+                """{"id": "veryGood", "label": "v", "inGameOrder": 1}""",
+            ).replace(""""id": "skull-cavern", """, ""),
+            CaveAreaTables.SKULL_CAVERN_PLANNER_CONSTANTS to
+                constants(""""cherryBomb": 1, "bomb": 2, "megaBomb": 4""").replace(""""id": "p", """, ""),
+        )))
+        assertNull(tables.skullCavernRules)
+        assertNull(tables.skullCavernPlannerConstants)
+        assertEquals((1..10).toList(), tables.volcanoFloors.map { it.floor })
+    }
+
+    /** iOS `SkullCavernPlannerConstantsRow.dto`: a missing luck tier, or one that is not a tier, drops the constants. */
+    @Test
+    fun aMissingOrUnknownLuckTierDropsTheConstants() = runBlocking {
+        val weights = """"cherryBomb": 1, "bomb": 2, "megaBomb": 4"""
+        val missing = CaveAreaTables.of(fixture(mapOf(
+            CaveAreaTables.SKULL_CAVERN_PLANNER_CONSTANTS to
+                constants(weights, perFloor = """"veryGood": 2, "good": 2, "neutral": 3, "bad": 4"""),
+        )))
+        assertNull(missing.skullCavernPlannerConstants)
+        val extra = CaveAreaTables.of(fixture(mapOf(
+            CaveAreaTables.SKULL_CAVERN_PLANNER_CONSTANTS to constants(
+                weights, perFloor = """"veryGood": 2, "good": 2, "neutral": 3, "bad": 4, "veryBad": 4, "great": 1""",
+            ),
+        )))
+        assertNull(extra.skullCavernPlannerConstants)
+    }
+
+    /**
      * iOS `dto` nil: an unknown luck tier drops the rules, a missing explosive drops the constants, and an unknown
      * source, cave, feature, kind, availability or target drops only its row.
      */
@@ -262,9 +297,12 @@ class CaveAreaTablesTest {
         """[{"id": "skull-cavern", "unlockItemId": "(O)1", "openHours": {"opens": "10:00", "closes": "17:00",
             "via": "bus"}, "luckTiers": [$tiers], "facts": ["f"]}]"""
 
-    private fun constants(weights: String): String =
+    private fun constants(
+        weights: String,
+        perFloor: String = """"veryGood": 2, "good": 2, "neutral": 3, "bad": 4, "veryBad": 4""",
+    ): String =
         """[{"id": "p", "isAppEstimate": true, "explosiveWeights": {$weights},
-            "cherryEquivalentsPerFloor": {"veryGood": 2, "good": 2, "neutral": 3, "bad": 4, "veryBad": 4}}]"""
+            "cherryEquivalentsPerFloor": {$perFloor}}]"""
 
     private fun qi(id: String, cave: String, floor: Int, source: String = "quest"): String =
         """{"id": "$id", "source": "$source", "sourceId": "$id", "cave": "$cave", "targetFloor": $floor,
