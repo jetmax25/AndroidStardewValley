@@ -35,6 +35,7 @@
 | iOS's `store.switchFarm` in the tests becomes a second farm's engine on the same Room store; iOS `TrackerDailyDomains.resetAll` becomes `FarmStore.advanceDay` after `DailyDomainRegistrations.registerAll()`. | Android's engines are bound to a farm id (no "current farm" store). |
 | Name order is one shared `internal object CaveNameOrder` in `ForgeBrowser.kt` (Collator `Locale.US`, SECONDARY, then id), used by both the browser and the checklist; a collator per comparator. | iOS uses `localizedCaseInsensitiveCompare` in both; `Collator` is not thread-safe. |
 | Reads name `ProgressScope.HOST` (both domains are shared); writes ask `ChecklistPlayer.forWrite` (A20). One Android test (`writesAfterASwitchToAFarmhandLandOnTheFarm`) is added beyond the 10 iOS cases. | As `MinesProgress` (ASV-562). |
+| The A–Z collator is fixed to `Locale.US` (Scope), where iOS's `localizedCaseInsensitiveCompare` follows the device locale; the order is the same on every shipped name. JVM tests run the JDK collator, devices Android's ICU one (KDoc on `CaveNameOrder`). `realAreasInGameOrder` also pins the shipped A–Z by name (review N1 of #353: an id sort used to pass). | Review N2 of #353. |
 | No process-wide lock: every write is a single-row write or one-transaction toggle. Note for ASV-590: nothing from this ticket joins the teardown lock check. | LANES rule 2. |
 
 ## Close-out

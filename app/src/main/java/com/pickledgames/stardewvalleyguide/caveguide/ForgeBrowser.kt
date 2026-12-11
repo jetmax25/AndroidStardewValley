@@ -41,6 +41,9 @@ class ForgeBrowser(enchantments: List<ForgeEnchantment>, itemName: (String) -> S
 /**
  * The Cave Guide's A–Z: iOS `localizedCaseInsensitiveCompare` on the name, then the id on a tie. A [Collator] for
  * [Locale.US] at secondary strength ignores case and keeps accents. A collator is not thread-safe: one per comparator.
+ *
+ * iOS's compare follows the device locale; this port fixes [Locale.US] (ASV-575 Scope), which gives the same order on
+ * every shipped name. JVM tests run the JDK's collator, devices Android's ICU one.
  */
 internal object CaveNameOrder {
     fun <T> comparator(name: (T) -> String, id: (T) -> String): Comparator<T> {

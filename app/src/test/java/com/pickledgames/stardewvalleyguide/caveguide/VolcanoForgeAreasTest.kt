@@ -226,6 +226,15 @@ class VolcanoForgeAreasTest {
         assertFalse(rows.isEmpty())
         assertEquals(rows.map { it.area.inGameOrder }.sorted(), rows.map { it.area.inGameOrder })
         assertEquals("quarry-mine", rows.first().id)
+
+        // Android's addition (review N1 of #353): the shipped A–Z is by name, which an id sort would not give.
+        assertEquals(
+            listOf(
+                "Dangerous Mines", "Dangerous Skull Cavern", "Mutant Bug Lair", "Quarry Mine", "Skull Cavern",
+                "The Sewers", "Volcano Dungeon",
+            ),
+            rows(real, showCompleted = true, sortAlphabetically = true).map { it.area.name },
+        )
     }
 
     // Android's (DECISIONS A20)
