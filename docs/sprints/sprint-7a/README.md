@@ -87,7 +87,7 @@ On the emulator (`Medium_Phone_API_35`, PROCESS emulator lock; debug build, "Try
 10. Restart the app; every write above persisted. Copy the database (`-wal`, `-shm` too) and `PREFS`; `sqlite3` lists the `festivalBring` and `todo` rows, and the `PREFS` file holds `muted` and `fontStyle`, with the names in LANES "Persisted names" (query and output committed).
 11. Old app screens unchanged (D11) (screenshot).
 
-**Result (11 December 2026): pass, 11 of 11 steps**, on `Medium_Phone_API_35` (headless, read-only) with the debug APK from `e764b9e3` on a fresh install. No fix ticket. Steps 6 and 7 were reworded above to match the app and iOS (the recipient read from the intent when Gmail has no account; the time picker moves villager pins only). Evidence: [demo/demo.md](demo/demo.md).
+**Result (11 December 2026): pass, 11 of 11 steps**, on `Medium_Phone_API_35` (headless, read-only) with the debug APK from `e764b9e3` on a fresh install; CI `build` green on `master` `e764b9e3` (run 48768010687). No fix ticket. Steps 6 and 7 were reworded above to match the app and iOS (the recipient read from the intent when Gmail has no account; the time picker moves villager pins only). Evidence: [demo/demo.md](demo/demo.md).
 
 ## Deferred (named so the MATRIX rows tick only for what ships)
 
@@ -106,7 +106,7 @@ On the emulator (`Medium_Phone_API_35`, PROCESS emulator lock; debug build, "Try
 
 ## Closed
 
-Every ticket above is merged: 47 tickets, 47 PRs (#294 to #341; the PR column maps each), the 46 planned and ASV-550 added mid-sprint; close-out PRs #339 and #342 carried the review follow-ups. The exit demo passed (11 of 11, [demo/demo.md](demo/demo.md)). MATRIX ticks the four S7a rows: Map + pins, Calendar + festivals, Shops, More (the Deferred table above names what each leaves for S7b, S8 and S9). Ginger Island and Cave guide stay open for sprint 7b. Follow-ups: `docs/sprints/BACKLOG.md` section 15 (15.5 to 15.36).
+Every ticket above is merged: 47 tickets, 47 PRs (#294 to #341, except #339; the PR column maps each), the 46 planned and ASV-550 added mid-sprint; close-out PRs #339 and #342 carried the review follow-ups. The exit demo passed (11 of 11, [demo/demo.md](demo/demo.md)). MATRIX ticks the four S7a rows: Map + pins, Calendar + festivals, Shops, More (the Deferred table above names what each leaves for S7b, S8 and S9). Ginger Island and Cave guide stay open for sprint 7b. Follow-ups: `docs/sprints/BACKLOG.md` section 15 (15.1 to 15.36).
 
 ## Open product questions
 
