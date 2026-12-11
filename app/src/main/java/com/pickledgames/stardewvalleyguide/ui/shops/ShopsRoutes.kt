@@ -98,10 +98,8 @@ fun NavGraphBuilder.shopsDestinations(tab: ShellTab, deps: ExploreDependenciesPr
  */
 @Composable
 private fun ShopsListDestination(deps: ExploreDependencies, tab: ShellTab, shopId: String? = null) {
-    var savedTime by rememberSaveable { mutableIntStateOf(ShopTime.DEFAULT_TIME) }
     var search by rememberSaveable { mutableStateOf("") }
-    val holder = rememberShopsListHolder(deps, initialTime = savedTime)
-    val loaded by holder.loaded.collectAsState()
+    val loaded = rememberShopsListLoaded(deps)
     val model = loaded?.model
     if (shopId != null && loaded?.tables?.shops?.any { it.id == shopId } == true) {
         ComingSoonScreen(feature = ExploreHubRoute.Shops.title)
@@ -109,7 +107,6 @@ private fun ShopsListDestination(deps: ExploreDependencies, tab: ShellTab, shopI
     }
     val push by rememberUpdatedState(deps.push)
     if (model != null) {
-        LaunchedEffect(model) { model.time.collect { savedTime = it } }
         DisposableEffect(model, tab) {
             model.openStockHandler = { id -> push(ShopsRoutes.shop(tab, id)) }
             model.openCartItemsHandler = { push(ShopsRoutes.cartItems(tab)) }
@@ -125,6 +122,24 @@ private fun ShopsListDestination(deps: ExploreDependencies, tab: ShellTab, shopI
         search = search,
         onSearchChange = { search = it },
     )
+}
+
+/**
+ * The Shops list's loaded tables and model from the [LocalViewModelStoreOwner]'s [ShopsListHolder]; null while they
+ * load. The picked time is kept in the screen's saved state from the model's [ShopsListModel.time] and handed back as
+ * `initialTime` when the owner has no holder yet (the saved state restored after the process was recreated: A13; never
+ * a store, gate G4).
+ */
+@Composable
+internal fun rememberShopsListLoaded(deps: ExploreDependencies): ShopsListLoaded? {
+    var savedTime by rememberSaveable { mutableIntStateOf(ShopTime.DEFAULT_TIME) }
+    val holder = rememberShopsListHolder(deps, initialTime = savedTime)
+    val loaded by holder.loaded.collectAsState()
+    val model = loaded?.model
+    if (model != null) {
+        LaunchedEffect(model) { model.time.collect { savedTime = it } }
+    }
+    return loaded
 }
 
 /** What the Shops list reads once loaded: the tables ([ShopsTables.load], a suspend call) and the list's model. */

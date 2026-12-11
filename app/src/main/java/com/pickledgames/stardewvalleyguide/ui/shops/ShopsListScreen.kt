@@ -18,13 +18,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -104,7 +102,7 @@ fun ShopsListScreen(
 
 @Composable
 private fun ShopsList(model: ShopsListModel, search: String, onSearchChange: (String) -> Unit) {
-    LaunchedEffect(model, search) { model.search.value = search }
+    // The tracker filters the rows by [search] itself; the model's own `search` / `visibleRows` are not read here.
     val state by model.state.collectAsState()
     StardewTrackerList(
         listId = ShopsListModel.LIST_ID,
@@ -162,12 +160,13 @@ private fun ShopsListHeader(state: ShopsListState, onStep: (Int) -> Unit, onOpen
 /**
  * The session's time picker (iOS `ShopsTimeStepper`): "Time: 9:00 AM" beside − and +, at least 44 dp. One TalkBack stop
  * named "Time" with the value "9:00 AM", adjusted by the slider gestures or its Increase / Decrease actions (iOS's one
- * adjustable stop); the − and + buttons are for touch only. A button at its end is dimmed and does nothing.
+ * adjustable stop); the − and + buttons are for touch only. As iOS's `Stepper(_:onIncrement:onDecrement:)` with both
+ * closures set (`ShopsViews.swift:97`), the buttons never dim: a step past 6:00 AM or 2:00 AM is clamped by the model
+ * and changes nothing.
  */
 @Composable
 private fun ShopsTimeStepper(state: ShopsListState, onStep: (Int) -> Unit) {
     fun step(up: Boolean): Boolean {
-        if (if (up) !state.canStepLater else !state.canStepEarlier) return false
         onStep(if (up) 1 else -1)
         return true
     }
@@ -202,14 +201,14 @@ private fun ShopsTimeStepper(state: ShopsListState, onStep: (Int) -> Unit) {
             style = StardewTheme.textStyle(StardewTextRole.Body),
             modifier = Modifier.weight(1f),
         )
-        TimeStepButton("−", enabled = state.canStepEarlier, tag = ShopsListMetric.EARLIER_TAG) { step(up = false) }
-        TimeStepButton("+", enabled = state.canStepLater, tag = ShopsListMetric.LATER_TAG) { step(up = true) }
+        TimeStepButton("−", tag = ShopsListMetric.EARLIER_TAG) { step(up = false) }
+        TimeStepButton("+", tag = ShopsListMetric.LATER_TAG) { step(up = true) }
     }
 }
 
-/** The − / + button: [StardewStepperCard]'s look (iOS `stardewStepperTint`), 44 dp, no ripple (D3). */
+/** The − / + button: [StardewStepperCard]'s look (iOS `stardewStepperTint`), 44 dp, no ripple (D3), never dimmed. */
 @Composable
-private fun TimeStepButton(sign: String, enabled: Boolean, tag: String, onClick: () -> Unit) {
+private fun TimeStepButton(sign: String, tag: String, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -218,12 +217,10 @@ private fun TimeStepButton(sign: String, enabled: Boolean, tag: String, onClick:
             .semantics { hideFromAccessibility() }
             .background(StardewTheme.colors.fillButton, RoundedCornerShape(StardewRadius.field))
             .clickable(
-                enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick,
-            )
-            .alpha(if (enabled) 1f else StardewNamedSize.Button.DISABLED_TEXT_ALPHA),
+            ),
     ) {
         Text(sign, style = StardewTheme.textStyle(StardewTextRole.RowTitle).copy(color = StardewTheme.colors.textOnFill))
     }

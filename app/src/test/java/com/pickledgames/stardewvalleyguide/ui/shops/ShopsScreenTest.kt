@@ -25,8 +25,18 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavHostController
@@ -76,7 +86,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import android.os.Looper
 
 /**
  * ASV-513: the Shops list and the cart's items, hosted in the whole shell over the bundled tables and a Room farm.
@@ -357,6 +369,144 @@ class ShopsScreenTest {
         back()
         waitForTheList()
         assertTrue(compose.runOnIdle { model.openStockHandler != null && model.openCartItemsHandler != null })
+    }
+
+    /** The cart page's openers: set while it is shown, cleared when an item page covers it, set again on Back (A22). */
+    @Test
+    fun theCartOpenerIsSetOnlyWhileTheCartPageIsShown() {
+        farm(day = 5)
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(ShopsRoutes.cartItems(ShellTab.Explore))
+        waitFor(melon())
+        val model = compose.runOnIdle {
+            val owner: ViewModelStoreOwner = nav.getBackStackEntry(ShopsRoutes.cartItems(ShellTab.Explore))
+            val factory = viewModelFactory { initializer<CartItemsHolder> { error("no holder") } }
+            checkNotNull(ViewModelProvider.create(owner, factory)[CartItemsHolder.KEY, CartItemsHolder::class].loaded.value).model
+        }
+        assertTrue(compose.runOnIdle { model.openItemHandler != null })
+        melon().performScrollTo().performClick()
+        assertEquals("tab/Explore/item/(O)254", route())
+        compose.waitUntil(TIMEOUT) { model.openItemHandler == null }
+        back()
+        waitFor(melon())
+        assertTrue(compose.runOnIdle { model.openItemHandler != null })
+    }
+
+    /** A line the item graph does not know is text: one node "<name>, <bundle>", no click action, no button role. */
+    @Test
+    fun anUnknownCartItemIsText() {
+        farm(day = 5)
+        val model = CartItemsModel.of({ null }, store, ShopsCenter(CommunityCenterRooms(store, guideData)), room.scope())
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                val state by model.state.collectAsState()
+                CartItemsScreen(state, graph = null, onOpen = { error("an unknown item opened") })
+            }
+        }
+        waitFor(melon())
+        assertEquals("Melon, Summer Crops Bundle", label(melon()))
+        melon().assertHasNoClickAction()
+        assertEquals(null, melon().fetchSemanticsNode().config.getOrElseNullable(SemanticsProperties.Role) { null })
+    }
+
+    /**
+     * The stepper's touch buttons and its slider (`setProgress`) step the time, and, as iOS's `Stepper` with both closures
+     * set (`ShopsViews.swift:97`), the buttons stay enabled at 6:00 AM and 2:00 AM, where a tap changes nothing.
+     */
+    @Test
+    fun theStepperButtonsAndSliderStepTheTimeAndStayEnabledAtTheEnds() {
+        farm(day = 5)
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(ShopsRoutes.shops(ShellTab.Explore))
+        waitForTheList()
+        val earlier = compose.onNodeWithTag(ShopsListMetric.EARLIER_TAG, useUnmergedTree = true)
+        val later = compose.onNodeWithTag(ShopsListMetric.LATER_TAG, useUnmergedTree = true)
+        later.performClick()
+        compose.waitUntil(TIMEOUT) { text(time()) == "Time: 9:30 AM" }
+        earlier.performClick()
+        compose.waitUntil(TIMEOUT) { text(time()) == "Time: 9:00 AM" }
+        time().performSemanticsAction(SemanticsActions.SetProgress) { it(2f) }
+        compose.waitUntil(TIMEOUT) { text(time()) == "Time: 9:30 AM" }
+        time().performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+        compose.waitUntil(TIMEOUT) { text(time()) == "Time: 9:00 AM" }
+
+        repeat(6) { earlier.performClick() }
+        compose.waitUntil(TIMEOUT) { stateOf(time()) == "6:00 AM" }
+        earlier.assertIsEnabled()
+        earlier.performClick()
+        compose.waitForIdle()
+        assertEquals("6:00 AM", stateOf(time()))
+
+        repeat(40) { runAction(time(), StardewStepperCard.INCREASE) }
+        compose.waitUntil(TIMEOUT) { stateOf(time()) == "2:00 AM" }
+        later.assertIsEnabled()
+        later.performClick()
+        compose.waitForIdle()
+        assertEquals("2:00 AM", stateOf(time()))
+        earlier.performClick()
+        compose.waitUntil(TIMEOUT) { stateOf(time()) == "1:30 AM" }
+    }
+
+    /**
+     * A13: the picked time is the screen's saved state. Stepped to 10:00 AM, then the saved state restored over a fresh
+     * ViewModel store (the process recreated: no holder survives), the new model opens at 10:00 AM, not 9:00 AM.
+     */
+    @Test
+    fun aRestoredListOpensAtTheSavedTime() {
+        farm(day = 5)
+        val deps = ExploreDependencies(
+            guideData = guideData,
+            farmStore = store,
+            push = {},
+            openItem = {},
+            openVillager = {},
+            listDisplayOptions = ListDisplayOptionsStore.create(context),
+            sprite = { 0 },
+        )
+        val first = ViewModelStore()
+        val second = ViewModelStore()
+        var current = first
+        var loaded: ShopsListLoaded? = null
+        val restoration = StateRestorationTester(compose)
+        try {
+            restoration.setContent {
+                val owner = remember {
+                    val viewModels = current
+                    object : ViewModelStoreOwner {
+                        override val viewModelStore: ViewModelStore = viewModels
+                    }
+                }
+                CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                    loaded = rememberShopsListLoaded(deps)
+                }
+            }
+            // Hosted with no activity work of its own, the holder's load resumes on the main looper: idle it while waiting.
+            pumpUntil { loaded != null }
+            val before = checkNotNull(loaded).model
+            compose.runOnIdle { before.stepTime(2) }
+            pumpUntil { before.time.value == 1000 }
+            pumpUntil { true } // the screen's collector saves the new time
+
+            current = second
+            restoration.emulateSavedInstanceStateRestore()
+            pumpUntil { loaded != null && loaded?.model !== before }
+            assertEquals("the restored list's time", 1000, checkNotNull(loaded).model.time.value)
+        } finally {
+            compose.runOnIdle {
+                first.clear()
+                second.clear()
+            }
+        }
+    }
+
+    /** Waits for [condition], idling the main looper on each check (where a ViewModel's coroutines resume). */
+    private fun pumpUntil(condition: () -> Boolean) {
+        compose.waitUntil(TIMEOUT) {
+            shadowOf(Looper.getMainLooper()).idle()
+            condition()
+        }
     }
 
     /** The list's holder in its own entry on Explore (the screen put it there); never creates one. */
