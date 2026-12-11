@@ -163,6 +163,10 @@ class VolcanoModelTest {
         timed { store.updateContext(farmA) { it.copy(gingerIslandUnlocked = true) } }
         model.assertEventually(null, "the banner stayed after the flag went on") { it.lockedBanner }
         model().assertEventually(null, "a fresh screen reads the flag") { it.lockedBanner }
+        model(farmId = farmB).assertEventually(
+            VolcanoModel.LOCKED_BANNER_TEXT,
+            "farm B read another farm's Ginger Island flag",
+        ) { it.lockedBanner }
         timed { store.updateContext(farmA) { it.copy(gingerIslandUnlocked = false) } }
         model.assertEventually(VolcanoModel.LOCKED_BANNER_TEXT, "the banner did not come back") { it.lockedBanner }
         // The checklist stays usable under the banner.
@@ -249,6 +253,8 @@ class VolcanoModelTest {
             one.monstersText,
         )
         assertTrue(one.accessibilityLabel, one.accessibilityLabel.contains("Resources: Copper Ore,"))
+        model.perform(one.actions.first { it.name == "Open Copper Ore" })
+        assertEquals(listOf("(O)378"), opened.toList())
 
         // With `showMonster`: one "Show <monster>" each, after the resources.
         val open = model(monstersOpen = true)
@@ -299,6 +305,15 @@ class VolcanoModelTest {
     }
 
     // Android's
+
+    /** iOS `toggle`'s `guard`: a floor the table lacks writes nothing. */
+    @Test
+    fun toggleOfAnUnknownFloorStoresNothing() {
+        val model = model()
+        model.loaded()
+        model.toggleNow(99)
+        assertEquals(emptySet<String>(), stored(farmA))
+    }
 
     /** iOS formats with `en_US_POSIX`: "10,000" whatever the default locale's separator. */
     @Test
