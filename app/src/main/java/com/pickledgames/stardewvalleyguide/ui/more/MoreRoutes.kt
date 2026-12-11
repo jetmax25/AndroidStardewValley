@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -19,6 +20,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.more.AboutAttribution
 import com.pickledgames.stardewvalleyguide.more.FontStyleSetting
 import com.pickledgames.stardewvalleyguide.more.MoreModel
+import com.pickledgames.stardewvalleyguide.more.PrivacyOptionsPresenting
 import com.pickledgames.stardewvalleyguide.more.SoundEffectsSetting
 import com.pickledgames.stardewvalleyguide.more.packAttributions
 import com.pickledgames.stardewvalleyguide.settings.AppSettings
@@ -28,7 +30,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 /*
  * More's route (ASV-500; iOS the Explore hub's "More" row, `makeMoreScreen`, `AppShellCoordinator.swift:1200-1215`).
  * Registered on every tab's graph by `exploreDestinations`; ASV-518 draws the More screen there. ASV-519 adds the
- * privacy options.
+ * privacy options hook, which S8's UMP presenter fills (iOS `AppLaunchCoordinator.swift:238`, `UMPPrivacyOptions()`).
  */
 
 /** More's route, built with the tab it is pushed on. */
@@ -40,11 +42,22 @@ object MoreRoutes {
 /**
  * `more` on [tab]: the More screen, as iOS's `makeMoreScreen` builds it, pushed with no Done button: the device's sound
  * and font settings ([AppSettings], the file the shell's theme follows, so a font picked here redraws the shell at
- * once), the installed packs' attributions read once on entry, the shell's feedback composer (this screen's own over
- * its context when the host has none, so the Contact rows still mail or show "Email Not Available"), the wiki and
- * licence opened outside the app, no Pro settings until S8 and no privacy options until ASV-519.
+ * once), the installed packs' attributions, the shell's feedback composer (this screen's own over its context when the
+ * host has none, so the Contact rows still mail or show "Email Not Available"), the wiki and licence opened outside the
+ * app, no Pro settings until S8, and [privacyOptions]' presenter, none until S8 (so no device lists Privacy; iOS
+ * `MoreFeature.swift:46-47, 94`).
+ *
+ * The bar draws at once; the list waits for the attributions. A tab switch disposes this composition (the shell's
+ * `saveState`/`restoreState`), so the attributions and the model are read and built again on every return; the
+ * presenter's `isRequired` is read only on the entry's first composition and saved with the entry, so it is read once
+ * per screen, as iOS's `viewDidLoad` snapshot (`MoreViewController.swift:124-127, 181`).
  */
-fun NavGraphBuilder.moreDestinations(tab: ShellTab, deps: ExploreDependenciesProvider) {
+fun NavGraphBuilder.moreDestinations(
+    tab: ShellTab,
+    deps: ExploreDependenciesProvider,
+    // S8 passes UMP's presenter here; until then no presenter (ticket Decisions).
+    privacyOptions: (Context) -> PrivacyOptionsPresenting? = { null },
+) {
     composable(MoreRoutes.more(tab)) {
         val dependencies = deps(tab)
         val context = LocalContext.current
@@ -53,23 +66,33 @@ fun NavGraphBuilder.moreDestinations(tab: ShellTab, deps: ExploreDependenciesPro
         val attributions by produceState<List<AboutAttribution>?>(null, dependencies.guideData) {
             value = packAttributions(dependencies.guideData)
         }
-        attributions?.let { shown ->
-            MoreScreen(rememberMoreModel(context, dependencies.guideData, shown, feedback), feedback)
-        }
+        val presenter = remember(context) { privacyOptions(context) }
+        val privacyRequired = rememberSaveable { presenter?.isRequired == true }
+        val privacy = remember(presenter, privacyRequired) { presenter?.let { SnapshotPrivacyOptions(it, privacyRequired) } }
+        MoreScreen(rememberMoreModel(context, dependencies.guideData, attributions, feedback, privacy), feedback)
     }
 }
 
+/** [presenter] with its `isRequired` fixed at the entry's first read. */
+private class SnapshotPrivacyOptions(
+    presenter: PrivacyOptionsPresenting,
+    override val isRequired: Boolean,
+) : PrivacyOptionsPresenting by presenter
+
 /**
- * The screen's model, built once per entry (ticket Decisions): it reads its settings as flows, so the switch and the
- * font mark follow [AppSettings] live without a rebuild, and it reads no farm.
+ * The screen's model, null until [attributions] are read, then built once per composition of the entry (again after a
+ * tab switch's return): it reads its settings as flows, so the switch and the font mark follow [AppSettings] live
+ * without a rebuild, and it reads no farm.
  */
 @Composable
 private fun rememberMoreModel(
     context: Context,
     guideData: GuideData,
-    attributions: List<AboutAttribution>,
+    attributions: List<AboutAttribution>?,
     feedback: FeedbackComposer,
-): MoreModel = remember(context, guideData, attributions, feedback) {
+    privacyOptions: PrivacyOptionsPresenting?,
+): MoreModel? = remember(context, guideData, attributions, feedback, privacyOptions) {
+    if (attributions == null) return@remember null
     val settings = AppSettings.create(context)
     MoreModel(
         soundEffects = SoundEffectsSetting(settings.isMuted, settings::setMuted),
@@ -80,6 +103,7 @@ private fun rememberMoreModel(
         diagnostics = FeedbackDiagnostics::current,
         openUrl = { url -> openOutside(context, url) },
         sendFeedback = { kind -> feedback.present(kind) },
+        privacyOptions = privacyOptions,
     )
 }
 

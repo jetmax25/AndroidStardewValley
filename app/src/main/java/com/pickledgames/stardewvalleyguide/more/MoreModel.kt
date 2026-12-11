@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.more
 
+import android.app.Activity
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackMessage
@@ -7,6 +8,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.design.FontStyle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -15,7 +17,8 @@ import kotlinx.coroutines.flow.flowOf
  * The More screen's sections, rows and actions, with no drawing (ASV-516). iOS source (`034ccf35`):
  * `Packages/MoreFeature/Sources/MoreFeature/MoreFeature.swift:4-104` and `MoreViewController.swift` (its table data
  * source and `didSelectRowAt`, less the drawing); `Packages/AppShell/Sources/AppShell/AppShellContentPacks.swift:42-45`
- * (`packAttributions`). ASV-518 draws it; ASV-519 adds the Privacy section; S8 supplies the Pro settings hook.
+ * (`packAttributions`). ASV-518 draws it; ASV-519 adds the Privacy section (`MoreViewController.swift:16-32`); S8
+ * supplies the Pro settings hook and UMP's [PrivacyOptionsPresenting].
  */
 
 /**
@@ -48,8 +51,23 @@ data class AboutAttribution(val title: String, val text: String)
 suspend fun packAttributions(guideData: GuideData): List<AboutAttribution> =
     guideData.installedPacks().map { AboutAttribution(title = it.name, text = it.attribution) }
 
-/** The More screen's sections, in iOS's order (`MoreViewController.Section`, less `privacy` (ASV-519) and `debug`). */
-enum class MoreSection { CONTACT, PRO, SOUND, TEXT, ABOUT }
+/**
+ * The host's ad-consent privacy options (UMP in the app, S8). The model never touches the consent SDK; the host
+ * supplies a conforming value. iOS: `PrivacyOptionsPresenting` (`MoreViewController.swift:16-24`).
+ */
+interface PrivacyOptionsPresenting {
+    /** True when the consent SDK reports the privacy-options entry point must be shown (EEA/UK). */
+    val isRequired: Boolean
+
+    /**
+     * Presents the privacy-options form over [activity] (UMP's `showPrivacyOptionsForm(activity, listener)`, as iOS's
+     * takes the presenting view controller). [completion] receives any error, null on success.
+     */
+    fun present(activity: Activity, completion: (Throwable?) -> Unit)
+}
+
+/** The More screen's sections, in iOS's order (`MoreViewController.Section`, less `debug`). */
+enum class MoreSection { CONTACT, PRIVACY, PRO, SOUND, TEXT, ABOUT }
 
 /** What selecting a row does (iOS `didSelectRowAt`, `MoreViewController.swift:309-333`). */
 sealed interface MoreAction {
@@ -64,6 +82,9 @@ sealed interface MoreAction {
 
     /** Leaves the app for [url]. */
     data class OpenUrl(val url: String) : MoreAction
+
+    /** Presents the privacy-options form; it needs the screen's `Activity`, so the screen calls [MoreModel.presentPrivacyOptions]. */
+    data object PrivacyOptions : MoreAction
 
     /** Opens nothing: the version, an attribution, and the Sound row (its switch acts, through [MoreModel.setSoundEffects]). */
     data object None : MoreAction
@@ -82,15 +103,22 @@ data class MoreRow(
     val action: MoreAction,
 )
 
-/** What the screen shows: its sections, each with its rows, and the saved mute ([isMuted] null with no Sound setting). */
+/**
+ * What the screen shows: its sections, each with its rows, the saved mute ([isMuted] null with no Sound setting), and
+ * whether the privacy form failed to open ([privacyError]: the "Privacy Options Unavailable" alert is up).
+ */
 data class MoreState(
     val sections: List<Pair<MoreSection, List<MoreRow>>>,
     val isMuted: Boolean?,
+    val privacyError: Boolean = false,
 )
 
 /**
  * The More screen's logic. Each null hook hides its section, as iOS (`MoreViewController.swift:177-188`): no
  * [proSettings], no Pro; no [soundEffects], no Sound; no [fontStyle], no Text. Contact and About are always listed.
+ * Privacy follows Contact only when [privacyOptions] says the entry point is required, read **once**, when the model is
+ * built (iOS snapshots it in `viewDidLoad`, `MoreViewController.swift:124-127, 181`), so the list stays the same if the
+ * consent status changes while the screen is up; no [privacyOptions] (iOS `NoPrivacyOptions`), no Privacy.
  * [attributions] are About's rows after the licence (the host reads them once, when it builds the screen).
  */
 class MoreModel(
@@ -101,15 +129,23 @@ class MoreModel(
     private val diagnostics: () -> FeedbackDiagnostics,
     private val openUrl: (String) -> Unit,
     private val sendFeedback: (FeedbackKind) -> Unit,
+    private val privacyOptions: PrivacyOptionsPresenting? = null,
 ) {
-    /** The sections and rows, again whenever the saved mute or font changes. */
+    /** iOS's `viewDidLoad` snapshot: read here, once. */
+    private val showsPrivacy: Boolean = privacyOptions?.isRequired == true
+
+    private val privacyError = MutableStateFlow(false)
+
+    /** The sections and rows, again whenever the saved mute or font changes or the privacy alert opens or closes. */
     val state: Flow<MoreState> = combine(
         soundEffects?.isMuted?.distinctUntilChanged() ?: flowOf(null),
         fontStyle?.current?.distinctUntilChanged() ?: flowOf(null),
-    ) { muted, font -> MoreState(sections(font), muted) }
+        privacyError,
+    ) { muted, font, error -> MoreState(sections(font), muted, error) }
 
     private fun sections(font: FontStyle?): List<Pair<MoreSection, List<MoreRow>>> = buildList {
         add(MoreSection.CONTACT to contactRows())
+        if (showsPrivacy) add(MoreSection.PRIVACY to listOf(privacyRow()))
         if (proSettings != null) add(MoreSection.PRO to listOf(proRow()))
         if (soundEffects != null) add(MoreSection.SOUND to listOf(soundRow()))
         if (fontStyle != null) add(MoreSection.TEXT to FontStyle.entries.map { fontRow(it, isMarked = it == font) })
@@ -129,6 +165,13 @@ class MoreModel(
             testTag = MoreTags.REPORT_INFO,
             action = MoreAction.SendFeedback(FeedbackKind.DATA_ISSUE),
         ),
+    )
+
+    private fun privacyRow() = MoreRow(
+        title = MoreStrings.PRIVACY_OPTIONS,
+        accessory = StardewRowAccessory.Opens,
+        testTag = MoreTags.PRIVACY_OPTIONS,
+        action = MoreAction.PrivacyOptions,
     )
 
     private fun proRow() = MoreRow(
@@ -188,6 +231,7 @@ class MoreModel(
     /** The section's title (iOS `titleForHeaderInSection`). */
     fun header(section: MoreSection): String = when (section) {
         MoreSection.CONTACT -> MoreStrings.HEADER_CONTACT
+        MoreSection.PRIVACY -> MoreStrings.HEADER_PRIVACY
         MoreSection.PRO -> MoreStrings.HEADER_PRO
         MoreSection.SOUND -> MoreStrings.HEADER_SOUND
         MoreSection.TEXT -> MoreStrings.HEADER_TEXT
@@ -197,26 +241,44 @@ class MoreModel(
     /** The text under the section (iOS `titleForFooterInSection`). */
     fun footer(section: MoreSection): String = when (section) {
         MoreSection.CONTACT -> SUPPORT_FOOTER
+        MoreSection.PRIVACY -> MoreStrings.FOOTER_PRIVACY
         MoreSection.PRO -> MoreStrings.FOOTER_PRO
         MoreSection.SOUND -> MoreStrings.FOOTER_SOUND
         MoreSection.TEXT -> MoreStrings.FOOTER_TEXT
         MoreSection.ABOUT -> WIKI_CREDIT
     }
 
-    /** What a tap on [row] does (iOS `didSelectRowAt`): the version, an attribution and the Sound row open nothing. */
+    /**
+     * What a tap on [row] does (iOS `didSelectRowAt`): the version, an attribution and the Sound row open nothing; the
+     * Privacy row needs the screen's `Activity`, so the screen calls [presentPrivacyOptions] for it instead.
+     */
     fun select(row: MoreRow) {
         when (val action = row.action) {
             is MoreAction.SendFeedback -> sendFeedback(action.kind)
             MoreAction.ProSettings -> proSettings?.invoke()
             is MoreAction.SelectFont -> fontStyle?.select?.invoke(action.style)
             is MoreAction.OpenUrl -> openUrl(action.url)
-            MoreAction.None -> Unit
+            MoreAction.PrivacyOptions, MoreAction.None -> Unit
         }
     }
 
     /** The Sound switch flipped to [isOn]: writes the inverse, muted when off (iOS `configureSound`'s `onChange`). */
     fun setSoundEffects(isOn: Boolean) {
         soundEffects?.setMuted?.invoke(!isOn)
+    }
+
+    /**
+     * The Privacy row's tap: presents the form over [activity]. An error raises [MoreState.privacyError] (the
+     * "Privacy Options Unavailable" alert); success raises nothing (iOS `presentPrivacyOptions`,
+     * `MoreViewController.swift:422-434`).
+     */
+    fun presentPrivacyOptions(activity: Activity) {
+        privacyOptions?.present(activity) { error -> if (error != null) privacyError.value = true }
+    }
+
+    /** The alert's "OK": closes it. */
+    fun dismissPrivacyError() {
+        privacyError.value = false
     }
 
     companion object {
@@ -247,16 +309,25 @@ object MoreStrings {
     /** The screen's bar title. */
     const val TITLE: String = "More"
     const val HEADER_CONTACT: String = "Contact the Developer"
+    const val HEADER_PRIVACY: String = "Privacy"
     const val HEADER_PRO: String = "Pro"
     const val HEADER_SOUND: String = "Sound"
     const val HEADER_TEXT: String = "Text"
     const val HEADER_ABOUT: String = "About"
+    const val FOOTER_PRIVACY: String = "Review or change how your data is used for ads."
     const val FOOTER_PRO: String = "Reminders about your farm's next day."
     const val FOOTER_SOUND: String = "Plays a sound when you check off or un-check an item."
     const val FOOTER_TEXT: String = "Text size follows your device's setting."
     const val SEND_FEEDBACK: String = "Send Feedback"
     const val REPORT_INFO: String = "Report Missing/Incorrect Info"
     const val PRO_SETTINGS: String = "Pro settings"
+    const val PRIVACY_OPTIONS: String = "Privacy Options"
+
+    /** The alert when the privacy form fails to open (`MoreViewController.swift:426-431`). */
+    const val PRIVACY_UNAVAILABLE_TITLE: String = "Privacy Options Unavailable"
+    const val PRIVACY_UNAVAILABLE_MESSAGE: String =
+        "We couldn't open your privacy options. Please check your connection and try again."
+    const val OK: String = "OK"
     const val SOUND_EFFECTS: String = "Sound effects"
     const val PIXEL_FONT: String = "Pixel font"
     const val SYSTEM_FONT: String = "System font"
@@ -278,6 +349,7 @@ object MoreTags {
     const val SEND_FEEDBACK: String = "more_send_feedback"
     const val REPORT_INFO: String = "more_report_info"
     const val PRO_SETTINGS: String = "more_pro_settings"
+    const val PRIVACY_OPTIONS: String = "more_privacy_options"
 
     /** The Sound switch, the row's one stop. */
     const val SOUND_EFFECTS: String = "more_sound_effects"
