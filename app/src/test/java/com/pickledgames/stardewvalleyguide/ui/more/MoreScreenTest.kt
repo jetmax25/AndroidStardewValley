@@ -597,6 +597,19 @@ class MoreScreenTest {
         compose.onNodeWithText("Privacy Options Unavailable").assertDoesNotExist()
     }
 
+    /** A presenter that says the entry point is not required: the route lists no Privacy, reading `isRequired` once. */
+    @Test
+    fun aPresenterThatIsNotRequiredListsNoPrivacy() {
+        val fake = FakePrivacyOptions(required = false)
+        showMore(privacyOptions = fake)
+        scrollTo(hasTestTag(MoreScreenMetric.CONTACT_FOOTER_TAG)).assertIsDisplayed()
+        compose.onNodeWithTag(MoreTags.PRIVACY_OPTIONS).assertDoesNotExist()
+        compose.onNode(isHeading() and hasContentDescription("Privacy")).assertDoesNotExist()
+        row(MoreTags.ABOUT_LICENSE).assertIsDisplayed()
+        compose.onNodeWithTag(MoreTags.PRIVACY_OPTIONS).assertDoesNotExist()
+        assertEquals("read once", 1, fake.reads)
+    }
+
     /** The shell's own More route (Explore's, registered by `exploreDestinations`) passes no presenter until S8. */
     @Test
     fun theRoutePassesNoPrivacyOptionsUntilS8() {
