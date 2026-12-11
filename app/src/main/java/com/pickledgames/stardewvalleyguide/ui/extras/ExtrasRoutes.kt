@@ -157,10 +157,10 @@ internal class BooksSourceHolder(guideData: GuideData, store: FarmStore, player:
 /**
  * The books screen group's one shared [BooksSource] (null while it loads), as Quests' `rememberQuestsSource`. The
  * holder lives in the back-stack entry of the nested graph [ExtrasRoutes.booksGroup], so the list and a book's page
- * opened above it on the Checklists tab read and write through the same source (one lock, one progress instance), Back
- * reuses it, and popping the list clears the holder and cancels the source's scope. Outside that graph (a book's page
- * opened on another tab, or a screen hosted alone in a test) it lives in the calling screen's own entry. The source
- * follows the current farm itself (a farm switch re-reads its flags and season).
+ * opened above it on the Checklists tab read and write through the same source (one progress instance; no lock: a
+ * toggle is one transaction, ASV-535), Back reuses it, and popping the list clears the holder and cancels the source's
+ * scope. Outside that graph (a book's page opened on another tab, or a screen hosted alone in a test) it lives in the
+ * calling screen's own entry. The source follows the current farm itself (a farm switch re-reads its flags and season).
  *
  * The **holder itself** is remembered, once per screen, not the owner it came from (as ASV-253's
  * `rememberQuestsSource`): Navigation throws when a destroyed back-stack entry's ViewModels are read, and a screen
@@ -202,9 +202,10 @@ internal class RaccoonSourceHolder(guideData: GuideData, store: FarmStore, playe
 /**
  * The raccoon screen group's one shared [RaccoonSource] (null while it loads), as [rememberBooksSource]. The holder
  * lives in the back-stack entry of the nested graph [ExtrasRoutes.raccoonGroup], so the list and a request's page read
- * and write through the same source (one lock, one progress instance), Back reuses it, and popping the group clears the
- * holder and cancels the source's scope. A screen hosted alone (a test) keeps it in its own entry. The source follows
- * the current farm itself: a farm switch re-reads its flags.
+ * and write through the same source (one progress instance; its writes take the farm's process-wide lock,
+ * `RaccoonSource.lockFor`, shared with any other source of the farm, ASV-535), Back reuses it, and popping the group
+ * clears the holder and cancels the source's scope. A screen hosted alone (a test) keeps it in its own entry. The
+ * source follows the current farm itself: a farm switch re-reads its flags.
  *
  * The **holder itself** is remembered, once per screen: the group's entry is looked up only on first composition, so a
  * screen still recomposing while it fades out after its group's entry was popped never reads that destroyed entry.

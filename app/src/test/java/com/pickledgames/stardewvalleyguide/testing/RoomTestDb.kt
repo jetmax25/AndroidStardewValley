@@ -9,6 +9,8 @@ import com.pickledgames.stardewvalleyguide.crafting.CraftingProgress
 import com.pickledgames.stardewvalleyguide.crops.PlantingsStore
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.equipment.EquipmentScreenSource
+import com.pickledgames.stardewvalleyguide.extras.FishPondSource
+import com.pickledgames.stardewvalleyguide.extras.RaccoonSource
 import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.CoopRoster
 import com.pickledgames.stardewvalleyguide.farm.FarmSettingsModel
@@ -17,6 +19,8 @@ import com.pickledgames.stardewvalleyguide.monsters.EradicationProgress
 import com.pickledgames.stardewvalleyguide.notes.NotesStore
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionListModels
+import com.pickledgames.stardewvalleyguide.quests.QuestsSource
+import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesSource
 import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -344,8 +348,8 @@ class RoomTestDb(
 
         /**
          * Every process-wide lock the check reads, for farms [farmIds] and players [playerIds], through each store's
-         * own `lockFor` (a key never used gets a fresh, unheld lock, which passes). One line per lock: ASV-534, ASV-535
-         * and S7b-ASV-590 add theirs here.
+         * own `lockFor` (a key never used gets a fresh, unheld lock, which passes). One line per lock: ASV-534 and
+         * S7b-ASV-590 add theirs here (ASV-535 added the Quests, Raccoon, Fish Ponds and Secret Notes sources').
          */
         internal fun processLocks(farmIds: Collection<Long>, playerIds: Collection<String>): List<ProcessLock> = buildList {
             for (farm in farmIds) {
@@ -355,12 +359,16 @@ class RoomTestDb(
                 add(mapLock("FarmSettingsModel.addLockFor", FarmSettingsModel::class.java, farm, FarmSettingsModel.addLockFor(farm)))
                 add(mapLock("PlantingsStore.lockFor", PlantingsStore::class.java, farm, PlantingsStore.lockFor(farm)))
                 add(mapLock("AnimalRosterStore.lockFor", AnimalRosterStore::class.java, farm, AnimalRosterStore.lockFor(farm)))
+                add(mapLock("QuestsSource.lockFor", QuestsSource::class.java, farm, QuestsSource.lockFor(farm)))
+                add(mapLock("RaccoonSource.lockFor", RaccoonSource::class.java, farm, RaccoonSource.lockFor(farm)))
+                add(mapLock("FishPondSource.lockFor", FishPondSource::class.java, farm, FishPondSource.lockFor(farm)))
                 for (player in playerIds) {
                     val key = farm to player
                     add(mapLock("SkillsProgress.lockFor", SkillsProgress::class.java, key, SkillsProgress.lockFor(farm, player)))
                     add(mapLock("EquipmentScreenSource.lockFor", EquipmentScreenSource::class.java, key, EquipmentScreenSource.lockFor(farm, player)))
                     add(mapLock("EradicationProgress.lockFor", EradicationProgress::class.java, key, EradicationProgress.lockFor(farm, player)))
                     add(mapLock("BuildingsProgress.lockFor", BuildingsProgress::class.java, key, BuildingsProgress.lockFor(farm, player)))
+                    add(mapLock("SecretNotesSource.lockFor", SecretNotesSource::class.java, key, SecretNotesSource.lockFor(farm, player)))
                 }
             }
             add(ProcessLock("CraftingProgress.lock", "", CraftingProgress.lock, owner = null, mapKey = null))
