@@ -34,7 +34,8 @@ import java.util.concurrent.ConcurrentHashMap
  * Both domains are shared ([ProgressScope]), so every row is the farm's (the host's) whoever is viewed. Writes still ask
  * [player] at write time ([ChecklistPlayer.forWrite], DECISIONS A20).
  *
- * Every write is several one-row writes (the kit text, then the five luck flags, as iOS's `lastKit` setter) under the
+ * Every write is several one-row writes (the kit text, then the five luck flags, as iOS's `lastKit` setter; [update] skips the
+ * flags when the luck is unchanged) under the
  * process-wide per-farm [lockFor], so two writers never interleave their rows and [update] decides from a read taken
  * inside the lock. iOS sends the kit and the luck through its edit store, past the check-off wrapper; Android has no
  * check-off hook until S8 (BACKLOG 8.3.6, 10.5.1), so these are plain edits and nothing else changes.
@@ -66,6 +67,10 @@ class SkullCavernProgress(
      * An edit (iOS writes it past the check-off wrapper): [transform] of the kit stored now. A read-modify-write: it
      * runs under the per-farm [lockFor] and reads the kit fresh inside it, never a kit a screen drew, so two quick taps
      * (or two screens) each change what the other wrote. Returns the kit written.
+     *
+     * When [transform] leaves the luck as read, only the kit's text is written: the luck rows are not rewritten, so a
+     * "Next day" ([FarmStore.advanceDay], which takes no lock of ours) clearing the luck between this read and the
+     * write is never undone by yesterday's luck coming back.
      */
     suspend fun update(transform: (RunKit) -> RunKit): RunKit = lockFor(farmId).withLock {
         val writePlayer = player.forWrite(farmId)
@@ -73,7 +78,10 @@ class SkullCavernProgress(
             store.slots(farmId, CaveGuideDomains.SKULL_CAVERN, LAST_KIT_ID, writePlayer).textValue,
             luck(store.rows(farmId, CaveGuideDomains.SKULL_LUCK, writePlayer)),
         )
-        transform(stored).also { write(it, writePlayer) }
+        val next = transform(stored)
+        store.setText(farmId, CaveGuideDomains.SKULL_CAVERN, LAST_KIT_ID, encode(next), writePlayer)
+        if (next.luck != stored.luck) writeLuck(next.luck, writePlayer)
+        next
     }
 
     /** An edit (iOS writes it past the check-off wrapper): forgets the kit and today's luck (iOS `clear`). */

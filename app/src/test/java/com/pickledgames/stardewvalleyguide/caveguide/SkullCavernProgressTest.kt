@@ -80,6 +80,27 @@ class SkullCavernProgressTest {
         assertEquals(3L, kit(onFarmB).staircases)
     }
 
+    /**
+     * A kit-only [SkullCavernProgress.update] writes no luck row: a "Next day" landing between the update's read
+     * (yesterday's good luck) and its write (run here from inside the transform, which runs between the two) clears the
+     * luck, and the update does not bring it back.
+     */
+    @Test
+    fun aKitOnlyUpdateNeverRestoresLuckTheDayAdvanceCleared() = runBlocking {
+        DailyDomainRegistrations.registerAll()
+        progress.setLastKit(RunKit(luck = LuckTier.GOOD, staircases = 10))
+
+        val written = progress.update { read ->
+            assertEquals("the update read yesterday's luck", LuckTier.GOOD, read.luck)
+            runBlocking { store.advanceDay(farm) }
+            read.copy(staircases = read.staircases + 1)
+        }
+
+        assertEquals(11L, written.staircases)
+        assertEquals("the day advance's clear was undone", RunKit(staircases = 11), kit())
+        assertEquals("no luck row written", emptyMap<String, Any>(), store.progress(farm, CaveGuideDomains.SKULL_LUCK).first())
+    }
+
     /** iOS review fix V2: several luck flags in the store (never written by the setter) read as the best tier. */
     @Test
     fun bestTierWinsWhenSeveralLuckFlagsAreSet() = runBlocking {
@@ -89,8 +110,9 @@ class SkullCavernProgressTest {
         store.setCompleted(farm, CaveGuideDomains.SKULL_LUCK, "luck.veryBad", true)
         store.setCompleted(farm, CaveGuideDomains.SKULL_LUCK, "luck.veryGood", true)
         assertEquals(LuckTier.VERY_GOOD, kit().luck)
-        // The write path's fresh read agrees, and its write leaves one flag.
+        // The write path's fresh read agrees; a luck write leaves one flag.
         assertEquals(LuckTier.VERY_GOOD, progress.update { it }.luck)
+        progress.setLuck(LuckTier.VERY_GOOD)
         assertEquals(setOf("luck.veryGood"), completed(CaveGuideDomains.SKULL_LUCK))
     }
 
@@ -114,6 +136,10 @@ class SkullCavernProgressTest {
         assertEquals("missing keys read as 0", RunKit(staircases = 4), kit())
         store.setText(farm, CaveGuideDomains.SKULL_CAVERN, "skull.lastKit", "not json")
         assertEquals(RunKit.EMPTY, kit())
+        store.setText(farm, CaveGuideDomains.SKULL_CAVERN, "skull.lastKit", """{"staircases":"4"}""")
+        assertEquals("a quoted number is the wrong type: the whole kit is unreadable", RunKit.EMPTY, kit())
+        store.setText(farm, CaveGuideDomains.SKULL_CAVERN, "skull.lastKit", """{"staircases":4} x""")
+        assertEquals("trailing text makes the whole kit unreadable", RunKit.EMPTY, kit())
 
         progress.setLastKit(RunKit(luck = LuckTier.GOOD, staircases = 1))
         progress.clear()
@@ -123,7 +149,8 @@ class SkullCavernProgressTest {
 
     /**
      * The lock: two [SkullCavernProgress] on one farm each `update { staircases + 1 }` from 10 at once, on two real
-     * threads. A Room query callback holds each row read of the kit's text until both have read (or 1 s passes), as
+     * threads. A Room query callback holds each row read of the kit's text until both have read (or [GATE_SECONDS]
+     * pass), as
      * `MinesProgressTest.twoStepsOnTwoThreadsBothLand`. Under the per-farm lock the second update reads only after the
      * first wrote 11, so the kit ends at 12. With the lock removed, or the read taken before the lock, both read 10 and
      * both write 11.
@@ -142,7 +169,7 @@ class SkullCavernProgressTest {
                 { sql, args ->
                     if (armed.get() && sql.startsWith(ROW_READ) && SkullCavernProgress.LAST_KIT_ID in args && reads.count > 0) {
                         reads.countDown()
-                        reads.await(1, TimeUnit.SECONDS)
+                        reads.await(GATE_SECONDS, TimeUnit.SECONDS)
                     }
                 },
                 Runnable::run,
@@ -197,5 +224,8 @@ class SkullCavernProgressTest {
         /** `TrackerProgressDao.find`, the fresh read inside [SkullCavernProgress.update]. */
         const val ROW_READ =
             "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? AND entityId = ? AND playerId = ?"
+
+        /** How long the race gate holds a read: 3 s, as ASV-568 (a 1 s gate let an unlocked mutant pass under load). */
+        const val GATE_SECONDS = 3L
     }
 }
