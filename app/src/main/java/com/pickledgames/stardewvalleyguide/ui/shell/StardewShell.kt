@@ -94,6 +94,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStrip
 import com.pickledgames.stardewvalleyguide.ui.itemdetail.ItemDetailScreen
+import com.pickledgames.stardewvalleyguide.ui.map.MapRoutes
 import com.pickledgames.stardewvalleyguide.ui.today.TodayRoute
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.villagers.rememberVillagersDependencies
@@ -517,6 +518,7 @@ fun NavGraphBuilder.sharedTabDestinations(tab: ShellTab, navigator: ShellNavigat
                     ?: navigator.openComingSoon(tab, title)
             },
             onOpenVillager = { name -> navigator.openVillager(tab, name) },
+            onShowOnMap = { focus -> navigator.push(MapRoutes.mapFocus(tab, focus.pinId, focus.layer.raw)) },
         )
     }
     composable(

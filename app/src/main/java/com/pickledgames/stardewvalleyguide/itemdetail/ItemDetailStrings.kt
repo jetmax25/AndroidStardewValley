@@ -52,6 +52,9 @@ object ItemDetailStrings {
     const val SHOW_ALL_SEASONS = "Show all seasons"
     const val REPORT_INCORRECT_INFO = "Report incorrect info"
 
+    /** The item page's Map button (iOS `ItemDetailViewModel.showOnMapTitle`, ASV-524). */
+    const val SHOW_ON_MAP = "Show on map"
+
     // "Loved by" and "Needed for" (ASV-132): `ItemDetailView.swift:99-131`, `ItemDetailViewModel.swift:204`.
     const val LOVED_BY = "Loved by"
     const val NEEDED_FOR = "Needed for"
