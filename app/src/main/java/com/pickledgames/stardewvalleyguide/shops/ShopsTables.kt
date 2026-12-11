@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.shops
 
+import com.pickledgames.stardewvalleyguide.calendar.CalendarEngine
 import com.pickledgames.stardewvalleyguide.calendar.FestivalTables
 import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
 import com.pickledgames.stardewvalleyguide.farm.Season
@@ -141,8 +142,10 @@ class ShopsTables(
 
         /**
          * The bundled tables: `Shops.json`, `ShopClosures.json` and `RecurringEvents.json` (through [CalendarTables])
-         * and [FestivalTables]. A file that cannot be read or decoded throws here (the Android [GuideData]
-         * convention), where iOS reads no rows.
+         * and `Festivals.json` under [FestivalTables.of]'s one drop rule. A file that cannot be read or decoded throws
+         * here (the Android [GuideData] convention), where iOS reads no rows. The festivals are read without
+         * `PrizeShops.json` (not [FestivalTables.load]), as iOS loads the two tables separately (ASV-511): a bad prize
+         * shop file never breaks Shops.
          */
         suspend fun load(guideData: GuideData): ShopsTables {
             val calendar = CalendarTables(guideData)
@@ -150,7 +153,7 @@ class ShopsTables(
                 shops = guideData.typedTable(SHOPS, ShopJson::class.java).rows,
                 closures = calendar.shopClosures(),
                 recurring = calendar.recurringEvents(),
-                festivals = FestivalTables.load(guideData).festivals,
+                festivals = FestivalTables.of(guideData.festivals().rows).festivals,
             )
         }
 
@@ -191,16 +194,14 @@ class ShopsTables(
 
         /**
          * A recurring event's id and weekdays, or null when iOS `RecurringEventRow.dto` drops it (an unknown kind,
-         * weekday or season). The kinds are iOS `GDRecurringEvent.Kind`'s raws (`CalendarEngine` keeps its own copy).
+         * weekday or season). The kind is decoded by [CalendarEngine.RecurringKind], the one decoder (ASV-511).
          */
         private fun eventWeekdays(row: RecurringEventRow): Pair<String, List<FarmWeekday>>? {
-            if (row.kind !in RECURRING_KINDS) return null
+            if (CalendarEngine.RecurringKind.fromRaw(row.kind) == null) return null
             val weekdays = weekdaysOf(row.weekdays) ?: return null
             if (row.season != null && seasonOf(row.season) == null) return null
             return row.id to weekdays
         }
-
-        private val RECURRING_KINDS = setOf("travelingCart", "krobusSpecial", "nightMarket", "other")
     }
 }
 

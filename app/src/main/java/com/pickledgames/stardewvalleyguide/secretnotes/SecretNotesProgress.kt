@@ -34,14 +34,21 @@ data class SecretNotesFlags(val found: Set<String> = emptySet(), val solvedFlags
  * - Two flags per note, no settings domain: "Show solutions" is the list's display extra, never stored here.
  * - "Solved" toggles only while the note is found, guarded by a fresh read. Un-finding a note writes nothing else: its
  *   solved flag stays stored and reads again once the note is found again.
- * - The only writers are the two boxes (each a check-off). Revealing a solution and the spoiler switch never write.
+ * - On screen the only writers are the two boxes (each a check-off), through `SecretNotesSource.write` under its
+ *   process-wide lock. Revealing a solution and the spoiler switch never write. Import from Save also writes
+ *   `secretNote` (the found flag, never `secretNoteSolved`; `SaveImportApplier`, ASV-485) inside its own Room
+ *   transaction, without that lock: save is truth (sprint 6b README decision 11). A Solved tap whose fresh read lands
+ *   just before an import that clears the note's found flag can still flip the solved flag; it stays stored unread, as
+ *   after an un-find.
  * - On a co-op screen (ASV-412) [playerId] is the viewed player the reads show; a write goes through [forWrite], which
  *   asks [writer] for the player viewed when the write runs.
  */
 class SecretNotesProgress(
     private val store: FarmStore,
-    private val farmId: Long,
-    private val playerId: String = ProgressScope.HOST,
+    /** The farm: half of `SecretNotesSource.lockFor`'s key. */
+    internal val farmId: Long,
+    /** The player the reads show: the other half of that key. */
+    internal val playerId: String = ProgressScope.HOST,
     /** Who a write lands on, asked at write time ([forWrite]); null writes as [playerId]. */
     private val writer: ChecklistPlayer? = null,
 ) {

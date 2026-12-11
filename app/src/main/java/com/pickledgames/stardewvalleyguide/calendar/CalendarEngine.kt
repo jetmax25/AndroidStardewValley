@@ -215,8 +215,11 @@ class CalendarEngine(
         }
     }
 
-    /** iOS `GDRecurringEvent.Kind`; [entry] is null for `other`, which is never shown. */
-    private enum class RecurringKind(val raw: String, val entry: CalendarEntry?) {
+    /**
+     * iOS `GDRecurringEvent.Kind`; [entry] is null for `other`, which is never shown. The one decoder of a recurring
+     * event's kind: `shops/ShopsTables.kt` reads it too (ASV-511; sprint-7a README decision 10).
+     */
+    internal enum class RecurringKind(val raw: String, val entry: CalendarEntry?) {
         TRAVELING_CART("travelingCart", CalendarEntry.TravelingCart),
         KROBUS_SPECIAL("krobusSpecial", CalendarEntry.KrobusSpecial),
         NIGHT_MARKET("nightMarket", CalendarEntry.NightMarket),

@@ -2,7 +2,9 @@ package com.pickledgames.stardewvalleyguide.quests
 
 import android.app.Application
 import android.content.Context
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -14,7 +16,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -31,6 +36,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * [QuestsListModel] and [SpecialOrdersListModel] (ASV-250) over the committed `Quests.json` / `SpecialOrders.json` and
@@ -232,5 +241,88 @@ class QuestsListModelTest {
         setDate(1, Season.SUMMER)
         val summer = model.awaitState { s -> s.rows.single().relevantNow == true }
         assertTrue(summer.visibleRows.any { it.id == "summer-letter" })
+    }
+
+    // ASV-535: the write lock is the farm's, not the source's
+
+    private val opener = QuestRow(
+        "opener", "Opener", "story", 1, null, null, null,
+        QuestRow.Trigger(null, null, 1, null, "Opener trigger."), emptyList(),
+        QuestRewards(null, null, null, emptyList(), emptyList(), emptyList()), "Opener summary.",
+    )
+
+    /** Relevant only while [opener] is done, so its box shows only then (or once it is ticked). */
+    private val followUp = QuestRow(
+        "follow-up", "Follow-up", "story", 2, null, null, null,
+        QuestRow.Trigger(null, null, 1, "opener", "Follow-up trigger."), emptyList(),
+        QuestRewards(null, null, null, emptyList(), emptyList(), emptyList()), "Follow-up summary.",
+    )
+
+    /**
+     * Two sources of one farm (two tabs, DECISIONS A18), each writing on its own real thread over a [FarmStore] with
+     * `Dispatchers.IO` on a database this test opens. From the opener done, one source unticks it while the other ticks
+     * the follow-up, whose box shows only while the opener is done. The untick's write starts first and is held, inside
+     * its lock, until the tick has made its guard read (at most 1 s); the tick is then held until the untick has landed.
+     * With a lock per source (or a guard read made before the lock) the tick acts on a read the untick made stale and
+     * ticks a quest with no box. Under the farm's lock the tick reads only after the untick has landed, so nothing is
+     * done: the two taps' end state in the order they landed. The toggles themselves are one transaction each, so two
+     * plain ticks of two quests never lose one (the ticket's first case passes with or without the lock); the lock keeps
+     * every write's guard.
+     */
+    @Test
+    fun twoSourcesOnTwoThreads_neverLoseAQuestTick() {
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+        val sources = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val racingStore = FarmStore(
+                racing.getFarmDao(), racing.getTrackerProgressDao(),
+                context.getSharedPreferences("quests-list-racing", Context.MODE_PRIVATE), Dispatchers.IO,
+            )
+            val farm = racing.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            val quests = QuestsProgress(racingStore, farm)
+            runBlocking { quests.toggleQuest("opener") }
+            fun tab() = QuestsSource(
+                listOf(opener, followUp), emptyList(), flowOf(QuestsProgress(racingStore, farm)),
+                flowOf(FarmContext.NEW_FARM_DEFAULT), sources,
+            )
+            val unticker = tab()
+            val ticker = tab()
+            val untickInside = CountDownLatch(1)
+            val tickerRead = CountDownLatch(1)
+            val untickLanded = CountDownLatch(1)
+            val landed = CopyOnWriteArrayList<String>()
+            val untick = pool.submit {
+                runBlocking {
+                    unticker.write { progress, catalog ->
+                        untickInside.countDown()
+                        tickerRead.await(1, TimeUnit.SECONDS)
+                        catalog.toggleQuest(progress, "opener")
+                        landed += "untick"
+                        untickLanded.countDown()
+                    }
+                }
+            }
+            assertTrue("the untick took its lock", untickInside.await(10, TimeUnit.SECONDS))
+            val tick = pool.submit {
+                runBlocking {
+                    ticker.write { progress, catalog ->
+                        tickerRead.countDown()
+                        untickLanded.await(1, TimeUnit.SECONDS)
+                        catalog.toggleQuest(progress, "follow-up")
+                        landed += "tick"
+                    }
+                }
+            }
+            untick.get(10, TimeUnit.SECONDS)
+            tick.get(10, TimeUnit.SECONDS)
+
+            assertEquals(listOf("untick", "tick"), landed.toList())
+            assertEquals("the tick acted on the untick's stale read", emptySet<String>(), runBlocking { quests.doneQuestIds().first() })
+        } finally {
+            sources.cancel()
+            pool.shutdownNow()
+            racing.close()
+        }
     }
 }
