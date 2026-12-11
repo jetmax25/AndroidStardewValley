@@ -231,7 +231,7 @@ class CoopPerfectionTest {
         StardropProgress(store, farm.id, sam).toggle(data.stardrops.first().id)
         data.shipping.take(5).forEach { store.setCompleted(farm.id, PerfectionTrackers.SHIPPED, it.id, true, sam) }
         val (spouse, friend) = data.friendship.filter { it.hearts == 10 }.let { it[0] to it[1] }
-        FriendshipProgress(store, farm.id, sam).setSpouse(spouse.villagerId)
+        FriendshipProgress(store, farm.id, sam) { sam }.setSpouse(spouse.villagerId)
         store.setValue(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, spouse.villagerId, 12, sam)
         store.setValue(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, friend.villagerId, 12, sam)
         store.setValue(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, data.friendship.last().villagerId, 3, sam)

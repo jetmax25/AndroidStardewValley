@@ -111,10 +111,10 @@ internal suspend fun loadScheduleModel(
     var seen: Set<String> = emptySet()
     var spouseId: String? = null
     if (farm != null) {
-        val friendship = FriendshipProgress(store, farm.id, playerId)
+        val friendship = FriendshipProgress.readOnly(store, farm.id, playerId)
         hearts = named.associateWith { friendship.storedHearts(it).first() }
         // iOS `eventSeen: { id in Int(id).map(progress.isVillagerEventCompleted) }`: the JSON names events by string id.
-        seen = HeartEventProgress(store, farm.id, playerId).seenIds().first().mapTo(HashSet()) { it.toString() }
+        seen = HeartEventProgress.readOnly(store, farm.id, playerId).seenIds().first().mapTo(HashSet()) { it.toString() }
         spouseId = friendship.spouseId().first()
     }
     val resolver = ScheduleResolver(schedules, hearts = { hearts[it] }, eventSeen = { it in seen })

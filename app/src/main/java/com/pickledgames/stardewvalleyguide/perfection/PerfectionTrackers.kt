@@ -214,7 +214,7 @@ fun greatFriendsCount(
     if (rows.isEmpty()) return flowOf(0)
     return combine(
         store.progress(farmId, TrackerDomains.FRIENDSHIP_HEARTS, playerId),
-        FriendshipProgress(store, farmId, playerId).spouseId(),
+        FriendshipProgress.readOnly(store, farmId, playerId).spouseId(),
     ) { hearts, spouse ->
         rows.count { row ->
             val cap = if (row.villagerId == spouse) FriendshipProgress.MAX_PARTNER_HEARTS else FriendshipProgress.MAX_HEARTS

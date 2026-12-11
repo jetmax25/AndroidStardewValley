@@ -127,7 +127,7 @@ data class PerfectionListSnapshot(
             val ticks = combine(
                 StardropProgress(store, farmId, playerId).handTickedIds(),
                 ShippedProgress(store, farmId, playerId).shippedIds(),
-                FriendshipProgress(store, farmId, playerId).spouseId(),
+                FriendshipProgress.readOnly(store, farmId, playerId).spouseId(),
             ) { ticked, shipped, spouse -> Triple(ticked, shipped, spouse) }
             val counts = combine(counting.museumDonations(farmId), counting.fishCaught(farmId)) { m, f -> m to f }
             return combine(context, ticks, counts) { farmContext, (ticked, shipped, spouse), (museum, fish) ->

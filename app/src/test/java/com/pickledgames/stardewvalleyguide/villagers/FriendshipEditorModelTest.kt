@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
@@ -43,7 +44,7 @@ class FriendshipEditorModelTest {
             Dispatchers.Unconfined
     )
     private val farm = farmDao.insertFarm(Farm("A", FarmType.Standard))
-    private val friendship = FriendshipProgress(store, farm)
+    private val friendship = FriendshipProgress(store, farm) { ProgressScope.HOST }
     private val villagers: Map<String, VillagerRow> =
             runBlocking { GuideDataTestFiles.guideData().villagers().rows.associateBy { it.id } }
     private val shown = mutableListOf<String>()

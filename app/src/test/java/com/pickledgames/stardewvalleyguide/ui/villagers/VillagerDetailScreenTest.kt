@@ -39,6 +39,7 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -353,7 +354,7 @@ class VillagerDetailScreenTest {
         compose.onNodeWithText(VillagerDetailStrings.events(row.events.size - spouseOnly)).assertExists().performClick()
         assertEquals(1, events)
 
-        runBlocking { FriendshipProgress(store, farmId).setSpouse("Abigail") }
+        runBlocking { FriendshipProgress(store, farmId) { ProgressScope.HOST }.setSpouse("Abigail") }
         compose.waitUntil(WAIT_MS) {
             compose.onAllNodesWithText(VillagerDetailStrings.events(row.events.size)).fetchSemanticsNodes().isNotEmpty()
         }

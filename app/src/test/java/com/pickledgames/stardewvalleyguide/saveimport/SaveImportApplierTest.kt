@@ -115,7 +115,7 @@ class SaveImportApplierTest {
             friendship = friendship,
         )
 
-    private fun friendship(farm: StoredFarm) = FriendshipProgress(store, farm.id)
+    private fun friendship(farm: StoredFarm) = FriendshipProgress(store, farm.id) { ProgressScope.HOST }
 
     // iOS SaveImportApplierTests, by name
 
@@ -374,7 +374,7 @@ class SaveImportApplierTest {
             store.ensureFirstFarm()
             val first = store.currentFarm().first()!!.id
             store.setCompleted(first, TrackerDomains.FISH, CARP, true)
-            FriendshipProgress(store, first).setHearts(4, "Abigail")
+            FriendshipProgress(store, first) { ProgressScope.HOST }.setHearts(4, "Abigail")
 
             val key = store.createFarm("Imported", FarmType.Beach)
             assertTrue(key != first)
@@ -390,7 +390,7 @@ class SaveImportApplierTest {
             store.selectFarm(first)
             assertEquals(first, store.currentFarm().first { it?.id == first }!!.id)
             assertTrue(store.slots(first, TrackerDomains.FISH, CARP).completed)
-            assertEquals(4, FriendshipProgress(store, first).storedHearts("Abigail").first())
+            assertEquals(4, FriendshipProgress.readOnly(store, first).storedHearts("Abigail").first())
         }
 
     /**

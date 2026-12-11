@@ -380,7 +380,7 @@ class FriendshipListModel(
                 farmId: Long,
                 displayOptions: ListDisplayOptionsStore,
                 playerId: String = ProgressScope.HOST,
-                writePlayer: suspend () -> String = { playerId }
+                writePlayer: suspend () -> String
         ): FriendshipListModel {
             val progress = FriendshipProgress(store, farmId, playerId, writePlayer)
             val context = store.farms().map { farms -> farms.firstOrNull { it.id == farmId }?.context }

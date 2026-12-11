@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.villagers
 
+import androidx.annotation.VisibleForTesting
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
@@ -30,7 +31,8 @@ import java.util.concurrent.ConcurrentHashMap
  * Co-op (ASV-411): reads are [playerId]'s rows (a screen keys its source on the viewed player). A write lands on the
  * player [writePlayer] names **when the write runs** (a co-op screen passes `CoopPlayers.viewedPlayerId(farmId)`, iOS
  * `farmhandID()` at write time, `SDTrackerProgressService.swift:174-193, 233-250`), and every read a write decides from
- * is that player's, read fresh inside it. The default writes [playerId]'s rows, as before.
+ * is that player's, read fresh inside it. There is no default write player (ASV-534, DECISIONS A20): every writer
+ * passes the write-time lookup, and a caller that only reads takes [readOnly], whose writes throw.
  *
  * The spouse writes and the writes that decide from the spouse ([setSpouse], [togglePartner], [setHearts], [setDating])
  * and [HeartEventProgress.toggleIf]'s spouse-only gate run under [lockFor] (farm, write player), process-wide, each
@@ -44,7 +46,7 @@ class FriendshipProgress(
         val farmId: Long,
         private val playerId: String = ProgressScope.HOST,
         /** The player a write lands on, asked at each write (never a player captured when this was built). */
-        private val writePlayer: suspend () -> String = { playerId }
+        private val writePlayer: suspend () -> String
 ) {
 
     /**
@@ -217,7 +219,8 @@ class FriendshipProgress(
          * interleaving equals the gift first (it reads the spouse once, before the change lands), so nothing is lost
          * (sprint-7a gate review).
          */
-        private val giftLock = Mutex()
+        @VisibleForTesting
+        internal val giftLock = Mutex()
 
         /**
          * One lock per farm and player, kept for as long as the process runs (one small entry per farm and player), as
@@ -233,5 +236,16 @@ class FriendshipProgress(
          * under: [setSpouse], [togglePartner], [setHearts], [setDating] and [HeartEventProgress.toggleIf].
          */
         internal fun lockFor(farmId: Long, playerId: String): Mutex = locks.computeIfAbsent(farmId to playerId) { Mutex() }
+
+        /**
+         * Farm [farmId]'s friendship as [playerId] sees it, for a caller that never writes (ASV-534): every write
+         * throws [IllegalStateException] before it touches the store, so a write through it fails loudly instead of
+         * landing on a player captured when it was built (DECISIONS A20).
+         */
+        fun readOnly(store: FarmStore, farmId: Long, playerId: String = ProgressScope.HOST): FriendshipProgress =
+                FriendshipProgress(store, farmId, playerId) { readOnlyWrite("FriendshipProgress", farmId, playerId) }
+
+        internal fun readOnlyWrite(owner: String, farmId: Long, playerId: String): Nothing =
+                throw IllegalStateException("read-only $owner(farm $farmId, player \"$playerId\"): a writer passes its write player")
     }
 }

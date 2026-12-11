@@ -8,6 +8,7 @@ import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.DailyDomainRegistrations
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.Birthday
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
@@ -61,7 +62,7 @@ class FriendshipRulesTest {
     private var writes = 0
     private val store = FarmStore(farmDao, trackerDao, preferences, Dispatchers.Unconfined) { (++writes).toLong() }
     private val farm = farmDao.insertFarm(Farm("A", FarmType.Standard))
-    private val friendship = FriendshipProgress(store, farm)
+    private val friendship = FriendshipProgress(store, farm) { ProgressScope.HOST }
 
     // Villagers as the pipeline ships them (birthday, dateable).
     private val abigail = villager("Abigail", "fall", 13, marriageable = true)
@@ -292,7 +293,7 @@ class FriendshipRulesTest {
         friendship.logGift(abigail, 1)
         friendship.setDating(true, "Abigail")
 
-        val other = FriendshipProgress(store, farmDao.insertFarm(Farm("B", FarmType.Standard)))
+        val other = FriendshipProgress.readOnly(store, farmDao.insertFarm(Farm("B", FarmType.Standard)))
         assertFalse(other.talkedToday("Abigail").first())
         assertEquals(0, other.giftsThisWeek("Abigail", 1).first())
         assertFalse(other.isDating("Abigail").first())

@@ -22,6 +22,8 @@ import com.pickledgames.stardewvalleyguide.perfection.PerfectionListModels
 import com.pickledgames.stardewvalleyguide.quests.QuestsSource
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesSource
 import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
+import com.pickledgames.stardewvalleyguide.ui.villagers.FriendshipEditorEdits
+import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -81,7 +83,7 @@ import kotlin.coroutines.CoroutineContext
  * then releases every lock still held: a map lock is removed from its map, so the next test's `lockFor` makes a fresh
  * one; a global lock is `unlock()`ed (`withLock` locks with a null owner). The maps are JVM-wide and farm ids restart
  * at 1 in every database, so a lock left held would deadlock the next test on that key. A map lock's holder, if it ever
- * resumes, unlocks its own (still locked, now unmapped) lock and does not throw. Risk, for the two global locks only:
+ * resumes, unlocks its own (still locked, now unmapped) lock and does not throw. Risk, for the global locks only:
  * their holder, if it ever resumes, unlocks a lock the check already unlocked and throws `IllegalStateException` in its
  * own scope; the scopes are cancelled before the check, so it normally never resumes, and a throw there is that test's
  * defect, already reported.
@@ -348,8 +350,10 @@ class RoomTestDb(
 
         /**
          * Every process-wide lock the check reads, for farms [farmIds] and players [playerIds], through each store's
-         * own `lockFor` (a key never used gets a fresh, unheld lock, which passes). One line per lock: ASV-534 and
-         * S7b-ASV-590 add theirs here (ASV-535 added the Quests, Raccoon, Fish Ponds and Secret Notes sources').
+         * own `lockFor` (a key never used gets a fresh, unheld lock, which passes). One line per lock: S7b-ASV-590 adds
+         * its here (ASV-535 added the Quests, Raccoon, Fish Ponds and Secret Notes sources'; ASV-534 the friendship
+         * locks). The villager page's editor map is keyed by farm and villager, and no villager list is read, so for it
+         * the check walks the map's own entries and takes those of [farmIds].
          */
         internal fun processLocks(farmIds: Collection<Long>, playerIds: Collection<String>): List<ProcessLock> = buildList {
             for (farm in farmIds) {
@@ -362,6 +366,9 @@ class RoomTestDb(
                 add(mapLock("QuestsSource.lockFor", QuestsSource::class.java, farm, QuestsSource.lockFor(farm)))
                 add(mapLock("RaccoonSource.lockFor", RaccoonSource::class.java, farm, RaccoonSource.lockFor(farm)))
                 add(mapLock("FishPondSource.lockFor", FishPondSource::class.java, farm, FishPondSource.lockFor(farm)))
+                for ((key, lock) in FriendshipEditorEdits.editLocks) {
+                    if (key.first == farm) add(mapLock(EDITOR_LOCK, FriendshipEditorEdits::class.java, key, lock))
+                }
                 for (player in playerIds) {
                     val key = farm to player
                     add(mapLock("SkillsProgress.lockFor", SkillsProgress::class.java, key, SkillsProgress.lockFor(farm, player)))
@@ -369,11 +376,16 @@ class RoomTestDb(
                     add(mapLock("EradicationProgress.lockFor", EradicationProgress::class.java, key, EradicationProgress.lockFor(farm, player)))
                     add(mapLock("BuildingsProgress.lockFor", BuildingsProgress::class.java, key, BuildingsProgress.lockFor(farm, player)))
                     add(mapLock("SecretNotesSource.lockFor", SecretNotesSource::class.java, key, SecretNotesSource.lockFor(farm, player)))
+                    add(mapLock("FriendshipProgress.lockFor", FriendshipProgress::class.java, key, FriendshipProgress.lockFor(farm, player)))
                 }
             }
             add(ProcessLock("CraftingProgress.lock", "", CraftingProgress.lock, owner = null, mapKey = null))
             add(ProcessLock("PerfectionListModels.toggleLock", "", PerfectionListModels.toggleLock, owner = null, mapKey = null))
+            add(ProcessLock("FriendshipProgress.giftLock", "", FriendshipProgress.giftLock, owner = null, mapKey = null))
         }
+
+        /** The villager page's editor lock map's name in a failure (`FriendshipEditorEdits.editLockFor(1, "Abigail")`). */
+        private const val EDITOR_LOCK = "FriendshipEditorEdits.editLockFor"
 
         /** [owner]'s static lock maps (a companion's `private val locks` compiles to a static field of the class). */
         private fun lockMaps(owner: Class<*>): List<ConcurrentHashMap<Any, Mutex>> = owner.declaredFields
@@ -391,6 +403,7 @@ class RoomTestDb(
         internal fun lockedMapEntries(): List<ProcessLock> =
             processLocks(listOf(0L), listOf(ProgressScope.HOST))
                 .mapNotNull { lock -> lock.mapOwner?.let { lock.name to it } }
+                .plus(EDITOR_LOCK to FriendshipEditorEdits::class.java)
                 .distinct()
                 .flatMap { (name, owner) ->
                     lockMaps(owner).flatMap { map ->
