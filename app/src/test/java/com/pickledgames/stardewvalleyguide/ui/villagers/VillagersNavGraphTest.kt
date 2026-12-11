@@ -51,7 +51,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Rule
@@ -421,13 +421,16 @@ class VillagersNavGraphTest {
         }
     }
 
+    /** ASV-524: the "Show on map" hook is set on every tab (its link pushes the focused Map on that tab). */
     @Test
-    fun dependencies_comeFromTheShell_withItemsOnTheOpenersTab_andNoMapYet() {
+    fun dependencies_comeFromTheShell_withItemsOnTheOpenersTab_andTheMapLink() {
         lateinit var deps: VillagersDependencies
+        lateinit var everyTab: Map<ShellTab, VillagersDependencies>
         setScreen {
             nav = rememberNavController()
             CompositionLocalProvider(LocalShellEnvironment provides environment) {
                 deps = rememberVillagersDependencies(ShellTab.Explore, ShellNavigator(nav))
+                everyTab = ShellTab.entries.associateWith { rememberVillagersDependencies(it, ShellNavigator(nav)) }
                 StardewTheme(darkTheme = false, language = "en") {
                     StardewShell(farmName = null, startTab = ShellTab.Explore, navController = nav)
                 }
@@ -436,7 +439,8 @@ class VillagersNavGraphTest {
         compose.waitForIdle()
         assertSame(store, deps.farmStore)
         assertSame(guideData, deps.guideData)
-        assertNull(deps.showOnMap)
+        assertNotNull(deps.showOnMap)
+        for ((shellTab, tabDeps) in everyTab) assertNotNull(shellTab.key, tabDeps.showOnMap)
         assertEquals(SpriteResolver.resolve(context, "Lewis"), deps.sprite("Lewis"))
         compose.runOnUiThread { deps.openItem("(O)24") }
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Parsnip").fetchSemanticsNodes().isNotEmpty() }

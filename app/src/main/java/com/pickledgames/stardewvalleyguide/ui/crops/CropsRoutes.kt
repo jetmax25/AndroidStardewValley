@@ -19,6 +19,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.itemdetail.ItemDetailScreen
+import com.pickledgames.stardewvalleyguide.ui.map.MapRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 
@@ -121,5 +122,7 @@ private fun FruitItemScreen(deps: FarmDependencies, tab: ShellTab, treeId: Strin
         onOpenVillager = { name -> deps.push(ShellRoutes.villager(tab, name)) },
         modifier = modifier,
         domainName = ItemDetailStrings.DOMAIN_CROPS,
+        // ASV-524: every item page has "Show on map" (iOS `makeItemScreen`); no fruit has a forage pin today.
+        onShowOnMap = { focus -> deps.push(MapRoutes.mapFocus(tab, focus.pinId, focus.layer.raw)) },
     )
 }
