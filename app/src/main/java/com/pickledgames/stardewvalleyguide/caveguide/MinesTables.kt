@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.caveguide
 
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.squareup.moshi.JsonDataException
 import java.io.FileNotFoundException
 
 // ASV-560: the Mines tables (`MineFloors`, `GuildShopUnlocks`, `MinePrepItems`, `MinesRules`), typed through
@@ -150,7 +151,10 @@ data class MinesTables(
     val guildShop: List<GuildShopUnlock>,
     /** iOS `minePrepItems()`: by `inGameOrder`. */
     val prep: List<MinePrepCategory>,
-    /** iOS `minesRules()`: null when the table is missing, has no row, or its first row does not decode. */
+    /**
+     * iOS `minesRules()`: null when the file is missing or does not decode, has no row, or its first row has an unknown
+     * season.
+     */
     val rules: MinesRules?,
 ) {
     companion object {
@@ -162,8 +166,9 @@ data class MinesTables(
         /**
          * A floor with an unknown band or special floor, a guild row with an unknown category, a prep row with an unknown
          * id and a rules row with an unknown season are dropped (iOS `dto` nil, `compactMap(\.dto)`). The floors, guild
-         * and prep files throw here when they cannot be read or decoded (the Android [GuideData] convention, where iOS
-         * reads no rows); a missing rules file is null rules, as iOS's optional.
+         * and prep files throw here when they are missing or cannot be decoded (the Android [GuideData] convention, where
+         * iOS reads no rows); a missing or undecodable rules file (a row without its `id`, say) is null rules, as iOS's
+         * optional.
          */
         suspend fun of(guideData: GuideData): MinesTables = MinesTables(
             floors = guideData.typedTable(MINE_FLOORS, MineFloorJson::class.java).rows
@@ -175,11 +180,13 @@ data class MinesTables(
             rules = rulesOf(guideData),
         )
 
-        /** iOS `table(...)?.rows.first?.dto`: only the first row is read. */
+        /** iOS `table(...)?.rows.first?.dto`: a table that fails to load is nil; only the first row is read. */
         private suspend fun rulesOf(guideData: GuideData): MinesRules? {
             val rows = try {
                 guideData.typedTable(MINES_RULES, MinesRulesJson::class.java).rows
             } catch (e: FileNotFoundException) {
+                return null
+            } catch (e: JsonDataException) {
                 return null
             }
             return rows.firstOrNull()?.toRow()
@@ -244,8 +251,12 @@ data class MinesTables(
         }
     }
 
-    /** `MinesRules.json` as parsed. The file's own `id` (`mines`) is not read, as iOS. */
+    /**
+     * `MinesRules.json` as parsed. [id] (`mines`) is read but unused, as iOS `MinesRulesRow.id`: required, so a row
+     * without it fails the table.
+     */
     internal data class MinesRulesJson(
+        val id: String,
         val openDate: OpenDateJson,
         val elevatorInterval: Int,
         val floorCount: Int,
