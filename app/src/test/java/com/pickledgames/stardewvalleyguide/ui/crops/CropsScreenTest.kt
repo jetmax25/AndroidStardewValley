@@ -468,6 +468,20 @@ class CropsScreenTest {
         row(tree.name, CropsListMetric.TREE_TAG).performScrollTo().performClick()
         // ASV-540: the fruit's item page, the tree page as its "Crops details" (iOS `openItem(tree.fruitItemID)`).
         assertEquals("tab/$key/fruitTree/${tree.id}/item", route())
+        // Its "Crops details" pushes the tree page on the same tab.
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Crops details").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Crops details").performScrollTo().performClick()
+        assertEquals("tab/$key/fruitTree/${tree.id}", route())
+        compose.runOnUiThread { nav.popBackStack() }
+        compose.runOnUiThread { nav.popBackStack() }
+        waitForRows()
+
+        // A fruit item page's "Loved by" tile pushes the villager on the same tab (Peach: Robin, from GiftTastes.json).
+        compose.runOnUiThread { ShellNavigator(nav).push(CropsRoutes.fruitItem(shellTab, "(O)636")) }
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription("Robin")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Robin").performScrollTo().performClick()
+        assertEquals("tab/$key/villager/Robin", route())
+        compose.runOnUiThread { nav.popBackStack() }
         compose.runOnUiThread { nav.popBackStack() }
         waitForRows()
 

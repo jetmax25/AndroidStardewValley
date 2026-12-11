@@ -49,6 +49,12 @@ val FruitTreeRow.knownSeasons: List<Season>
  */
 val FruitTreeRow.isFullyKnown: Boolean get() = knownSeasons.size == seasons.size
 
+/**
+ * The tree [id] as iOS's loader holds it: null for an id the table does not hold and for a tree that is not
+ * [isFullyKnown]. The fruit's item page and the tree page both look a tree up here.
+ */
+fun List<FruitTreeRow>.known(id: String): FruitTreeRow? = firstOrNull { it.id == id && it.isFullyKnown }
+
 /** Days to grow with no modifier, the summed stages: iOS `GDCrop.growthTime`, the Time sort's figure. */
 val CropRow.growthTime: Int get() = stages.sum()
 

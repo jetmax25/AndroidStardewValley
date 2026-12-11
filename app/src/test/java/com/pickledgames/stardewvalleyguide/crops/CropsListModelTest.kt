@@ -483,6 +483,17 @@ class CropsListModelTest {
         assertEquals(listOf("Cherry Tree"), state(model) { it.choices.season == Season.SPRING }.fruitTrees.map { it.name })
     }
 
+    /** The pages' lookup ([known]): a tree that is not fully known is an unknown id, as for an id the table lacks. */
+    @Test
+    fun aFruitTreeWithAnUnknownSeason_isAnUnknownIdToThePages() {
+        val odd = FruitTreeRow("(O)700", "Monsoon Tree", "(O)700", "(O)701", listOf("spring", "monsoon"), 28, 1000, 3)
+        val trees = TREES + odd
+
+        assertNull(trees.known("(O)700"))
+        assertNull(trees.known("(O)99999"))
+        assertEquals("Cherry Tree", trees.known("(O)638")?.name)
+    }
+
     /** iOS keeps a tree's seasons in the table's order (`seasons.compactMap(GDSeason.init)`), not the game's. */
     @Test
     fun aFruitTreesSeasons_readInTheTablesOrder() {

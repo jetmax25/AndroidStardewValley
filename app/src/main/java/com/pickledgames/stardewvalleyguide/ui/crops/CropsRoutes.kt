@@ -13,7 +13,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.crops.FruitTreeRow
 import com.pickledgames.stardewvalleyguide.crops.fruitTrees
-import com.pickledgames.stardewvalleyguide.crops.isFullyKnown
+import com.pickledgames.stardewvalleyguide.crops.known
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailStrings
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
@@ -36,7 +36,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  * "Crops details", as iOS does (`CropsListViewController.swift:348-359`: `openItem(tree.fruitItemID) {
  * makeFruitTreeDetail(tree) }`, through `cropsDeps`' `itemOpener(on: nav, domainName: "Crops")`,
  * `AppShellCoordinator.swift:717-721, 2349-2376`). The route is Crops' own, not an argument on the shell's `item/{id}`,
- * which no sprint-7 feature ticket edits after ASV-500; the screens stack as iOS's (the item page, then the tree page).
+ * which is not this ticket's file (`StardewShell.kt` is a hotspot edited in order ASV-500, ASV-547, ASV-524; LANES rule
+ * 14 keeps a feature's extra routes in its own route file); the screens stack as iOS's (the item page, then the tree
+ * page). Both page lookups go through [com.pickledgames.stardewvalleyguide.crops.known].
  */
 
 /** Crops' routes, each built with the tab it is pushed on. Each argument is URL-encoded with [Uri.encode]. */
@@ -111,7 +113,7 @@ private fun FruitItemScreen(deps: FarmDependencies, tab: ShellTab, treeId: Strin
         Box(modifier.fillMaxSize().stardewBackground())
         return
     }
-    val tree = loaded.firstOrNull { it.id == treeId && it.isFullyKnown }
+    val tree = loaded.known(treeId)
     ItemDetailScreen(
         itemId = tree?.fruitItemId.orEmpty(),
         onOpenItem = deps.openItem,
