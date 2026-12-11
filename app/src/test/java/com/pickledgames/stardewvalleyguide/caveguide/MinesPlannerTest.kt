@@ -17,7 +17,10 @@ import org.junit.Test
  * ASV-563: [MinesPlanner] over [MinesFixtures] and the bundled tables. Ports iOS `MinesPlannerTests`
  * (`Packages/CaveGuideFeature/Tests/CaveGuideFeatureTests/MinesPlannerTests.swift` at `034ccf35`) by name: every case
  * but the progress ones ASV-562 ported (`testTreasureCollectionPersistsPerFarm`, `testStorageShapes`, the progress half
- * of `testDeepestFloorClampsAtBothEnds`).
+ * of `testDeepestFloorClampsAtBothEnds`). `testTreasureCollectionPersistsPerFarm`'s two planner checks (`:113`, `:120`)
+ * are in `MinesProgressTest.treasureCollectionPersistsPerFarm`, through [planner] `(floorsFrom)`. Three Android-only
+ * cases (review of #351) pin what iOS leaves untested: the id tie-break on the real tables, `detail(ofFloor)`, and the
+ * season order of the open date.
  */
 class MinesPlannerTest {
 
@@ -167,6 +170,34 @@ class MinesPlannerTest {
         }
     }
 
+    /**
+     * Android-only (review of #351): the real tables tie on floor and price, so the id decides (iOS `isWorse`,
+     * `isSooner`).
+     */
+    @Test
+    fun recommendedGearTiesOnTheRealTablesGoToTheEarlierId() {
+        val entrance = realPlanner(MinesState(deepestFloor = 0)).recommendedGear.guild
+        assertEquals("rusty-sword ties wooden-blade (0, 250)", "rusty-sword", entrance[0].current?.id)
+        assertEquals("amethyst-ring ties topaz-ring (0, 1000)", "amethyst-ring", entrance[2].current?.id)
+        assertEquals("aquamarine-ring ties jade-ring (40, 2500)", "aquamarine-ring", entrance[2].next?.id)
+        val fifteen = realPlanner(MinesState(deepestFloor = 15)).recommendedGear.guild
+        assertEquals("iron-dirk", fifteen[0].current?.id)
+        assertEquals("elf-blade ties silver-saber and steel-smallsword (20, 750)", "elf-blade", fifteen[0].next?.id)
+    }
+
+    // Floor detail
+
+    /** Android-only (review of #351): iOS `detail(ofFloor:)` draws any floor as the window does. */
+    @Test
+    fun detailOfAFloorMatchesTheWindowAndOmitsACollectedChest() {
+        val planner = planner(deepest = 37)
+        assertNull("the entrance is not a floor of the table", planner.detail(0))
+        assertNull("below the bottom", planner.detail(121))
+        assertEquals(planner.upcomingFloors().first(), planner.detail(36))
+        assertNotNull(planner.detail(40)?.treasure)
+        assertNull("a collected chest", planner(deepest = 37, collected = setOf(40)).detail(40)?.treasure)
+    }
+
     // Opening
 
     @Test
@@ -179,6 +210,9 @@ class MinesPlannerTest {
         assertTrue(planner.isOpen(date(Season.SPRING, 5, 1)))
         assertTrue(planner.isOpen(date(Season.SUMMER, 1, 1)))
         assertTrue("Year 2 is never before the open date", planner.isOpen(date(Season.SPRING, 1, 2)))
+        // Android-only (review of #351): seasons compare in game order, not by name.
+        assertTrue(planner.isOpen(date(Season.FALL, 1, 1)))
+        assertTrue(planner.isOpen(date(Season.WINTER, 28, 1)))
 
         val real = REAL.rules
         val open = requireNotNull(real?.openDate)

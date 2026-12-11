@@ -5,7 +5,7 @@
 | in-review | logic | ASV-560 (`caveguide/MinesTables.kt`), ASV-562 (`caveguide/MinesProgress.kt`: `MinesState`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Cave guide
-**iOS reference (at `034ccf35`):** `Packages/CaveGuideFeature/Sources/CaveGuideFeature/MinesPlanner.swift:8-75` (`MinesPlanner`, `UpcomingFloor`, `BandChange`, `GearRecommendation`, `ReachedTreasure`, `Gear`, the elevator stops), `:76-91` (`elevatorStart`, `nextElevator`, `floorsToNextElevator`), `:93-141` (`upcomingFloors(count: 5)` from the elevator start, monsters from the dangerous list in dangerous mode, a collected chest omitted; `bandChangeAhead`; `detail(ofFloor:)`), `:143-178` (`recommendedGear`: weapon, boots, ring; current = deepest unlock at or above, ties by higher price (`isWorse`); next = soonest deeper unlock, ties by higher price (`isSooner`); treasures reached with their collected flag), `:180-190` (`isOpen(on:)`: before the rules' open date is closed; missing rules = open). Fixture helper `Packages/CaveGuideFeature/Tests/CaveGuideFeatureTests/Fixtures.swift:58-61`. Tests ported: `MinesPlannerTests.swift:15` `testElevatorStartNextAndDistanceOnFixtures`, `:24` `testElevatorStartNextAndDistanceOnTheRealTables`, `:36` `testDeepestFloorClampsAtBothEnds` (planner half), `:61` `testUpcomingFloorsAt37AreThirtySixToFortyWithABandChange`, `:72` `testNoBandChangeInsideOneBand`, `:79` `testUpcomingFloorsOnTheRealTablesUseTheDangerousList`, `:101` `testCollectedTreasureIsOmittedFromUpcomingFloors`, `:149` `testRecommendedGearAtTheEntranceIsFloorZeroOnly`, `:162` `testRecommendedGearAtAnUnlockFloorReturnsThatUnlock`, `:177` `testRecommendedGearAtTheEntranceOnTheRealTables`, `:190` `testIsOpenFromTheRulesOpenDate`, `:213` `testIsOpenIsTrueWhenTheRulesFailedToLoad`.
+**iOS reference (at `034ccf35`):** `Packages/CaveGuideFeature/Sources/CaveGuideFeature/MinesPlanner.swift:8-75` (`MinesPlanner`, `UpcomingFloor`, `BandChange`, `GearRecommendation`, `ReachedTreasure`, `Gear`, the elevator stops), `:73-88` (`elevatorStart`, `nextElevator`, `floorsToNextElevator`), `:90-137` (`upcomingFloors(count: 5)` from the elevator start, monsters from the dangerous list in dangerous mode, a collected chest omitted; `bandChangeAhead`; `detail(ofFloor:)`), `:139-174` (`recommendedGear`: weapon, boots, ring; current = deepest unlock at or above, ties by higher price (`isWorse`); next = soonest deeper unlock, ties by higher price (`isSooner`); treasures reached with their collected flag), `:176-189` (`isOpen(on:)`: before the rules' open date is closed; missing rules = open). Fixture helper `Packages/CaveGuideFeature/Tests/CaveGuideFeatureTests/Fixtures.swift:58-61`. Tests ported: `MinesPlannerTests.swift:15` `testElevatorStartNextAndDistanceOnFixtures`, `:24` `testElevatorStartNextAndDistanceOnTheRealTables`, `:36` `testDeepestFloorClampsAtBothEnds` (planner half), `:61` `testUpcomingFloorsAt37AreThirtySixToFortyWithABandChange`, `:72` `testNoBandChangeInsideOneBand`, `:79` `testUpcomingFloorsOnTheRealTablesUseTheDangerousList`, `:101` `testCollectedTreasureIsOmittedFromUpcomingFloors`, `:149` `testRecommendedGearAtTheEntranceIsFloorZeroOnly`, `:162` `testRecommendedGearAtAnUnlockFloorReturnsThatUnlock`, `:177` `testRecommendedGearAtTheEntranceOnTheRealTables`, `:190` `testIsOpenFromTheRulesOpenDate`, `:213` `testIsOpenIsTrueWhenTheRulesFailedToLoad`.
 
 ## Scope
 
@@ -32,13 +32,15 @@
 | Ports about 375 iOS lines: `MinesPlanner.swift` 190, the `Fixtures.planner` helper 4, twelve `MinesPlannerTests` cases about 180. | Budget. |
 | `isOpen(on: FarmContext)` takes the farm context (as iOS `isOpen(on: FarmContext)`), not the Room `Farm`; callers pass `FarmContext.of(farm)`. Seasons compare by `farm.Season.ordinal` (declared spring, summer, fall, winter = iOS `GDSeason.allCases`). | D1; one date type for the planner and its callers. |
 | iOS's `max(by: isWorse)` / `min(by: isSooner)` become `maxWithOrNull(BEST)` / `minWithOrNull(SOONEST)` comparators with the same three keys (floor, price, id). | Same order, Kotlin idiom. |
-| The two `planner` helpers live in `MinesPlannerTest`'s companion (not in `MinesFixtures`), as ASV-560 left them; `planner(floorsFrom: MinesProgress)` suspends (reads `observe().first()`), since Android's progress is a flow, not iOS's synchronous `state`. No case here uses it (iOS's only caller, `testTreasureCollectionPersistsPerFarm`, is ASV-562's and already ported); it is there for later tests. | Ticket Scope; A19 (no edit to `MinesFixtures.kt`). |
+| The two `planner` helpers live in `MinesPlannerTest`'s companion (not in `MinesFixtures`), as ASV-560 left them; `planner(floorsFrom: MinesProgress)` suspends (reads `observe().first()`), since Android's progress is a flow, not iOS's synchronous `state`. Its one caller is `MinesProgressTest.treasureCollectionPersistsPerFarm` (see the next row). | Ticket Scope; A19 (no edit to `MinesFixtures.kt`). |
+| **Out-of-Files edit:** `test/…/caveguide/MinesProgressTest.kt` gains two lines in `treasureCollectionPersistsPerFarm` (and the `assertNull` / `assertNotNull` imports): iOS `testTreasureCollectionPersistsPerFarm`'s planner checks (`MinesPlannerTests.swift:113`, `:120`: the chest at 40 is gone from farm 1's window, still in farm 2's), ported nowhere by ASV-562. | Review of #351 (blocker); D1: the iOS test letter for letter, in the Android test that holds the rest of it. |
+| Three Android-only cases (review of #351): `recommendedGearTiesOnTheRealTablesGoToTheEarlierId`, `detailOfAFloorMatchesTheWindowAndOmitsACollectedChest`, and Fall 1 / Winter 28 of year 1 in `isOpenFromTheRulesOpenDate`. | iOS leaves the id tie-break, `detail(ofFloor:)` and the season order untested; each case kills a mutant the iOS cases let live. |
 | `detail(ofFloor:)` is `internal` (iOS: internal); no test here, as iOS has none in `MinesPlannerTests`; ASV-565's floor browser exercises it. | D1. |
 
 ## Close-out
 
 - **Done.** `caveguide/MinesPlanner.kt`: `MinesPlanner(floors, guildShop, rules: MinesRules?, state: MinesState)` with `UpcomingFloor`, `BandChange`, `GearRecommendation`, `ReachedTreasure`, `Gear`, `GEAR_CATEGORIES`, `elevatorStops`, `elevatorStart`, `nextElevator`, `floorsToNextElevator`, `upcomingFloors(count = 5)`, `bandChangeAhead(count = 5)`, `internal detail(ofFloor)`, `recommendedGear`, `isOpen(on: FarmContext)`.
-- **Tests added.** `MinesPlannerTest` (12): the twelve iOS names in the acceptance boxes; helpers `planner(deepest, dangerous, collected)` and `suspend planner(floorsFrom: MinesProgress)` in its companion.
+- **Tests added.** `MinesPlannerTest` (14): the twelve iOS names in the acceptance boxes, plus `recommendedGearTiesOnTheRealTablesGoToTheEarlierId` and `detailOfAFloorMatchesTheWindowAndOmitsACollectedChest` (review of #351); `MinesProgressTest.treasureCollectionPersistsPerFarm` gains iOS's two planner checks (`:113`, `:120`); helpers `planner(deepest, dangerous, collected)` and `suspend planner(floorsFrom: MinesProgress)` in its companion.
 - **Evidence.** Targeted: `testDebugUnitTest --tests '*caveguide.MinesPlannerTest'` BUILD SUCCESSFUL, 12 tests, 0 failures. Validate in its two Gradle halves: `assembleDebug lintDebug performanceTest` BUILD SUCCESSFUL; `testDebugUnitTest verifyRoborazziDebug` BUILD SUCCESSFUL, 415 classes, 4083 tests, 0 failures. Python: `Reference data ok`, `missing 0`, `guidedata check ok: 79 files match MANIFEST.json`, `v4 id map and seed databases up to date`.
 - **Mutations** (each applied alone to `MinesPlanner.kt`, `MinesPlannerTest` run, file restored; all 11 killed):
 
@@ -56,7 +58,19 @@
   | M10 | null rules = closed | `isOpenIsTrueWhenTheRulesFailedToLoad` |
   | M11 | open date compares day before season | `isOpenFromTheRulesOpenDate` |
 
-- **A19.** The merge-base diff lists only the ticket's Files plus this ticket file.
+- **Review of #351, mutations** (each alone, the named test run, file restored):
+
+  | # | Mutation | Killed by |
+  |---|---|---|
+  | C | `BEST` id tie-break flipped (`thenBy { it.id }`) | `recommendedGearTiesOnTheRealTablesGoToTheEarlierId` |
+  | D | `SOONEST` id tie-break flipped (`thenByDescending { it.id }`) | `recommendedGearTiesOnTheRealTablesGoToTheEarlierId` |
+  | A | `detail(ofFloor)` ignores collected chests (`upcoming(it).copy(treasure = it.treasure)`) | `detailOfAFloorMatchesTheWindowAndOmitsACollectedChest` |
+  | F2 | seasons compared alphabetically by `raw` | `isOpenFromTheRulesOpenDate` |
+  | B1 | the window never omits a collected chest | `MinesProgressTest.treasureCollectionPersistsPerFarm` (the new lines), `collectedTreasureIsOmittedFromUpcomingFloors`, `detailOfAFloorMatchesTheWindowAndOmitsACollectedChest` |
+
+  Baseline: `MinesPlannerTest` 14/14, `MinesProgressTest` 9/9.
+
+- **A19.** The merge-base diff lists the ticket's Files, this ticket file, and `MinesProgressTest.kt` (recorded above as the one out-of-Files edit).
 
 ### Notes for dependent tickets
 
