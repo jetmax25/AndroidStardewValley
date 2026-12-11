@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 
 /*
  * The fish pond models (ASV-258): iOS `FishPondRow`, `MyPondRow`, `FishPondCatalog`
@@ -164,14 +165,15 @@ class FishPondCatalog(
 
 /**
  * What the pond models read: the table, the current farm's [ExtrasProgress] and the item graph. Every model reads
- * [catalogs]; every write goes through [write]: one lock, the same [ExtrasProgress] the models observe, and a fresh
- * read of it to guard the write, so a fast double tap never acts on a read the first tap made stale.
+ * [catalogs]; every write goes through [write]: the farm's process-wide lock ([lockFor]), the same [ExtrasProgress] the
+ * models observe, and a fresh read of it inside the lock to guard the write, so a fast double tap never acts on a read
+ * the first tap made stale.
  *
- * **Scope.** [scope] keeps [progress] shared (eagerly, replaying the latest farm) for as long as it lives, and the lock
- * guards only writes through this one instance. So one source serves one Fish Ponds screen group: the root, both lists
- * and every pond page opened above them read and write through it (ASV-261 keeps it in the group's nested-graph entry,
- * `rememberFishPondSource`, whose holder's `viewModelScope` is [scope]). Two sources over the same farm would each have
- * their own lock and could interleave a step. Cancelling [scope] stops [progress]; the source is then not used again.
+ * **Scope.** [scope] keeps [progress] shared (eagerly, replaying the latest farm) for as long as it lives. One source
+ * serves one Fish Ponds screen group: the root, both lists and every pond page opened above them read and write through
+ * it (ASV-261 keeps it in the group's nested-graph entry, `rememberFishPondSource`, whose holder's `viewModelScope` is
+ * [scope]). The lock is not the instance's: two sources over the same farm (a group on another tab, DECISIONS A18)
+ * share it, so they never interleave a step. Cancelling [scope] stops [progress]; the source is then not used again.
  * The models' own scopes (a page's, a list's) only collect from it and may be shorter.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -184,22 +186,29 @@ class FishPondSource(
     /** The current farm's progress (null with no farm): one instance per farm, shared by reads and writes. */
     val progress: SharedFlow<ExtrasProgress?> = progress.shareIn(scope, SharingStarted.Eagerly, replay = 1)
 
-    private val writes = Mutex()
-
     /** The catalog as the farm and its ponds change; with no farm there is no pond. */
     fun catalogs(): Flow<FishPondCatalog> = progress
         .flatMapLatest { it?.capacities() ?: flowOf(emptyMap()) }
         .map { FishPondCatalog(ponds, it, items) }
 
-    /** One write on the current farm, guarded by a fresh read; nothing with no farm. */
+    /** One write on the current farm, guarded by a fresh read under the farm's lock ([lockFor]); nothing with no farm. */
     suspend fun write(action: suspend (ExtrasProgress, FishPondCatalog) -> Unit) {
-        writes.withLock {
-            val current = progress.first() ?: return
+        val current = progress.first() ?: return
+        lockFor(current.farmId).withLock {
             action(current, FishPondCatalog(ponds, current.capacities().first(), items))
         }
     }
 
     companion object {
+        /**
+         * One lock per farm, kept for as long as the process runs (the `SkillsProgress.lockFor` shape). Keyed on the farm
+         * alone: `fishPond` is shared ([ProgressScope]), one set of rows per farm whoever is viewed.
+         */
+        private val locks = ConcurrentHashMap<Long, Mutex>()
+
+        /** The lock every [FishPondSource] on farm [farmId] writes under. */
+        internal fun lockFor(farmId: Long): Mutex = locks.computeIfAbsent(farmId) { Mutex() }
+
         /** Over [store]'s current farm as [playerId] sees it: a farm switch re-reads its ponds. */
         fun forCurrentFarm(
             ponds: List<FishPondRow>,

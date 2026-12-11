@@ -70,7 +70,8 @@ object SpecialOrderCountdown {
  */
 class QuestsProgress(
     private val store: FarmStore,
-    private val farmId: Long,
+    /** The farm: [QuestsSource.lockFor]'s key. */
+    internal val farmId: Long,
     private val playerId: String = ProgressScope.HOST,
     /** Who a write lands on, asked at write time ([forWrite]); null writes as [playerId]. */
     private val writer: ChecklistPlayer? = null,

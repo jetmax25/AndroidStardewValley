@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -465,7 +466,22 @@ class CropsScreenTest {
         waitForRows()
 
         row(tree.name, CropsListMetric.TREE_TAG).performScrollTo().performClick()
+        // ASV-540: the fruit's item page, the tree page as its "Crops details" (iOS `openItem(tree.fruitItemID)`).
+        assertEquals("tab/$key/fruitTree/${tree.id}/item", route())
+        // Its "Crops details" pushes the tree page on the same tab.
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Crops details").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Crops details").performScrollTo().performClick()
         assertEquals("tab/$key/fruitTree/${tree.id}", route())
+        compose.runOnUiThread { nav.popBackStack() }
+        compose.runOnUiThread { nav.popBackStack() }
+        waitForRows()
+
+        // A fruit item page's "Loved by" tile pushes the villager on the same tab (Peach: Robin, from GiftTastes.json).
+        compose.runOnUiThread { ShellNavigator(nav).push(CropsRoutes.fruitItem(shellTab, "(O)636")) }
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription("Robin")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Robin").performScrollTo().performClick()
+        assertEquals("tab/$key/villager/Robin", route())
+        compose.runOnUiThread { nav.popBackStack() }
         compose.runOnUiThread { nav.popBackStack() }
         waitForRows()
 
@@ -474,6 +490,48 @@ class CropsScreenTest {
         tab(shellTab).assertIsSelected()
         compose.runOnUiThread { nav.popBackStack() }
         assertEquals(list, route())
+    }
+
+    /**
+     * iOS `CropsPlanningTests.testFruitTreesFollowTheSeasonAndNeverTheCut`'s open half (`opened == ["(O)638"]`, "the
+     * fruit's item screen"): Cherry Tree's row opens the item page of `(O)638`, whose "Crops details" (iOS
+     * `domainName: "Crops"`) pushes the tree page; Back returns to the item page, Back again to the list. The list half
+     * is `CropsListModelTest`'s case of the same name.
+     */
+    @Test
+    fun testFruitTreesFollowTheSeasonAndNeverTheCut_opensTheFruitsItemPage() {
+        openFromTheFarmHub()
+
+        row("Cherry Tree", CropsListMetric.TREE_TAG).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Crops details").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("tab/Farm/fruitTree/(O)638/item", route())
+        compose.onNodeWithText("Cherry").assertExists()
+
+        compose.onNodeWithText("Crops details").performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithTag(FruitTreePageMetric.SCREEN_TAG).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("tab/Farm/fruitTree/(O)638", route())
+        assertTrue(compose.onAllNodesWithText("Cherry Tree").fetchSemanticsNodes().isNotEmpty())
+
+        Espresso.pressBack()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Crops details").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("tab/Farm/fruitTree/(O)638/item", route())
+
+        Espresso.pressBack()
+        waitForRows()
+        assertEquals("tab/Farm/crops", route())
+    }
+
+    /** An id `FruitTrees.json` does not hold opens the item page of no item, never a crash. */
+    @Test
+    fun anUnknownTreesItemPage_isTheItemPageOfNothing() {
+        showShell()
+        tab(ShellTab.Farm).performClick()
+        compose.runOnUiThread { ShellNavigator(nav).push(CropsRoutes.fruitItem(ShellTab.Farm, "(O)99999")) }
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(hasContentDescription("This item isn't in the guide.")).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals("tab/Farm/fruitTree/(O)99999/item", route())
+        assertTrue(compose.onAllNodesWithText("Crops details").fetchSemanticsNodes().isEmpty())
     }
 
     // Beyond the criteria

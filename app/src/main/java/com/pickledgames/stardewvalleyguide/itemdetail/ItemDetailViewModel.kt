@@ -111,20 +111,28 @@ class ItemDetailViewModel(
     /**
      * The app's wiring: the tables from [guideData], the season and the status from [farmStore]'s current farm
      * (the host's view: Android has no viewing-player choice yet), the domain from [ItemDomain], the to-do link from
-     * the current farm's [TodoStore] ([TodoLink.currentFarm]).
+     * the current farm's [TodoStore] ([TodoLink.currentFarm]). A [domainName] the caller gives wins over [ItemDomain]'s
+     * ([domainLookup]): iOS's `openFindingDetail` titles a detail the caller passes with the caller's `domainName`
+     * (`AppShellCoordinator.swift:2362-2376` at `034ccf35`), as Crops' fruit trees do ("Crops details", ASV-540).
      */
-    constructor(itemId: String, guideData: GuideData, farmStore: FarmStore) : this(
-        itemId, guideData, farmStore, ItemStatus(farmStore, guideData),
+    constructor(itemId: String, guideData: GuideData, farmStore: FarmStore, domainName: String? = null) : this(
+        itemId, guideData, farmStore, ItemStatus(farmStore, guideData), domainName,
     )
 
-    private constructor(itemId: String, guideData: GuideData, farmStore: FarmStore, itemStatus: ItemStatus) : this(
+    private constructor(
+        itemId: String,
+        guideData: GuideData,
+        farmStore: FarmStore,
+        itemStatus: ItemStatus,
+        domainName: String?,
+    ) : this(
         itemId,
         currentFarmContext(farmStore),
         loadGraph = { guideData.itemGraph() },
         tablePrice = { id -> TablePrice.load(guideData)(id) },
         status = currentFarmStatus(farmStore, itemStatus, itemId),
         toggleStatus = itemStatus::toggle,
-        domainName = { id -> ItemDomain(guideData).name(id) },
+        domainName = domainLookup(guideData, domainName),
         todoLink = TodoLink.currentFarm(farmStore, itemId),
     )
 
@@ -376,6 +384,13 @@ class ItemDetailViewModel(
             if (e is CancellationException) throw e
             emit(emptyList())
         }
+
+        /**
+         * The app's domain name for an item: [override] when the caller gives one (iOS: a caller-given detail wins over
+         * `domainDetail(for:)`), else [ItemDomain]'s. The name titles the button only for an item the graph holds.
+         */
+        internal fun domainLookup(guideData: GuideData, override: String?): suspend (String) -> String? =
+            { id -> override ?: ItemDomain(guideData).name(id) }
 
         /** The current farm's context; a new farm's default when there is no farm. */
         fun currentFarmContext(farmStore: FarmStore): Flow<FarmContext> =

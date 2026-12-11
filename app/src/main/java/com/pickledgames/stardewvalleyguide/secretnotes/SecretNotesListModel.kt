@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 
 /*
  * The notes models (ASV-254): iOS `SecretNotesListViewModel` and `SecretNoteDetailViewModel`
@@ -92,8 +93,10 @@ data class SecretNotesCatalog(
 
 /**
  * What both notes models read: the table, the current farm's [SecretNotesProgress], its [FarmContext] and the Museum's
- * [LostBooks]. Every write goes through [write]: one lock and the same [SecretNotesProgress] instance the models
- * observe; each progress write guards itself with a fresh read, so a fast double tap never acts on a stale read.
+ * [LostBooks]. Every write goes through [write]: the farm and player's process-wide lock ([lockFor]) and the same
+ * [SecretNotesProgress] instance the models observe; each progress write guards itself with a fresh read made inside
+ * that lock, so a fast double tap never acts on a stale read, from this source or from another source of the same farm
+ * and player (a screen on another tab holds its own, DECISIONS A18).
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SecretNotesSource(
@@ -111,8 +114,6 @@ class SecretNotesSource(
     /** The current farm's progress (null with no farm): one instance per farm, shared by reads and writes. */
     val progress: SharedFlow<SecretNotesProgress?> = progress.shareIn(scope, SharingStarted.Eagerly, replay = 1)
 
-    private val writes = Mutex()
-
     /** The catalog as the farm, its context and its flags change; with no farm nothing is found. */
     fun catalogs(): Flow<SecretNotesCatalog> =
         combine(progress.flatMapLatest { it?.flags() ?: flowOf(SecretNotesFlags()) }, context) { flags, ctx ->
@@ -123,17 +124,25 @@ class SecretNotesSource(
     fun itemName(id: String): String = items?.item(id)?.name ?: id
 
     /**
-     * One write on the current farm, for the player viewed **when it runs** ([SecretNotesProgress.forWrite], ASV-412);
-     * nothing with no farm.
+     * One write on the current farm, for the player viewed **when it runs** ([SecretNotesProgress.forWrite], ASV-412),
+     * under that farm and player's lock ([lockFor]); nothing with no farm.
      */
     suspend fun write(action: suspend (SecretNotesProgress) -> Unit) {
-        writes.withLock {
-            val current = progress.first()?.forWrite() ?: return
-            action(current)
-        }
+        val current = progress.first()?.forWrite() ?: return
+        lockFor(current.farmId, current.playerId).withLock { action(current) }
     }
 
     companion object {
+        /**
+         * One lock per farm and player, kept for as long as the process runs (the `SkillsProgress.lockFor` shape): both
+         * notes domains are per-player ([com.pickledgames.stardewvalleyguide.farm.ProgressScope]), so writes for two
+         * players never wait on each other.
+         */
+        private val locks = ConcurrentHashMap<Pair<Long, String>, Mutex>()
+
+        /** The lock every [SecretNotesSource] on farm [farmId] for [playerId] writes under. */
+        internal fun lockFor(farmId: Long, playerId: String): Mutex = locks.computeIfAbsent(farmId to playerId) { Mutex() }
+
         /**
          * Over [store]'s current farm as [player] views it: a farm switch re-reads its progress, context and books, a
          * player switch its progress; a write lands on the player viewed when it runs.
