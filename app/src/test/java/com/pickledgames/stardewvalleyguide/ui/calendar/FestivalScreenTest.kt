@@ -63,7 +63,9 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.search.SearchKind
 import com.pickledgames.stardewvalleyguide.search.providers.FestivalSearchProvider
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
@@ -649,6 +651,30 @@ class FestivalScreenTest {
             assertEquals("tab/$key/festivals", route())
             tab(shellTab).performClick()
             assertEquals(shellTab.rootRoute, route())
+        }
+    }
+
+    /**
+     * iOS `viewWillAppear`'s `menu.reload()`: a sort saved elsewhere while the list is covered is read when the list is
+     * shown again (the list's menu does not watch the store itself).
+     */
+    @Test
+    fun aSortSavedElsewhereIsReadWhenTheListIsShownAgain() {
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(CalendarRoutes.festivals(ShellTab.Explore))
+        val list = listModel(CalendarRoutes.festivals(ShellTab.Explore))
+        assertEquals(ListSort.IN_GAME, list.menu.options.value.sort)
+        push(CalendarRoutes.festival(ShellTab.Explore, "luau"))
+        detailModel(ShellTab.Explore, "luau")
+        ListDisplayOptionsStore.create(context).save(ListDisplayOptions(sort = ListSort.ALPHABETICAL), FestivalsListModel.LIST_ID)
+        compose.waitForIdle()
+        assertEquals("the covered list read the store", ListSort.IN_GAME, list.menu.options.value.sort)
+        back()
+        assertEquals("tab/Explore/festivals", route())
+        waitFor("the list shown again did not re-read its saved sort") { list.menu.options.value.sort == ListSort.ALPHABETICAL }
+        waitFor("the rows are not A–Z") {
+            list.state.value.rows.map { it.name } == list.state.value.rows.map { it.name }.sorted()
         }
     }
 
