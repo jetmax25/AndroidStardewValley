@@ -143,7 +143,9 @@ class IslandSource(
      */
     suspend fun toggle(domain: String, id: String) {
         val farmId = farm.currentWhileActive(scope)?.id ?: return
-        // A check-off on iOS (walnut, unlock, slot and scrap boxes alike, `IslandWiringTests`): S8 wires the hook here.
+        // A check-off on iOS for all four boxes: `IslandWiringTests.testTheBoxesAreCheckOffsAndNothingElseIs` (walnut,
+        // unlock) and `testTheSlotAndScrapBoxesAreCheckOffsAndTheTradersControlsAreNot` (slot, scrap), all through the
+        // one `tracker: trackerProgress` (`AppShellCoordinator.swift:529`). S8 wires the hook here.
         store.toggleCompleted(farmId, domain, id, player.forWrite(farmId))
     }
 

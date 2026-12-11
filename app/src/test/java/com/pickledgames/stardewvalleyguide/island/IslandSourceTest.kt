@@ -43,6 +43,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * ASV-580: [IslandSource] over a Room `FarmStore` and [IslandFixtures]: one progress read for the four domains, a farm
@@ -107,6 +108,30 @@ class IslandSourceTest {
     }
 
     /**
+     * LANES rule 6: until the first progress read has answered, [IslandSource.snapshots] is null (the screens draw only
+     * their header), never an empty or no-farm snapshot. The read is held at a gate for a second; then the farm's
+     * snapshot arrives.
+     */
+    @Test
+    fun theSnapshotIsNullUntilTheFirstReadAnswers() {
+        val gate = CountDownLatch(1)
+        ownDatabase({ sql, _ -> if (sql.startsWith(DOMAINS_READ)) gate.await(10, TimeUnit.SECONDS) }) { db, store, scope ->
+            val farm = db.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            val source = IslandSource(IslandFixtures.tables, store, ChecklistPlayer.HOST, scope)
+            try {
+                val end = System.currentTimeMillis() + 1_000
+                while (System.currentTimeMillis() < end) {
+                    assertEquals("a snapshot before the first read answered", null, source.snapshots.value)
+                    Thread.sleep(10)
+                }
+            } finally {
+                gate.countDown()
+            }
+            source.snapshots.await("loaded", farm) { it.farmId }
+        }
+    }
+
+    /**
      * Farm A (island on, "shrine" found) switches to farm B (island off, "dig" found) while B's progress read is held:
      * for a second the source must still show A whole (never B's flag with A's rows); then B whole. Every snapshot it
      * ever emits is one of the two farms', flag and rows together.
@@ -114,9 +139,9 @@ class IslandSourceTest {
     @Test
     fun aFarmSwitchEmitsTheNewFarmsFlagAndRowsTogether() {
         val gate = CountDownLatch(1)
-        var gated = -1L
+        val gated = AtomicLong(-1L) // Set on the test thread, read on Room's query threads.
         ownDatabase({ sql, args ->
-            if (sql.startsWith(PROGRESS_READ) && args.firstOrNull()?.toString() == gated.toString()) {
+            if (sql.startsWith(PROGRESS_READ) && args.firstOrNull()?.toString() == gated.get().toString()) {
                 gate.await(10, TimeUnit.SECONDS)
             }
         }) { db, store, scope ->
@@ -126,7 +151,7 @@ class IslandSourceTest {
                 store.setCompleted(farmA, IslandDomains.WALNUTS, "shrine", true)
                 store.setCompleted(farmB, IslandDomains.WALNUTS, "dig", true)
             }
-            gated = farmB
+            gated.set(farmB)
             val islandOn = FarmContext.NEW_FARM_DEFAULT.copy(gingerIslandUnlocked = true)
             val farm = MutableStateFlow<StoredFarm?>(StoredFarm(farmA, "A", islandOn))
             val source = IslandSource(IslandFixtures.tables, store, ChecklistPlayer.HOST, scope, farm = farm)

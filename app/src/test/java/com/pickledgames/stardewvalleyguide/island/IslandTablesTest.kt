@@ -118,6 +118,55 @@ class IslandTablesTest {
         )
     }
 
+    /**
+     * iOS `ParrotUnlockRow.dto` is nil for an unknown area and `IslandTradeRow.dto` for an unknown kind or availability:
+     * those rows are dropped. An `oddDays` trade (iOS declares the case, no bundled row uses it) is kept, and so are a
+     * collection with no slots and a scrap with no walnut: iOS `FieldOfficeCollectionRow.dto` and `JournalScrapRow.dto`
+     * are never nil.
+     */
+    @Test
+    fun anUnlockOrTradeWithAnUnknownValueIsDroppedAndTheRestKept() = runBlocking {
+        val unlocks = listOf(
+            """{"id":"kept","name":"Kept","area":"islandNorth","walnutCost":1,"inGameOrder":1,"prerequisiteIds":[]}""",
+            """{"id":"mainland","name":"Mainland","area":"mainland","walnutCost":2,"inGameOrder":2,"prerequisiteIds":[]}""",
+        ).joinToString(",")
+        val trades = listOf(
+            trade("gift", "gift", "always"),
+            trade("seasonal", "item", "seasonal"),
+            trade("odd", "item", "oddDays"),
+            trade("recipe", "recipe", "weekdays"),
+        ).joinToString(",")
+        val collections =
+            """{"id":"empty","name":"Empty","inGameOrder":1,"slots":[],"walnutReward":2,"walnutId":"fo-empty"}"""
+        val scraps = """{"id":"scrap-1","number":1,"location":"No clue.","walnutId":null}"""
+        val islands = IslandTables.of(
+            overriding(
+                mapOf(
+                    IslandTables.PARROT_UNLOCKS to envelope(IslandTables.PARROT_UNLOCKS, unlocks),
+                    IslandTables.TRADES to envelope(IslandTables.TRADES, trades),
+                    IslandTables.FIELD_OFFICE_COLLECTIONS to envelope(IslandTables.FIELD_OFFICE_COLLECTIONS, collections),
+                    IslandTables.JOURNAL_SCRAPS to envelope(IslandTables.JOURNAL_SCRAPS, scraps),
+                ),
+            ),
+        )
+        assertEquals(listOf("kept"), islands.parrotUnlocks.map { it.id })
+        assertEquals(listOf("odd", "recipe"), islands.trades.map { it.id })
+        assertEquals(
+            listOf(TradeAvailability.ODD_DAYS to TradeReceiveKind.ITEM, TradeAvailability.WEEKDAYS to TradeReceiveKind.RECIPE),
+            islands.trades.map { it.availability to it.receiveKind },
+        )
+        assertEquals("a null weekdays reads as none", emptyList<String>(), islands.trades.first().weekdays)
+        assertEquals(
+            listOf(FieldOfficeCollection("empty", "Empty", 1, emptyList(), 2, "fo-empty")),
+            islands.fieldOfficeCollections,
+        )
+        assertEquals(listOf(JournalScrap("scrap-1", 1, "No clue.", null)), islands.journalScraps)
+    }
+
+    private fun trade(id: String, kind: String, availability: String) =
+        """{"id":"$id","giveItemId":"(O)88","giveQuantity":1,"receiveItemId":"(O)91","receiveQuantity":1,""" +
+            """"receiveKind":"$kind","availability":"$availability","weekdays":null,"availabilityNote":null}"""
+
     /** iOS `WalnutRow.dto` is nil for an unknown area or method: that row is dropped, the rest kept in order. */
     @Test
     fun aWalnutWithAnUnknownAreaOrMethodIsDropped() = runBlocking {
