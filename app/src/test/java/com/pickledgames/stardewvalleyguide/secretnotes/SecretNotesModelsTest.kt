@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.secretnotes
 import android.app.Application
 import android.content.Context
 import android.os.Looper
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.checklists.CoopTestPlayers
@@ -24,6 +25,11 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerListRules
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asContextElement
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.flowOf
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -47,6 +53,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The notes' fixture table, as iOS `SecretNotesFixtures` uses it: four notes out of number order, note 30 the only one
@@ -418,5 +429,97 @@ class SecretNotesModelsTest {
         listOf(async { list.toggle("note-15") }, async { list.toggle("note-15") }).awaitAll()
         assertFalse(bed.isCompleted("secretNote", "note-15"))
         assertEquals("a cleared flag leaves no row", emptyList<String>(), bed.storedRows())
+    }
+
+    // ASV-535: the write lock is the farm and player's, not the source's
+
+    /**
+     * Two sources of one farm (two tabs, DECISIONS A18), each writing on its own real thread over a [FarmStore] with
+     * `Dispatchers.IO` on a database this test opens. Note 3 is found; one source un-finds it while the other toggles its
+     * Solved box, whose write reads "found" first ([SecretNotesProgress.toggleSolved]). A Room query callback holds the
+     * Solved write after its guard read until the un-find has landed, and the un-find until the Solved box has read,
+     * so with a lock per source the Solved box acts on a "found" the un-find made stale and flips the flag of a note no
+     * longer found. Under the farm and player's lock the guard reads inside the lock: whenever the un-find came first
+     * the solved flag is unchanged (it flips only when the Solved box came first, on a found note).
+     */
+    @Test
+    fun anUnfindAndASolveOnTwoSources_neverLeaveASolvedFlagFlipped() {
+        val writer = ThreadLocal<String?>()
+        val solverRead = CountDownLatch(1)
+        val unfindLanded = CountDownLatch(1)
+        val heldBegins = AtomicInteger()
+        val racing = Room.inMemoryDatabaseBuilder(bed.context, StardewDatabase::class.java)
+            .allowMainThreadQueries()
+            .setQueryCallback({ sql, _ ->
+                // A write's transaction, on its writer's coroutine: the Solved box's comes after its guard read.
+                if (sql.startsWith("BEGIN")) when (writer.get()) {
+                    SOLVER -> if (solverRead.count > 0) {
+                        heldBegins.incrementAndGet()
+                        solverRead.countDown()
+                        unfindLanded.await(1, TimeUnit.SECONDS)
+                    }
+                    UNFINDER -> {
+                        heldBegins.incrementAndGet()
+                        solverRead.await(1, TimeUnit.SECONDS)
+                    }
+                }
+            }, Runnable::run)
+            .build()
+        val sources = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val racingStore = FarmStore(
+                racing.getFarmDao(), racing.getTrackerProgressDao(),
+                bed.context.getSharedPreferences("secret-notes-racing", Context.MODE_PRIVATE), Dispatchers.IO,
+            )
+            val farm = racing.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            val notes = SecretNotesProgress(racingStore, farm)
+            runBlocking { notes.toggleFound("note-3") }
+            fun tab() = SecretNotesSource(
+                SecretNotesFixtures.notes, flowOf(notes), flowOf(FarmContext.NEW_FARM_DEFAULT), flowOf(LostBooks(0, 21)),
+                sources,
+            )
+            val unfinder = tab()
+            val solver = tab()
+            val landed = CopyOnWriteArrayList<String>()
+            val start = CountDownLatch(1)
+            val unfind = pool.submit {
+                start.await()
+                runBlocking(writer.asContextElement(UNFINDER)) {
+                    unfinder.write { progress ->
+                        progress.toggleFound("note-3")
+                        landed += UNFINDER
+                        unfindLanded.countDown()
+                    }
+                }
+            }
+            val solve = pool.submit {
+                start.await()
+                runBlocking(writer.asContextElement(SOLVER)) {
+                    solver.write { progress ->
+                        progress.toggleSolved("note-3")
+                        landed += SOLVER
+                    }
+                }
+            }
+            start.countDown()
+            unfind.get(10, TimeUnit.SECONDS)
+            solve.get(10, TimeUnit.SECONDS)
+
+            assertTrue("the callback saw the writes' transactions", heldBegins.get() > 0)
+            assertFalse("un-found", runBlocking { notes.isFound("note-3") })
+            val solved = racing.getTrackerProgressDao()
+                .find(farm, SecretNotesDomains.SECRET_NOTE_SOLVED, "note-3", ProgressScope.HOST)?.completed == true
+            assertEquals("the taps landed $landed", landed.first() == SOLVER, solved)
+        } finally {
+            sources.cancel()
+            pool.shutdownNow()
+            racing.close()
+        }
+    }
+
+    private companion object {
+        const val UNFINDER = "un-find"
+        const val SOLVER = "solve"
     }
 }

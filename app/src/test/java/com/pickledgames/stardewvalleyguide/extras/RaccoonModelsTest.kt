@@ -2,8 +2,10 @@ package com.pickledgames.stardewvalleyguide.extras
 
 import android.app.Application
 import android.content.Context
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.checklists.CoopTestPlayers
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -13,12 +15,16 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -34,6 +40,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /**
  * [RaccoonListModel] and [RaccoonRequestDetailModel] (ASV-257) over the committed `RaccoonRequests.json`, the `quest`
@@ -380,5 +390,75 @@ class RaccoonModelsTest {
     private companion object {
         /** A farmhand's record id and progress `playerId`. */
         const val SAM = "player-SAM"
+    }
+
+    // ASV-535: the write lock is the farm's, not the source's
+
+    /**
+     * Two sources of one farm (two tabs, DECISIONS A18), each writing on its own real thread over a [FarmStore] with
+     * `Dispatchers.IO` on a database this test opens. From request 1 ticked (the stump done), one source unticks 1 while
+     * the other ticks 2. The untick's write starts first and is held, inside its lock, until the tick has made its guard
+     * read (at most 1 s); the tick is then held until the untick has landed. With a lock per source (or a guard read
+     * made before the lock) the tick acts on a read the untick made stale and leaves 2 ticked with 1 unticked, past the
+     * next request. Under the farm's lock the tick reads only after the untick has landed: 1 is the next again, 2 has no
+     * box, and nothing is ticked. (Had the tick come first, 2 alone would be ticked: an untick of 1 is allowed on any
+     * ticked request, as on iOS.)
+     */
+    @Test
+    fun twoSourcesOnTwoThreads_neverTickPastTheNextRequest() {
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+        val sources = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val racingStore = FarmStore(
+                racing.getFarmDao(), racing.getTrackerProgressDao(),
+                context.getSharedPreferences("raccoon-models-racing", Context.MODE_PRIVATE), Dispatchers.IO,
+            )
+            val farm = racing.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
+            val flags = ExtrasProgress(racingStore, farm)
+            val quests = QuestsProgress(racingStore, farm)
+            runBlocking {
+                quests.toggleQuest(RaccoonCatalog(requests).stumpQuestId!!)
+                flags.toggleRequest("1")
+            }
+            fun tab() = RaccoonSource(requests, flowOf(RaccoonFarm(flags, quests)), sources, items)
+            val unticker = tab()
+            val ticker = tab()
+            val untickInside = CountDownLatch(1)
+            val tickerRead = CountDownLatch(1)
+            val untickLanded = CountDownLatch(1)
+            val landed = CopyOnWriteArrayList<String>()
+            val untick = pool.submit {
+                runBlocking {
+                    unticker.write { progress, catalog ->
+                        untickInside.countDown()
+                        tickerRead.await(1, TimeUnit.SECONDS)
+                        RaccoonListModel.toggleRequest(progress, catalog, "1")
+                        landed += "untick"
+                        untickLanded.countDown()
+                    }
+                }
+            }
+            assertTrue("the untick took its lock", untickInside.await(10, TimeUnit.SECONDS))
+            val tick = pool.submit {
+                runBlocking {
+                    ticker.write { progress, catalog ->
+                        tickerRead.countDown()
+                        untickLanded.await(1, TimeUnit.SECONDS)
+                        RaccoonListModel.toggleRequest(progress, catalog, "2")
+                        landed += "tick"
+                    }
+                }
+            }
+            untick.get(10, TimeUnit.SECONDS)
+            tick.get(10, TimeUnit.SECONDS)
+
+            assertEquals(listOf("untick", "tick"), landed.toList())
+            assertEquals("2 ticked past the next", emptySet<String>(), runBlocking { flags.doneRequestIds().first() })
+        } finally {
+            sources.cancel()
+            pool.shutdownNow()
+            racing.close()
+        }
     }
 }
