@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -123,11 +125,15 @@ class MinesProgressTest {
         progress.setDeepestFloor(37)
         progress.setDangerousMode(true)
         assertEquals(setOf(40), state().treasureCollected)
+        // iOS `MinesPlannerTests.swift:113` (ASV-563): the collected chest leaves the planner's window.
+        assertNull(MinesPlannerTest.planner(floorsFrom = progress).upcomingFloors().lastOrNull()?.treasure)
 
         assertEquals(emptySet<Int>(), state(onFarm2).treasureCollected)
         assertEquals(0, state(onFarm2).deepestFloor)
         assertFalse(state(onFarm2).dangerousMode)
         onFarm2.setDeepestFloor(37)
+        // iOS `MinesPlannerTests.swift:120` (ASV-563): farm 2's chest is still there.
+        assertNotNull(MinesPlannerTest.planner(floorsFrom = onFarm2).upcomingFloors().lastOrNull()?.treasure)
 
         assertEquals(setOf(40), state().treasureCollected)
         assertTrue(state().dangerousMode)
