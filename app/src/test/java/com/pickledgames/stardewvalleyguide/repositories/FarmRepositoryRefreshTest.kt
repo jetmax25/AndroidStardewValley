@@ -25,8 +25,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,10 +72,12 @@ class FarmRepositoryRefreshTest {
     private val afterEachMainTask = AtomicReference<(() -> Unit)?>(null)
 
     /**
-     * The test's main thread (ASV-550). In the app every apply and every read of the cache runs on the one main thread;
-     * here [main] runs each task on whichever thread scheduled it (a refresh's io thread), so each task holds this lock,
-     * and every read of the repository's state off those tasks goes through [onMain]. Without it the test thread's
-     * `.map { }` over the live cache list met a refresh's append (`ConcurrentModificationException`, CI on #324, #325).
+     * Stands for the main thread (ASV-550). [main] runs each task on whichever thread scheduled it (a refresh's io
+     * thread), so each task holds this lock. The rule for the test's reads: every iteration of the cache list
+     * ([cachedFarms]) and every [eventually] condition and [assertEventually] message runs under it ([onMain]); any other
+     * read of the repository's state comes only after [settle] or after an apply the test observed. Without it the test
+     * thread's `.map { }` over the live cache list met a refresh's append (`ConcurrentModificationException`, CI on
+     * #324, #325).
      */
     private val mainLock = Any()
 
@@ -137,7 +141,10 @@ class FarmRepositoryRefreshTest {
         return onMain(condition)
     }
 
-    private fun assertEventually(message: String, condition: () -> Boolean) = assertTrue(message, eventually(condition = condition))
+    /** Fails with [message], built [onMain] after the wait (the state that failed), unless [condition] comes to hold. */
+    private fun assertEventually(message: () -> String, condition: () -> Boolean) {
+        if (!eventually(condition = condition)) fail(onMain(message))
+    }
 
     /** Waits until no refresh has reached the main scheduler for 300 ms (setup writes have been refreshed). */
     private fun settle() {
@@ -171,7 +178,7 @@ class FarmRepositoryRefreshTest {
             store.setCompleted(farm.id, pufferfish.domain, pufferfish.entityId, false)
         }
 
-        assertEventually("museum items: ${farm.museumItems}") { farm.museumItems == setOf("QuartzMinerals") }
+        assertEventually({ "museum items: ${farm.museumItems}" }) { farm.museumItems == setOf("QuartzMinerals") }
         assertEquals(emptySet<String>(), farm.fishes)
         assertSame(farm, repo.getSelectedFarm().blockingGet())
         settle()
@@ -187,7 +194,7 @@ class FarmRepositoryRefreshTest {
 
         runBlocking { store.updateContext(before.id, FarmContext.of(row).copy(farmType = FarmType.Forest)) }
 
-        assertEventually("selected farm type") { repo.getSelectedFarm().blockingGet()!!.farmType == FarmType.Forest }
+        assertEventually({ "selected farm type" }) { repo.getSelectedFarm().blockingGet()!!.farmType == FarmType.Forest }
         assertEquals(listOf(FarmType.Forest), repo.cachedFarms().map { it.farmType })
         val after = repo.getSelectedFarm().blockingGet()!!
         assertEquals(before.name, after.name)
@@ -213,7 +220,7 @@ class FarmRepositoryRefreshTest {
         assertTrue("Anchovy kept: ${farm.fishes}", "Anchovy" in farm.fishes)
 
         pending.blockingGet()
-        assertEventually("both shown: ${farm.fishes} ${farm.museumItems}") {
+        assertEventually({ "both shown: ${farm.fishes} ${farm.museumItems}" }) {
             "Anchovy" in farm.fishes && "QuartzMinerals" in farm.museumItems
         }
         runBlocking {
@@ -234,7 +241,7 @@ class FarmRepositoryRefreshTest {
 
         runBlocking { store.setCompleted(farms[1].id, quartz.domain, quartz.entityId, true) }
 
-        assertEventually("second farm shows it") {
+        assertEventually({ "second farm shows it" }) {
             "QuartzMinerals" in repo.cachedFarms()[1].museumItems
         }
         assertEquals(emptySet<String>(), repo.cachedFarms()[0].museumItems)
@@ -250,7 +257,7 @@ class FarmRepositoryRefreshTest {
             store.setCompleted(farm.id, quartz.domain, quartz.entityId, true)
             store.setCompleted(farm.id, pufferfish.domain, pufferfish.entityId, false)
         }
-        assertEventually("first emission") { emitted.size == 1 }
+        assertEventually({ "first emission" }) { emitted.size == 1 }
         settle()
 
         val runsBefore = mainRuns.get()
@@ -282,7 +289,7 @@ class FarmRepositoryRefreshTest {
 
         runBlocking { store.setCompleted(farm.id, quartz.domain, quartz.entityId, true) }
 
-        assertEventually("both shown: ${farm.fishes} ${farm.museumItems}") {
+        assertEventually({ "both shown: ${farm.fishes} ${farm.museumItems}" }) {
             "Anchovy" in farm.fishes && "QuartzMinerals" in farm.museumItems
         }
         settle()
@@ -315,7 +322,7 @@ class FarmRepositoryRefreshTest {
         settle()
         assertEquals("applies that dropped Anchovy", 0, dropped.get())
         repo.updateSelectedFarm(farm).blockingGet()
-        assertEventually("both shown: ${farm.fishes} ${farm.museumItems}") {
+        assertEventually({ "both shown: ${farm.fishes} ${farm.museumItems}" }) {
             "Anchovy" in farm.fishes && "QuartzMinerals" in farm.museumItems
         }
         runBlocking {
@@ -347,7 +354,7 @@ class FarmRepositoryRefreshTest {
         tick.blockingGet()
         untick.blockingGet()
 
-        assertEventually("Quartz shown: ${farm.museumItems}") { "QuartzMinerals" in farm.museumItems }
+        assertEventually({ "Quartz shown: ${farm.museumItems}" }) { "QuartzMinerals" in farm.museumItems }
         assertEquals(emptySet<String>(), farm.fishes)
         runBlocking {
             assertEquals(emptySet<String>(), store.completedIds(farm.id, anchovy.domain).first())
@@ -378,7 +385,7 @@ class FarmRepositoryRefreshTest {
 
         tick.blockingGet()
 
-        assertEventually("Anchovy shown: ${farm.fishes}") { "Anchovy" in farm.fishes }
+        assertEventually({ "Anchovy shown: ${farm.fishes}" }) { "Anchovy" in farm.fishes }
         assertEquals(setOf("QuartzMinerals"), farm.museumItems)
         runBlocking {
             assertEquals(setOf(anchovy.entityId), store.completedIds(farm.id, anchovy.domain).first())
@@ -399,7 +406,7 @@ class FarmRepositoryRefreshTest {
 
         val created = runBlocking { store.createFarm("Second", FarmType.Forest) }
 
-        assertEventually("farms: ${repo.cachedFarms().map { it.id }}") {
+        assertEventually({ "farms: ${repo.cachedFarms().map { it.id }}" }) {
             repo.cachedFarms().map { it.id } == listOf(first.id, created)
         }
         val farm = repo.cachedFarms()[1]
@@ -433,7 +440,7 @@ class FarmRepositoryRefreshTest {
 
         assertTrue(runBlocking { store.deleteFarm(selected) })
 
-        assertEventually("farms: ${repo.cachedFarms().map { it.id }}, emitted: ${emitted.map { it.id }}") {
+        assertEventually({ "farms: ${repo.cachedFarms().map { it.id }}, emitted: ${emitted.map { it.id }}" }) {
             repo.cachedFarms().map { it.id } == listOf(primary, alpha) && emitted.isNotEmpty()
         }
         settle()
@@ -466,7 +473,7 @@ class FarmRepositoryRefreshTest {
 
         runBlocking { store.setCompleted(farm.id, quartz.domain, quartz.entityId, true) }
 
-        assertEventually("added during the read, then refreshed") {
+        assertEventually({ "added during the read, then refreshed" }) {
             added.get() != null && "QuartzMinerals" in farm.museumItems
         }
         settle()
@@ -560,7 +567,7 @@ class FarmRepositoryRefreshTest {
         settle()
 
         assertTrue(runBlocking { store.deleteFarm(copied[1].id) })
-        assertEventually("B removed: ${repo.cachedFarms().map { it.name }}") {
+        assertEventually({ "B removed: ${repo.cachedFarms().map { it.name }}" }) {
             repo.cachedFarms().map { it.name } == listOf("A", "C")
         }
 
@@ -594,7 +601,7 @@ class FarmRepositoryRefreshTest {
 
         assertTrue(runBlocking { store.deleteFarm(b) })
 
-        assertEventually("farms: ${repo.cachedFarms().map { it.id }}") {
+        assertEventually({ "farms: ${repo.cachedFarms().map { it.id }}" }) {
             repo.cachedFarms().map { it.id } == listOf(p, s, t)
         }
         assertEquals(s, repo.getSelectedFarm().blockingGet()!!.id)
@@ -619,7 +626,7 @@ class FarmRepositoryRefreshTest {
 
         changes.onNext(Unit)
 
-        assertEventually("Late removed: ${repo.cachedFarms().map { it.name }}") {
+        assertEventually({ "Late removed: ${repo.cachedFarms().map { it.name }}" }) {
             repo.cachedFarms().map { it.name } == listOf("A")
         }
     }
@@ -646,7 +653,7 @@ class FarmRepositoryRefreshTest {
         changes.onNext(Unit)
 
         // The add's own cache update is one main task, the refresh's apply the next.
-        assertEventually("the refresh applied after the add") { added.get() != null && mainRuns.get() >= runsBefore + 2 }
+        assertEventually({ "the refresh applied after the add" }) { added.get() != null && mainRuns.get() >= runsBefore + 2 }
         assertEquals(listOf("A", "Late"), repo.cachedFarms().map { it.name })
         assertSame(added.get(), repo.getSelectedFarm().blockingGet())
     }
@@ -740,7 +747,7 @@ class FarmRepositoryRefreshTest {
         changes.onNext(Unit)
         changes.onNext(Unit)
 
-        assertEventually("New appended after the failed read: ${repo.cachedFarms().map { it.name }}") {
+        assertEventually({ "New appended after the failed read: ${repo.cachedFarms().map { it.name }}" }) {
             failedReads.get() == 1 && repo.cachedFarms().map { it.id }.contains(created)
         }
         assertEquals(listOf("A", "New"), repo.cachedFarms().map { it.name })
@@ -840,9 +847,39 @@ class FarmRepositoryRefreshTest {
         subscription.dispose()
         release.countDown()
 
-        assertEventually("cache has the new farm") { repo.cachedFarms().any { it.name == "New" } }
+        assertEventually({ "cache has the new farm" }) { repo.cachedFarms().any { it.name == "New" } }
         assertEquals(2, repo.cachedFarms().size)
         assertEquals(2, farmDao.getAllFarms().blockingGet().size)
         assertEquals(emptyList<Any>(), received.toList())
+    }
+
+    /**
+     * ASV-550: the harness itself. A read under [onMain] never overlaps a main-scheduler task: a refresh that becomes
+     * ready mid-read applies only after it. Fails (no wait, or a `ConcurrentModificationException`) if [main]'s tasks
+     * stop holding [mainLock].
+     */
+    @Test
+    fun aReadOnMain_neverOverlapsARefreshsApply() {
+        farmDao.insertFarm(Farm("A", FarmType.Standard))
+        farmDao.insertFarm(Farm("B", FarmType.Standard))
+        val repo = repository()
+        repo.cachedFarms()
+        settle()
+        val applied = CountDownLatch(1)
+        afterEachMainTask.set { applied.countDown() }
+
+        val appliedDuringTheRead = onMain {
+            val farms = repo.getFarms().blockingGet().iterator()
+            farms.next()
+            runBlocking { store.createFarm("New", FarmType.Standard) }
+            val during = applied.await(200, TimeUnit.MILLISECONDS)
+            farms.next()
+            during
+        }
+
+        assertFalse("an apply ran during the read", appliedDuringTheRead)
+        assertEventually({ "farms: ${repo.cachedFarms().map { it.name }}" }) {
+            repo.cachedFarms().map { it.name } == listOf("A", "B", "New")
+        }
     }
 }
