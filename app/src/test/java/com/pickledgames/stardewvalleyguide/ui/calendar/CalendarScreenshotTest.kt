@@ -5,7 +5,11 @@ import android.content.Context
 import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.calendar.CalendarEngine
@@ -33,8 +37,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The Calendar's goldens (ASV-506) over the real tables, on a new farm's date (Spring 1, year 1): `calendar_root_light`
  * and `calendar_root_dark` (the controls row, the Festivals row, Upcoming, "Spring · Year 1" with "Next season" alone,
- * the grid with day 1 outlined), and `calendar_root_paged_light` (Summer, with "Previous season", "Next season" and
- * "Back to today"). The farm is the model's no-farm default, so no database is opened; every kind is shown (a fresh
+ * the grid with day 1 outlined),, `calendar_root_paged_light` (Summer, with "Previous season", "Next season" and
+ * "Back to today"), and `calendar_root_narrow_large_text_light` (the grid at 320 dp, text twice the size). The farm is the model's no-farm default, so no database is opened; every kind is shown (a fresh
  * options file). The kind sprites are scaled by `StardewArtScaler`'s integer pre-scale, so the shots are exact on every
  * platform: no threshold. `./gradlew recordRoborazziDebug` rewrites them.
  */
@@ -67,7 +71,17 @@ class CalendarScreenshotTest {
     @Config(qualifiers = "w411dp-h1240dp-xhdpi")
     fun root_paged_light() = capture("calendar_root_paged_light", dark = false, paged = true)
 
-    private fun capture(name: String, dark: Boolean, paged: Boolean = false) {
+    /**
+     * The grid alone at 320 dp and twice the text size (linear, as `atTheLargestTextSizeTheSeasonButtonsFitTheScreen`):
+     * the weekday heads, the day numbers and "+n" overflow their cells, so each shrinks (`CalendarFittingText`, iOS
+     * `minimumScaleFactor(0.5)`) and stays on one line.
+     */
+    @Test
+    @Config(qualifiers = "w320dp-h3000dp-xhdpi")
+    fun narrow_large_text_light() =
+        capture("calendar_root_narrow_large_text_light", dark = false, fontScale = 2f, onlyGrid = true)
+
+    private fun capture(name: String, dark: Boolean, paged: Boolean = false, fontScale: Float? = null, onlyGrid: Boolean = false) {
         val guideData = GuideDataTestFiles.guideData()
         val model = runBlocking {
             val tables = CalendarTables(guideData)
@@ -89,7 +103,10 @@ class CalendarScreenshotTest {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
         compose.setContent {
-            StardewTheme(darkTheme = dark, language = "en") { CalendarScreen(model, farmName = "Home Farm", coop = null) }
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale ?: density.fontScale)) {
+                StardewTheme(darkTheme = dark, language = "en") { CalendarScreen(model, farmName = "Home Farm", coop = null) }
+            }
         }
         compose.waitUntil(TIMEOUT) {
             val state = model.state.value
@@ -97,7 +114,8 @@ class CalendarScreenshotTest {
                 compose.onAllNodes(hasTestTag(CalendarScreenMetric.GRID_TAG)).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+        val shot = if (onlyGrid) compose.onNodeWithTag(CalendarScreenMetric.GRID_TAG) else compose.onRoot()
+        shot.captureRoboImage("src/test/screenshots/$name.png")
     }
 
     private companion object {

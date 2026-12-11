@@ -513,7 +513,7 @@ class CalendarScreenTest {
         cell(9).assert(hasContentDescription("To-do: Buy seeds", substring = true))
         timed { store.selectFarm(second) }
         // The selection reaches the store's listener through the main looper, so the looper is pumped while waiting.
-        pump("the switch did not move the marks to the second farm (farm ${model.state.value.farmId})") {
+        pump({ "the switch did not move the marks to the second farm (farm ${model.state.value.farmId})" }) {
             model.state.value.let { it.farmId == second && it.days(showing = CalendarEntryKind.TODO) == listOf(12) }
         }
     }
@@ -583,14 +583,17 @@ class CalendarScreenTest {
         assertEquals("the restored Calendar lost its page", "Summer · Year 1", model!!.state.value.monthTitle)
     }
 
-    private fun pump(message: String, condition: () -> Boolean) {
+    private fun pump(message: String, condition: () -> Boolean) = pump({ message }, condition)
+
+    /** [message] is built when the wait fails, so it reports the state then. */
+    private fun pump(message: () -> String, condition: () -> Boolean) {
         val end = System.currentTimeMillis() + TIMEOUT
         while (!condition() && System.currentTimeMillis() < end) {
             shadowOf(Looper.getMainLooper()).idle()
             compose.mainClock.advanceTimeByFrame()
             Thread.sleep(10)
         }
-        assertTrue(message, condition())
+        assertTrue(message(), condition())
     }
 
     private fun storeOwner(): ViewModelStoreOwner = object : ViewModelStoreOwner {

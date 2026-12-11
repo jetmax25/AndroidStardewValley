@@ -113,8 +113,9 @@ object CalendarScreenMetric {
 }
 
 /**
- * The iOS asset names of the sprites a cell draws, in order (for tests: art is never a TalkBack stop, so the cell's one
- * node records what it drew, as iOS's bed records the images asked for).
+ * The iOS asset names of the sprites a cell draws, in order. For tests: the cell's children stay in the unmerged tree
+ * under `clearAndSetSemantics`, but drawn art has no tag or description to find it by, so the cell's one node records
+ * what it drew, as iOS's bed records the images asked for.
  */
 val CalendarCellSprites = SemanticsPropertyKey<List<String>>("CalendarCellSprites")
 private var SemanticsPropertyReceiver.cellSprites by CalendarCellSprites
