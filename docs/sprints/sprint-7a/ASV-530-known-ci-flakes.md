@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | infra | — |
+| done | infra | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.8.1, 14.8.1, 13.8.4 (deleted from the backlog by the sprint-7 plan).
 **Parity row:** — (backlog: tests only)

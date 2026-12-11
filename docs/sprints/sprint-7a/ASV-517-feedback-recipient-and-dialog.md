@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — |
+| done | ui | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits); BACKLOG 8.3.1, 8.3.2 (`docs/sprints/BACKLOG.md:110-111`)
 **iOS reference (at `034ccf35`):**

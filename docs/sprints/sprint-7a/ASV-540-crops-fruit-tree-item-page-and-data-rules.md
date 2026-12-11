@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-538 (`itemdetail/ItemDetailViewModel.kt`: the moved to-do link, then this ticket's domain override) |
+| done | logic | ASV-538 (`itemdetail/ItemDetailViewModel.kt`: the moved to-do link, then this ticket's domain override) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.5.3, 13.5.4 (deleted from the backlog by the sprint-7 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Crops (profit, my plantings, fruit trees, best use) (fixes on a ticked row)

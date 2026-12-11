@@ -165,7 +165,10 @@ class PlantingsModel(
         return plantings.toggleHarvested(farmId, id) { planting -> cropsByItemId[planting.cropItemId]?.let(::isOneShot) == true }
     }
 
-    /** "Remove planting" (a long press, a swipe or the custom action): an edit, never a check-off; not confirmed (D1). */
+    /**
+     * "Remove planting" (a long press or the custom action; no swipe, as iOS, ASV-541): an edit, never a check-off; not
+     * confirmed (D1).
+     */
     suspend fun remove(id: String) {
         val farmId = store.currentFarm().first()?.id ?: return
         plantings.remove(farmId, id)

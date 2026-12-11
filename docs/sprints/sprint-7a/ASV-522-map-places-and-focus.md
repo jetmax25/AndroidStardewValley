@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-520 (`map/MapTables.kt`), ASV-521 (`map/MapState.kt`: `MapInputs`, `MapFocus`, `MapTime`; `map/MapPinBuilder.kt`: `MapVillager`, `MapLayer`) |
+| done | logic | ASV-520 (`map/MapTables.kt`), ASV-521 (`map/MapState.kt`: `MapInputs`, `MapFocus`, `MapTime`; `map/MapPinBuilder.kt`: `MapVillager`, `MapLayer`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Map + pins (+ "Show on map" on the villager detail …; BACKLOG 5.11)
 **iOS reference (at `034ccf35`):**

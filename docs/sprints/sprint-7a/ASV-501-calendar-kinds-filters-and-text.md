@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | none |
+| done | logic | none |
 
 **Parity row:** `docs/parity/MATRIX.md` → Calendar + festivals
 **iOS reference (at `034ccf35`):** `Packages/CalendarFeature/Sources/CalendarFeature/CalendarEntry.swift:8-28` (`CalendarEntryKind` gains `todo`, last; `engineKinds`; `CalendarTodo(id, title)`); `CalendarFilters.swift:11-54` (one hidden set; extras key `filter.<kind.rawValue>`, value `"off"`, a shown kind has no key, `init(extras:)`, `encoded(into:)` keeps every other key, `apply(to:)`); `CalendarEngine.swift:54-75` (`month` / `day` / `day(for:)` / `days(after:)` take `filters`, default all on; `next(kind:)` takes none); `CalendarSchedule.swift:10-33` (today / upcoming / next over the engine and a farm: no caller in the iOS app, ported as engine tests only); `CalendarText.swift:8-89` (season and weekday names, `shortWeekday` = first three letters, `date`, `month` "Spring · Year 1", `kindTitle` incl. "To-dos", `kindNoun`, the Show / Hide choice titles). Tests: `CalendarFiltersTests.swift:7` `testEveryKindIsOnByDefault`, `:18` `testADisabledFilterRemovesThatKindFromMonth`, `:34` `testEachKindCanBeFilteredAlone`, `:48` `testTheFilterSetRoundTripsThroughItsExtrasEncoding`, `:71` `testKindRawValuesArePinned`, `:79` `testTheTodoToggleIsTheNewKeyFilterTodoAndTheShippedKeysAreUnchanged`; `CalendarScheduleTests.swift:12` `testUpcomingFollowsADayAdvance`, `:29` `testUpcomingCrossesIntoTheNextYearAfterAdvancing`, `:37` `testNextFestivalFromWinter28ThroughTheFarm`, `:46` `testFiltersApplyToTodayAndUpcomingButNotNext`; `CalendarRealDataTests.swift:16` `testTheTablesLoaded` (the one case of that file sprint 3 left out).

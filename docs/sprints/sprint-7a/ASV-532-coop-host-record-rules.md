@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.1.6, 13.1.1, 13.1.5 (deleted from the backlog by the sprint-7 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Co-op players (fixes on a ticked row); 13.1.1 is — (backlog: the old screens, D11).

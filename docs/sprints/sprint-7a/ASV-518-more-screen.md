@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-500 (`ui/more/MoreRoutes.kt` placeholder, `ExploreDependencies`), ASV-515 (`settings/AppSettings.kt`, `ui/shell/ShellTheme.kt`), ASV-516 (`more/MoreModel.kt`) |
+| done | ui | ASV-500 (`ui/more/MoreRoutes.kt` placeholder, `ExploreDependencies`), ASV-515 (`settings/AppSettings.kt`, `ui/shell/ShellTheme.kt`), ASV-516 (`more/MoreModel.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits); pack attributions in More → About (`docs/sprints/sprint-6a/README.md:122`, Deferred row)
 **iOS reference (at `034ccf35`):**

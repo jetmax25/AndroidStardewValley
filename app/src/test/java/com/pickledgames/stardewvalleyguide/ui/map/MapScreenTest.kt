@@ -12,6 +12,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
@@ -580,14 +581,15 @@ class MapScreenTest {
     }
 
     /**
-     * The Time menu's 21 hours all can be picked on a phone: the drop-down scrolls to the last, 2:00 AM (iOS's menu
-     * scrolls).
+     * The Time menu's 21 hours all can be picked on a phone: the last, 2:00 AM, starts below the drop-down's visible
+     * part, and the drop-down scrolls to it (iOS's menu scrolls).
      */
     @Test
     fun theLastHourCanBePickedOnAPhone() {
         showScreen(inputs())
         timeMenu("9:00 AM").performClick()
         compose.waitForIdle()
+        compose.onNodeWithText("2:00 AM").assertIsNotDisplayed()
         compose.onNodeWithText("2:00 AM").performScrollTo().performClick()
         compose.waitForIdle()
         timeMenu("2:00 AM").assertIsDisplayed()

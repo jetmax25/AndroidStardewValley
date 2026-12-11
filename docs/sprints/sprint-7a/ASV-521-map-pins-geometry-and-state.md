@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-520 (`map/MapTables.kt`: `MapPins`, `MapPin`) |
+| done | logic | ASV-520 (`map/MapTables.kt`: `MapPins`, `MapPin`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Map + pins (+ "Show on map" on the villager detail …; BACKLOG 5.11)
 **iOS reference (at `034ccf35`):**

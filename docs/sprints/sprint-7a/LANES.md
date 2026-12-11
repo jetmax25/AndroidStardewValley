@@ -1,6 +1,6 @@
 # Sprint 7a lanes
 
-Routing (ASV-500), Calendar (501–509), Shops (510–514), More (515–519), Map (520–524) and the backlog tickets (530–549). A ticket starts only when every `Depends on` is merged; two tickets that edit one file never run at once (PROCESS "Parallelism"). Up to **5** implementers at once across sprints 7a and 7b.
+Routing (ASV-500), Calendar (501–509), Shops (510–514), More (515–519), Map (520–524) and the backlog tickets (530–549, plus ASV-550, added mid-sprint). A ticket starts only when every `Depends on` is merged; two tickets that edit one file never run at once (PROCESS "Parallelism"). Up to **5** implementers at once across sprints 7a and 7b.
 
 Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; tests `test/…/` = `app/src/test/java/com/pickledgames/stardewvalleyguide/`; goldens under `app/src/test/screenshots/`. iOS citations are `StardewValleyGuide` at `034ccf35`.
 
@@ -63,8 +63,9 @@ Every rule in [sprint 6a's LANES "Rules every sprint-6 ticket follows"](../sprin
 | ASV-547 | Key the shell's switch pop on the farm's own viewed player, read routes back right when a value holds `&`, and pin a write after the shell is rebuilt (BACKLOG 13.1.7, 13.1.8, 14.8.3) | logic | ASV-500 |
 | ASV-548 | Bound a picked save's size and items, bound Expat's large-token re-parse, and share the 10 MB generator (BACKLOG 14.1.1, 14.1.2, 14.1.10) | logic | — |
 | ASV-549 | Read save numbers and whitespace as Swift does, pin the unpinned import rules, and close the import's two write races (BACKLOG 14.1.7, 14.1.8, 14.1.9, 14.1.13, 14.1.14, 14.1.3, 14.1.4) | logic | ASV-532, ASV-548 |
+| ASV-550 | Fix the FarmRepositoryRefreshTest ConcurrentModificationException flake (added mid-sprint) | logic | — |
 
-Lanes: R = ASV-500; CAL = 501–509; SH = 510–514; MO = 515–519; MP = 520–524; backlog lanes T (test infrastructure: 530, 531, 525), CO (co-op and villagers: 532, 533, 534, 535), CK (Checklists: 536, 537, 538), FM (Farm: 539, 540, 541, 542, 543, 545), SHL (shell and packs: 544, 546, 547), SI (save import: 548, 549).
+Lanes: R = ASV-500; CAL = 501–509; SH = 510–514; MO = 515–519; MP = 520–524; backlog lanes T (test infrastructure: 530, 531, 525, 550), CO (co-op and villagers: 532, 533, 534, 535), CK (Checklists: 536, 537, 538), FM (Farm: 539, 540, 541, 542, 543, 545), SHL (shell and packs: 544, 546, 547), SI (save import: 548, 549).
 
 ## Dependency graph
 

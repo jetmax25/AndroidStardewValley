@@ -174,6 +174,7 @@ class SprintSixRoutesTest {
                 CropsRoutes.plantings(shellTab) to "tab/$key/crops/plantings",
                 CropsRoutes.calculator(shellTab, "(O)24") to "tab/$key/crop/(O)24/calculator",
                 CropsRoutes.fruitTree(shellTab, "(O)628") to "tab/$key/fruitTree/(O)628",
+                CropsRoutes.fruitItem(shellTab, "(O)628") to "tab/$key/fruitTree/(O)628/item",
                 MachinesRoutes.machines(shellTab) to "tab/$key/machines",
                 MachinesRoutes.list(shellTab) to "tab/$key/machines/list",
                 MachinesRoutes.calculator(shellTab) to "tab/$key/machines/calculator",

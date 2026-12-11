@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-544 (`app/src/debug/…/ui/shell/ShellActivity.kt`, edited by both) |
+| done | logic | ASV-544 (`app/src/debug/…/ui/shell/ShellActivity.kt`, edited by both) |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits)
 **iOS reference (at `034ccf35`):**

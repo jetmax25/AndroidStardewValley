@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 14.3.2, 14.3.3 (all but `test/…/ui/crops/HarvestCalculatorScreenTest.kt:363`, which ASV-539 fixes with that file), 14.3.5 (its `ui/buildings/BuildingsRoutes.kt:42` part only; the Perfection parts are ASV-536's), 14.3.6, 14.3.8, 14.9.1 (each deleted from the backlog by the sprint-7 plan once both owning tickets are planned).
 **Parity row:** `docs/parity/MATRIX.md` → Animals + chores; Buildings, tools, renovations (fixes on ticked rows).
