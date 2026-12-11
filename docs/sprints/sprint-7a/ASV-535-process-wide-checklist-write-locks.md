@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-525 (`test/…/testing/RoomTestDb.kt` teardown lock check and `test/…/testing/RoomTestDbTest.kt`: this ticket adds its four maps and one case) |
+| done | logic | ASV-525 (`test/…/testing/RoomTestDb.kt` teardown lock check and `test/…/testing/RoomTestDbTest.kt`: this ticket adds its four maps and one case) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 12.1 (every file but `ui/villagers/FriendshipEdits.kt`, which is ASV-533), 14.3.4 (deleted from the backlog by the sprint-7 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Quests and special orders, Secret notes, Raccoon requests, books, fish ponds (fixes on ticked rows)

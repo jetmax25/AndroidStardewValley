@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.5.2, 14.2.2 (deleted from the backlog by the sprint-7 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Crops (profit, my plantings, fruit trees, best use) (fixes on a ticked row); Notes & to-dos (the shared editor frame)
@@ -44,7 +44,7 @@
 | (Plan) Layer `logic`: no pixel changes, no golden. | BRIEF. |
 | (Plan) The rotation fix is conditional on the test reproducing it. | The row says "reported … confirm on device"; a Robolectric restore test is the device-free reproduction (A4: no device runs without an exception). |
 | (Implementer) `StardewRemovableRow` takes one more parameter than the Scope's list, `swipeTag: String? = null`, the swipe button's test tag. | The Scope says the tag is the caller's; a parameter is the only way to hand it in. The Notes rows pass `NotesTags.SWIPE_DELETE`; My plantings passes none (no swipe). |
-| (Implementer) The rotation fix keeps a `rememberSaveable` target offset beside `rememberScrollState` (private `rememberEditorScroll` in `TodoEditorScreen.kt`), scrolled to once `ScrollState.maxValue` can hold it; a drag before then drops it. The saver writes the pending target while one is waiting, so a second recreation before the content loads keeps it. | The Scope's first suggested fix; it stays inside the one frame, so the to-do, note and animal editors all get it without touching their files. |
+| (Implementer; **the "once `maxValue` can hold it" trigger is superseded by the next row, review #315 B1**) The rotation fix keeps a `rememberSaveable` target offset beside `rememberScrollState` (private `rememberEditorScroll` in `TodoEditorScreen.kt`), scrolled to once `ScrollState.maxValue` can hold it; a drag before then drops it. The saver writes the pending target while one is waiting, so a second recreation before the content loads keeps it. | The Scope's first suggested fix; it stays inside the one frame, so the to-do, note and animal editors all get it without touching their files. |
 | (Review #315, B1) The target is applied once the content has **loaded**, not once `maxValue` can hold it: `scrollTo(minOf(target, maxValue))`, then the target is dropped in a `finally`, so a shorter restored note opens at its end and never jumps when it grows later. "Loaded" is detected inside the frame (no editor file changes): `Modifier.onSizeChanged` on the scrolling column, measured through `wrapContentHeight(Alignment.Top)` so the viewport's minimum height does not hide an empty column, is taller than its top and bottom padding, and `viewportSize > 0`. A drag (`DragInteraction.Start` on the scroll state's interaction source) before then drops the target. | The reviewer reproduced 8981 → 0 → 8981. The in-frame check keeps `NoteEditorScreen.kt` and `AnimalEditorScreen.kt` out of the diff. `wrapContentHeight(Alignment.Top)` places the children where the column placed them (top, `spacedBy`), so no golden moves. |
 | (Implementer) `NotesMetric` is deleted (it held only `swipeThreshold`); the 50 dp is `StardewRemovableRowMetric.swipeThreshold`. | Scope: "`NotesMetric` keeps nothing else and goes". |
 
@@ -64,9 +64,9 @@ Implemented on `parity/asv-541-plantings-remove-and-row-menus` from `origin/mast
 - New `NotesScreenTest.aLongEditorScrolledDown_keepsItsScrollAcrossRecreation`: a 200-line note, scrolled to its Save button, recreated with `StateRestorationTester.emulateSavedInstanceStateRestore()` (the editor's model reloads through `produceState`), offset compared ±1 px.
 - Review B1 tests (`NotesScreenTest`, on a host `NotesEditorFrame` whose content waits on a test gate, as an editor's model does): `aRestoreIntoShorterContent_endsAtItsEnd_andLaterGrowthNeverMovesIt` (restored offset == the new `maxValue` ±1, then 140 more lines → offset unchanged), `twoRecreationsBeforeTheContentLoads_keepTheTarget`, `aDragBeforeTheContentLoads_dropsTheTarget`, `aRestoredPageScrolledBackToTheTop_recreatesAtTheTop`.
 - **The recreation row reproduced:** before the frame change the new test failed with `AssertionError: expected:<5158.0> but was:<0.0>` (`NotesScreenTest.kt:419`); after it, it passes.
-- Unchanged and green: `PlantingsScreenTest.aLongPressRemovesThePlanting`, `testAPlantingRowIsOneElementWithItsActions`; `NotesScreenTest.swipeLongPressAndAccessibilityDelete_eachRemoveOneRow`, `testTheRenderedToDosComposeEveryPartAndTheirControlsAct`, `testTheRenderedNotesListAndFormsAct` (no edits to them; the only `NotesScreenTest` import added is `kotlin.math.abs`, for the new test).
+- Unchanged and green: `PlantingsScreenTest.aLongPressRemovesThePlanting`, `testAPlantingRowIsOneElementWithItsActions`; `NotesScreenTest.swipeLongPressAndAccessibilityDelete_eachRemoveOneRow`, `testTheRenderedToDosComposeEveryPartAndTheirControlsAct`, `testTheRenderedNotesListAndFormsAct` (no edits to them; the imports `NotesScreenTest` gained serve only the new tests: `kotlin.math.abs` for the first, the rest for the review B1 tests and their gated host).
 
-**Mutations (each run, each caught)**
+**Mutations (each run; every one caught except ME, which survives as noted)**
 | Mutation | Failed |
 |---|---|
 | M1 `swipe` ignored (every row draggable, button shown) | `PlantingsScreenTest.aSwipe_showsNoRemoveButton_asIos`, `StardewRowMenusTest` |

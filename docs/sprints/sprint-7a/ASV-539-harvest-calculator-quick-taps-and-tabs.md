@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.5.1, 13.5.5, and the `HarvestCalculatorScreenTest.kt` part of 14.3.3 (deleted from the backlog by the sprint-7 plan; 14.3.3's other files are ASV-545's).
 **Parity row:** `docs/parity/MATRIX.md` → Crops (profit, my plantings, fruit trees, best use) (fixes on a ticked row)

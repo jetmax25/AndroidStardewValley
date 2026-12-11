@@ -34,8 +34,8 @@ class ShellEnvironment(
     val coop: CoopPlayers? = null,
     /**
      * The current farm's viewed player as a progress `playerId` (ASV-405, [CoopPlayers.viewedPlayer]): the host is
-     * [ProgressScope.HOST]. Only the bar's switcher ([rememberCoopChrome]) and the tab-pop watch ([StardewShell]) read
-     * it: it runs in the activity's scope and freezes when the activity is recreated. A screen's reads come from
+     * [ProgressScope.HOST]. Only the bar's switcher ([rememberCoopChrome]) reads it (the tab-pop watch in [StardewShell]
+     * reads `CoopPlayers.viewedPlayer(farmId)`, ASV-547): it runs in the activity's scope and freezes when the activity is recreated. A screen's reads come from
      * `CoopPlayers.viewedPlayer(farmId)` and its writes call `CoopPlayers.viewedPlayerId(farmId)` at write time, both
      * through the one helper `ChecklistPlayer` (ASV-496); never this flow's value. Defaults to the host.
      */

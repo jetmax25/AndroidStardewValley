@@ -11,6 +11,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsEqualTo
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -98,6 +101,39 @@ class StardewMenuButtonTest {
         compose.onNodeWithText("Sticky Bundle").assertDoesNotExist()
         compose.onNodeWithContentDescription("Change")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Sticky Bundle"))
+    }
+
+    /**
+     * ASV-523 (review of #324): a list taller than the window scrolls, as iOS's menu does. 30 options on a short phone
+     * window: the last starts out of view, scrolls into view, and picking it calls `onChoose` with its id.
+     */
+    @Test
+    @Config(qualifiers = "w390dp-h400dp")
+    fun aListTallerThanTheWindow_scrollsToTheLastOption() {
+        val options = (1..30).map { "o$it" to "Option $it" }
+        val picks = mutableListOf<String>()
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                var current by remember { mutableStateOf("o1") }
+                StardewMenuButton(
+                    title = "Change",
+                    options = options.map { (id, name) -> StardewMenuOption(id, name, isChosen = id == current) },
+                    value = options.first { it.first == current }.second,
+                    onChoose = { id ->
+                        picks += id
+                        current = id
+                    },
+                )
+            }
+        }
+        compose.onNodeWithContentDescription("Change").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Option 30").assertIsNotDisplayed()
+        compose.onNodeWithText("Option 30").performScrollTo().assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("o30"), picks)
+        compose.onNodeWithContentDescription("Change")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Option 30"))
     }
 
     @Test

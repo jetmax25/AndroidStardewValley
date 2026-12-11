@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** — (CI flake: tests only)
 **iOS reference (at `034ccf35`):** none (an Android test harness bug).

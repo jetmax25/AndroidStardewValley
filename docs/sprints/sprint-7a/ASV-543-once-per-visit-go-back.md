@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.1.3, 14.2.1 (deleted from the backlog by the sprint-7 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Farm list and editor; Save import (fixes on ticked rows)

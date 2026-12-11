@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits); pack attributions in More → About (`docs/sprints/sprint-6a/README.md:122`, Deferred row)
 **iOS reference (at `034ccf35`):**

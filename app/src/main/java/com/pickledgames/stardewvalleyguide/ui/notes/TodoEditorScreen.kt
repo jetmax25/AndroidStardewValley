@@ -198,6 +198,10 @@ private fun TodoEditorContent(
  * and process death. A recreated editor's model loads after its first frame, whose empty column clamps a restored
  * [ScrollState] to 0, so the offset is also kept in [rememberEditorScroll]'s own saved target and scrolled back to
  * once the content has loaded (the column is taller than its empty padding).
+ *
+ * The rule a caller keeps: [content] draws nothing until its model has loaded (each caller returns early while its
+ * model is null), because "taller than the empty padding" is how the frame knows the content loaded. A caller that
+ * drew a placeholder first would have the saved offset applied to the placeholder, clamped, and then dropped.
  */
 @Composable
 internal fun NotesEditorFrame(

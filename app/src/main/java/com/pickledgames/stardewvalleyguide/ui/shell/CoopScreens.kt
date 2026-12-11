@@ -95,7 +95,8 @@ enum class CoopScreen(val sources: List<String>) {
  * player views them on this device ([CoopPlayers.setViewedPlayer] on the farm current **at the choice**), never a
  * check-off, and never the farm row (no day hook). The shell then pops the other tabs to their roots
  * ([StardewShell]), and the visible screen re-keys its source on the farm's own `CoopPlayers.viewedPlayer(farmId)`
- * (through `ChecklistPlayer`, ASV-496); only this switcher and the tab-pop watch read [ShellEnvironment.viewedPlayer].
+ * (through `ChecklistPlayer`, ASV-496); only this switcher reads [ShellEnvironment.viewedPlayer] (the tab-pop watch
+ * reads the farm's own `viewedPlayer(farmId)`, ASV-547).
  *
  * A co-op screen's **writes** never take the player this draws: they call `CoopPlayers.viewedPlayerId(farmId)` at
  * write time.

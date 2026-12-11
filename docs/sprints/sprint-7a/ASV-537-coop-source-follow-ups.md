@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.4.1, 13.4.2, 13.4.3 (the holders' half; the Perfection failure-row test is ASV-536), 13.4.7 (deleted from the backlog by the sprint-7 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Skills, Equipment, Achievements, Monsters + eradication, Perfection calculator (co-op fixes on ticked rows)

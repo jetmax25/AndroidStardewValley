@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-500 (`MapRoutes.mapFocus`, the item route in `ui/shell/StardewShell.kt` `sharedTabDestinations`), ASV-522 (`map/MapPlaces.kt`: `villagerMapFocus`, `forageMapFocus`, `VILLAGER_MAP_LINK_TITLE`), ASV-523 (`ui/map/MapRoutes.kt`: the focused Map drawn), ASV-540 (`ui/itemdetail/ItemDetailScreen.kt`: its route overload at `:62-74`, edited by both), ASV-531 (`test/…/ui/itemdetail/ItemDetailScreenTest.kt`, edited by both), ASV-547 (`ui/shell/StardewShell.kt`, edited by both) |
+| done | ui | ASV-500 (`MapRoutes.mapFocus`, the item route in `ui/shell/StardewShell.kt` `sharedTabDestinations`), ASV-522 (`map/MapPlaces.kt`: `villagerMapFocus`, `forageMapFocus`, `VILLAGER_MAP_LINK_TITLE`), ASV-523 (`ui/map/MapRoutes.kt`: the focused Map drawn), ASV-540 (`ui/itemdetail/ItemDetailScreen.kt`: its route overload at `:62-74`, edited by both), ASV-531 (`test/…/ui/itemdetail/ItemDetailScreenTest.kt`, edited by both), ASV-547 (`ui/shell/StardewShell.kt`, edited by both) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Map + pins (+ "Show on map" on the villager detail …; BACKLOG 5.11, `docs/sprints/BACKLOG.md:71`)
 **iOS reference (at `034ccf35`):**

@@ -567,6 +567,9 @@ class AnimalsScreenTest {
         val cow = add("white-cow", name = "Daisy")
         val hen = add("white-chicken", name = "Clucky")
         waitFor(entryRow(cow))
+        // Two separate writes: the hen's row can still be missing when the cow's shows (`AssertionError` in `top`'s
+        // `fetchSemanticsNode`, CI run 48700703564 on #335), so wait for both rows before reading their positions.
+        waitFor(entryRow(hen))
         waitGone(compose.onNodeWithTag(AnimalRosterMetric.NONE_TAG))
         assertTrue(top(addAnimal()) < top(plank("Coop")))
         assertTrue(top(plank("Coop")) < top(entryRow(hen)))

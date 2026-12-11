@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-516 (`more/MoreModel.kt`), ASV-518 (`ui/more/MoreScreen.kt`, `ui/more/MoreRoutes.kt`) |
+| done | ui | ASV-516 (`more/MoreModel.kt`), ASV-518 (`ui/more/MoreScreen.kt`, `ui/more/MoreRoutes.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits)
 **iOS reference (at `034ccf35`):**
