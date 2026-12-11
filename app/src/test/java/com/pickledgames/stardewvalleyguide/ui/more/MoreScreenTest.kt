@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.more
 
+import android.app.Activity
 import android.app.Application
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -43,7 +44,10 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.StardewApp
@@ -59,6 +63,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.more.MoreModel
 import com.pickledgames.stardewvalleyguide.more.MoreStrings
 import com.pickledgames.stardewvalleyguide.more.MoreTags
+import com.pickledgames.stardewvalleyguide.more.PrivacyOptionsPresenting
 import com.pickledgames.stardewvalleyguide.settings.AppSettings
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.FontStyle
@@ -101,7 +106,9 @@ import org.robolectric.annotation.GraphicsMode
  * - `ChecklistHeaderTests.swift`: `testOtherScreensKeepTheirTitles` (its "More" half),
  *   `testTheHeaderAndMoresRowChangeTheSameSetting`, `testTheControlHasItsWordAndATapTargetAndOneStop`,
  *   `testATapWritesTheSettingAndShowsIt`, `testAChangeMadeElsewhereShowsWhenTheListComesBack`;
- * - `ContentPackWiringTests.swift`: `testWithFixturesShownThePackIsOfferedAndAboutListsItsAttribution` (screen half).
+ * - `ContentPackWiringTests.swift`: `testWithFixturesShownThePackIsOfferedAndAboutListsItsAttribution` (screen half);
+ * - ASV-519, `MoreViewControllerTests.swift`: `testSelectingPrivacyRowPresentsForm`, `testFormErrorShowsAlert`,
+ *   `testFormSuccessShowsNoAlert`, with a fake presenter passed to the route's privacy hook.
  *
  * Native graphics: the title and footer checks read real text layout (lines, line ends, clipping).
  */
@@ -143,6 +150,23 @@ class MoreScreenTest {
         shadowOf(context as Application).checkActivities(false)
     }
 
+    /**
+     * iOS's `FakePrivacyOptions` (`MoreViewControllerTests.swift:436-453`): completes at once with [error], records each
+     * presenting activity, and counts the reads of [isRequired].
+     */
+    private class FakePrivacyOptions(var required: Boolean, var error: Throwable? = null) : PrivacyOptionsPresenting {
+        val presenters = mutableListOf<Activity>()
+        var reads = 0
+
+        override val isRequired: Boolean
+            get() = required.also { reads++ }
+
+        override fun present(activity: Activity, completion: (Throwable?) -> Unit) {
+            presenters += activity
+            completion(error)
+        }
+    }
+
     /** Records each mail intent; with no mail app it throws as Android does, so the alert route is taken. */
     private class FakeMail(var hasMailApp: Boolean) : FeedbackEnvironment {
         val started = mutableListOf<Intent>()
@@ -177,6 +201,7 @@ class MoreScreenTest {
         feedback: FeedbackComposer? = composer(FakeMail(hasMailApp = true)),
         data: GuideData = guideData,
         shellTheme: Boolean = false,
+        privacyOptions: PrivacyOptionsPresenting? = null,
     ) {
         val dependencies = deps(feedback, data)
         compose.setContent {
@@ -190,7 +215,7 @@ class MoreScreenTest {
                 theme {
                     nav = rememberNavController()
                     NavHost(nav, startDestination = MoreRoutes.more(ShellTab.Today)) {
-                        moreDestinations(ShellTab.Today) { dependencies }
+                        moreDestinations(ShellTab.Today, { dependencies }, privacyOptions = { privacyOptions })
                     }
                 }
             }
@@ -313,10 +338,8 @@ class MoreScreenTest {
         assertEquals(Hyphens.None, result.layoutInput.style.hyphens)
         assertEquals(LineBreak.Simple, result.layoutInput.style.lineBreak)
         assertTrue("the address wraps at the largest size", result.lineCount > 1)
-        for (line in 0 until result.lineCount) {
-            val laidOut = text.substring(result.getLineStart(line), result.getLineEnd(line, visibleEnd = true))
-            assertFalse("line $line \"$laidOut\" ends in a hyphen", laidOut.endsWith("-"))
-        }
+        // No check of the laid-out lines' last characters: an automatic hyphen is drawn, never part of the text, so
+        // such a check could not fail. The hyphenation and line-break style asserts above are the guard.
     }
 
     /** iOS `testSoundSwitchIsLabelledAndOnWhenNotMuted`. */
@@ -464,6 +487,180 @@ class MoreScreenTest {
         assertEquals("https://creativecommons.org/licenses/by-nc-sa/3.0/", licence.dataString)
         assertNull("one start each", started.nextStartedActivity)
     }
+
+    /** With no browser (Robolectric checks for an activity that takes the intent), the taps start nothing and do not crash. */
+    @Test
+    fun wikiAndLicenceLeaveTheAppWithNoBrowserStartNothing() {
+        val started = shadowOf(context as Application)
+        started.checkActivities(true)
+        showMore()
+        while (started.nextStartedActivity != null) continue
+        row(MoreTags.ABOUT_WIKI).performClick()
+        row(MoreTags.ABOUT_LICENSE).performClick()
+        compose.waitForIdle()
+        assertNull("nothing started", started.nextStartedActivity)
+        compose.onNodeWithTag(MoreTags.ABOUT_LICENSE).assertIsDisplayed()
+    }
+
+    /** The shell with Explore's More open through the hub row, as `theMoreHubRowOpensMore`. */
+    private fun showMoreInShell() {
+        val environment = buildTestShellEnvironment(
+            guideData, store, composer(FakeMail(hasMailApp = true)), MutableStateFlow("Sunny Farm"), null,
+            MutableStateFlow(ProgressScope.HOST),
+        )
+        compose.setContent {
+            nav = rememberNavController()
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                StardewTheme(darkTheme = false, language = "en") {
+                    CompositionLocalProvider(LocalShellEnvironment provides environment) {
+                        StardewShell(farmName = "Sunny Farm", navController = nav)
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Explore.key)).performClick()
+        compose.onNode(
+            hasContentDescription("More") and hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Explore))),
+        ).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(MoreTags.ROOT)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /**
+     * A tab switch disposes More's composition; its return lands where the list was (About), not at the top. At font
+     * scale 2.0, so the list is taller than the screen and About is reached only by scrolling.
+     */
+    @Test
+    fun aTabSwitchAndReturnKeepsTheScrollPosition() {
+        fontScale = 2f
+        showMoreInShell()
+        compose.onNodeWithTag(MoreTags.SEND_FEEDBACK).assertIsDisplayed()
+        compose.onNodeWithTag(MoreTags.ABOUT_LICENSE).assertDoesNotExist()
+        row(MoreTags.ABOUT_LICENSE).assertIsDisplayed()
+        compose.onNodeWithTag(MoreTags.SEND_FEEDBACK).assertDoesNotExist()
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Today.key)).performClick()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(MoreTags.ROOT)).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Explore.key)).performClick()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(MoreTags.ABOUT_LICENSE)).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("tab/Explore/more", compose.runOnIdle { ShellNavigator(nav).currentRoute() })
+        compose.onNodeWithTag(MoreTags.ABOUT_LICENSE).assertIsDisplayed()
+        compose.onNodeWithTag(MoreTags.SEND_FEEDBACK).assertDoesNotExist()
+    }
+
+    /** While the host builds the model (the packs are read first) the bar and backdrop draw; only the list waits. */
+    @Test
+    fun theBarDrawsBeforeTheModel() {
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                MoreScreen(model = null, feedback = composer(FakeMail(hasMailApp = true)))
+            }
+        }
+        compose.onNode(isHeading() and hasContentDescription("More")).assertIsDisplayed()
+        compose.onNodeWithTag(MoreTags.ROOT).assertDoesNotExist()
+    }
+
+    /** iOS `testSelectingPrivacyRowPresentsForm`: one tap presents once, over the screen's activity. */
+    @Test
+    fun selectingPrivacyRowPresentsForm() {
+        val fake = FakePrivacyOptions(required = true)
+        showMore(privacyOptions = fake)
+        row(MoreTags.PRIVACY_OPTIONS).assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        assertEquals(1, fake.presenters.size)
+        assertTrue("the screen's activity", fake.presenters.single() === compose.activity)
+    }
+
+    /** iOS `testFormErrorShowsAlert`: the alert's title and message; "OK" closes it. */
+    @Test
+    fun formErrorShowsAlert() {
+        val fake = FakePrivacyOptions(required = true, error = IllegalStateException("UMP 1"))
+        showMore(privacyOptions = fake)
+        row(MoreTags.PRIVACY_OPTIONS).performClick()
+        compose.onNodeWithText("Privacy Options Unavailable").assertIsDisplayed()
+        compose.onNodeWithText("We couldn't open your privacy options. Please check your connection and try again.")
+            .assertIsDisplayed()
+        compose.onNodeWithText("OK").performClick()
+        compose.onNodeWithTag(MoreScreenMetric.PRIVACY_ALERT_TAG).assertDoesNotExist()
+        compose.onNodeWithText("Privacy Options Unavailable").assertDoesNotExist()
+        assertEquals(1, fake.presenters.size)
+    }
+
+    /** iOS `testFormSuccessShowsNoAlert`. */
+    @Test
+    fun formSuccessShowsNoAlert() {
+        val fake = FakePrivacyOptions(required = true)
+        showMore(privacyOptions = fake)
+        row(MoreTags.PRIVACY_OPTIONS).performClick()
+        compose.waitForIdle()
+        assertEquals(1, fake.presenters.size)
+        compose.onNodeWithTag(MoreScreenMetric.PRIVACY_ALERT_TAG).assertDoesNotExist()
+        compose.onNodeWithText("Privacy Options Unavailable").assertDoesNotExist()
+    }
+
+    /** The shell's own More route (Explore's, registered by `exploreDestinations`) passes no presenter until S8. */
+    @Test
+    fun theRoutePassesNoPrivacyOptionsUntilS8() {
+        showMoreInShell()
+        assertEquals(MoreRoutes.more(ShellTab.Explore), compose.runOnIdle { ShellNavigator(nav).currentRoute() })
+        // Privacy would follow Contact's footer, on screen here at the top.
+        scrollTo(hasTestTag(MoreScreenMetric.CONTACT_FOOTER_TAG)).assertIsDisplayed()
+        compose.onNodeWithTag(MoreTags.PRIVACY_OPTIONS).assertDoesNotExist()
+        compose.onNode(isHeading() and hasContentDescription("Privacy")).assertDoesNotExist()
+        row(MoreTags.ABOUT_LICENSE).assertIsDisplayed()
+        compose.onNodeWithTag(MoreTags.PRIVACY_OPTIONS).assertDoesNotExist()
+    }
+
+    /**
+     * iOS reads `isRequired` once per screen (`viewDidLoad`). The shell's tab switch disposes More's composition and
+     * rebuilds its model on return; the snapshot is saved with the entry, so the return reads it no more and keeps the
+     * section although the status has since turned false.
+     */
+    @Test
+    fun aTabSwitchAndReturnDoesNotReadIsRequiredAgain() {
+        val fake = FakePrivacyOptions(required = true)
+        val dependencies = deps(composer(FakeMail(hasMailApp = true)), guideData)
+        val todayRoot = "${ShellTab.Today.route}/root"
+        val exploreRoot = "${ShellTab.Explore.route}/root"
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                nav = rememberNavController()
+                NavHost(nav, startDestination = ShellTab.Today.route) {
+                    navigation(startDestination = todayRoot, route = ShellTab.Today.route) {
+                        composable(todayRoot) {}
+                        moreDestinations(ShellTab.Today, { dependencies }, privacyOptions = { fake })
+                    }
+                    navigation(startDestination = exploreRoot, route = ShellTab.Explore.route) {
+                        composable(exploreRoot) {}
+                    }
+                }
+            }
+        }
+        compose.runOnUiThread { nav.navigate(MoreRoutes.more(ShellTab.Today)) }
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(MoreTags.ROOT)).fetchSemanticsNodes().isNotEmpty() }
+        row(MoreTags.PRIVACY_OPTIONS).assertIsDisplayed()
+        assertEquals(1, fake.reads)
+        fake.required = false
+
+        // The shell's tab switch (`StardewShell`'s `onSelect`): away and back.
+        for (tab in listOf(ShellTab.Explore, ShellTab.Today)) {
+            compose.runOnUiThread {
+                nav.navigate(tab.route) {
+                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            }
+            compose.waitForIdle()
+        }
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(hasTestTag(MoreTags.ROOT)).fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodes(hasTestTag(MoreTags.PRIVACY_OPTIONS)).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(MoreRoutes.more(ShellTab.Today), compose.runOnIdle { nav.currentDestination?.route })
+        row(MoreTags.PRIVACY_OPTIONS).assertIsDisplayed()
+        assertEquals("read once per screen", 1, fake.reads)
+    }
+
 
     private companion object {
         const val TIMEOUT = 10_000L
