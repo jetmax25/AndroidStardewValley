@@ -268,6 +268,7 @@ class WalnutTrackerModelTest {
     fun theGroupPillsWriteTheListsGroupExtraAndRegroup() {
         val model = model()
         model.await("by area", listOf("Anywhere", "Island East", "Island West")) { s -> s.sections.map { it.title } }
+        assertEquals("a count-1 row's detail", "Bushes · 1 walnut", row(model, "cliff").detail)
         val layout = model.menu.layout(listOf(WalnutTrackerModel.GROUP_SECTION_KEY))
         val pills = layout.pills.first()
         assertEquals(listOf("Area", "Method"), pills.choices.map { it.title })

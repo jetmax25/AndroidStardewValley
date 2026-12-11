@@ -209,7 +209,7 @@ class WalnutTrackerModel(
     }
 
     /** "Group by": "Area" (the default) or "Method". */
-    fun groupSection(menu: ListDisplayOptionsMenu = this.menu): ListDisplayOptionsMenu.Section {
+    internal fun groupSection(menu: ListDisplayOptionsMenu = this.menu): ListDisplayOptionsMenu.Section {
         val grouping = grouping(menu.options.value)
         return ListDisplayOptionsMenu.Section(
             key = GROUP_SECTION_KEY,
@@ -226,7 +226,7 @@ class WalnutTrackerModel(
     }
 
     /** "Solutions": "Hide solutions" (the default) or "Show solutions". */
-    fun showAllSection(menu: ListDisplayOptionsMenu = this.menu): ListDisplayOptionsMenu.Section {
+    internal fun showAllSection(menu: ListDisplayOptionsMenu = this.menu): ListDisplayOptionsMenu.Section {
         val on = showsAllSolutions(menu.options.value)
         return ListDisplayOptionsMenu.Section(
             key = SHOW_ALL_SECTION_KEY,
@@ -241,7 +241,7 @@ class WalnutTrackerModel(
     }
 
     /** "Locked areas": "Reachable first" (the default) or "Island order". */
-    fun reachableSection(menu: ListDisplayOptionsMenu = this.menu): ListDisplayOptionsMenu.Section {
+    internal fun reachableSection(menu: ListDisplayOptionsMenu = this.menu): ListDisplayOptionsMenu.Section {
         val on = reachableFirst(menu.options.value)
         return ListDisplayOptionsMenu.Section(
             key = REACHABLE_SECTION_KEY,
@@ -288,10 +288,10 @@ class WalnutTrackerModel(
         const val ISLAND_ORDER_TITLE: String = "Island order"
         const val REVEAL_TITLE: String = "Reveal solution"
 
-        // The header rows' titles: the pushed screens' bar titles (iOS each model's `screenName`). Kept here, not in
-        // `IslandText` (ASV-584 edits that file at the same time); ASV-582..584 may point their screen names here.
+        // The header rows' titles: the pushed screens' bar titles (iOS each model's `screenName`). The trader's is its
+        // model's; ASV-582 sets the parrot and scraps screen names from these.
         const val PARROT_UNLOCKS_TITLE: String = "Parrot unlocks"
-        const val TRADER_TITLE: String = "Island Trader"
+        const val TRADER_TITLE: String = IslandTraderModel.SCREEN_NAME
         const val FIELD_OFFICE_TITLE: String = "Field Office"
         const val JOURNAL_SCRAPS_TITLE: String = "Journal Scraps"
 
@@ -312,9 +312,6 @@ class WalnutTrackerModel(
 
         /** "3 of 11 bought". */
         fun bought(bought: Int, total: Int): String = "$bought of $total bought"
-
-        /** "1 trade", "3 trades" (iOS `IslandText.trades`). */
-        fun trades(count: Int): String = if (count == 1) "1 trade" else "$count trades"
 
         /** "1 of 4 collections complete". */
         fun collectionsComplete(complete: Int, total: Int): String = "$complete of $total collections complete"
@@ -417,7 +414,7 @@ class WalnutTrackerModel(
                 parrotSummary = parrotSummary,
                 browseSubtitles = mapOf(
                     Destination.PARROT_UNLOCKS to parrotSummary,
-                    Destination.TRADER to trades(tables.trades.size),
+                    Destination.TRADER to IslandText.trades(tables.trades.size),
                     Destination.FIELD_OFFICE to collectionsComplete(complete, collections.size),
                     Destination.JOURNAL_SCRAPS to found(scrapsFound, tables.journalScraps.size),
                 ),
