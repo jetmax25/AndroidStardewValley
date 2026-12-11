@@ -31,6 +31,13 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
+import androidx.test.espresso.Espresso
+import com.pickledgames.stardewvalleyguide.calendar.CalendarEngineTest.Fixtures
+import com.pickledgames.stardewvalleyguide.guidedata.CalendarTables
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -79,6 +86,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -101,8 +109,8 @@ import org.robolectric.Shadows.shadowOf
  * ASV-506: the Calendar as drawn, iOS `CalendarScreenTests.swift:17-163` and `CalendarWiringTests.swift:37-67` at
  * `034ccf35`. The screen's own cases host [CalendarScreen] over ASV-504/505's fixture bed ([CalendarTestBed]: the farm on
  * Spring 4, year 1); the route cases run the shell ([StardewShell]) over the real tables and assert every push with
- * [ShellNavigator.currentRoute], on the Explore, Farm and Today tabs (sprint-6a LANES rule 5). The day sheet is drawn
- * by ASV-507: here a tap is checked on the model's `daySheet`.
+ * [ShellNavigator.currentRoute], on the Explore, Farm and Today tabs (sprint-6a LANES rule 5). ASV-507 adds the day
+ * sheet as drawn ([CalendarDaySheetView]; iOS `CalendarScreenTests.swift:166-203`, `CalendarWiringTests.swift:71`).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h2400dp")
@@ -284,6 +292,155 @@ class CalendarScreenTest {
         waitFor("no empty Upcoming card") { exists(CalendarScreenMetric.UPCOMING_EMPTY_TAG) }
         compose.onNode(hasText(CalendarModel.UPCOMING_EMPTY)).assertExists()
         assertEquals(0, compose.onAllNodes(hasTestTagStartingWith("calendar.upcoming.") and hasClickAction()).fetchSemanticsNodes().size)
+    }
+
+    // The day sheet (ASV-507, iOS `CalendarScreenTests.swift:166-203`)
+
+    private fun inSheet() = hasAnyAncestor(hasTestTag(CalendarDaySheetMetric.SHEET_TAG))
+
+    private fun sheetDrawn(): Boolean = exists(CalendarDaySheetMetric.SHEET_TAG)
+
+    /** The drawn sheet's row at [index] (rows are tagged by place, never by their words). */
+    private fun sheetRow(index: Int): SemanticsNodeInteraction = compose.onNodeWithTag(CalendarDaySheetMetric.rowTag(index))
+
+    /** Taps [day]'s cell and waits for its sheet to be drawn; the open sheet. */
+    private fun openDay(model: CalendarModel, day: Int): CalendarDaySheet {
+        cell(day).performScrollTo().performClick()
+        waitFor("day $day's sheet was not drawn") { model.daySheet.value?.day?.day == day && sheetDrawn() }
+        compose.waitForIdle()
+        return model.daySheet.value!!
+    }
+
+    /** Taps the drawn sheet's first row whose target is a [T]; the row tapped. */
+    private inline fun <reified T : CalendarDaySheet.Target> tapRow(sheet: CalendarDaySheet): CalendarDaySheet.Row {
+        val index = sheet.rows.indexOfFirst { it.target is T }
+        assertTrue("${sheet.title} has no ${T::class.simpleName} row: ${sheet.rows}", index >= 0)
+        val row = sheet.rows[index]
+        sheetRow(index).assert(hasContentDescription(listOfNotNull(row.title, row.subtitle).joinToString(", ")))
+        sheetRow(index).performClick()
+        compose.waitForIdle()
+        return sheet.rows[index]
+    }
+
+    private fun assertSheetClosed(model: CalendarModel, after: String) {
+        waitFor("$after left the sheet open") { model.daySheet.value == null && !sheetDrawn() }
+    }
+
+    /** iOS `CalendarScreenTests.swift:166` `testTheDaySheetDrawsItsRowsAndOneCardOfFactsAndEachActs`. */
+    @Test
+    fun theDaySheetDrawsItsRowsAndOneCardOfFactsAndEachActs() {
+        val bed = CalendarTestBed(room, "calendar-screen-sheet")
+        val model = bed.model()
+        show(model)
+        assertFalse("a sheet is drawn before a day is opened", sheetDrawn())
+        val sheet = openDay(model, 7)
+        // The date's plank.
+        assertEquals("Spring 7 · Sunday", sheet.title)
+        compose.onNode(hasContentDescription(sheet.title) and inSheet()).assertExists()
+        // The recipe's row: one stop named by its title, a button.
+        val recipeTitle = "Queen of Sauce: ${CalendarTestBed.RECIPE_NAME}"
+        val recipe = compose.onNode(hasContentDescription(recipeTitle) and hasClickAction() and inSheet())
+        recipe.assertExists()
+        assertEquals(listOf(recipeTitle), recipe.fetchSemanticsNode().config[SemanticsProperties.ContentDescription])
+        assertEquals(Role.Button, recipe.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Role))
+        recipe.onChildren().assertCountEquals(0)
+        // The facts: one stop holding the cart and its note.
+        val cards = compose.onAllNodes(hasContentDescription("Traveling Cart", substring = true) and inSheet())
+            .fetchSemanticsNodes()
+        assertEquals("the facts are not one stop: ${cards.map { it.config[SemanticsProperties.ContentDescription] }}", 1, cards.size)
+        assertTrue(cards.single().config[SemanticsProperties.ContentDescription].single().contains(CalendarTestBed.CART_NOTE))
+        compose.onNodeWithTag(CalendarDaySheetMetric.FACTS_TAG)
+            .assert(hasContentDescription(CalendarTestBed.CART_NOTE, substring = true))
+            .onChildren().assertCountEquals(0)
+        // The recipe's row opens the recipe, and the sheet closes.
+        recipe.performClick()
+        waitFor("the recipe row opened ${bed.itemsOpened}") { bed.itemsOpened.toList() == listOf(Fixtures.RECIPE_YEAR_1) }
+        assertSheetClosed(model, "the recipe row")
+        assertEquals("the recipe row reached another opener", emptyList<String>(), bed.villagersShown.toList())
+        // "Done" closes.
+        openDay(model, 7)
+        button(CalendarDaySheetMetric.DONE_TITLE).assert(inSheet()).performClick()
+        assertSheetClosed(model, "Done")
+        assertEquals("Done opened something", listOf(Fixtures.RECIPE_YEAR_1), bed.itemsOpened.toList())
+    }
+
+    /** iOS `CalendarScreenTests.swift:192` `testAClosureDaysSheetShowsTheNoteInItsCard`. */
+    @Test
+    fun aClosureDaysSheetShowsTheNoteInItsCard() {
+        val model = CalendarTestBed(room, "calendar-screen-closure").model()
+        show(model)
+        openDay(model, 2)
+        assertEquals(0, model.daySheet.value!!.rows.size)
+        compose.onNodeWithTag(CalendarDaySheetMetric.FACTS_TAG)
+            .assert(hasContentDescription(CalendarTestBed.TUESDAY_SHOP_NOTE, substring = true))
+        assertEquals(1, compose.onAllNodes(hasContentDescription(CalendarTestBed.TUESDAY_SHOP_NOTE, substring = true)).fetchSemanticsNodes().size)
+    }
+
+    private fun sheetTop(): Float =
+        compose.onNodeWithTag(CalendarDaySheetMetric.BACKDROP_TAG).fetchSemanticsNode().boundsInWindow.top
+
+    private fun windowHeight(): Float = context.resources.displayMetrics.heightPixels.toFloat()
+
+    private fun isAtHalf(): Boolean = abs(sheetTop() - windowHeight() / 2) < windowHeight() * EDGE_SLACK
+
+    private fun isAtTop(): Boolean = sheetTop() < windowHeight() * EDGE_SLACK
+
+    private fun handle(): SemanticsNodeInteraction = compose.onNodeWithTag(CalendarDaySheetMetric.HANDLE_TAG)
+
+    private fun handleHas(action: androidx.compose.ui.semantics.SemanticsPropertyKey<*>): Boolean =
+        compose.onAllNodes(hasTestTag(CalendarDaySheetMetric.HANDLE_TAG)).fetchSemanticsNodes()
+            .singleOrNull()?.config?.contains(action) == true
+
+    /**
+     * iOS's `.medium` and `.large` detents: a short day's sheet still opens at half the window (its backdrop fills the
+     * sheet), and a swipe up takes it to the top.
+     */
+    @Test
+    fun aShortDaysSheetOpensAtHalfTheWindowAndASwipeUpTakesItToTheTop() {
+        val model = CalendarTestBed(room, "calendar-screen-detents").model()
+        show(model)
+        openDay(model, 2)
+        waitFor("the sheet did not open at half the window (top ${sheetTop()} of ${windowHeight()})") { isAtHalf() }
+        compose.onNodeWithTag(CalendarDaySheetMetric.BACKDROP_TAG).performTouchInput { swipeUp() }
+        waitFor("a swipe up did not take the sheet to the top (top ${sheetTop()})") { isAtTop() }
+        assertNotNull("the swipe closed the sheet", model.daySheet.value)
+    }
+
+    /**
+     * The drag handle is one TalkBack stop with Material's handle actions: Expand at half height, Collapse at full
+     * height, and Dismiss, which closes the sheet in the model.
+     */
+    @Test
+    fun theHandleIsOneStopThatExpandsCollapsesAndDismisses() {
+        val bed = CalendarTestBed(room, "calendar-screen-handle")
+        val model = bed.model()
+        show(model)
+        openDay(model, 7)
+        waitFor("the handle offers no Expand at half height") { isAtHalf() && handleHas(SemanticsActions.Expand) }
+        assertTrue("the handle offers no Dismiss", handleHas(SemanticsActions.Dismiss))
+        handle().onChildren().assertCountEquals(0)
+        handle().performSemanticsAction(SemanticsActions.Expand)
+        waitFor("Expand did not take the sheet to the top") { isAtTop() && handleHas(SemanticsActions.Collapse) }
+        handle().performSemanticsAction(SemanticsActions.Collapse)
+        waitFor("Collapse did not bring the sheet back to half") { isAtHalf() && handleHas(SemanticsActions.Expand) }
+        handle().performSemanticsAction(SemanticsActions.Dismiss)
+        assertSheetClosed(model, "the handle's Dismiss")
+        assertEquals("Dismiss opened something", emptyList<String>(), bed.itemsOpened.toList())
+    }
+
+    /** A swipe down and Back on the sheet's own window close the sheet in the model, as "Done" does. */
+    @Test
+    fun aSwipeDownOrBackClosesTheSheetInTheModel() {
+        val bed = CalendarTestBed(room, "calendar-screen-dismiss")
+        val model = bed.model()
+        show(model)
+        openDay(model, 7)
+        compose.onNodeWithTag(CalendarDaySheetMetric.SHEET_TAG).performTouchInput { swipeDown() }
+        assertSheetClosed(model, "a swipe down")
+        openDay(model, 7)
+        Espresso.pressBack()
+        assertSheetClosed(model, "Back")
+        assertEquals("a dismissal opened something", emptyList<String>(), bed.itemsOpened.toList())
     }
 
     // A cell
@@ -550,6 +707,139 @@ class CalendarScreenTest {
         assertKept("Back from the festivals")
     }
 
+    /** In the shell, Back on the open sheet closes the sheet and leaves the Calendar where it is. */
+    @Test
+    fun backOnTheSheetClosesItAndStaysOnTheCalendar() {
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(CalendarRoutes.calendar(ShellTab.Explore))
+        val model = routeModel(ShellTab.Explore)
+        openDay(model, 9)
+        Espresso.pressBack()
+        assertSheetClosed(model, "Back")
+        assertEquals("tab/Explore/calendar", route())
+    }
+
+    /** The open day's sheet is drawn again, as it was, when the Calendar is shown again after a tab switch and Back. */
+    @Test
+    fun aTabSwitchAndBackDrawTheOpenDaysSheetAgain() {
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(CalendarRoutes.calendar(ShellTab.Explore))
+        val model = routeModel(ShellTab.Explore)
+        val sheet = openDay(model, 9)
+        fun assertDrawn(after: String) {
+            waitFor("$after did not draw the open day's sheet again") { sheetDrawn() }
+            compose.onNode(hasContentDescription(sheet.title) and inSheet()).assertExists()
+            assertEquals("$after changed the open day", sheet, model.daySheet.value)
+        }
+        tab(ShellTab.Farm).performClick()
+        assertEquals(ShellTab.Farm.rootRoute, route())
+        waitFor("the sheet is drawn over another tab") { !sheetDrawn() }
+        tab(ShellTab.Explore).performClick()
+        assertEquals("tab/Explore/calendar", route())
+        assertDrawn("a tab switch")
+        push(CalendarRoutes.festivals(ShellTab.Explore))
+        assertEquals("tab/Explore/festivals", route())
+        waitFor("the sheet is drawn over the festivals") { !sheetDrawn() }
+        back()
+        assertEquals("tab/Explore/calendar", route())
+        assertDrawn("Back from the festivals")
+    }
+
+    /**
+     * iOS `CalendarWiringTests.swift:71` `testABirthdayOpensTheVillagerAndARecipeOpensItsItem`, over the real tables and
+     * by taps on the drawn sheet: a birthday row pushes the villager's page and a recipe row the item's, on the
+     * Calendar's tab, each closing the sheet.
+     */
+    @Test
+    fun aBirthdayOpensTheVillagerAndARecipeOpensItsItem() {
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(CalendarRoutes.calendar(ShellTab.Explore))
+        val model = routeModel(ShellTab.Explore)
+        model.awaitState("the route's model did not load") { it.isLoaded }
+        val birthdayDay = model.state.value.cells.first { CalendarEntryKind.BIRTHDAY in it.kinds }.day
+        val birthday = tapRow<CalendarDaySheet.Target.Villager>(openDay(model, birthdayDay))
+        val name = (birthday.target as CalendarDaySheet.Target.Villager).id
+        assertEquals("$name's birthday", birthday.title)
+        assertEquals(ShellRoutes.villager(ShellTab.Explore, name), route())
+        assertSheetClosed(model, "the birthday row")
+        back()
+        assertEquals("tab/Explore/calendar", route())
+        assertFalse("Back reopened the sheet", sheetDrawn())
+
+        button(CalendarModel.NEXT_TITLE).performScrollTo().performClick()
+        model.awaitState("Next season did not page") { it.isPagedAway }
+        button(CalendarModel.TODAY_TITLE).performScrollTo().performClick()
+        model.awaitState("Back to today did not return") { !it.isPagedAway }
+        val season = model.state.value.season
+        val airing = runBlocking { CalendarTables(guideData).queenOfSauce() }.first { it.year == 1 && it.season == season.raw }
+        val recipe = tapRow<CalendarDaySheet.Target.Item>(openDay(model, airing.day))
+        assertFalse("the recipe row shows a raw id: ${recipe.title}", recipe.title.contains("("))
+        assertEquals(CalendarDaySheet.Target.Item(airing.recipeItemId), recipe.target)
+        assertEquals(ShellRoutes.item(ShellTab.Explore, airing.recipeItemId), route())
+        assertEquals("tab/Explore/item/${airing.recipeItemId}", route())
+        assertSheetClosed(model, "the recipe row")
+    }
+
+    /**
+     * Every push from the drawn sheet, on Farm and Today (sprint-6a LANES rule 5): a festival's row, a birthday's row and
+     * a recipe's row, each tapped, push on the Calendar's own tab and close the sheet.
+     */
+    @Test
+    fun everyRowOfTheDrawnSheetPushesOnTheCalendarsTab() {
+        showShell()
+        for (shellTab in listOf(ShellTab.Farm, ShellTab.Today)) {
+            val key = shellTab.key
+            tab(shellTab).performClick()
+            push(CalendarRoutes.calendar(shellTab))
+            assertEquals("tab/$key/calendar", route())
+            val model = routeModel(shellTab)
+
+            val festivalSheet = openDay(model, EGG_FESTIVAL_DAY)
+            // The festival's row names its location under its title (iOS `Row.subtitle`); `tapRow` checks it is read.
+            val location = festivalSheet.rows.first { it.target is CalendarDaySheet.Target.Festival }.subtitle
+            assertFalse("the festival row has no location", location.isNullOrBlank())
+            val festival = tapRow<CalendarDaySheet.Target.Festival>(festivalSheet)
+            assertEquals(CalendarRoutes.festival(shellTab, (festival.target as CalendarDaySheet.Target.Festival).id), route())
+            assertSheetClosed(model, "the festival row on $key")
+            tab(shellTab).assertIsSelectedTab()
+            back()
+
+            val villager = tapRow<CalendarDaySheet.Target.Villager>(openDay(routeModel(shellTab), BIRTHDAY_DAY))
+            assertEquals(ShellRoutes.villager(shellTab, (villager.target as CalendarDaySheet.Target.Villager).id), route())
+            assertSheetClosed(model, "the birthday row on $key")
+            tab(shellTab).assertIsSelectedTab()
+            back()
+
+            val item = tapRow<CalendarDaySheet.Target.Item>(openDay(routeModel(shellTab), RECIPE_DAY))
+            assertEquals(ShellRoutes.item(shellTab, (item.target as CalendarDaySheet.Target.Item).id), route())
+            assertSheetClosed(model, "the recipe row on $key")
+            tab(shellTab).assertIsSelectedTab()
+            back()
+            assertEquals("tab/$key/calendar", route())
+            tab(shellTab).performClick()
+            assertEquals(shellTab.rootRoute, route())
+        }
+    }
+
+    /** The villager opener's tab binding: on the Villagers tab a birthday row pushes the villager's page there. */
+    @Test
+    fun aBirthdayRowOnTheVillagersTabPushesTheVillagerThere() {
+        showShell()
+        tab(ShellTab.Villagers).performClick()
+        push(CalendarRoutes.calendar(ShellTab.Villagers))
+        assertEquals("tab/Villagers/calendar", route())
+        val model = routeModel(ShellTab.Villagers)
+        val villager = tapRow<CalendarDaySheet.Target.Villager>(openDay(model, BIRTHDAY_DAY))
+        assertEquals(ShellRoutes.villager(ShellTab.Villagers, (villager.target as CalendarDaySheet.Target.Villager).id), route())
+        tab(ShellTab.Villagers).assertIsSelectedTab()
+        assertSheetClosed(model, "the birthday row")
+        back()
+        assertEquals("tab/Villagers/calendar", route())
+    }
+
     /** A13: after a process death the paged season comes back from the screen's saved state into a new holder. */
     @Test
     fun aRestoredCalendarOpensOnTheSavedPage() {
@@ -703,6 +993,9 @@ class CalendarScreenTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        /** How far from half the window, or from its top, a sheet may sit: 5 % of the window's height. */
+        const val EDGE_SLACK = 0.05f
 
         const val SUMMER_9 = "Summer 9 · Tuesday"
 
