@@ -55,8 +55,8 @@ import kotlinx.coroutines.flow.map
  * choices ([listDisplayOptions], ASV-165), the drawable for an iOS imageset name ([sprite]), the item
  * detail pushed on the opener's tab ([openItem], ASV-131), and the "Show on map" link for a villager
  * ([showOnMap], ASV-524, iOS `VillagersFeatureDependencies.showOnMap`): asked with the villager's id (the villagers
- * table row's `id`, as iOS passes the `Villager`), it answers the link (its title naming the time the place is resolved at, and `open`, which pushes the
- * focused Map on the opener's tab) or null when the villager has no place on the map, and the page then draws no row.
+ * table row's `id`, as iOS passes the `Villager`), it answers the link (its title naming the time the place is
+ * resolved at, and `open`, which pushes the focused Map on the opener's tab) or null when the villager has no place on the map, and the page then draws no row.
  * A null hook (Perfection's grid, a host with no shell) draws no row either.
  *
  * [feedback] is the shell's feedback composer (ASV-351): the villager, schedule and heart event pages send their

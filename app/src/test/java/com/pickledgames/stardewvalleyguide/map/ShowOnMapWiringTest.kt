@@ -260,10 +260,11 @@ class ShowOnMapWiringTest {
     }
 
     /**
-     * DECISIONS A13 (iOS reads the focus when `makeItemScreen` builds the page): the item's pin is read once per farm id.
-     * Common Mushroom's first in-season pin is `forage:backwoods:common-mushroom` in summer and
-     * `forage:secret-woods:common-mushroom` in spring. A season change on the same farm while the page is shown keeps
-     * the summer pin; a switch to a spring farm reads it again.
+     * DECISIONS A13 (iOS reads the focus when `makeItemScreen` builds the page): the item's pin is read once per page
+     * and farm id. Common Mushroom has no pin in season in summer, so summer takes `forageMapFocus`'s fallback, the first
+     * pin by id (`forage:backwoods:common-mushroom`); spring takes the in-season path (`forage:secret-woods:…`). A
+     * season change on the same farm keeps the page's summer pin, also after coming back from the Map (the page's own
+     * holder, not its composition); a new page reads again; a switch to another farm reads again on the shown page.
      */
     @Test
     fun theItemFocusIsReadOncePerFarmId() {
@@ -278,16 +279,37 @@ class ShowOnMapWiringTest {
         assertOnFocusedMap(ShellTab.Explore, "tab/Explore/map?pin=forage:backwoods:common-mushroom&layer=forage", "Forage")
         back()
         await("the item page again") { count(ItemDetailTags.SHOW_ON_MAP) > 0 }
+        pause()
+        tap(ItemDetailTags.SHOW_ON_MAP)
+        assertEquals(
+            "coming back from the Map keeps the focus",
+            "tab/Explore/map?pin=forage:backwoods:common-mushroom&layer=forage",
+            route(),
+        )
+        back()
+        back()
+        openItem(ShellTab.Explore, MUSHROOM)
+        pause()
+        tap(ItemDetailTags.SHOW_ON_MAP)
+        assertEquals(
+            "a new page reads again",
+            "tab/Explore/map?pin=forage:secret-woods:common-mushroom&layer=forage",
+            route(),
+        )
 
+        // A fresh page on spring farm A, then a switch to summer farm B while it is shown: read again.
+        openItem(ShellTab.Explore, MUSHROOM)
+        await("the Map button") { count(ItemDetailTags.SHOW_ON_MAP) > 0 }
+        pause()
         runBlocking {
-            val farmB = db.getFarmDao().insertFarm(Farm("Spring", FarmType.Standard))
-            store.updateContext(farmB) { it.copy(season = Season.SPRING) }
+            val farmB = db.getFarmDao().insertFarm(Farm("Summer", FarmType.Standard))
+            store.updateContext(farmB) { it.copy(season = Season.SUMMER) }
             store.selectFarm(farmB)
         }
         pause()
         await("the item page on the new farm") { count(ItemDetailTags.SHOW_ON_MAP) > 0 }
         tap(ItemDetailTags.SHOW_ON_MAP)
-        assertOnFocusedMap(ShellTab.Explore, "tab/Explore/map?pin=forage:secret-woods:common-mushroom&layer=forage", "Forage")
+        assertOnFocusedMap(ShellTab.Explore, "tab/Explore/map?pin=forage:backwoods:common-mushroom&layer=forage", "Forage")
     }
 
     /** DECISIONS A11, sprint-6a LANES rule 5: the villager row pushes the focused Map on Farm and on Today. */
@@ -317,7 +339,7 @@ class ShowOnMapWiringTest {
     private companion object {
         const val TIMEOUT = 10_000L
 
-        /** Common Mushroom: a forage item whose first in-season pin differs between spring and summer. */
+        /** Common Mushroom: in spring its first in-season pin; in summer (none in season) its first pin by id. */
         const val MUSHROOM = "(O)404"
 
         /** How long a link that must not come is given to appear (the reads run on Room's thread). */
