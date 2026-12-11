@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
@@ -36,6 +37,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.island.IslandDomains
 import com.pickledgames.stardewvalleyguide.island.IslandFixtures
@@ -46,7 +49,11 @@ import com.pickledgames.stardewvalleyguide.island.WalnutTrackerModel
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.ListSort
+import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
+import com.pickledgames.stardewvalleyguide.ui.design.StardewReportButtonMetric
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlayerSwitcherMetric
@@ -62,6 +69,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import com.pickledgames.stardewvalleyguide.ui.shell.liveShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
 import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -193,8 +201,11 @@ class IslandRootScreenTest {
     private fun setGingerIsland(on: Boolean) =
         runBlocking { withTimeout(TIMEOUT) { store.updateContext(farm) { it.copy(gingerIslandUnlocked = on) } } }
 
-    private fun deps(backStackEntry: (String) -> ViewModelStoreOwner? = { null }) = ExploreDependencies(
-        guideData = guideData,
+    private fun deps(
+        backStackEntry: (String) -> ViewModelStoreOwner? = { null },
+        data: GuideData = guideData,
+    ) = ExploreDependencies(
+        guideData = data,
         farmStore = store,
         push = { pushed += it },
         openItem = { opened += it },
@@ -206,7 +217,7 @@ class IslandRootScreenTest {
 
     // The root, hosted alone over the fixture tables (iOS `IslandScreenTests`' `IslandTestBed`)
 
-    private fun showFixtureRoot() {
+    private fun showFixtureRoot(onModelBuilt: (WalnutTrackerModel) -> Unit = {}) {
         val source = IslandSource(
             IslandFixtures.tables, store, ChecklistPlayer.HOST, room.scope(Dispatchers.Default), IslandFixtures.names::get,
         )
@@ -214,7 +225,9 @@ class IslandRootScreenTest {
         val deps = deps()
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {
-                WithShellEnvironment(environment) { IslandRootScreen(source, deps, ShellTab.Explore) }
+                WithShellEnvironment(environment) {
+                    IslandRootScreen(source, deps, ShellTab.Explore, onModelBuilt = onModelBuilt)
+                }
             }
         }
         waitFor("the root did not load") { exists(ISLAND_COUNTER_TAG) }
@@ -586,6 +599,89 @@ class IslandRootScreenTest {
         compose.waitForIdle()
 
         assertEquals(1, group.reads)
+    }
+
+    // Review of #364: what the first cut left unpinned
+
+    /**
+     * The model (and its scope) is built once per visit: keying it on the farm id (null until Room answers) built it twice,
+     * and the loaded list fell back to the header and lost its scroll state in between.
+     */
+    @Test
+    fun theModelIsBuiltOncePerVisit() {
+        var built = 0
+        showFixtureRoot(onModelBuilt = { built++ })
+        compose.waitForIdle()
+        assertEquals("the model was rebuilt while the root loaded", 1, built)
+    }
+
+    /** A table that fails to load draws the failure row under the bar and crashes nothing (ASV-537, 13.4.3). */
+    @Test
+    fun aSourceThatFailsToLoadDrawsTheFailureRow() {
+        val broken = GuideData(GuideDataSource { path -> throw IOException("unreadable: $path") })
+        val environment = shellTestEnvironment(guideData, store)
+        val deps = deps(data = broken)
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                WithShellEnvironment(environment) { IslandRootScreen(deps, ShellTab.Explore) }
+            }
+        }
+        waitFor("no failure row") { exists(IslandRootTags.LOAD_FAILED) }
+        assertEquals(IslandRootStrings.LOAD_FAILED, described(IslandRootTags.LOAD_FAILED))
+        assertTrue("a counter was drawn", !exists(ISLAND_COUNTER_TAG))
+    }
+
+    /** A13: the search typed on the root is saved with the screen, so it survives a pushed screen and Back. */
+    @Test
+    fun theSearchIsRestoredAfterBack() {
+        showShell()
+        openRoot()
+        field().performTextInput("banana")
+        compose.waitForIdle()
+        compose.onNodeWithTag(IslandRootTags.PARROT_UNLOCKS).performClick()
+        waitForBar("Parrot unlocks")
+        back()
+        waitForBar(WalnutTrackerModel.SCREEN_NAME)
+        waitFor("the search was lost") { exists(ISLAND_COUNTER_TAG) && fieldText() == "banana" }
+    }
+
+    /** The bar carries the farm line, no Report button (IslandFeature has no `ReportableScreen`), and "Sort & filter" opens the sheet. */
+    @Test
+    fun theBarHasTheFarmLineAndNoReportAndSortAndFilterOpensTheSheet() {
+        showFixtureRoot()
+        assertTrue("no farm line", exists(hasContentDescription("Ginger Island, Home Farm") and isHeading()))
+        assertTrue("a Report button", !exists(hasContentDescription(StardewReportButtonMetric.LABEL)) && !exists(StardewReportButtonMetric.TEST_TAG))
+        compose.onNode(hasContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true) and hasClickAction()).performClick()
+        waitFor("Sort & filter opened no sheet") { exists(StardewFilterSheetMetric.TEST_TAG) }
+    }
+
+    /** Each time the root comes into view it re-reads its saved choices (iOS `viewWillAppear` → `menu.reload()`). */
+    @Test
+    fun theRootRereadsItsSavedChoicesWhenItResumes() {
+        var model: WalnutTrackerModel? = null
+        showFixtureRoot(onModelBuilt = { model = it })
+        val scenario = compose.activityRule.scenario
+        assertEquals(ListSort.IN_GAME, model!!.menu.options.value.sort)
+        scenario.moveToState(Lifecycle.State.STARTED)
+        ListDisplayOptionsStore(listPreferences).save(ListDisplayOptions(sort = ListSort.ALPHABETICAL), WalnutTrackerModel.LIST_ID)
+        compose.waitForIdle()
+        assertEquals("a covered root read the store", ListSort.IN_GAME, model!!.menu.options.value.sort)
+        scenario.moveToState(Lifecycle.State.RESUMED)
+        waitFor("the root did not re-read its saved sort") { model!!.menu.options.value.sort == ListSort.ALPHABETICAL }
+    }
+
+    /** "All done" shows the found rows and leaves a typed search alone (iOS `resolve(.allDone)`; only no-matches clears it). */
+    @Test
+    fun theAllDoneRowKeepsATypedSearch() {
+        ListDisplayOptionsStore(listPreferences).save(ListDisplayOptions(showCompleted = false), WalnutTrackerModel.LIST_ID)
+        showFixtureRoot()
+        field().performTextInput("Altar")
+        waitFor("the search did not narrow the list") { !exists(walnutRowTag("dig")) && exists(walnutRowTag("shrine")) }
+        tick(walnutRowTag("shrine"))
+        waitFor("no all-done row") { exists(hasText(ListEmptyState.AllDone.message)) }
+        compose.onNode(hasText(ListEmptyState.AllDone.message) and hasClickAction()).performClick()
+        waitFor("the found row did not come back") { exists(walnutRowTag("shrine")) }
+        assertEquals("Altar", fieldText())
     }
 
     private class DestroyableOwner : ViewModelStoreOwner {

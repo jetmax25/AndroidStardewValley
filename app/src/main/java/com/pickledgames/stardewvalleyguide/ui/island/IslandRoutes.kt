@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.island
 
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
@@ -24,8 +25,11 @@ import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependenciesProvide
 import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 
@@ -97,14 +101,27 @@ fun NavGraphBuilder.islandDestinations(tab: ShellTab, deps: ExploreDependenciesP
  * would follow the same per-farm flow twice and rebuild a source that already re-keys itself.
  */
 internal class IslandSourceHolder(guideData: GuideData, store: FarmStore, player: ChecklistPlayer) : ViewModel() {
+    private val failed = MutableStateFlow(false)
+
+    /** True once the island tables failed to load; the group then never gets a source. */
+    val loadFailed: StateFlow<Boolean> = failed.asStateFlow()
+
     /** Null until the island tables and the item graph are read. */
     val source: StateFlow<IslandSource?> =
         flow { emit(IslandSource.load(guideData, store, player, viewModelScope)) }
+            .catch { error ->
+                // A table that cannot be read must not escape `viewModelScope` and crash the process (ASV-537,
+                // BACKLOG 13.4.3): the root draws its failure row instead.
+                Log.e(TAG, "Island tables failed to load", error)
+                failed.value = true
+            }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     companion object {
         /** The holder's key in its owner's ViewModel store. */
         const val KEY: String = "island/source"
+
+        private const val TAG = "IslandSource"
     }
 }
 
@@ -118,13 +135,17 @@ internal class IslandSourceHolder(guideData: GuideData, store: FarmStore, player
  * screen still recomposing while it fades out after its group's entry was popped never reads that destroyed entry.
  */
 @Composable
-internal fun rememberIslandSource(deps: ExploreDependencies, tab: ShellTab): IslandSource? {
+internal fun rememberIslandSource(deps: ExploreDependencies, tab: ShellTab): IslandSource? =
+    rememberIslandHolder(deps, tab).source.collectAsState().value
+
+/** The group's [IslandSourceHolder] behind [rememberIslandSource], remembered as that says; the root also reads its failure. */
+@Composable
+internal fun rememberIslandHolder(deps: ExploreDependencies, tab: ShellTab): IslandSourceHolder {
     val local = checkNotNull(LocalViewModelStoreOwner.current) { "A Ginger Island screen needs a ViewModelStoreOwner" }
     val player = rememberChecklistPlayer()
-    val holder = remember(deps, tab, local, player) {
+    return remember(deps, tab, local, player) {
         val owner = deps.backStackEntry(IslandRoutes.group(tab)) ?: local
         val factory = viewModelFactory { initializer { IslandSourceHolder(deps.guideData, deps.farmStore, player) } }
         ViewModelProvider.create(owner, factory)[IslandSourceHolder.KEY, IslandSourceHolder::class]
     }
-    return holder.source.collectAsState().value
 }

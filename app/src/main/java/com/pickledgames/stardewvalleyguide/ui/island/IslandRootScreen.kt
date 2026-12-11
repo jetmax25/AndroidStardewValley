@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.pickledgames.stardewvalleyguide.farm.currentFarmId
 import com.pickledgames.stardewvalleyguide.island.IslandSource
 import com.pickledgames.stardewvalleyguide.island.WalnutTrackerModel
 import com.pickledgames.stardewvalleyguide.island.WalnutTrackerModel.Destination
@@ -67,6 +66,9 @@ object IslandRootTags {
     /** The locked banner (iOS `island.lockedBanner`). */
     const val LOCKED_BANNER: String = "island.lockedBanner"
 
+    /** The failure row under the bar when the island tables failed to load. */
+    const val LOAD_FAILED: String = "island.loadFailed"
+
     /** The list under the bar (Android only: what a test scrolls). */
     const val LIST: String = "island.list"
 
@@ -77,6 +79,12 @@ object IslandRootTags {
         Destination.FIELD_OFFICE -> FIELD_OFFICE
         Destination.JOURNAL_SCRAPS -> JOURNAL_SCRAPS
     }
+}
+
+/** The words the root says beyond its model's. English only until the languages ticket (S9, D9). */
+object IslandRootStrings {
+    /** The row drawn under the bar when the island tables failed to load (Android only; ASV-537, 13.4.3). */
+    const val LOAD_FAILED: String = "Ginger Island could not be loaded."
 }
 
 /**
@@ -94,12 +102,21 @@ object IslandRootTags {
  */
 @Composable
 fun IslandRootScreen(deps: ExploreDependencies, tab: ShellTab, modifier: Modifier = Modifier) {
-    IslandRootScreen(rememberIslandSource(deps, tab), deps, tab, modifier)
+    val holder = rememberIslandHolder(deps, tab)
+    IslandRootScreen(holder.source.collectAsState().value, deps, tab, modifier, loadFailed = holder.loadFailed.collectAsState().value)
 }
 
 /** The root over [source] (null while it loads): the route's, or a test's over fixture tables. */
 @Composable
-internal fun IslandRootScreen(source: IslandSource?, deps: ExploreDependencies, tab: ShellTab, modifier: Modifier = Modifier) {
+internal fun IslandRootScreen(
+    source: IslandSource?,
+    deps: ExploreDependencies,
+    tab: ShellTab,
+    modifier: Modifier = Modifier,
+    loadFailed: Boolean = false,
+    /** Runs each time a model is built: a test counts them (one per visit) and reads the model. */
+    onModelBuilt: (WalnutTrackerModel) -> Unit = {},
+) {
     val farmName = rememberShellFarmName()
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
@@ -109,31 +126,45 @@ internal fun IslandRootScreen(source: IslandSource?, deps: ExploreDependencies, 
                 farm = farmName,
                 coop = rememberCoopChrome(CoopScreen.GINGER_ISLAND),
             )
-            WalnutTracker(source, deps, tab, Modifier.weight(1f).fillMaxWidth().testTag(IslandRootTags.LIST))
+            if (loadFailed) {
+                StardewCenteredRow(
+                    IslandRootStrings.LOAD_FAILED,
+                    Modifier.padding(horizontal = StardewSpace.s, vertical = StardewSpace.m).testTag(IslandRootTags.LOAD_FAILED),
+                )
+            }
+            WalnutTracker(source, deps, tab, onModelBuilt, Modifier.weight(1f).fillMaxWidth().testTag(IslandRootTags.LIST))
         }
     }
 }
 
 /**
  * The list. The search text is the screen's saved state (A13), pushed into the model. The model is this visit's, built
- * on a scope keyed as it is ([rememberKeyedScope]: the source and the farm, so a farm switch starts a fresh model and
- * its session reveals); writes run on the screen's own scope through [launchEdit] (A13). Each time the root comes into
+ * on a scope keyed as it is ([rememberKeyedScope]: the source and the dependencies, never the farm id: that is null
+ * until Room answers and would build the model twice per visit; the source follows the farm itself); writes run on the screen's own scope through [launchEdit] (A13). Each time the root comes into
  * view it re-reads its saved choices ([com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu.reload],
  * iOS `viewWillAppear`); the store is a flow, so a write made on a pushed screen shows on Back by construction. The
  * openers are set in a [DisposableEffect] and dropped, by identity, when the screen leaves (A22).
  */
 @Composable
-private fun WalnutTracker(source: IslandSource?, deps: ExploreDependencies, tab: ShellTab, modifier: Modifier) {
+private fun WalnutTracker(
+    source: IslandSource?,
+    deps: ExploreDependencies,
+    tab: ShellTab,
+    onModelBuilt: (WalnutTrackerModel) -> Unit,
+    modifier: Modifier,
+) {
     var search by rememberSaveable { mutableStateOf("") }
     if (source == null) {
         LoadingHeader(search, onSearchChange = { search = it }, modifier)
         return
     }
     val scope = rememberCoroutineScope()
-    val farmId by remember(deps.farmStore) { deps.farmStore.currentFarmId() }.collectAsState(initial = null)
-    val modelScope = rememberKeyedScope(source, deps, farmId)
-    val model = remember(source, deps, farmId) {
-        WalnutTrackerModel(source, deps.listDisplayOptions, modelScope).also { it.search.value = search }
+    val modelScope = rememberKeyedScope(source, deps)
+    val model = remember(source, deps) {
+        WalnutTrackerModel(source, deps.listDisplayOptions, modelScope).also {
+            it.search.value = search
+            onModelBuilt(it)
+        }
     }
     LaunchedEffect(model, search) { model.search.value = search }
     LifecycleResumeEffect(model) {
