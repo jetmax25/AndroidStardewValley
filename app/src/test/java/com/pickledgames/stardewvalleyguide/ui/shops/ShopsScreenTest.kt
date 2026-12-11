@@ -45,6 +45,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterRooms
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -71,6 +72,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerListMetric
+import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.search.SearchRouting
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
@@ -678,11 +680,20 @@ class ShopsScreenTest {
         return compose.onNodeWithTag(tag)
     }
 
-    /** The page's facts card and its model, once the farm is read; [at] is the facts' status line's start. */
+    /**
+     * The page's model once the page is shown (its bar heading, which sits above the list) and the farm is read; [at]
+     * is the facts' status line's start, read from the model. It waits on nothing inside the lazy list (the facts card,
+     * the search field), so it holds however the list is scrolled (after Back, both may be off screen).
+     */
     private fun waitForTheStock(at: String = "At 9:00 AM:"): ShopStockModel {
-        waitFor(facts())
-        compose.waitUntil(TIMEOUT) { label(facts()).contains(at) }
-        return stockModel()
+        var model: ShopStockModel? = null
+        compose.waitUntil(TIMEOUT) {
+            model = runCatching { stockModel() }.getOrNull()?.takeIf { it.state.value.isLoaded && at in it.state.value.facts }
+            model != null
+        }
+        val shown = checkNotNull(model)
+        waitFor(compose.onNode(isHeading() and hasContentDescription(shown.title, substring = true)))
+        return shown
     }
 
     private fun stockSearch() = compose.onNode(hasSetTextAction() and hasContentDescription(ShopStockModel.PLACEHOLDER))
@@ -702,6 +713,7 @@ class ShopsScreenTest {
         push(ShopsRoutes.shop(ShellTab.Explore, PIERRE))
         val model = waitForTheStock()
 
+        waitFor(facts())
         stockSearch().assertExists()
         barHeading("Pierre's General Store, Test Farm").assertExists()
         assertTrue(model.facts, model.facts.startsWith("Run by Pierre, "))
@@ -770,6 +782,7 @@ class ShopsScreenTest {
         pierre().performClick()
         assertEquals("tab/Explore/shop/pierres-general-store?time=1000", route())
         val model = waitForTheStock(at = "At 10:00 AM:")
+        waitFor(facts())
         assertEquals(1000, model.time)
         assertTrue(label(facts()), label(facts()).contains("\nAt 10:00 AM: Open until 5:00 PM"))
     }
@@ -810,11 +823,14 @@ class ShopsScreenTest {
 
     /**
      * Every push of the stock page on a tab that is not Explore (sprint-6a LANES rule 5): the list's row (with its
-     * picked time), a search result, and an item from the stock, each on the tab it was opened from.
+     * picked time), a search result (opened through [SearchRouting.open]), and an item from the stock, each on the tab
+     * it was opened from.
      */
     @Test
     fun everyStockPushStaysOnTheFarmAndTodayTabs() {
         farm(day = 1)
+        val blacksmithResult = runBlocking { ShopsSearchProvider(guideData).searchEntities() }
+            .single { it.id == ShopsSearchProvider.ID_PREFIX + "blacksmith" }
         showShell()
         for (shellTab in listOf(ShellTab.Farm, ShellTab.Today)) {
             val key = shellTab.key
@@ -832,7 +848,7 @@ class ShopsScreenTest {
             tab(shellTab).performClick()
             assertEquals(shellTab.rootRoute, route())
 
-            push(ShopsRoutes.shop(shellTab, "blacksmith"))
+            compose.runOnUiThread { SearchRouting.open(blacksmithResult, shellTab, navigator()) }
             assertEquals("tab/$key/shop/blacksmith", route())
             val blacksmith = waitForTheStock()
             assertEquals("Blacksmith", blacksmith.title)
@@ -840,6 +856,38 @@ class ShopsScreenTest {
             tab(shellTab).performClick()
             assertEquals(shellTab.rootRoute, route())
         }
+    }
+
+    /**
+     * Gate G4 on the stock page (iOS `ShopsWiringTests.swift:114-135`, its stock half): on Pierre's, Sort & filter offers
+     * "Relevant now"; choosing "Show all" and opening Parsnip Seeds leave every tracker row and the farms unchanged (the
+     * choice is the device-wide list option only).
+     */
+    @Test
+    fun theStockSheetAndAnItemWriteNothingToTheFarm() {
+        val farmId = farm(day = 1)
+        val rowsBefore = db.getTrackerProgressDao().allRows(farmId)
+        val farmsBefore = timed { store.farms().first() }
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(ShopsRoutes.shop(ShellTab.Explore, PIERRE))
+        val model = waitForTheStock()
+        assertFalse("Show all before the choice", model.state.value.visibleRows.any { it.relevantNow == false })
+        compose.onNodeWithContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true).performClick()
+        val inSheet = hasAnyAncestor(hasTestTag(StardewFilterSheetMetric.TEST_TAG))
+        compose.onAllNodes(hasContentDescription(TrackerListState.RELEVANT_NOW_TITLE, substring = true) and inSheet)
+            .fetchSemanticsNodes().also { assertTrue("the sheet offers no Relevant now", it.isNotEmpty()) }
+        compose.onNode(hasContentDescription(TrackerListState.RELEVANT_NOW_OFF_TITLE, substring = true) and inSheet)
+            .performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { model.state.value.visibleRows.any { it.relevantNow == false } }
+        fun sheetShown() = compose.onAllNodes(hasTestTag(StardewFilterSheetMetric.TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        if (sheetShown()) Espresso.pressBack() // Back on the sheet's own window (the activity's Back pops the page)
+        compose.waitUntil(TIMEOUT) { !sheetShown() }
+        assertEquals("tab/Explore/shop/pierres-general-store", route())
+        scrolledTo(model, "Parsnip Seeds").performClick()
+        assertEquals("tab/Explore/item/(O)472", route())
+        assertEquals("a stock control wrote the tracker", rowsBefore, db.getTrackerProgressDao().allRows(farmId))
+        assertEquals("a stock control wrote the farm", farmsBefore, timed { store.farms().first() })
     }
 
     /**

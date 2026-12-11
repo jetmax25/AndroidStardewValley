@@ -88,7 +88,7 @@ object ShopsRoutes {
 }
 
 /**
- * `shops`, `shop/{id}` and `shops/cartItems` on [tab]. iOS mounts no co-op chrome on any Shops screen
+ * `shops`, `shop/{id}?time={time}` and `shops/cartItems` on [tab]. iOS mounts no co-op chrome on any Shops screen
  * (`makeShopsScreen` is not `coopScoped`: the screens take no tracker).
  */
 fun NavGraphBuilder.shopsDestinations(tab: ShellTab, deps: ExploreDependenciesProvider) {
@@ -148,7 +148,7 @@ private fun ShopsListDestination(deps: ExploreDependencies, tab: ShellTab) {
 }
 
 /**
- * The Shops list's loaded tables and model from the [LocalViewModelStoreOwner]'s [ShopsListHolder]; null while they
+ * The Shops list's loaded model from the [LocalViewModelStoreOwner]'s [ShopsListHolder]; null while the tables
  * load. The picked time is kept in the screen's saved state from the model's [ShopsListModel.time] and handed back as
  * `initialTime` when the owner has no holder yet (the saved state restored after the process was recreated: A13; never
  * a store, gate G4).
@@ -165,8 +165,8 @@ internal fun rememberShopsListLoaded(deps: ExploreDependencies): ShopsListLoaded
     return loaded
 }
 
-/** What the Shops list reads once loaded: the tables ([ShopsTables.load], a suspend call) and the list's model. */
-internal class ShopsListLoaded(val tables: ShopsTables, val model: ShopsListModel)
+/** What the Shops list reads once loaded (after [ShopsTables.load], a suspend call): the list's model. */
+internal class ShopsListLoaded(val model: ShopsListModel)
 
 /**
  * Where the Shops list keeps its [ShopsListModel]: a [ViewModel] on the screen's own back-stack entry (A22), whose
@@ -194,7 +194,7 @@ internal class ShopsListHolder(
             scope = viewModelScope,
             initialTime = initialTime,
         )
-        emit(ShopsListLoaded(tables, model))
+        emit(ShopsListLoaded(model))
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     companion object {
