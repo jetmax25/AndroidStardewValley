@@ -107,7 +107,8 @@ object FestivalDetailMetric {
  * `034ccf35`) and `FestivalDetailHostingController` (`CalendarFeature.swift:214-238`) over ASV-503's
  * [FestivalDetailModel]. The bar is the festival's name with the farm line and no co-op chrome (a pushed page, LANES
  * rule 15); under it, scrolling, each part only when it has content: the facts in one card, "Bring this" and its rows,
- * (the prize shop: ASV-509), "Shop" and its rows (each opens its item), and "Tips" in one card.
+ * the prize shop when the festival has one ([PrizeShopSection], ASV-509), "Shop" and its rows (each opens its item), and
+ * "Tips" in one card. [prizeShopHave] is the prize shop's starting "I have N" (0 in the app; a golden starts at 100).
  *
  * Until the model has read the farm and its checks once, only the bar draws (LANES rule 6). A bring row's box is
  * [onToggle] (the route runs it through `launchEdit`, A13) and the page stays where it is (A12: iOS `toggle` reloads in
@@ -119,6 +120,7 @@ fun FestivalDetailScreen(
     farmName: String?,
     onToggle: (rowId: String) -> Unit,
     modifier: Modifier = Modifier,
+    prizeShopHave: Int = 0,
 ) {
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
@@ -129,6 +131,7 @@ fun FestivalDetailScreen(
                     model,
                     state,
                     onToggle,
+                    prizeShopHave,
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
@@ -140,12 +143,13 @@ fun FestivalDetailScreen(
     }
 }
 
-/** Facts, "Bring this", the shop, then the tips (iOS `FestivalDetailContent`). */
+/** Facts, "Bring this", the prize shop, the shop, then the tips (iOS `FestivalDetailContent`). */
 @Composable
 private fun FestivalDetailContent(
     model: FestivalDetailModel,
     state: FestivalDetailState,
     onToggle: (String) -> Unit,
+    prizeShopHave: Int,
     modifier: Modifier,
 ) {
     val inset = StardewSpace.s
@@ -164,7 +168,8 @@ private fun FestivalDetailContent(
                 }
             }
         }
-        // ASV-509 draws the prize shop (`model.prizeShop`) here, between "Bring this" and "Shop" (iOS `:83-85`).
+        // The prize shop, between "Bring this" and "Shop" (iOS `:83-85`); its rows open through `model.openItem`.
+        model.prizeShop?.let { shop -> PrizeShopSection(shop, initialHave = prizeShopHave) }
         if (model.stockRows.isNotEmpty()) {
             StardewPlank(StardewPlankForm.Plain(FestivalDetailModel.SHOP_TITLE))
             Column(Modifier.padding(start = inset, end = inset, bottom = StardewSpace.m)) {
@@ -277,7 +282,7 @@ internal fun FestivalChip(title: String, modifier: Modifier = Modifier, onClick:
  * the Festivals list in place (LANES rule 16; iOS falls back to the list for a stale search result,
  * `AppShellCoordinator.swift:2161-2167`). While the tables load nothing but the background draws (the bar names the
  * festival, unknown until then). A box runs [FestivalDetailModel.toggle] through `launchEdit` (A13). The item opener
- * (a chip, a shop row, and ASV-509's prize rows) pushes the item page on [tab]: set in a [DisposableEffect] and dropped,
+ * (a chip, a shop row, and a prize row) pushes the item page on [tab]: set in a [DisposableEffect] and dropped,
  * by identity, on dispose (A22).
  */
 @Composable
