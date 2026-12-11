@@ -78,7 +78,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
  * CalendarViews.swift:12-353` at `034ccf35`) over ASV-504/505's [CalendarModel], top to bottom: the controls row ("Sort &
  * filter" only, no search), the "Festivals" row, "Upcoming 7 days", the season header and its paging buttons, the
  * weekday heads and the 28 cells. A cell or an Upcoming row opens its day ([CalendarModel.select], [CalendarModel.open]);
- * the day sheet is drawn by ASV-507. The route (`CalendarRoutes.kt`) builds the model and sets its openers.
+ * the day sheet is [CalendarDaySheetView] (ASV-507). The route (`CalendarRoutes.kt`) builds the model and sets its
+ * openers.
  */
 
 /** The screen's sizes and tags (iOS `CalendarMetric` and the views' accessibility identifiers). */
@@ -142,6 +143,12 @@ fun CalendarScreen(model: CalendarModel?, farmName: String?, coop: CoopChrome?, 
                         .testTag(CalendarScreenMetric.ROOT_TAG)
                         .verticalScroll(rememberScrollState()),
                 )
+                // ASV-507: the open day, the model its only source (iOS `.sheet(item: $viewModel.daySheet)`). Kept by
+                // the holder, so it is drawn again when the Calendar is shown again after a tab switch or Back.
+                val daySheet = model.daySheet.collectAsState().value
+                if (daySheet != null) {
+                    CalendarDaySheetView(daySheet, onPerform = model::perform, onClose = model::closeSheet)
+                }
             }
         }
     }
@@ -250,7 +257,7 @@ internal fun CalendarMonthHeader(
 
 /** iOS `CalendarButton`: a Stardew button as wide as its words (never wider than the line), at least 44 dp each way. */
 @Composable
-private fun CalendarButton(title: String, onClick: () -> Unit) {
+internal fun CalendarButton(title: String, onClick: () -> Unit) {
     StardewButton(
         title = title,
         onClick = onClick,
