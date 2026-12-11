@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -33,10 +36,14 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailStrings
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
+import com.pickledgames.stardewvalleyguide.map.MapFocus
+import com.pickledgames.stardewvalleyguide.map.MapLayer
 import com.pickledgames.stardewvalleyguide.itemdetail.TablePrice
 import com.pickledgames.stardewvalleyguide.notes.NotesSource
 import com.pickledgames.stardewvalleyguide.notes.TodoGroup
+import com.pickledgames.stardewvalleyguide.notes.TodoLink
 import com.pickledgames.stardewvalleyguide.notes.TodoRecord
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.notes.TodosListModel
@@ -53,11 +60,13 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.models.Farm
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,6 +85,9 @@ import org.robolectric.annotation.Config
  *
  * ASV-430 ports `AppShellTests/NotesWiringTests` `testAddToTodoOnItemDetailAddsOneToDoUnderNoDate` and
  * `testAddToTodoIsHiddenForAnUnsourcedItem` through the shell's own wiring (the current farm's `TodoStore`).
+ *
+ * ASV-524 ports `ItemDetailViewModelTests.testShowOnMapAppearsOnlyWithALinkAndRunsIt` and checks "Show on map"'s place
+ * (iOS `ItemDetailView.buttons`).
  *
  * Not ported: `testReportButtonSendsTheContextAsItStandsWhenTapped` and `testReportContextFormatting`
  * (the navigation-bar report button and its `ReportIncorrectInfo.context` helper, which the item
@@ -431,6 +443,83 @@ class ItemDetailScreenTest {
 
         assertEquals(listOf("(O)24"), storedTodos(store, farmA).map { it.linkedEntityId })
         assertEquals(listOf("(O)24"), storedTodos(store, farmB).map { it.linkedEntityId })
+    }
+
+    // ASV-524: "Show on map"
+
+    /** Grape `(O)398` with "Add to to-do" shown and, when [domain] is set, its domain button ("<domain> details"). */
+    private fun mapViewModel(domain: String?) = ItemDetailViewModel(
+        "(O)398",
+        farm,
+        loadGraph = { guideData.itemGraph() },
+        tablePrice = { TablePrice.load(guideData)(it) },
+        domainName = { domain },
+        todoLink = flowOf(TodoLink(isAdded = { false }, addDue = { _, _, _ -> })),
+    )
+
+    private fun boundsOf(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+
+    /**
+     * iOS `ItemDetailViewModelTests.testShowOnMapAppearsOnlyWithALinkAndRunsIt`: with no focus there is no "Show on
+     * map"; with one it shows, and one tap gives that focus once.
+     */
+    @Test
+    fun showOnMapAppearsOnlyWithALinkAndRunsIt() {
+        val viewModel = mapViewModel(domain = null)
+        val grape = MapFocus("forage:backwoods:grape", MapLayer.FORAGE)
+        var focus by mutableStateOf<MapFocus?>(null)
+        val shown = mutableListOf<MapFocus>()
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                ItemDetailScreen(viewModel, composer, onOpenItem = {}, mapFocus = focus, onShowOnMap = { shown += it })
+            }
+        }
+        waitFor(text = "Add to to-do")
+        compose.onAllNodesWithTag(ItemDetailTags.SHOW_ON_MAP).assertCountEquals(0)
+        compose.onAllNodesWithText(ItemDetailStrings.SHOW_ON_MAP).assertCountEquals(0)
+
+        focus = grape
+        waitFor(text = ItemDetailStrings.SHOW_ON_MAP)
+        compose.onNodeWithTag(ItemDetailTags.SHOW_ON_MAP)
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(grape), shown)
+    }
+
+    /**
+     * iOS `ItemDetailView.buttons`: with a domain button, "Show on map" is alone on its line, the column's width, above
+     * "Add to to-do" and the domain button; with none, it takes the domain button's place beside "Add to to-do".
+     */
+    @Test
+    fun showOnMapSitsAsIOSDoes() {
+        val withDomain = mapViewModel(domain = "Crops")
+        val withoutDomain = mapViewModel(domain = null)
+        var viewModel by mutableStateOf(withDomain)
+        val focus = MapFocus("forage:backwoods:grape", MapLayer.FORAGE)
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                ItemDetailScreen(viewModel, composer, onOpenItem = {}, mapFocus = focus)
+            }
+        }
+        waitFor(text = "Crops details")
+        waitFor(text = "Add to to-do")
+        val map = boundsOf(ItemDetailTags.SHOW_ON_MAP)
+        val todo = boundsOf(ItemDetailTags.ADD_TO_TODO)
+        val domain = compose.onNodeWithText("Crops details").fetchSemanticsNode().boundsInRoot
+        assertEquals("the to-do and domain buttons share a line", todo.top, domain.top, 0.5f)
+        assertTrue("Show on map ($map) is above the pair ($todo)", map.bottom <= todo.top)
+        assertEquals("Show on map spans the pair's line", domain.right - todo.left, map.width, 0.5f)
+
+        viewModel = withoutDomain
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Crops details").fetchSemanticsNodes().isEmpty() }
+        waitFor(text = "Add to to-do")
+        compose.waitForIdle()
+        val alone = boundsOf(ItemDetailTags.SHOW_ON_MAP)
+        val todoAlone = boundsOf(ItemDetailTags.ADD_TO_TODO)
+        assertEquals("Show on map shares the to-do button's line", todoAlone.top, alone.top, 0.5f)
+        assertTrue("beside it, after it", alone.left >= todoAlone.right)
     }
 
     private companion object {

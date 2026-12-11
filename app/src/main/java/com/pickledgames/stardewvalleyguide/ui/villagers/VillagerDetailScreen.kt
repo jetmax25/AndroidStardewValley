@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
@@ -91,7 +92,8 @@ import kotlinx.coroutines.flow.flowOf
  * [FriendshipProgress.canGiftToday] on the current farm's day; it logs one stamp through [FriendshipProgress.logGift]
  * (iOS `AppShellCoordinator.logGiftTapped`). With no farm there is nowhere to write, so the entry is disabled.
  *
- * Under the Schedule and Events buttons (ASV-170, iOS `addRelationship`): the **Friendship** cards (hearts stepper,
+ * Under the Schedule and Events buttons, the villager's "Show on map" row when [VillagersDependencies.showOnMap] gives a
+ * link (ASV-524), then (ASV-170, iOS `addRelationship`): the **Friendship** cards (hearts stepper,
  * and for a marriage row the spouse or roommate selector) and, for the 12 candidates and Krobus, the marriage facts
  * with a row per item they name ([VillagersDependencies.openItem]) and the **Children** row ([onOpenChildren]); see
  * `VillagerRelationshipCards.kt`. Every write (hearts, partner, the gift stamp) is an edit run by [launchEdit], so a
@@ -220,6 +222,14 @@ private fun VillagerDetailBody(
         value = null
         relationshipModel.state.collect { value = it }
     }
+    // ASV-524 (iOS `VillagerDetailViewController.swift:109-117`): "Show on map", asked once per villager and farm id
+    // (A13) once the farm is read; nothing is drawn while it loads, or when the hook or its answer is null.
+    val mapLink by produceState<VillagerMapLink?>(null, deps.showOnMap, row.name, key != null, key?.farmId) {
+        value = null
+        val hook = deps.showOnMap
+        if (hook != null && key != null) value = hook(row.name)
+    }
+
     // Not before the farm and viewed player are read (key null): a card drawn then would say "not set" for a frame.
     val showsRelationship = key != null && (progress != null || relationship.marriage != null)
 
@@ -282,6 +292,20 @@ private fun VillagerDetailBody(
                 ) {
                     VillagerScheduleButton(onOpenSchedule, Modifier.fillMaxHeight())
                     StardewButton(VillagerDetailStrings.events(events), onOpenEvents, Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+            mapLink?.let { link ->
+                // Its own full-width row, as three buttons do not fit beside the calendar (iOS SVG-326); the title is
+                // its words and its spoken label.
+                item(key = VillagerDetailMetric.SHOW_ON_MAP_TAG) {
+                    StardewButton(
+                        link.title,
+                        link.open,
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = StardewSpace.m, vertical = StardewSpace.s / 2)
+                            .testTag(VillagerDetailMetric.SHOW_ON_MAP_TAG),
+                    )
                 }
             }
             val shownRelationship = relationshipState
@@ -432,6 +456,9 @@ object VillagerDetailMetric {
     /** The lazy list's keys of the Friendship and marriage cards (ASV-170). */
     const val FRIENDSHIP_KEY: String = "villager.friendship"
     const val MARRIAGE_KEY: String = "villager.marriage"
+
+    /** The "Show on map" row's tag and list key (iOS `villager_show_on_map`, ASV-524). */
+    const val SHOW_ON_MAP_TAG: String = "villager_show_on_map"
 }
 
 /** The words the page says. English only until the languages ticket (S9, decision D9). */

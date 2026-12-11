@@ -4,12 +4,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import android.app.Application
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -29,6 +33,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
@@ -134,15 +139,31 @@ class VillagerDetailScreenTest {
         db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard)).also { store.updateContext(it, context) }
     }
 
+    /** The page's "Show on map" hook (ASV-524), read when the page is composed ([remount] after a change). */
+    private var mapHook by mutableStateOf<(suspend (String) -> VillagerMapLink?)?>(null)
+
+    /** Disposes the page, runs [change], and composes it again: a new visit, which asks the hook again. */
+    private fun remount(change: () -> Unit) {
+        compose.runOnIdle { composed = false }
+        compose.waitForIdle()
+        change()
+        compose.runOnIdle { composed = true }
+        compose.waitForIdle()
+    }
+
     private fun show(name: String) {
-        val deps = VillagersDependencies(
-            farmStore = store,
-            guideData = guideData,
-            listDisplayOptions = listOptions,
-            sprite = { 0 },
-            openItem = { opened += it },
-        )
         setScreen {
+            val hook = mapHook
+            val deps = remember(hook) {
+                VillagersDependencies(
+                    farmStore = store,
+                    guideData = guideData,
+                    listDisplayOptions = listOptions,
+                    sprite = { 0 },
+                    openItem = { opened += it },
+                    showOnMap = hook,
+                )
+            }
             StardewTheme(darkTheme = false, language = "en") {
                 VillagerDetailScreen(name, deps, onOpenSchedule = { schedules++ }, onOpenEvents = { events++ }, onOpenChildren = {})
             }
@@ -418,6 +439,60 @@ class VillagerDetailScreenTest {
 
         assertEquals(StardewTileForm.Name("Coffee Bean", sprite = key), tile.form)
         assertNotEquals(SpriteResolver.find(context, "Coffee Bean"), SpriteResolver.find(context, key))
+    }
+
+    /**
+     * ASV-524, iOS `VillagersFeatureTests.testShowOnMapIsShownOnlyWithALinkAndNamesItsTime`: the hook is asked for the
+     * villager; its link is a row of its own under the Events button, read and spoken by its title, at least 44 dp tall,
+     * and one tap opens it once. A null link or a null hook draws no row.
+     */
+    @Test
+    fun showOnMapIsShownOnlyWithALinkAndNamesItsTime() {
+        val asked = mutableListOf<String>()
+        var openCount = 0
+        mapHook = { name ->
+            asked += name
+            VillagerMapLink("Show on map (9:00 AM)") { openCount++ }
+        }
+        show("Abigail")
+        val tag = VillagerDetailMetric.SHOW_ON_MAP_TAG
+        compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(listOf("Abigail"), asked)
+        val row = compose.onNode(hasTestTag(tag))
+        row.assert(hasText("Show on map (9:00 AM)"))
+        row.assert(hasClickAction())
+        row.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        // Spoken by its title alone: the merged node's words are the title, with no other label.
+        val node = row.fetchSemanticsNode()
+        assertEquals(listOf("Show on map (9:00 AM)"), node.config[SemanticsProperties.Text].map { it.text })
+        assertNull(node.config.getOrElseNullable(SemanticsProperties.ContentDescription) { null })
+        row.assertHeightIsAtLeast(44.dp)
+        val eventsBottom = compose.onNode(hasText("Events (", substring = true) and hasClickAction())
+            .fetchSemanticsNode().boundsInRoot.bottom
+        assertTrue("the row is under the Events button", node.boundsInRoot.top >= eventsBottom)
+
+        row.performClick()
+        compose.waitForIdle()
+        assertEquals(1, openCount)
+
+        remount {
+            mapHook = { name ->
+                asked += name
+                null
+            }
+        }
+        compose.waitUntil(WAIT_MS) { asked.size == 2 }
+        compose.waitForIdle()
+        assertEquals(listOf("Abigail", "Abigail"), asked)
+        assertEquals("a null link: no row", 0, compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().size)
+
+        remount { mapHook = null }
+        compose.waitUntil(WAIT_MS) {
+            compose.onAllNodes(hasContentDescription(VillagerDetailStrings.SCHEDULE)).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
+        assertEquals("a null hook: no row", 0, compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().size)
+        assertEquals(1, openCount)
     }
 
     @Test

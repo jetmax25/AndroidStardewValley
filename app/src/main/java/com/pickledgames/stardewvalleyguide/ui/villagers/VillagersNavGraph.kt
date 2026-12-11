@@ -19,8 +19,10 @@ import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.map.MapPlaces
 import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.map.MapRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
@@ -52,8 +54,10 @@ import kotlinx.coroutines.flow.map
  * and their progress ([farmStore]), the game tables ([guideData]), each list's saved Sort & filter
  * choices ([listDisplayOptions], ASV-165), the drawable for an iOS imageset name ([sprite]), the item
  * detail pushed on the opener's tab ([openItem], ASV-131), and the "Show on map" link for a villager
- * ([showOnMap]: null until Sprint 7's Map, so the row is not drawn, as iOS's hook returns nil when a
- * villager has no map place).
+ * ([showOnMap], ASV-524, iOS `VillagersFeatureDependencies.showOnMap`): asked with the villager's name (the villagers
+ * table id), it answers the link (its title naming the time the place is resolved at, and `open`, which pushes the
+ * focused Map on the opener's tab) or null when the villager has no place on the map, and the page then draws no row.
+ * A null hook (Perfection's grid, a host with no shell) draws no row either.
  *
  * [feedback] is the shell's feedback composer (ASV-351): the villager, schedule and heart event pages send their
  * bar's **Report** through it ("Villager: Abigail"). Null only in a host with no shell (most screen tests): those
@@ -75,7 +79,7 @@ class VillagersDependencies(
     val listDisplayOptions: ListDisplayOptionsStore,
     val sprite: (iosName: String?) -> Int,
     val openItem: (id: String) -> Unit,
-    val showOnMap: ((villagerName: String) -> Unit)? = null,
+    val showOnMap: (suspend (villagerName: String) -> VillagerMapLink?)? = null,
     val feedback: FeedbackComposer? = null,
     val farmName: StateFlow<String?> = MutableStateFlow(null),
     val coop: CoopPlayers? = null,
@@ -96,6 +100,13 @@ class VillagersDependencies(
     fun friendshipProgress(farmId: Long, playerId: String): FriendshipProgress =
         FriendshipProgress(farmStore, farmId, playerId) { writePlayer(farmId) }
 }
+
+/**
+ * A villager page's "Show on map" link (ASV-524, iOS `VillagerMapLink`, `VillagersFeature.swift:135-146`): [title] is
+ * the row's words and spoken label ("Show on map (9:00 AM)": the time the place was resolved at, so it is never read as
+ * where the villager is right now); [open] pushes the focused Map.
+ */
+class VillagerMapLink(val title: String, val open: () -> Unit)
 
 /**
  * What a villager screen's source is keyed on (LANES rule 3, A14): the current farm's id and the viewed player, each
@@ -132,8 +143,8 @@ internal fun rememberVillagersFarmLine(deps: VillagersDependencies): String? {
 
 /**
  * The [VillagersDependencies] of a villager screen on [tab]: the [LocalShellEnvironment]'s farms and
- * tables, the app's list options store, [SpriteResolver], and [navigator]'s item detail bound to
- * [tab]. Read inside a destination, so only an opened villager screen needs a shell environment.
+ * tables, the app's list options store, [SpriteResolver], [navigator]'s item detail bound to
+ * [tab], and the "Show on map" link pushing the focused Map on [tab] (ASV-524). Read inside a destination, so only an opened villager screen needs a shell environment.
  */
 @Composable
 fun rememberVillagersDependencies(tab: ShellTab, navigator: ShellNavigator): VillagersDependencies {
@@ -146,7 +157,17 @@ fun rememberVillagersDependencies(tab: ShellTab, navigator: ShellNavigator): Vil
             listDisplayOptions = ListDisplayOptionsStore.create(context),
             sprite = spriteLookup(context),
             openItem = { id -> navigator.openItem(tab, id) },
-            showOnMap = null,
+            // ASV-524 (iOS `AppShellCoordinator.swift:2616-2622`): the villager's place at 9:00 AM on the current farm,
+            // pushed as the focused Map on this tab.
+            showOnMap = { name ->
+                MapPlaces(environment.guideData, environment.farmStore, ChecklistPlayer(environment.coop))
+                    .villagerMapFocus(name)
+                    ?.let { focus ->
+                        VillagerMapLink(MapPlaces.VILLAGER_MAP_LINK_TITLE) {
+                            navigator.push(MapRoutes.mapFocus(tab, focus.pinId, focus.layer.raw))
+                        }
+                    }
+            },
             feedback = environment.feedback,
             farmName = environment.farmName,
             coop = environment.coop,
