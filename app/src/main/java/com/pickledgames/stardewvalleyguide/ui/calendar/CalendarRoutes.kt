@@ -33,8 +33,6 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependenciesProvider
-import com.pickledgames.stardewvalleyguide.ui.explore.ExploreHubRoute
-import com.pickledgames.stardewvalleyguide.ui.explore.explorePlaceholder
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
@@ -48,7 +46,8 @@ import kotlinx.coroutines.flow.stateIn
  * The Calendar's routes (ASV-500; iOS the Explore hub's "Calendar" row, `makeCalendarScreen`,
  * `AppShellCoordinator.swift:575-582`, Today's `openFestival`, `:668-674`, and a festival search result, `:2161-2167`).
  * Registered on every tab's graph by `exploreDestinations`, so Today and search push a festival on their own tab.
- * ASV-506 puts the Calendar here; the festival page and the Festivals list stay Coming soon until ASV-508.
+ * ASV-506 puts the Calendar here; ASV-508 the festival page ([FestivalDetailDestination]) and the Festivals list
+ * ([FestivalsListDestination]), each over a holder in its own entry (A22).
  */
 
 /** The Calendar's routes, each built with the tab it is pushed on. Each argument is URL-encoded with [Uri.encode]. */
@@ -77,12 +76,15 @@ fun NavGraphBuilder.calendarDestinations(tab: ShellTab, deps: ExploreDependencie
             coop = rememberCoopChrome(CoopScreen.CALENDAR),
         )
     }
-    explorePlaceholder(
+    composable(
         CalendarRoutes.festivalPattern(tab),
-        ExploreHubRoute.Calendar,
-        listOf(navArgument(CalendarRoutes.ID) { type = NavType.StringType }),
-    )
-    explorePlaceholder(CalendarRoutes.festivals(tab), ExploreHubRoute.Calendar)
+        arguments = listOf(navArgument(CalendarRoutes.ID) { type = NavType.StringType }),
+    ) { entry ->
+        FestivalDetailDestination(deps(tab), tab, entry.arguments?.getString(CalendarRoutes.ID).orEmpty())
+    }
+    composable(CalendarRoutes.festivals(tab)) {
+        FestivalsListDestination(deps(tab), tab)
+    }
 }
 
 /**
@@ -101,6 +103,15 @@ internal class CalendarModelHolder(
     displayOptions: ListDisplayOptionsStore,
     initialPage: CalendarMonth?,
 ) : ViewModel() {
+    /**
+     * Where the model's festival opener pushes while the Calendar is drawn; null while it is covered or off screen. The
+     * model's [CalendarModel.showFestival] is set once, to a forwarder to this, so its presence never toggles: a day's
+     * festival stays a sheet row across a tab switch (a null opener would redraw it as a fact until the screen set it
+     * again), while a hidden holder still keeps no navigator and pushes nothing (A22).
+     */
+    @Volatile
+    var festivalTarget: ((String) -> Unit)? = null
+
     val model: StateFlow<CalendarModel?> = flow {
         val engine = CalendarEngine.from(guideData)
         val tables = CalendarTables(guideData)
@@ -118,7 +129,7 @@ internal class CalendarModelHolder(
                 scope = viewModelScope,
                 pagedTo = initialPage,
                 todos = CalendarTodoSource.forFarms(farmStore),
-            ),
+            ).also { model -> model.showFestival = { id -> festivalTarget?.invoke(id) } },
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -134,7 +145,8 @@ internal class CalendarModelHolder(
  * process death keeps it. The model's openers are this screen's only while it is drawn (A22): set in a
  * [DisposableEffect] and dropped, by identity, when it leaves, so a hidden holder never pushes over another screen:
  * the Festivals row pushes the list, a birthday row the villager, a recipe row the item and a festival row its page,
- * all on [tab] (iOS pushes on the Calendar's own stack).
+ * all on [tab] (iOS pushes on the Calendar's own stack). The festival row's opener is the holder's
+ * [CalendarModelHolder.festivalTarget], behind the model's one forwarder (ASV-508: its presence never toggles).
  */
 @Composable
 internal fun rememberCalendarModel(deps: ExploreDependencies, tab: ShellTab): CalendarModel? {
@@ -151,18 +163,18 @@ internal fun rememberCalendarModel(deps: ExploreDependencies, tab: ShellTab): Ca
     val current = model ?: return null
     LaunchedEffect(current) { current.pagedTo.collect { savedPage = it?.let(::encodePage) } }
     val currentDeps by rememberUpdatedState(deps)
-    DisposableEffect(current, tab) {
+    DisposableEffect(current, holder, tab) {
         val openFestivals: () -> Unit = { currentDeps.push(CalendarRoutes.festivals(tab)) }
         val showFestival: (String) -> Unit = { id -> currentDeps.push(CalendarRoutes.festival(tab, id)) }
         val showVillager: (String) -> Unit = { name -> currentDeps.openVillager(name) }
         val openItem: (String) -> Unit = { id -> currentDeps.openItem(id) }
         current.openFestivals = openFestivals
-        current.showFestival = showFestival
+        holder.festivalTarget = showFestival
         current.showVillager = showVillager
         current.openItem = openItem
         onDispose {
             if (current.openFestivals === openFestivals) current.openFestivals = null
-            if (current.showFestival === showFestival) current.showFestival = null
+            if (holder.festivalTarget === showFestival) holder.festivalTarget = null
             if (current.showVillager === showVillager) current.showVillager = null
             if (current.openItem === openItem) current.openItem = null
         }
