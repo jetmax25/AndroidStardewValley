@@ -129,9 +129,10 @@ internal class FishPondSourceHolder(guideData: GuideData, store: FarmStore) : Vi
 /**
  * The Fish Ponds screen group's one shared [FishPondSource] (null while it loads), as [rememberBooksSource]. The holder
  * lives in the back-stack entry of [tab]'s nested graph [FishPondsRoutes.group], so the root, the lists and a pond page
- * read and write through the same source (one lock, one progress instance), Back reuses it, and popping the group
- * clears the holder and cancels the source's scope. A screen hosted alone (a test) keeps it in its own entry. The source
- * follows the current farm itself: a farm switch re-reads its ponds.
+ * read and write through the same source (one progress instance; its writes take the farm's process-wide lock,
+ * `FishPondSource.lockFor`, shared with any other source of the farm, ASV-535), Back reuses it, and popping the group
+ * clears the holder and cancels the source's scope. A screen hosted alone (a test) keeps it in its own entry. The
+ * source follows the current farm itself: a farm switch re-reads its ponds.
  *
  * The **holder itself** is remembered, once per screen: the group's entry is looked up only on first composition, so a
  * screen still recomposing while it fades out after its group's entry was popped never reads that destroyed entry.

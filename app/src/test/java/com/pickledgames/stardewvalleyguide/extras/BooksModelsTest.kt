@@ -2,7 +2,9 @@ package com.pickledgames.stardewvalleyguide.extras
 
 import android.app.Application
 import android.content.Context
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -15,9 +17,12 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerListState
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -37,11 +42,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 import java.io.IOException
-import androidx.room.Room
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -355,7 +355,7 @@ class BooksModelsTest {
     /**
      * Two sources of one farm (two tabs, DECISIONS A18), each toggling one book once on its own real thread over a
      * [FarmStore] with `Dispatchers.IO` on a database this test opens, with no lock in [BooksSource.write]. Each write
-     * (the list's and the page's: the table check, then [ExtrasProgress.toggleRead]) is held after its fresh read until
+     * ([BooksListModel.toggleRead], the list's and the page's: the table check, then the toggle) is held after its fresh read until
      * the other source has read too, so both act on "unread". The toggle reads and writes the flag in one Room
      * transaction, so the second flips what the first wrote: the book ends unread, as two serial taps leave it.
      */
@@ -384,7 +384,7 @@ class BooksModelsTest {
                             readFirst += catalog.isRead(book)
                             bothRead.countDown()
                             bothRead.await(1, TimeUnit.SECONDS)
-                            if (catalog.book(book) != null) progress.toggleRead(book)
+                            BooksListModel.toggleRead(progress, catalog, book)
                         }
                     }
                 }

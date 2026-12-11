@@ -256,7 +256,7 @@ class BooksListModel(
 
     /** The box: the read flag, a check-off; nothing for an id the table lacks. Then re-read. */
     suspend fun toggle(id: String) {
-        source.write { progress, catalog -> if (catalog.book(id) != null) progress.toggleRead(id) }
+        source.write { progress, catalog -> toggleRead(progress, catalog, id) }
         reads.value += 1
     }
 
@@ -283,6 +283,14 @@ class BooksListModel(
     }
 
     companion object {
+        /**
+         * The box's write, the list row's and the page's: nothing for an id the table lacks (a static check), else
+         * the read flag's toggle, a check-off and one Room transaction.
+         */
+        internal suspend fun toggleRead(progress: ExtrasProgress, catalog: BooksCatalog, id: String) {
+            if (catalog.book(id) != null) progress.toggleRead(id)
+        }
+
         /** The saved list id. Persisted: never change it (iOS R24). */
         const val LIST_ID: String = "extras.books"
 
@@ -383,7 +391,7 @@ class BookDetailModel private constructor(
 
     /** The box: the read flag, a check-off (the same write as the list row's). Then re-read. */
     suspend fun toggle() {
-        source.write { progress, catalog -> if (catalog.book(bookId) != null) progress.toggleRead(bookId) }
+        source.write { progress, catalog -> BooksListModel.toggleRead(progress, catalog, bookId) }
         reads.value += 1
     }
 

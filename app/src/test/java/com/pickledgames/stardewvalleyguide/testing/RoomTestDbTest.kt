@@ -433,9 +433,10 @@ class RoomTestDbTest {
     @Test
     fun aHeldChecklistSourceLock_failsTheTest() {
         val held = mutableMapOf<String, Mutex>()
+        var farm = 0L
         try {
             val failure = runRule(RoomTestDb(knownHeldLocks = emptyList(), lockWaitMillis = SHORT_WAIT)) { db ->
-                val farm = db.insertFarm()
+                farm = db.insertFarm()
                 held["QuestsSource.lockFor($farm)"] = QuestsSource.lockFor(farm)
                 held["RaccoonSource.lockFor($farm)"] = RaccoonSource.lockFor(farm)
                 held["FishPondSource.lockFor($farm)"] = FishPondSource.lockFor(farm)
@@ -445,7 +446,13 @@ class RoomTestDbTest {
 
             val message = failure?.message.orEmpty()
             held.keys.forEach { label -> assertTrue("$label is named: $message", message.contains("`$label` still held at teardown")) }
-            assertTrue("the quests lock left its map", QuestsSource.lockFor(1) !== held.getValue("QuestsSource.lockFor(1)"))
+            val now = mapOf(
+                "QuestsSource.lockFor($farm)" to QuestsSource.lockFor(farm),
+                "RaccoonSource.lockFor($farm)" to RaccoonSource.lockFor(farm),
+                "FishPondSource.lockFor($farm)" to FishPondSource.lockFor(farm),
+                "SecretNotesSource.lockFor($farm, \"\")" to SecretNotesSource.lockFor(farm, ""),
+            )
+            held.forEach { (label, lock) -> assertTrue("$label left its map", now.getValue(label) !== lock) }
         } finally {
             held.values.forEach { it.releaseIfHeld() }
         }
