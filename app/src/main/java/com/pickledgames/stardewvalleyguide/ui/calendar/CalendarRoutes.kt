@@ -171,9 +171,9 @@ internal fun rememberCalendarModel(deps: ExploreDependencies, tab: ShellTab): Ca
 }
 
 /** "summer/2": a paged season as the screen saves it. */
-private fun encodePage(month: CalendarMonth): String = "${month.season.raw}/${month.year}"
+internal fun encodePage(month: CalendarMonth): String = "${month.season.raw}/${month.year}"
 
-private fun decodePage(saved: String): CalendarMonth? {
+internal fun decodePage(saved: String): CalendarMonth? {
     val (season, year) = saved.split("/").takeIf { it.size == 2 } ?: return null
     val decoded = Season.entries.firstOrNull { it.raw == season } ?: return null
     return year.toIntOrNull()?.let { CalendarMonth(decoded, it) }

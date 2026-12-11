@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.ui.calendar
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
@@ -31,6 +33,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -39,6 +44,7 @@ import com.pickledgames.stardewvalleyguide.calendar.CalendarDaySheet
 import com.pickledgames.stardewvalleyguide.calendar.CalendarEntryKind
 import com.pickledgames.stardewvalleyguide.calendar.CalendarModel
 import com.pickledgames.stardewvalleyguide.calendar.CalendarModelState
+import com.pickledgames.stardewvalleyguide.calendar.CalendarMonth
 import com.pickledgames.stardewvalleyguide.calendar.CalendarTestBed
 import com.pickledgames.stardewvalleyguide.calendar.CalendarTodo
 import com.pickledgames.stardewvalleyguide.calendar.days
@@ -59,6 +65,7 @@ import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlayerSwitcherMetric
@@ -88,6 +95,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.Shadows.shadowOf
 
 /**
  * ASV-506: the Calendar as drawn, iOS `CalendarScreenTests.swift:17-163` and `CalendarWiringTests.swift:37-67` at
@@ -143,8 +151,8 @@ class CalendarScreenTest {
     private fun waitFor(message: String, condition: () -> Boolean) {
         try {
             compose.waitUntil(TIMEOUT) { condition() }
-        } catch (_: Throwable) {
-            fail(message)
+        } catch (e: Throwable) {
+            fail("$message (${e::class.simpleName}: ${e.message?.take(300)})")
         }
     }
 
@@ -212,6 +220,11 @@ class CalendarScreenTest {
         assertEquals(28, state.cells.size)
         for (c in state.cells) cell(c.day).assertExists().assert(hasContentDescription(c.label))
         assertEquals(28, state.cells.map { it.label }.toSet().size)
+        // The weekday heads are no stops: every cell names its weekday (iOS `.accessibilityHidden(true)`).
+        for (head in listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")) {
+            assertEquals("$head is a TalkBack stop", 0, compose.onAllNodes(hasText(head)).fetchSemanticsNodes().size)
+            assertEquals("$head is a TalkBack stop", 0, compose.onAllNodes(hasContentDescription(head)).fetchSemanticsNodes().size)
+        }
 
         // Each control acts. A cell opens its day.
         cell(4).performScrollTo().performClick()
@@ -227,7 +240,13 @@ class CalendarScreenTest {
         button(CalendarModel.NEXT_TITLE).performScrollTo().performClick()
         model.awaitState("Next season did not page") { it.monthTitle == "Summer · Year 1" }
         described("Summer · Year 1").assertExists()
-        button(CalendarModel.PREVIOUS_TITLE).assertExists()
+        // "Previous season" pages back onto the farm's season.
+        button(CalendarModel.PREVIOUS_TITLE).performScrollTo().performClick()
+        model.awaitState("Previous season did not page back") { it.monthTitle == "Spring · Year 1" && !it.isPagedAway }
+        described("Spring · Year 1").assertExists()
+        assertFalse(exists(CalendarScreenMetric.buttonTag(CalendarModel.PREVIOUS_TITLE)))
+        button(CalendarModel.NEXT_TITLE).performScrollTo().performClick()
+        model.awaitState("Next season did not page again") { it.monthTitle == "Summer · Year 1" }
         button(CalendarModel.TODAY_TITLE).performScrollTo().performClick()
         model.awaitState("Back to today did not return") { it.monthTitle == "Spring · Year 1" }
         described("Spring · Year 1").assertExists()
@@ -253,6 +272,18 @@ class CalendarScreenTest {
             compose.onAllNodes(hasText("Sort & filter · 1"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         sortAndFilter().assert(hasStateDescription("1"))
+    }
+
+    /** iOS `CalendarUpcomingSection`: with nothing in the next 7 days, its one card says so and no row is drawn. */
+    @Test
+    fun upcomingWithNothingOnSaysSo() {
+        val model = CalendarTestBed(room, "calendar-screen-empty").model()
+        show(model)
+        compose.runOnIdle { for (kind in CalendarEntryKind.entries) model.setShown(false, kind) }
+        model.awaitState("hiding every kind left an upcoming day") { it.upcoming.isEmpty() }
+        waitFor("no empty Upcoming card") { exists(CalendarScreenMetric.UPCOMING_EMPTY_TAG) }
+        compose.onNode(hasText(CalendarModel.UPCOMING_EMPTY)).assertExists()
+        assertEquals(0, compose.onAllNodes(hasTestTagStartingWith("calendar.upcoming.") and hasClickAction()).fetchSemanticsNodes().size)
     }
 
     // A cell
@@ -481,11 +512,89 @@ class CalendarScreenTest {
         model.awaitState("the first farm's to-do is not marked") { it.days(showing = CalendarEntryKind.TODO) == listOf(9) }
         cell(9).assert(hasContentDescription("To-do: Buy seeds", substring = true))
         timed { store.selectFarm(second) }
-        // The selection reaches the store's listener through the main looper.
-        compose.waitForIdle()
-        model.awaitState("the switch did not move the marks to the second farm") {
-            it.farmId == second && it.days(showing = CalendarEntryKind.TODO) == listOf(12)
+        // The selection reaches the store's listener through the main looper, so the looper is pumped while waiting.
+        pump("the switch did not move the marks to the second farm (farm ${model.state.value.farmId})") {
+            model.state.value.let { it.farmId == second && it.days(showing = CalendarEntryKind.TODO) == listOf(12) }
         }
+    }
+
+    /**
+     * A22: the holder keeps the paged season and the open day across a tab switch and across Back from a page pushed
+     * over the Calendar (iOS keeps the view model with its controller).
+     */
+    @Test
+    fun aTabSwitchAndBackKeepThePageAndTheOpenDay() {
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(CalendarRoutes.calendar(ShellTab.Explore))
+        val model = routeModel(ShellTab.Explore)
+        button(CalendarModel.NEXT_TITLE).performScrollTo().performClick()
+        model.awaitState("Next season did not page") { it.monthTitle == "Summer · Year 1" }
+        compose.runOnIdle { model.select(9) }
+        waitFor("Summer 9 did not open") { model.daySheet.value?.title == SUMMER_9 }
+        fun assertKept(after: String) {
+            val shown = routeModel(ShellTab.Explore)
+            assertTrue("$after built another model", shown === model)
+            waitFor("$after lost the page") { isShown("Summer · Year 1") }
+            assertEquals("$after lost the open day", SUMMER_9, model.daySheet.value?.title)
+        }
+        tab(ShellTab.Farm).performClick()
+        assertEquals(ShellTab.Farm.rootRoute, route())
+        tab(ShellTab.Explore).performClick()
+        assertEquals("tab/Explore/calendar", route())
+        assertKept("a tab switch")
+        push(CalendarRoutes.festivals(ShellTab.Explore))
+        assertEquals("tab/Explore/festivals", route())
+        back()
+        assertEquals("tab/Explore/calendar", route())
+        assertKept("Back from the festivals")
+    }
+
+    /** A13: after a process death the paged season comes back from the screen's saved state into a new holder. */
+    @Test
+    fun aRestoredCalendarOpensOnTheSavedPage() {
+        for (season in Season.entries) {
+            val month = CalendarMonth(season, 3)
+            assertEquals(month, decodePage(encodePage(month)))
+        }
+        assertNull(decodePage("monsoon/1"))
+        assertNull(decodePage("summer"))
+        val deps = ExploreDependencies(
+            guideData = guideData, farmStore = store, push = {}, openItem = {}, openVillager = {},
+            listDisplayOptions = ListDisplayOptionsStore(appListPreferences), sprite = { 0 },
+        )
+        // The owner is read on (re)composition only: swapped before the restore, it stands for the new process's.
+        var owner: ViewModelStoreOwner = storeOwner()
+        var model: CalendarModel? = null
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                model = rememberCalendarModel(deps, ShellTab.Explore)
+            }
+        }
+        // No shell draws frames here: the holder's main-thread work runs as the looper and the clock are pumped.
+        pump("the first model did not load") { model?.state?.value?.isLoaded == true }
+        val first = model!!
+        compose.runOnIdle { first.showNextSeason() }
+        pump("Next season did not page") { first.state.value.monthTitle == "Summer · Year 1" }
+        owner = storeOwner()
+        restoration.emulateSavedInstanceStateRestore()
+        pump("the restored model did not load") { model !== first && model?.state?.value?.isLoaded == true }
+        assertEquals("the restored Calendar lost its page", "Summer · Year 1", model!!.state.value.monthTitle)
+    }
+
+    private fun pump(message: String, condition: () -> Boolean) {
+        val end = System.currentTimeMillis() + TIMEOUT
+        while (!condition() && System.currentTimeMillis() < end) {
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.mainClock.advanceTimeByFrame()
+            Thread.sleep(10)
+        }
+        assertTrue(message, condition())
+    }
+
+    private fun storeOwner(): ViewModelStoreOwner = object : ViewModelStoreOwner {
+        override val viewModelStore = ViewModelStore()
     }
 
     /** The Festivals row pushes the list on the Calendar's tab. */
@@ -581,12 +690,18 @@ class CalendarScreenTest {
 
     private fun hasText(text: String) = androidx.compose.ui.test.hasText(text)
 
+    private fun hasTestTagStartingWith(prefix: String) = androidx.compose.ui.test.SemanticsMatcher("tag starts with $prefix") {
+        it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
+    }
+
     private fun hasStateDescription(value: String?) = androidx.compose.ui.test.SemanticsMatcher("stateDescription = $value") {
         it.config.getOrNull(SemanticsProperties.StateDescription) == value
     }
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        const val SUMMER_9 = "Summer 9 · Tuesday"
 
         /** Real tables, year 1: the Egg Festival (Spring 13), Kent's birthday (Spring 4), the Queen of Sauce (Spring 7). */
         const val EGG_FESTIVAL_DAY = 13

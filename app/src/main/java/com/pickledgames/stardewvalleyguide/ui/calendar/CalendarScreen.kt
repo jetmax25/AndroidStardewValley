@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +43,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.pickledgames.stardewvalleyguide.calendar.CalendarCell
@@ -91,6 +94,9 @@ object CalendarScreenMetric {
 
     /** The most kind icons a cell draws; past it, "+n" (iOS `CalendarMetric.iconsPerCell`). */
     const val ICONS_PER_CELL: Int = 3
+
+    /** How far a weekday head, a day number or "+n" shrinks before it would overflow (iOS `minimumScaleFactor(0.5)`). */
+    const val MINIMUM_TEXT_SCALE: Float = 0.5f
 
     const val ROOT_TAG: String = "calendar.root"
     const val CONTROLS_TAG: String = "calendar.controls"
@@ -267,12 +273,10 @@ private fun CalendarMonthGrid(cells: List<CalendarCell>, onSelect: (Int) -> Unit
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
         ) {
             FarmWeekday.entries.forEach { weekday ->
-                Text(
+                CalendarFittingText(
                     CalendarText.shortWeekday(weekday),
-                    style = StardewTheme.textStyle(StardewTextRole.Body),
-                    maxLines = 1,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
+                    StardewTheme.textStyle(StardewTextRole.Body).copy(textAlign = TextAlign.Center),
+                    Modifier.weight(1f),
                 )
             }
         }
@@ -321,14 +325,33 @@ internal fun CalendarDayCell(cell: CalendarCell, onOpen: () -> Unit, modifier: M
             }
             .padding(StardewSpace.xxs),
     ) {
-        Text("${cell.day}", style = textStyle, maxLines = 1)
+        CalendarFittingText("${cell.day}", textStyle)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(StardewSpace.hairline, Alignment.CenterHorizontally),
             verticalArrangement = Arrangement.spacedBy(StardewSpace.hairline),
         ) {
             // A missing sprite is a blank frame, never a stand-in (StardewArtImage).
             sprites.forEach { name -> StardewArtImage(name, Modifier.size(iconSide)) }
-            if (more > 0) Text("+$more", style = textStyle, maxLines = 1)
+            if (more > 0) CalendarFittingText("+$more", textStyle)
         }
     }
+}
+
+/**
+ * One line of [text] that shrinks to half its size before it would overflow its place (iOS `.lineLimit(1)
+ * .minimumScaleFactor(0.5)`, `CalendarViews.swift:227,262,271`), as the tab strip's titles do.
+ */
+@Composable
+private fun CalendarFittingText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
+    BasicText(
+        text = text,
+        modifier = modifier,
+        style = style,
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(
+            minFontSize = style.fontSize * CalendarScreenMetric.MINIMUM_TEXT_SCALE,
+            maxFontSize = style.fontSize,
+        ),
+    )
 }

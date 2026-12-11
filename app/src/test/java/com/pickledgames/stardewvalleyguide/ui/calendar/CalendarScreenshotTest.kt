@@ -62,7 +62,10 @@ class CalendarScreenshotTest {
 
     @Test fun root_dark() = capture("calendar_root_dark", dark = true)
 
-    @Test fun root_paged_light() = capture("calendar_root_paged_light", dark = false, paged = true)
+    /** Taller: the paged header's buttons take a second line, and the grid's last week must show. */
+    @Test
+    @Config(qualifiers = "w411dp-h1240dp-xhdpi")
+    fun root_paged_light() = capture("calendar_root_paged_light", dark = false, paged = true)
 
     private fun capture(name: String, dark: Boolean, paged: Boolean = false) {
         val guideData = GuideDataTestFiles.guideData()
