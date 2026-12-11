@@ -137,9 +137,11 @@ class MinesPrepChecklistTest {
 
     /**
      * The lock: two [MinesPrepChecklist]s on one farm add "Torch" and "Rope" at once on two real threads. A Room query
-     * callback holds each read of the `custom` row until both have read (or 1 s passes), as `MinesProgressTest`. Under
-     * the per-farm lock the second add reads only after the first wrote, so both lines stay. With the lock removed, or
-     * the read taken before the lock, both read the empty array and the second write drops the first line.
+     * callback holds each read of the `custom` row until both have read (or [GATE_SECONDS] pass), as `MinesProgressTest`
+     * (3 s, not its 1 s: under a loaded machine the second thread's first read once came after 1 s, and the unlocked
+     * mutation passed). Under the per-farm lock the second add reads only after the first wrote, so both lines stay.
+     * With the lock removed, or the read taken before the lock, both read the empty array and the second write drops
+     * the first line.
      *
      * Its own database (two threads, a query callback) and `io = Dispatchers.IO`, never [RoomTestDb.io] (one thread,
      * which would queue the second writer behind the first).
@@ -156,7 +158,7 @@ class MinesPrepChecklistTest {
                         reads.count > 0
                     ) {
                         reads.countDown()
-                        reads.await(1, TimeUnit.SECONDS)
+                        reads.await(GATE_SECONDS, TimeUnit.SECONDS)
                     }
                 },
                 Runnable::run,
@@ -183,6 +185,9 @@ class MinesPrepChecklistTest {
     }
 
     private companion object {
+        /** How long the first read waits for the second; the locked run always waits it out once. */
+        const val GATE_SECONDS = 3L
+
         /** `TrackerProgressDao.find`, the fresh read inside [MinesPrepChecklist.addCustomItem]. */
         const val ROW_READ =
             "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? AND entityId = ? AND playerId = ?"
