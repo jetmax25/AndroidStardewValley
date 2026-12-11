@@ -29,6 +29,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
@@ -38,9 +39,10 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailStrings
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
+import com.pickledgames.stardewvalleyguide.itemdetail.TablePrice
 import com.pickledgames.stardewvalleyguide.map.MapFocus
 import com.pickledgames.stardewvalleyguide.map.MapLayer
-import com.pickledgames.stardewvalleyguide.itemdetail.TablePrice
+import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.notes.NotesSource
 import com.pickledgames.stardewvalleyguide.notes.TodoGroup
 import com.pickledgames.stardewvalleyguide.notes.TodoLink
@@ -55,10 +57,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
-import kotlinx.coroutines.flow.MutableStateFlow
-import com.pickledgames.stardewvalleyguide.enums.FarmType
-import com.pickledgames.stardewvalleyguide.models.Farm
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking

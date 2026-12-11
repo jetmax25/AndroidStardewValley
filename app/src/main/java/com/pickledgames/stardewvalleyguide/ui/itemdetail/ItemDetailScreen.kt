@@ -18,13 +18,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackAlertHost
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
@@ -43,9 +45,13 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.villagers.ProvideVillagerArt
 import com.pickledgames.stardewvalleyguide.ui.villagers.rememberVillagerArt
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 
 /** The item screen's tags, for tests. */
 object ItemDetailTags {
@@ -90,7 +96,7 @@ fun ItemDetailScreen(
     val viewModel = viewModel(key = key) {
         ItemDetailViewModel(itemId, environment.guideData, environment.farmStore, domainName)
     }
-    val mapFocus = rememberForageMapFocus(itemId, enabled = onShowOnMap != null)
+    val mapFocus = rememberForageMapFocus(key, itemId, enabled = onShowOnMap != null)
     ItemDetailScreen(
         viewModel,
         environment.feedback,
@@ -104,21 +110,32 @@ fun ItemDetailScreen(
 }
 
 /**
- * Item [itemId]'s forage pin on the current farm (iOS `forageMapFocus(itemID:)`), read once per item and farm id (A13):
- * a day change keeps it, a farm switch reads it again. Null while it is read, with no pin, or when not [enabled].
+ * Item [itemId]'s forage pin on the current farm (iOS `forageMapFocus(itemID:)`, read when `makeItemScreen` builds the
+ * page), held by the page's own back-stack entry ([ForageFocusHolder], DECISIONS A22) under [pageKey]: read once per
+ * farm id (A13), so a day or season change keeps it, and so does coming back from the Map or another tab; a farm
+ * switch reads it again. Null while it is read, with no pin, or when not [enabled] (no holder is made then).
  */
 @Composable
-private fun rememberForageMapFocus(itemId: String, enabled: Boolean): MapFocus? {
+private fun rememberForageMapFocus(pageKey: String, itemId: String, enabled: Boolean): MapFocus? {
+    if (!enabled) return null
     val environment = LocalShellEnvironment.current
-    val focus by produceState<MapFocus?>(null, environment, itemId, enabled) {
-        if (!enabled) return@produceState
+    val holder = viewModel(key = "$pageKey/mapFocus") {
         val places = MapPlaces(environment.guideData, environment.farmStore, ChecklistPlayer(environment.coop))
-        environment.farmStore.currentFarm().map { it?.id }.distinctUntilChanged().collectLatest {
-            value = null
-            value = places.forageMapFocus(itemId)
-        }
+        ForageFocusHolder(places, environment.farmStore, itemId)
     }
+    val focus by holder.focus.collectAsState()
     return focus
+}
+
+/** The item page's forage pin ([rememberForageMapFocus]), read in the holder's `viewModelScope` per current farm id. */
+internal class ForageFocusHolder(places: MapPlaces, farmStore: FarmStore, itemId: String) : ViewModel() {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val focus: StateFlow<MapFocus?> = farmStore.currentFarm().map { it?.id }.distinctUntilChanged()
+        .transformLatest {
+            emit(null)
+            emit(places.forageMapFocus(itemId))
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 }
 
 /**

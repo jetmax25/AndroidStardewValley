@@ -195,6 +195,21 @@ class ShowOnMapWiringTest {
         compose.waitForIdle()
     }
 
+    private fun back() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
+
+    /** Lets [GRACE] ms pass with the UI running: time for a read that must (or must not) follow a farm change. */
+    private fun pause() {
+        try {
+            compose.waitUntil(GRACE) { false }
+        } catch (_: ComposeTimeoutException) {
+            // The time has passed.
+        }
+        compose.waitForIdle()
+    }
+
     private fun pill(title: String) =
         compose.onNode(hasContentDescription(title) and hasClickAction() and hasAnyAncestor(hasContentDescription("Layers")))
 
@@ -226,8 +241,8 @@ class ShowOnMapWiringTest {
         openVillager(ShellTab.Villagers, "Sandy")
         assertNeverShows("Sandy is off the map", tag)
 
-        openVillager(ShellTab.Villagers, "Nobody")
-        assertNeverShows("Nobody has no page or schedule", tag)
+        openVillager(ShellTab.Villagers, "Pierre")
+        assertNeverShows("Pierre has no schedule in the fixture", tag)
     }
 
     /** The screen half of iOS `testForageItemsWithAPinOpenTheMap`, on a summer farm over the bundled pins. */
@@ -242,6 +257,37 @@ class ShowOnMapWiringTest {
 
         openItem(ShellTab.Explore, "(O)24")
         assertNeverShows("Parsnip has no forage pin", ItemDetailTags.SHOW_ON_MAP)
+    }
+
+    /**
+     * DECISIONS A13 (iOS reads the focus when `makeItemScreen` builds the page): the item's pin is read once per farm id.
+     * Common Mushroom's first in-season pin is `forage:backwoods:common-mushroom` in summer and
+     * `forage:secret-woods:common-mushroom` in spring. A season change on the same farm while the page is shown keeps
+     * the summer pin; a switch to a spring farm reads it again.
+     */
+    @Test
+    fun theItemFocusIsReadOncePerFarmId() {
+        val farmA = farm { it.copy(season = Season.SUMMER) }
+        showShell(GuideDataTestFiles.guideData())
+        openItem(ShellTab.Explore, MUSHROOM)
+        await("the Map button") { count(ItemDetailTags.SHOW_ON_MAP) > 0 }
+
+        runBlocking { store.updateContext(farmA) { it.copy(season = Season.SPRING) } }
+        pause()
+        tap(ItemDetailTags.SHOW_ON_MAP)
+        assertOnFocusedMap(ShellTab.Explore, "tab/Explore/map?pin=forage:backwoods:common-mushroom&layer=forage", "Forage")
+        back()
+        await("the item page again") { count(ItemDetailTags.SHOW_ON_MAP) > 0 }
+
+        runBlocking {
+            val farmB = db.getFarmDao().insertFarm(Farm("Spring", FarmType.Standard))
+            store.updateContext(farmB) { it.copy(season = Season.SPRING) }
+            store.selectFarm(farmB)
+        }
+        pause()
+        await("the item page on the new farm") { count(ItemDetailTags.SHOW_ON_MAP) > 0 }
+        tap(ItemDetailTags.SHOW_ON_MAP)
+        assertOnFocusedMap(ShellTab.Explore, "tab/Explore/map?pin=forage:secret-woods:common-mushroom&layer=forage", "Forage")
     }
 
     /** DECISIONS A11, sprint-6a LANES rule 5: the villager row pushes the focused Map on Farm and on Today. */
@@ -270,6 +316,9 @@ class ShowOnMapWiringTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        /** Common Mushroom: a forage item whose first in-season pin differs between spring and summer. */
+        const val MUSHROOM = "(O)404"
 
         /** How long a link that must not come is given to appear (the reads run on Room's thread). */
         const val GRACE = 1_500L

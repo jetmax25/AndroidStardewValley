@@ -276,6 +276,9 @@ class VillagerDetailScreenTest {
          * 5 s was too short on a shared machine at load average ~150, where reading the tables alone took longer.
          */
         const val WAIT_MS = 20_000L
+
+        /** How long a read that must not come is given to appear. */
+        const val GRACE_MS = 1_500L
     }
 
     @Test
@@ -493,6 +496,42 @@ class VillagerDetailScreenTest {
         compose.waitForIdle()
         assertEquals("a null hook: no row", 0, compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().size)
         assertEquals(1, openCount)
+    }
+
+    /**
+     * ASV-524, DECISIONS A13: the link is asked once per villager and farm id: a day change on the same farm keeps it
+     * (not asked again), a switch to another farm asks again. The hook gets the villager's table id.
+     */
+    @Test
+    fun showOnMapIsAskedOncePerFarmId() {
+        val farmA = farm()
+        val asked = mutableListOf<String>()
+        mapHook = { villagerId ->
+            asked += villagerId
+            VillagerMapLink("Show on map (9:00 AM)") {}
+        }
+        show("Abigail")
+        compose.waitUntil(WAIT_MS) { asked.size == 1 }
+        assertEquals(listOf("Abigail"), asked)
+
+        runBlocking { store.updateContext(farmA, FarmContext(season = Season.SUMMER, day = 6)) }
+        try {
+            compose.waitUntil(GRACE_MS) { asked.size > 1 }
+        } catch (_: ComposeTimeoutException) {
+            // Not asked again, as expected.
+        }
+        assertEquals("a day change on the same farm asks nothing", 1, asked.size)
+
+        val farmB = runBlocking {
+            db.getFarmDao().insertFarm(Farm("B", FarmType.Standard)).also {
+                store.updateContext(it, FarmContext(season = Season.SPRING, day = 1))
+                store.selectFarm(it)
+            }
+        }
+        assertNotEquals(farmA, farmB)
+        compose.waitUntil(WAIT_MS) { asked.size == 2 }
+        compose.waitForIdle()
+        assertEquals("a farm switch asks again", listOf("Abigail", "Abigail"), asked)
     }
 
     @Test

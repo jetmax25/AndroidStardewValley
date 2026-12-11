@@ -224,10 +224,10 @@ private fun VillagerDetailBody(
     }
     // ASV-524 (iOS `VillagerDetailViewController.swift:109-117`): "Show on map", asked once per villager and farm id
     // (A13) once the farm is read; nothing is drawn while it loads, or when the hook or its answer is null.
-    val mapLink by produceState<VillagerMapLink?>(null, deps.showOnMap, row.name, key != null, key?.farmId) {
+    val mapLink by produceState<VillagerMapLink?>(null, deps.showOnMap, row.id, key != null, key?.farmId) {
         value = null
         val hook = deps.showOnMap
-        if (hook != null && key != null) value = hook(row.name)
+        if (hook != null && key != null) value = hook(row.id)
     }
 
     // Not before the farm and viewed player are read (key null): a card drawn then would say "not set" for a frame.

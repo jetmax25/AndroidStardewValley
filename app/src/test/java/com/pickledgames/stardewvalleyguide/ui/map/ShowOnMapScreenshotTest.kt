@@ -64,7 +64,8 @@ import org.robolectric.annotation.GraphicsMode
  * `villager_detail_light`, its "Show on map (9:00 AM)" row under Schedule and Events) and `itemdetail_show_on_map_light`
  * (Grape `(O)398` on a summer farm, as the app draws it: Grape is in `Crops.json`, so it has the "Crops details" domain
  * button and "Show on map" is alone on its own line above "Add to to-do" and "Crops details", iOS
- * `ItemDetailView.buttons`; the other placement, beside "Add to to-do", is `ItemDetailScreenTest.showOnMapSitsAsIOSDoes`). The densities and sizes are those of `VillagerDetailScreenshotTest` and
+ * `ItemDetailView.buttons`; the other placement, beside "Add to to-do", is
+ * `ItemDetailScreenTest.showOnMapSitsAsIOSDoes`). The densities and sizes are those of `VillagerDetailScreenshotTest` and
  * `ItemDetailScreenshotTest`, whose sprites are drawn tie-free there, so each compares exactly on the Mac and Linux.
  * `./gradlew recordRoborazziDebug` rewrites them.
  */
