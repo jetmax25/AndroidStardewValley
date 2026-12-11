@@ -6,6 +6,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.CalendarTables
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.guidedata.RecurringEventRow
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -164,6 +165,27 @@ class CalendarDaySheetTest {
         )
         model.select(5)
         model.assertSheet(listOf("Traveling Cart · ${CalendarTestBed.CART_NOTE}", "Krobus's special")) { it?.facts }
+    }
+
+    /**
+     * The implementer's case (review N6): a fact's note comes from the row the engine's kind decoder maps to that entry;
+     * a row of an unknown kind, an `other` row or another kind's row listed first gives none.
+     */
+    @Test
+    fun aFactsNoteComesFromTheRowOfItsOwnKind() {
+        val bed = bed()
+        fun event(kind: String, note: String) = RecurringEventRow(kind, kind, listOf("friday"), null, emptyList(), null, note)
+        val events = listOf(
+            event("TravelingCart", "wrong case"), event("other", "other's"), event("krobusSpecial", "Krobus's own"),
+            event("travelingCart", "the cart's own"),
+        )
+        val model = CalendarModel(
+            Fixtures.engine(), FestivalTables.of(Fixtures.festivals), CalendarTestBed.NOTED_SHOPS, events,
+            CalendarTestBed::itemName, bed.farmBed.store, bed.displayOptions, room.scope(Dispatchers.Default),
+        )
+        model.awaitLoaded()
+        model.select(5)
+        model.assertSheet(listOf("Traveling Cart · the cart's own", "Krobus's special · Krobus's own")) { it?.facts }
     }
 
     // Upcoming 7 days

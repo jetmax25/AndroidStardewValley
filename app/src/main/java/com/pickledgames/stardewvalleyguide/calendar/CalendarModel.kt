@@ -382,22 +382,23 @@ class CalendarModel(
 
     /** A fact's note (iOS `note(of:)`): fixed words for a rerun and the Bookseller, else the recurring event's own. */
     private fun note(entry: CalendarEntry): String? {
-        val kind = when (entry) {
+        when (entry) {
             is CalendarEntry.QueenOfSauce -> return if (entry.recipeItemId == null) RERUN_NOTE else null
             CalendarEntry.Bookseller -> return BOOKSELLER_NOTE
-            CalendarEntry.TravelingCart -> "travelingCart"
-            CalendarEntry.KrobusSpecial -> "krobusSpecial"
-            CalendarEntry.NightMarket -> "nightMarket"
-            else -> return null
+            else -> Unit
         }
-        return recurringEvents.firstOrNull { it.kind == kind }?.note
+        // The engine's one decoder of a row's kind (sprint-7a README decision 10): a row whose kind it does not know,
+        // or `other`, names no entry, so it never gives a note.
+        val kind = CalendarEngine.RecurringKind.entries.firstOrNull { it.entry != null && it.entry == entry }
+            ?: return null
+        return recurringEvents.firstOrNull { CalendarEngine.RecurringKind.fromRaw(it.kind) == kind }?.note
     }
 
     // To-dos (iOS `:160-175`, SVG-414)
 
     /**
-     * [day] with the to-dos [todosDue] answers for it appended (iOS `withTodos`): `TODO` is the last kind, so the kind order
-     * holds. Nothing is asked while `filter.todo` is off, or with no farm.
+     * [day] with the to-dos [todosDue] answers for it appended (iOS `withTodos`): `TODO` is the last kind, so the kind
+     * order holds. Nothing is asked while `filter.todo` is off, or with no farm.
      */
     private fun withTodos(day: CalendarDay, filters: CalendarFilters, todosDue: CalendarTodosDue?): CalendarDay {
         if (todosDue == null || !filters.isEnabled(CalendarEntryKind.TODO)) return day
