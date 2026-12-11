@@ -74,6 +74,14 @@ sealed interface CalendarEntry {
     data object NightMarket : CalendarEntry {
         override val kind get() = CalendarEntryKind.NIGHT_MARKET
     }
+
+    /**
+     * A to-do of the farm due that day (iOS `case todo(id:title:)`, SVG-414): [id] is its id in the to-do store. Only
+     * the screen's model adds one ([CalendarModel], from `todosDue`); the engine never makes one.
+     */
+    data class Todo(val id: String, val title: String) : CalendarEntry {
+        override val kind get() = CalendarEntryKind.TODO
+    }
 }
 
 /** One day of a season, with its entries ordered by [CalendarEntryKind], then by table order (iOS `CalendarDay`). */
