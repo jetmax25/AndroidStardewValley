@@ -148,6 +148,11 @@ class FloorBrowserAndTreasureModelTest {
         assertTrue(browser.isExpanded(41))
         browser.toggleExpanded(41)
         assertFalse(browser.isExpanded(41))
+        // Android's: monster names are searched too (the frozen band's monster starts at 41; 40 is a reward floor).
+        browser.search.value = "Normal Frozen"
+        browser.assertEventually("Normal Frozen" to 41, "monster names are not searched") {
+            it.search to it.shownFloors.firstOrNull()
+        }
     }
 
     /** The focused floor stays listed while hide-reached hides the floors above the deepest. */
@@ -164,6 +169,9 @@ class FloorBrowserAndTreasureModelTest {
         assertEquals(setOf(31), model.expanded.value)
         assertTrue("the floor is not open under its row", model.isExpanded(31))
         assertEquals("the screen does not scroll to the floor", 31, model.scrollTarget.value)
+        // iOS SVG-217's decision: the focused floor is exempt from hide completed only; the search still applies.
+        model.search.value = "zzz"
+        model.assertEventually(false, "the focused floor skipped the search") { 31 in it.shownFloors }
     }
 
     /** Android's: a collected chest drops from its floor's row (the planner's detail), and the row opens its items. */
@@ -209,6 +217,19 @@ class FloorBrowserAndTreasureModelTest {
         model.assertEventually(listOf(10), "farm 1 lost its chest") {
             it.rows.filter { row -> row.isCollected }.map { row -> row.floor }
         }
+    }
+
+    /** Android's: the deepest floor's own chest is reached, and a search for "Floor 20" finds that floor's chest only. */
+    @Test
+    fun treasureAtTheDeepestFloorIsReachedAndSearchesByFloor() {
+        setDeepest(40)
+        val model = treasure()
+        model.assertEventually("Floor 40", "the deepest floor's chest is not reached") {
+            it.rows.first { row -> row.floor == 40 }.subtitle
+        }
+        assertEquals("Floor 50 · Not reached yet", model.state.value.rows.first { it.floor == 50 }.subtitle)
+        model.search.value = "Floor 20"
+        model.assertEventually(listOf(20), "the floor words are not searched") { it.rows.map { row -> row.floor } }
     }
 
     @Test
