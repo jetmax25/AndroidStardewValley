@@ -54,12 +54,12 @@ The four villager write paths default their write player to the player the sourc
 
 ## Acceptance criteria
 
-- [ ] `grep -nE "writePlayer: suspend \(\) -> String = " app/src/main/java/com/pickledgames/stardewvalleyguide/villagers/` finds nothing.
-- [ ] `FriendshipProgressTest.aReadOnlyProgress_refusesAWrite`: `FriendshipProgress.readOnly(…).setSpouse("Abigail")` throws `IllegalStateException` and writes no row; its `spouseId()` reads as the full one does. `HeartEventProgressTest.aReadOnlyProgress_refusesAWrite`: the same for `setSeen`.
-- [ ] Two new cases in `RoomTestDbTest` (ASV-531's class, ASV-525's lock-check cases), `aHeldGiftLock_failsTheTest` and `aHeldFriendshipLock_failsTheTest` (each releases its own lock in a `finally`, ASV-525): a test body that leaves `FriendshipProgress.giftLock`, then `FriendshipProgress.lockFor(farm, player)`, held fails at teardown naming the lock.
-- [ ] Every existing test in the 23 files and the sprint-7a map tests green with no assertion changed (the diff of each is call-site arguments only; the PR lists the files).
-- [ ] `./gradlew assembleDebug` compiles with the defaults removed (no main caller relied on them).
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `grep -nE "writePlayer: suspend \(\) -> String = " app/src/main/java/com/pickledgames/stardewvalleyguide/villagers/` finds nothing. Close-out "Acceptance grep" (exit 1); CI-guarded by `WritePlayerSourceTest` (mutation 7). Ticked at the sprint-7a close from the Close-out above and CI: `build` passed on #336's head (run 48717227606).
+- [x] `FriendshipProgressTest.aReadOnlyProgress_refusesAWrite`: `FriendshipProgress.readOnly(…).setSpouse("Abigail")` throws `IllegalStateException` and writes no row; its `spouseId()` reads as the full one does. `HeartEventProgressTest.aReadOnlyProgress_refusesAWrite`: the same for `setSeen`. Close-out "New tests", mutations 1 and 2. Ticked at the sprint-7a close from the Close-out above and CI: `build` passed on #336's head (run 48717227606).
+- [x] Two new cases in `RoomTestDbTest` (ASV-531's class, ASV-525's lock-check cases), `aHeldGiftLock_failsTheTest` and `aHeldFriendshipLock_failsTheTest` (each releases its own lock in a `finally`, ASV-525): a test body that leaves `FriendshipProgress.giftLock`, then `FriendshipProgress.lockFor(farm, player)`, held fails at teardown naming the lock. Close-out "Lock check", mutations 4 to 6. Ticked at the sprint-7a close from the Close-out above and CI: `build` passed on #336's head (run 48717227606).
+- [x] Every existing test in the 23 files and the sprint-7a map tests green with no assertion changed (the diff of each is call-site arguments only; the PR lists the files). Close-out "Test sweep" (26 files, call-site arguments only). Ticked at the sprint-7a close from the Close-out above and CI: `build` passed on #336's head (run 48717227606).
+- [x] `./gradlew assembleDebug` compiles with the defaults removed (no main caller relied on them). Ticked at the sprint-7a close from the Close-out above and CI: `build` passed on #336's head (run 48717227606).
+- [x] Validate command green (`.claude/sprint-config.json`). Ticked at the sprint-7a close from the Close-out above and CI: `build` passed on #336's head (run 48717227606). The sprint-7a exit demo's `master` `e764b9e3` is also green (run 48768010687).
 
 ## Decisions taken by agents
 
