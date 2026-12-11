@@ -14,6 +14,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -208,6 +209,35 @@ class PrepChecklistModelTest {
         prep.add("Torch")
         assertEquals("a line added again came back checked", false, prep.row("Torch").isChecked)
         assertEquals(emptySet<String>(), timed { store.completedIds(farm, CaveGuideDomains.MINES_PREP).first() })
+    }
+
+    /** Review of #355 (R4): A–Z sorts "Your items" too; in-game keeps the order added. */
+    @Test
+    fun aToZSortsYourItemsToo() {
+        val prep = model()
+        prep.add("Torch")
+        prep.add("Rope")
+        assertEquals(listOf("Torch", "Rope"), prep.state.value.sections.last().rows.map { it.title })
+        prep.select("Sort", "A–Z")
+        prep.await(listOf("Rope", "Torch")) { it.sections.last().rows.map { r -> r.title } }
+    }
+
+    /** With no farm the list is loaded and empty of checks, and no write lands anywhere. */
+    @Test
+    fun withNoFarmNothingIsWritten() {
+        val prep = PrepChecklistModel(
+            categories = PREP, itemName = NAMES::get, store = store, farm = flowOf(null),
+            player = ChecklistPlayer.HOST, displayOptions = displayOptions, scope = room.scope(Dispatchers.Default),
+        )
+        prep.awaitLoaded()
+        assertNull(prep.state.value.farmId)
+        assertEquals(listOf("Salad", "Bread", "Cherry Bomb"), prep.state.value.shownTitles)
+        assertFalse(timed { prep.addCustomItem("Torch") })
+        timed { prep.toggle(prep.row("Bread")) }
+        timed { prep.removeCustomItem("Torch") }
+        timed { prep.reset() }
+        assertEquals("a write with no farm landed", emptyList<String>(),
+            room.db.getTrackerProgressDao().allRows(farm).map { it.entityId })
     }
 
     private companion object {

@@ -4,11 +4,15 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.DailyDomainRegistrations
 import com.pickledgames.stardewvalleyguide.farm.DailyDomains
+import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -107,6 +111,12 @@ class MinesPrepChecklistTest {
         assertFalse(prep.isCustomChecked("Torches"))
         prep.removeCustomItem("Ladder \"spare\"")
         assertNull(text(MinesPrepChecklist.CUSTOM_ID))
+        // Review of #355: removing an unchecked line clears nothing and writes no flag row.
+        assertFalse(prep.isCustomChecked("Ladder \"spare\""))
+        assertEquals(
+            "removing an unchecked line wrote its flag", emptySet<String>(),
+            store.progress(farm, CaveGuideDomains.MINES_PREP).first().keys,
+        )
 
         store.setText(farm, CaveGuideDomains.MINES_PREP, MinesPrepChecklist.CUSTOM_ID, "not json")
         assertEquals("unreadable text reads as no lines", emptyList<String>(), prep.customItems())
@@ -182,6 +192,61 @@ class MinesPrepChecklistTest {
             pool.shutdownNow()
             racing.close()
         }
+    }
+
+    /** Review of #355: a second tap unticks, for a suggested item and for a custom line. */
+    @Test
+    fun aSecondToggleUnticks() = runBlocking {
+        val prep = checklist()
+        prep.addCustomItem("Torch")
+        prep.toggle("(O)286")
+        prep.toggleCustom("Torch")
+        assertTrue(prep.isChecked("(O)286"))
+        assertTrue(prep.isCustomChecked("Torch"))
+        prep.toggle("(O)286")
+        prep.toggleCustom("Torch")
+        assertFalse("the item's second tap did not untick", prep.isChecked("(O)286"))
+        assertFalse("the line's second tap did not untick", prep.isCustomChecked("Torch"))
+    }
+
+    /**
+     * Review of #355 (R2): iOS decodes `[String]` or nothing; every other shape of the `custom` text reads as no lines
+     * (as `TrackerDomainIndexTest.anIndexThatIsNotAJsonArrayOfStringsReadsAsEmpty`).
+     */
+    @Test
+    fun customLinesThatAreNotAJsonArrayOfStringsReadAsNone() = runBlocking {
+        val prep = checklist()
+        for (bad in listOf("not json", "[1,2]", "[\"a\",null]", "{\"a\":1}", "[\"a\"] trailing")) {
+            store.setText(farm, CaveGuideDomains.MINES_PREP, MinesPrepChecklist.CUSTOM_ID, bad)
+            assertEquals(bad, emptyList<String>(), prep.customItems())
+            assertEquals(bad, emptyList<String>(), MinesPrepChecklist.decode(bad))
+        }
+    }
+
+    /**
+     * A20 on a two-player farm (as `MinesProgressTest.aWriteAfterASwitchToAFarmhandLandsOnTheFarm`): the viewed player
+     * is switched to the farmhand Sam, then a box and a line are written at once. `minesPrep` is shared, so the rows
+     * land under the host (`playerId ""`) and the host reads them.
+     */
+    @Test
+    fun aWriteAfterASwitchToAFarmhandLandsOnTheFarm() = runBlocking {
+        val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
+        val sam = coop.addPlayer(farm, "Sam")
+        val viewed = MinesPrepChecklist(store, farm, prepTable, ChecklistPlayer(coop))
+        assertTrue(coop.setViewedPlayer(farm, sam.id))
+        assertEquals("the farmhand is viewed", sam.id, coop.viewedPlayerId(farm))
+
+        viewed.toggle("(O)286")
+        viewed.addCustomItem("Torch")
+
+        val rows = room.db.getTrackerProgressDao().allRows(farm).filter { it.domain == CaveGuideDomains.MINES_PREP }
+        assertEquals(
+            setOf("item.(O)286" to ProgressScope.HOST, MinesPrepChecklist.CUSTOM_ID to ProgressScope.HOST),
+            rows.map { it.entityId to it.playerId }.toSet(),
+        )
+        val host = checklist().observe().first()
+        assertTrue("the host reads the box", host.isChecked("(O)286"))
+        assertEquals(listOf("Torch"), host.customItems)
     }
 
     private companion object {
