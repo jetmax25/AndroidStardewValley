@@ -6,6 +6,7 @@ import com.pickledgames.stardewvalleyguide.calendar.CalendarTestBed.Companion.to
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.notes.NotesSource
+import com.pickledgames.stardewvalleyguide.notes.TodoRepeat
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.notes.TodoToggle
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -173,6 +174,29 @@ class CalendarTodoTest {
         // A change to the old farm's to-dos no longer reaches the model.
         bed.setTodos(farmA.id, mapOf(todoKey(Season.SUMMER, 10, 1) to listOf(CalendarTodo("a2", "A's too"))))
         model.state.assertEventually(listOf(4)) { it.days(showing = CalendarEntryKind.TODO) }
+    }
+
+    /**
+     * The implementer's case (review N1): over a real [TodoStore], a repeating to-do with no due day is due on the farm's
+     * own day ([TodoStore.dueOn]'s "today"), read again on every farm read, so the mark moves with a new day.
+     */
+    @Test
+    fun anUnanchoredRepeatingTodoIsMarkedOnTheFarmsDay() {
+        val farmBed = bed.farmBed
+        val store = farmBed.store
+        val todoStore = TodoStore(
+            store, farmBed.farm,
+            today = { NotesSource.dayOf(store.farms().first().firstOrNull { it.id == farmBed.farm }) },
+        )
+        assertNotNull(farmBed.timed { todoStore.add(title = "Water the crops", repeat = TodoRepeat.DAILY) })
+        val model = CalendarModel(
+            Fixtures.engine(), FestivalTables.of(Fixtures.festivals), CalendarTestBed.NOTED_SHOPS,
+            CalendarTestBed.NOTED_EVENTS, CalendarTestBed::itemName, store, bed.displayOptions,
+            room.scope(Dispatchers.Default), todos = CalendarTodoSource.forFarms(store),
+        )
+        model.assertTodoDays(listOf(1), "an unanchored repeat is not due on the farm's day")
+        bed.advanceDay()
+        model.assertTodoDays(listOf(2), "the mark did not move with the farm's day")
     }
 
     /** The filter sheet has a "To-dos" section whose choices name the kind. */
