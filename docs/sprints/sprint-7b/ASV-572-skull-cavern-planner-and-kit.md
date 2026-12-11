@@ -23,8 +23,8 @@
 
 - [x] `SkullCavernRunPlannerTest` ports all 18 iOS cases by name (`neutralLuckTenStaircasesSixBombs` … `saturatingHelpers`), with iOS's numbers (`Int.max` → `Long.MAX_VALUE`). Evidence: `testDebugUnitTest --tests '*SkullCavern*'` → `SkullCavernRunPlannerTest` tests="18" failures="0" errors="0"; mutations M7–M12 below.
 - [x] `SkullCavernProgressTest.lastKitPerFarmAndLuckResetsOnDayAdvance` (through `FarmStore.advanceDay`: luck back to neutral, the kit's counts kept, the other farm untouched), `bestTierWinsWhenSeveralLuckFlagsAreSet`, `storageShapes` (the text is exactly `{"bombs":6,"cherryBombs":0,"foodServings":0,"megaBombs":0,"staircases":10}`; `skullLuck` holds only `luck.good`; very bad leaves only `luck.veryBad`; neutral leaves none; `{"staircases":4}` reads 4 and zeros; `not json` reads empty; `clear` stores no text). Evidence: `SkullCavernProgressTest` tests="6" failures="0"; mutations M3–M6, M13–M15 below.
-- [x] `SkullCavernProgressTest.twoKitChangesOnTwoThreadsBothLand`: two `update { it.copy(staircases = it.staircases + 1) }` from 10 on **two real threads** (a store with `io = Dispatchers.IO`, never `RoomTestDb.io`), gated so both read before either writes when unlocked, end at 12; it fails with the lock removed or the read moved above the lock (close-out records how). Evidence: mutations M1, M2 below (`AssertionError at SkullCavernProgressTest.kt:189`, both writers read 10).
-- [x] Every test here that advances the day calls `DailyDomainRegistrations.registerAll()` first (`farm/DailyDomainRegistrations.kt:16`; as `DailyDomainRegistrationsTest` does), so `FarmStore.advanceDay` knows `minesPrep` and `skullLuck` as daily domains. Evidence: the only day-advancing test, `lastKitPerFarmAndLuckResetsOnDayAdvance`, calls it first; mutation M13 (`skullLuck` dropped from the registrations) fails it.
+- [x] `SkullCavernProgressTest.twoKitChangesOnTwoThreadsBothLand`: two `update { it.copy(staircases = it.staircases + 1) }` from 10 on **two real threads** (a store with `io = Dispatchers.IO`, never `RoomTestDb.io`), gated so both read before either writes when unlocked, end at 12; it fails with the lock removed or the read moved above the lock (close-out records how). Evidence: mutations M1, M2 below (`AssertionError at SkullCavernProgressTest.kt:197`, both writers read 10).
+- [x] Every test here that advances the day calls `DailyDomainRegistrations.registerAll()` first (`farm/DailyDomainRegistrations.kt:16`; as `DailyDomainRegistrationsTest` does), so `FarmStore.advanceDay` knows `minesPrep` and `skullLuck` as daily domains. Evidence: both day-advancing tests, `lastKitPerFarmAndLuckResetsOnDayAdvance` and `aKitOnlyUpdateNeverRestoresLuckTheDayAdvanceCleared`, call it first; mutation M13 (`skullLuck` dropped from the registrations) fails it.
 - [x] Validate command green (`.claude/sprint-config.json`). Evidence: close-out below.
 
 ## Decisions taken by agents
@@ -41,9 +41,9 @@
 | Public API: `observe()`, `setLastKit`, `setLuck`, `update`, `clear`; the companion's `kit(text, luck)`, `luck(rows)`, `encode(kit)`, `luckId(tier)` are public for ASV-573's model tests. | iOS's `luckToday` getter is `observe().first().luck` here; there is no separate luck flow. |
 | `update` reads the text with `FarmStore.slots` (the `TrackerProgressDao.find` query the race test gates on) and the luck with `FarmStore.rows`, both inside the lock. | The gate needs one recognisable read; the luck read is inside the same lock. |
 | An extra Android test, `aWriteAfterASwitchToAFarmhandLandsOnTheFarm` (A20), beside the four the ticket names. | The sprint's co-op rule, as `MinesProgressTest`. |
-| Review of #354: `update` writes the luck flags only when the transform changed the luck; a kit-only change writes the text alone. Test `aKitOnlyUpdateNeverRestoresLuckTheDayAdvanceCleared` runs `FarmStore.advanceDay` from inside the transform (between the update's read and its write) and asserts no luck row comes back (mutant M14, always rewrite the luck, fails it). | `FarmStore.advanceDay` takes no lock of ours, so rewriting the luck read before it would bring yesterday's luck back. Differs from iOS's `lastKit` setter (always writes the luck), which runs on the main actor where no day advance can interleave. `setLastKit` still writes both, as iOS. |
+| Review of #354: `update` writes the luck flags only when the transform changed the luck; a kit-only change writes the text alone. Test `aKitOnlyUpdateNeverRestoresLuckTheDayAdvanceCleared` runs `FarmStore.advanceDay` from inside the transform (between the update's read and its write) and asserts no luck row comes back (mutant M14, always rewrite the luck, fails it). Both directions are pinned in `bestTierWinsWhenSeveralLuckFlagsAreSet`: `update { it }` leaves all four stray flags, `update { it.copy(luck = BAD) }` leaves only `luck.bad` (mutants A, B and M14b fail it). | `FarmStore.advanceDay` takes no lock of ours, so rewriting the luck read before it would bring yesterday's luck back. Differs from iOS's `lastKit` setter (always writes the luck), which runs on the main actor where no day advance can interleave. `setLastKit` still writes both, as iOS. One more difference: iOS's stepper, through that setter, trims stray luck flags to one on every count edit, while Android's kit-only update leaves them; no visible difference, since both read the best set tier and no Android writer sets more than one. |
 | Review of #354: the race gate holds each read up to `GATE_SECONDS` = 3 s. | As ASV-568: a 1 s gate let an unlocked mutant pass on a loaded machine. M1 and M2 re-run with it: both fail. |
-| Review of #354: `storageShapes` also pins `{"staircases":"4"}` (wrong type) and `{"staircases":4} x` (trailing text) as the empty kit (mutant M15, quoted numbers accepted, fails it). | The decoder claims in the row above, now tested. |
+| Review of #354: `storageShapes` also pins `{"bombs":6,"staircases":"4"}` (wrong type: the whole kit unreadable, `bombs` too, as iOS's `JSONDecoder`) and `{"staircases":4} x` (trailing text) as the empty kit (mutants M15, quoted numbers accepted, and E, a wrong-type value skipped, fail it). | The decoder claims in the row above, now tested. |
 
 ## Close-out
 
@@ -64,7 +64,7 @@ Mutations (each applied alone, the named test run, then reverted; scratch script
 
 | # | Mutation | Failing test |
 |---|---|---|
-| M1 | `update` without `lockFor(farmId).withLock` | `twoKitChangesOnTwoThreadsBothLand` (`AssertionError at SkullCavernProgressTest.kt:189`: both read 10, 11 stored) |
+| M1 | `update` without `lockFor(farmId).withLock` | `twoKitChangesOnTwoThreadsBothLand` (`AssertionError at SkullCavernProgressTest.kt:197`: both read 10, 11 stored) |
 | M2 | `update`'s read moved above the lock (write still locked) | `twoKitChangesOnTwoThreadsBothLand` (same line) |
 | M3 | `luck(rows)` picks the worst set tier | `bestTierWinsWhenSeveralLuckFlagsAreSet` |
 | M4 | the luck setter never clears the other flags | `storageShapes` |
@@ -79,8 +79,14 @@ Mutations (each applied alone, the named test run, then reverted; scratch script
 | M13 | `skullLuck` dropped from `DailyDomainRegistrations.DOMAINS` | `lastKitPerFarmAndLuckResetsOnDayAdvance` |
 | M14 | `update` always rewrites the luck it read | `aKitOnlyUpdateNeverRestoresLuckTheDayAdvanceCleared` (`AssertionError`, yesterday's luck back) |
 | M15 | the decoder accepts a quoted number | `storageShapes` |
+| A | `update`'s luck branch deleted (never writes a luck change) | `bestTierWinsWhenSeveralLuckFlagsAreSet` (only `luck.bad` expected) |
+| B | a kit-only `update` writes neutral luck | `bestTierWinsWhenSeveralLuckFlagsAreSet` (four flags expected) |
+| M14b | M14 again, against the both-directions test | `bestTierWinsWhenSeveralLuckFlagsAreSet` |
+| E | a wrong-type value skipped (`else -> reader.skipValue()`) instead of failing the decode | `storageShapes` (`{"bombs":6,"staircases":"4"}` must read empty) |
 
-Review of #354: after merging `origin/master`, M1 and M2 were re-run with the 3 s gate and still fail (`AssertionError at SkullCavernProgressTest.kt:189`); `testDebugUnitTest --tests '*SkullCavern*'` → 18 + 6 tests, 0 failures.
+The tests in `runBlocking { }` report the line of their `fun` declaration (Kotlin's coroutine frame): A, B, M14b at `:106`, M14 at `:89`, E and M15 at `:127`. The race test is not, and reports its assertion line, `:197`.
+
+Review of #354: after merging `origin/master`, M1 and M2 were re-run with the 3 s gate and still fail (`AssertionError at SkullCavernProgressTest.kt:197`); `testDebugUnitTest --tests '*SkullCavern*'` → 18 + 6 tests, 0 failures. Second review (delta of `3cbdfba8`): mutants A, B, M14b, E added; M1 and M2 re-run, both fail at `:197`; the SkullCavern tests pass again.
 
 Notes for dependent tickets:
 - ASV-573: build the planner with `SkullCavernRunPlanner(tables.caveAreas.skullCavernPlannerConstants!!, tables.caveAreas.qiFloorTargets)` (it filters to the Skull Cavern itself); a stepper writes through `SkullCavernProgress.update { it.copy(...) }`, the luck picker through `setLuck`; read with `observe()`. Counts and estimates are `Long`. `RunEstimate.breakdown` is iOS's engine text, to be rewritten by the model. Test helper: `CaveAreaFixtures.planner()` (extension in `SkullCavernRunPlannerTest.kt`).

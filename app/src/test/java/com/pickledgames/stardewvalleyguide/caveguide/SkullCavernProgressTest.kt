@@ -110,8 +110,15 @@ class SkullCavernProgressTest {
         store.setCompleted(farm, CaveGuideDomains.SKULL_LUCK, "luck.veryBad", true)
         store.setCompleted(farm, CaveGuideDomains.SKULL_LUCK, "luck.veryGood", true)
         assertEquals(LuckTier.VERY_GOOD, kit().luck)
-        // The write path's fresh read agrees; a luck write leaves one flag.
+        // The write path's fresh read agrees, and a kit-only update writes no luck row: the four flags stay.
         assertEquals(LuckTier.VERY_GOOD, progress.update { it }.luck)
+        assertEquals(
+            setOf("luck.bad", "luck.good", "luck.veryBad", "luck.veryGood"), completed(CaveGuideDomains.SKULL_LUCK),
+        )
+        // An update that changes the luck writes it: one flag left.
+        assertEquals(LuckTier.BAD, progress.update { it.copy(luck = LuckTier.BAD) }.luck)
+        assertEquals(setOf("luck.bad"), completed(CaveGuideDomains.SKULL_LUCK))
+        // A luck write leaves one flag.
         progress.setLuck(LuckTier.VERY_GOOD)
         assertEquals(setOf("luck.veryGood"), completed(CaveGuideDomains.SKULL_LUCK))
     }
@@ -136,7 +143,7 @@ class SkullCavernProgressTest {
         assertEquals("missing keys read as 0", RunKit(staircases = 4), kit())
         store.setText(farm, CaveGuideDomains.SKULL_CAVERN, "skull.lastKit", "not json")
         assertEquals(RunKit.EMPTY, kit())
-        store.setText(farm, CaveGuideDomains.SKULL_CAVERN, "skull.lastKit", """{"staircases":"4"}""")
+        store.setText(farm, CaveGuideDomains.SKULL_CAVERN, "skull.lastKit", """{"bombs":6,"staircases":"4"}""")
         assertEquals("a quoted number is the wrong type: the whole kit is unreadable", RunKit.EMPTY, kit())
         store.setText(farm, CaveGuideDomains.SKULL_CAVERN, "skull.lastKit", """{"staircases":4} x""")
         assertEquals("trailing text makes the whole kit unreadable", RunKit.EMPTY, kit())

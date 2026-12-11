@@ -66,7 +66,7 @@ class SkullCavernProgress(
     /**
      * An edit (iOS writes it past the check-off wrapper): [transform] of the kit stored now. A read-modify-write: it
      * runs under the per-farm [lockFor] and reads the kit fresh inside it, never a kit a screen drew, so two quick taps
-     * (or two screens) each change what the other wrote. Returns the kit written.
+     * (or two screens) each change what the other wrote. Returns [transform]'s kit.
      *
      * When [transform] leaves the luck as read, only the kit's text is written: the luck rows are not rewritten, so a
      * "Next day" ([FarmStore.advanceDay], which takes no lock of ours) clearing the luck between this read and the
