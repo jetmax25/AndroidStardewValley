@@ -30,7 +30,7 @@ data class ParrotUnlockRow(
     val isBought: Boolean,
     /** The farm's walnuts found minus spent ([IslandCounter.available]). */
     val available: Int,
-    /** The unlock's table order (the in-game sort keeps it). */
+    /** The unlock's `inGameOrder` field from the data (the in-game sort's key), not its position in the table. */
     override val inGameOrder: Int,
 ) : TrackerRow {
     override val title: String get() = name

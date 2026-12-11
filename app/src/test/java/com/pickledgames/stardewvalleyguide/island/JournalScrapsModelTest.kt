@@ -110,6 +110,8 @@ class JournalScrapsModelTest {
         model.await("A–Z by the clue", listOf(10, 2, 1)) { s -> s.rows.map { it.number } }
         model.search.value = "dig spot"
         model.await("the clue", listOf(2)) { s -> s.rows.map { it.number } }
+        val clue = model.state.value.rows.single().subtitle
+        assertEquals("the row's second line is its clue", "Map: a dig spot by a palm.", clue)
         model.search.value = "scrap 10"
         model.await("the title", listOf(10)) { s -> s.rows.map { it.number } }
         model.search.value = ""
@@ -125,6 +127,21 @@ class JournalScrapsModelTest {
         model.await("farm B sees farm A's scrap", false) { s -> s.rows.any { it.isFound } }
         timed { store.selectFarm(farmA) }
         model.await("back on farm A", true) { s -> s.rows.firstOrNull { it.id == "scrap-10" }?.isFound ?: false }
+    }
+
+    /** A search with no match says so; its way out clears the search (never a completion write) and every scrap shows. */
+    @Test
+    fun aSearchWithNoMatchesSaysSoAndItsWayOutClearsIt() {
+        val model = model()
+        model.await("loaded", 3) { it.rows.size }
+        model.search.value = "zzz"
+        model.await("no matches", ListEmptyState.NoMatches) { it.emptyState }
+        assertEquals(emptyList<JournalScrapRow>(), model.state.value.rows)
+        model.resolve(ListEmptyState.NoMatches)
+        assertEquals("", model.search.value)
+        model.await("cleared", listOf(1, 2, 10)) { s -> s.rows.map { it.number } }
+        assertNull(model.state.value.emptyState)
+        assertEquals("the way out wrote a completion", emptyList<String>(), completed(farmA, IslandDomains.JOURNAL_SCRAPS))
     }
 
     /**

@@ -129,9 +129,13 @@ class ParrotUnlocksModelTest {
         assertEquals("the sort moved the pin", "west", model.state.value.next?.id)
         select("Hide completed", model.menu)
         model.await("hide completed", listOf("west", "farmhouse")) { s -> s.shownRows.map { it.id } }
+        model.search.value = "south" // only in West's area ("Island South"), in no name
+        model.await("the search matches the area", listOf("west")) { s -> s.shownRows.map { it.id } }
+        assertEquals("west", model.state.value.next?.id)
+        assertEquals(emptyList<ParrotUnlockRow>(), model.state.value.rows)
         model.search.value = "farm"
-        model.await("search", listOf("farmhouse")) { s -> s.rows.map { it.id } }
-        assertNull("the pin ignores the search", model.state.value.next)
+        model.await("the pin ignores the search", null) { it.next }
+        assertEquals(listOf("farmhouse"), model.state.value.rows.map { it.id })
         model.search.value = "zzz"
         model.await("no matches", ListEmptyState.NoMatches) { it.emptyState }
         model.resolve(ListEmptyState.NoMatches)
@@ -157,6 +161,10 @@ class ParrotUnlocksModelTest {
         timed { store.selectFarm(farmA) }
         unlocks.await("back on farm A", listOf("north")) { s -> s.shownRows.filter { it.isBought }.map { it.id } }
         assertEquals("Spent 1 · Available 5", unlocks.state.value.counter.balanceText)
+        // Bought wins over affordable: north costs 1 with 5 available.
+        val north = row(unlocks, "north")
+        assertEquals(5 to 1, north.available to north.cost)
+        assertEquals("Bought", north.stateText)
     }
 
     /**
