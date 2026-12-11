@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.monsters
 
+import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideDomains
+import com.pickledgames.stardewvalleyguide.caveguide.MinesProgress
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import kotlinx.coroutines.flow.Flow
@@ -30,11 +32,11 @@ data class MonsterReach(val deepestFloor: Int, val gingerIslandUnlocked: Boolean
 
     companion object {
         /**
-         * The Cave Guide's `mines` domain (shared, `ProgressScope.swift:80`) and its int slot `deepestFloor`; read
-         * only here. Its writer is the Cave Guide (S7): these strings must equal that writer's.
+         * The Cave Guide's `mines` domain (shared, `ProgressScope.swift:80`) and its int slot `deepestFloor`: the very
+         * strings its writer, [MinesProgress] (ASV-562), stores under.
          */
-        const val MINES_DOMAIN = "mines"
-        const val DEEPEST_FLOOR_ID = "deepestFloor"
+        const val MINES_DOMAIN = CaveGuideDomains.MINES
+        const val DEEPEST_FLOOR_ID = MinesProgress.DEEPEST_FLOOR_ID
 
         /**
          * Farm [farmId]'s reach as it changes: the deepest floor (absent or negative = 0) and the farm's Ginger Island
