@@ -69,8 +69,9 @@ class CalendarScreenshotTest {
     @Test fun root_dark() = capture("calendar_root_dark", dark = true)
 
     /**
-     * ASV-507: Spring 7's sheet over the Calendar (the Queen of Sauce's recipe row, the facts' one card, "Done"), at its
-     * half-height detent. `captureScreenRoboImage`: the sheet is its own window.
+     * ASV-507: Spring 7's sheet over the Calendar (the Queen of Sauce's recipe row, the facts' one card, "Done"), open
+     * at half the window (iOS `.medium`), its backdrop filling the sheet below the content. `captureScreenRoboImage`: the
+     * sheet is its own window.
      */
     @Test fun day_sheet_light() = capture("calendar_day_sheet_light", dark = false, openDay = SHEET_DAY)
 

@@ -33,6 +33,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.test.espresso.Espresso
 import com.pickledgames.stardewvalleyguide.calendar.CalendarEngineTest.Fixtures
 import com.pickledgames.stardewvalleyguide.guidedata.CalendarTables
@@ -85,6 +86,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import kotlin.math.abs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -313,6 +315,8 @@ class CalendarScreenTest {
     private inline fun <reified T : CalendarDaySheet.Target> tapRow(sheet: CalendarDaySheet): CalendarDaySheet.Row {
         val index = sheet.rows.indexOfFirst { it.target is T }
         assertTrue("${sheet.title} has no ${T::class.simpleName} row: ${sheet.rows}", index >= 0)
+        val row = sheet.rows[index]
+        sheetRow(index).assert(hasContentDescription(listOfNotNull(row.title, row.subtitle).joinToString(", ")))
         sheetRow(index).performClick()
         compose.waitForIdle()
         return sheet.rows[index]
@@ -370,6 +374,58 @@ class CalendarScreenTest {
         compose.onNodeWithTag(CalendarDaySheetMetric.FACTS_TAG)
             .assert(hasContentDescription(CalendarTestBed.TUESDAY_SHOP_NOTE, substring = true))
         assertEquals(1, compose.onAllNodes(hasContentDescription(CalendarTestBed.TUESDAY_SHOP_NOTE, substring = true)).fetchSemanticsNodes().size)
+    }
+
+    private fun sheetTop(): Float =
+        compose.onNodeWithTag(CalendarDaySheetMetric.BACKDROP_TAG).fetchSemanticsNode().boundsInWindow.top
+
+    private fun windowHeight(): Float = context.resources.displayMetrics.heightPixels.toFloat()
+
+    private fun isAtHalf(): Boolean = abs(sheetTop() - windowHeight() / 2) < windowHeight() * EDGE_SLACK
+
+    private fun isAtTop(): Boolean = sheetTop() < windowHeight() * EDGE_SLACK
+
+    private fun handle(): SemanticsNodeInteraction = compose.onNodeWithTag(CalendarDaySheetMetric.HANDLE_TAG)
+
+    private fun handleHas(action: androidx.compose.ui.semantics.SemanticsPropertyKey<*>): Boolean =
+        compose.onAllNodes(hasTestTag(CalendarDaySheetMetric.HANDLE_TAG)).fetchSemanticsNodes()
+            .singleOrNull()?.config?.contains(action) == true
+
+    /**
+     * iOS's `.medium` and `.large` detents: a short day's sheet still opens at half the window (its backdrop fills the
+     * sheet), and a swipe up takes it to the top.
+     */
+    @Test
+    fun aShortDaysSheetOpensAtHalfTheWindowAndASwipeUpTakesItToTheTop() {
+        val model = CalendarTestBed(room, "calendar-screen-detents").model()
+        show(model)
+        openDay(model, 2)
+        waitFor("the sheet did not open at half the window (top ${sheetTop()} of ${windowHeight()})") { isAtHalf() }
+        compose.onNodeWithTag(CalendarDaySheetMetric.BACKDROP_TAG).performTouchInput { swipeUp() }
+        waitFor("a swipe up did not take the sheet to the top (top ${sheetTop()})") { isAtTop() }
+        assertNotNull("the swipe closed the sheet", model.daySheet.value)
+    }
+
+    /**
+     * The drag handle is one TalkBack stop with Material's handle actions: Expand at half height, Collapse at full
+     * height, and Dismiss, which closes the sheet in the model.
+     */
+    @Test
+    fun theHandleIsOneStopThatExpandsCollapsesAndDismisses() {
+        val bed = CalendarTestBed(room, "calendar-screen-handle")
+        val model = bed.model()
+        show(model)
+        openDay(model, 7)
+        waitFor("the handle offers no Expand at half height") { isAtHalf() && handleHas(SemanticsActions.Expand) }
+        assertTrue("the handle offers no Dismiss", handleHas(SemanticsActions.Dismiss))
+        handle().onChildren().assertCountEquals(0)
+        handle().performSemanticsAction(SemanticsActions.Expand)
+        waitFor("Expand did not take the sheet to the top") { isAtTop() && handleHas(SemanticsActions.Collapse) }
+        handle().performSemanticsAction(SemanticsActions.Collapse)
+        waitFor("Collapse did not bring the sheet back to half") { isAtHalf() && handleHas(SemanticsActions.Expand) }
+        handle().performSemanticsAction(SemanticsActions.Dismiss)
+        assertSheetClosed(model, "the handle's Dismiss")
+        assertEquals("Dismiss opened something", emptyList<String>(), bed.itemsOpened.toList())
     }
 
     /** A swipe down and Back on the sheet's own window close the sheet in the model, as "Done" does. */
@@ -651,6 +707,19 @@ class CalendarScreenTest {
         assertKept("Back from the festivals")
     }
 
+    /** In the shell, Back on the open sheet closes the sheet and leaves the Calendar where it is. */
+    @Test
+    fun backOnTheSheetClosesItAndStaysOnTheCalendar() {
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(CalendarRoutes.calendar(ShellTab.Explore))
+        val model = routeModel(ShellTab.Explore)
+        openDay(model, 9)
+        Espresso.pressBack()
+        assertSheetClosed(model, "Back")
+        assertEquals("tab/Explore/calendar", route())
+    }
+
     /** The open day's sheet is drawn again, as it was, when the Calendar is shown again after a tab switch and Back. */
     @Test
     fun aTabSwitchAndBackDrawTheOpenDaysSheetAgain() {
@@ -728,7 +797,11 @@ class CalendarScreenTest {
             assertEquals("tab/$key/calendar", route())
             val model = routeModel(shellTab)
 
-            val festival = tapRow<CalendarDaySheet.Target.Festival>(openDay(model, EGG_FESTIVAL_DAY))
+            val festivalSheet = openDay(model, EGG_FESTIVAL_DAY)
+            // The festival's row names its location under its title (iOS `Row.subtitle`); `tapRow` checks it is read.
+            val location = festivalSheet.rows.first { it.target is CalendarDaySheet.Target.Festival }.subtitle
+            assertFalse("the festival row has no location", location.isNullOrBlank())
+            val festival = tapRow<CalendarDaySheet.Target.Festival>(festivalSheet)
             assertEquals(CalendarRoutes.festival(shellTab, (festival.target as CalendarDaySheet.Target.Festival).id), route())
             assertSheetClosed(model, "the festival row on $key")
             tab(shellTab).assertIsSelectedTab()
@@ -920,6 +993,9 @@ class CalendarScreenTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        /** How far from half the window, or from its top, a sheet may sit: 5 % of the window's height. */
+        const val EDGE_SLACK = 0.05f
 
         const val SUMMER_9 = "Summer 9 · Tuesday"
 
