@@ -137,13 +137,16 @@ class IslandSourceTest {
             source.snapshots.await("farm A", a) { Triple(it.farmId, it.gingerIslandUnlocked, it.walnuts) }
 
             farm.value = StoredFarm(farmB, "B", FarmContext.NEW_FARM_DEFAULT)
-            val end = System.currentTimeMillis() + 1_000
-            while (System.currentTimeMillis() < end) {
-                val now = source.snapshots.value
-                assertEquals("B's flag drawn before B's rows were read", a, now?.let { Triple(it.farmId, it.gingerIslandUnlocked, it.walnuts) })
-                Thread.sleep(10)
+            try {
+                val end = System.currentTimeMillis() + 1_000
+                while (System.currentTimeMillis() < end) {
+                    val now = source.snapshots.value?.let { Triple(it.farmId, it.gingerIslandUnlocked, it.walnuts) }
+                    assertEquals("B's flag drawn before B's rows were read", a, now)
+                    Thread.sleep(10)
+                }
+            } finally {
+                gate.countDown() // A failure above must not leave B's read held while the scope is joined.
             }
-            gate.countDown()
             source.snapshots.await("farm B", b) { Triple(it.farmId, it.gingerIslandUnlocked, it.walnuts) }
             assertEquals("a snapshot mixed two farms", emptyList<Any>(), seen.toList().filter { it != a && it != b })
         }
