@@ -5,6 +5,9 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.animals.AnimalRosterStore
 import com.pickledgames.stardewvalleyguide.buildings.BuildingsProgress
+import com.pickledgames.stardewvalleyguide.caveguide.MinesPrepChecklist
+import com.pickledgames.stardewvalleyguide.caveguide.MinesProgress
+import com.pickledgames.stardewvalleyguide.caveguide.SkullCavernProgress
 import com.pickledgames.stardewvalleyguide.crafting.CraftingProgress
 import com.pickledgames.stardewvalleyguide.crops.PlantingsStore
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
@@ -350,10 +353,11 @@ class RoomTestDb(
 
         /**
          * Every process-wide lock the check reads, for farms [farmIds] and players [playerIds], through each store's
-         * own `lockFor` (a key never used gets a fresh, unheld lock, which passes). One line per lock: S7b-ASV-590 adds
-         * its here (ASV-535 added the Quests, Raccoon, Fish Ponds and Secret Notes sources'; ASV-534 the friendship
-         * locks). The villager page's editor map is keyed by farm and villager, and no villager list is read, so for it
-         * the check walks the map's own entries and takes those of [farmIds].
+         * own `lockFor` (a key never used gets a fresh, unheld lock, which passes). One line per lock: ASV-535 added the
+         * Quests, Raccoon, Fish Ponds and Secret Notes sources'; ASV-534 the friendship locks; S7b-ASV-590 the Cave
+         * Guide's three (Mines progress, Mines prep, Skull Cavern). The villager page's editor map is keyed by farm and
+         * villager, and no villager list is read, so for it the check walks the map's own entries and takes those of
+         * [farmIds].
          */
         internal fun processLocks(farmIds: Collection<Long>, playerIds: Collection<String>): List<ProcessLock> = buildList {
             for (farm in farmIds) {
@@ -366,6 +370,9 @@ class RoomTestDb(
                 add(mapLock("QuestsSource.lockFor", QuestsSource::class.java, farm, QuestsSource.lockFor(farm)))
                 add(mapLock("RaccoonSource.lockFor", RaccoonSource::class.java, farm, RaccoonSource.lockFor(farm)))
                 add(mapLock("FishPondSource.lockFor", FishPondSource::class.java, farm, FishPondSource.lockFor(farm)))
+                add(mapLock("MinesProgress.lockFor", MinesProgress::class.java, farm, MinesProgress.lockFor(farm)))
+                add(mapLock("MinesPrepChecklist.lockFor", MinesPrepChecklist::class.java, farm, MinesPrepChecklist.lockFor(farm)))
+                add(mapLock("SkullCavernProgress.lockFor", SkullCavernProgress::class.java, farm, SkullCavernProgress.lockFor(farm)))
                 for ((key, lock) in FriendshipEditorEdits.editLocks) {
                     if (key.first == farm) add(mapLock(EDITOR_LOCK, FriendshipEditorEdits::class.java, key, lock))
                 }
