@@ -38,7 +38,9 @@ import org.robolectric.annotation.GraphicsMode
  * list on a new farm's date, Spring 1, year 1: the header and the 11 rows, next first) and
  * `calendar_festival_detail_light` / `_dark` (the Luau's page on a farm on Summer 1, year 1: the facts card, "Bring
  * this" and its unchecked soup row, "Shop" and its rows, "Tips" in one card), and `calendar_festival_detail_egg_light` /
- * `_dark` (the Egg Festival's page on Spring 1, year 1: a bring row with its Strawberry Seeds chip). No sprite is scaled, so the shots are
+ * `_dark` (the Egg Festival's page on Spring 1, year 1: a bring row with its Strawberry Seeds chip), and
+ * `calendar_festival_prize_shop_light` / `_dark` (ASV-509: the Desert Festival's page with its Calico Egg shop at "I have
+ * 100", the rows costing 100 or less marked "Affordable"). No sprite is scaled, so the shots are
  * exact on every platform: no threshold. `./gradlew recordRoborazziDebug` rewrites them.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -104,7 +106,25 @@ class FestivalScreenshotTest {
     fun festival_detail_egg_dark() =
         captureDetail("calendar_festival_detail_egg_dark", dark = true, id = "egg-festival", start = Season.SPRING to 1)
 
-    private fun captureDetail(name: String, dark: Boolean, id: String = "luau", start: Pair<Season, Int> = Season.SUMMER to 1) {
+    @Test
+    @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    fun festival_prize_shop_light() = capturePrizeShop("calendar_festival_prize_shop_light", dark = false)
+
+    @Test
+    @Config(qualifiers = "w411dp-h1400dp-xhdpi")
+    fun festival_prize_shop_dark() = capturePrizeShop("calendar_festival_prize_shop_dark", dark = true)
+
+    /** ASV-509: the Desert Festival's page on Spring 1, year 1, with "I have 100" Calico Eggs. */
+    private fun capturePrizeShop(name: String, dark: Boolean) =
+        captureDetail(name, dark, id = "desert-festival", start = Season.SPRING to 1, prizeShopHave = 100)
+
+    private fun captureDetail(
+        name: String,
+        dark: Boolean,
+        id: String = "luau",
+        start: Pair<Season, Int> = Season.SUMMER to 1,
+        prizeShopHave: Int = 0,
+    ) {
         val bed = FestivalTestBed(room, "festival-screenshot-$name", start = start)
         val model = runBlocking {
             val tables = FestivalTables.load(guideData)
@@ -117,7 +137,7 @@ class FestivalScreenshotTest {
         compose.registerIdlingResource(artIdle)
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
-                FestivalDetailScreen(model, farmName = "Home Farm", onToggle = {})
+                FestivalDetailScreen(model, farmName = "Home Farm", onToggle = {}, prizeShopHave = prizeShopHave)
             }
         }
         compose.waitUntil(TIMEOUT) {

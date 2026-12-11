@@ -4,6 +4,10 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.os.Looper
+import android.text.InputType
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -21,6 +25,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -36,6 +41,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelProvider
@@ -69,6 +75,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
+import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
@@ -89,6 +96,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -107,7 +115,8 @@ import org.robolectric.annotation.Config
  * `FestivalsWiringTests.swift:18-52`, `SearchTests.swift:776-813` and `TodayScreenWiringTests.swift:148` at `034ccf35`.
  * The screen's own cases host the screens over ASV-502/503's fixture bed ([FestivalTestBed]); the route cases run the
  * shell ([StardewShell]) over the real tables and assert every push with [ShellNavigator.currentRoute], on the Explore,
- * Farm and Today tabs (sprint-6a LANES rule 5).
+ * Farm and Today tabs (sprint-6a LANES rule 5). ASV-509 adds the prize shop (iOS `FestivalScreenTests.swift:119-158`,
+ * `FestivalsWiringTests.swift:54-87`).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h2400dp")
@@ -234,11 +243,16 @@ class FestivalScreenTest {
 
     // The detail, hosted alone (iOS `FestivalScreenTests.swift:60-118`)
 
-    private fun showDetail(model: FestivalDetailModel) {
+    private fun showDetail(model: FestivalDetailModel, prizeShopHave: Int = 0) {
         compose.setContent {
             val scope = rememberCoroutineScope()
             StardewTheme(darkTheme = false, language = "en") {
-                FestivalDetailScreen(model, farmName = "A Farm", onToggle = { id -> scope.launchEdit { model.toggle(id) } })
+                FestivalDetailScreen(
+                    model,
+                    farmName = "A Farm",
+                    onToggle = { id -> scope.launchEdit { model.toggle(id) } },
+                    prizeShopHave = prizeShopHave,
+                )
             }
         }
         waitFor("the page did not load") { model.state.value.isLoaded && exists(FestivalDetailMetric.ROOT_TAG) }
@@ -306,7 +320,7 @@ class FestivalScreenTest {
 
     /**
      * A day with no shop, tips or bring list draws only what it has (iOS: every part only when it has content): the
-     * Trout Derby's page is the facts card alone.
+     * Trout Derby's page is the facts card and its prize shop (ASV-509).
      */
     @Test
     fun aPartWithNoContentIsNotDrawn() {
@@ -378,6 +392,183 @@ class FestivalScreenTest {
         compose.waitForIdle()
         assertEquals("a tap on the row did not toggle it", 1, toggles)
         assertEquals(1, opened.size)
+    }
+
+    // The prize shop (ASV-509; iOS `FestivalScreenTests.swift:119-158`)
+
+    private fun stepper() = compose.onNodeWithTag(PrizeShopMetric.STEPPER_TAG)
+
+    private fun field() = compose.onNodeWithTag(PrizeShopMetric.FIELD_TAG)
+
+    private fun setProgress(node: SemanticsNodeInteraction, target: Float) {
+        val action = checkNotNull(node.fetchSemanticsNode().config.getOrNull(SemanticsActions.SetProgress)) { "not adjustable" }
+        compose.runOnIdle { action.action?.invoke(target) }
+        compose.waitForIdle()
+    }
+
+    private fun stepperReads(have: Int, currency: String = "Calico Eggs") =
+        hasTestTag(PrizeShopMetric.STEPPER_TAG) and hasStateDescription("$have $currency")
+
+    private fun fieldText(): String =
+        field().fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
+
+    /** The focused text editor's input type, as the keyboard would be told it. */
+    private fun focusedInputType(): Int = compose.runOnIdle {
+        fun editor(view: View): View? = when {
+            view.onCheckIsTextEditor() && view.hasFocus() -> view
+            view is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { editor(view.getChildAt(it)) }
+            else -> null
+        }
+        val view = checkNotNull(editor(compose.activity.window.decorView)) { "no focused text editor" }
+        EditorInfo().also { view.onCreateInputConnection(it) }.inputType
+    }
+
+    /**
+     * iOS `testThePrizeShopDrawsItsFieldStepperAndMarks`: the fixture Desert Festival with N = 20 draws the plank and
+     * the explanation, the field is a number field, the stepper is one adjustable stop "I have" reading "20 Calico Eggs"
+     * (+ gives 21, − gives 20), and every row is one stop "<title>, <subtitle>[, <state>]" opening its item.
+     */
+    @Test
+    fun thePrizeShopDrawsItsFieldStepperAndMarks() {
+        val bed = FestivalTestBed(room, "festival-screen-prize-shop")
+        val desert = bed.detail("desert-festival")
+        val shop = checkNotNull(desert.prizeShop)
+        showDetail(desert, prizeShopHave = 20)
+        assertEquals("Calico Egg shop", shop.title)
+        described(shop.title).assert(isHeading())
+        compose.onNode(hasText(shop.explanation)).assertExists()
+        // The field: a number keyboard, named "I have, Calico Eggs", showing the count.
+        field().assert(hasContentDescription("I have, Calico Eggs")).assert(hasSetTextAction())
+        assertEquals("20", fieldText())
+        field().performClick()
+        assertEquals("the field is not a number field", InputType.TYPE_CLASS_NUMBER, focusedInputType() and InputType.TYPE_MASK_CLASS)
+        // The stepper: one adjustable stop.
+        stepper().assert(hasContentDescription(PrizeShopMetric.I_HAVE)).assert(hasStateDescription("20 Calico Eggs"))
+        assertTrue("the stepper is under 44 dp", heightDp(stepper()) >= 44f)
+        assertEquals(20f, stepper().fetchSemanticsNode().config[SemanticsProperties.ProgressBarRangeInfo].current)
+        assertFalse("the stepper's text is a second stop", exists(hasText("I have 20 Calico Eggs")))
+        setProgress(stepper(), 21f)
+        stepper().assert(hasStateDescription("21 Calico Eggs"))
+        assertEquals("the step did not reach the field", "21", fieldText())
+        setProgress(stepper(), 20f)
+        stepper().assert(hasStateDescription("20 Calico Eggs"))
+        // The rows: one stop each, opening its item, marked for N = 20.
+        val labels = shop.rows(20).map { row -> listOfNotNull(row.title, row.subtitle, row.stateText).joinToString(", ") }
+        assertEquals(
+            listOf(
+                "Cheap Thing, 10 Calico Eggs, Affordable",
+                "Middle Thing, 20 Calico Eggs · up to 10, Affordable",
+                "Dear Thing, 30 Calico Eggs · one of these each day",
+            ),
+            labels,
+        )
+        shop.rows(20).forEachIndexed { index, row ->
+            compose.onNodeWithTag(PrizeShopMetric.rowTag(row.id))
+                .assert(hasContentDescription(labels[index]))
+                .performScrollTo()
+                .performClick()
+        }
+        assertEquals(listOf(FestivalFixtures.CHEAP, FestivalFixtures.MIDDLE, FestivalFixtures.DEAR), bed.itemsOpened)
+        compose.onNode(hasContentDescription("Cheap Thing, 10 Calico Eggs, Affordable")).assertExists()
+    }
+
+    /** iOS `testTheHaveFieldsBoxIsAtLeast44Points`: the empty field's box is at least 44 dp tall and 88 dp wide. */
+    @Test
+    fun theHaveFieldsBoxIsAtLeast44Dp() {
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") { PrizeShopHaveField("", "Calico Eggs") {} }
+        }
+        assertTrue("the field is under 44 dp tall: ${heightDp(field())}", heightDp(field()) >= 44f)
+        assertTrue("the field is under 88 dp wide: ${widthDp(field())}", widthDp(field()) >= 88f)
+        compose.onNode(hasText(PrizeShopMetric.PLACEHOLDER)).assertExists()
+    }
+
+    /**
+     * The stepper's ends, as iOS's `Stepper` with closures: − and + are never disabled (D1), each 44 dp (D3); a step
+     * under 0 or over 999 changes nothing. Touch, TalkBack's slider and its Increase / Decrease actions all step by one,
+     * and the marks follow N. The field keeps digits only, and clearing it reads 0.
+     */
+    @Test
+    fun theStepperStepsByOneWithinItsBoundsAndTheFieldReadsDigits() {
+        val bed = FestivalTestBed(room, "festival-screen-prize-bounds")
+        val desert = bed.detail("desert-festival")
+        showDetail(desert)
+        stepper().assert(hasStateDescription("0 Calico Eggs"))
+        assertEquals("", fieldText())
+        for (tag in listOf(PrizeShopMetric.MINUS_TAG, PrizeShopMetric.PLUS_TAG)) {
+            val button = compose.onNodeWithTag(tag, useUnmergedTree = true)
+            button.assert(hasClickAction()).assertIsEnabled()
+            assertEquals("$tag is not 44 dp", 44f, heightDp(button), 0.5f)
+            assertEquals("$tag is not 44 dp", 44f, widthDp(button), 0.5f)
+        }
+        compose.onNodeWithTag(PrizeShopMetric.MINUS_TAG, useUnmergedTree = true).performClick()
+        stepper().assert(hasStateDescription("0 Calico Eggs"))
+        assertEquals("a step under 0 is not 0", "0", fieldText())
+        performAction(stepper(), StardewStepperCard.DECREASE)
+        stepper().assert(hasStateDescription("0 Calico Eggs"))
+        compose.onNodeWithTag(PrizeShopMetric.PLUS_TAG, useUnmergedTree = true).performClick()
+        stepper().assert(hasStateDescription("1 Calico Eggs"))
+        performAction(stepper(), StardewStepperCard.INCREASE)
+        stepper().assert(hasStateDescription("2 Calico Eggs"))
+        performAction(stepper(), StardewStepperCard.DECREASE)
+        stepper().assert(hasStateDescription("1 Calico Eggs"))
+        setProgress(stepper(), 900f)
+        stepper().assert(hasStateDescription("2 Calico Eggs"))
+        // The field: letters dropped, the count shown back; then the top end.
+        field().performTextReplacement("1x0")
+        stepper().assert(hasStateDescription("10 Calico Eggs"))
+        assertEquals("10", fieldText())
+        compose.onNode(hasContentDescription("Cheap Thing, 10 Calico Eggs, Affordable")).assertExists()
+        compose.onNode(hasContentDescription("Middle Thing, 20 Calico Eggs · up to 10")).assertExists()
+        field().performTextReplacement("5000")
+        stepper().assert(hasStateDescription("999 Calico Eggs"))
+        assertEquals("999", fieldText())
+        compose.onNodeWithTag(PrizeShopMetric.PLUS_TAG, useUnmergedTree = true).performClick()
+        stepper().assert(hasStateDescription("999 Calico Eggs"))
+        setProgress(stepper(), 999f)
+        stepper().assert(hasStateDescription("999 Calico Eggs"))
+        performAction(stepper(), StardewStepperCard.INCREASE)
+        stepper().assert(hasStateDescription("999 Calico Eggs"))
+        compose.onNodeWithTag(PrizeShopMetric.MINUS_TAG, useUnmergedTree = true).performClick()
+        stepper().assert(hasStateDescription("998 Calico Eggs"))
+        field().performTextReplacement("")
+        stepper().assert(hasStateDescription("0 Calico Eggs"))
+        assertEquals("a cleared field shows its placeholder", "", fieldText())
+    }
+
+    /**
+     * "I have N" is an edit of nothing saved (iOS `FestivalsWiringTests.swift:75`, LANES rule 17): steps and typing write
+     * no progress row for the farm.
+     */
+    @Test
+    fun anIHaveEditWritesNothingToTheFarm() {
+        val bed = FestivalTestBed(room, "festival-screen-prize-nothing-saved")
+        val desert = bed.detail("desert-festival")
+        showDetail(desert)
+        compose.onNodeWithTag(PrizeShopMetric.PLUS_TAG, useUnmergedTree = true).performClick()
+        performAction(stepper(), StardewStepperCard.INCREASE)
+        field().performTextReplacement("100")
+        stepper().assert(hasStateDescription("100 Calico Eggs"))
+        compose.waitForIdle()
+        val rows = bed.timed { withContext(Dispatchers.IO) { room.db.getTrackerProgressDao().allRows(bed.farm) } }
+        assertEquals("an I have edit wrote progress", emptyList<Any>(), rows)
+    }
+
+    /** The Trout Derby's prize shop: "Golden Tag prizes", the first N rows marked "Reached". */
+    @Test
+    fun theDerbysPrizesAreMarkedReached() {
+        val bed = FestivalTestBed(room, "festival-screen-prize-derby")
+        val derby = bed.detail("trout-derby")
+        val shop = checkNotNull(derby.prizeShop)
+        showDetail(derby, prizeShopHave = 2)
+        described("Golden Tag prizes").assert(isHeading())
+        stepper().assert(hasStateDescription("2 Golden Tags"))
+        val rows = shop.rows(2)
+        assertEquals(listOf("Reached", "Reached", null), rows.map { it.stateText })
+        rows.forEach { row ->
+            compose.onNodeWithTag(PrizeShopMetric.rowTag(row.id))
+                .assert(hasContentDescription(listOfNotNull(row.title, row.subtitle, row.stateText).joinToString(", ")))
+        }
     }
 
     // The shell (iOS `FestivalsWiringTests.swift`, `SearchTests.swift:776-813`, `TodayScreenWiringTests.swift:148`)
@@ -658,6 +849,60 @@ class FestivalScreenTest {
     }
 
     /**
+     * iOS `testShopAndPrizeRowsOpenTheSharedItemDetail`, on the routes over the real tables: the Egg Festival's first
+     * stock row pushes its item page, and the Desert Festival's prize shop (currency `(O)CalicoEgg`, "Calico Eggs")
+     * pushes its first prize's item page, both on Explore.
+     */
+    @Test
+    fun shopAndPrizeRowsOpenTheSharedItemDetail() {
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(CalendarRoutes.festival(ShellTab.Explore, "egg-festival"))
+        val egg = detailModel(ShellTab.Explore, "egg-festival")
+        val stock = egg.stockRows.first()
+        compose.onNodeWithTag(FestivalDetailMetric.stockTag(stock.id)).performScrollTo().performClick()
+        assertEquals("tab/Explore/item/${stock.itemId}", route())
+        back()
+        push(CalendarRoutes.festival(ShellTab.Explore, "desert-festival"))
+        val desert = detailModel(ShellTab.Explore, "desert-festival")
+        val shop = checkNotNull(desert.prizeShop) { "the Desert Festival has no prize shop" }
+        assertEquals("(O)CalicoEgg", shop.shop.currencyItemId)
+        assertEquals("Calico Eggs", shop.currencyName)
+        val prize = shop.rows(0).first()
+        compose.onNodeWithTag(PrizeShopMetric.rowTag(prize.id)).performScrollTo().performClick()
+        assertEquals(ShellRoutes.item(ShellTab.Explore, prize.itemId), route())
+        assertEquals("tab/Explore/item/${prize.itemId}", route())
+    }
+
+    /**
+     * A prize row's push on Farm and Today (sprint-6a LANES rule 5) stays on its tab, and "I have N" survives the item
+     * page and Back (A13).
+     */
+    @Test
+    fun aPrizeRowPushStaysOnItsTabAndIHaveSurvivesBack() {
+        showShell()
+        for (shellTab in listOf(ShellTab.Farm, ShellTab.Today)) {
+            val key = shellTab.key
+            tab(shellTab).performClick()
+            push(CalendarRoutes.festival(shellTab, "desert-festival"))
+            val desert = detailModel(shellTab, "desert-festival")
+            val shop = checkNotNull(desert.prizeShop)
+            compose.onNodeWithTag(PrizeShopMetric.PLUS_TAG, useUnmergedTree = true).performScrollTo().performClick()
+            waitFor("the step was not drawn on $key") { exists(stepperReads(1)) }
+            val prize = shop.rows(1).first()
+            compose.onNodeWithTag(PrizeShopMetric.rowTag(prize.id)).performScrollTo().performClick()
+            assertEquals(ShellRoutes.item(shellTab, prize.itemId), route())
+            assertEquals("tab/$key/item/${prize.itemId}", route())
+            tab(shellTab).assert(isSelected())
+            back()
+            assertEquals("tab/$key/festival/desert-festival", route())
+            waitFor("Back lost I have on $key") { exists(stepperReads(1)) }
+            tab(shellTab).performClick()
+            assertEquals(shellTab.rootRoute, route())
+        }
+    }
+
+    /**
      * iOS `viewWillAppear`'s `menu.reload()`: a sort saved elsewhere while the list is covered is read when the list is
      * shown again (the list's menu does not watch the store itself).
      */
@@ -839,6 +1084,36 @@ class FestivalScreenTest {
         }
         assertTrue(holderPage(owners.second) !== first)
         pump("the restored page lost its scroll") { scrolled() == offset }
+    }
+
+    /** A13 after a process death: the prize shop's "I have N" (stepper and field) comes back over a new holder's model. */
+    @Test
+    fun aRestoredPageKeepsIHave() {
+        val owners = Owners()
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            val owner = remember { owners.current() }
+            CompositionLocalProvider(
+                LocalViewModelStoreOwner provides owner,
+                LocalShellEnvironment provides ShellEnvironment(guideData, store, composer),
+            ) {
+                StardewTheme(darkTheme = false, language = "en") {
+                    FestivalDetailDestination(deps(), ShellTab.Explore, "desert-festival")
+                }
+            }
+        }
+        pump("the first page did not load") { exists(PrizeShopMetric.STEPPER_TAG) }
+        val first = holderPage(owners.first)
+        repeat(3) { compose.onNodeWithTag(PrizeShopMetric.PLUS_TAG, useUnmergedTree = true).performScrollTo().performClick() }
+        pump("the steps were not drawn") { exists(stepperReads(3)) }
+        owners.next()
+        restoration.emulateSavedInstanceStateRestore()
+        pump("the restored page did not load") {
+            holderPage(owners.second)?.state?.value?.isLoaded == true && exists(PrizeShopMetric.STEPPER_TAG)
+        }
+        assertTrue(holderPage(owners.second) !== first)
+        pump("the restored page lost I have") { exists(stepperReads(3)) }
+        assertEquals("the restored field lost its text", "3", fieldText())
     }
 
     /**
