@@ -37,11 +37,14 @@
 | `percent` is C `%g` over `BigDecimal(value)` (exact binary) rounded `HALF_EVEN` to 6 significant digits, zeros stripped, `e±XX` outside `-4 <= exp < 6`; `java.util.Formatter`'s `%g` keeps trailing zeros and is not used. | Ticket Scope; printf semantics. |
 | Three Android-only cases: `theStateIsNotLoadedUntilTheFarmIsReadAndRestoresTheSavedInputs` (LANES rule 6 and the saved inputs), `withoutShowMonsterDropNamesDoNotOpen` (iOS's optional `showMonster`), and `percentIsPrintfG`'s extra rows (`1e-05%`, `1.23457e+06%`, the half-even tie `1.23456e+06%`, `100%`, `0%`). | Rule 6; each kills a mutation the ported cases leave open. |
 | The ASV-566 review carry: the iOS Gold Bar assertion (only monsters drop Gold Bar; it must be listed) is ported inside `searchingGold…`, both the "listed exactly when it has a hit" and the unconditional "listed" checks. | Review of #352. |
+| Review of #361 (1): `setSearch` compares the old and new text trimmed (iOS `guard search != oldValue` over `StardewListSearch.text`, trimmed): the same search keeps the pick and only updates the text ("gold" → "gold " keeps it); a changed non-empty search clears it; an empty one keeps it. | Parity with iOS's trimmed search. |
+| Review of #361 (N2): `showsResults` is also false until `isLoaded`. | LANES rule 6. |
+| Review of #361 (N1): Apple's `%g` keeps trailing zeros on an exact tie that rounds down in exponent form (1500005 → "1.50000e+06"); not reproduced (needs at least 1e6; drop chances are at most 100), recorded in `percent`'s KDoc. | No reachable value differs. |
 
 ## Close-out
 
 - **Done.** `caveguide/ResourceFinderModel.kt` (new): `ResourceFinderState` (`isLoaded`, `search`, `selectedItemId`, `results`, `noResultsMessage`, `chips`, `selection`, `dangerousMode`, `showsResults`) and `ResourceFinderModel` (`Chip`, `FloorLine` with `subtitle`, `DropLine` with `subtitle` and `opens`, `Selection` with `showsMonsterDrops`; `state: StateFlow`, `setSearch`, `select`, `openItem`, `showMonster`, `monstersOpen`; companion `SCREEN_NAME` "Resource finder", `PLACEHOLDER` "I need…", `CHIP_ITEM_IDS` (eight, iOS order), `kindName`, `floorsText`, `percent`).
-- **Tests added.** `test/…/caveguide/ResourceFinderModelTest.kt` (10): the seven iOS names in the acceptance box, `percentIsPrintfG`, and Android-only `theStateIsNotLoadedUntilTheFarmIsReadAndRestoresTheSavedInputs`, `withoutShowMonsterDropNamesDoNotOpen`. Saved keys pinned as literals (`"mines"`, `"deepestFloor"`). `testTheDeepLinkOpensTheFinderOnTheItem` not ported (Decisions).
+- **Tests added.** `test/…/caveguide/ResourceFinderModelTest.kt` (12): the seven iOS names in the acceptance box, `percentIsPrintfG`, and Android-only `theStateIsNotLoadedUntilTheFarmIsReadAndRestoresTheSavedInputs` (also: not-loaded hides results; the same restored search keeps the pick), `withoutShowMonsterDropNamesDoNotOpen`, `aTrailingSpaceIsTheSameSearchAndKeepsThePick`, `onlyANonEmptyFieldClearsThePick` (the last two from the review of #361). Saved keys pinned as literals (`"mines"`, `"deepestFloor"`). `testTheDeepLinkOpensTheFinderOnTheItem` not ported (Decisions).
 - **Evidence.** Targeted `testDebugUnitTest --tests '*caveguide.ResourceFinderModelTest'`: BUILD SUCCESSFUL, 10 tests, 0 failures. Validate: `assembleDebug lintDebug performanceTest` BUILD SUCCESSFUL; `testDebugUnitTest verifyRoborazziDebug` BUILD SUCCESSFUL, 427 classes, 4200 tests, 0 failures, 0 errors; `Reference data ok`, `missing 0`, `guidedata check ok: 79 files match MANIFEST.json`, `v4 id map and seed databases up to date`.
 - **Mutations** (each applied alone to `ResourceFinderModel.kt`, the test class run, the file restored; 12 of 12 killed):
 
@@ -59,9 +62,15 @@
   | M10 | drop names always open | `withoutShowMonsterDropNamesDoNotOpen` |
   | M11 | an empty field lists every item | `searchingGoldShowsGoldOreAndGoldOresOreNodeRangeFollowsTheDeepestFloor` |
   | M12 | `%g` rounds half-up | `percentIsPrintfG` |
+  | X1 | (review of #361) raw, untrimmed comparison in `setSearch` | `aTrailingSpaceIsTheSameSearchAndKeepsThePick`, `theStateIsNotLoaded…` |
+  | X2 | (review of #361) unchanged-text guard removed | `aTrailingSpaceIsTheSameSearchAndKeepsThePick`, `theStateIsNotLoaded…` |
+  | X3 | (review of #361) any change of the field clears the pick | `onlyANonEmptyFieldClearsThePick` |
+  | X4 | (review of #361) `showsResults` without `isLoaded` | `theStateIsNotLoaded…` |
+
+  After the review round: targeted `ResourceFinderModelTest` BUILD SUCCESSFUL, 12 tests, 0 failures.
 
 - **A19.** The merge-base diff lists the ticket's two Files and this ticket file only.
 
 ### Notes for dependent tickets
 
-- **ASV-571 (screen):** build the model on `rememberKeyedScope(farmId, …)` (A14; `state` is `SharingStarted.Eagerly`); hold the field and the pick in `rememberSaveable`, pass them as `initialSearch` / `initialSelection`, call `setSearch` on each change and `select` on a chip or result row, and write `state.selectedItemId` back into the saved pick (typing clears it in the model). Draw the header alone while `!state.isLoaded`. Title `ResourceFinderModel.SCREEN_NAME`, placeholder `PLACEHOLDER`. Results show while `state.showsResults`; "Monster drops" only while `selection.showsMonsterDrops`; a drop name taps only when `DropLine.opens`. Pass `showMonster = { MonstersRoutes.monster(tab, it) }` and `openItem` as the Mines home does.
+- **ASV-571 (screen):** build the model on `rememberKeyedScope(farmId, …)` (A14; `state` is `SharingStarted.Eagerly`); hold the field and the pick in `rememberSaveable`, pass them as `initialSearch` / `initialSelection`, call `setSearch` on each change and `select` on a chip or result row, and write `state.selectedItemId` back into the saved pick (typing clears it in the model). Draw the header alone while `!state.isLoaded`. Title `ResourceFinderModel.SCREEN_NAME`, placeholder `PLACEHOLDER`. Results show while `state.showsResults`; "Monster drops" only while `selection.showsMonsterDrops`; a drop name taps only when `DropLine.opens`. Pass `showMonster = { MonstersRoutes.monster(tab, it) }` and `openItem` as the Mines home does. The screen's own strings (iOS `MinesFinderViews.swift:70-73, 84` at `034ccf35`): section titles "Best floors" and "Monster drops", and "No floor holds it: only monsters drop it" when the item has no floor line.

@@ -37,8 +37,8 @@ data class ResourceFinderState(
     val selection: ResourceFinderModel.Selection? = null,
     val dangerousMode: Boolean = false,
 ) {
-    /** Whether the results list is drawn (the field holds text and no item is picked). */
-    val showsResults: Boolean get() = StardewListSearch(search).isActive && selection == null
+    /** Whether the results list is drawn (loaded, the field holds text and no item is picked). */
+    val showsResults: Boolean get() = isLoaded && StardewListSearch(search).isActive && selection == null
 }
 
 /**
@@ -183,13 +183,17 @@ class ResourceFinderModel(
         )
     }
 
-    /** The field changed (iOS `search` `didSet`): an active field clears the pick. */
+    /**
+     * The field changed (iOS `search` `didSet`, `guard search != oldValue`): the same search as before (compared
+     * trimmed, as `StardewListSearch.text`) keeps the pick; a new non-empty search clears it.
+     */
     fun setSearch(text: String) {
         inputs.update { current ->
-            if (current.search == text) {
-                current
+            val query = StardewListSearch(text)
+            if (StardewListSearch(current.search).text == query.text) {
+                current.copy(search = text)
             } else {
-                Inputs(text, if (StardewListSearch(text).isActive) null else current.selectedId)
+                Inputs(text, if (query.isActive) null else current.selectedId)
             }
         }
     }
@@ -282,7 +286,9 @@ class ResourceFinderModel(
         /**
          * "12%", "0.5%": iOS `String(format: "%g%%", value)`. C's `%g`: six significant digits, rounded half-even from
          * the double's exact binary value (as printf), trailing zeros and a trailing point dropped, `e±XX` when the
-         * exponent is below −4 or at least 6. Not `MonsterText.chance` (two decimals).
+         * exponent is below −4 or at least 6. Not `MonsterText.chance` (two decimals). Apple's `%g` keeps trailing
+         * zeros on an exact tie that rounds down in exponent form (1500005 → "1.50000e+06"); that needs at least 1e6,
+         * and drop chances are at most 100, so it is not reproduced.
          */
         fun percent(value: Double): String = "${printfG(value)}%"
 

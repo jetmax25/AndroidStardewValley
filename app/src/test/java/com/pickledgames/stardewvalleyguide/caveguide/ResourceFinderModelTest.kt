@@ -321,18 +321,51 @@ class ResourceFinderModelTest {
             assertEquals(emptyList<ResourceFinderModel.Chip>(), waiting.chips)
             assertEquals(emptyList<MinesResourceIndex.Item>(), waiting.results)
             assertNull(waiting.selection)
+            val searching = finder(scope = held, initialSearch = "ore").state.value
+            assertFalse("results drawn before the farm is read", searching.showsResults)
         } finally {
             held.cancel()
         }
 
-        val restored = finder(initialSearch = "ore", initialSelection = MinesFixtures.IRON).await()
+        val model = finder(initialSearch = "ore", initialSelection = MinesFixtures.IRON)
+        val restored = model.await()
         assertEquals("ore", restored.search)
         assertEquals(MinesFixtures.IRON, restored.selectedItemId)
         assertEquals("Iron Ore", restored.selection?.name)
         assertEquals(listOf("Copper Ore", "Iron Ore"), restored.results.map { it.name })
         assertFalse("a pick hides the results", restored.showsResults)
-        assertEquals(ResourceFinderModel.SCREEN_NAME, "Resource finder")
-        assertEquals(ResourceFinderModel.PLACEHOLDER, "I need…")
+        assertEquals("Resource finder", ResourceFinderModel.SCREEN_NAME)
+        assertEquals("I need…", ResourceFinderModel.PLACEHOLDER)
+
+        // iOS `guard search != oldValue`: the same search again keeps the restored pick.
+        model.setSearch("ore")
+        // A second, visible change of the field: the state then carries both inputs.
+        model.setSearch("ore ")
+        val same = model.await("the field never showed the second change") { it.search == "ore " }
+        assertEquals("the same search cleared the pick", MinesFixtures.IRON, same.selectedItemId)
+    }
+
+    /** Android's (review of #361): the search compares trimmed, as iOS's `StardewListSearch.text`; "gold " is "gold". */
+    @Test
+    fun aTrailingSpaceIsTheSameSearchAndKeepsThePick() {
+        val finder = finder()
+        finder.type("gold")
+        finder.pick(MinesFixtures.IRON)
+        val spaced = finder.type("gold ")
+        assertEquals("a trailing space cleared the pick", MinesFixtures.IRON, spaced.selectedItemId)
+        assertEquals("Iron Ore", spaced.selection?.name)
+    }
+
+    /** Android's (review of #361): only a non-empty field clears the pick. */
+    @Test
+    fun onlyANonEmptyFieldClearsThePick() {
+        val finder = finder()
+        finder.pick(MinesFixtures.IRON)
+        assertEquals(MinesFixtures.IRON, finder.type("").selectedItemId)
+        assertEquals(MinesFixtures.IRON, finder.type("  ").selectedItemId)
+        assertNull("a non-empty field did not clear the pick", finder.type("x").selectedItemId)
+        finder.pick(MinesFixtures.IRON)
+        assertEquals("emptying the field cleared the pick", MinesFixtures.IRON, finder.type("").selectedItemId)
     }
 
     /** Without `showMonster`, drop names are plain text and a tap does nothing (iOS's optional `showMonster`). */
