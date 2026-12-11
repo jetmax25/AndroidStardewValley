@@ -33,13 +33,14 @@
 | (Implementer) `merge` is `internal` in the companion (iOS `static`, module-internal) so the test calls it. `Kind` keeps iOS's raw strings in `raw`. | iOS test `testMergeJoinsOnlyContiguousFloors`. |
 | (Implementer) The search list sorts by `(name, id)` with Kotlin `String` order (UTF-16 units), iOS by Swift `String` `<` (Unicode canonical order). They differ only for names with combining marks or astral characters; none of the tests or Mines item names hit it. | No Unicode-collation helper on Android's side; same order for the shipped names. |
 | (Implementer) The real-table tests read `MinesTables.of`, `MonstersTables.monsters()` and `itemGraph().allItems` over the shipped `guidedata/` (`GuideDataTestFiles.guideData()`), as iOS reads `PipelineGuideDataLoader`. | D1; tests never read the iOS repo. |
+| (Review of #352) Four Android-only cases added beside the 11 ports: `searchItemsSortByNameNotFloorOrder` (P1: fixture names against floor order, and the real tables' `searchItems("")` equal to itself sorted by `(name, id)`), `sameFloorTiesBreakByKindOrder` (N2: a treasure and a monster drop on one floor), `findClampsANegativeDeepestFloor` (N3: deepest −5 reads as 0), `aRepeatedDropKeepsTheFirstEntry` (N5). `monsterDropTiesBreakByMonsterId` also permutes the floor's own monster list (N1). None skipped. | Android's hits and search list keep insertion order (`LinkedHashMap`), so iOS's cases did not pin the sorts; the extra cases only add assertions. |
 
 ## Close-out
 
 - **Done.** `caveguide/MinesResourceIndex.kt` (new, 162 lines): `MinesResourceIndex` with `Kind` (iOS order), `ResourceHit` (`lowestFloor`), `Annotated`, `Item`, `elevatorStops` (0 first), `hits(itemId)`, `find(itemId, deepestFloor)` (clamps through `MinesState.clamp`, window end `MinesState.MAX_FLOOR`), `searchItems(text)`, companion `merge` and the `(lowestFloor, kind, monsterId)` order.
-- **Tests added.** `test/…/caveguide/MinesResourceIndexTest.kt` (11, all of iOS's by name): `goldOreOnTheRealTables`, `ectoplasmOnAGhostFloorCarriesTheQuestCondition`, `conditionalDropsStayHitsAndCarryTheirCondition`, `oreRangesMergeAndAnnotate`, `reachableNowMeansAlreadyReached`, `monsterDropsFollowTheFloorListsAndDangerousMode`, `hitsSortByLowestFloor`, `searchItemsCoversOnlyItemsWithHits`, `mergeJoinsOnlyContiguousFloors`, `monsterDropTiesBreakByMonsterId`, `searchItemsIgnoresDiacritics`.
-- **Evidence.** `testDebugUnitTest --tests '*MinesResourceIndexTest'`: BUILD SUCCESSFUL, 11 tests, 0 failures. Validate: `assembleDebug lintDebug performanceTest` BUILD SUCCESSFUL; `testDebugUnitTest verifyRoborazziDebug` BUILD SUCCESSFUL, 415 classes, 4082 tests, 0 failures, 0 errors; `check_reference_data.py` `Reference data ok`, `check_item_images.py` `missing 0`, `sync_ios_content.py --check` `guidedata check ok: 79 files match MANIFEST.json`, `build_v4_id_map.py --check` `v4 id map and seed databases up to date`.
-- **Mutations** (each applied alone to `MinesResourceIndex.kt`, the test class run, the file restored; all 10 killed):
+- **Tests added.** `test/…/caveguide/MinesResourceIndexTest.kt` (11, all of iOS's by name): `goldOreOnTheRealTables`, `ectoplasmOnAGhostFloorCarriesTheQuestCondition`, `conditionalDropsStayHitsAndCarryTheirCondition`, `oreRangesMergeAndAnnotate`, `reachableNowMeansAlreadyReached`, `monsterDropsFollowTheFloorListsAndDangerousMode`, `hitsSortByLowestFloor`, `searchItemsCoversOnlyItemsWithHits`, `mergeJoinsOnlyContiguousFloors`, `monsterDropTiesBreakByMonsterId`, `searchItemsIgnoresDiacritics`; and 4 Android-only (review of #352): `searchItemsSortByNameNotFloorOrder`, `sameFloorTiesBreakByKindOrder`, `findClampsANegativeDeepestFloor`, `aRepeatedDropKeepsTheFirstEntry`.
+- **Evidence.** `testDebugUnitTest --tests '*MinesResourceIndexTest'`: BUILD SUCCESSFUL, 15 tests, 0 failures (after the review round; 11 before it). Validate: `assembleDebug lintDebug performanceTest` BUILD SUCCESSFUL; `testDebugUnitTest verifyRoborazziDebug` BUILD SUCCESSFUL, 415 classes, 4082 tests, 0 failures, 0 errors; `check_reference_data.py` `Reference data ok`, `check_item_images.py` `missing 0`, `sync_ios_content.py --check` `guidedata check ok: 79 files match MANIFEST.json`, `build_v4_id_map.py --check` `v4 id map and seed databases up to date`.
+- **Mutations** (each applied alone to `MinesResourceIndex.kt`, the test class run, the file restored; all 15 killed, R1–R5 from the review of #352):
 
   | # | Mutation | Killed by |
   |---|---|---|
@@ -53,6 +54,11 @@
   | M8 | monster-drop hits carry no drop | `conditionalDropsStayHitsAndCarryTheirCondition`, `ectoplasmOnAGhostFloorCarriesTheQuestCondition` |
   | M9 | search lists every named item, hit or not | `searchItemsCoversOnlyItemsWithHits` |
   | M10 | nearest elevator strictly below the floor | `reachableNowMeansAlreadyReached` |
+  | R1 | search list unsorted (the `sortedWith` deleted) | `searchItemsSortByNameNotFloorOrder` (passed every test before the review round) |
+  | R2 | order without the kind tie-break | `sameFloorTiesBreakByKindOrder` |
+  | R3 | `find` without the clamp | `findClampsANegativeDeepestFloor` |
+  | R4 | the last repeated drop wins (`put`) | `aRepeatedDropKeepsTheFirstEntry` |
+  | R5 | order without the monster-id tie-break, with the floor list permuted | `monsterDropTiesBreakByMonsterId` |
 
 - **A19.** The merge-base diff lists only the ticket's Files plus this ticket file.
 - **For dependent tickets.** ASV-567: build `MinesResourceIndex(tables.floors, MonstersTables(guideData).monsters(), guideData.itemGraph().allItems, dangerousMode = state.dangerousMode)` and rebuild it when dangerous mode flips (`MinesProgress.observe()`); `find(itemId, deepestFloor)` takes the raw deepest floor (it clamps); a conditional drop's label is `hit.drop?.conditionNote`; `searchItems("")` lists every item with a hit, by name.

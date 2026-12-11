@@ -251,11 +251,13 @@ class MinesResourceIndexTest {
     fun monsterDropTiesBreakByMonsterId() {
         val drop = "(O)999"
         fun dropper(id: String) = monster(id, drops = listOf(MonsterDrop(itemId = drop, chancePercent = 5.0)))
-        val floors = MinesFixtures.floors.map { floor ->
-            if (floor.floor != 3) return@map floor
-            floor.emptied().copy(floor = 3, isElevatorStop = false, monsterIds = listOf("zeta", "alpha", "mid"))
-        }
         for (order in listOf(listOf("zeta", "alpha", "mid"), listOf("mid", "zeta", "alpha"), listOf("alpha", "mid", "zeta"))) {
+            // Android: the floor's own list is permuted too (iOS permutes only the monsters), so each pass inserts the
+            // hits in a different order (review of #352, N1).
+            val floors = MinesFixtures.floors.map { floor ->
+                if (floor.floor != 3) return@map floor
+                floor.emptied().copy(floor = 3, isElevatorStop = false, monsterIds = order)
+            }
             val index = MinesResourceIndex(floors, order.map(::dropper))
             assertEquals(listOf("alpha", "mid", "zeta"), index.hits(drop).map { it.monsterId })
         }
@@ -267,5 +269,57 @@ class MinesResourceIndexTest {
         val index = MinesResourceIndex(MinesFixtures.floors, emptyList(), items = listOf(cafe))
         assertEquals(listOf(MinesFixtures.COPPER), index.searchItems("cafe").map { it.id })
         assertEquals(listOf(MinesFixtures.COPPER), index.searchItems("CAFÉ").map { it.id })
+    }
+
+    // Android-only cases (review of #352): each pins a rule the iOS cases leave open on Android, where the hits keep
+    // insertion order.
+
+    /** P1: the search list is by name, then id, not by the floor order the hits were found in. */
+    @Test
+    fun searchItemsSortByNameNotFloorOrder() {
+        val index = MinesResourceIndex(
+            MinesFixtures.floors, emptyList(),
+            items = listOf(item(MinesFixtures.COPPER, "Zinc Ore"), item(MinesFixtures.IRON, "Alpha Ore")),
+        )
+        assertEquals(listOf("Alpha Ore", "Zinc Ore"), index.searchItems("").map { it.name })
+
+        val tables = realTables()
+        val real = MinesResourceIndex(tables.floors, tables.monsters, items = tables.items).searchItems("")
+        assertTrue(real.isNotEmpty())
+        assertEquals(real.sortedWith(compareBy({ it.name }, { it.id })), real)
+    }
+
+    /** N2: on one floor, a treasure found before a monster drop still sorts after it (kind order). */
+    @Test
+    fun sameFloorTiesBreakByKindOrder() {
+        val item = "(O)999"
+        val floors = MinesFixtures.floors.map { floor ->
+            if (floor.floor != 3) return@map floor
+            floor.emptied().copy(monsterIds = listOf("mid"), treasure = MineTreasure(item, null))
+        }
+        val dropper = monster("mid", drops = listOf(MonsterDrop(itemId = item, chancePercent = 5.0)))
+        val hits = MinesResourceIndex(floors, listOf(dropper)).hits(item)
+        assertEquals(listOf(MinesResourceIndex.Kind.MONSTER_DROP, MinesResourceIndex.Kind.TREASURE), hits.map { it.kind })
+    }
+
+    /** N3: a negative deepest floor reads as the entrance (clamped). */
+    @Test
+    fun findClampsANegativeDeepestFloor() {
+        val index = MinesResourceIndex(MinesFixtures.floors, emptyList())
+        assertEquals(index.find(MinesFixtures.COPPER, 0), index.find(MinesFixtures.COPPER, -5))
+        assertTrue(index.find(MinesFixtures.COPPER, -5)[0].inCurrentWindow)
+    }
+
+    /** N5: a monster listing one item twice gives one hit carrying the first drop entry. */
+    @Test
+    fun aRepeatedDropKeepsTheFirstEntry() {
+        val item = "(O)999"
+        val twice = monster(
+            "normal-frozen",
+            drops = listOf(MonsterDrop(itemId = item, chancePercent = 5.0), MonsterDrop(itemId = item, chancePercent = 10.0)),
+        )
+        val hits = MinesResourceIndex(MinesFixtures.floors, listOf(twice)).hits(item)
+        assertEquals(1, hits.size)
+        assertEquals(5.0, hits[0].drop?.chancePercent)
     }
 }
