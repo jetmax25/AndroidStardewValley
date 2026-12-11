@@ -131,7 +131,7 @@ class ForgeAndSecretAreasModelTest {
 
     private fun stored(farmId: Long): Set<String> = timed { store.completedIds(farmId, CaveGuideDomains.CAVE_AREAS).first() }
 
-    private fun storedForge(): ListDisplayOptions = displayOptions.options(ForgeModel.LIST_ID)
+    private fun storedForge(): ListDisplayOptions = displayOptions.options("caveGuide.forge")
 
     // AC2: Forge pills restrict the list, search by name
 
@@ -210,7 +210,7 @@ class ForgeAndSecretAreasModelTest {
         val sorts = model.menu.sections.first { it.title == ListDisplayOptionsMenu.SORT_TITLE }
         assertEquals(listOf("By item", "A–Z"), sorts.choices.map { it.title })
         choose("By item", ListDisplayOptionsMenu.SORT_TITLE, model.menu)
-        assertEquals(ListSort.IN_GAME, displayOptions.options(ForgeModel.LIST_ID).sort)
+        assertEquals(ListSort.IN_GAME, displayOptions.options("caveGuide.forge").sort)
         model.state.assertEventually(listOf("Artful", "Bug Killer", "Crusader", "Haymaker", "Vampiric")) {
             it.shownNames.take(5)
         }
@@ -412,7 +412,7 @@ class ForgeAndSecretAreasModelTest {
     /** A pill value this build does not know shows "All" and the list unfiltered. */
     @Test
     fun anUnknownSavedPillShowsAll() {
-        displayOptions.save(ListDisplayOptions(extras = mapOf("appliesTo" to "no-such-target")), ForgeModel.LIST_ID)
+        displayOptions.save(ListDisplayOptions(extras = mapOf("appliesTo" to "no-such-target")), "caveGuide.forge")
         val model = forge()
         assertNull(model.state.value.appliesTo)
         assertEquals(26, model.state.value.rows.size)
@@ -472,6 +472,37 @@ class ForgeAndSecretAreasModelTest {
         assertNull(progress.forgeFloor)
         assertFalse(progress.forgeReached(emptySet()))
         assertFalse(progress.forgeReached(floors.map { it.id }.toSet()))
+    }
+
+    /** The pill alone is a filter: a pill that matches nothing is the no-matches row, and its way out clears the pill. */
+    @Test
+    fun aPillThatMatchesNothingIsNoMatchesAndResolveClearsIt() {
+        val fixtureForge = tables.copy(
+            caveAreas = tables.caveAreas.copy(forgeEnchantments = CaveAreaFixtures.enchantments),
+        )
+        val model = forge(fixtureForge)
+        model.state.assertEventually(6) { it.rows.size }
+        model.setAppliesTo(ForgeTarget.PAN)
+        model.state.assertEventually(ListEmptyState.NoMatches) { it.emptyState }
+        assertEquals("", model.search.value)
+        model.resolve(ListEmptyState.NoMatches)
+        model.state.assertEventually(null) { it.appliesTo }
+        model.state.assertEventually(6) { it.rows.size }
+        assertFalse("appliesTo" in storedForge().extras)
+    }
+
+    /** The words and ids the screens draw and the lists save under. */
+    @Test
+    fun theScreenWordsAndSavedIds() {
+        assertEquals("Search enchantments", ForgeModel.PLACEHOLDER)
+        assertEquals("Forge", ForgeModel.SCREEN_NAME)
+        assertEquals("caveGuide.forge", ForgeModel.LIST_ID)
+        assertEquals("Search areas", SecretAreasModel.PLACEHOLDER)
+        assertEquals("Secret areas", SecretAreasModel.SCREEN_NAME)
+        assertEquals("caveGuide.secretAreas", SecretAreasModel.LIST_ID)
+        val closed = SecretAreaRow("x", "X", "t", isOpened = false, unlockItems = emptyList())
+        assertEquals("Not done", closed.stateText)
+        assertEquals("Done", closed.copy(isOpened = true).stateText)
     }
 
     private companion object {
