@@ -9,6 +9,8 @@ import com.pickledgames.stardewvalleyguide.crafting.CraftingProgress
 import com.pickledgames.stardewvalleyguide.crops.PlantingsStore
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.equipment.EquipmentScreenSource
+import com.pickledgames.stardewvalleyguide.extras.FishPondSource
+import com.pickledgames.stardewvalleyguide.extras.RaccoonSource
 import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.CoopRoster
 import com.pickledgames.stardewvalleyguide.farm.FarmSettingsModel
@@ -17,6 +19,8 @@ import com.pickledgames.stardewvalleyguide.monsters.EradicationProgress
 import com.pickledgames.stardewvalleyguide.notes.NotesStore
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionListModels
+import com.pickledgames.stardewvalleyguide.quests.QuestsSource
+import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesSource
 import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb.KnownHeldLock
 import kotlinx.coroutines.CompletableDeferred
@@ -418,6 +422,39 @@ class RoomTestDbTest {
             assertTrue("names the host's lock: ${failure?.message}", failure?.message.orEmpty().contains("`SkillsProgress.lockFor(1, \"\")` still held at teardown"))
         } finally {
             held?.releaseIfHeld()
+        }
+    }
+
+    /**
+     * ASV-535: the checklist sources' process-wide locks are checked. A test body that leaves `QuestsSource.lockFor(farm)`
+     * held fails at teardown naming it, and so do the Raccoon, Fish Ponds and Secret Notes sources' locks of that farm
+     * (the notes' for the host); each is then out of its map.
+     */
+    @Test
+    fun aHeldChecklistSourceLock_failsTheTest() {
+        val held = mutableMapOf<String, Mutex>()
+        var farm = 0L
+        try {
+            val failure = runRule(RoomTestDb(knownHeldLocks = emptyList(), lockWaitMillis = SHORT_WAIT)) { db ->
+                farm = db.insertFarm()
+                held["QuestsSource.lockFor($farm)"] = QuestsSource.lockFor(farm)
+                held["RaccoonSource.lockFor($farm)"] = RaccoonSource.lockFor(farm)
+                held["FishPondSource.lockFor($farm)"] = FishPondSource.lockFor(farm)
+                held["SecretNotesSource.lockFor($farm, \"\")"] = SecretNotesSource.lockFor(farm, "")
+                held.values.forEach { it.lockNow() }
+            }
+
+            val message = failure?.message.orEmpty()
+            held.keys.forEach { label -> assertTrue("$label is named: $message", message.contains("`$label` still held at teardown")) }
+            val now = mapOf(
+                "QuestsSource.lockFor($farm)" to QuestsSource.lockFor(farm),
+                "RaccoonSource.lockFor($farm)" to RaccoonSource.lockFor(farm),
+                "FishPondSource.lockFor($farm)" to FishPondSource.lockFor(farm),
+                "SecretNotesSource.lockFor($farm, \"\")" to SecretNotesSource.lockFor(farm, ""),
+            )
+            held.forEach { (label, lock) -> assertTrue("$label left its map", now.getValue(label) !== lock) }
+        } finally {
+            held.values.forEach { it.releaseIfHeld() }
         }
     }
 

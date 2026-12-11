@@ -35,8 +35,25 @@ fun knownSeasons(raw: List<String>): List<Season> = Season.entries.filter { it.r
 /** The crop's seasons ([knownSeasons]): iOS `Crop.seasons`. */
 val CropRow.knownSeasons: List<Season> get() = knownSeasons(seasons)
 
-/** The tree's fruiting seasons ([knownSeasons]). */
-val FruitTreeRow.knownSeasons: List<Season> get() = knownSeasons(seasons)
+/**
+ * The tree's fruiting seasons in the table's order (iOS `FruitTreeRow.dto`: `seasons.compactMap(GDSeason.init)`,
+ * `PipelineRows.swift:225-243` at `034ccf35`), a name this build does not know left out, never `Season.fromRaw`'s spring
+ * fallback. Crops keep [knownSeasons] in game order (iOS `decodeAvailability` reads a set back).
+ */
+val FruitTreeRow.knownSeasons: List<Season>
+    get() = seasons.mapNotNull { raw -> Season.entries.firstOrNull { it.raw == raw } }
+
+/**
+ * Every season name is one this build knows. iOS's loader drops a tree that fails this (`FruitTreeRow.dto` is nil,
+ * `PipelineGuideDataLoader.swift:661-662` `compactMap(\.dto)`), so no list or page holds it.
+ */
+val FruitTreeRow.isFullyKnown: Boolean get() = knownSeasons.size == seasons.size
+
+/**
+ * The tree [id] as iOS's loader holds it: null for an id the table does not hold and for a tree that is not
+ * [isFullyKnown]. The fruit's item page and the tree page both look a tree up here.
+ */
+fun List<FruitTreeRow>.known(id: String): FruitTreeRow? = firstOrNull { it.id == id && it.isFullyKnown }
 
 /** Days to grow with no modifier, the summed stages: iOS `GDCrop.growthTime`, the Time sort's figure. */
 val CropRow.growthTime: Int get() = stages.sum()
@@ -47,8 +64,17 @@ val CropRow.regrowth: Int? get() = regrowthDays?.takeIf { it > 0 }
 /** Regrowing is `regrowthDays > 0` (LANES, `guidedata/Rows.kt`). */
 val CropRow.isRegrowing: Boolean get() = regrowth != null
 
-/** The normal-quality sell price: iOS `stats[.common]?.price`. Null when the table has none. */
-val CropRow.sellPrice: Int? get() = stats.base?.price
+/**
+ * The normal-quality sell price: iOS `stats[.common]?.price`. Null when the table has none, and when the normal quality
+ * lacks its energy or health: iOS `StatRow.dto` keeps a quality only when price, energy and health all exist
+ * (`PipelineRows.swift:37-63` at `034ccf35`; as [com.pickledgames.stardewvalleyguide.ui.crops.CropPageFacts.statRows]).
+ */
+val CropRow.sellPrice: Int?
+    get() {
+        val base = stats.base ?: return null
+        if (base.energy == null || base.health == null) return null
+        return base.price
+    }
 
 /** Legacy's seed art: the seed's own name, else `<Name>_Seeds` (iOS `Crop.seedAssetName`). */
 val CropRow.seedAssetName: String get() = seedName ?: "${name}_Seeds"

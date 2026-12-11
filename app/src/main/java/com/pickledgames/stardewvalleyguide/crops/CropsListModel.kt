@@ -464,13 +464,15 @@ class CropsListModel(
 
         /**
          * iOS `fruitTreeRows`: the trees of the season shown (all with no season), none while a crop-only filter is
-         * on, then the search. In-game order, or A–Z under A–Z; the crop-figure sorts keep in-game.
+         * on, then the search. In-game order, or A–Z under A–Z; the crop-figure sorts keep in-game. A tree with a season
+         * name this build does not know is in no list ([isFullyKnown]): iOS's loader never holds it.
          */
         fun fruitTreeRows(trees: List<FruitTreeRow>, choices: CropsChoices, searchText: String): List<FruitTreeListRow> {
             if (choices.giantOnly || choices.regrowingOnly) return emptyList()
             val query = StardewListSearch(searchText)
             val shown = trees.filter { tree ->
-                (choices.season == null || choices.season in tree.knownSeasons) && query.matches(tree.name)
+                tree.isFullyKnown &&
+                    (choices.season == null || choices.season in tree.knownSeasons) && query.matches(tree.name)
             }
             val sorted = if (choices.sort == CropSort.ALPHABETICAL) {
                 shown.sortedBy { it.name }

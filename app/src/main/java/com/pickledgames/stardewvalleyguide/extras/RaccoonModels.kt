@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 
 /*
  * The raccoon request models (ASV-257): iOS `RaccoonRow`, `RaccoonCatalog` (`Packages/ExtrasFeature/Sources/
@@ -147,13 +148,15 @@ class RaccoonFarm(val progress: ExtrasProgress, val doneQuestIds: () -> Flow<Set
 
 /**
  * What the raccoon models read: the table, the current farm's [RaccoonFarm] and the item graph. Every model reads
- * [catalogs]; every write goes through [write]: one lock, the same [ExtrasProgress] the models observe, and a fresh
- * read of it to guard the write, so a fast double tap never acts on a read the first tap made stale (unticking 1 while
- * ticking 2 never leaves 2 ticked past the next).
+ * [catalogs]; every write goes through [write]: the farm's process-wide lock ([lockFor]), the same [ExtrasProgress] the
+ * models observe, and a fresh read of it inside the lock to guard the write, so a fast double tap never acts on a read
+ * the first tap made stale, from this source or from another source of the same farm (a screen on another tab holds
+ * its own, DECISIONS A18): a tick of 2 that runs after an untick of 1 is decided from a read made after that untick,
+ * so it never ticks 2 past the next.
  *
  * Lifecycle: [scope] belongs to the screen group (the Raccoon Requests list and the request pages pushed from it), not
- * to one screen. One source serves the list and its pages so they share one lock and one progress instance; cancel the
- * scope when the group closes.
+ * to one screen. One source serves the list and its pages so they share one progress instance; cancel the scope when
+ * the group closes.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RaccoonSource(
@@ -164,8 +167,6 @@ class RaccoonSource(
 ) {
     /** The current farm (null with no farm): one instance per farm, shared by reads and writes. */
     val farm: SharedFlow<RaccoonFarm?> = farm.shareIn(scope, SharingStarted.Eagerly, replay = 1)
-
-    private val writes = Mutex()
 
     /** The catalog as the farm and its flags change; with no farm nothing is done and the stump gate is shut. */
     fun catalogs(): Flow<RaccoonCatalog> = farm.flatMapLatest { current ->
@@ -178,10 +179,10 @@ class RaccoonSource(
         }
     }
 
-    /** One write on the current farm, guarded by a fresh read; nothing with no farm. */
+    /** One write on the current farm, guarded by a fresh read under the farm's lock ([lockFor]); nothing with no farm. */
     suspend fun write(action: suspend (ExtrasProgress, RaccoonCatalog) -> Unit) {
-        writes.withLock {
-            val current = farm.first() ?: return
+        val current = farm.first() ?: return
+        lockFor(current.progress.farmId).withLock {
             val catalog = RaccoonCatalog(
                 requests, current.progress.doneRequestIds().first(), current.doneQuestIds().first(), items,
             )
@@ -190,6 +191,15 @@ class RaccoonSource(
     }
 
     companion object {
+        /**
+         * One lock per farm, kept for as long as the process runs (the `SkillsProgress.lockFor` shape). Keyed on the farm
+         * alone: `raccoonRequest` is shared ([ProgressScope]), one set of rows per farm whoever is viewed.
+         */
+        private val locks = ConcurrentHashMap<Long, Mutex>()
+
+        /** The lock every [RaccoonSource] on farm [farmId] writes under. */
+        internal fun lockFor(farmId: Long): Mutex = locks.computeIfAbsent(farmId) { Mutex() }
+
         /**
          * Over [store]'s current farm: a farm switch re-reads its flags. The requests are shared (the host's rows,
          * whoever is viewed); the Giant Stump gate reads every player of the farm through [player]'s co-op service
