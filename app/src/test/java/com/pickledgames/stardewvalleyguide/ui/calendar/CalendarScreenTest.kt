@@ -936,20 +936,32 @@ class CalendarScreenTest {
         }
     }
 
-    /** A22: a Calendar no longer drawn keeps no opener, so its model pushes nothing over another screen. */
+    /**
+     * A22: a Calendar no longer drawn keeps no opener, so its model pushes nothing over another screen. The festival
+     * row's opener is the holder's target behind the model's one forwarder (ASV-508: its presence never toggles, so a
+     * day's festival stays a sheet row): covered, the target is dropped and the forwarder pushes nothing.
+     */
     @Test
     fun aCoveredCalendarDropsItsOpeners() {
         showShell()
         tab(ShellTab.Farm).performClick()
         push(CalendarRoutes.calendar(ShellTab.Farm))
         val model = routeModel(ShellTab.Farm)
+        val holder = compose.runOnIdle {
+            val entry = checkNotNull(navigator().backStackEntry(CalendarRoutes.calendar(ShellTab.Farm)))
+            ViewModelProvider(entry)[CalendarModelHolder.KEY, CalendarModelHolder::class.java]
+        }
         assertNotNull(model.showFestival)
+        assertNotNull(holder.festivalTarget)
         push(CalendarRoutes.festivals(ShellTab.Farm))
         waitFor("the covered Calendar kept its openers") {
-            model.showFestival == null && model.openFestivals == null && model.showVillager == null && model.openItem == null
+            holder.festivalTarget == null && model.openFestivals == null && model.showVillager == null && model.openItem == null
         }
+        assertNotNull("the festival forwarder's presence toggled", model.showFestival)
+        compose.runOnUiThread { model.showFestival?.invoke("luau") }
+        assertEquals("a covered Calendar pushed its festival", "tab/Farm/festivals", route())
         back()
-        waitFor("the Calendar shown again did not set its openers") { model.showFestival != null && model.openFestivals != null }
+        waitFor("the Calendar shown again did not set its openers") { holder.festivalTarget != null && model.openFestivals != null }
     }
 
     private fun back() {
