@@ -56,6 +56,11 @@ object CalendarDaySheetMetric {
     /** iOS `CalendarDaySheetView.doneTitle`. */
     const val DONE_TITLE: String = "Done"
 
+    /** The handle's TalkBack action labels. */
+    const val DISMISS_ACTION: String = "Dismiss"
+    const val EXPAND_ACTION: String = "Expand"
+    const val COLLAPSE_ACTION: String = "Collapse"
+
     const val SHEET_TAG: String = "calendar.daySheet"
     const val FACTS_TAG: String = "calendar.daySheet.facts"
     const val BACKDROP_TAG: String = "calendar.daySheet.backdrop"
@@ -106,9 +111,10 @@ fun CalendarDaySheetView(sheet: CalendarDaySheet, onPerform: (CalendarDaySheet.R
 }
 
 /**
- * The drag handle as one TalkBack stop with Material's own handle actions (Material's slot is not used, so its
- * semantics are added here): Dismiss ([onDismiss]); Expand at half height, Collapse at full height. A tap cycles as
- * Material's handle does: half to full, full to half.
+ * The drag handle as one TalkBack stop with the handle actions Material's own handle offers (Material's slot is not
+ * used, so its semantics are added here), each with its label: Dismiss ([onDismiss]); Expand at half height, Collapse
+ * at full height. A tap cycles half to full and full to half, as iOS's grabber cycles the `.medium` and `.large`
+ * detents; it never dismisses (Material 1.4.0's own handle dismisses on a tap at full height).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,10 +128,12 @@ private fun CalendarDaySheetHandle(state: SheetState, scope: CoroutineScope, onD
                 if (state.currentValue == SheetValue.Expanded) collapseSheet() else expandSheet()
             }
             .semantics(mergeDescendants = true) {
-                dismiss { onDismiss(); true }
+                dismiss(label = CalendarDaySheetMetric.DISMISS_ACTION) { onDismiss(); true }
                 when (state.currentValue) {
-                    SheetValue.PartiallyExpanded -> expand(action = expandSheet)
-                    SheetValue.Expanded -> collapse(action = collapseSheet)
+                    SheetValue.PartiallyExpanded ->
+                        expand(label = CalendarDaySheetMetric.EXPAND_ACTION, action = expandSheet)
+                    SheetValue.Expanded ->
+                        collapse(label = CalendarDaySheetMetric.COLLAPSE_ACTION, action = collapseSheet)
                     SheetValue.Hidden -> Unit
                 }
             },

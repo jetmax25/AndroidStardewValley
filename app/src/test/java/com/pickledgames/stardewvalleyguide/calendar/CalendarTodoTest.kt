@@ -26,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
 
 /**
  * ASV-505: the Calendar marks the farm's to-dos due on a day. Ports iOS `CalendarTodoTests`
@@ -90,6 +91,41 @@ class CalendarTodoTest {
         val sheet = model.daySheet.value!!
         assertEquals(listOf(shut, "To-do: Buy seeds", "To-do: Water the melons"), sheet.facts)
         assertEquals(emptyList<CalendarDaySheet.Row>(), sheet.rows)
+    }
+
+    /**
+     * Review N1 of #326 (S7a close-out): opening a day's sheet builds that one day, never the month (iOS `select` builds
+     * one): once the month is drawn, the only date the sheet asks `todosDue` about is its own.
+     */
+    @Test
+    fun openingADaysSheetBuildsOnlyThatDay() {
+        val model = bed.model()
+        model.assertTodoDays(listOf(4, 9))
+        bed.todoDaysAsked.clear()
+        model.select(9)
+        model.assertSheet("Summer 9 · Tuesday") { it?.title }
+        assertEquals(setOf(todoKey(Season.SUMMER, 9, 1)), bed.todoDaysAsked.toSet())
+    }
+
+    /**
+     * S7a close-out: a cell tapped while the next page is still being built opens the drawn month's day (iOS `select`
+     * reads the grid's `season` / `year`), not the page's. The next month's build is held on [CalendarTestBed.dueGate].
+     */
+    @Test
+    fun aCellTappedWhileTheNextPageBuildsOpensTheDrawnMonthsDay() {
+        val model = bed.model()
+        model.assertTodoDays(listOf(4, 9))
+        val gate = CountDownLatch(1)
+        bed.dueGate = gate
+        try {
+            model.showNextSeason()
+            model.select(4)
+        } finally {
+            bed.dueGate = null
+            gate.countDown()
+        }
+        model.assertSheet("Summer 4 · Thursday", "the tap opened the page's month, not the drawn one") { it?.title }
+        model.state.assertEventually("Fall · Year 1") { it.monthTitle }
     }
 
     @Test
@@ -171,7 +207,8 @@ class CalendarTodoTest {
             it.farmId to it.days(showing = CalendarEntryKind.TODO)
         }
         bed.watchedFarms.assertEventually(setOf(farmB.id), "the old farm's to-dos are still watched") { it }
-        // A change to the old farm's to-dos no longer reaches the model.
+        // A change to the old farm's to-dos: the marks are still farm B's. This wait passes at once, so it cannot see a
+        // late update; the `watchedFarms` check above is what pins that the old farm's watch was dropped.
         bed.setTodos(farmA.id, mapOf(todoKey(Season.SUMMER, 10, 1) to listOf(CalendarTodo("a2", "A's too"))))
         model.state.assertEventually(listOf(4)) { it.days(showing = CalendarEntryKind.TODO) }
     }

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-508 (`ui/calendar/FestivalDetailScreen.kt`), ASV-503 (`calendar/PrizeShopModel.kt`), ASV-500 (`ui/calendar/CalendarRoutes.kt` `festival/{id}` on every tab) |
+| done | ui | ASV-508 (`ui/calendar/FestivalDetailScreen.kt`), ASV-503 (`calendar/PrizeShopModel.kt`), ASV-500 (`ui/calendar/CalendarRoutes.kt` `festival/{id}` on every tab) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Calendar + festivals
 **iOS reference (at `034ccf35`):** `Packages/CalendarFeature/Sources/CalendarFeature/FestivalViews.swift:209-259` (`PrizeShopSection`: the plank titled "<currency> shop" / "<currency> prizes", the explanation, the "I have" field and stepper, a row per prize read "<title>, <subtitle>[, Affordable / Reached]", a tap opens the item), `:261-289` (`PrizeShopHaveField`: number pad, digits only, at least 44 pt), `:291-326` (`PrizeShopStepperRow`: an adjustable stop named "I have", value "N <currency plural>", ± 1 within 0…999); `FestivalViews.swift:66-112` (the section sits between "Bring this" and "Shop"). Tests: `FestivalScreenTests.swift:119` `testThePrizeShopDrawsItsFieldStepperAndMarks`, `:152` `testTheHaveFieldsBoxIsAtLeast44Points`; `Packages/AppShell/Tests/AppShellTests/FestivalsWiringTests.swift:55` `testShopAndPrizeRowsOpenTheSharedItemDetail`.

@@ -18,8 +18,10 @@ import kotlinx.coroutines.flow.map
 typealias CalendarTodosDue = (Season, Int, Int) -> List<CalendarTodo>
 
 /**
- * The to-dos of [todoStore]'s farm due on a date, as the Calendar marks them (iOS `todosDue(on:)`):
- * `todoStore.dueOn(FarmDate(day, season, year).absoluteDay)` as `CalendarTodo(id, title)`, in the store's order.
+ * The to-dos of [todoStore]'s farm due on a date, iOS `todosDue(on:)` as written:
+ * `todoStore.dueOn(FarmDate(day, season, year).absoluteDay)` as `CalendarTodo(id, title)`, in the store's order. Two
+ * store reads per date, so the model does not call it: it reads through [CalendarTodoSource], whose in-memory
+ * [calendarTodosDue] over one read gives the same answers. Kept as the reference the real-store test pins.
  */
 fun calendarTodosDue(todoStore: TodoStore): suspend (Season, Int, Int) -> List<CalendarTodo> = { season, day, year ->
     todoStore.dueOn(FarmDate(day = day, season = season, year = year).absoluteDay).map { CalendarTodo(it.id, it.title) }

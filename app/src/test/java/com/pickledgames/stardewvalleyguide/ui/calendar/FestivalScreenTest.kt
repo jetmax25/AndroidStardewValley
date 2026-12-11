@@ -48,6 +48,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigation.NavGraph
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -334,6 +335,30 @@ class FestivalScreenTest {
     }
 
     /**
+     * S7a close-out: the parts are placed in iOS's order (`FestivalViews.swift:70-100`). A fixture Egg Festival given the
+     * Calico Egg prize shop has every part: "Bring this" above the prize shop, above "Shop", above "Tips".
+     */
+    @Test
+    fun thePartsArePlacedBringThisThenThePrizeShopThenShopThenTips() {
+        val bed = FestivalTestBed(room, "festival-screen-placement")
+        val tables = FestivalTables(
+            FestivalFixtures.festivals,
+            listOf(FestivalFixtures.calicoShop.copy(festivalId = FestivalFixtures.egg.id)),
+        )
+        val egg = bed.detail(FestivalFixtures.egg.id, tables)
+        val shop = checkNotNull(egg.prizeShop) { "the fixture has no prize shop" }
+        showDetail(egg)
+        val titles = listOf(
+            FestivalDetailModel.BRING_TITLE, shop.title, FestivalDetailModel.SHOP_TITLE, FestivalDetailModel.TIPS_TITLE,
+        )
+        val tops = titles.map { title ->
+            compose.onNode(hasContentDescription(title) and isHeading()).fetchSemanticsNode().positionInRoot.y
+        }
+        assertEquals("the parts are out of order: ${titles.zip(tops)}", tops.sorted(), tops)
+        assertEquals("two parts share a top: ${titles.zip(tops)}", tops.size, tops.toSet().size)
+    }
+
+    /**
      * iOS `testABringChipIsDrawnForTouchAtLeast44PointsWithItsNameAndActs`: a chip alone is at least 44 dp each way, a
      * button named by its item, and its tap acts; in a drawn bring row a tap on the chip opens its item and leaves the
      * box alone, while a tap elsewhere on the row toggles it.
@@ -442,6 +467,10 @@ class FestivalScreenTest {
         assertEquals("20", fieldText())
         field().performClick()
         assertEquals("the field is not a number field", InputType.TYPE_CLASS_NUMBER, focusedInputType() and InputType.TYPE_MASK_CLASS)
+        // The words beside the field are hidden from TalkBack (iOS `.accessibilityHidden(true)`): the field names both.
+        for (label in listOf(PrizeShopMetric.I_HAVE, "Calico Eggs")) {
+            assertEquals("\"$label\" is a TalkBack stop", 0, compose.onAllNodes(hasText(label)).fetchSemanticsNodes().size)
+        }
         // The stepper: one adjustable stop.
         stepper().assert(hasContentDescription(PrizeShopMetric.I_HAVE)).assert(hasStateDescription("20 Calico Eggs"))
         assertTrue("the stepper is under 44 dp", heightDp(stepper()) >= 44f)
@@ -746,9 +775,22 @@ class FestivalScreenTest {
         } catch (e: Throwable) {
             fail("no Luau festival result (${e.message?.take(200)})")
         }
+        // As iOS: "luau" lists exactly one festival, the Luau (every result read as "<title>, …, Festival").
+        val festivalResult = SemanticsMatcher("a festival result") { node ->
+            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(", ").endsWith(", Festival")
+        } and hasAnyAncestor(hasTestTag(searchResultsTestTag(ShellTab.Explore)))
+        assertEquals("not exactly one festival result", 1, compose.onAllNodes(festivalResult).fetchSemanticsNodes().size)
         compose.onNode(result).performScrollTo().performClick()
         assertEquals("tab/Explore/festival/luau", route())
         waitForBar("Luau")
+        // As iOS's `viewControllers.count == 2`: the Explore stack is its hub and the festival page.
+        assertEquals(
+            listOf(ShellTab.Explore.rootRoute, CalendarRoutes.festivalPattern(ShellTab.Explore)),
+            compose.runOnIdle {
+                nav.currentBackStack.value.filter { it.destination !is NavGraph }.mapNotNull { it.destination.route }
+                    .filter { it.startsWith("tab/Explore/") }
+            },
+        )
     }
 
     /** iOS `testEveryFestivalOpensItsOwnDetail`: each of the 11 real festivals, as a search result, opens its own page. */
@@ -876,7 +918,7 @@ class FestivalScreenTest {
 
     /**
      * A prize row's push on Farm and Today (sprint-6a LANES rule 5) stays on its tab, and "I have N" survives the item
-     * page and Back (A13).
+     * page, a hop to Explore and back, and Back (A13).
      */
     @Test
     fun aPrizeRowPushStaysOnItsTabAndIHaveSurvivesBack() {
@@ -894,9 +936,14 @@ class FestivalScreenTest {
             assertEquals(ShellRoutes.item(shellTab, prize.itemId), route())
             assertEquals("tab/$key/item/${prize.itemId}", route())
             tab(shellTab).assert(isSelected())
+            // A hop to Explore and back keeps the item page on top of this tab's stack (S7a close-out).
+            tab(ShellTab.Explore).performClick()
+            assertEquals(ShellTab.Explore.rootRoute, route())
+            tab(shellTab).performClick()
+            assertEquals("the hop lost the item page on $key", "tab/$key/item/${prize.itemId}", route())
             back()
             assertEquals("tab/$key/festival/desert-festival", route())
-            waitFor("Back lost I have on $key") { exists(stepperReads(1)) }
+            waitFor("the Explore hop or Back lost I have on $key") { exists(stepperReads(1)) }
             tab(shellTab).performClick()
             assertEquals(shellTab.rootRoute, route())
         }

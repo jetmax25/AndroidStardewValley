@@ -108,11 +108,12 @@ fun PrizeShopSection(shop: PrizeShopModel, modifier: Modifier = Modifier, initia
                     horizontalArrangement = Arrangement.spacedBy(StardewSpace.xs),
                 ) {
                     Text(PrizeShopMetric.I_HAVE, style = body, modifier = Modifier.clearAndSetSemantics {})
-                    PrizeShopHaveField(text, shop.currencyName) { new ->
+                    // The field takes the spare width (iOS's `TextField` in its `HStack`); the currency keeps its own.
+                    PrizeShopHaveField(text, shop.currencyName, Modifier.weight(1f)) { new ->
                         have = shop.setHave(new)
                         text = if (have == 0 && new.isEmpty()) "" else "$have"
                     }
-                    Text(shop.currencyName, style = body, modifier = Modifier.weight(1f).clearAndSetSemantics {})
+                    Text(shop.currencyName, style = body, modifier = Modifier.clearAndSetSemantics {})
                 }
                 PrizeShopStepperRow(shop, have) { delta ->
                     have = shop.setHave(have + delta)
@@ -140,7 +141,12 @@ fun PrizeShopSection(shop: PrizeShopModel, modifier: Modifier = Modifier, initia
  * decoration). TalkBack names it "I have, <currency>". [onChange] gets every edit.
  */
 @Composable
-internal fun PrizeShopHaveField(text: String, currencyName: String, onChange: (String) -> Unit) {
+internal fun PrizeShopHaveField(
+    text: String,
+    currencyName: String,
+    modifier: Modifier = Modifier,
+    onChange: (String) -> Unit,
+) {
     val colors = StardewTheme.colors
     val style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = colors.textPrimary)
     BasicTextField(
@@ -150,7 +156,7 @@ internal fun PrizeShopHaveField(text: String, currencyName: String, onChange: (S
         textStyle = style,
         cursorBrush = SolidColor(colors.textPrimary),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier
+        modifier = modifier
             .testTag(PrizeShopMetric.FIELD_TAG)
             .semantics { contentDescription = PrizeShopMetric.fieldName(currencyName) },
         decorationBox = { field ->

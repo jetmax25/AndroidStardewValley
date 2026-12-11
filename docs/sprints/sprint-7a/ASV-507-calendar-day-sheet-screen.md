@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-506 (`ui/calendar/CalendarScreen.kt`, `ui/calendar/CalendarRoutes.kt` calendar destination), ASV-500 (`ui/explore/ExploreNavGraph.kt` `ExploreDependencies` `openVillager` / `openItem`) |
+| done | ui | ASV-506 (`ui/calendar/CalendarScreen.kt`, `ui/calendar/CalendarRoutes.kt` calendar destination), ASV-500 (`ui/explore/ExploreNavGraph.kt` `ExploreDependencies` `openVillager` / `openItem`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Calendar + festivals
 **iOS reference (at `034ccf35`):** `Packages/CalendarFeature/Sources/CalendarFeature/CalendarViews.swift:355-401` (`CalendarDaySheetView`: the date as its title ("Spring 7 · Sunday"), a row per `CalendarDaySheet.Row` (title, subtitle; one stop whose spoken and input label is the title; a tap performs it), the facts as one card read as one stop, a "Done" button that closes); `CalendarViewModel.swift:242-249` (`perform` closes the sheet first, then opens); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:596-607` (a birthday opens the villager's page, a recipe the item page, a festival its detail, each on the Calendar's stack). Tests: `CalendarScreenTests.swift:166` `testTheDaySheetDrawsItsRowsAndOneCardOfFactsAndEachActs`, `:192` `testAClosureDaysSheetShowsTheNoteInItsCard`; `Packages/AppShell/Tests/AppShellTests/CalendarWiringTests.swift:71` `testABirthdayOpensTheVillagerAndARecipeOpensItsItem`.

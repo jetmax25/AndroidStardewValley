@@ -169,7 +169,8 @@ class CalendarDaySheetTest {
 
     /**
      * The implementer's case (review N6): a fact's note comes from the row the engine's kind decoder maps to that entry;
-     * a row of an unknown kind, an `other` row or another kind's row listed first gives none.
+     * a row of an unknown kind, an `other` row or another kind's row listed first gives none, and a later row of the
+     * same kind is not read.
      */
     @Test
     fun aFactsNoteComesFromTheRowOfItsOwnKind() {
@@ -178,6 +179,8 @@ class CalendarDaySheetTest {
         val events = listOf(
             event("TravelingCart", "wrong case"), event("other", "other's"), event("krobusSpecial", "Krobus's own"),
             event("travelingCart", "the cart's own"),
+            // A second row of the same kind (S7a close-out): the first row of the kind gives the note.
+            event("travelingCart", "a second cart row"),
         )
         val model = CalendarModel(
             Fixtures.engine(), FestivalTables.of(Fixtures.festivals), CalendarTestBed.NOTED_SHOPS, events,

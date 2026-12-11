@@ -11,8 +11,10 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.AccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
@@ -418,14 +420,38 @@ class CalendarScreenTest {
         openDay(model, 7)
         waitFor("the handle offers no Expand at half height") { isAtHalf() && handleHas(SemanticsActions.Expand) }
         assertTrue("the handle offers no Dismiss", handleHas(SemanticsActions.Dismiss))
+        // Each action carries its label (S7a close-out).
+        assertEquals(CalendarDaySheetMetric.DISMISS_ACTION, handleLabel(SemanticsActions.Dismiss))
+        assertEquals(CalendarDaySheetMetric.EXPAND_ACTION, handleLabel(SemanticsActions.Expand))
         handle().onChildren().assertCountEquals(0)
         handle().performSemanticsAction(SemanticsActions.Expand)
         waitFor("Expand did not take the sheet to the top") { isAtTop() && handleHas(SemanticsActions.Collapse) }
+        assertEquals(CalendarDaySheetMetric.COLLAPSE_ACTION, handleLabel(SemanticsActions.Collapse))
         handle().performSemanticsAction(SemanticsActions.Collapse)
         waitFor("Collapse did not bring the sheet back to half") { isAtHalf() && handleHas(SemanticsActions.Expand) }
         handle().performSemanticsAction(SemanticsActions.Dismiss)
         assertSheetClosed(model, "the handle's Dismiss")
         assertEquals("Dismiss opened something", emptyList<String>(), bed.itemsOpened.toList())
+    }
+
+    private fun handleLabel(action: SemanticsPropertyKey<AccessibilityAction<() -> Boolean>>): String? =
+        handle().fetchSemanticsNode().config[action].label
+
+    /**
+     * S7a close-out: a tap on the handle cycles half to full and full to half, as iOS's grabber cycles its detents; it
+     * never closes the sheet (Material 1.4.0's own handle dismisses on a tap at full height).
+     */
+    @Test
+    fun aTapOnTheHandleCyclesHalfAndFullAndNeverCloses() {
+        val model = CalendarTestBed(room, "calendar-screen-handle-tap").model()
+        show(model)
+        openDay(model, 7)
+        waitFor("the sheet did not open at half the window") { isAtHalf() }
+        handle().performClick()
+        waitFor("a tap at half did not take the sheet to the top (top ${sheetTop()})") { isAtTop() }
+        handle().performClick()
+        waitFor("a tap at the top did not bring the sheet back to half (top ${sheetTop()})") { isAtHalf() }
+        assertNotNull("a handle tap closed the sheet", model.daySheet.value)
     }
 
     /** A swipe down and Back on the sheet's own window close the sheet in the model, as "Done" does. */

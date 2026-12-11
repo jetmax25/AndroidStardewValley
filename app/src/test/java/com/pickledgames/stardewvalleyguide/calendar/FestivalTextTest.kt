@@ -30,6 +30,8 @@ class FestivalTextTest {
         assertEquals("12:05am", FestivalText.clock("00:05"))
         assertEquals("12:30pm", FestivalText.clock("12:30"))
         assertEquals("late", FestivalText.clock("late"))
+        // Three numbers are not two: shown as is (iOS's `parts.count == 2` guard).
+        assertEquals("1:2:3", FestivalText.clock("1:2:3"))
     }
 
     @Test
