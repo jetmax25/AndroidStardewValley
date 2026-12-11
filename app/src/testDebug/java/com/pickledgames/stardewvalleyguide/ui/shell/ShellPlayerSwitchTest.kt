@@ -33,8 +33,9 @@ import org.robolectric.annotation.Config
 import java.util.Collections
 
 /**
- * ASV-407 with the real [ShellActivity] (ASV-405 and ASV-402 review notes): the viewed player the activity seeds before
- * its first frame is what the re-created shell reads first, no host value follows it (which would pop every restored
+ * ASV-407 with the real [ShellActivity] (ASV-405 and ASV-402 review notes): the re-created shell's switch watch first
+ * reads the stored farm and its own viewed player (`CoopPlayers.viewedPlayer(farmId)`, ASV-547; not the shell's
+ * [ShellEnvironment.viewedPlayer] seed), no host value follows it (which would pop every restored
  * back stack on a rotation), and a player switch made from Today's root right after a re-creation, before any other
  * screen is opened, still pops the other tabs (Today's root starts the switch watch).
  *

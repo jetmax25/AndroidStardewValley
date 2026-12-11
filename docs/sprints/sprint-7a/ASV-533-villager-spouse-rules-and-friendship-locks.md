@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.3.1, 13.3.2, and the `ui/villagers/FriendshipEdits.kt` (`FriendshipEditorEdits`) part of 12.1 (deleted from the backlog by the sprint-7 plan; 12.1's other five files are ASV-535).
 **Parity row:** `docs/parity/MATRIX.md` → Villagers (friendship, heart events): fixes on ticked rows

@@ -80,9 +80,10 @@ class CoopPlayers(
     /**
      * The viewed player of the current farm as a progress `playerId` (as [viewedPlayer] of that farm reads it), keyed
      * on the current farm's id (`distinctUntilChanged`, LANES rule 3): a day change or a rename never re-emits it. For
-     * the shell's bar switcher and tab-pop watch only: it is kept hot in [scope] and freezes when that activity is
-     * recreated. A screen reads the farm's own `viewedPlayer(farmId)` and a write calls [viewedPlayerId]`(farmId)` at
-     * write time, both through `ChecklistPlayer` (ASV-496); never this flow's value.
+     * the shell's bar switcher only (the tab-pop watch reads [viewedPlayer]`(farmId)`, ASV-547): it is kept hot in
+     * [scope] and freezes when that activity is recreated. A screen reads the farm's own `viewedPlayer(farmId)` and a
+     * write calls [viewedPlayerId]`(farmId)` at write time, both through `ChecklistPlayer` (ASV-496); never this
+     * flow's value.
      *
      * One flow per instance, made by the first call; that call's [seed] ([currentViewed], read before the first frame)
      * is its first value, so a re-created shell views the farmhand from its first frame. Without a seed it starts as

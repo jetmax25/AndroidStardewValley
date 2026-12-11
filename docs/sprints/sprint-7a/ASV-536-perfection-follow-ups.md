@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.3.3, 13.4.4, 14.3.5 (all but the `ui/buildings/BuildingsRoutes.kt:42` KDoc, which is ASV-545), and the Perfection half of 13.4.3 ("no test pins Perfection's failure row for a lazily read table"; the holders' half is ASV-537) (deleted from the backlog by the sprint-7 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Perfection calculator (fixes on a ticked row)

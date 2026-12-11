@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | infra | ASV-531 (`test/…/testing/RoomTestDb.kt`: the rule the check joins; `test/…/testing/RoomTestDbTest.kt`, which ASV-531 creates), ASV-530 (fallout order: its six flaky test files settle first), ASV-536 (fallout order: `PerfectionScreenTest`, `PerfectionTrackersTest`), ASV-545 (fallout order: `UpgradePlannerScreenTest`, `AnimalsScreenTest`) |
+| done | infra | ASV-531 (`test/…/testing/RoomTestDb.kt`: the rule the check joins; `test/…/testing/RoomTestDbTest.kt`, which ASV-531 creates), ASV-530 (fallout order: its six flaky test files settle first), ASV-536 (fallout order: `PerfectionScreenTest`, `PerfectionTrackersTest`), ASV-545 (fallout order: `UpgradePlannerScreenTest`, `AnimalsScreenTest`) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.8.2 (deleted from the backlog by the sprint-7 plan). Split out of ASV-531 at the sprint-7a gate review.
 **Parity row:** — (backlog: test infrastructure)

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-500 (`ui/map/MapRoutes.kt` placeholder, `MapRoutes.map` / `mapFocus`, `ExploreDependencies`), ASV-521 (`map/MapState.kt`, `map/MapGeometry.kt`, `map/MapPinBuilder.kt`), ASV-522 (`map/MapPlaces.kt`) |
+| done | ui | ASV-500 (`ui/map/MapRoutes.kt` placeholder, `MapRoutes.map` / `mapFocus`, `ExploreDependencies`), ASV-521 (`map/MapState.kt`, `map/MapGeometry.kt`, `map/MapPinBuilder.kt`), ASV-522 (`map/MapPlaces.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Map + pins (+ "Show on map" on the villager detail …; BACKLOG 5.11)
 **iOS reference (at `034ccf35`):**
@@ -14,7 +14,7 @@
 ## Scope
 
 - **The image.** The map is `res/drawable-nodpi/sv_rotated_map.png` (538 × 818), already exported by sprint 1's `tools/export_ios_sprites.py` from iOS `Assets.xcassets/Rotated Map.imageset` and listed in `app/src/main/assets/sprites/SPRITES.json` as "Rotated Map"; the screen loads it by that iOS name through `SpriteResolver.resolve(context, "Rotated Map")` (`ui/sprites/SpriteResolver.kt:50`), and sizes it by the table's `MapImage` (ASV-520), falling back to the bitmap's size, as iOS does. No new asset.
-- `…/ui/map/MapScreen.kt` (new): `MapScreen(state: MapState, imageName: String, focus: MapFocus?)`:
+- `…/ui/map/MapScreen.kt` (new): `MapScreen(state: MapState, pins: MapPins, imageName: String, modifier, viewport)` (as built; planned as `MapScreen(state, imageName, focus: MapFocus?)`: the focus is read from `state.focus`, see Decisions):
   - Bar `StardewBarTitle("Map")`, no farm line, no Report button (iOS `makeMapScreen` titles it "Map"; the Map is not a `ReportableScreen` and not co-op scoped, so no switcher).
   - Above the map, the filter rows: Layers as one row of `StardewPill`s ("None", "Villagers", "Forage", "Both"); Time as one `StardewMenuButton` labelled "Time" over its 21 choices (the outcome of iOS's fit rule: 21 hours never fit across). Both call ASV-521's `Section` choices.
   - Below, the map filling the rest: the aspect-fit image (`MapGeometry.aspectFitRect`, the rect rounded to whole pixels), zoom 1…8 by pinch (double-tap dropped: Decisions), pan clamped to the content, tagged `map_scroll`.
@@ -70,7 +70,7 @@
 
 **Size.** About 1,400 lines against the estimate of about 520: main about 730 (the screen about 600, the routes about 130: the viewport state and its saver, the rest-frame pre-scale window and its background job, the test hook, and KDoc citing iOS on each part), tests about 750 (18 screen and route cases with their shell, fixture-table and co-op hosts, and 4 goldens). The estimate did not count the exact-golden pre-scale path, the per-entry inputs holder, or the review's added cases.
 
-**Commands.** `./gradlew verifyRoborazziDebug --tests 'com.pickledgames.stardewvalleyguide.ui.map.*'`: `MapScreenTest tests="18"`, `MapScreenshotTest tests="4"`, all `failures="0" errors="0"`. Mutations: 22 in the first round plus 10 in the review round (N1–N8, M6b, M18b), each killed; the first round's M1 (", " → " " + "!") was killed, but a newline join survived until N1 (list in the PR). Validate command, split: `assembleDebug lintDebug performanceTest` BUILD SUCCESSFUL; `testDebugUnitTest verifyRoborazziDebug` and the four Python checks: the PR body.
+**Commands.** `./gradlew verifyRoborazziDebug --tests 'com.pickledgames.stardewvalleyguide.ui.map.*'`: `MapScreenTest tests="18"`, `MapScreenshotTest tests="4"`, all `failures="0" errors="0"`. Mutations: 22 in the first round plus 10 in the review round (R1–R8, M6b, M18b; named N1–N8 in the PR body, renamed here so they do not read as the review's N-notes), each killed; the first round's M1 (", " → " " + "!") was killed, but a newline join survived until R1 (list in the PR). Validate command, split: `assembleDebug lintDebug performanceTest` BUILD SUCCESSFUL; `testDebugUnitTest verifyRoborazziDebug` and the four Python checks: the PR body.
 
 **Writes and locks.** The Map writes nothing (no store key, no farm row), so it holds no lock and needs no two-thread test.
 

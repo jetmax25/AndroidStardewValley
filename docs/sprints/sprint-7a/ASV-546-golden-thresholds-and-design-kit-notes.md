@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — |
+| done | ui | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.8.5, 13.7.2, 13.7.1, 13.7.3 (deleted from the backlog by the sprint-7 plan; 13.7.2's device frame-time trace is deferred, see Out of scope).
 **Parity row:** `docs/parity/MATRIX.md` → Compose + design system (fixes on a ticked row).

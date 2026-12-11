@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.2.1, 13.2.2, 13.2.3, 13.9.2, 13.9.3 (deleted from the backlog by the sprint-7 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Content packs toggle (fixes on a ticked row); 13.9.3: Global search (a KDoc).

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.1.9, 13.6.1 (deleted from the backlog by the sprint-7 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Notes & to-dos (fixes on a ticked row); Co-op players, per-player/shared progress and Crops (profit, my plantings, fruit trees, best use) (the two writers, bytes unchanged)

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | infra | — |
+| done | infra | — |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.8.3, 14.8.2, 13.8.6 (the rest: `CoopSprintFiveTest`'s timeouts were done by ASV-496, #260; `withTimeout` at `test/…/ui/shell/CoopSprintFiveTest.kt:134-145` on `c3204d5b`), 13.8.7 (deleted from the backlog by the sprint-7 plan). 13.8.2 (the teardown lock check) was split out to ASV-525 at the sprint-7a gate review.
 **Parity row:** — (backlog: test infrastructure)

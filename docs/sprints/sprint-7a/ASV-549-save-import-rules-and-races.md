@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-532 (`farm/FarmStore.kt`, `farm/CoopPlayers.kt`, `test/…/farm/CoopPlayersTest.kt`), ASV-548 (`saveimport/SaveProgressCollector.kt`) |
+| done | logic | ASV-532 (`farm/FarmStore.kt`, `farm/CoopPlayers.kt`, `test/…/farm/CoopPlayersTest.kt`), ASV-548 (`saveimport/SaveProgressCollector.kt`) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 14.1.7, 14.1.8, 14.1.9, 14.1.13, 14.1.14, 14.1.3, 14.1.4 (deleted from the backlog by the sprint-7 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Save import (fixes on a ticked row); 14.1.3 also Monsters + eradication, 14.1.4 also Co-op players.

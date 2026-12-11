@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — |
+| done | ui | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Map + pins, Ginger Island, Cave guide, Calendar + festivals, Shops, More (routing only; each row's screens are its own tickets)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:191-205` (the Explore hub: Map, Ginger Island, Cave Guide, Calendar, Shops in "Guides"; Pro, More in "App"), `:459-466` (`makeMapScreen`, with or without a focus), `:474-477` (`makeCaveGuideScreen`), `:519-522` (`makeGingerIslandScreen`), `:579-582` (`makeCalendarScreen`), `:668-674` (Today's `openFestival` pushes the festival detail on Today's stack), `:881-883` (`makeShopsScreen`), `:1203-1218` (`makeMoreScreen`), `:2161-2167` (a festival search result opens its detail; an id the table no longer holds falls back to the festival list), `:2211-2215` (a shop result opens its stock; an unknown id falls back to Shops). Tests: `Packages/AppShell/Tests/AppShellTests/RootTabBarTests.swift:262` `testEveryRowPushesItsOwnFeatureScreen` (the Explore half), `:311` `testPushedScreensCarryTheirRowTitle` (the Explore rows); `SearchTests.swift:690` `testABlacksmithSearchReturnsTheShopAndOpensItsStock`, `:706` `testAShopNoLongerInTheTableFallsBackToShops`, `:776` `testALuauSearchOpensTheFestivalsDetail`, `:807` `testAFestivalNoLongerInTheTablesFallsBackToTheFestivalList` (route halves only: the screens that draw there are ASV-508 and ASV-513/514, which port the rendered halves).
