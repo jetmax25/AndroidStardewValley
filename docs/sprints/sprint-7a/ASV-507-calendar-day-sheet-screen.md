@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-506 (`ui/calendar/CalendarScreen.kt`, `ui/calendar/CalendarRoutes.kt` calendar destination), ASV-500 (`ui/explore/ExploreNavGraph.kt` `ExploreDependencies` `openVillager` / `openItem`) |
+| in-review | ui | ASV-506 (`ui/calendar/CalendarScreen.kt`, `ui/calendar/CalendarRoutes.kt` calendar destination), ASV-500 (`ui/explore/ExploreNavGraph.kt` `ExploreDependencies` `openVillager` / `openItem`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Calendar + festivals
 **iOS reference (at `034ccf35`):** `Packages/CalendarFeature/Sources/CalendarFeature/CalendarViews.swift:355-401` (`CalendarDaySheetView`: the date as its title ("Spring 7 · Sunday"), a row per `CalendarDaySheet.Row` (title, subtitle; one stop whose spoken and input label is the title; a tap performs it), the facts as one card read as one stop, a "Done" button that closes); `CalendarViewModel.swift:242-249` (`perform` closes the sheet first, then opens); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:596-607` (a birthday opens the villager's page, a recipe the item page, a festival its detail, each on the Calendar's stack). Tests: `CalendarScreenTests.swift:166` `testTheDaySheetDrawsItsRowsAndOneCardOfFactsAndEachActs`, `:192` `testAClosureDaysSheetShowsTheNoteInItsCard`; `Packages/AppShell/Tests/AppShellTests/CalendarWiringTests.swift:71` `testABirthdayOpensTheVillagerAndARecipeOpensItsItem`.
@@ -20,10 +20,10 @@
 
 ## Acceptance criteria
 
-- [ ] `CalendarScreenTest`: `theDaySheetDrawsItsRowsAndOneCardOfFactsAndEachActs` (Spring 7 of the fixture: the title; the row "Queen of Sauce: <recipe>" opens the recipe; the facts are one node holding the cart's note; "Done" closes), `aClosureDaysSheetShowsTheNoteInItsCard` (Spring 2: the card holds the Tuesday shop's note).
-- [ ] Same test: `aBirthdayOpensTheVillagerAndARecipeOpensItsItem` (real tables: a birthday row → `ShellNavigator.currentRoute()` = `ShellRoutes.villager(Explore, <name>)`'s route, the row titled "<name>'s birthday"; after Back and "Back to today", the season's year-1 Queen of Sauce day's recipe row → the item route `tab/Explore/item/<recipe id>`, its title holding no "("); the sheet is closed after each).
-- [ ] Goldens `calendar_day_sheet_{light,dark}.png` (Spring 7, Year 1, the real tables), exact on Linux.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `CalendarScreenTest`: `theDaySheetDrawsItsRowsAndOneCardOfFactsAndEachActs` (Spring 7 of the fixture: the title; the row "Queen of Sauce: <recipe>" opens the recipe; the facts are one node holding the cart's note; "Done" closes), `aClosureDaysSheetShowsTheNoteInItsCard` (Spring 2: the card holds the Tuesday shop's note). *Evidence:* both green in `CalendarScreenTest` (25/25); the first taps the cell, reads the plank "Spring 7 · Sunday", the recipe row (one node, content description exactly the title, a Button, no children), one card node holding "Traveling Cart" and `CART_NOTE`, the tap → `itemsOpened == [(O)1001]` and the sheet gone from the model and the screen, then "Done" closes; killed M1-M4, M7, M8.
+- [x] Same test: `aBirthdayOpensTheVillagerAndARecipeOpensItsItem` (real tables: a birthday row → `ShellNavigator.currentRoute()` = `ShellRoutes.villager(Explore, <name>)`'s route, the row titled "<name>'s birthday"; after Back and "Back to today", the season's year-1 Queen of Sauce day's recipe row → the item route `tab/Explore/item/<recipe id>`, its title holding no "("); the sheet is closed after each). *Evidence:* green, by taps on the drawn sheet over the real tables (Kent, Spring 4 → `ShellRoutes.villager(Explore, "Kent")`; "Next season" then "Back to today"; Spring 7's Stir Fry row → `tab/Explore/item/<id>`, both through `ShellRoutes`); killed M1, M2, M6, M8. Also `everyRowOfTheDrawnSheetPushesOnTheCalendarsTab` (festival, birthday, recipe rows tapped on Farm and Today) and `aBirthdayRowOnTheVillagersTabPushesTheVillagerThere`.
+- [x] Goldens `calendar_day_sheet_{light,dark}.png` (Spring 7, Year 1, the real tables), exact on Linux. *Evidence:* recorded with `recordRoborazziDebug` (`captureScreenRoboImage`, the sheet is its own window), each looked at (the plank, Lewis's birthday and Queen of Sauce: Stir Fry rows, the cart card, Done); no threshold; `verifyRoborazziDebug` exit 0 locally, CI `build` on Linux.
+- [x] Validate command green (`.claude/sprint-config.json`). *Evidence:* `assembleDebug lintDebug performanceTest` exit 0; `testDebugUnitTest verifyRoborazziDebug` exit 0 (3946 tests, 0 failures); the four Python checks exit 0.
 
 ## Decisions taken by agents
 
@@ -32,7 +32,22 @@
 | Ports about 130 iOS lines: `CalendarViews.swift:355-401` 47, `CalendarScreenTests.swift:166-203` 38, `CalendarWiringTests.swift:69-95` 27, `AppShellCoordinator.swift:596-607` 12. | Budget (PROCESS); split from ASV-506 to keep that ticket near budget. |
 | The sheet is a `ModalBottomSheet`. | iOS presents the day as a sheet over the grid; the filter sheet (`StardewFilterSheet.kt:70`) is the Android precedent. |
 | A12: following a row closes the sheet and pushes; nothing goes back. | iOS `perform` sets `daySheet = nil` then opens (`CalendarViewModel.swift:242-249`). |
+| (Implementer) The sheet opens at its half-height detent and drags to full height (`rememberModalBottomSheetState()` with partial expansion), with a drag handle. | iOS `.presentationDetents([.medium, .large])` (`CalendarViews.swift:32`); a resizable iOS sheet shows its grabber. The filter sheet has one detent and no handle. |
+| (Implementer) The drag handle and content sit on one `stardewBackground` (Material's own handle slot set to null). | With Material's slot the handle sat on a bare strip of the container colour above the art. |
+| (Implementer) A row tap calls `onPerform(row)` alone; the sheet leaves when `daySheet` turns null, with no hide animation first. | `perform` is a no-op once closed (ASV-505); animating `hide()` first would need `perform` after the close. |
+| (Implementer) Rows are tagged and keyed by their place (`CalendarDaySheetMetric.rowTag(index)`). | Two rows can share a title (`Row.id` is the title). |
+| (Implementer) "Done" is `CalendarButton` (made `internal` in `CalendarScreen.kt`), so it reads `calendar.button.Done`. | iOS uses its `CalendarButton` for Done. |
+| (Implementer) The wiring port taps "Next season" then "Back to today" for iOS's `showToday()`. | "Back to today" shows only while paged away. |
 
 ## Close-out
 
-(Implementer fills.)
+- **Done.** `ui/calendar/CalendarDaySheet.kt` (new): `CalendarDaySheetMetric` ("Done", tags), `CalendarDaySheetView` (the `ModalBottomSheet`; `onDismissRequest` = close: swipe down, scrim, Back) and `CalendarDaySheetContent` (plank, rows, one `StardewFactCard` when there are facts, "Done"). `ui/calendar/CalendarScreen.kt`: collects `model.daySheet` and draws the sheet while it is non-null, `perform` / `closeSheet` its callbacks; `CalendarButton` now `internal`. The openers stay `rememberCalendarModel`'s.
+- **Tests.** `CalendarScreenTest` +7 (25 in all): `theDaySheetDrawsItsRowsAndOneCardOfFactsAndEachActs`, `aClosureDaysSheetShowsTheNoteInItsCard`, `aSwipeDownOrBackClosesTheSheetInTheModel`, `aTabSwitchAndBackDrawTheOpenDaysSheetAgain` (the sheet-visible variant; ASV-506's `aTabSwitchAndBackKeepThePageAndTheOpenDay` still green), `aBirthdayOpensTheVillagerAndARecipeOpensItsItem`, `everyRowOfTheDrawnSheetPushesOnTheCalendarsTab` (Farm and Today), `aBirthdayRowOnTheVillagersTabPushesTheVillagerThere`. `CalendarScreenshotTest` +2: `calendar_day_sheet_light`, `calendar_day_sheet_dark`.
+- **Mutations** (8 of 8 killed, each run against `CalendarScreenTest`, table in the PR body): the sheet never drawn; a row tap closing before `perform`; facts as one text node each; "Done" inert; a dismissal not closing the model; only the first row drawn; no facts card on a day with rows; `daySheet` read once, not collected.
+- **Size.** About 370 lines (code 120, tests 250) against about 200: the carries' tests (every-tab pushes, the Villagers tab, the sheet-visible tab switch, the dismissals) were not in the estimate.
+- **Locks.** None added: the sheet only reads and calls the model.
+
+### Notes for the next tickets
+
+- **ASV-508:** the festival row of the sheet already pushes `CalendarRoutes.festival(tab, id)` (asserted on Farm and Today by `everyRowOfTheDrawnSheetPushesOnTheCalendarsTab`); replacing the placeholder must keep that route. When the festival page lands, the sheet stays closed on Back (the model cleared it in `perform`).
+- **Sheets elsewhere:** `CalendarDaySheetView` shows the pattern for a model-driven sheet: draw while the model's value is non-null, `onDismissRequest` to the model's close, and no `hide()` before an action that closes the model itself. A golden of a sheet needs `captureScreenRoboImage` (its own window).
