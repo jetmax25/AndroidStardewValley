@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.more
 
+import android.app.Activity
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
 import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
@@ -19,7 +20,9 @@ import org.junit.Test
 /**
  * ASV-516: the More screen's sections, rows and actions. Ports iOS `MoreViewControllerTests.swift` (`034ccf35`) by
  * name, the More half of `ProSettingsViewTests.testMoreListsAProSectionWhoseRowPushesTheScreenOnlyWhenTheHostSuppliesIt`
- * and the About halves of `ContentPackWiringTests`' fixture-visibility pair.
+ * and the About halves of `ContentPackWiringTests`' fixture-visibility pair. ASV-519 adds the Privacy section's cases
+ * (`testPrivacySectionHiddenWhenNotRequired`, `testPrivacySectionShownWhenRequired`,
+ * `testContactRowsUnchangedWhenPrivacyShown`) and `isRequiredIsReadOnceWhenBuilt`.
  */
 class MoreModelTest {
 
@@ -40,11 +43,23 @@ class MoreModelTest {
         val setting = FontStyleSetting(current = this.style, select = { this.style.value = it; writes += it })
     }
 
+    /** iOS's `FakePrivacyOptions` (`MoreViewControllerTests.swift:436-453`): its `isRequired` and every presentation. */
+    private class FakePrivacyOptions(override var isRequired: Boolean) : PrivacyOptionsPresenting {
+        var error: Throwable? = null
+        val presenters = mutableListOf<Activity>()
+
+        override fun present(activity: Activity, completion: (Throwable?) -> Unit) {
+            presenters += activity
+            completion(error)
+        }
+    }
+
     private fun makeMore(
         soundEffects: SoundEffectsSetting? = null,
         fontStyle: FontStyleSetting? = null,
         proSettings: (() -> Unit)? = null,
         attributions: List<AboutAttribution> = emptyList(),
+        privacyOptions: PrivacyOptionsPresenting? = null,
     ) = MoreModel(
         soundEffects = soundEffects,
         fontStyle = fontStyle,
@@ -53,6 +68,7 @@ class MoreModelTest {
         diagnostics = { FeedbackDiagnostics(appVersion = "9.9.9 (42)", osVersion = "15", deviceModel = "Google Pixel 9") },
         openUrl = { opened += it },
         sendFeedback = { sent += it },
+        privacyOptions = privacyOptions,
     )
 
     private fun MoreModel.now(): MoreState = runBlocking { state.first() }
@@ -253,5 +269,67 @@ class MoreModelTest {
         assertEquals("Test Fixture Pack", first.title)
         assertTrue(first.text.isNotEmpty())
         assertTrue(makeMore(attributions = shown).now().rows(MoreSection.ABOUT).any { it.testTag == "more_about_pack_0" })
+    }
+
+    /** iOS `testPrivacySectionHiddenWhenNotRequired`; no presenter (iOS `NoPrivacyOptions`) gives the same. */
+    @Test
+    fun privacySectionHiddenWhenNotRequired() {
+        val notRequired = makeMore(privacyOptions = FakePrivacyOptions(isRequired = false))
+        assertEquals(listOf("Contact the Developer", "About"), notRequired.headers())
+        assertEquals(listOf("Contact the Developer", "About"), makeMore(privacyOptions = null).headers())
+    }
+
+    /** iOS `testPrivacySectionShownWhenRequired`: Privacy second, one row, its accessory, title and footer. */
+    @Test
+    fun privacySectionShownWhenRequired() {
+        val more = makeMore(privacyOptions = FakePrivacyOptions(isRequired = true))
+        val state = more.now()
+        assertEquals(listOf("Contact the Developer", "Privacy", "About"), more.headers())
+        assertEquals(MoreSection.PRIVACY, state.sections[1].first)
+        val row = state.rows(MoreSection.PRIVACY).single()
+        assertEquals("more_privacy_options", row.testTag)
+        assertEquals("Privacy Options", row.title)
+        assertEquals(StardewRowAccessory.Opens, row.accessory)
+        assertEquals("Review or change how your data is used for ads.", more.footer(MoreSection.PRIVACY))
+        assertEquals(
+            listOf("Contact the Developer", "Privacy", "Pro", "Sound", "Text", "About"),
+            makeMore(
+                soundEffects = SoundStore(muted = false).setting,
+                fontStyle = FontStore(FontStyle.Pixel).setting,
+                proSettings = {},
+                privacyOptions = FakePrivacyOptions(isRequired = true),
+            ).headers(),
+        )
+    }
+
+    /** iOS `testContactRowsUnchangedWhenPrivacyShown`. */
+    @Test
+    fun contactRowsUnchangedWhenPrivacyShown() {
+        val more = makeMore(privacyOptions = FakePrivacyOptions(isRequired = true))
+        assertEquals(listOf("more_send_feedback", "more_report_info"), more.now().rows(MoreSection.CONTACT).map { it.testTag })
+    }
+
+    /** iOS snapshots `isRequired` in `viewDidLoad`: a status that turns false after the model is built keeps the section. */
+    @Test
+    fun isRequiredIsReadOnceWhenBuilt() {
+        val fake = FakePrivacyOptions(isRequired = true)
+        val more = makeMore(privacyOptions = fake)
+        fake.isRequired = false
+        assertEquals(listOf("Contact the Developer", "Privacy", "About"), more.headers())
+        val other = FakePrivacyOptions(isRequired = false)
+        val hidden = makeMore(privacyOptions = other)
+        other.isRequired = true
+        assertEquals(listOf("Contact the Developer", "About"), hidden.headers())
+    }
+
+    /** The Privacy row's `select` does nothing: its form needs the screen's `Activity` ([MoreModel.presentPrivacyOptions]). */
+    @Test
+    fun selectingThePrivacyRowWithoutAnActivityOpensNothing() {
+        val fake = FakePrivacyOptions(isRequired = true)
+        val more = makeMore(privacyOptions = fake)
+        more.select(more.now().rows(MoreSection.PRIVACY).single())
+        assertTrue(fake.presenters.isEmpty())
+        assertTrue(opened.isEmpty())
+        assertTrue(sent.isEmpty())
     }
 }
