@@ -157,11 +157,11 @@ class MapPlacesTest {
         val farmId = summer3()
         val places = places()
         assertEquals("museum", inputs(places).villagerLocation("Abigail", 1300))
-        runBlocking { FriendshipProgress(store, farmId).setSpouse("Abigail") }
+        runBlocking { FriendshipProgress(store, farmId) { ProgressScope.HOST }.setSpouse("Abigail") }
         val married = inputs(places)
         assertEquals("farm", married.villagerLocation("Abigail", 1300))
         assertEquals("only the spouse is married", "willow-lane-2", married.villagerLocation("Haley", 900))
-        runBlocking { FriendshipProgress(store, farmId).setSpouse(null) }
+        runBlocking { FriendshipProgress(store, farmId) { ProgressScope.HOST }.setSpouse(null) }
         assertEquals("museum", inputs(places).villagerLocation("Abigail", 1300))
     }
 
@@ -175,8 +175,8 @@ class MapPlacesTest {
         val farmId = summer3()
         val coop = CoopTestPlayers(store, preferences, room.scope())
         val places = places(player = coop.farmhandViewed(farmId, FARMHAND))
-        runBlocking { FriendshipProgress(store, farmId, FARMHAND).setHearts(6, "Alex") }
-        assertNull(runBlocking { FriendshipProgress(store, farmId, ProgressScope.HOST).storedHearts("Alex").first() })
+        runBlocking { FriendshipProgress(store, farmId, FARMHAND) { FARMHAND }.setHearts(6, "Alex") }
+        assertNull(runBlocking { FriendshipProgress.readOnly(store, farmId, ProgressScope.HOST).storedHearts("Alex").first() })
 
         assertEquals("the farmhand's hearts", "town-square", inputs(places).villagerLocation("Haley", 1100))
         coop.view(farmId, PlayerRecord.hostId(farmId))
@@ -271,9 +271,9 @@ class MapPlacesTest {
         val farmId = farm { it.copy(season = Season.SUMMER, day = 7) }
         val coop = CoopTestPlayers(store, preferences, room.scope())
         val places = places(player = coop.farmhandViewed(farmId, FARMHAND))
-        runBlocking { FriendshipProgress(store, farmId, FARMHAND).setSpouse("Alex") }
+        runBlocking { FriendshipProgress(store, farmId, FARMHAND) { FARMHAND }.setSpouse("Alex") }
         assertEquals("the farmhand's spouse", "farm", inputs(places).villagerLocation("Alex", 1100))
-        runBlocking { HeartEventProgress(store, farmId, FARMHAND).setSeen(155, true) }
+        runBlocking { HeartEventProgress(store, farmId, FARMHAND) { FARMHAND }.setSeen(155, true) }
         assertEquals("the farmhand's event", "stardrop-saloon", inputs(places).villagerLocation("Alex", 1100))
         coop.view(farmId, PlayerRecord.hostId(farmId))
         assertEquals("the host's: no spouse, no event", "beach", inputs(places).villagerLocation("Alex", 1100))

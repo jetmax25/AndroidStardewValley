@@ -55,7 +55,7 @@ class DailyResetFriendshipTest {
         DailyDomainRegistrations.registerAll()
         val farm = farmDao.insertFarm(Farm("A", FarmType.Standard))
         for (player in listOf("", "farmhand-1")) {
-            val friendship = FriendshipProgress(store, farm, player)
+            val friendship = FriendshipProgress(store, farm, player) { player }
             friendship.setTalked(true, "Abigail")
             friendship.setDating(true, "Abigail")
             assertTrue(friendship.logGift(abigail, 0))
@@ -68,7 +68,7 @@ class DailyResetFriendshipTest {
             assertNull("talked-to cleared for '$player'", trackerDao.find(farm, TrackerDomains.FRIENDSHIP_TALKED, "Abigail", player))
             assertEquals("0", trackerDao.find(farm, TrackerDomains.FRIENDSHIP_GIFTS, "Abigail", player)!!.textValue)
             assertEquals("on", trackerDao.find(farm, TrackerDomains.FRIENDSHIP_DATING, "Abigail", player)!!.textValue)
-            val friendship = FriendshipProgress(store, farm, player)
+            val friendship = FriendshipProgress.readOnly(store, farm, player)
             assertFalse(friendship.talkedToday("Abigail").first())
             assertTrue(friendship.isDating("Abigail").first())
         }

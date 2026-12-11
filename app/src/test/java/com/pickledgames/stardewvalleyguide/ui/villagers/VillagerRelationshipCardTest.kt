@@ -20,6 +20,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -187,7 +188,7 @@ class VillagerRelationshipCardTest {
     @Test
     fun minusFromZero_clearsTheStoredHearts() {
         val farmId = farm()
-        runBlocking { FriendshipProgress(store, farmId).setHearts(0, "Sam") }
+        runBlocking { FriendshipProgress(store, farmId) { ProgressScope.HOST }.setHearts(0, "Sam") }
         show("Sam")
         assertEquals("0 of 10", heartsValue())
         minus()

@@ -29,6 +29,7 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -143,8 +144,8 @@ class VillagerDetailScreenshotTest {
         blocking {
             val farmId = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
             store.updateContext(farmId, FarmContext(season = Season.SUMMER, day = 5))
-            FriendshipProgress(store, farmId).setSpouse("Haley")
-            FriendshipProgress(store, farmId).setHearts(8, VILLAGER)
+            FriendshipProgress(store, farmId) { ProgressScope.HOST }.setSpouse("Haley")
+            FriendshipProgress(store, farmId) { ProgressScope.HOST }.setHearts(8, VILLAGER)
         }
         show(dark)
         compose.waitUntil(5_000) {

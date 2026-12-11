@@ -35,6 +35,7 @@ import com.pickledgames.stardewvalleyguide.farm.DailyDomainRegistrations
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -209,7 +210,7 @@ class FriendshipScreenTest {
     fun theRenderedListComposesEveryPart_andItsControlsAct() {
         val farmContext = FarmContext(season = Season.FALL, day = 13)
         val farmId = farm(farmContext)
-        val progress = FriendshipProgress(store, farmId)
+        val progress = FriendshipProgress(store, farmId) { ProgressScope.HOST }
         val today = FarmDate.of(farmContext).absoluteDay
         val abigail = runBlocking { guideData.villagers().rows.single { it.id == "Abigail" } }
         runBlocking {

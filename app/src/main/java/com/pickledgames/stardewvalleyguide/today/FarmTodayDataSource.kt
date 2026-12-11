@@ -83,8 +83,8 @@ class FarmTodayDataSource(
         private val playerId: String = ProgressScope.HOST,
 ) : TodayDataSource {
 
-    private val friendship = FriendshipProgress(store, farm.id, playerId)
-    private val heartEvents = HeartEventProgress(store, farm.id, playerId)
+    private val friendship = FriendshipProgress.readOnly(store, farm.id, playerId)
+    private val heartEvents = HeartEventProgress.readOnly(store, farm.id, playerId)
     private val slots = CommunityCenterSlots(store, guideData)
     private val quests = QuestsProgress(store, farm.id, playerId)
     private val plantings = PlantingsStore(store)

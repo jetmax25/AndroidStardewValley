@@ -17,13 +17,14 @@ import kotlinx.coroutines.sync.withLock
  * string (`"133"`), the completion flag. Unseen clears the flag; no other slot is ever written.
  *
  * Co-op (ASV-411): reads are [playerId]'s; a write lands on the player [writePlayer] names when it runs (a co-op screen
- * passes `CoopPlayers.viewedPlayerId(farmId)`), never a player captured when this was built.
+ * passes `CoopPlayers.viewedPlayerId(farmId)`), never a player captured when this was built. There is no default write
+ * player (ASV-534): a caller that only reads takes [readOnly], whose writes throw.
  */
 class HeartEventProgress(
         private val store: FarmStore,
         private val farmId: Long,
         private val playerId: String = ProgressScope.HOST,
-        private val writePlayer: suspend () -> String = { playerId }
+        private val writePlayer: suspend () -> String
 ) {
 
     /** Every event id seen. Entity ids that are not a decimal number are ignored. */
@@ -67,6 +68,13 @@ class HeartEventProgress(
     companion object {
         /** The entity id an event is stored under. Persisted: never change it. */
         fun entityId(eventId: Int): String = eventId.toString()
+
+        /**
+         * Farm [farmId]'s seen heart events as [playerId] sees them, for a caller that never writes (ASV-534): every
+         * write throws [IllegalStateException] before it touches the store.
+         */
+        fun readOnly(store: FarmStore, farmId: Long, playerId: String = ProgressScope.HOST): HeartEventProgress =
+                HeartEventProgress(store, farmId, playerId) { FriendshipProgress.readOnlyWrite("HeartEventProgress", farmId, playerId) }
 
         /** The seen event ids in one read of the domain's slots (as [seenIds] reads them). */
         fun seenIds(slots: Map<String, TrackerSlots>): Set<Int> =

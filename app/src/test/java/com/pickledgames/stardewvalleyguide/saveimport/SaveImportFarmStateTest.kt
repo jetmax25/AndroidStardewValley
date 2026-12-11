@@ -116,7 +116,7 @@ class SaveImportFarmStateTest {
             museum.toggle(farm, book.id)
             val center = CommunityCenterSlots(store, guideData)
             center.toggle(farm, center.checklistSlots(farm).first().single { it.bundleName == "Construction Bundle" && it.itemName == "More Wood" }.key)
-            val friendship = FriendshipProgress(store, farm.id)
+            val friendship = FriendshipProgress(store, farm.id) { ProgressScope.HOST }
             friendship.setSpouse(mapping.villagers.getValue("Penny"))
             friendship.setHearts(12, mapping.villagers.getValue("Penny"))
             friendship.setHearts(3, mapping.villagers.getValue("Abigail"))
@@ -297,7 +297,7 @@ class SaveImportFarmStateTest {
     fun aHeartsScreenWriteIsRead() =
         blocking {
             val farm = farm()
-            FriendshipProgress(store, farm.id).setHearts(5, mapping.villagers.getValue("Abigail"))
+            FriendshipProgress(store, farm.id) { ProgressScope.HOST }.setHearts(5, mapping.villagers.getValue("Abigail"))
             store.setValue(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, mapping.villagers.getValue("Sam"), 20)
             store.setValue(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, UNKNOWN_ID, 4)
             // iOS `min(max(value, 0), cap)` (`SaveImportMapping+Pipeline.swift:204`): a negative raw value reads 0.
@@ -313,7 +313,7 @@ class SaveImportFarmStateTest {
     fun aDatingScreenWriteIsRead() =
         blocking {
             val farm = farm()
-            val friendship = FriendshipProgress(store, farm.id)
+            val friendship = FriendshipProgress(store, farm.id) { ProgressScope.HOST }
             friendship.setDating(true, mapping.villagers.getValue("Haley"))
             friendship.setDating(true, mapping.villagers.getValue("Leah"))
             friendship.setDating(false, mapping.villagers.getValue("Leah"))
@@ -336,12 +336,12 @@ class SaveImportFarmStateTest {
             val ben = coop.addPlayer(farm.id, "Ben")
             val host = FishingModel(guideData.fish().rows, store, options(), Season.SPRING)
             host.toggle(farm.id, "(O)128")
-            FriendshipProgress(store, farm.id).setHearts(6, "Abigail")
+            FriendshipProgress(store, farm.id) { ProgressScope.HOST }.setHearts(6, "Abigail")
             assertTrue(coop.setViewedPlayer(farm.id, ben.id))
             assertEquals(ben.id, coop.viewedPlayerId(farm.id))
             val viewed = FishingModel(guideData.fish().rows, store, options(), Season.SPRING, ChecklistPlayer(coop))
             viewed.toggle(farm.id, "(O)145")
-            FriendshipProgress(store, farm.id, ben.id).setHearts(2, "Abigail")
+            FriendshipProgress(store, farm.id, ben.id) { ben.id }.setHearts(2, "Abigail")
             CraftingProgress(store, farm.id, ben.id).setLearned(mapping.craftingRecipes.getValue("Chest"), true)
 
             val state = state(farm)
@@ -363,7 +363,7 @@ class SaveImportFarmStateTest {
     fun aSpouseIsReadFromTheCurrentEntry() =
         blocking {
             val farm = farm()
-            val friendship = FriendshipProgress(store, farm.id)
+            val friendship = FriendshipProgress(store, farm.id) { ProgressScope.HOST }
             friendship.setSpouse(mapping.villagers.getValue("Krobus"))
             store.setValue(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, "Krobus", 20)
             store.setValue(farm.id, TrackerDomains.FRIENDSHIP_HEARTS, "Penny", 20)
