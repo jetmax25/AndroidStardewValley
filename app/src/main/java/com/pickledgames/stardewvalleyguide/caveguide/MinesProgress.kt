@@ -50,7 +50,8 @@ class MinesState(
  * - collected treasure: completion flags with ids `treasure.<floor>` ([treasureId]).
  *
  * `mines` is shared ([ProgressScope]), so every row is the host's whoever is viewed. Writes still ask [player] at write
- * time ([ChecklistPlayer.forWrite], DECISIONS A20), so a later change of scope needs no edit here.
+ * time ([ChecklistPlayer.forWrite], DECISIONS A20), so a later change of scope needs no edit to the writes (the reads
+ * in [observe] name the host and would need one).
  *
  * iOS counts the treasure box as a check-off and the floor stepper and Dangerous switch as edits; Android has no
  * check-off hook until S8 (BACKLOG 8.3.6, 10.5.1): each write says which it is.
@@ -67,9 +68,10 @@ class MinesProgress(
 
     /**
      * An edit (iOS writes it past the check-off wrapper): stores [floor] clamped to `0..120`. Lowering it is allowed
-     * (the user correcting a mistake).
+     * (the user correcting a mistake). Under [lockFor], so it never lands between a [stepDeepestFloor]'s read and write
+     * (the step would overwrite it with a floor computed from the old value).
      */
-    suspend fun setDeepestFloor(floor: Int) {
+    suspend fun setDeepestFloor(floor: Int) = lockFor(farmId).withLock {
         store.setValue(farmId, CaveGuideDomains.MINES, DEEPEST_FLOOR_ID, MinesState.clamp(floor), player.forWrite(farmId))
     }
 
@@ -120,7 +122,7 @@ class MinesProgress(
         /** One lock per farm for the life of the process: `mines` is shared, so not per player. */
         private val locks = ConcurrentHashMap<Long, Mutex>()
 
-        /** The lock [stepDeepestFloor] reads and writes farm [farmId]'s deepest floor under. */
+        /** The lock [stepDeepestFloor] and [setDeepestFloor] write farm [farmId]'s deepest floor under. */
         internal fun lockFor(farmId: Long): Mutex = locks.computeIfAbsent(farmId) { Mutex() }
 
         /** Floor [floor]'s treasure flag id, `treasure.<floor>`. */

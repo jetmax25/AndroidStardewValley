@@ -30,6 +30,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -81,9 +82,9 @@ class MinesProgressTest {
     fun storageShapes() = runBlocking {
         assertFalse("absent = false", state().dangerousMode)
         progress.setDangerousMode(true)
-        assertEquals("true", slots(MinesProgress.DANGEROUS_MODE_ID).textValue)
+        assertEquals("true", slots("dangerousMode").textValue)
         progress.setDangerousMode(false)
-        assertEquals("false", slots(MinesProgress.DANGEROUS_MODE_ID).textValue)
+        assertEquals("false", slots("dangerousMode").textValue)
         progress.setDeepestFloor(64)
         assertEquals(64, slots("deepestFloor").intValue)
         progress.setTreasureCollected(90, true)
@@ -109,8 +110,9 @@ class MinesProgressTest {
 
         store.setValue(farm, CaveGuideDomains.MINES, MinesProgress.DEEPEST_FLOOR_ID, 500)
         assertEquals("clamped on read", 120, state().deepestFloor)
+        assertEquals("a step clamps the stored floor before it steps", 119, progress.stepDeepestFloor(-1))
         assertEquals(120, progress.stepDeepestFloor(+1))
-        assertEquals(119, progress.stepDeepestFloor(-1))
+        assertEquals(120, progress.stepDeepestFloor(+1))
     }
 
     @Test
@@ -151,30 +153,84 @@ class MinesProgressTest {
     @Test
     fun twoStepsOnTwoThreadsBothLand() {
         val reads = CountDownLatch(2)
-        val armed = AtomicBoolean(false)
-        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
-            .allowMainThreadQueries()
-            .setQueryCallback({ sql, args ->
-                if (armed.get() && sql.startsWith(ROW_READ) && MinesProgress.DEEPEST_FLOOR_ID in args && reads.count > 0) {
+        val stored = race(
+            start = 10,
+            onQuery = { sql, args ->
+                if (sql.startsWith(ROW_READ) && MinesProgress.DEEPEST_FLOOR_ID in args && reads.count > 0) {
                     reads.countDown()
                     reads.await(1, TimeUnit.SECONDS)
                 }
-            }, Runnable::run)
+            },
+        ) { submit -> List(2) { submit { it.stepDeepestFloor(+1) } } }
+        assertEquals("a step was lost: both read 10", 12, stored)
+    }
+
+    /**
+     * The lock covers the set too: a `stepDeepestFloor(+1)` from 10 starts and reads; the transaction of its write is
+     * held before it begins (the query callback runs before each statement, so a held `BEGIN` has not started) until a
+     * `setDeepestFloor(50)`, started on the other thread only then, has returned (or 1 s passes). Under the lock the set
+     * waits for the step: step-then-set, 50 (set-then-step would be 51). With the set outside the lock it lands between
+     * the step's read (10) and its write (11), and the step overwrites it: 11, the set lost.
+     */
+    @Test
+    fun aSetDuringAStepIsNeverLost() {
+        val stepWriting = CountDownLatch(1)
+        val setDone = CountDownLatch(1)
+        val stepRead = AtomicBoolean(false)
+        val held = AtomicBoolean(false)
+        val stored = race(
+            start = 10,
+            onQuery = { sql, args ->
+                if (sql.startsWith(ROW_READ) && MinesProgress.DEEPEST_FLOOR_ID in args) stepRead.set(true)
+                // The step's own transaction: after its read, on a writer's thread (Room's invalidation tracker runs
+                // its own transactions on `arch_disk_io_*`), and only the first such one (the set is not started yet).
+                if (sql.startsWith(BEGIN) && stepRead.get() && !Thread.currentThread().name.startsWith(ROOM_THREAD) &&
+                    held.compareAndSet(false, true)
+                ) {
+                    stepWriting.countDown()
+                    setDone.await(1, TimeUnit.SECONDS)
+                }
+            },
+        ) { submit ->
+            val step = submit { it.stepDeepestFloor(+1) }
+            assertTrue("the step never wrote", stepWriting.await(5, TimeUnit.SECONDS))
+            val set = submit { it.setDeepestFloor(50).also { setDone.countDown() } }
+            listOf(step, set)
+        }
+        assertTrue("the set was lost: $stored", stored == 50 || stored == 51)
+    }
+
+    /**
+     * Farm "Race" holding [start] in its own database, and returns the floor stored once every call [calls] submitted
+     * has finished. A Room query callback hands [onQuery] each statement after the setup write, before it runs, so a
+     * test holds a read or a transaction at a gate, as `PlantingsStoreTest`.
+     *
+     * Its own database (two threads, a query callback) and `io = Dispatchers.IO`, never [RoomTestDb.io] (one thread,
+     * which would queue the second writer behind the first). One [MinesProgress] per call, as two screens on two tabs:
+     * they share only the process-wide lock.
+     */
+    private fun race(
+        start: Int,
+        onQuery: (sql: String, args: List<Any?>) -> Unit,
+        calls: (submit: (suspend (MinesProgress) -> Any) -> Future<*>) -> List<Future<*>>,
+    ): Int {
+        val armed = AtomicBoolean(false)
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+            .allowMainThreadQueries()
+            .setQueryCallback({ sql, args -> if (armed.get()) onQuery(sql, args) }, Runnable::run)
             .build()
         val pool = Executors.newFixedThreadPool(2)
         try {
             val racingFarm = racing.getFarmDao().insertFarm(Farm("Race", FarmType.Standard))
             fun racingStore() = FarmStore(racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, Dispatchers.IO)
-            runBlocking { MinesProgress(racingStore(), racingFarm).setDeepestFloor(10) }
+            runBlocking { MinesProgress(racingStore(), racingFarm).setDeepestFloor(start) }
             armed.set(true) // the setup's write is not gated
-            // One progress per writer, as two screens on two tabs: they share only the process-wide lock.
-            val calls = List(2) {
+            val submitted = calls { write ->
                 val writer = MinesProgress(racingStore(), racingFarm)
-                pool.submit { runBlocking(Dispatchers.IO) { writer.stepDeepestFloor(+1) } }
+                pool.submit { runBlocking(Dispatchers.IO) { write(writer) } }
             }
-            calls.forEach { it.get(20, TimeUnit.SECONDS) }
-            val stored = runBlocking { MinesProgress(racingStore(), racingFarm).observe().first().deepestFloor }
-            assertEquals("a step was lost: both read 10", 12, stored)
+            submitted.forEach { it.get(20, TimeUnit.SECONDS) }
+            return runBlocking { MinesProgress(racingStore(), racingFarm).observe().first().deepestFloor }
         } finally {
             pool.shutdownNow()
             racing.close()
@@ -244,5 +300,11 @@ class MinesProgressTest {
         /** `TrackerProgressDao.find`, the fresh read inside [MinesProgress.stepDeepestFloor]. */
         const val ROW_READ =
             "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? AND entityId = ? AND playerId = ?"
+
+        /** The start of a Room transaction (`BEGIN IMMEDIATE TRANSACTION`), as the query callback reports it. */
+        const val BEGIN = "BEGIN"
+
+        /** The prefix of Room's own executor threads, whose invalidation-tracker transactions the gate lets through. */
+        const val ROOM_THREAD = "arch_disk_io"
     }
 }
