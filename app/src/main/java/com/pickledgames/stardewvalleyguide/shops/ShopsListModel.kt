@@ -126,7 +126,16 @@ class ShopsListModel(
         }
             .filterNotNull()
             .distinctUntilChanged()
-            .stateIn(scope, SharingStarted.Eagerly, ShopsListState(time = initialTime, timeText = timeText(initialTime)))
+            .stateIn(
+                scope,
+                SharingStarted.Eagerly,
+                ShopsListState(
+                    time = initialTime,
+                    timeText = timeText(initialTime),
+                    canStepEarlier = initialTime > ShopTime.EARLIEST,
+                    canStepLater = initialTime < ShopTime.LATEST,
+                ),
+            )
     }
 
     /** The rows the list shows now, in order (search, sort). */

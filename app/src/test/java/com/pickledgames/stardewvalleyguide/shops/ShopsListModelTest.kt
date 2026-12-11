@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -172,6 +173,11 @@ class ShopsListModelTest {
         }
         farm.value = ShopsFixtures.farm(5, Season.SPRING, id = 2L)
         model.state.assertEventually(2L to 0, "farm 2 has no rooms") { it.farmId to it.cartAlert?.count }
+        rooms.value = emptyList()
+        model.stepTime(1)
+        model.state.assertEventually(Triple(2L, 1030, 0), "farm 1's Center changing leaves farm 2's list live") {
+            Triple(it.farmId, it.time, it.cartAlert?.count)
+        }
         recorder.cancel()
 
         val farm2 = seen.filter { it.first == 2L }
@@ -210,6 +216,32 @@ class ShopsListModelTest {
         assertEquals("the picker reached the saved choices", before, preferences.all.toMap())
     }
 
+    /**
+     * The screen's saved session time comes back as `initialTime`; before the farm is read the stepper's ends already
+     * follow it (the screen draws the stepper while loading).
+     */
+    @Test
+    fun theInitialTimeIsTheScreensSavedValue() {
+        val restored = ShopsListModel(
+            ShopsFixtures.bundled, ShopsFixtures.itemName, farm, { ccRestored }, { rooms }, displayOptions, scope,
+            initialTime = 1000,
+        )
+        assertEquals(1000, restored.time.value)
+        assertEquals("Time: 10:00 AM", restored.timeText)
+        restored.state.assertEventually(true to "Time: 10:00 AM") { it.isLoaded to it.timeText }
+
+        val unread = MutableSharedFlow<StoredFarm?>()
+        fun loading(time: Int) = ShopsListModel(
+            ShopsFixtures.bundled, ShopsFixtures.itemName, unread, { ccRestored }, { rooms }, displayOptions, scope,
+            initialTime = time,
+        ).state.value
+        val earliest = loading(ShopTime.EARLIEST)
+        assertEquals(listOf(false, false, true), listOf(earliest.isLoaded, earliest.canStepEarlier, earliest.canStepLater))
+        assertEquals("Time: 6:00 AM", earliest.timeText)
+        val latest = loading(ShopTime.LATEST)
+        assertEquals(listOf(false, true, false), listOf(latest.isLoaded, latest.canStepEarlier, latest.canStepLater))
+    }
+
     /** Gate-301 #1: neither list's sheet has a "Completed" section (a shop and a stock row are never done). */
     @Test
     fun neitherSheetHasACompletedSection() {
@@ -242,6 +274,11 @@ class ShopsListModelTest {
         setFarm(7, Season.SPRING, remixed = true)
         model.state.assertEventually(true) { it.cartAlert?.isRemixed }
         assertEquals("a remixed farm still counts the standard rooms", 2, model.cartAlert?.count)
+        setFarm(5, Season.SUMMER)
+        model.state.assertEventually(
+            1 to "Traveling Cart is here — 1 open bundle item can appear in its stock",
+            "in Summer only the spring item is out of season",
+        ) { it.cartAlert?.count to it.cartAlert?.text }
     }
 
     /** G1: the host's Center state reaches the status: Pierre's on a Wednesday once it is restored. */
@@ -295,6 +332,10 @@ class ShopsListModelTest {
         assertFalse(model.state.value.isRemixed)
         setFarm(5, Season.SPRING, remixed = true)
         model.state.assertEventually(true) { it.isRemixed }
+        setFarm(5, Season.SUMMER)
+        model.state.assertEventually(listOf("Parsnip"), "the farm's season picks the items") { state ->
+            state.lines.map { it.name }
+        }
     }
 
     // The store-backed cases: a Room FarmStore, the farm's real standard bundles through the production ShopsCenter.

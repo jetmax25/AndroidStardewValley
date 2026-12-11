@@ -13,7 +13,10 @@ data class CartBundleItem(
     val name: String,
     val isCompleted: Boolean,
     val travelingMerchant: Boolean,
-    /** The seasons the item can be had in; null when its availability is not known (never counted). */
+    /**
+     * The seasons the item can be had in; null when its availability is not known (never counted). Android reads a row
+     * listing no season as unknown (see [CartBundle.from]).
+     */
     val seasons: Set<Season>?,
 )
 
@@ -22,8 +25,10 @@ data class CartBundle(val name: String, val isCompleted: Boolean, val items: Lis
     companion object {
         /**
          * The Center's standard rooms ([ShopsCenter.standardRooms]) as the alert's input, in the rooms' order. Each
-         * item's availability is its bundle row's seasons (iOS fills `availability` from the row's season flags); a
-         * row listing no season has no known availability (null), as iOS's nil.
+         * item's availability is its bundle row's seasons. A row listing no season is read as unknown (null), so
+         * ASV-511's "Mystery" fixture can stand for iOS's nil availability (left only on legacy Realm items). iOS
+         * seeds all four season flags for every bundle row, so it would read such a row as never in season and count
+         * it; no bundled standard row lists no season (0 of 135), so the two never differ on bundled data.
          */
         fun from(rooms: List<CcRoom>): List<CartBundle> = rooms.flatMap { it.bundles }.map { bundle ->
             CartBundle(
