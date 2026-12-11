@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextAlign
@@ -311,6 +310,7 @@ internal fun CalendarDayCell(cell: CalendarCell, onOpen: () -> Unit, modifier: M
             .defaultMinSize(minWidth = CalendarScreenMetric.target, minHeight = CalendarScreenMetric.cellMinimumHeight)
             .background(colors.surfaceRow, shape)
             .then(if (cell.isToday) Modifier.border(StardewSpace.xxs, colors.progressFill, shape) else Modifier)
+            // The tap and TalkBack's activation (the clickable's own action, kept by the semantics below).
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onOpen)
             .testTag(CalendarScreenMetric.dayTag(cell.day))
             .clearAndSetSemantics {
@@ -318,7 +318,6 @@ internal fun CalendarDayCell(cell: CalendarCell, onOpen: () -> Unit, modifier: M
                 role = Role.Button
                 if (cell.isToday) selected = true
                 cellSprites = sprites
-                onClick { onOpen(); true }
             }
             .padding(StardewSpace.xxs),
     ) {

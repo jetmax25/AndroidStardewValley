@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavHostController
@@ -273,6 +275,11 @@ class CalendarScreenTest {
         assertNull("the cell opened a day before its tap", model.daySheet.value)
         friday.performScrollTo().performClick()
         waitFor("the tap did not open the cell's day") { model.daySheet.value?.title == "Spring 5 · Friday" }
+        compose.runOnIdle { model.closeSheet() }
+        waitFor("the sheet did not close") { model.daySheet.value == null }
+        // TalkBack's activation (the cell's one stop) opens it too.
+        cell(6).performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("TalkBack's activation did not open the cell's day") { model.daySheet.value?.title == "Spring 6 · Saturday" }
         // The farm's day reads as selected.
         assertEquals(true, cell(4).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected))
     }
