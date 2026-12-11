@@ -1,0 +1,2 @@
+app=ProcessRecord{193a6a2 11257:com.google.android.gm/u0a167}
+Intent { act=android.intent.action.SENDTO dat=mailto:pickledgamesinc@gmail.com?subject=Stardew%20Guide%20Feedback&body=Tell%20us%20what's%20on%20your%20mind%20%E2%80%94%20bugs%2C%20ideas%2C%20or%20questions%3A%0A%0A%0A%0A----%0AApp%20Version%3A%206.1.2%20(614)%0AAndroid%20Version%3A%2015%0ADevice%3A%20Google%20sdk_gphone64_arm64 flg=0x10080000 cmp=com.google.android.gm/.ComposeActivityGmailExternal (has extras) }
