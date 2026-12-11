@@ -128,6 +128,41 @@ class CalendarTodoTest {
         model.state.assertEventually("Fall · Year 1") { it.monthTitle }
     }
 
+    /**
+     * Review of #342: the other trigger, a new day. With the grid following the farm on Summer 28, the farm moves to
+     * Fall 1 and a cell is tapped while the Fall month is still being built: the drawn Summer's day opens.
+     */
+    @Test
+    fun aCellTappedWhileANewDaysMonthBuildsOpensTheDrawnMonthsDay() {
+        bed.farmBed.setDate(Season.SUMMER, 28)
+        val model = bed.model()
+        model.state.assertEventually("Summer · Year 1" to listOf(28)) { s ->
+            if (s.isLoaded) s.monthTitle to s.todayDays else null
+        }
+        assertTrue("the grid does not follow the farm", model.followsFarm)
+        val gate = CountDownLatch(1)
+        bed.dueGate = gate
+        try {
+            bed.todoDaysStarted.clear()
+            bed.farmBed.setDate(Season.FALL, 1)
+            // The model has read the new day: the Fall month's build has started and is held on the gate.
+            bed.todoDaysStarted.let { started ->
+                val deadline = System.currentTimeMillis() + FestivalTestBed.TIMEOUT
+                while (started.toList().none { it.season == Season.FALL }) {
+                    assertTrue("the Fall build never started", System.currentTimeMillis() < deadline)
+                    Thread.sleep(10)
+                }
+            }
+            assertEquals("Summer · Year 1", model.state.value.monthTitle)
+            model.select(4)
+        } finally {
+            bed.dueGate = null
+            gate.countDown()
+        }
+        model.assertSheet("Summer 4 · Thursday", "the tap opened the new day's month, not the drawn one") { it?.title }
+        model.state.assertEventually("Fall · Year 1") { it.monthTitle }
+    }
+
     @Test
     fun upcomingSevenDaysListsADueTodo() {
         val model = bed.model()

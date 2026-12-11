@@ -56,10 +56,10 @@ object CalendarDaySheetMetric {
     /** iOS `CalendarDaySheetView.doneTitle`. */
     const val DONE_TITLE: String = "Done"
 
-    /** The handle's TalkBack action labels. */
-    const val DISMISS_ACTION: String = "Dismiss"
-    const val EXPAND_ACTION: String = "Expand"
-    const val COLLAPSE_ACTION: String = "Collapse"
+    /** The handle's TalkBack action labels: Material's own wording (`m3c_bottom_sheet_*`). */
+    const val DISMISS_ACTION: String = "Dismiss bottom sheet"
+    const val EXPAND_ACTION: String = "Expand bottom sheet"
+    const val COLLAPSE_ACTION: String = "Collapse bottom sheet"
 
     const val SHEET_TAG: String = "calendar.daySheet"
     const val FACTS_TAG: String = "calendar.daySheet.facts"
@@ -112,8 +112,8 @@ fun CalendarDaySheetView(sheet: CalendarDaySheet, onPerform: (CalendarDaySheet.R
 
 /**
  * The drag handle as one TalkBack stop with the handle actions Material's own handle offers (Material's slot is not
- * used, so its semantics are added here), each with its label: Dismiss ([onDismiss]); Expand at half height, Collapse
- * at full height. A tap cycles half to full and full to half, as iOS's grabber cycles the `.medium` and `.large`
+ * used, so its semantics are added here), each with Material's own label ("Dismiss bottom sheet", "Expand bottom
+ * sheet", "Collapse bottom sheet"): Dismiss ([onDismiss]); Expand at half height, Collapse at full height. A tap cycles half to full and full to half, as iOS's grabber cycles the `.medium` and `.large`
  * detents; it never dismisses (Material 1.4.0's own handle dismisses on a tap at full height).
  */
 @OptIn(ExperimentalMaterial3Api::class)

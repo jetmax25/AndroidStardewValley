@@ -17,6 +17,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.semantics.Role
 import androidx.test.espresso.Espresso
 import androidx.compose.ui.semantics.SemanticsActions
@@ -110,6 +113,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * ASV-508: the Festivals list and a festival's page as drawn, iOS `FestivalScreenTests.swift:16-118`,
@@ -499,6 +503,56 @@ class FestivalScreenTest {
         }
         assertEquals(listOf(FestivalFixtures.CHEAP, FestivalFixtures.MIDDLE, FestivalFixtures.DEAR), bed.itemsOpened)
         compose.onNode(hasContentDescription("Cheap Thing, 10 Calico Eggs, Affordable")).assertExists()
+    }
+
+    private fun boundsOf(tag: String): Rect = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+
+    private fun Float.dp(): Float = this / context.resources.displayMetrics.density
+
+    /**
+     * S7a close-out (review of #342): as iOS's `TextField` in its `HStack`, the "I have" field takes the row's spare width
+     * and the currency keeps its own, ending the row.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theHaveFieldTakesTheSpareWidthAndTheCurrencyEndsTheRow() {
+        val bed = FestivalTestBed(room, "festival-screen-prize-row")
+        showDetail(bed.detail("desert-festival"), prizeShopHave = 100)
+        val row = boundsOf(PrizeShopMetric.HAVE_ROW_TAG)
+        val field = boundsOf(PrizeShopMetric.FIELD_TAG)
+        val currency = boundsOf(PrizeShopMetric.CURRENCY_TAG)
+        assertEquals("the currency does not end the row", row.right, currency.right, 1f)
+        assertTrue("the field (${field.width.dp()} dp) is not wider than the currency (${currency.width.dp()} dp)", field.width > currency.width)
+        assertTrue("the field is under 88 dp: ${field.width.dp()}", field.width.dp() >= 88f - 0.5f)
+    }
+
+    /**
+     * S7a close-out (review of #342): a long currency at twice the font size wraps; the field keeps its 88 dp minimum
+     * (iOS `frame(minWidth: target * 2)`) and the currency stays inside the card's row.
+     */
+    @Test
+    @Config(qualifiers = "w360dp-h2400dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aLongCurrencyAtTwiceTheFontWrapsAndTheFieldKeeps88Dp() {
+        val bed = FestivalTestBed(room, "festival-screen-prize-long")
+        val names = FestivalFixtures.itemNames + (FestivalFixtures.CALICO_EGG to "Extraordinarily Long Festival Token")
+        val desert = bed.detail("desert-festival", itemName = names::get)
+        assertTrue("the currency is not long: ${desert.prizeShop?.currencyName}", desert.prizeShop!!.currencyName.length >= 36)
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                StardewTheme(darkTheme = false, language = "en") {
+                    FestivalDetailScreen(desert, farmName = "A Farm", onToggle = {}, prizeShopHave = 100)
+                }
+            }
+        }
+        waitFor("the page did not load") { desert.state.value.isLoaded && exists(FestivalDetailMetric.ROOT_TAG) }
+        val row = boundsOf(PrizeShopMetric.HAVE_ROW_TAG)
+        val field = boundsOf(PrizeShopMetric.FIELD_TAG)
+        val currency = boundsOf(PrizeShopMetric.CURRENCY_TAG)
+        assertTrue("the field is under 88 dp: ${field.width.dp()}", field.width.dp() >= 88f - 0.5f)
+        assertTrue("the currency (right ${currency.right}) leaves the row (right ${row.right})", currency.right <= row.right + 1f)
+        assertTrue("the currency overlaps the field", currency.left >= field.right)
     }
 
     /** iOS `testTheHaveFieldsBoxIsAtLeast44Points`: the empty field's box is at least 44 dp tall and 88 dp wide. */

@@ -420,13 +420,13 @@ class CalendarScreenTest {
         openDay(model, 7)
         waitFor("the handle offers no Expand at half height") { isAtHalf() && handleHas(SemanticsActions.Expand) }
         assertTrue("the handle offers no Dismiss", handleHas(SemanticsActions.Dismiss))
-        // Each action carries its label (S7a close-out).
-        assertEquals(CalendarDaySheetMetric.DISMISS_ACTION, handleLabel(SemanticsActions.Dismiss))
-        assertEquals(CalendarDaySheetMetric.EXPAND_ACTION, handleLabel(SemanticsActions.Expand))
+        // Each action carries Material's own label (S7a close-out; `m3c_bottom_sheet_*`).
+        assertEquals("Dismiss bottom sheet", handleLabel(SemanticsActions.Dismiss))
+        assertEquals("Expand bottom sheet", handleLabel(SemanticsActions.Expand))
         handle().onChildren().assertCountEquals(0)
         handle().performSemanticsAction(SemanticsActions.Expand)
         waitFor("Expand did not take the sheet to the top") { isAtTop() && handleHas(SemanticsActions.Collapse) }
-        assertEquals(CalendarDaySheetMetric.COLLAPSE_ACTION, handleLabel(SemanticsActions.Collapse))
+        assertEquals("Collapse bottom sheet", handleLabel(SemanticsActions.Collapse))
         handle().performSemanticsAction(SemanticsActions.Collapse)
         waitFor("Collapse did not bring the sheet back to half") { isAtHalf() && handleHas(SemanticsActions.Expand) }
         handle().performSemanticsAction(SemanticsActions.Dismiss)
