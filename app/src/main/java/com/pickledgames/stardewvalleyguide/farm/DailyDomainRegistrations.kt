@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.farm
 
 import com.pickledgames.stardewvalleyguide.animals.AnimalsDomains
+import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideDomains
 
 /**
  * The one place daily-reset domains are registered (iOS registers in `AppShellCoordinator.init`,
@@ -11,6 +12,8 @@ object DailyDomainRegistrations {
     val DOMAINS: List<String> = listOf(
             TrackerDomains.FRIENDSHIP_TALKED,
             AnimalsDomains.ANIMAL_CHORES,
+            CaveGuideDomains.MINES_PREP,
+            CaveGuideDomains.SKULL_LUCK,
     )
 
     fun registerAll() {
