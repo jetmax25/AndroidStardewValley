@@ -1,0 +1,201 @@
+package com.pickledgames.stardewvalleyguide.caveguide
+
+import android.app.Application
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
+import com.pickledgames.stardewvalleyguide.farm.DailyDomainRegistrations
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * ASV-572: [SkullCavernProgress] over a Room [FarmStore]. Ports iOS `SkullCavernProgressTests`
+ * (`Packages/CaveGuideFeature/Tests/CaveGuideFeatureTests/SkullCavernProgressTests.swift` at `034ccf35`)
+ * `testLastKitPerFarmAndLuckResetsOnDayAdvance`, `testBestTierWinsWhenSeveralLuckFlagsAreSet` and `testStorageShapes`
+ * (its other two cases are ASV-562's, in `MinesProgressTest`); the two-thread and co-op cases are Android's (the
+ * sprint's lock rule, DECISIONS A20). iOS's one store switching farms is two [SkullCavernProgress] on two farm ids here.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+class SkullCavernProgressTest {
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val preferences = context.getSharedPreferences("skull-cavern-progress-test", Context.MODE_PRIVATE)
+    private val farmDao = room.db.getFarmDao()
+    private val store = FarmStore(farmDao, room.db.getTrackerProgressDao(), preferences, room.io)
+    private val farm = farmDao.insertFarm(Farm("A", FarmType.Standard))
+    private val progress = SkullCavernProgress(store, farm)
+
+    private fun kit(on: SkullCavernProgress = progress) = runBlocking { on.observe().first() }
+
+    private fun completed(domain: String) = runBlocking { store.completedIds(farm, domain).first() }
+
+    /** iOS AC4 (reworded by gate patch 1): per farm, and the day advance takes non-neutral luck back to neutral. */
+    @Test
+    fun lastKitPerFarmAndLuckResetsOnDayAdvance() = runBlocking {
+        DailyDomainRegistrations.registerAll()
+        val kitA = RunKit(
+            luck = LuckTier.VERY_GOOD, staircases = 10, cherryBombs = 1, bombs = 6, megaBombs = 2, foodServings = 5,
+        )
+        progress.setLastKit(kitA)
+        assertEquals(kitA, kit())
+        assertEquals(LuckTier.VERY_GOOD, kit().luck)
+
+        val farmB = farmDao.insertFarm(Farm("B", FarmType.Standard))
+        val onFarmB = SkullCavernProgress(store, farmB)
+        assertEquals("farm B starts empty", RunKit.EMPTY, kit(onFarmB))
+        val kitB = RunKit(luck = LuckTier.BAD, staircases = 3)
+        onFarmB.setLastKit(kitB)
+        assertEquals("farm A is untouched by farm B", kitA, kit())
+
+        store.advanceDay(farm)
+        assertEquals("luck back to neutral, the other fields remain", kitA.copy(luck = LuckTier.NEUTRAL), kit())
+
+        assertEquals("only farm A's day advanced", LuckTier.BAD, kit(onFarmB).luck)
+        assertEquals(3L, kit(onFarmB).staircases)
+    }
+
+    /** iOS review fix V2: several luck flags in the store (never written by the setter) read as the best tier. */
+    @Test
+    fun bestTierWinsWhenSeveralLuckFlagsAreSet() = runBlocking {
+        store.setCompleted(farm, CaveGuideDomains.SKULL_LUCK, "luck.bad", true)
+        store.setCompleted(farm, CaveGuideDomains.SKULL_LUCK, "luck.good", true)
+        assertEquals(LuckTier.GOOD, kit().luck)
+        store.setCompleted(farm, CaveGuideDomains.SKULL_LUCK, "luck.veryBad", true)
+        store.setCompleted(farm, CaveGuideDomains.SKULL_LUCK, "luck.veryGood", true)
+        assertEquals(LuckTier.VERY_GOOD, kit().luck)
+        // The write path's fresh read agrees, and its write leaves one flag.
+        assertEquals(LuckTier.VERY_GOOD, progress.update { it }.luck)
+        assertEquals(setOf("luck.veryGood"), completed(CaveGuideDomains.SKULL_LUCK))
+    }
+
+    @Test
+    fun storageShapes() = runBlocking {
+        progress.setLastKit(RunKit(luck = LuckTier.GOOD, staircases = 10, bombs = 6))
+        assertEquals(
+            """{"bombs":6,"cherryBombs":0,"foodServings":0,"megaBombs":0,"staircases":10}""",
+            store.slots(farm, CaveGuideDomains.SKULL_CAVERN, "skull.lastKit").textValue,
+        )
+        assertEquals(setOf("luck.good"), completed(CaveGuideDomains.SKULL_LUCK))
+        assertEquals("luck is not in the kit's domain", emptySet<String>(), completed(CaveGuideDomains.SKULL_CAVERN))
+
+        progress.setLuck(LuckTier.VERY_BAD)
+        assertEquals("at most one flag", setOf("luck.veryBad"), completed(CaveGuideDomains.SKULL_LUCK))
+        progress.setLuck(LuckTier.NEUTRAL)
+        assertEquals("neutral is no flag", emptySet<String>(), completed(CaveGuideDomains.SKULL_LUCK))
+        assertEquals("neutral leaves no row", emptyMap<String, Any>(), store.progress(farm, CaveGuideDomains.SKULL_LUCK).first())
+
+        store.setText(farm, CaveGuideDomains.SKULL_CAVERN, "skull.lastKit", """{"staircases":4}""")
+        assertEquals("missing keys read as 0", RunKit(staircases = 4), kit())
+        store.setText(farm, CaveGuideDomains.SKULL_CAVERN, "skull.lastKit", "not json")
+        assertEquals(RunKit.EMPTY, kit())
+
+        progress.setLastKit(RunKit(luck = LuckTier.GOOD, staircases = 1))
+        progress.clear()
+        assertNull(store.slots(farm, CaveGuideDomains.SKULL_CAVERN, "skull.lastKit").textValue)
+        assertEquals(RunKit.EMPTY, kit())
+    }
+
+    /**
+     * The lock: two [SkullCavernProgress] on one farm each `update { staircases + 1 }` from 10 at once, on two real
+     * threads. A Room query callback holds each row read of the kit's text until both have read (or 1 s passes), as
+     * `MinesProgressTest.twoStepsOnTwoThreadsBothLand`. Under the per-farm lock the second update reads only after the
+     * first wrote 11, so the kit ends at 12. With the lock removed, or the read taken before the lock, both read 10 and
+     * both write 11.
+     *
+     * Its own database (two threads, a query callback) and `io = Dispatchers.IO`, never [RoomTestDb.io] (one thread,
+     * which would queue the second writer behind the first). One [SkullCavernProgress] per writer, as two screens on two
+     * tabs: they share only the process-wide lock.
+     */
+    @Test
+    fun twoKitChangesOnTwoThreadsBothLand() {
+        val reads = CountDownLatch(2)
+        val armed = AtomicBoolean(false)
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+            .allowMainThreadQueries()
+            .setQueryCallback(
+                { sql, args ->
+                    if (armed.get() && sql.startsWith(ROW_READ) && SkullCavernProgress.LAST_KIT_ID in args && reads.count > 0) {
+                        reads.countDown()
+                        reads.await(1, TimeUnit.SECONDS)
+                    }
+                },
+                Runnable::run,
+            )
+            .build()
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val racingFarm = racing.getFarmDao().insertFarm(Farm("Race", FarmType.Standard))
+            fun racingStore() = FarmStore(racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, Dispatchers.IO)
+            runBlocking { SkullCavernProgress(racingStore(), racingFarm).setLastKit(RunKit(staircases = 10, bombs = 6)) }
+            armed.set(true) // the setup's write is not gated
+            val writers = List(2) {
+                val writer = SkullCavernProgress(racingStore(), racingFarm)
+                pool.submit { runBlocking(Dispatchers.IO) { writer.update { it.copy(staircases = it.staircases + 1) } } }
+            }
+            writers.forEach { it.get(20, TimeUnit.SECONDS) }
+            val stored = runBlocking { SkullCavernProgress(racingStore(), racingFarm).observe().first() }
+            assertEquals("a change was lost: both read 10", RunKit(staircases = 12, bombs = 6), stored)
+        } finally {
+            pool.shutdownNow()
+            racing.close()
+        }
+    }
+
+    /**
+     * A20 on a two-player farm: the viewed player is switched to the farmhand Sam, then the kit is written at once. Both
+     * domains are shared, so the rows land under the host (`playerId ""`) and the host reads them.
+     */
+    @Test
+    fun aWriteAfterASwitchToAFarmhandLandsOnTheFarm() = runBlocking {
+        val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
+        val sam = coop.addPlayer(farm, "Sam")
+        val viewed = SkullCavernProgress(store, farm, ChecklistPlayer(coop))
+        assertTrue(coop.setViewedPlayer(farm, sam.id))
+        assertEquals("the farmhand is viewed", sam.id, coop.viewedPlayerId(farm))
+
+        viewed.setLastKit(RunKit(luck = LuckTier.GOOD, staircases = 7))
+
+        val rows = room.db.getTrackerProgressDao().allRows(farm)
+            .filter { it.domain == CaveGuideDomains.SKULL_CAVERN || it.domain == CaveGuideDomains.SKULL_LUCK }
+        assertEquals(
+            setOf(
+                Triple(CaveGuideDomains.SKULL_CAVERN, SkullCavernProgress.LAST_KIT_ID, ProgressScope.HOST),
+                Triple(CaveGuideDomains.SKULL_LUCK, "luck.good", ProgressScope.HOST),
+            ),
+            rows.mapTo(HashSet()) { Triple(it.domain, it.entityId, it.playerId) },
+        )
+        assertEquals("the host reads it", RunKit(luck = LuckTier.GOOD, staircases = 7), kit())
+    }
+
+    private companion object {
+        /** `TrackerProgressDao.find`, the fresh read inside [SkullCavernProgress.update]. */
+        const val ROW_READ =
+            "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? AND entityId = ? AND playerId = ?"
+    }
+}
