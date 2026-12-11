@@ -16,6 +16,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.database.TrackerProgressEntry
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
@@ -146,7 +147,7 @@ class FriendshipEditorScreenTest {
     @Test
     fun theDatingSwitch_isOfferedOnlyToADateableVillagerWhoIsNotThePartner() {
         val farmId = farm()
-        runBlocking { FriendshipProgress(store, farmId).setSpouse("Abigail") }
+        runBlocking { FriendshipProgress(store, farmId) { ProgressScope.HOST }.setSpouse("Abigail") }
         show("Pierre")
         compose.waitUntil(WAIT_MS) { has(FriendshipEditorMetric.HEARTS_TAG) }
         assertFalse(has(FriendshipEditorMetric.DATING_TAG))
@@ -160,13 +161,13 @@ class FriendshipEditorScreenTest {
     @Test
     fun theDatingSwitch_isNotOfferedToTheFarmsPartner() {
         val farmId = farm()
-        runBlocking { FriendshipProgress(store, farmId).setSpouse("Abigail") }
+        runBlocking { FriendshipProgress(store, farmId) { ProgressScope.HOST }.setSpouse("Abigail") }
         show("Abigail")
         compose.waitUntil(WAIT_MS) { has(FriendshipEditorMetric.HEARTS_TAG) }
         assertFalse(has(FriendshipEditorMetric.DATING_TAG))
         assertTrue(has(FriendshipEditorMetric.GIFTS_TAG))
 
-        runBlocking { FriendshipProgress(store, farmId).setSpouse(null) }
+        runBlocking { FriendshipProgress(store, farmId) { ProgressScope.HOST }.setSpouse(null) }
         compose.waitUntil(WAIT_MS) { has(FriendshipEditorMetric.DATING_TAG) }
     }
 
@@ -231,8 +232,8 @@ class FriendshipEditorScreenTest {
     fun theStepper_ignoresTapsUntilTheStoresValueHasLoaded() {
         val farmId = farm()
         val abigail = runBlocking { guideData.villagers().rows.single { it.id == "Abigail" } }
-        runBlocking { FriendshipProgress(store, farmId).setHearts(8, "Abigail") }
-        val edits = FriendshipEditorEdits(FriendshipEditorModel(abigail, FriendshipProgress(store, farmId)), room.scope(Dispatchers.Unconfined))
+        runBlocking { FriendshipProgress(store, farmId) { ProgressScope.HOST }.setHearts(8, "Abigail") }
+        val edits = FriendshipEditorEdits(FriendshipEditorModel(abigail, FriendshipProgress(store, farmId) { ProgressScope.HOST }), room.scope(Dispatchers.Unconfined))
 
         assertFalse(edits.stepHearts(-1))
         assertFalse(edits.stepHearts(+1))
@@ -255,8 +256,8 @@ class FriendshipEditorScreenTest {
         val first = farm("Test")
         val second = farm("Other")
         runBlocking {
-            FriendshipProgress(store, first).setHearts(2, "Abigail")
-            FriendshipProgress(store, second).setHearts(8, "Abigail")
+            FriendshipProgress(store, first) { ProgressScope.HOST }.setHearts(2, "Abigail")
+            FriendshipProgress(store, second) { ProgressScope.HOST }.setHearts(8, "Abigail")
         }
         select(first)
         show()

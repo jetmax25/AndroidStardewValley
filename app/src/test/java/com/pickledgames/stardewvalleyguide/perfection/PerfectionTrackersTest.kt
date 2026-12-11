@@ -172,7 +172,7 @@ class PerfectionTrackersTest {
     @Test
     fun greatFriendsThreshold() = runBlocking {
         val rows = listOf(PerfectionFriendshipRow("Abigail", 8), PerfectionFriendshipRow("Krobus", 10))
-        val friendship = FriendshipProgress(store, farmA)
+        val friendship = FriendshipProgress(store, farmA) { ProgressScope.HOST }
         assertEquals("nothing stored counts as 0", 0, greatFriendsCount(store, farmA, rows).first())
         friendship.setHearts(7, "Abigail")
         assertEquals("one heart short must not count", 0, greatFriendsCount(store, farmA, rows).first())
@@ -320,7 +320,7 @@ class PerfectionTrackersTest {
     @Test
     fun spouseStardropNeedsASpouseOrRoommate() = runBlocking {
         val spouse = stardrop("spouse-or-roommate", StardropGate.SPOUSE_OR_ROOMMATE)
-        val friendship = FriendshipProgress(store, farmA)
+        val friendship = FriendshipProgress(store, farmA) { ProgressScope.HOST }
         assertFalse(doable(date(Season.SPRING, 1), spouse = friendship.spouseId().first()).isDoable(spouse))
         friendship.setSpouse("Krobus")
         assertTrue(doable(date(Season.SPRING, 1), spouse = friendship.spouseId().first()).isDoable(spouse))

@@ -9,6 +9,7 @@ import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.DailyDomainRegistrations
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.Birthday
@@ -74,7 +75,7 @@ class FriendshipListModelTest {
     )
     private val farmA = farmDao.insertFarm(Farm("A", FarmType.Standard))
     private val farmB = farmDao.insertFarm(Farm("B", FarmType.Standard))
-    private val friendship = FriendshipProgress(store, farmA)
+    private val friendship = FriendshipProgress(store, farmA) { ProgressScope.HOST }
 
     @After
     fun close() = db.close()
@@ -82,7 +83,7 @@ class FriendshipListModelTest {
     // The bed (iOS FriendshipTestBed)
 
     private fun model(farm: Long = farmA): FriendshipListModel {
-        val progress = FriendshipProgress(store, farm)
+        val progress = FriendshipProgress(store, farm) { ProgressScope.HOST }
         return FriendshipListModel(
                 villagers = flowOf(Fixture.villagers),
                 marriages = flowOf(Fixture.marriages),
@@ -414,7 +415,7 @@ class FriendshipListModelTest {
     @Test
     fun forFarmBuildsARowPerBundledVillager() = runBlocking {
         val guideData = GuideDataTestFiles.guideData()
-        val model = FriendshipListModel.forFarm(guideData, store, farmA, displayOptions)
+        val model = FriendshipListModel.forFarm(guideData, store, farmA, displayOptions, writePlayer = { ProgressScope.HOST })
         friendship.setSpouse("Krobus")
         val all = model.state.first().allRows
         assertEquals(guideData.villagers().rows.size, all.size)
@@ -439,7 +440,7 @@ class FriendshipListModelTest {
         friendship.setDating(true, "Alex")
         friendship.setTalked(true, "Abigail")
         setGifts("Sam", "3")
-        val model = FriendshipListModel.forFarm(GuideDataTestFiles.guideData(), store, farmA, displayOptions)
+        val model = FriendshipListModel.forFarm(GuideDataTestFiles.guideData(), store, farmA, displayOptions, writePlayer = { ProgressScope.HOST })
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         try {
             val latest = MutableStateFlow<FriendshipListState?>(null)
@@ -495,7 +496,7 @@ class FriendshipListModelTest {
             )
             val farm = racing.getFarmDao().insertFarm(Farm("Race", FarmType.Standard))
             val models = List(2) {
-                val progress = FriendshipProgress(racingStore, farm)
+                val progress = FriendshipProgress(racingStore, farm) { ProgressScope.HOST }
                 FriendshipListModel(
                         villagers = flowOf(Fixture.villagers),
                         marriages = flowOf(Fixture.marriages),

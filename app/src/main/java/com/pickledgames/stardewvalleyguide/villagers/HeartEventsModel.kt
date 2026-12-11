@@ -279,7 +279,7 @@ class HeartEventsModel private constructor(
                 farmId: Long,
                 playerId: String = ProgressScope.HOST,
                 villagerName: String? = null,
-                writePlayer: suspend () -> String = { playerId }
+                writePlayer: suspend () -> String
         ): HeartEventsModel {
             val events = HeartEventProgress(store, farmId, playerId, writePlayer)
             val villagers = flow { emit(guideData.villagers().rows) }

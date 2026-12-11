@@ -73,14 +73,14 @@ class HeartEventsModelRoomTest {
 
     @Test
     fun theHeartEventsListHoldsOneProgressObserver() {
-        open(HeartEventsModel.forFarm(guideData, store, farmId))
+        open(HeartEventsModel.forFarm(guideData, store, farmId, writePlayer = { ProgressScope.HOST }))
         assertEquals("tracker_progress observers", 1L, observers("tracker_progress"))
         assertEquals("Farm observers (Ginger Island)", 1L, observers("Farm"))
     }
 
     @Test
     fun oneVillagersHeartEventsListHoldsOneProgressObserver() {
-        open(HeartEventsModel.forFarm(guideData, store, farmId, villagerName = "Abigail"))
+        open(HeartEventsModel.forFarm(guideData, store, farmId, villagerName = "Abigail", writePlayer = { ProgressScope.HOST }))
         assertEquals("tracker_progress observers", 1L, observers("tracker_progress"))
         assertEquals("Farm observers (Ginger Island)", 1L, observers("Farm"))
     }
@@ -95,22 +95,22 @@ class HeartEventsModelRoomTest {
 
     @Test
     fun theOneReadGivesTheSameStatesAsThePerVillagerReads() = runBlocking {
-        val friendship = FriendshipProgress(store, farmId)
+        val friendship = FriendshipProgress(store, farmId) { ProgressScope.HOST }
         friendship.setSpouse("Abigail")
         friendship.setHearts(14, "Abigail")
         friendship.setHearts(4, "Sam")
         friendship.setHearts(7, "Krobus")
         // A value above the cap (stored while someone else was the spouse): read clamped to 10 by both.
         store.setValue(farmId, TrackerDomains.FRIENDSHIP_HEARTS, "Sebastian", 13)
-        val events = HeartEventProgress(store, farmId)
+        val events = HeartEventProgress(store, farmId) { ProgressScope.HOST }
         events.setSeen(133, true)
         events.setSeen(18, true)
         store.setCompleted(farmId, TrackerDomains.VILLAGER_EVENT_IDS, "legacy-key", true) // not a number: ignored
-        HeartEventProgress(store, farmId, "p2").setSeen(16, true) // a farmhand's: not the host's
-        FriendshipProgress(store, farmId, "p2").setHearts(9, "Alex")
+        HeartEventProgress(store, farmId, "p2") { "p2" }.setSeen(16, true) // a farmhand's: not the host's
+        FriendshipProgress(store, farmId, "p2") { "p2" }.setHearts(9, "Alex")
 
         for (villager in listOf(null, "Abigail", "Sebastian", "Alex")) {
-            val now = HeartEventsModel.forFarm(guideData, store, farmId, villagerName = villager)
+            val now = HeartEventsModel.forFarm(guideData, store, farmId, villagerName = villager, writePlayer = { ProgressScope.HOST })
             val before = perVillagerModel(villager)
             for (only in listOf(false, true)) for (relevant in listOf(true, false)) {
                 listOf(now, before).forEach { it.showOnlyIncomplete.value = only; it.relevantNow.value = relevant }
@@ -118,7 +118,7 @@ class HeartEventsModelRoomTest {
             }
         }
         assertEquals(mapOf("Abigail" to 14, "Sam" to 4, "Krobus" to 7, "Sebastian" to 10),
-                HeartEventsModel.forFarm(guideData, store, farmId).state.first().storedHearts)
+                HeartEventsModel.forFarm(guideData, store, farmId, writePlayer = { ProgressScope.HOST }).state.first().storedHearts)
     }
 
     /**
@@ -127,12 +127,12 @@ class HeartEventsModelRoomTest {
      */
     @Test
     fun aDoubleTapOnTheListFlipsTheEventTwice() = runBlocking {
-        val model = HeartEventsModel.forFarm(guideData, store, farmId)
+        val model = HeartEventsModel.forFarm(guideData, store, farmId, writePlayer = { ProgressScope.HOST })
         val event = model.state.first().villagers.flatMap { it.events }.first { it.id == 133 }
         repeat(ROUNDS) { round ->
             val taps = List(2) { async { model.toggle(event) } }.awaitAll()
             assertEquals(listOf(true, true), taps)
-            assertFalse("round $round", HeartEventProgress(store, farmId).isSeen(133).first())
+            assertFalse("round $round", HeartEventProgress.readOnly(store, farmId).isSeen(133).first())
         }
         assertEquals(emptyList<Any>(), db.getTrackerProgressDao().allRows(farmId))
     }
@@ -140,7 +140,7 @@ class HeartEventsModelRoomTest {
     /** A double tap on a locked event (Leo, island locked) writes nothing, the gate read with the flag. */
     @Test
     fun aLockedEventStaysUnseenUnderADoubleTap() = runBlocking {
-        val model = HeartEventsModel.forFarm(guideData, store, farmId)
+        val model = HeartEventsModel.forFarm(guideData, store, farmId, writePlayer = { ProgressScope.HOST })
         val leo = guideData.villagers().rows.first { it.id == HeartEventsModel.ISLAND_VILLAGER_ID }.events.first()
         val row = HeartEventRow.of(leo, guideData.villagers().rows.first { it.id == "Leo" }, isSeen = false)
         val taps = List(2) { async { model.toggle(row) } }.awaitAll()
@@ -155,7 +155,7 @@ class HeartEventsModelRoomTest {
      */
     @Test
     fun twoConcurrentTogglesEndWhereTheyBegan() = runBlocking {
-        val events = HeartEventProgress(store, farmId)
+        val events = HeartEventProgress(store, farmId) { ProgressScope.HOST }
         repeat(ROUNDS) { round ->
             val results = List(2) { async { events.toggle(133) } }.awaitAll()
             assertEquals("round $round", setOf(true, false), results.toSet())
@@ -193,7 +193,7 @@ class HeartEventsModelRoomTest {
             val racingStore = FarmStore(
                 racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, io.asCoroutineDispatcher(),
             )
-            val events = HeartEventProgress(racingStore, farm)
+            val events = HeartEventProgress(racingStore, farm) { ProgressScope.HOST }
             val start = CountDownLatch(1)
             val calls = List(2) {
                 pool.submit<Boolean> {
@@ -222,7 +222,7 @@ class HeartEventsModelRoomTest {
      */
     @Test
     fun aSpouseOnlyEvent_afterASwitch_isDecidedForTheWritePlayer() = runBlocking {
-        FriendshipProgress(store, farmId).setSpouse("Abigail")
+        FriendshipProgress(store, farmId) { ProgressScope.HOST }.setSpouse("Abigail")
         var writer = ProgressScope.HOST
         val model = HeartEventsModel.forFarm(guideData, store, farmId, writePlayer = { writer })
         val drawn = model.state.first()
@@ -236,7 +236,7 @@ class HeartEventsModelRoomTest {
         assertEquals(emptyList<Any>(), samRows(TrackerDomains.VILLAGER_EVENT_IDS))
         assertEquals(hostRows, hostRows())
 
-        FriendshipProgress(store, farmId, SAM).setSpouse("Abigail")
+        FriendshipProgress(store, farmId, SAM) { SAM }.setSpouse("Abigail")
         assertTrue("Sam's spouse is Abigail", model.toggle(event))
         assertEquals(
                 listOf(HeartEventProgress.entityId(event.id)),
@@ -252,11 +252,11 @@ class HeartEventsModelRoomTest {
      */
     @Test
     fun aSpouseOnlyEvent_followsTheSpouseOfOneFarm() = runBlocking {
-        val model = HeartEventsModel.forFarm(guideData, store, farmId)
-        val friendship = FriendshipProgress(store, farmId)
+        val model = HeartEventsModel.forFarm(guideData, store, farmId, writePlayer = { ProgressScope.HOST })
+        val friendship = FriendshipProgress(store, farmId) { ProgressScope.HOST }
         val event = model.state.first().villagers.flatMap { it.events }
                 .first { it.villagerId == "Abigail" && it.spouseOnly }
-        val seen = HeartEventProgress(store, farmId)
+        val seen = HeartEventProgress.readOnly(store, farmId)
 
         assertEquals(HeartEventsModel.PARTNER_LOCK, model.state.first().lockReason(event))
         assertFalse(model.toggle(event))
@@ -295,8 +295,8 @@ class HeartEventsModelRoomTest {
 
     /** The model as [HeartEventsModel.forFarm] built it before ASV-347: one stored-hearts read per villager. */
     private fun perVillagerModel(villager: String?): HeartEventsModel {
-        val events = HeartEventProgress(store, farmId)
-        val friendship = FriendshipProgress(store, farmId)
+        val events = HeartEventProgress(store, farmId) { ProgressScope.HOST }
+        val friendship = FriendshipProgress(store, farmId) { ProgressScope.HOST }
         val rows: List<VillagerRow> = runBlocking { guideData.villagers().rows }
         val ids = rows.filter { it.events.isNotEmpty() }.map { it.id }
         val hearts: Flow<Map<String, Int>> = combine(ids.map { id -> friendship.storedHearts(id).map { id to it } }) { pairs ->

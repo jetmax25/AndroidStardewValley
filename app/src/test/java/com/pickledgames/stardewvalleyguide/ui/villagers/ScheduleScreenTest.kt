@@ -38,6 +38,7 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
@@ -435,7 +436,7 @@ class ScheduleScreenTest {
     @Test
     fun withAbigailAsSpouse_marriedToAbigailStartsOn() {
         val farmId = farm(FarmContext(season = Season.SPRING, day = 1))
-        runBlocking { FriendshipProgress(store, farmId).setSpouse("Abigail") }
+        runBlocking { FriendshipProgress(store, farmId) { ProgressScope.HOST }.setSpouse("Abigail") }
         show("Abigail", "Abigail — Schedule, Test Farm", "abigail-married-mondays")
         assertEquals(listOf("abigail-married-mondays"), cards())
         // One sheet section off its default.
@@ -455,7 +456,7 @@ class ScheduleScreenTest {
     fun storedHearts_pickTheHeartsVariant() {
         val farmId = farm(FarmContext(season = Season.SPRING, day = 11))
         runBlocking {
-            val friendship = FriendshipProgress(store, farmId)
+            val friendship = FriendshipProgress(store, farmId) { ProgressScope.HOST }
             friendship.setHearts(3, "Sebastian")
             friendship.setHearts(3, "Abigail")
         }
@@ -475,7 +476,7 @@ class ScheduleScreenTest {
     @Test
     fun aSeenHeartEvent_picksItsVariant() {
         val farmId = farm(FarmContext(season = Season.SPRING, day = 7))
-        runBlocking { HeartEventProgress(store, farmId).setSeen(155, true) }
+        runBlocking { HeartEventProgress(store, farmId) { ProgressScope.HOST }.setSeen(155, true) }
         show("Alex", "Alex — Schedule, Test Farm", "alex-sundays-after-alex-s-14-heart-event")
         assertTrue(cards().toString(), "alex-sundays-after-alex-s-14-heart-event" in cards())
     }

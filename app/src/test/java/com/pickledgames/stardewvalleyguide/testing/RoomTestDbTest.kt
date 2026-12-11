@@ -23,6 +23,8 @@ import com.pickledgames.stardewvalleyguide.quests.QuestsSource
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesSource
 import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb.KnownHeldLock
+import com.pickledgames.stardewvalleyguide.ui.villagers.FriendshipEditorEdits
+import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.awaitCancellation
@@ -455,6 +457,84 @@ class RoomTestDbTest {
             held.forEach { (label, lock) -> assertTrue("$label left its map", now.getValue(label) !== lock) }
         } finally {
             held.values.forEach { it.releaseIfHeld() }
+        }
+    }
+
+    /**
+     * ASV-534: a test body that leaves `FriendshipProgress.giftLock` (the one global friendship lock) held fails at
+     * teardown naming it, and the lock is unlocked for the next test.
+     */
+    @Test
+    fun aHeldGiftLock_failsTheTest() {
+        try {
+            val failure = runRule(RoomTestDb(knownHeldLocks = emptyList(), lockWaitMillis = SHORT_WAIT)) { db ->
+                db.insertFarm()
+                FriendshipProgress.giftLock.lockNow()
+            }
+
+            assertTrue("names the gift lock: ${failure?.message}", failure?.message.orEmpty().contains("`FriendshipProgress.giftLock` still held at teardown"))
+            assertFalse("unlocked for the next test", FriendshipProgress.giftLock.isLocked)
+        } finally {
+            FriendshipProgress.giftLock.releaseIfHeld()
+        }
+    }
+
+    /**
+     * ASV-534: a test body that leaves `FriendshipProgress.lockFor(farm, player)` held fails at teardown naming it, for
+     * the host and a farmhand, and so does the villager page's `FriendshipEditorEdits.editLockFor(farm, villager)` (its
+     * map walked by farm, no villager list); each is then out of its map.
+     */
+    @Test
+    fun aHeldFriendshipLock_failsTheTest() {
+        val held = mutableMapOf<String, Mutex>()
+        var farm = 0L
+        try {
+            val failure = runRule(RoomTestDb(knownHeldLocks = emptyList(), lockWaitMillis = SHORT_WAIT)) { db ->
+                farm = db.insertFarm()
+                db.db.openHelper.writableDatabase.execSQL("INSERT INTO tracker_progress (farmId, domain, entityId, completed, playerId, uuid) VALUES ($farm, 'friendshipHearts', 'Abigail', 0, 'P2', 'u1')")
+                held["FriendshipProgress.lockFor($farm, \"\")"] = FriendshipProgress.lockFor(farm, "")
+                held["FriendshipProgress.lockFor($farm, \"P2\")"] = FriendshipProgress.lockFor(farm, "P2")
+                held["FriendshipEditorEdits.editLockFor($farm, \"Abigail\")"] = FriendshipEditorEdits.editLockFor(farm, "Abigail")
+                held.values.forEach { it.lockNow() }
+            }
+
+            val message = failure?.message.orEmpty()
+            held.keys.forEach { label -> assertTrue("$label is named: $message", message.contains("`$label` still held at teardown")) }
+            val now = mapOf(
+                "FriendshipProgress.lockFor($farm, \"\")" to FriendshipProgress.lockFor(farm, ""),
+                "FriendshipProgress.lockFor($farm, \"P2\")" to FriendshipProgress.lockFor(farm, "P2"),
+                "FriendshipEditorEdits.editLockFor($farm, \"Abigail\")" to FriendshipEditorEdits.editLockFor(farm, "Abigail"),
+            )
+            held.forEach { (label, lock) -> assertTrue("$label left its map", now.getValue(label) !== lock) }
+        } finally {
+            held.values.forEach { it.releaseIfHeld() }
+        }
+    }
+
+    /**
+     * ASV-534: when the key read fails (a transaction left open), the fallback still names a held villager-page editor
+     * lock of a farm other than the probe farm 0, and takes it out of its map.
+     */
+    @Test
+    fun aKeyReadFailure_stillNamesAHeldEditorLock() {
+        val latch = CountDownLatch(1)
+        val rule = RoomTestDb(knownHeldLocks = emptyList(), lockWaitMillis = SHORT_WAIT, drainTimeoutMillis = 500)
+        var held: Mutex? = null
+        try {
+            val failure = runRule(rule) { db ->
+                held = FriendshipEditorEdits.editLockFor(7, "Abigail").also { it.lockNow() }
+                // runCatching: the transaction's end throws once teardown has closed the database under it.
+                db.io.asExecutor().execute { runCatching { db.db.runInTransaction(Runnable { latch.await(60, TimeUnit.SECONDS) }) } }
+                Thread.sleep(100) // the transaction has begun on Room's thread
+            }
+
+            val messages = failure.allMessages()
+            assertTrue("the key read failed: $messages", messages.contains("could not read the farm and player ids"))
+            assertTrue("names the editor lock: $messages", messages.contains("`FriendshipEditorEdits.editLockFor(7, \"Abigail\")` still held at teardown"))
+            assertTrue("and takes it out of its map", FriendshipEditorEdits.editLockFor(7, "Abigail") !== held)
+        } finally {
+            latch.countDown()
+            held?.releaseIfHeld()
         }
     }
 

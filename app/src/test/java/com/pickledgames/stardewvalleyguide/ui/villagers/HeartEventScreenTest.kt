@@ -16,6 +16,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -132,7 +133,7 @@ class HeartEventScreenTest {
         show("154")
         assertToggle(HeartEventsModel.PARTNER_LOCK)
         assertFalse(toggleEnabled())
-        runBlocking { FriendshipProgress(room.store, farmId).setSpouse("Abigail") }
+        runBlocking { FriendshipProgress(room.store, farmId) { ProgressScope.HOST }.setSpouse("Abigail") }
         assertToggle(HeartEventStrings.MARK_SEEN)
         assertTrue(toggleEnabled())
     }
@@ -156,7 +157,7 @@ class HeartEventScreenTest {
         val farmId = room.farm()
         show("133")
         assertToggle(HeartEventStrings.MARK_SEEN)
-        runBlocking { HeartEventProgress(room.store, farmId).setSeen(133, true) }
+        runBlocking { HeartEventProgress(room.store, farmId) { ProgressScope.HOST }.setSeen(133, true) }
         assertToggle(HeartEventStrings.MARK_NOT_SEEN)
     }
 
@@ -175,7 +176,7 @@ class HeartEventScreenTest {
     @Test
     fun markNotSeen_onASeenEvent_unticksIt_andGoesBack() {
         val farmId = room.farm()
-        runBlocking { HeartEventProgress(room.store, farmId).setSeen(134, true) }
+        runBlocking { HeartEventProgress(room.store, farmId) { ProgressScope.HOST }.setSeen(134, true) }
         show("134")
         assertToggle(HeartEventStrings.MARK_NOT_SEEN)
         compose.onNodeWithTag(HeartEventMetric.TOGGLE_TAG).performClick()

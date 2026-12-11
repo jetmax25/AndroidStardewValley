@@ -100,8 +100,8 @@ class MapPlaces(
     private suspend fun villagerLocation(farm: StoredFarm, schedules: List<ScheduleRow>): (String, Int) -> String? {
         val viewed = safely("viewed player", null) { player.viewedOn(farm.id).first() }
             ?: return { _, _ -> null }
-        val friendship = FriendshipProgress(farmStore, farm.id, viewed)
-        val events = HeartEventProgress(farmStore, farm.id, viewed)
+        val friendship = FriendshipProgress.readOnly(farmStore, farm.id, viewed)
+        val events = HeartEventProgress.readOnly(farmStore, farm.id, viewed)
         val named = schedules.flatMap { row -> row.variants.flatMap { v -> v.condition.hearts.map { it.villagerId } } }.toSet()
         val hearts = safely("hearts", null) { named.associateWith { friendship.storedHearts(it).first() } }
         val seen = safely("heart events seen", null) { events.seenIds().first() }
