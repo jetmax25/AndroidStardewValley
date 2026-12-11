@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.farm
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.animals.AnimalsDomains
+import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideDomains
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -45,6 +46,25 @@ class DailyDomainRegistrationsTest {
         assertFalse(AnimalsDomains.ANIMALS in DailyDomainRegistrations.DOMAINS)
         assertFalse("animals" in DailyDomains.all)
         assertFalse("animalRoster" in DailyDomains.all)
+    }
+
+    /**
+     * Ports iOS `SkullCavernProgressTests.testRegisterDailyCoversLuckOnly` and
+     * `CaveGuideWiringTests.testTheCoordinatorRegistersTheCaveGuidesDailyDomains` (ASV-562): the Mines prep checks and
+     * today's Skull Cavern luck clear on Next day; the Mines, the Skull Cavern kit, the Volcano and the secret areas
+     * survive a day.
+     */
+    @Test
+    fun theCaveGuidesPrepAndLuckAreDailyAndItsOtherDomainsAreNot() {
+        ApplicationProvider.getApplicationContext<RecordingStardewApp>()
+        assertTrue("minesPrep" in DailyDomains.all)
+        assertTrue("skullLuck" in DailyDomains.all)
+        listOf(
+            CaveGuideDomains.MINES, CaveGuideDomains.SKULL_CAVERN, CaveGuideDomains.VOLCANO, CaveGuideDomains.CAVE_AREAS,
+        ).forEach { domain ->
+            assertFalse("$domain must survive a day", domain in DailyDomainRegistrations.DOMAINS)
+            assertFalse("$domain must survive a day", domain in DailyDomains.all)
+        }
     }
 
     /** The real app, with the ads SDK call stubbed and the registration call counted. */
