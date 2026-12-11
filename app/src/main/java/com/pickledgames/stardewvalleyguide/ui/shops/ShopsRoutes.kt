@@ -1,6 +1,9 @@
 package com.pickledgames.stardewvalleyguide.ui.shops
 
 import android.net.Uri
+import android.os.Bundle
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -28,15 +32,15 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.shops.CartItemsModel
 import com.pickledgames.stardewvalleyguide.shops.CartItemsState
+import com.pickledgames.stardewvalleyguide.shops.ShopStockModel
 import com.pickledgames.stardewvalleyguide.shops.ShopTime
 import com.pickledgames.stardewvalleyguide.shops.ShopsCenter
 import com.pickledgames.stardewvalleyguide.shops.ShopsListModel
 import com.pickledgames.stardewvalleyguide.shops.ShopsTables
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependenciesProvider
-import com.pickledgames.stardewvalleyguide.ui.explore.ExploreHubRoute
-import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,27 +52,43 @@ import kotlinx.coroutines.flow.stateIn
  * Shops' routes (ASV-500; iOS the Explore hub's "Shops" row, `makeShopsScreen`, `AppShellCoordinator.swift:881-883`,
  * the cart's items, `ShopsFeature.swift:93-95` `openCartItems`, and a shop search result, `:2211-2215`). Registered on
  * every tab's graph by `exploreDestinations`, so search pushes a shop on the searched tab. ASV-513 draws the Shops list
- * and the cart's items here; ASV-514 draws a shop's page.
+ * and the cart's items here; ASV-514 draws a shop's page, opened from the list at its picked time (iOS
+ * `makeStock(shopID:time:)`, `ShopsFeature.swift:84-107`) and from search at 9:00 AM (`AppShellCoordinator.swift:2214`).
  */
 
 /** Shops' routes, each built with the tab it is pushed on. Each argument is URL-encoded with [Uri.encode]. */
 object ShopsRoutes {
     const val ID: String = "id"
 
+    /** The shop page's optional time (HHMM) query key and argument. Part of a route: never change it. */
+    const val TIME: String = "time"
+
     /** The Shops list, on [tab]. */
     fun shops(tab: ShellTab): String = "${tab.route}/shops"
 
-    /** The shop [id] (`Shops.json`, a search result's id without `shop:`), its stock, on [tab]. */
+    /** The shop [id] (`Shops.json`, a search result's id without `shop:`), its stock at 9:00 AM, on [tab]. */
     fun shop(tab: ShellTab, id: String): String = "${tab.route}/shop/${Uri.encode(id)}"
+
+    /**
+     * The shop [id]'s stock with its status at [time] (HHMM, the Shops list's picked time), on [tab]: the same
+     * destination as [shop], its optional `time` argument given. The default time (9:00 AM) is written as no argument,
+     * so the route reads the same as a search result's.
+     */
+    fun shop(tab: ShellTab, id: String, time: Int): String =
+        if (time == ShopTime.DEFAULT_TIME) shop(tab, id) else "${shop(tab, id)}?$TIME=$time"
 
     /** The open bundle items the Traveling Cart can sell (the alert's row), on [tab]. */
     fun cartItems(tab: ShellTab): String = "${tab.route}/shops/cartItems"
 
-    internal fun shopPattern(tab: ShellTab): String = "${tab.route}/shop/{$ID}"
+    internal fun shopPattern(tab: ShellTab): String = "${tab.route}/shop/{$ID}?$TIME={$TIME}"
+
+    /** The time a shop route's arguments name: its `time`, else 9:00 AM ([ShopTime.DEFAULT_TIME]). */
+    internal fun time(arguments: Bundle?): Int =
+        arguments?.getString(TIME)?.toIntOrNull() ?: ShopTime.DEFAULT_TIME
 }
 
 /**
- * `shops`, `shop/{id}` and `shops/cartItems` on [tab]. iOS mounts no co-op chrome on any Shops screen
+ * `shops`, `shop/{id}?time={time}` and `shops/cartItems` on [tab]. iOS mounts no co-op chrome on any Shops screen
  * (`makeShopsScreen` is not `coopScoped`: the screens take no tracker).
  */
 fun NavGraphBuilder.shopsDestinations(tab: ShellTab, deps: ExploreDependenciesProvider) {
@@ -77,10 +97,17 @@ fun NavGraphBuilder.shopsDestinations(tab: ShellTab, deps: ExploreDependenciesPr
     }
     composable(
         ShopsRoutes.shopPattern(tab),
-        arguments = listOf(navArgument(ShopsRoutes.ID) { type = NavType.StringType }),
+        arguments = listOf(
+            navArgument(ShopsRoutes.ID) { type = NavType.StringType },
+            navArgument(ShopsRoutes.TIME) {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            },
+        ),
     ) { entry ->
         val id = entry.arguments?.getString(ShopsRoutes.ID).orEmpty()
-        ShopsListDestination(deps(tab), tab, shopId = id)
+        ShopStockDestination(deps(tab), tab, shopId = id, time = ShopsRoutes.time(entry.arguments))
     }
     composable(ShopsRoutes.cartItems(tab)) {
         CartItemsDestination(deps(tab))
@@ -88,27 +115,23 @@ fun NavGraphBuilder.shopsDestinations(tab: ShellTab, deps: ExploreDependenciesPr
 }
 
 /**
- * The Shops list over the entry's [ShopsListHolder]. On `shop/{id}` ([shopId] given), an id the tables hold is the
- * shop's page (Coming soon until ASV-514); one they no longer hold draws the Shops list in place, as iOS falls back
- * to Shops when `makeStock` returns nil (`AppShellCoordinator.swift:2211-2216`).
+ * The Shops list over the entry's [ShopsListHolder]: on `shops`, and in place of a shop's page whose id the tables no
+ * longer hold ([ShopStockDestination]). A row opens its shop at the list's picked time (iOS
+ * `makeStock(shopID:time: viewModel?.time)`, `ShopsFeature.swift:84-87`).
  *
  * The time is kept in the screen's saved state from the model's [ShopsListModel.time] and handed back as the model's
  * `initialTime` when the entry's holder is rebuilt (A13; never a store, gate G4); the search text is saved state too.
  * The row's and the alert's openers are set from composition and cleared on dispose (A22).
  */
 @Composable
-private fun ShopsListDestination(deps: ExploreDependencies, tab: ShellTab, shopId: String? = null) {
+private fun ShopsListDestination(deps: ExploreDependencies, tab: ShellTab) {
     var search by rememberSaveable { mutableStateOf("") }
     val loaded = rememberShopsListLoaded(deps)
     val model = loaded?.model
-    if (shopId != null && loaded?.tables?.shops?.any { it.id == shopId } == true) {
-        ComingSoonScreen(feature = ExploreHubRoute.Shops.title)
-        return
-    }
     val push by rememberUpdatedState(deps.push)
     if (model != null) {
         DisposableEffect(model, tab) {
-            model.openStockHandler = { id -> push(ShopsRoutes.shop(tab, id)) }
+            model.openStockHandler = { id -> push(ShopsRoutes.shop(tab, id, model.time.value)) }
             model.openCartItemsHandler = { push(ShopsRoutes.cartItems(tab)) }
             onDispose {
                 model.openStockHandler = null
@@ -125,7 +148,7 @@ private fun ShopsListDestination(deps: ExploreDependencies, tab: ShellTab, shopI
 }
 
 /**
- * The Shops list's loaded tables and model from the [LocalViewModelStoreOwner]'s [ShopsListHolder]; null while they
+ * The Shops list's loaded model from the [LocalViewModelStoreOwner]'s [ShopsListHolder]; null while the tables
  * load. The picked time is kept in the screen's saved state from the model's [ShopsListModel.time] and handed back as
  * `initialTime` when the owner has no holder yet (the saved state restored after the process was recreated: A13; never
  * a store, gate G4).
@@ -142,8 +165,8 @@ internal fun rememberShopsListLoaded(deps: ExploreDependencies): ShopsListLoaded
     return loaded
 }
 
-/** What the Shops list reads once loaded: the tables ([ShopsTables.load], a suspend call) and the list's model. */
-internal class ShopsListLoaded(val tables: ShopsTables, val model: ShopsListModel)
+/** What the Shops list reads once loaded (after [ShopsTables.load], a suspend call): the list's model. */
+internal class ShopsListLoaded(val model: ShopsListModel)
 
 /**
  * Where the Shops list keeps its [ShopsListModel]: a [ViewModel] on the screen's own back-stack entry (A22), whose
@@ -171,7 +194,7 @@ internal class ShopsListHolder(
             scope = viewModelScope,
             initialTime = initialTime,
         )
-        emit(ShopsListLoaded(tables, model))
+        emit(ShopsListLoaded(model))
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     companion object {
@@ -193,6 +216,99 @@ private fun rememberShopsListHolder(deps: ExploreDependencies, initialTime: Int)
             initializer { ShopsListHolder(deps.guideData, deps.farmStore, deps.listDisplayOptions, initialTime) }
         }
         ViewModelProvider.create(owner, factory)[ShopsListHolder.KEY, ShopsListHolder::class]
+    }
+}
+
+/**
+ * `shop/{id}?time={time}`: the shop's page over the entry's [ShopStockHolder], or, for an id the tables no longer hold,
+ * the Shops list in place, as iOS falls back to Shops when `makeStock` returns nil (`AppShellCoordinator.swift:
+ * 2211-2216`; sprint-7a LANES rule 16). The page's background alone while the tables load. A row's item opens the item
+ * page on the same tab ([ExploreDependencies.openItem]), the opener set from composition and cleared on dispose (A22).
+ */
+@Composable
+private fun ShopStockDestination(deps: ExploreDependencies, tab: ShellTab, shopId: String, time: Int) {
+    val loaded = rememberShopStockLoaded(deps, shopId, time)
+    if (loaded == null) {
+        Box(Modifier.fillMaxSize().stardewBackground())
+        return
+    }
+    val model = loaded.model
+    if (model == null) {
+        ShopsListDestination(deps, tab)
+        return
+    }
+    val openItem by rememberUpdatedState(deps.openItem)
+    DisposableEffect(model) {
+        model.openItemHandler = { id -> openItem(id) }
+        onDispose { model.openItemHandler = null }
+    }
+    ShopStockScreen(model, farmName = rememberShellFarmName())
+}
+
+/**
+ * A shop's page from the [LocalViewModelStoreOwner]'s [ShopStockHolder]; null while the tables load, a null model for
+ * an id they do not hold. The search text is kept in the screen's saved state from the model's [ShopStockModel.search]
+ * and handed back when the owner has no holder yet (the saved state restored after the process was recreated: A13);
+ * the time comes back with the route's own argument.
+ */
+@Composable
+internal fun rememberShopStockLoaded(deps: ExploreDependencies, shopId: String, time: Int): ShopStockLoaded? {
+    var savedSearch by rememberSaveable { mutableStateOf("") }
+    val owner = checkNotNull(LocalViewModelStoreOwner.current) { "A shop's page needs a ViewModelStoreOwner" }
+    val holder = remember(deps.guideData, deps.farmStore, deps.listDisplayOptions, owner) {
+        val factory = viewModelFactory {
+            initializer {
+                ShopStockHolder(deps.guideData, deps.farmStore, deps.listDisplayOptions, shopId, time, savedSearch)
+            }
+        }
+        ViewModelProvider.create(owner, factory)[ShopStockHolder.KEY, ShopStockHolder::class]
+    }
+    val loaded by holder.loaded.collectAsState()
+    val model = loaded?.model
+    if (model != null) {
+        LaunchedEffect(model) { model.search.collect { savedSearch = it } }
+    }
+    return loaded
+}
+
+/** What a shop's page reads once loaded: its model, null when the tables hold no shop of that id. */
+internal class ShopStockLoaded(val model: ShopStockModel?)
+
+/**
+ * Where a shop's page keeps its [ShopStockModel]: a [ViewModel] on the page's own back-stack entry (A22), whose
+ * [viewModelScope] is the model's scope, so a tab switch or Back from an item keeps the search, the sort and the
+ * scroll. The tables load first (no Shops list model is built), then the page's model is built at [time] over the
+ * store's current farm (it follows a farm switch and keys its Center on the farm id, A13) and the production Center.
+ */
+internal class ShopStockHolder(
+    guideData: GuideData,
+    store: FarmStore,
+    displayOptions: ListDisplayOptionsStore,
+    shopId: String,
+    time: Int,
+    initialSearch: String,
+) : ViewModel() {
+    /** Null while the tables load. */
+    val loaded: StateFlow<ShopStockLoaded?> = flow {
+        val tables = ShopsTables.load(guideData)
+        val graph = guideData.itemGraph()
+        val model = ShopStockModel.of(
+            shopId = shopId,
+            time = time,
+            tables = tables,
+            itemName = { graph.item(it)?.name },
+            store = store,
+            center = ShopsCenter(CommunityCenterRooms(store, guideData)),
+            displayOptions = displayOptions,
+            scope = viewModelScope,
+        )
+        model?.search?.value = initialSearch
+        emit(ShopStockLoaded(model))
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    companion object {
+        /** The holder's key in its entry's ViewModel store. */
+        const val KEY: String = "shops/stock"
     }
 }
 

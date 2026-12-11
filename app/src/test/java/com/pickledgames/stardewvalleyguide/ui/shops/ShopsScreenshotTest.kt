@@ -17,6 +17,7 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.shops.CartItemsModel
+import com.pickledgames.stardewvalleyguide.shops.ShopStockModel
 import com.pickledgames.stardewvalleyguide.shops.ShopsCenter
 import com.pickledgames.stardewvalleyguide.shops.ShopsListModel
 import com.pickledgames.stardewvalleyguide.shops.ShopsTables
@@ -39,7 +40,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The Shops goldens (ASV-513), over the bundled tables and a Room farm on Spring 5, Year 1 (a Friday: the cart is in
  * town and the alert shows): `shops_list_{light,dark}` (the list at 9:00 AM, the alert and its items row) and
- * `shops_cart_items_light` (the cart's bundle items). Exact on the Mac and Linux, no threshold (sprint-7a LANES rule 4).
+ * `shops_cart_items_light` (the cart's bundle items); ASV-514's `shops_stock_{light,dark}` (Pierre's General Store on
+ * Spring 1, Year 1, at 9:00 AM: the facts card over the stock). Exact on the Mac and Linux, no threshold (sprint-7a LANES rule 4).
  * `./gradlew recordRoborazziDebug` rewrites them.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -77,6 +79,10 @@ class ShopsScreenshotTest {
 
     @Test fun cart_items_light() = captureCartItems("shops_cart_items_light")
 
+    @Test fun stock_light() = captureStock("shops_stock_light", dark = false)
+
+    @Test fun stock_dark() = captureStock("shops_stock_dark", dark = true)
+
     private fun spring5() = runBlocking {
         val id = room.db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
         store.updateContext(id) { it.copy(season = Season.SPRING, day = 5, year = 1) }
@@ -103,6 +109,39 @@ class ShopsScreenshotTest {
         compose.waitUntil("the Blacksmith's row", TIMEOUT) {
             compose.onAllNodes(hasTestTag(StardewTrackerListMetric.rowTag(ShopsListModel.LIST_ID, "blacksmith")))
                 .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+    }
+
+    /** Pierre's General Store on Spring 1, Year 1 (a Monday) at 9:00 AM: the facts card over the stock. */
+    private fun captureStock(name: String, dark: Boolean) {
+        runBlocking {
+            val id = room.db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
+            store.updateContext(id) { it.copy(season = Season.SPRING, day = 1, year = 1) }
+        }
+        val tables = runBlocking { ShopsTables.load(guideData) }
+        val graph = runBlocking { guideData.itemGraph() }
+        val model = checkNotNull(
+            ShopStockModel.of(
+                shopId = "pierres-general-store",
+                tables = tables,
+                itemName = { graph.item(it)?.name },
+                store = store,
+                center = center,
+                displayOptions = ListDisplayOptionsStore.create(context),
+                scope = room.scope(),
+            ),
+        )
+        compose.registerIdlingResource(artIdle)
+        compose.setContent {
+            StardewTheme(darkTheme = dark, language = "en") {
+                ShopStockScreen(model, farmName = "Test Farm")
+            }
+        }
+        compose.waitUntil("the facts", TIMEOUT) { model.state.value.isLoaded }
+        compose.waitUntil("the facts card", TIMEOUT) {
+            compose.onAllNodes(hasTestTag(ShopStockMetric.FACTS_TAG)).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
