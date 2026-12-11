@@ -1,0 +1,12 @@
+$ sqlite3 s.db "select id,name,day,season,year,playerCount from Farm"
+1|Unnamed|13|spring|1|2
+
+$ sqlite3 s.db "select farmId,domain,entityId,completed,ifnull(intValue,''),ifnull(textValue,''),'\"'||playerId||'\"' from tracker_progress where domain in ('festivalBring','todo','coopPlayer') order by farmId,domain,entityId"
+1|coopPlayer|player-FE8A54B1-7F8C-4260-94EE-9A0A0D9ED6AA|0||{"isHost":false,"name":"Sam"}|""
+1|festivalBring|luau.1.luauSoup|1|||""
+1|todo|85AF731D-0839-49A1-8FFC-3FD77753F1B9|1|0|{"dueDay":2,"repeat":"none","title":"Demo errand"}|""
+1|todo|index|0||["85AF731D-0839-49A1-8FFC-3FD77753F1B9"]|""
+
+$ grep -E "muted|fontStyle" PREFS.xml   # shared_prefs/PREFS.xml
+    <string name="fontStyle">system</string>
+    <boolean name="muted" value="true" />

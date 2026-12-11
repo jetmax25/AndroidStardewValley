@@ -1,5 +1,7 @@
 # Sprint 7a: Explore, part 1 (routing, Calendar, Shops, More, Map) and the sprint-6 follow-ups
 
+**Status: closed** (11 December 2026; see "Closed" below).
+
 Sprint 7 (MATRIX "Explore (S7)") plus every BACKLOG row marked **S7** is 77 tickets (7a 46, 7b 31), against the 40–47 a sprint of this pipeline has run well (sprint 6a: 47, sprint 6b: 39). It is split in two (decision 1):
 
 - **Sprint 7a (this folder, 46 tickets planned, 47 with ASV-550 added mid-sprint):** one routing ticket for the whole Explore hub (ASV-500); Calendar + festivals (ASV-501–509); Shops (ASV-510–514); More (ASV-515–519); Map + pins with "Show on map" (ASV-520–524); and every BACKLOG row marked S7 (ASV-525, ASV-530–549, plus BACKLOG 5.8, 5.11, 8.3.1 and 8.3.2 inside the feature tickets that own their code).
@@ -78,12 +80,14 @@ On the emulator (`Medium_Phone_API_35`, PROCESS emulator lock; debug build, "Try
 3. **Calendar to-do mark**: Farm → **Notes & To-dos** → **Add to-do** `Demo errand`, due Spring 3 → Explore → Calendar → day 3 shows the to-do mark and its sheet lists "Demo errand"; back in **Notes & To-dos** tick it → day 3 of the Calendar no longer shows the mark (screenshot).
 4. **Today and search**: on a farm set to Spring 13 (Farm Settings), Today's festival row opens the Egg Festival page on the Today tab; global search `luau` on the Villagers tab opens the Luau page there; search `blacksmith` opens Clint's stock (screenshots).
 5. **Shops**: Farm Settings → set the day back to **Spring 1** (Monday, no festival; step 4 left the farm on Spring 13, the Egg Festival, which closes Pierre's) → Explore → **Shops**: header with the farm's day, Spring 1; "Time: 9:00 AM"; "Pierre's General Store" with a badge "Open until 5:00 PM"; tap it → bar "Pierre's General Store", facts "Hours: 9:00 AM to 5:00 PM", its stock list; change the time to 6:00 PM → Pierre's badge no longer reads "Open". Then Farm Settings → set the day to **Spring 13** → Shops → Pierre's badge reads "Closed for the Egg Festival", not "Open until 5:00 PM" (screenshot of each day).
-6. **More**: sections Contact the Developer, Sound, Text, About; About lists "Version" and the attributions (none bundled on device: the only pack is a hidden fixture; ASV-518's `more_attributions_light` golden is the evidence, cited in the demo record); tap **System font** → the rows redraw in the system font at once; turn **Sound effects** off, leave and return → still off; restart → both choices kept; **Send feedback** opens the mail app with the address once in the recipient field, or the "Email Not Available" dialog on an emulator with no mail app (screenshots).
-7. **Map**: Explore → **Map** → tap **Both**, choose **1:00 PM** in **Time** → villager and forage pins redraw; Villagers → **Abigail** → **Show on map (9:00 AM)** → the Map opens zoomed on her pin with the **Villagers** layer selected; an item page of a summer forage item with a pin (Grape) → **Show on map** → the Map opens on that pin (screenshots).
+6. **More**: sections Contact the Developer, Sound, Text, About; About lists "Version" and the attributions (none bundled on device: the only pack is a hidden fixture; ASV-518's `more_attributions_light` golden is the evidence, cited in the demo record); tap **System font** → the rows redraw in the system font at once; turn **Sound effects** off, leave and return → still off; restart → both choices kept; **Send feedback** opens the mail app with the address once in the recipient field, or the "Email Not Available" dialog on an emulator with no mail app; on an emulator whose Gmail has no account, Gmail's compose opens but stops at its welcome, so the recipient is read from the intent (`adb shell dumpsys activity activities | grep -B1 'dat=mailto'`) (screenshots).
+7. **Map**: Explore → **Map** → tap **Both**, choose **1:00 PM** in **Time** → the villager pins redraw (the forage pins follow the season, not the time, as iOS); Villagers → **Abigail** → **Show on map (9:00 AM)** → the Map opens zoomed on her pin with the **Villagers** layer selected; an item page of a summer forage item with a pin (Grape) → **Show on map** → the Map opens on that pin (screenshots).
 8. **Co-op**: Farm Settings → **Add Player** `Sam` → Calendar's bar shows the Shared badge and no switcher (every Calendar domain is shared, decision 4).
 9. **Backlog**: Farms → **Add New Farm** → tap **Cancel** twice quickly → the Farms list shows (not the Farm hub) (ASV-543); Crops → **Fruit trees** → **Cherry Tree** → an item page titled "Cherry" with **Crops details**, which opens the Cherry Tree page (ASV-540).
 10. Restart the app; every write above persisted. Copy the database (`-wal`, `-shm` too) and `PREFS`; `sqlite3` lists the `festivalBring` and `todo` rows, and the `PREFS` file holds `muted` and `fontStyle`, with the names in LANES "Persisted names" (query and output committed).
 11. Old app screens unchanged (D11) (screenshot).
+
+**Result (11 December 2026): pass, 11 of 11 steps**, on `Medium_Phone_API_35` (headless, read-only) with the debug APK from `e764b9e3` on a fresh install. No fix ticket. Steps 6 and 7 were reworded above to match the app and iOS (the recipient read from the intent when Gmail has no account; the time picker moves villager pins only). Evidence: [demo/demo.md](demo/demo.md).
 
 ## Deferred (named so the MATRIX rows tick only for what ships)
 
@@ -99,6 +103,10 @@ On the emulator (`Medium_Phone_API_35`, PROCESS emulator lock; debug build, "Try
 | BACKLOG 13.7.2's on-device frame-time trace of the identity filter | S9 performance pass | DECISIONS A4: the emulator is for exit demos only. |
 | New English strings (ASV-537's failure rows, ASV-548's "Save too large") | S9 | D9's translation pass. |
 | Layout, copy, accessibility polish | S9 | Alpha fence. |
+
+## Closed
+
+Every ticket above is merged: 47 tickets, 47 PRs (#294 to #341; the PR column maps each), the 46 planned and ASV-550 added mid-sprint; close-out PRs #339 and #342 carried the review follow-ups. The exit demo passed (11 of 11, [demo/demo.md](demo/demo.md)). MATRIX ticks the four S7a rows: Map + pins, Calendar + festivals, Shops, More (the Deferred table above names what each leaves for S7b, S8 and S9). Ginger Island and Cave guide stay open for sprint 7b. Follow-ups: `docs/sprints/BACKLOG.md` section 15 (15.5 to 15.36).
 
 ## Open product questions
 
