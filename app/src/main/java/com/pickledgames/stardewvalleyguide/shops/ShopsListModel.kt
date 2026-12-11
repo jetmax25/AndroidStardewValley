@@ -86,7 +86,10 @@ class ShopsListModel(
     /** The picked time (HHMM). Model state only: never saved. */
     val time: StateFlow<Int> = timeState.asStateFlow()
 
-    /** The search field's text ([PLACEHOLDER]). */
+    /**
+     * A search text the state's [ShopsListState.visibleRows] are filtered by. The Shops list screen does not feed it:
+     * the tracker list filters its rows by the screen's own saved search text (ASV-513).
+     */
     val search = MutableStateFlow("")
 
     /** Sort only: no "Completed", no "Relevant now" (a shop row has none), saved under [LIST_ID]. */
@@ -138,7 +141,7 @@ class ShopsListModel(
             )
     }
 
-    /** The rows the list shows now, in order (search, sort). */
+    /** The rows in order under [search] and the sort; the screen draws its own filtered rows, not these. */
     val visibleRows: List<ShopRow> get() = state.value.visibleRows
 
     val cartAlert: TravelingCartAlert? get() = state.value.cartAlert

@@ -13,7 +13,9 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
@@ -53,7 +56,10 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchKind
+import com.pickledgames.stardewvalleyguide.search.SearchStrings
+import com.pickledgames.stardewvalleyguide.search.providers.ShopsSearchProvider
 import com.pickledgames.stardewvalleyguide.shops.CartItemsModel
+import com.pickledgames.stardewvalleyguide.shops.ShopStockModel
 import com.pickledgames.stardewvalleyguide.shops.ShopsCenter
 import com.pickledgames.stardewvalleyguide.shops.ShopsListModel
 import com.pickledgames.stardewvalleyguide.shops.TravelingCartAlert
@@ -91,8 +97,10 @@ import org.robolectric.annotation.Config
 import android.os.Looper
 
 /**
- * ASV-513: the Shops list and the cart's items, hosted in the whole shell over the bundled tables and a Room farm.
- * Ports iOS `ShopsScreenTests.swift:27` `testTheRenderedListComposesItsPartsAndItsControlsAct`, `:103`
+ * ASV-513 and ASV-514: the Shops list, the cart's items and a shop's page, hosted in the whole shell over the bundled
+ * tables and a Room farm. ASV-514 ports iOS `ShopsScreenTests.swift:80`, `ShopsWiringTests.swift:94` and `:141`, and
+ * `SearchTests.swift:690` (its cases in the stock page's region below). ASV-513 ports iOS
+ * `ShopsScreenTests.swift:27` `testTheRenderedListComposesItsPartsAndItsControlsAct`, `:103`
  * `testTheRenderedCartItemsOpenTheirItems` and `SearchTests.swift:706` `testAShopNoLongerInTheTableFallsBackToShops`
  * (at `034ccf35`), plus Android-only cases: the hub row, every push on the Farm and Today tabs (sprint-6a LANES rule 5),
  * the remix note, the empty cart, the time kept across a tab switch (A13, A22) and gate G4 through the screen. Every
@@ -538,7 +546,8 @@ class ShopsScreenTest {
         tab(ShellTab.Explore).performClick()
         compose.runOnUiThread { SearchRouting.open(gone, ShellTab.Explore, navigator()) }
         assertEquals("tab/Explore/shop/nope", route())
-        compose.onNode(isHeading() and hasContentDescription("Shops, Test Farm")).assertExists()
+        // The shop's tables load before the page knows the id is gone: the list's bar shows once they are read.
+        waitFor(compose.onNode(isHeading() and hasContentDescription("Shops, Test Farm")))
         waitForTheList()
         compose.onNode(hasSetTextAction() and hasContentDescription(ShopsListModel.PLACEHOLDER)).assertExists()
     }
@@ -627,9 +636,316 @@ class ShopsScreenTest {
         assertEquals("a Shops control wrote the farm", farmsBefore, timed { store.farms().first() })
     }
 
+    // region the stock page (ASV-514)
+
+    private fun facts() = compose.onNodeWithTag(ShopStockMetric.FACTS_TAG)
+
+    /** The shop page's model in the current back-stack entry (the page put it there); never creates one. */
+    private fun stockModel(): ShopStockModel = compose.runOnIdle {
+        val owner: ViewModelStoreOwner = checkNotNull(nav.currentBackStackEntry)
+        val factory = viewModelFactory { initializer<ShopStockHolder> { error("no stock holder") } }
+        checkNotNull(ViewModelProvider.create(owner, factory)[ShopStockHolder.KEY, ShopStockHolder::class].loaded.value?.model)
+    }
+
+    /** The current entry holds a Shops list holder (built only by the list's screen). */
+    private fun theEntryHoldsAListHolder(): Boolean = compose.runOnIdle {
+        val owner: ViewModelStoreOwner = checkNotNull(nav.currentBackStackEntry)
+        val factory = viewModelFactory { initializer<ShopsListHolder> { error("no list holder") } }
+        runCatching { ViewModelProvider.create(owner, factory)[ShopsListHolder.KEY, ShopsListHolder::class] }.isSuccess
+    }
+
+    private fun stockRow(model: ShopStockModel, title: String): SemanticsNodeInteraction {
+        val id = model.state.value.rows.first { it.title == title }.id
+        return compose.onNodeWithTag(StardewTrackerListMetric.rowTag(ShopStockModel.LIST_ID, id))
+    }
+
+    private val isStockRow = SemanticsMatcher("a stock row") {
+        it.config.getOrElseNullable(SemanticsProperties.TestTag) { null }
+            ?.startsWith(StardewTrackerListMetric.rowTag(ShopStockModel.LIST_ID, "")) == true
+    }
+
+    /** The shown stock rows' titles (each row's spoken label up to its first ", "). */
+    private fun stockRowTitles(): List<String> = compose.onAllNodes(isStockRow).fetchSemanticsNodes()
+        .map { it.config[SemanticsProperties.ContentDescription].joinToString(", ").substringBefore(", ") }
+
+    /** Scrolls the stock list to the row titled [title] and returns it. */
+    private fun scrolledTo(model: ShopStockModel, title: String): SemanticsNodeInteraction {
+        val id = model.state.value.rows.first { it.title == title }.id
+        val tag = StardewTrackerListMetric.rowTag(ShopStockModel.LIST_ID, id)
+        compose.waitUntil(TIMEOUT) {
+            runCatching { compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag(tag)) }.isSuccess
+        }
+        return compose.onNodeWithTag(tag)
+    }
+
+    /** The page's facts card and its model, once the farm is read; [at] is the facts' status line's start. */
+    private fun waitForTheStock(at: String = "At 9:00 AM:"): ShopStockModel {
+        waitFor(facts())
+        compose.waitUntil(TIMEOUT) { label(facts()).contains(at) }
+        return stockModel()
+    }
+
+    private fun stockSearch() = compose.onNode(hasSetTextAction() and hasContentDescription(ShopStockModel.PLACEHOLDER))
+
+    private fun itemTitle(name: String) = compose.onNode(isHeading() and hasText(name))
+
+    /**
+     * iOS `ShopsScreenTests.swift:80` `testTheRenderedStockDrawsItsFactsAndItsItemRowsOpenThem`: Pierre's on Spring 1
+     * has the field "Search stock"; one node holds the facts text; the Parsnip Seeds node holds "20g", is at least
+     * 44 dp, and both its "Open Parsnip Seeds" action and its tap push its item page; Wallpaper offers no action.
+     */
+    @Test
+    fun theRenderedStockDrawsItsFactsAndItsItemRowsOpenThem() {
+        farm(day = 1)
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(ShopsRoutes.shop(ShellTab.Explore, PIERRE))
+        val model = waitForTheStock()
+
+        stockSearch().assertExists()
+        barHeading("Pierre's General Store, Test Farm").assertExists()
+        assertTrue(model.facts, model.facts.startsWith("Run by Pierre, "))
+        assertEquals(1, compose.onAllNodes(hasContentDescription(model.facts)).fetchSemanticsNodes().size)
+        assertEquals(model.facts, label(facts()))
+        assertTrue("the facts card has children", facts().fetchSemanticsNode().children.isEmpty())
+
+        val parsnip = scrolledTo(model, "Parsnip Seeds")
+        val parsnipLabel = label(parsnip)
+        assertTrue(parsnipLabel, parsnipLabel.startsWith("Parsnip Seeds"))
+        assertTrue(parsnipLabel, parsnipLabel.contains("20g"))
+        parsnip.assertHeightIsAtLeast(44.dp)
+        assertEquals(listOf("Open Parsnip Seeds"), actionLabels(parsnip))
+        runAction(parsnip, "Open Parsnip Seeds")
+        assertEquals(ShellRoutes.item(ShellTab.Explore, PARSNIP), route())
+        assertEquals("tab/Explore/item/(O)472", route())
+        back()
+        waitForTheStock()
+        scrolledTo(model, "Parsnip Seeds").performClick()
+        assertEquals("tab/Explore/item/(O)472", route())
+        back()
+        waitForTheStock()
+
+        val wallpaper = scrolledTo(model, "Wallpaper")
+        assertEquals("Wallpaper offers an action", emptyList<String>(), actionLabels(wallpaper))
+        wallpaper.assertHasNoClickAction()
+    }
+
+    /**
+     * iOS `ShopsWiringTests.swift:94` `testTheShopsHubRowOpensTheListAndARowPushesItsStock`: the hub row opens the list;
+     * Pierre's row pushes his page (bar "Pierre's General Store"); Back; the cart's row pushes "Cart bundle items".
+     */
+    @Test
+    fun theShopsHubRowOpensTheListAndARowPushesItsStock() {
+        farm(day = 5)
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        hubRow(ShopsStrings.TITLE).performScrollTo().performClick()
+        assertEquals("tab/Explore/shops", route())
+        waitForTheList()
+        pierre().performClick()
+        assertEquals("tab/Explore/shop/pierres-general-store", route())
+        waitFor(barHeading("Pierre's General Store, Test Farm"))
+        waitForTheStock()
+        back()
+        waitForTheList()
+        cartRow().performClick()
+        assertEquals("tab/Explore/shops/cartItems", route())
+        barHeading(ShopsStrings.CART_ITEMS_TITLE).assertExists()
+    }
+
+    /**
+     * iOS `makeStock(shopID:time: viewModel?.time)` (`ShopsFeature.swift:84-87`): two steps on the list (10:00 AM), then
+     * Pierre's row opens his page at 10:00 AM: the route carries the time and the facts read "At 10:00 AM:".
+     */
+    @Test
+    fun aStockPageShowsTheListsPickedTime() {
+        farm(day = 5)
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(ShopsRoutes.shops(ShellTab.Explore))
+        waitForTheList()
+        runAction(time(), StardewStepperCard.INCREASE)
+        runAction(time(), StardewStepperCard.INCREASE)
+        compose.waitUntil(TIMEOUT) { stateOf(time()) == "10:00 AM" }
+        pierre().performClick()
+        assertEquals("tab/Explore/shop/pierres-general-store?time=1000", route())
+        val model = waitForTheStock(at = "At 10:00 AM:")
+        assertEquals(1000, model.time)
+        assertTrue(label(facts()), label(facts()).contains("\nAt 10:00 AM: Open until 5:00 PM"))
+    }
+
+    /** iOS `ShopsWiringTests.swift:141` `testAStockItemOpensItsItemDetail`: Parsnip Seeds opens the item titled so. */
+    @Test
+    fun aStockItemOpensItsItemDetail() {
+        farm(day = 1)
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(ShopsRoutes.shop(ShellTab.Explore, PIERRE))
+        val model = waitForTheStock()
+        scrolledTo(model, "Parsnip Seeds").performClick()
+        assertEquals("tab/Explore/item/(O)472", route())
+        waitFor(itemTitle("Parsnip Seeds"))
+    }
+
+    /**
+     * iOS `SearchTests.swift:690` `testABlacksmithSearchReturnsTheShopAndOpensItsStock`: the result reads
+     * "Blacksmith, Clint · Pelican Town, Shop" (Sprint 2's row label), and opening it pushes the Blacksmith's page on
+     * the searched tab at 9:00 AM, bar "Blacksmith".
+     */
+    @Test
+    fun aBlacksmithSearchReturnsTheShopAndOpensItsStock() {
+        farm(day = 5)
+        val blacksmith = runBlocking { ShopsSearchProvider(guideData).searchEntities() }
+            .single { it.id == ShopsSearchProvider.ID_PREFIX + "blacksmith" }
+        assertEquals("Blacksmith, Clint · Pelican Town, Shop", SearchStrings.rowLabel(blacksmith))
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        compose.runOnUiThread { SearchRouting.open(blacksmith, ShellTab.Explore, navigator()) }
+        assertEquals("tab/Explore/shop/blacksmith", route())
+        waitFor(barHeading("Blacksmith, Test Farm"))
+        val model = waitForTheStock(at = "At 9:00 AM:")
+        assertEquals("Blacksmith", model.title)
+        assertFalse("the known shop built a Shops list", theEntryHoldsAListHolder())
+    }
+
+    /**
+     * Every push of the stock page on a tab that is not Explore (sprint-6a LANES rule 5): the list's row (with its
+     * picked time), a search result, and an item from the stock, each on the tab it was opened from.
+     */
+    @Test
+    fun everyStockPushStaysOnTheFarmAndTodayTabs() {
+        farm(day = 1)
+        showShell()
+        for (shellTab in listOf(ShellTab.Farm, ShellTab.Today)) {
+            val key = shellTab.key
+            tab(shellTab).performClick()
+            push(ShopsRoutes.shops(shellTab))
+            waitForTheList("Monday, Spring 1")
+            runAction(time(), StardewStepperCard.INCREASE)
+            compose.waitUntil(TIMEOUT) { stateOf(time()) == "9:30 AM" }
+            pierre().performClick()
+            assertEquals("tab/$key/shop/pierres-general-store?time=930", route())
+            val model = waitForTheStock(at = "At 9:30 AM:")
+            scrolledTo(model, "Parsnip Seeds").performClick()
+            assertEquals("tab/$key/item/(O)472", route())
+            tab(shellTab).assertIsSelected()
+            tab(shellTab).performClick()
+            assertEquals(shellTab.rootRoute, route())
+
+            push(ShopsRoutes.shop(shellTab, "blacksmith"))
+            assertEquals("tab/$key/shop/blacksmith", route())
+            val blacksmith = waitForTheStock()
+            assertEquals("Blacksmith", blacksmith.title)
+            tab(shellTab).assertIsSelected()
+            tab(shellTab).performClick()
+            assertEquals(shellTab.rootRoute, route())
+        }
+    }
+
+    /**
+     * A22: the page's item opener lives while the page is shown and is cleared when it leaves composition (an item
+     * pushed over it), so the entry's model never pushes from a page that is not shown; Back sets it again.
+     */
+    @Test
+    fun theStockOpenerIsSetOnlyWhileThePageIsShown() {
+        farm(day = 1)
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(ShopsRoutes.shop(ShellTab.Explore, PIERRE))
+        val model = waitForTheStock()
+        assertTrue(compose.runOnIdle { model.openItemHandler != null })
+        scrolledTo(model, "Parsnip Seeds").performClick()
+        assertEquals("tab/Explore/item/(O)472", route())
+        compose.waitUntil(TIMEOUT) { model.openItemHandler == null }
+        back()
+        waitForTheStock()
+        assertTrue(compose.runOnIdle { model.openItemHandler != null })
+    }
+
+    /** A13, A22: the page's search survives Back from an item and a tab switch; its time stays the route's. */
+    @Test
+    fun theStockSearchSurvivesATabSwitchAndBack() {
+        farm(day = 1)
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(ShopsRoutes.shop(ShellTab.Explore, PIERRE, 1000))
+        val model = waitForTheStock(at = "At 10:00 AM:")
+        assertTrue("Wallpaper before the search", exists(stockRow(model, "Wallpaper")))
+        stockSearch().performTextInput("parsnip")
+        compose.waitUntil(TIMEOUT) { !exists(stockRow(model, "Wallpaper")) }
+        assertEquals(listOf("Parsnip Seeds"), stockRowTitles())
+        stockRow(model, "Parsnip Seeds").performClick()
+        assertEquals("tab/Explore/item/(O)472", route())
+        back()
+        waitForTheStock(at = "At 10:00 AM:")
+        assertEquals("parsnip", model.search.value)
+        assertEquals("the search was lost on Back", listOf("Parsnip Seeds"), stockRowTitles())
+        tab(ShellTab.Farm).performClick()
+        tab(ShellTab.Explore).performClick()
+        waitForTheStock(at = "At 10:00 AM:")
+        assertTrue("a new model after a tab switch", stockModel() === model)
+        assertEquals("the search was lost on a tab switch", listOf("Parsnip Seeds"), stockRowTitles())
+        stockSearch().assert(hasText("parsnip"))
+    }
+
+    /**
+     * A13: the page's search is the screen's saved state. Typed, then the saved state restored over a fresh ViewModel
+     * store (the process recreated: no holder survives), the new model has the search back.
+     */
+    @Test
+    fun aRestoredStockPageKeepsItsSearch() {
+        farm(day = 1)
+        val deps = ExploreDependencies(
+            guideData = guideData,
+            farmStore = store,
+            push = {},
+            openItem = {},
+            openVillager = {},
+            listDisplayOptions = ListDisplayOptionsStore.create(context),
+            sprite = { 0 },
+        )
+        val first = ViewModelStore()
+        val second = ViewModelStore()
+        var current = first
+        var loaded: ShopStockLoaded? = null
+        val restoration = StateRestorationTester(compose)
+        try {
+            restoration.setContent {
+                val owner = remember {
+                    val viewModels = current
+                    object : ViewModelStoreOwner {
+                        override val viewModelStore: ViewModelStore = viewModels
+                    }
+                }
+                CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                    loaded = rememberShopStockLoaded(deps, PIERRE, 1000)
+                }
+            }
+            pumpUntil { loaded?.model != null }
+            val before = checkNotNull(loaded?.model)
+            compose.runOnIdle { before.search.value = "parsnip" }
+            pumpUntil { true } // the screen's collector saves the new search
+
+            current = second
+            restoration.emulateSavedInstanceStateRestore()
+            pumpUntil { loaded?.model != null && loaded?.model !== before }
+            val after = checkNotNull(loaded?.model)
+            assertEquals("the restored page's search", "parsnip", after.search.value)
+            assertEquals(1000, after.time)
+        } finally {
+            compose.runOnIdle {
+                first.clear()
+                second.clear()
+            }
+        }
+    }
+
+    // endregion
+
     private companion object {
         const val TIMEOUT = 10_000L
         const val PIERRE = "pierres-general-store"
+        const val PARSNIP = "(O)472"
         const val MELON = "(O)254"
         const val MELON_LINE = "Summer Crops Bundle/Melon"
     }
