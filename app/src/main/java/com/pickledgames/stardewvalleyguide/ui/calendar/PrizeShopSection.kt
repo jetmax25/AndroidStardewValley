@@ -65,8 +65,9 @@ object PrizeShopMetric {
     const val MINUS_TAG: String = "calendar.prizeShop.minus"
     const val PLUS_TAG: String = "calendar.prizeShop.plus"
 
-    /** The row of "I have", the field and the currency, and the currency's words (no TalkBack stop: layout tests). */
+    /** The row of "I have", the field and the currency, its "I have" and its currency (no TalkBack stop: layout tests). */
     const val HAVE_ROW_TAG: String = "calendar.prizeShop.haveRow"
+    const val WORDS_TAG: String = "calendar.prizeShop.words"
     const val CURRENCY_TAG: String = "calendar.prizeShop.currency"
 
     /** The stepper's name and the words before the field. */
@@ -112,7 +113,11 @@ fun PrizeShopSection(shop: PrizeShopModel, modifier: Modifier = Modifier, initia
             Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.s)) {
                 Text(shop.explanation, style = body)
                 PrizeShopHaveRow(
-                    words = { Text(PrizeShopMetric.I_HAVE, style = body, modifier = Modifier.clearAndSetSemantics {}) },
+                    words = { Text(
+                            PrizeShopMetric.I_HAVE,
+                            style = body,
+                            modifier = Modifier.testTag(PrizeShopMetric.WORDS_TAG).clearAndSetSemantics {},
+                        ) },
                     field = {
                         PrizeShopHaveField(text, shop.currencyName) { new ->
                             have = shop.setHave(new)
@@ -150,9 +155,10 @@ fun PrizeShopSection(shop: PrizeShopModel, modifier: Modifier = Modifier, initia
 
 /**
  * "I have", the field, then the currency, [StardewSpace.xs] apart and centred on one line (iOS's `HStack`,
- * `FestivalViews.swift:224-238`). The field takes the spare width, as iOS's `TextField` does, but never less than
+ * `FestivalViews.swift:227-240`). The field takes the spare width, as iOS's `TextField` does, but never less than
  * [PrizeShopMetric.fieldMinimumWidth] (iOS `frame(minWidth: target * 2)`): the words are measured first in the width
  * left after the field's minimum, so a long currency or a large font wraps the currency instead of squeezing the field.
+ * Intrinsic height is not implemented (the default is used): do not host this row under `IntrinsicSize`.
  */
 @Composable
 internal fun PrizeShopHaveRow(

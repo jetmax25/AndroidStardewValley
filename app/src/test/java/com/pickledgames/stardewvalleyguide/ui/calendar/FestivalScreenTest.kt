@@ -78,6 +78,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
+import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -509,6 +510,9 @@ class FestivalScreenTest {
 
     private fun Float.dp(): Float = this / context.resources.displayMetrics.density
 
+    /** The row's gap, [StardewSpace.xs], in pixels as the layout rounds it. */
+    private fun gapPx(): Float = Math.round(StardewSpace.xs.value * context.resources.displayMetrics.density).toFloat()
+
     /**
      * S7a close-out (review of #342): as iOS's `TextField` in its `HStack`, the "I have" field takes the row's spare width
      * and the currency keeps its own, ending the row.
@@ -519,8 +523,13 @@ class FestivalScreenTest {
         val bed = FestivalTestBed(room, "festival-screen-prize-row")
         showDetail(bed.detail("desert-festival"), prizeShopHave = 100)
         val row = boundsOf(PrizeShopMetric.HAVE_ROW_TAG)
+        val words = boundsOf(PrizeShopMetric.WORDS_TAG)
         val field = boundsOf(PrizeShopMetric.FIELD_TAG)
         val currency = boundsOf(PrizeShopMetric.CURRENCY_TAG)
+        val gap = gapPx()
+        assertEquals("\"I have\" does not start the row", row.left, words.left, 1f)
+        assertEquals("the field is not one gap after \"I have\"", words.right + gap, field.left, 1f)
+        assertEquals("the currency is not one gap after the field", field.right + gap, currency.left, 1f)
         assertEquals("the currency does not end the row", row.right, currency.right, 1f)
         assertTrue("the field (${field.width.dp()} dp) is not wider than the currency (${currency.width.dp()} dp)", field.width > currency.width)
         assertTrue("the field is under 88 dp: ${field.width.dp()}", field.width.dp() >= 88f - 0.5f)
@@ -553,6 +562,11 @@ class FestivalScreenTest {
         assertTrue("the field is under 88 dp: ${field.width.dp()}", field.width.dp() >= 88f - 0.5f)
         assertTrue("the currency (right ${currency.right}) leaves the row (right ${row.right})", currency.right <= row.right + 1f)
         assertTrue("the currency overlaps the field", currency.left >= field.right)
+        val words = boundsOf(PrizeShopMetric.WORDS_TAG)
+        assertTrue(
+            "the currency (${currency.height.dp()} dp) is not taller than \"I have\" (${words.height.dp()} dp): it did not wrap",
+            currency.height > words.height + 1f,
+        )
     }
 
     /** iOS `testTheHaveFieldsBoxIsAtLeast44Points`: the empty field's box is at least 44 dp tall and 88 dp wide. */

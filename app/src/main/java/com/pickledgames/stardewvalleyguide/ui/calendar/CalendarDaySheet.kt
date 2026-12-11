@@ -113,8 +113,9 @@ fun CalendarDaySheetView(sheet: CalendarDaySheet, onPerform: (CalendarDaySheet.R
 /**
  * The drag handle as one TalkBack stop with the handle actions Material's own handle offers (Material's slot is not
  * used, so its semantics are added here), each with Material's own label ("Dismiss bottom sheet", "Expand bottom
- * sheet", "Collapse bottom sheet"): Dismiss ([onDismiss]); Expand at half height, Collapse at full height. A tap cycles half to full and full to half, as iOS's grabber cycles the `.medium` and `.large`
- * detents; it never dismisses (Material 1.4.0's own handle dismisses on a tap at full height).
+ * sheet", "Collapse bottom sheet"): Dismiss ([onDismiss]); Expand at half height, Collapse at full height. A tap
+ * cycles half to full and full to half, as iOS's grabber cycles the `.medium` and `.large` detents; it never dismisses
+ * (Material 1.4.0's own handle dismisses on a tap at full height).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
