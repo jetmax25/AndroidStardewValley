@@ -55,8 +55,11 @@ object ItemDetailTags {
  * info" through the environment's feedback composer. [onOpenItem] pushes another item on the same tab;
  * [onOpenVillager] gets a "Loved by" tile's villager name and pushes that villager on the same tab;
  * [onOpenDomain] gets the domain button's title ("Fishing details") and opens that domain's screen.
+ * [domainName], when set, names the domain button over the item's own (iOS `itemOpener(on:domainName:)`'s caller-given
+ * detail: Crops' fruit tree, "Crops details", ASV-540) and is part of the view model's key.
  *
- * iOS source (`034ccf35`): `AppShellCoordinator.swift:2426-2465` (`makeItemScreen`).
+ * iOS source (`034ccf35`): `AppShellCoordinator.swift:2426-2465` (`makeItemScreen`), `:2349-2376` (`itemOpener`,
+ * `openFindingDetail`).
  */
 @Composable
 fun ItemDetailScreen(
@@ -65,10 +68,12 @@ fun ItemDetailScreen(
     onOpenDomain: (String) -> Unit,
     onOpenVillager: (String) -> Unit,
     modifier: Modifier = Modifier,
+    domainName: String? = null,
 ) {
     val environment = LocalShellEnvironment.current
-    val viewModel = viewModel(key = "item/$itemId") {
-        ItemDetailViewModel(itemId, environment.guideData, environment.farmStore)
+    val key = if (domainName == null) "item/$itemId" else "item/$itemId/domain/$domainName"
+    val viewModel = viewModel(key = key) {
+        ItemDetailViewModel(itemId, environment.guideData, environment.farmStore, domainName)
     }
     ItemDetailScreen(viewModel, environment.feedback, onOpenItem, modifier, onOpenDomain, onOpenVillager)
 }

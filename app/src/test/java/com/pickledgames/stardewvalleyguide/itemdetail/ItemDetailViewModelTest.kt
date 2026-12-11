@@ -405,6 +405,30 @@ class ItemDetailViewModelTest {
 
     private val caughtKey = ItemStatusKey(1, "fish", id, "")
 
+    /**
+     * ASV-540 (iOS `openFindingDetail`, `AppShellCoordinator.swift:2362-2376`, and `domainDetailTitle`,
+     * `ItemDetailViewModel.swift:245-248` at `034ccf35`): a domain name the caller gives titles the button, over the
+     * item's own; with none the item keeps [ItemDomain]'s. Over the shipped tables, through the app's [domainLookup].
+     */
+    @Test
+    fun aGivenDomainName_titlesTheButton_overTheItemsOwnDomain() = runBlocking {
+        suspend fun title(itemId: String, given: String?): String? {
+            val model = ItemDetailViewModel(
+                itemId, context, loadGraph = { realGraph }, tablePrice = { null },
+                domainName = ItemDetailViewModel.domainLookup(realData, given),
+            )
+            return withTimeout(30_000) { model.state.first { it.loaded } }.domainDetailTitle
+        }
+        val cherry = "(O)638"
+        val pufferfish = "(O)128"
+
+        assertNull("Cherry has no domain of its own", title(cherry, null))
+        assertEquals("Crops details", title(cherry, "Crops"))
+        assertEquals("Fishing details", title(pufferfish, null))
+        assertEquals("Crops details", title(pufferfish, "Crops"))
+        assertNull("no item, no button", title("(O)no-such-item", "Crops"))
+    }
+
     @Test
     fun statusRowsAndTheDomainTitleReachTheState() {
         val rows = listOf(ItemStatusEntry("Caught", false, caughtKey))

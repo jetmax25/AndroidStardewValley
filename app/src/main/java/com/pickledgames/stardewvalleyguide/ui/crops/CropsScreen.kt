@@ -78,8 +78,9 @@ import kotlinx.coroutines.flow.stateIn
  * trees" plank and its rows, and last the "My plantings" row ("N growing", with a farm and not while searching).
  *
  * - A crop row opens the crop's item page on [tab] ([FarmDependencies.openItem]), whose "Crops details" opens the crop
- *   page. A fruit tree row opens its page `fruitTree/{id}` on [tab] (the ticket's route; iOS opens the fruit's item
- *   with the tree as its domain detail, which Android's item page has no slot for). "My plantings" pushes
+ *   page. A fruit tree row opens the fruit's item page `fruitTree/{id}/item` on [tab] ([CropsRoutes.fruitItem], ASV-540),
+ *   whose "Crops details" pushes the tree page `fruitTree/{id}`, as iOS opens the fruit's item with the tree as its
+ *   domain detail (`CropsListViewController.swift:348-359`, `domainName: "Crops"`). "My plantings" pushes
  *   `crops/plantings` on [tab].
  * - The model lives in this screen's back-stack entry ([rememberCropsListSource], DECISIONS A18: an every-tab list
  *   holds its own per-entry source); its [CropsListModel.state] is collected once, by the holder.
@@ -128,7 +129,7 @@ fun CropsScreen(deps: FarmDependencies, tab: ShellTab, modifier: Modifier = Modi
         onSearch = { text -> model?.search?.value = text },
         onAllSeasons = { model?.chooseSeason(null) },
         onOpenCrop = { row -> deps.openItem(row.itemId) },
-        onOpenTree = { row -> deps.push(CropsRoutes.fruitTree(tab, row.tree.id)) },
+        onOpenTree = { row -> deps.push(CropsRoutes.fruitItem(tab, row.tree.id)) },
         onOpenPlantings = { deps.push(CropsRoutes.plantings(tab)) },
         modifier = modifier,
     )

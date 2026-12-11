@@ -437,6 +437,74 @@ class CropsListModelTest {
         assertEquals("Banana Tree, fruits in Summer, 28 days to mature", summer.first().accessibilityLabel)
     }
 
+    // ASV-540: the rules iOS's loader applies to the tables (`PipelineRows.swift` at `034ccf35`)
+
+    /**
+     * iOS `StatRow.dto` keeps a quality only when price, energy and health all exist, so `stats[.common]?.price` is nil
+     * for a normal quality missing either: no sell figure, and 0 under the Price sort.
+     */
+    @Test
+    fun aCropWhoseNormalQualityLacksEnergyOrHealth_hasNoSellPrice() {
+        fun withBase(name: String, itemId: String, base: StatRow) =
+            crop(name, itemId, stages = listOf(4)).copy(stats = QualityStats(base, null, null, null))
+        val noEnergy = withBase("Dryroot", "(O)901", StatRow(500, null, 5))
+        val noHealth = withBase("Hollowleaf", "(O)903", StatRow(400, 5, null))
+        val full = withBase("Sunberry", "(O)905", StatRow(50, 2, 3))
+        val model = model(crops = listOf(full, noHealth, noEnergy))
+
+        assertNull(noEnergy.sellPrice)
+        assertNull(noHealth.sellPrice)
+        assertEquals(50, full.sellPrice)
+        val figures = model.cropRows().associate { row -> row.name to row.figures.map { it.kind to it.text } }
+        assertEquals(listOf(CropFigure.Kind.DAYS to "4"), figures["Dryroot"])
+        assertEquals(listOf(CropFigure.Kind.DAYS to "4"), figures["Hollowleaf"])
+        assertEquals(listOf(CropFigure.Kind.SELL_PRICE to "50", CropFigure.Kind.DAYS to "4"), figures["Sunberry"])
+
+        choose(model, CropsText.PRICE_TITLE)
+        assertEquals("both sort as 0, ties A to Z", listOf("Dryroot", "Hollowleaf", "Sunberry"), drawn(model))
+        choose(model, HIGH_TO_LOW)
+        assertEquals(listOf("Sunberry", "Dryroot", "Hollowleaf"), drawn(model))
+    }
+
+    /** iOS `FruitTreeRow.dto` is nil when any season is unknown, and the loader's `compactMap(\.dto)` drops the tree. */
+    @Test
+    fun aFruitTreeWithAnUnknownSeason_isDropped() {
+        val odd = FruitTreeRow("(O)700", "Monsoon Tree", "(O)700", "(O)701", listOf("spring", "monsoon"), 28, 1000, 3)
+        val model = model(trees = TREES + odd)
+
+        assertFalse(odd.isFullyKnown)
+        assertTrue(TREES.all { it.isFullyKnown })
+        for (season in listOf("Spring", "Summer", "Fall", "Winter", CropsText.ALL_SEASONS_TITLE)) {
+            choose(model, season)
+            assertFalse(season, "Monsoon Tree" in model.fruitTreeRows().map { it.name })
+        }
+        assertEquals(listOf("Apple Tree", "Cherry Tree"), model.fruitTreeRows().map { it.name })
+        choose(model, "Spring")
+        assertEquals(listOf("Cherry Tree"), state(model) { it.choices.season == Season.SPRING }.fruitTrees.map { it.name })
+    }
+
+    /** The pages' lookup ([known]): a tree that is not fully known is an unknown id, as for an id the table lacks. */
+    @Test
+    fun aFruitTreeWithAnUnknownSeason_isAnUnknownIdToThePages() {
+        val odd = FruitTreeRow("(O)700", "Monsoon Tree", "(O)700", "(O)701", listOf("spring", "monsoon"), 28, 1000, 3)
+        val trees = TREES + odd
+
+        assertNull(trees.known("(O)700"))
+        assertNull(trees.known("(O)99999"))
+        assertEquals("Cherry Tree", trees.known("(O)638")?.name)
+    }
+
+    /** iOS keeps a tree's seasons in the table's order (`seasons.compactMap(GDSeason.init)`), not the game's. */
+    @Test
+    fun aFruitTreesSeasons_readInTheTablesOrder() {
+        val tree = FruitTreeRow("(O)702", "Twice Tree", "(O)702", "(O)703", listOf("fall", "summer"), 28, 1000, 3)
+        val model = model(trees = listOf(tree))
+        choose(model, CropsText.ALL_SEASONS_TITLE)
+
+        assertEquals(listOf(Season.FALL, Season.SUMMER), tree.knownSeasons)
+        assertEquals("Fall, Summer", model.fruitTreeRows().single().figures.first().text)
+    }
+
     private fun stored(): Map<String, String> = displayOptions.options(CropsListModel.LIST_ID).extras
 
     private fun planting(cropItemId: String, season: Season) = Planting(
