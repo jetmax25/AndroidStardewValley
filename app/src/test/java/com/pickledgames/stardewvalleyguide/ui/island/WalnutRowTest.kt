@@ -10,6 +10,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -21,6 +22,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,6 +40,7 @@ import com.pickledgames.stardewvalleyguide.island.WalnutRow
 import com.pickledgames.stardewvalleyguide.island.WalnutTrackerModel
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCheckbox
+import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -124,8 +128,49 @@ class WalnutRowTest {
             listOf("Found 99 of 130 walnuts", "Spent 11 · Available 88", "Qi's Walnut Room: 99 / 100"),
             elements().map { it.label() },
         )
+        // The Qi line and its bar are one node carrying the bar's progress.
+        val qi = elements().last()
+        assertEquals(0.99f, qi.config[SemanticsProperties.ProgressBarRangeInfo].current, 0.001f)
         host { IslandCounterCard(IslandCounter(found = 100, spent = 0, total = 130)) }
         assertEquals("Qi's Walnut Room: Unlocked", elements().last().label())
+    }
+
+    /** Beyond iOS's cases (review of #358): a found row is selected, reads "Done" and offers "Mark not done". */
+    @Test
+    fun aFoundRowIsSelectedAndOffersMarkNotDone() {
+        host { WalnutRowView(WalnutRowFixtures.row("shrine").copy(isFound = true), toggle = {}, perform = {}) }
+        val element = elements().single()
+        assertEquals(true, element.config.getOrNull(SemanticsProperties.Selected))
+        assertEquals("Done", element.config[SemanticsProperties.StateDescription])
+        assertEquals("Mark not done", element.actions().first())
+    }
+
+    /** Beyond iOS's cases (review of #358): a touch on the drawn box ticks the row (the box keeps its own tap). */
+    @Test
+    fun tappingTheBoxInAWalnutRowTicksIt() {
+        var toggles = 0
+        host { WalnutRowView(WalnutRowFixtures.row("shrine"), toggle = { toggles++ }, perform = {}) }
+        compose.onNodeWithTag(walnutRowTag("shrine")).performTouchInput {
+            // The box's centre: the row's gap and padding, then half the 44 dp box.
+            val inset = StardewSpace.xs + IslandMetric.target / 2
+            click(Offset(inset.toPx(), (1.dp + inset).toPx()))
+        }
+        compose.waitForIdle()
+        assertEquals("the box's tap did not tick the row", 1, toggles)
+    }
+
+    /** Beyond iOS's cases (review of #358): chips that do not fit on one line wrap onto the next. */
+    @Test
+    fun chipsThatDoNotFitWrapOntoTheNextLine() {
+        host(width = 150.dp) {
+            IslandFlow {
+                IslandChip("Banana") {}
+                IslandChip("Mango") {}
+            }
+        }
+        val (first, second) = elements().map { it.unclipped() }
+        assertTrue("the second chip is not on a new line: $first $second", second.top >= first.bottom)
+        assertTrue("the second chip does not start its line: $second", second.left == 0f)
     }
 
     /**
@@ -233,6 +278,8 @@ class WalnutRowTest {
         val largest = largestNode.unclipped()
         assertTrue("the font scale did not reach the row: $large $largest", largest.height > large.height)
         assertTrue("the row starts off the screen: ${largest.left}", largest.left >= 0f)
+        // Ported from iOS for parity, but it cannot fail here: the row fills a 402 dp Box, so its laid-out width is the
+        // Box's. The guards that do fail on an overflowing part are the chip checks below.
         assertTrue("the row is wider than the screen: ${largest.right.toDp()} dp", largest.right.toDp() <= SCREEN_WIDTH.value + 0.5f)
         assertTrue("the title did not wrap", largestNode.config[WalnutRowTitleLines] > 1)
 
