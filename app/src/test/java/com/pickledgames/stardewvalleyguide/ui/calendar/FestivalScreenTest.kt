@@ -337,10 +337,12 @@ class FestivalScreenTest {
             }
         }
         val chip = compose.onNode(hasText("Strawberry Seeds") and hasClickAction())
-        assertTrue("the chip is under 44 dp tall", heightDp(chip) >= 44f)
-        assertTrue("the chip is under 44 dp wide", widthDp(chip) >= 44f)
+        // iOS: a 44 pt text frame inside `.stardew`'s 20 / 12 padding, so never under 84 × 68.
+        assertTrue("the chip is under 68 dp tall: ${heightDp(chip)}", heightDp(chip) >= 68f)
+        assertTrue("the chip is under 84 dp wide: ${widthDp(chip)}", widthDp(chip) >= 84f)
         val short = compose.onNode(hasText("Ax") and hasClickAction())
-        assertTrue("a short chip is under 44 dp wide", widthDp(short) >= 44f && heightDp(short) >= 44f)
+        assertEquals("a short chip is not iOS's 84 dp wide", 84f, widthDp(short), 0.5f)
+        assertEquals("a short chip is not iOS's 68 dp tall", 68f, heightDp(short), 0.5f)
         assertTrue("a chip fills its line", widthDp(chip) < 300f)
         chip.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
         chip.performClick()
@@ -366,8 +368,9 @@ class FestivalScreenTest {
         }
         val node = compose.onNodeWithTag(FestivalDetailMetric.bringTag(row.id))
         val density = context.resources.displayMetrics.density
-        // The chip is the row's last line, after the 44 dp box: its middle is about 30 dp up from the row's bottom.
-        node.performTouchInput { click(Offset(left + (44 + 8 + 8 + 30) * density, bottom - 30 * density)) }
+        // The chip stays in the unmerged tree under the row's one stop: a touch on it, not a TalkBack action.
+        compose.onNodeWithTag(FestivalDetailMetric.chipTag(row.id, FestivalFixtures.STRAWBERRY_SEEDS), useUnmergedTree = true)
+            .performTouchInput { click(center) }
         compose.waitForIdle()
         assertEquals("the chip's tap did not open its item", listOf(FestivalFixtures.STRAWBERRY_SEEDS), opened)
         assertEquals("the chip's tap toggled the box", 0, toggles)
@@ -676,6 +679,43 @@ class FestivalScreenTest {
         waitFor("the rows are not A–Z") {
             list.state.value.rows.map { it.name } == list.state.value.rows.map { it.name }.sorted()
         }
+    }
+
+    /**
+     * The route's own check-off (A12, A13, LANES rule 17): on a farm, the Egg Festival's page on Farm, a tap on the bring
+     * row writes its completion flag and the page stays; a second tap then Back at once still lands its write
+     * (`launchEdit`).
+     */
+    @Test
+    fun theRoutesBringTapChecksTheRowAndAWriteSurvivesBack() {
+        val farm = runBlocking {
+            withTimeout(TIMEOUT) {
+                store.createFarm("Home", FarmType.Standard).also { id ->
+                    store.updateContext(id) { it.copy(season = Season.SPRING, day = 1, year = 1) }
+                    store.selectFarm(id)
+                }
+            }
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+        fun checked(): Set<String> = runBlocking {
+            withTimeout(TIMEOUT) { store.completedIds(farm, FestivalDetailModel.FESTIVAL_BRING, ProgressScope.HOST).first() }
+        }
+        val rowId = "egg-festival.1.other"
+        showShell()
+        tab(ShellTab.Farm).performClick()
+        push(CalendarRoutes.festival(ShellTab.Farm, "egg-festival"))
+        val egg = detailModel(ShellTab.Farm, "egg-festival")
+        waitFor("the page is not on the farm") { egg.state.value.farmId == farm }
+        compose.onNodeWithTag(FestivalDetailMetric.bringTag(rowId)).performScrollTo().performClick()
+        waitFor("the tap wrote no completion flag") { rowId in checked() }
+        assertEquals("the check-off left the page", "tab/Farm/festival/egg-festival", route())
+        waitFor("the row is not drawn as Done") {
+            exists(hasTestTag(FestivalDetailMetric.bringTag(rowId)) and hasStateDescription(StardewComponentStrings.DONE))
+        }
+        compose.onNodeWithTag(FestivalDetailMetric.bringTag(rowId)).performClick()
+        back()
+        assertEquals(ShellTab.Farm.rootRoute, route())
+        waitFor("Back right after the tap dropped its write") { rowId !in checked() }
     }
 
     /** A22: a covered list or page keeps no opener; shown again, it sets it again. */

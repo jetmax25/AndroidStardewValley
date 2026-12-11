@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -84,6 +85,12 @@ object FestivalDetailMetric {
 
     /** A control's hit target, at least 44 dp (iOS `CalendarMetric.target`). */
     val target = StardewNamedSize.Button.minimumHeight
+
+    /** A chip's least width: the 44 dp text frame and 20 dp padding each side (iOS: 84 pt). */
+    val chipMinimumWidth = target + 40.dp
+
+    /** A chip's least height: the 44 dp text frame and 12 dp padding above and below (iOS: 68 pt). */
+    val chipMinimumHeight = target + 24.dp
 
     /** A "Bring this" row (iOS `calendar.festival.bring.<id>`). */
     fun bringTag(rowId: String): String = "calendar.festival.bring.$rowId"
@@ -250,7 +257,9 @@ internal fun FestivalBringRow(
 
 /**
  * An item chip (iOS `FestivalChip`): a Stardew button as wide as its name (never wider than its line, where the name
- * wraps), at least 44 dp each way; a tap opens the item. Alone it is one TalkBack button named by its name.
+ * wraps); a tap opens the item. Its text sits in a frame at least 44 dp each way inside the button's 20 / 12 dp padding,
+ * as iOS's `frame(minWidth: 44, minHeight: 44)` inside `.stardew`, so it is at least [FestivalDetailMetric.chipMinimumWidth]
+ * by [FestivalDetailMetric.chipMinimumHeight]. Alone it is one TalkBack button named by its name.
  */
 @Composable
 internal fun FestivalChip(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -258,7 +267,7 @@ internal fun FestivalChip(title: String, modifier: Modifier = Modifier, onClick:
         title = title,
         onClick = onClick,
         modifier = modifier
-            .defaultMinSize(minWidth = FestivalDetailMetric.target, minHeight = FestivalDetailMetric.target)
+            .defaultMinSize(minWidth = FestivalDetailMetric.chipMinimumWidth, minHeight = FestivalDetailMetric.chipMinimumHeight)
             .width(IntrinsicSize.Max),
     )
 }

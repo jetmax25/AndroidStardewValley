@@ -37,7 +37,8 @@ import org.robolectric.annotation.GraphicsMode
  * The festival screens' goldens (ASV-508) over the real tables: `calendar_festivals_light` / `_dark` (the Festivals
  * list on a new farm's date, Spring 1, year 1: the header and the 11 rows, next first) and
  * `calendar_festival_detail_light` / `_dark` (the Luau's page on a farm on Summer 1, year 1: the facts card, "Bring
- * this" and its unchecked soup row, "Shop" and its rows, "Tips" in one card). No sprite is scaled, so the shots are
+ * this" and its unchecked soup row, "Shop" and its rows, "Tips" in one card), and `calendar_festival_detail_egg_light` /
+ * `_dark` (the Egg Festival's page on Spring 1, year 1: a bring row with its Strawberry Seeds chip). No sprite is scaled, so the shots are
  * exact on every platform: no threshold. `./gradlew recordRoborazziDebug` rewrites them.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -93,13 +94,23 @@ class FestivalScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
-    private fun captureDetail(name: String, dark: Boolean) {
-        val bed = FestivalTestBed(room, "festival-screenshot-$name", start = Season.SUMMER to 1)
+    @Test
+    @Config(qualifiers = "w411dp-h1600dp-xhdpi")
+    fun festival_detail_egg_light() =
+        captureDetail("calendar_festival_detail_egg_light", dark = false, id = "egg-festival", start = Season.SPRING to 1)
+
+    @Test
+    @Config(qualifiers = "w411dp-h1600dp-xhdpi")
+    fun festival_detail_egg_dark() =
+        captureDetail("calendar_festival_detail_egg_dark", dark = true, id = "egg-festival", start = Season.SPRING to 1)
+
+    private fun captureDetail(name: String, dark: Boolean, id: String = "luau", start: Pair<Season, Int> = Season.SUMMER to 1) {
+        val bed = FestivalTestBed(room, "festival-screenshot-$name", start = start)
         val model = runBlocking {
             val tables = FestivalTables.load(guideData)
             val items = guideData.itemGraph()
             checkNotNull(
-                FestivalDetailModel.of("luau", tables, bed.store, ChecklistPlayer.HOST, { id -> items.item(id)?.name }, scope),
+                FestivalDetailModel.of(id, tables, bed.store, ChecklistPlayer.HOST, { id -> items.item(id)?.name }, scope),
             )
         }
         compose.waitUntil(TIMEOUT) { model.state.value.isLoaded }
