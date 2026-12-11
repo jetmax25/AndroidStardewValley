@@ -66,6 +66,9 @@ internal class CalendarTestBed(
     /** Every date the model asked `todosDue` about (iOS `todoDaysAsked`). */
     val todoDaysAsked: MutableSet<CalendarDate> = Collections.synchronizedSet(HashSet())
 
+    /** Every date a `todosDue` call began on, recorded before it waits on [dueGate]: a held build has started. */
+    val todoDaysStarted: MutableSet<CalendarDate> = Collections.synchronizedSet(HashSet())
+
     /** The farms whose to-dos a model is watching now (its `changes` collected: started and not completed). */
     val watchedFarms = MutableStateFlow<Set<Long>>(emptySet())
 
@@ -78,8 +81,9 @@ internal class CalendarTestBed(
         todoTables.map { tables -> tables[farmId].orEmpty() }
             .map { table ->
                 val due: CalendarTodosDue = { season, day, year ->
-                    dueGate?.await(FestivalTestBed.TIMEOUT, TimeUnit.MILLISECONDS)
                     val key = todoKey(season, day, year)
+                    todoDaysStarted += key
+                    dueGate?.await(FestivalTestBed.TIMEOUT, TimeUnit.MILLISECONDS)
                     todoDaysAsked += key
                     table[key].orEmpty()
                 }

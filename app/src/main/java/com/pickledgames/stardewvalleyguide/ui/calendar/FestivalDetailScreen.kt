@@ -168,7 +168,8 @@ private fun FestivalDetailContent(
                 }
             }
         }
-        // The prize shop, between "Bring this" and "Shop" (iOS `:83-85`); its rows open through `model.openItem`.
+        // The prize shop, between "Bring this" and "Shop" (iOS `FestivalViews.swift:87-89`); its rows open through
+        // `model.openItem`.
         model.prizeShop?.let { shop -> PrizeShopSection(shop, initialHave = prizeShopHave) }
         if (model.stockRows.isNotEmpty()) {
             StardewPlank(StardewPlankForm.Plain(FestivalDetailModel.SHOP_TITLE))

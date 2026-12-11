@@ -61,12 +61,14 @@ import com.pickledgames.stardewvalleyguide.search.SearchStrings
 import com.pickledgames.stardewvalleyguide.search.providers.ShopsSearchProvider
 import com.pickledgames.stardewvalleyguide.shops.CartItemsModel
 import com.pickledgames.stardewvalleyguide.shops.ShopStockModel
+import com.pickledgames.stardewvalleyguide.shops.ShopTime
 import com.pickledgames.stardewvalleyguide.shops.ShopsCenter
 import com.pickledgames.stardewvalleyguide.shops.ShopsListModel
 import com.pickledgames.stardewvalleyguide.shops.TravelingCartAlert
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
@@ -96,6 +98,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import android.os.Bundle
 import android.os.Looper
 
 /**
@@ -448,6 +451,10 @@ class ShopsScreenTest {
         earlier.performClick()
         compose.waitForIdle()
         assertEquals("6:00 AM", stateOf(time()))
+        // TalkBack's Decrease at the start changes nothing either (S7a close-out).
+        runAction(time(), StardewStepperCard.DECREASE)
+        compose.waitForIdle()
+        assertEquals("6:00 AM", stateOf(time()))
 
         repeat(40) { runAction(time(), StardewStepperCard.INCREASE) }
         compose.waitUntil(TIMEOUT) { stateOf(time()) == "2:00 AM" }
@@ -612,22 +619,30 @@ class ShopsScreenTest {
 
     /**
      * Gate G4 through the screen: stepping the time, a search and a sort change nothing in the farm store (no tracker
-     * row, no farm context); the sort is the device-wide list choice only.
+     * row, no farm context, no farm preference); the time and the search write no display choice either, and the sort
+     * writes the device-wide `shops` choice only (iOS `testTheTimePickerSavesNothing`'s `savedKeys`, `ShopsViewModelTests.
+     * swift:56`).
      */
     @Test
     fun theTimeTheSearchAndTheSortWriteNothingToTheFarm() {
         val farmId = farm(day = 5)
+        val displayPrefs = context.getSharedPreferences(ListDisplayOptionsStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
+        val farmPrefs = context.getSharedPreferences("shops-screen-test", Context.MODE_PRIVATE)
         val rowsBefore = db.getTrackerProgressDao().allRows(farmId)
         val farmsBefore = timed { store.farms().first() }
+        val farmPrefsBefore = farmPrefs.all.toMap()
         showShell()
         tab(ShellTab.Explore).performClick()
         push(ShopsRoutes.shops(ShellTab.Explore))
         waitForTheList()
+        val displayBefore = displayPrefs.all.toMap()
         runAction(time(), StardewStepperCard.INCREASE)
         runAction(time(), StardewStepperCard.DECREASE)
         runAction(time(), StardewStepperCard.DECREASE)
         compose.waitUntil(TIMEOUT) { stateOf(time()) == "8:30 AM" }
         compose.onNode(hasSetTextAction() and hasContentDescription(ShopsListModel.PLACEHOLDER)).performTextInput("store")
+        compose.waitForIdle()
+        assertEquals("the time or the search wrote a display choice", displayBefore, displayPrefs.all.toMap())
         compose.onNodeWithContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true).performClick()
         compose.onNode(
             hasContentDescription(ListDisplayOptionsMenu.ALPHABETICAL_TITLE, substring = true) and
@@ -636,6 +651,34 @@ class ShopsScreenTest {
         compose.waitForIdle()
         assertEquals("a Shops control wrote the tracker", rowsBefore, db.getTrackerProgressDao().allRows(farmId))
         assertEquals("a Shops control wrote the farm", farmsBefore, timed { store.farms().first() })
+        assertEquals("a Shops control wrote a farm preference", farmPrefsBefore, farmPrefs.all.toMap())
+        val displayAfter = displayPrefs.all.toMap()
+        assertEquals(
+            "the sort wrote a display choice other than shops",
+            displayBefore - ShopsListModel.LIST_ID,
+            displayAfter - ShopsListModel.LIST_ID,
+        )
+        assertEquals(
+            ListSort.ALPHABETICAL,
+            ListDisplayOptionsStore(displayPrefs).options(ShopsListModel.LIST_ID).sort,
+        )
+    }
+
+    /**
+     * S7a close-out: a shop route's `time` is read as the picked time only when it is a stop of the picker (the only
+     * times the list passes); none, a word, a time past the picker or between its stops reads as 9:00 AM.
+     */
+    @Test
+    fun aRoutesTimeIsAPickerStopElseNineAm() {
+        fun time(value: String) = ShopsRoutes.time(Bundle().apply { putString(ShopsRoutes.TIME, value) })
+        assertEquals(ShopTime.DEFAULT_TIME, ShopsRoutes.time(null))
+        assertEquals(ShopTime.DEFAULT_TIME, ShopsRoutes.time(Bundle()))
+        assertEquals(ShopTime.DEFAULT_TIME, time("abc"))
+        assertEquals(ShopTime.DEFAULT_TIME, time("9999"))
+        assertEquals(ShopTime.DEFAULT_TIME, time("1015"))
+        assertEquals(1000, time("1000"))
+        assertEquals(600, time("600"))
+        assertEquals(2600, time("2600"))
     }
 
     // region the stock page (ASV-514)

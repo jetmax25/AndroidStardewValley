@@ -131,6 +131,23 @@ class FestivalsListModelTest {
         assertEquals(listOf("luau"), bed.festivalsShown)
     }
 
+    @Test
+    fun withNoFarmTheCountdownsCountFromTheNewFarmDefault() {
+        // No current farm: the countdowns count from the new-farm default date (Spring 1, Year 1).
+        val model = FestivalsListModel(
+            FestivalFixtures.tables, flowOf(null), bed().displayOptions, room.scope(Dispatchers.Default),
+        )
+        model.assertFirst("Egg Festival", "Spring 13 · in 12 days")
+        assertEquals(null, model.state.value.farmId)
+    }
+
+    @Test
+    fun theStateCarriesTheCurrentFarmsId() {
+        val bed = bed()
+        val model = bed.festivalList()
+        model.state.assertEventually(bed.farm) { s -> if (s.isLoaded) s.farmId else null }
+    }
+
     // Beyond iOS's cases: the menu's shape and the no-matches way out while hiding past festivals.
 
     @Test

@@ -82,9 +82,13 @@ object ShopsRoutes {
 
     internal fun shopPattern(tab: ShellTab): String = "${tab.route}/shop/{$ID}?$TIME={$TIME}"
 
-    /** The time a shop route's arguments name: its `time`, else 9:00 AM ([ShopTime.DEFAULT_TIME]). */
+    /**
+     * The time a shop route's arguments name: its `time` when it is a stop of the picker ([ShopTime.pickerValues], the
+     * only times the list can pass), else 9:00 AM ([ShopTime.DEFAULT_TIME]): a crafted route's "abc" or "9999" reads as
+     * a search result's.
+     */
     internal fun time(arguments: Bundle?): Int =
-        arguments?.getString(TIME)?.toIntOrNull() ?: ShopTime.DEFAULT_TIME
+        arguments?.getString(TIME)?.toIntOrNull()?.takeIf { it in ShopTime.pickerValues } ?: ShopTime.DEFAULT_TIME
 }
 
 /**

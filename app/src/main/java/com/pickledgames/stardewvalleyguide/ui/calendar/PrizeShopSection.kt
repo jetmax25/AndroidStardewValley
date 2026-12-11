@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -37,6 +38,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import com.pickledgames.stardewvalleyguide.calendar.PrizeShopModel
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
@@ -60,6 +64,11 @@ object PrizeShopMetric {
     /** The stepper's − and + buttons (touch only). */
     const val MINUS_TAG: String = "calendar.prizeShop.minus"
     const val PLUS_TAG: String = "calendar.prizeShop.plus"
+
+    /** The row of "I have", the field and the currency, its "I have" and its currency (no TalkBack stop: layout tests). */
+    const val HAVE_ROW_TAG: String = "calendar.prizeShop.haveRow"
+    const val WORDS_TAG: String = "calendar.prizeShop.words"
+    const val CURRENCY_TAG: String = "calendar.prizeShop.currency"
 
     /** The stepper's name and the words before the field. */
     const val I_HAVE: String = "I have"
@@ -103,17 +112,27 @@ fun PrizeShopSection(shop: PrizeShopModel, modifier: Modifier = Modifier, initia
         StardewCard(Modifier.padding(horizontal = inset, vertical = StardewSpace.s)) {
             Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.s)) {
                 Text(shop.explanation, style = body)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(StardewSpace.xs),
-                ) {
-                    Text(PrizeShopMetric.I_HAVE, style = body, modifier = Modifier.clearAndSetSemantics {})
-                    PrizeShopHaveField(text, shop.currencyName) { new ->
-                        have = shop.setHave(new)
-                        text = if (have == 0 && new.isEmpty()) "" else "$have"
-                    }
-                    Text(shop.currencyName, style = body, modifier = Modifier.weight(1f).clearAndSetSemantics {})
-                }
+                PrizeShopHaveRow(
+                    words = { Text(
+                            PrizeShopMetric.I_HAVE,
+                            style = body,
+                            modifier = Modifier.testTag(PrizeShopMetric.WORDS_TAG).clearAndSetSemantics {},
+                        ) },
+                    field = {
+                        PrizeShopHaveField(text, shop.currencyName) { new ->
+                            have = shop.setHave(new)
+                            text = if (have == 0 && new.isEmpty()) "" else "$have"
+                        }
+                    },
+                    currency = {
+                        Text(
+                            shop.currencyName,
+                            style = body,
+                            modifier = Modifier.testTag(PrizeShopMetric.CURRENCY_TAG).clearAndSetSemantics {},
+                        )
+                    },
+                    modifier = Modifier.testTag(PrizeShopMetric.HAVE_ROW_TAG),
+                )
                 PrizeShopStepperRow(shop, have) { delta ->
                     have = shop.setHave(have + delta)
                     text = "$have"
@@ -135,12 +154,58 @@ fun PrizeShopSection(shop: PrizeShopModel, modifier: Modifier = Modifier, initia
 }
 
 /**
+ * "I have", the field, then the currency, [StardewSpace.xs] apart and centred on one line (iOS's `HStack`,
+ * `FestivalViews.swift:227-240`). The field takes the spare width, as iOS's `TextField` does, but never less than
+ * [PrizeShopMetric.fieldMinimumWidth] (iOS `frame(minWidth: target * 2)`): the words are measured first in the width
+ * left after the field's minimum, so a long currency or a large font wraps the currency instead of squeezing the field.
+ * Intrinsic height is not implemented (the default is used): do not host this row under `IntrinsicSize`.
+ */
+@Composable
+internal fun PrizeShopHaveRow(
+    words: @Composable () -> Unit,
+    field: @Composable () -> Unit,
+    currency: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(contents = listOf(words, field, currency), modifier = modifier) { measurables, constraints ->
+        val gap = StardewSpace.xs.roundToPx()
+        val fieldMinimum = PrizeShopMetric.fieldMinimumWidth.roundToPx()
+        val bounded = constraints.hasBoundedWidth
+        val rowWidth = if (bounded) constraints.maxWidth else Constraints.Infinity
+        val forWords = if (bounded) maxOf(0, rowWidth - fieldMinimum - 2 * gap) else Constraints.Infinity
+        val wordsPlaced = measurables[0].first().measure(Constraints(maxWidth = forWords))
+        val forCurrency = if (bounded) maxOf(0, forWords - wordsPlaced.width) else Constraints.Infinity
+        val currencyPlaced = measurables[2].first().measure(Constraints(maxWidth = forCurrency))
+        val fieldWidth = if (bounded) {
+            maxOf(fieldMinimum, rowWidth - wordsPlaced.width - currencyPlaced.width - 2 * gap)
+        } else {
+            fieldMinimum
+        }
+        val fieldPlaced = measurables[1].first().measure(Constraints.fixedWidth(fieldWidth))
+        val width = wordsPlaced.width + fieldPlaced.width + currencyPlaced.width + 2 * gap
+        val height = maxOf(wordsPlaced.height, fieldPlaced.height, currencyPlaced.height)
+        layout(constraints.constrainWidth(width), constraints.constrainHeight(height)) {
+            var x = 0
+            for (placeable in listOf(wordsPlaced, fieldPlaced, currencyPlaced)) {
+                placeable.placeRelative(x, (height - placeable.height) / 2)
+                x += placeable.width + gap
+            }
+        }
+    }
+}
+
+/**
  * The "I have" field (iOS `PrizeShopHaveField`, `FestivalViews.swift:261-289`): a number keyboard, the button fill, at
  * least [PrizeShopMetric.fieldMinimumWidth] by 44 dp; a tap anywhere in the box focuses it (the box is the field's
  * decoration). TalkBack names it "I have, <currency>". [onChange] gets every edit.
  */
 @Composable
-internal fun PrizeShopHaveField(text: String, currencyName: String, onChange: (String) -> Unit) {
+internal fun PrizeShopHaveField(
+    text: String,
+    currencyName: String,
+    modifier: Modifier = Modifier,
+    onChange: (String) -> Unit,
+) {
     val colors = StardewTheme.colors
     val style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = colors.textPrimary)
     BasicTextField(
@@ -150,7 +215,7 @@ internal fun PrizeShopHaveField(text: String, currencyName: String, onChange: (S
         textStyle = style,
         cursorBrush = SolidColor(colors.textPrimary),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier
+        modifier = modifier
             .testTag(PrizeShopMetric.FIELD_TAG)
             .semantics { contentDescription = PrizeShopMetric.fieldName(currencyName) },
         decorationBox = { field ->

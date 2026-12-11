@@ -218,7 +218,10 @@ class CalendarModel(
 
     val state: StateFlow<CalendarModelState>
 
-    /** The open day's sheet (iOS `daySheet`); null when closed. Rebuilt on every reload. */
+    /**
+     * The open day's sheet (iOS `daySheet`); null when closed. Built apart from the month, for the open day only, and
+     * rebuilt on every change of the farm read, its to-dos, the saved filters or the festival opener.
+     */
     val daySheet: StateFlow<CalendarDaySheet?>
 
     init {
@@ -294,16 +297,16 @@ class CalendarModel(
 
     private fun farmMonth(): CalendarMonth? = today.value?.second?.let { CalendarMonth(it.season, it.year) }
 
-    /** The season and year on the grid now: the page, else the farm's; the last state's before the farm is read. */
-    private fun shownMonth(): CalendarMonth =
-        pagedState.value ?: farmMonth() ?: state.value.let { CalendarMonth(it.season, it.year) }
-
     // Day sheet (iOS `:228-289`)
 
-    /** Opens day [day] of the season on the grid. */
+    /**
+     * Opens day [day] of the season on the grid: the month [state] draws (iOS `season` / `year`), which a tapped cell
+     * belongs to. Not the page or the farm's date: after a page or a new day they move first, and [state] follows one
+     * build later, so a cell tapped in between would open the next month's day.
+     */
     fun select(day: Int) {
-        val month = shownMonth()
-        openDay.value = CalendarDate(month.season, day, month.year)
+        val drawn = state.value
+        openDay.value = CalendarDate(drawn.season, day, drawn.year)
     }
 
     /** Opens an upcoming day's sheet. */

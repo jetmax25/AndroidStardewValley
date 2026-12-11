@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-513 (`ui/shops/ShopsRoutes.kt` after the list and cart routes), ASV-511 (`shops/ShopStockModel.kt`), ASV-500 (`ui/shops/ShopsRoutes.kt` `shop(tab, id)` placeholder; `ui/search/SearchRouting.kt` SHOP) |
+| done | ui | ASV-513 (`ui/shops/ShopsRoutes.kt` after the list and cart routes), ASV-511 (`shops/ShopStockModel.kt`), ASV-500 (`ui/shops/ShopsRoutes.kt` `shop(tab, id)` placeholder; `ui/search/SearchRouting.kt` SHOP) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Shops
 **iOS reference (at `034ccf35`):** `Packages/ShopsFeature/Sources/ShopsFeature/ShopsViews.swift:119-151` (`ShopStockView`: the shared tracker list, "Search stock", the sort and "Relevant now" sheet, rows with no box, section planks when the shop sells several kinds, the price at the trailing end, an item row opens its item ("Open <name>" action), the facts card pinned above as one stop); `ShopsFeature.swift:101-107` (`makeStock(shopID:time:)`: the list passes its picked time; nil for an unknown id), `:163-192` (bar = the shop's name + the farm line, back title, re-reads on appearance); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:2211-2216` (a `shop` search result opens its stock at 9:00 AM). Not a `ReportableScreen`. Tests: `ShopsScreenTests.swift:80` `testTheRenderedStockDrawsItsFactsAndItsItemRowsOpenThem`; `Packages/AppShell/Tests/AppShellTests/ShopsWiringTests.swift:94` `testTheShopsHubRowOpensTheListAndARowPushesItsStock`, `:141` `testAStockItemOpensItsItemDetail`; `SearchTests.swift:690` `testABlacksmithSearchReturnsTheShopAndOpensItsStock`.
