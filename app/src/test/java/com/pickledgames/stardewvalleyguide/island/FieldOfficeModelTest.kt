@@ -8,12 +8,14 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -114,9 +116,9 @@ class FieldOfficeModelTest {
         )
         model.await { it.rewardLines.last() == "Bat: 1 walnut · Earned" }
         timed { store.selectFarm(farmB) }
-        // Farm B's snapshot, and the model drawn from it (B has no donation, so its reward line moves off "Earned").
-        val onB = model.await { s -> source.snapshots.value?.farmId == farmB && !s.rewardLines.last().endsWith("Earned") }
-        assertFalse("farm B sees farm A's slot", onB.rows.first { it.id == "bat.(O)827" }.isDonated)
+        // Loaded on farm B: the snapshot is B's and the state drawn is the one B's snapshot gives (nothing assumed of it).
+        val onB = model.await { s -> drawnFrom(source, farmB, s) }
+        assertEquals("farm B sees farm A's slot", false, onB.rows.single { it.name == "Mummified Bat" }.isDonated)
         assertEquals("Bat: 1 walnut · 0 of 1 donated", onB.rewardLines.last())
         timed { store.selectFarm(farmA) }
         val onA = model.await { s -> s.rows.firstOrNull { it.id == "bat.(O)827" }?.isDonated == true }
@@ -138,6 +140,11 @@ class FieldOfficeModelTest {
         assertEquals("Fossilized Ribs", state.rows[0].accessibilityLabel)
         model.menu.update { it.copy(sort = ListSort.ALPHABETICAL) }
         state = model.await { it.options.sort == ListSort.ALPHABETICAL }
+        assertEquals(
+            "the A–Z choice was not saved under island.fieldOffice",
+            ListSort.ALPHABETICAL,
+            ListDisplayOptionsStore(optionsPreferences).options("island.fieldOffice").sort,
+        )
         assertEquals(listOf("Bat", "Large Animal"), state.sections.map { it.title })
         assertEquals(listOf("Mummified Bat", "Fossilized Leg", "Fossilized Ribs"), state.rows.map { it.name })
         model.menu.update { it.copy(sort = ListSort.IN_GAME) }
@@ -149,7 +156,6 @@ class FieldOfficeModelTest {
         assertEquals("an all-donated collection stayed", listOf("Large Animal"), state.sections.map { it.title })
         assertEquals(listOf("Fossilized Leg"), state.rows.map { it.name })
         assertEquals("1/2", state.sections.first().let { "${it.donated}/${it.total}" })
-        assertEquals("1 of 2 donated", state.sections.first().progressText)
         assertEquals("the hidden collection's reward left the card", "Bat: 1 walnut · Earned", state.rewardLines.last())
         model.menu.update { it.copy(showCompleted = true) }
         model.search.value = "bat"
@@ -169,6 +175,56 @@ class FieldOfficeModelTest {
         assertEquals("", model.search.value)
         state = model.await { it.search == "" }
         assertNull(state.emptyState)
+    }
+
+    /**
+     * LANES rule 6: until the island source's first read has answered (the farm is held back here), the model is not
+     * loaded and draws nothing: no sections, no reward lines, no total, no empty state. Then the farm's state arrives.
+     */
+    @Test
+    fun theStateIsNotLoadedUntilTheFirstReadAnswers() {
+        val farm = MutableSharedFlow<StoredFarm?>(replay = 1)
+        val source = IslandSource(
+            IslandFixtures.tables, store, ChecklistPlayer.HOST, room.scope(Dispatchers.Default), IslandFixtures.names::get,
+            farm = farm,
+        )
+        val model = model(source)
+        val end = System.currentTimeMillis() + 500
+        while (System.currentTimeMillis() < end) {
+            shadowOf(Looper.getMainLooper()).idle()
+            val now = model.state.value
+            assertFalse("loaded before the first read answered", now.isLoaded)
+            assertEquals(emptyList<String>(), now.rewardLines)
+            assertEquals("", now.rewardTotal)
+            assertEquals(emptyList<FieldOfficeSection>(), now.sections)
+            assertNull(now.emptyState)
+            Thread.sleep(10)
+        }
+        farm.tryEmit(timed { store.currentFarm().first() })
+        assertEquals("Earned 0 of 7 walnuts", model.await { true }.rewardTotal)
+    }
+
+    /**
+     * Every slot donated and donated slots hidden: no section is left and the list says "All done"; its way out turns
+     * show-completed back on (saved), never a completion write, and every slot shows again, still donated.
+     */
+    @Test
+    fun hidingEveryDonatedSlotSaysAllDoneAndItsWayOutShowsThem() {
+        val model = model()
+        model.await { true }
+        for (id in listOf("large.(O)824", "large.(O)823", "bat.(O)827")) timed { model.toggle(id) }
+        model.await { s -> s.rows.all { it.isDonated } }
+        model.menu.update { it.copy(showCompleted = false) }
+        var state = model.await { !it.options.showCompleted }
+        assertEquals(emptyList<FieldOfficeSection>(), state.sections)
+        assertEquals(ListEmptyState.AllDone, state.emptyState)
+        assertEquals("Earned 7 of 7 walnuts", state.rewardTotal)
+        model.resolve(ListEmptyState.AllDone)
+        state = model.await { it.options.showCompleted }
+        assertNull(state.emptyState)
+        assertTrue(ListDisplayOptionsStore(optionsPreferences).options(FieldOfficeModel.LIST_ID).showCompleted)
+        assertEquals(listOf("Fossilized Ribs", "Fossilized Leg", "Mummified Bat"), state.rows.map { it.name })
+        assertTrue("the way out wrote a completion", state.rows.all { it.isDonated })
     }
 
     /** A slot's chip opens its item through the host. */
@@ -215,6 +271,12 @@ class FieldOfficeModelTest {
         timed { model.toggle("bat.(O)827") }
         val earned = model.await { it.rewardTotal == "Earned 1 of 11 walnuts" }
         assertTrue(earned.rewardLines.toString(), "Bat: 1 walnut · Earned" in earned.rewardLines)
+    }
+
+    /** The state is loaded on [farmId] and is exactly what that farm's snapshot draws under the state's own choices. */
+    private fun drawnFrom(source: IslandSource, farmId: Long, state: FieldOfficeState): Boolean {
+        val snapshot = source.snapshots.value?.takeIf { it.farmId == farmId } ?: return false
+        return state == FieldOfficeModel.state(source, snapshot.fieldOffice, state.options, state.search)
     }
 
     private fun donated(source: IslandSource): Set<String> = source.snapshots.value?.fieldOffice.orEmpty()

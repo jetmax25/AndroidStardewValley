@@ -54,10 +54,7 @@ data class FieldOfficeSection(
     val total: Int,
     /** The slots shown (hide-completed and the search leave these); [donated] and [total] count every slot. */
     val rows: List<FieldOfficeSlotRow>,
-) {
-    /** The plank's progress: "1 of 2 donated". */
-    val progressText: String get() = FieldOfficeModel.donatedText(donated, total)
-}
+)
 
 /** One snapshot of the Field Office: iOS `FieldOfficeViewModel` after `reload()`. */
 data class FieldOfficeState(
@@ -134,7 +131,7 @@ class FieldOfficeModel(
         const val SCREEN_NAME: String = "Field Office"
         const val EARNED_TEXT: String = "Earned"
 
-        /** "1 of 2 donated". */
+        /** The reward line's "1 of 2 donated". */
         fun donatedText(donated: Int, total: Int): String = "$donated of $total donated"
 
         /** "Earned 7 of 11 walnuts". */
