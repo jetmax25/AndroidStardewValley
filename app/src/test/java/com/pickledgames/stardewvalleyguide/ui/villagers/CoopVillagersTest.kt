@@ -223,7 +223,7 @@ class CoopVillagersTest {
     @Test
     fun testSelectingBInTheSwitcherMakesTheFriendshipTrackerReadBsHearts() {
         val sam = addSam()
-        timed { FriendshipProgress(store, home, sam.pid()).setHearts(4, "Abigail") }
+        timed { FriendshipProgress(store, home, sam.pid()) { sam.pid() }.setHearts(4, "Abigail") }
         show { FriendshipScreen(deps, onOpenVillager = {}) }
         compose.waitUntil(WAIT_MS) { friendshipRow("Abigail")?.contains("Hearts not set") == true }
 
@@ -239,8 +239,8 @@ class CoopVillagersTest {
     fun samsFourHeartsOnAbigail_doNotShowForTheHost() {
         val sam = addSam()
         timed {
-            FriendshipProgress(store, home, sam.pid()).setHearts(4, "Abigail")
-            FriendshipProgress(store, home).setHearts(2, "Abigail")
+            FriendshipProgress(store, home, sam.pid()) { sam.pid() }.setHearts(4, "Abigail")
+            FriendshipProgress(store, home) { ProgressScope.HOST }.setHearts(2, "Abigail")
         }
         show { FriendshipScreen(deps, onOpenVillager = {}) }
         compose.waitUntil(WAIT_MS) { friendshipRow("Abigail")?.contains("2 of 10 hearts") == true }
@@ -298,7 +298,7 @@ class CoopVillagersTest {
         val sam = addSam()
         val alex = timed { guide.villagers().rows.first { it.id == "Alex" } }
         val today = FarmDate(13, Season.SUMMER, 1).absoluteDay
-        timed { assertTrue(FriendshipProgress(store, home, sam.pid()).logGift(alex, today)) }
+        timed { assertTrue(FriendshipProgress(store, home, sam.pid()) { sam.pid() }.logGift(alex, today)) }
         // Held by a store the test clears, so the model's collectors stop before the database closes.
         val owner = ViewModelStore()
         val viewed = ChecklistPlayer(coop).viewed(store)
@@ -339,7 +339,7 @@ class CoopVillagersTest {
         val sam = addSam()
         val alex = timed { guide.villagers().rows.first { it.id == "Alex" } }
         timed {
-            assertTrue(FriendshipProgress(store, home, sam.pid()).logGift(alex, FarmDate(13, Season.SUMMER, 1).absoluteDay))
+            assertTrue(FriendshipProgress(store, home, sam.pid()) { sam.pid() }.logGift(alex, FarmDate(13, Season.SUMMER, 1).absoluteDay))
         }
         val oldScope = room.scope()
         val oldCoop = CoopPlayers(store, ActivePlayerPreference(preferences), oldScope)
@@ -380,7 +380,7 @@ class CoopVillagersTest {
     @Test
     fun afterARecreatedShell_aSwitchStillReloadsTheFriendshipRows() {
         val sam = addSam()
-        timed { FriendshipProgress(store, home, sam.pid()).setHearts(4, "Abigail") }
+        timed { FriendshipProgress(store, home, sam.pid()) { sam.pid() }.setHearts(4, "Abigail") }
         val oldScope = room.scope()
         val oldCoop = CoopPlayers(store, ActivePlayerPreference(preferences), oldScope)
         var shell by mutableStateOf(
@@ -419,8 +419,8 @@ class CoopVillagersTest {
     fun aWriteAfterASwitchToSam_landsOnSam() {
         val sam = addSam()
         timed {
-            FriendshipProgress(store, home).setHearts(2, "Abigail")
-            FriendshipProgress(store, home, sam.pid()).setHearts(6, "Abigail")
+            FriendshipProgress(store, home) { ProgressScope.HOST }.setHearts(2, "Abigail")
+            FriendshipProgress(store, home, sam.pid()) { sam.pid() }.setHearts(6, "Abigail")
         }
         show { FriendshipEditorScreen("Abigail", deps, onOpenVillager = {}) }
         compose.waitUntil(WAIT_MS) { editorHearts() == "2 of 10" }

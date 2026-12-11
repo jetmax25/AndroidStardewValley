@@ -234,7 +234,7 @@ class HeartEventsScreenTest {
     /** iOS `EventsDisplayOptionsTests.testMissingDropsASeenEventAndAllBringsItBack`'s screen half: Missing hides a seen row. */
     @Test
     fun missing_hidesASeenRow_andAllBringsItBack() {
-        runBlocking { HeartEventProgress(room.store, farmId).setSeen(134, true) }
+        runBlocking { HeartEventProgress(room.store, farmId) { ProgressScope.HOST }.setSeen(134, true) }
         show("Abigail")
         assertRows(abigail)
         pill(ListDisplayOptionsSectionTitles.COMPLETED, "Missing").performClick()
@@ -248,7 +248,7 @@ class HeartEventsScreenTest {
     fun abigailsFourteenHeartEvent_isAbsentUntilSheIsSpouse() {
         show("Abigail")
         assertRows(abigail)
-        runBlocking { FriendshipProgress(room.store, farmId).setSpouse("Abigail") }
+        runBlocking { FriendshipProgress(room.store, farmId) { ProgressScope.HOST }.setSpouse("Abigail") }
         assertRows(abigail + "Abigail, 14 hearts", "the spouse's 14-heart event")
         assertEquals(StardewComponentStrings.NOT_DONE, state(6))
     }
@@ -282,7 +282,7 @@ class HeartEventsScreenTest {
     /** The store's choice for `events` survives the screen being made again (iOS `testAPillChoicePersistsAsTheSameOptions`' second show). */
     @Test
     fun theStoresChoice_survivesRecreatingTheScreen() {
-        runBlocking { HeartEventProgress(room.store, farmId).setSeen(133, true) }
+        runBlocking { HeartEventProgress(room.store, farmId) { ProgressScope.HOST }.setSeen(133, true) }
         show("Abigail")
         assertRows(abigail)
         pill(ListDisplayOptionsSectionTitles.COMPLETED, "Missing").performClick()
@@ -318,8 +318,8 @@ class HeartEventsScreenTest {
         compose.waitUntil(TIMEOUT) { heartsLine() == "Hearts: not set" }
         assertEquals("Hearts: not set", heartsLine())
         runBlocking {
-            FriendshipProgress(room.store, farmId).setSpouse("Abigail")
-            FriendshipProgress(room.store, farmId).setHearts(12, "Abigail")
+            FriendshipProgress(room.store, farmId) { ProgressScope.HOST }.setSpouse("Abigail")
+            FriendshipProgress(room.store, farmId) { ProgressScope.HOST }.setHearts(12, "Abigail")
         }
         compose.waitUntil(TIMEOUT) { heartsLine() == "Hearts: 12 of 14" }
         assertEquals("Hearts: 12 of 14", heartsLine())
@@ -354,7 +354,7 @@ class HeartEventsScreenTest {
     /** iOS `testAPillChoicePersistsAsTheSameOptions`: a pill and the sheet save what the menu saves, under the same keys. */
     @Test
     fun aPillChoice_persistsAsTheSameOptions() {
-        runBlocking { HeartEventProgress(room.store, farmId).setSeen(133, true) }
+        runBlocking { HeartEventProgress(room.store, farmId) { ProgressScope.HOST }.setSeen(133, true) }
         show()
         compose.waitUntil(TIMEOUT) { spoken().take(2) == listOf("Abigail, 2 hearts", "Abigail, 4 hearts") }
         pill(ListDisplayOptionsSectionTitles.COMPLETED, "Missing").performClick()
@@ -394,7 +394,7 @@ class HeartEventsScreenTest {
     /** iOS `testTheWholeListAndAVillagersListShareAChoiceWithoutLosingOne`: one list id for both. */
     @Test
     fun theWholeListAndAVillagersList_shareAChoice() {
-        runBlocking { HeartEventProgress(room.store, farmId).setSeen(133, true) }
+        runBlocking { HeartEventProgress(room.store, farmId) { ProgressScope.HOST }.setSeen(133, true) }
         show("Abigail")
         assertRows(abigail, "View Events keeps to Abigail")
         pill(ListDisplayOptionsSectionTitles.COMPLETED, "Missing").performClick()
@@ -425,7 +425,7 @@ class HeartEventsScreenTest {
      */
     @Test
     fun aRow_readsNameAndHearts_withItsBoxStateAndAction() {
-        runBlocking { HeartEventProgress(room.store, farmId).setSeen(133, true) }
+        runBlocking { HeartEventProgress(room.store, farmId) { ProgressScope.HOST }.setSeen(133, true) }
         show("Abigail")
         assertRows(abigail)
         compose.waitUntil(TIMEOUT) { state(0) == StardewComponentStrings.DONE }
@@ -526,7 +526,7 @@ class HeartEventsScreenTest {
     @Test
     fun anEmptiedList_saysAllDone_andItsRowShowsCompleted() {
         val all = setOf(133, 134, 135, 136, 137, 138)
-        runBlocking { all.forEach { HeartEventProgress(room.store, farmId).setSeen(it, true) } }
+        runBlocking { all.forEach { HeartEventProgress(room.store, farmId) { ProgressScope.HOST }.setSeen(it, true) } }
         show("Abigail")
         assertRows(abigail)
         pill(ListDisplayOptionsSectionTitles.COMPLETED, "Missing").performClick()
@@ -586,7 +586,7 @@ class HeartEventsScreenTest {
     fun theList_showsAChangedStore() {
         show("Abigail")
         assertRows(abigail)
-        runBlocking { HeartEventProgress(room.store, farmId).setSeen(134, true) }
+        runBlocking { HeartEventProgress(room.store, farmId) { ProgressScope.HOST }.setSeen(134, true) }
         compose.waitUntil(TIMEOUT) { state(1) == StardewComponentStrings.DONE }
         assertEquals(StardewComponentStrings.NOT_DONE, state(0))
     }

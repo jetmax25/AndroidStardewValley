@@ -62,10 +62,10 @@ class FriendshipEditsTest {
         val gate = CompletableDeferred<Unit>()
         try {
             val farm = db.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
-            runBlocking { FriendshipProgress(store, farm).setHearts(4, ABIGAIL.id) }
+            runBlocking { FriendshipProgress(store, farm) { ProgressScope.HOST }.setHearts(4, ABIGAIL.id) }
             val held = FriendshipProgress(store, farm, writePlayer = { gate.await(); ProgressScope.HOST })
             val first = FriendshipEditorEdits(FriendshipEditorModel(ABIGAIL, held), scopes[0])
-            val second = FriendshipEditorEdits(FriendshipEditorModel(ABIGAIL, FriendshipProgress(store, farm)), scopes[1])
+            val second = FriendshipEditorEdits(FriendshipEditorModel(ABIGAIL, FriendshipProgress(store, farm) { ProgressScope.HOST }), scopes[1])
             listOf(first, second).forEach { it.onStore(FriendshipEditorState(4, 10, false, true, ABIGAIL.name)) }
 
             assertTrue(first.stepHearts(+1))

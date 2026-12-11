@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
@@ -59,7 +60,7 @@ class VillagerRelationshipModelTest {
     private fun marriage(id: String) = marriages.firstOrNull { it.villagerId == id }
 
     private fun model(id: String, farm: Long = farmA, store: FarmStore? = this.store) =
-            VillagerRelationshipModel(id, id, marriage(id), store?.let { FriendshipProgress(it, farm) })
+            VillagerRelationshipModel(id, id, marriage(id), store?.let { FriendshipProgress(it, farm) { ProgressScope.HOST } })
 
     private fun state(model: VillagerRelationshipModel) = runBlocking { model.state.first() }
 
@@ -119,10 +120,10 @@ class VillagerRelationshipModelTest {
         haley.togglePartner()
         assertTrue(state(haley).isPartner)
         assertFalse(state(abigail).isPartner)
-        assertEquals("Haley", FriendshipProgress(store, farmA).spouseId().first())
+        assertEquals("Haley", FriendshipProgress.readOnly(store, farmA).spouseId().first())
         assertEquals("Clear spouse", state(haley).partnerButtonTitle)
         haley.togglePartner()
-        assertNull(FriendshipProgress(store, farmA).spouseId().first())
+        assertNull(FriendshipProgress.readOnly(store, farmA).spouseId().first())
     }
 
     /** iOS `testTheSelectorIsTheTwelveCandidatesPlusKrobusAsRoommate`. */

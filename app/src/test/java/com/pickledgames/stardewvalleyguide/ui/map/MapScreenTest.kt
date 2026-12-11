@@ -414,7 +414,7 @@ class MapScreenTest {
         val farmId = summer3()
         val coop = CoopTestPlayers(store, preferences, room.scope())
         coop.farmhandViewed(farmId, FARMHAND)
-        runBlocking { FriendshipProgress(store, farmId, FARMHAND).setHearts(6, "Alex") }
+        runBlocking { FriendshipProgress(store, farmId, FARMHAND) { FARMHAND }.setHearts(6, "Alex") }
         showShell(GuideDataTestFiles.guideData(), coop)
         tab(ShellTab.Explore).performClick()
         push(MapRoutes.map(ShellTab.Explore))

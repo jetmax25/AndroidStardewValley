@@ -13,6 +13,7 @@ import com.pickledgames.stardewvalleyguide.database.TrackerProgressEntry
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.CommunityCenterSlots
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
@@ -257,7 +258,7 @@ class SaveImportMappingTest {
             assertEquals(SaveImportKeys.TextRow(TrackerDomains.SPOUSE, "current", "Penny"), SaveImportKeys.spouse(penny))
             assertEquals(FriendshipProgress.SPOUSE_ENTRY_ID, SaveImportKeys.spouse(penny).entityId)
             val farm = farm()
-            FriendshipProgress(store, farm.id).setSpouse(penny)
+            FriendshipProgress(store, farm.id) { ProgressScope.HOST }.setSpouse(penny)
             val row = rows(farm).single()
             assertEquals(SaveImportKeys.spouse(penny), SaveImportKeys.TextRow(row.domain, row.entityId, row.textValue))
         }
@@ -329,7 +330,7 @@ class SaveImportMappingTest {
     fun aVillagerKeyIsWhatTheScreenWrites() =
         blocking {
             val farm = farm()
-            val friendship = FriendshipProgress(store, farm.id)
+            val friendship = FriendshipProgress(store, farm.id) { ProgressScope.HOST }
             friendship.setHearts(5, mapping.villagers.getValue("Abigail"))
             friendship.setDating(true, mapping.villagers.getValue("Haley"))
             val rows = rows(farm)

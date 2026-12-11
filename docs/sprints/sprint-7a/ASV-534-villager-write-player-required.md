@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-533 (`villagers/FriendshipProgress.kt`, `villagers/HeartEventsModel.kt`, `villagers/HeartEventProgress.kt`, `test/…/villagers/{HeartEventsModelRoomTest,FriendshipProgressTest,FriendshipListModelTest}.kt`), ASV-525 (`test/…/testing/RoomTestDb.kt` teardown lock check, `test/…/testing/RoomTestDbTest.kt`), ASV-535 (`test/…/testing/RoomTestDb.kt` lock list and `test/…/testing/RoomTestDbTest.kt`, edited by both), ASV-536 (`test/…/perfection/PerfectionTrackersTest.kt`), ASV-546 (`test/…/ui/villagers/VillagerDetailScreenshotTest.kt`), ASV-549 (`test/…/saveimport/SaveImportMappingTest.kt`, which ASV-549 also edits), ASV-505 (`today/FarmTodayDataSource.kt`: the Calendar's `CalendarEntry.Todo` branch lands first), ASV-522 (new `map/MapPlaces.kt`, which builds `FriendshipProgress` and `HeartEventProgress` for its reads; `test/…/map/MapPlacesTest.kt`), ASV-524 (`test/…/ui/villagers/VillagerDetailScreenTest.kt`, edited by both; new `test/…/map/ShowOnMapWiringTest.kt`; through it ASV-523's `test/…/ui/map/MapScreenTest.kt`) |
+| in-review | logic | ASV-533 (`villagers/FriendshipProgress.kt`, `villagers/HeartEventsModel.kt`, `villagers/HeartEventProgress.kt`, `test/…/villagers/{HeartEventsModelRoomTest,FriendshipProgressTest,FriendshipListModelTest}.kt`), ASV-525 (`test/…/testing/RoomTestDb.kt` teardown lock check, `test/…/testing/RoomTestDbTest.kt`), ASV-535 (`test/…/testing/RoomTestDb.kt` lock list and `test/…/testing/RoomTestDbTest.kt`, edited by both), ASV-536 (`test/…/perfection/PerfectionTrackersTest.kt`), ASV-546 (`test/…/ui/villagers/VillagerDetailScreenshotTest.kt`), ASV-549 (`test/…/saveimport/SaveImportMappingTest.kt`, which ASV-549 also edits), ASV-505 (`today/FarmTodayDataSource.kt`: the Calendar's `CalendarEntry.Todo` branch lands first), ASV-522 (new `map/MapPlaces.kt`, which builds `FriendshipProgress` and `HeartEventProgress` for its reads; `test/…/map/MapPlacesTest.kt`), ASV-524 (`test/…/ui/villagers/VillagerDetailScreenTest.kt`, edited by both; new `test/…/map/ShowOnMapWiringTest.kt`; through it ASV-523's `test/…/ui/map/MapScreenTest.kt`) |
 
 **Backlog:** `docs/sprints/BACKLOG.md` 13.3.4 (deleted from the backlog by the sprint-7 plan).
 **Parity row:** `docs/parity/MATRIX.md` → Villagers (friendship, heart events): fixes on ticked rows
@@ -71,7 +71,35 @@ The four villager write paths default their write player to the player the sourc
 | (Plan) Must land in sprint 7a, before the Island lane (7b) edits `perfection/PerfectionTrackers.kt` for Golden Walnuts. | Feature-lane file list in the sprint-7 brief. |
 | (Gate review) Depends on ASV-522 and ASV-524. | `map/MapPlaces.kt` (ASV-522) builds `FriendshipProgress` and `HeartEventProgress` and would compile only through the default this ticket removes; ASV-524 edits `VillagerDetailScreenTest`, one of the 23. Both land first and this ticket moves them to the read-only form. |
 | (Plan) Over 70 test edits accepted in one ticket. | Moved out of 6b ASV-496 for its size; a mechanical one-argument edit, reviewed by grep and a green suite. About 170 lines, under budget. |
+| (Implementer) `test/…/ui/villagers/FriendshipEditsTest.kt` (3 call sites) is in the Files, 24 + the 2 map tests = 26 test files; `ShowOnMapWiringTest` builds neither class (it goes through `MapPlaces`), so it is not edited. | Dispatch carry: the file landed with ASV-533 after the ticket was written. |
+| (Implementer) The editor lock is `FriendshipEditorEdits.editLocks` (class `FriendshipEditorEdits` in `ui/villagers/FriendshipEdits.kt`, already `internal` by ASV-533); the check walks it by farm id and also adds it to the key-read fallback (`lockedMapEntries`), which a probe farm 0 would otherwise miss. | The ticket's "walk the map's own entries"; without the fallback line a held editor lock after a failed key read would go unnamed. |
+| (Implementer) `readOnly(store, farmId, playerId = ProgressScope.HOST)`: the read player keeps the constructor's host default; only the write player has none. | The A20 hazard is a defaulted *write* player; a read for the host is the existing pattern, and a read-only form cannot write. |
+| (Implementer) Test call sites: a source the test writes through passes its own player as the write player (`{ ProgressScope.HOST }`, `{ "p2" }`, `{ sam.pid() }`), the same player the removed default wrote; one only read moves to `readOnly` (13 sites). A source passed to a model (`FriendshipEditorModel`, `VillagerRelationshipModel`, `HeartEventsModel`'s `events::setSeen`) keeps a writer. | Mechanical, behaviour-preserving; reviewed per variable by a usage scan. |
+| (Review) New `test/…/villagers/WritePlayerSourceTest.kt` (out of the Files): a source scan of `villagers/` that fails on a defaulted `writePlayer` and requires at least one declared, so CI catches mutation 7 (before, only the acceptance grep did). | PR #336 review, item 2; modelled on `NoRippleSourceTest`. |
+| (Review) `RoomTestDbTest.aKeyReadFailure_stillNamesAHeldEditorLock`: a held editor lock on farm 7 is named through the key-read fallback. | PR #336 review, item 3. |
+| (Implementer) `MapPlaces.villagerMapFocus` / `forageMapFocus` signatures unchanged; no caller edit. | ASV-524's note. |
+| (Implementer) `FarmTodayDataSource`: only the two constructions at :86-87 change; ASV-505's `is CalendarEntry.Todo -> Unit` branch is untouched. | Re-checked on master `73f4f5f8`. |
 
 ## Close-out
 
-(Implementer fills.)
+- **Main:** `FriendshipProgress`, `HeartEventProgress`, `FriendshipListModel.forFarm` and `HeartEventsModel.forFarm` have no default write player. New `FriendshipProgress.readOnly(…)` and `HeartEventProgress.readOnly(…)`: every write throws `IllegalStateException("read-only …")` before it touches the store and before it takes `lockFor`; `logGift` resolves the player inside `giftLock`, which `withLock` releases on the throw. `ScheduleScreen`, `FarmTodayDataSource`, `PerfectionTrackers`, `PerfectionListModels` and `MapPlaces` read through it. `FriendshipProgress.giftLock` is `internal` + `@VisibleForTesting`. No screen and no behaviour change.
+- **Lock check:** `RoomTestDb.processLocks` adds `FriendshipProgress.lockFor(farm, player)`, the global `FriendshipProgress.giftLock`, and the villager page's `FriendshipEditorEdits.editLockFor` entries of the test's farms. New `RoomTestDbTest.aHeldGiftLock_failsTheTest` and `aHeldFriendshipLock_failsTheTest` (each releases its locks in a `finally`).
+- **New tests:** `FriendshipProgressTest.aReadOnlyProgress_refusesAWrite` (all seven writes refused, no row, both locks free, reads equal the full source), `HeartEventProgressTest.aReadOnlyProgress_refusesAWrite` (`setSeen`, `toggle`, `toggleIf`).
+- **Co-op (A20):** the existing `CoopVillagersTest.aWriteReadsTheViewedPlayerAtWriteTime` covers "a write after a switch lands on the viewed player" (mutation below).
+- **Test sweep:** 26 test files, call-site arguments only, no assertion changed (`grep -rnE "FriendshipProgress\(|HeartEventProgress\(|FriendshipListModel\.forFarm\(|HeartEventsModel\.forFarm\(" app/src/test`).
+- **Acceptance grep:** `grep -nE "writePlayer: suspend \(\) -> String = " app/src/main/java/com/pickledgames/stardewvalleyguide/villagers/` finds nothing (exit 1).
+- **Mutations** (each reverted):
+
+| # | Mutation | Failing test |
+|---|---|---|
+| 1 | `FriendshipProgress.readOnly`'s write player returns `playerId` | `FriendshipProgressTest.aReadOnlyProgress_refusesAWrite` |
+| 2 | `HeartEventProgress.readOnly`'s write player returns `playerId` | `HeartEventProgressTest.aReadOnlyProgress_refusesAWrite` |
+| 3 | `VillagersNavGraph` `friendshipProgress` writes `{ playerId }` (captured) instead of `{ writePlayer(farmId) }` | `CoopVillagersTest.aWriteReadsTheViewedPlayerAtWriteTime` |
+| 4 | `giftLock` line dropped from `processLocks` | `RoomTestDbTest.aHeldGiftLock_failsTheTest` |
+| 5 | `FriendshipProgress.lockFor` line dropped from `processLocks` | `RoomTestDbTest.aHeldFriendshipLock_failsTheTest` |
+| 6 | editor-map walk disabled | `RoomTestDbTest.aHeldFriendshipLock_failsTheTest` |
+| 7 | `HeartEventProgress`'s `= { playerId }` default restored | `WritePlayerSourceTest.noVillagerSourceDefaultsItsWritePlayer`; the acceptance grep also finds `HeartEventProgress.kt:27` (exit 0) |
+| 8 | editor map dropped from the `lockedMapEntries` fallback | `RoomTestDbTest.aKeyReadFailure_stillNamesAHeldEditorLock` |
+
+Mutations 1-4 ran in one Gradle run (56 tests, exactly those 4 failed); 5 and 6 each alone (19 tests, 1 failed).
+

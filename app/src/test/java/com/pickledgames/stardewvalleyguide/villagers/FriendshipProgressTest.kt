@@ -21,6 +21,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,13 +60,43 @@ class FriendshipProgressTest {
     private var writes = 0
     private val store = FarmStore(farmDao, trackerDao, preferences, Dispatchers.Unconfined) { (++writes).toLong() }
     private val farm = farmDao.insertFarm(Farm("A", FarmType.Standard))
-    private val friendship = FriendshipProgress(store, farm)
+    private val friendship = FriendshipProgress(store, farm) { ProgressScope.HOST }
 
     /** Fall 13 = absolute day 68 (Year 1). */
     private val abigail = VillagerRow("Abigail", "Abigail", Birthday("fall", 13), true, true, emptyList())
 
     @After
     fun close() = db.close()
+
+    /**
+     * ASV-534 (DECISIONS A20): the read-only form refuses every write with [IllegalStateException] and writes no row (a
+     * caller that only reads can never land a write on a player captured when it was built), and reads as the full one.
+     */
+    @Test
+    fun aReadOnlyProgress_refusesAWrite() = runBlocking {
+        val readOnly = FriendshipProgress.readOnly(store, farm, ProgressScope.HOST)
+
+        assertThrows(IllegalStateException::class.java) { runBlocking { readOnly.setSpouse("Abigail") } }
+        assertEquals(emptyList<Any>(), trackerDao.allRows(farm))
+        val writes = listOf<suspend () -> Unit>(
+                { readOnly.togglePartner("Abigail") },
+                { readOnly.setHearts(4, "Abigail") },
+                { readOnly.setDating(true, "Abigail") },
+                { readOnly.setTalked(true, "Abigail") },
+                { readOnly.toggleTalked("Abigail") },
+                { readOnly.logGift(abigail, 1) },
+        )
+        writes.forEach { write -> assertThrows(IllegalStateException::class.java) { runBlocking { write() } } }
+        assertEquals("no write reached the store", emptyList<Any>(), trackerDao.allRows(farm))
+        assertFalse("a refused gift leaves the gift lock free", FriendshipProgress.giftLock.isLocked)
+        assertFalse("a refused write leaves the friendship lock free", FriendshipProgress.lockFor(farm, ProgressScope.HOST).isLocked)
+
+        friendship.setSpouse("Abigail")
+        friendship.setHearts(12, "Abigail")
+        assertEquals(friendship.spouseId().first(), readOnly.spouseId().first())
+        assertEquals("Abigail", readOnly.spouseId().first())
+        assertEquals(12, readOnly.storedHearts("Abigail").first())
+    }
 
     // Rows written (ticket ASV-161)
 
@@ -168,7 +199,7 @@ class FriendshipProgressTest {
 
     @Test
     fun everyWriteForAFarmhandStoresTheirPlayerIdAndTheHostsStoresEmpty() = runBlocking {
-        for ((player, progress) in listOf("farmhand-1" to FriendshipProgress(store, farm, "farmhand-1"),
+        for ((player, progress) in listOf("farmhand-1" to FriendshipProgress(store, farm, "farmhand-1") { "farmhand-1" },
                 ProgressScope.HOST to friendship)) {
             progress.setHearts(5, "Abigail")
             progress.setSpouse("Abigail")
@@ -184,7 +215,7 @@ class FriendshipProgressTest {
         }
         assertEquals(10, trackerDao.allRows(farm).size)
         // Each player reads only their own rows.
-        val farmhand = FriendshipProgress(store, farm, "farmhand-1")
+        val farmhand = FriendshipProgress(store, farm, "farmhand-1") { "farmhand-1" }
         farmhand.setSpouse("Haley")
         assertEquals("Haley", farmhand.spouseId().first())
         assertEquals("Abigail", friendship.spouseId().first())
@@ -264,7 +295,7 @@ class FriendshipProgressTest {
         friendship.setHearts(12, "Abigail")
         friendship.setHearts(4, "Sam")
 
-        val b = FriendshipProgress(store, farmDao.insertFarm(Farm("B", FarmType.Standard)))
+        val b = FriendshipProgress.readOnly(store, farmDao.insertFarm(Farm("B", FarmType.Standard)))
         assertNull(b.spouseId().first())
         assertNull(b.storedHearts("Abigail").first())
         assertNull(b.storedHearts("Sam").first())
@@ -303,8 +334,8 @@ class FriendshipProgressTest {
         racing({ _, domain -> if (domain == TrackerDomains.SPOUSE) hold(reads, 1_000) }) { db, stores ->
             val farm = db.getFarmDao().insertFarm(Farm("Race", FarmType.Standard))
             val results = onTwoThreads(
-                    { FriendshipProgress(stores[0], farm).togglePartner("Abigail") },
-                    { FriendshipProgress(stores[1], farm).togglePartner("Abigail") }
+                    { FriendshipProgress(stores[0], farm) { ProgressScope.HOST }.togglePartner("Abigail") },
+                    { FriendshipProgress(stores[1], farm) { ProgressScope.HOST }.togglePartner("Abigail") }
             )
             assertNull(runBlocking { stores[0].slots(farm, TrackerDomains.SPOUSE, FriendshipProgress.SPOUSE_ENTRY_ID) }.textValue)
             assertEquals(setOf(true, false), results.toSet())
@@ -332,12 +363,12 @@ class FriendshipProgressTest {
             var clearFirst = 0
             repeat(RACE_ROUNDS) { round ->
                 val farm = db.getFarmDao().insertFarm(Farm("Race $round", FarmType.Standard))
-                runBlocking { FriendshipProgress(stores[0], farm).setSpouse("Abigail") }
+                runBlocking { FriendshipProgress(stores[0], farm) { ProgressScope.HOST }.setSpouse("Abigail") }
                 reads.set(CountDownLatch(2))
                 first.set(null)
                 onTwoThreads(
-                        { FriendshipProgress(stores[0], farm).togglePartner("Abigail") },
-                        { HeartEventProgress(stores[1], farm).toggleIf(ABIGAIL_14) { seen, spouse -> seen || spouse == "Abigail" } }
+                        { FriendshipProgress(stores[0], farm) { ProgressScope.HOST }.togglePartner("Abigail") },
+                        { HeartEventProgress(stores[1], farm) { ProgressScope.HOST }.toggleIf(ABIGAIL_14) { seen, spouse -> seen || spouse == "Abigail" } }
                 )
                 val spouse = runBlocking { stores[0].slots(farm, TrackerDomains.SPOUSE, FriendshipProgress.SPOUSE_ENTRY_ID) }
                 val seen = runBlocking {

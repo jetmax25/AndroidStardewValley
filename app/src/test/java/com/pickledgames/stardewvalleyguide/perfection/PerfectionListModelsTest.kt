@@ -7,6 +7,7 @@ import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumCategory
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -200,7 +201,7 @@ class PerfectionListModelsTest {
         var row = list.row("spouse-or-roommate")
         assertFalse(row.relevantNow)
         assertFalse(row.isToggleable)
-        FriendshipProgress(store, farmA).setSpouse("Krobus")
+        FriendshipProgress(store, farmA) { ProgressScope.HOST }.setSpouse("Krobus")
         row = list.row("spouse-or-roommate") { it.relevantNow }
         assertTrue(row.relevantNow)
         assertTrue(row.isToggleable)

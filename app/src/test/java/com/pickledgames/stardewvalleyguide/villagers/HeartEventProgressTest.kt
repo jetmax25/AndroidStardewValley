@@ -18,6 +18,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,9 +51,29 @@ class HeartEventProgressTest {
         assertEquals("133", HeartEventProgress.entityId(133))
     }
 
+    /**
+     * ASV-534 (DECISIONS A20): the read-only form refuses [HeartEventProgress.setSeen], [HeartEventProgress.toggle] and
+     * [HeartEventProgress.toggleIf] with [IllegalStateException], writing no row, and reads the seen events as the full
+     * one does.
+     */
+    @Test
+    fun aReadOnlyProgress_refusesAWrite() = runBlocking {
+        val readOnly = HeartEventProgress.readOnly(store, farm, "p2")
+
+        assertThrows(IllegalStateException::class.java) { runBlocking { readOnly.setSeen(133, true) } }
+        assertThrows(IllegalStateException::class.java) { runBlocking { readOnly.toggle(133) } }
+        assertThrows(IllegalStateException::class.java) { runBlocking { readOnly.toggleIf(133) { _, _ -> true } } }
+        assertEquals(emptyList<Any>(), trackerDao.allRows(farm))
+
+        val full = HeartEventProgress(store, farm, "p2") { "p2" }
+        full.setSeen(133, true)
+        assertEquals(full.seenIds().first(), readOnly.seenIds().first())
+        assertTrue(readOnly.isSeen(133).first())
+    }
+
     @Test
     fun tickingEvent133AsTheHostWritesOneCompletedRowAndUntickingClearsIt() = runBlocking {
-        val events = HeartEventProgress(store, farm)
+        val events = HeartEventProgress(store, farm) { ProgressScope.HOST }
         events.setSeen(133, true)
         val row = trackerDao.allRows(farm).single()
         assertEquals(farm, row.farmId)
@@ -72,8 +93,8 @@ class HeartEventProgressTest {
 
     @Test
     fun aFarmhandsTickIsStoredUnderTheirPlayerIdAndTheHostDoesNotSeeIt() = runBlocking {
-        val farmhand = HeartEventProgress(store, farm, "p2")
-        val host = HeartEventProgress(store, farm)
+        val farmhand = HeartEventProgress(store, farm, "p2") { "p2" }
+        val host = HeartEventProgress.readOnly(store, farm)
         farmhand.setSeen(133, true)
         val row = trackerDao.allRows(farm).single()
         assertEquals("villagerEventIds", row.domain)
@@ -89,7 +110,7 @@ class HeartEventProgressTest {
 
     @Test
     fun toggleFlipsAndReturnsTheNewState() = runBlocking {
-        val events = HeartEventProgress(store, farm, "p2")
+        val events = HeartEventProgress(store, farm, "p2") { "p2" }
         assertTrue(events.toggle(133))
         assertEquals("p2", trackerDao.allRows(farm).single().playerId)
         assertFalse(events.toggle(133))
@@ -99,14 +120,14 @@ class HeartEventProgressTest {
     @Test
     fun aTickOnFarmAIsAbsentOnFarmB() = runBlocking {
         val other = farmDao.insertFarm(Farm("B", FarmType.Standard))
-        HeartEventProgress(store, farm).setSeen(133, true)
-        assertEquals(emptySet<Int>(), HeartEventProgress(store, other).seenIds().first())
+        HeartEventProgress(store, farm) { ProgressScope.HOST }.setSeen(133, true)
+        assertEquals(emptySet<Int>(), HeartEventProgress.readOnly(store, other).seenIds().first())
     }
 
     @Test
     fun forFarmReadsSeenSpouseHeartsAndIslandFromTheStore() = runBlocking {
-        val model = HeartEventsModel.forFarm(GuideDataTestFiles.guideData(), store, farm)
-        val friendship = FriendshipProgress(store, farm)
+        val model = HeartEventsModel.forFarm(GuideDataTestFiles.guideData(), store, farm, writePlayer = { ProgressScope.HOST })
+        val friendship = FriendshipProgress(store, farm) { ProgressScope.HOST }
 
         var state = model.state.first()
         assertFalse(state.islandUnlocked)
@@ -129,7 +150,7 @@ class HeartEventProgressTest {
     @Test
     fun forFarmFollowsTheFarmsGingerIslandSetting() = runBlocking {
         unlockIsland()
-        val state = HeartEventsModel.forFarm(GuideDataTestFiles.guideData(), store, farm).state.first()
+        val state = HeartEventsModel.forFarm(GuideDataTestFiles.guideData(), store, farm, writePlayer = { ProgressScope.HOST }).state.first()
         assertTrue(state.islandUnlocked)
         assertEquals(listOf(167, 168, 169, 170), state.events.filter { it.villagerId == "Leo" }.map { it.id })
     }
