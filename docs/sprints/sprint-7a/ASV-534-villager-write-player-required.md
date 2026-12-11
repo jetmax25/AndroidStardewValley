@@ -75,12 +75,14 @@ The four villager write paths default their write player to the player the sourc
 | (Implementer) The editor lock is `FriendshipEditorEdits.editLocks` (class `FriendshipEditorEdits` in `ui/villagers/FriendshipEdits.kt`, already `internal` by ASV-533); the check walks it by farm id and also adds it to the key-read fallback (`lockedMapEntries`), which a probe farm 0 would otherwise miss. | The ticket's "walk the map's own entries"; without the fallback line a held editor lock after a failed key read would go unnamed. |
 | (Implementer) `readOnly(store, farmId, playerId = ProgressScope.HOST)`: the read player keeps the constructor's host default; only the write player has none. | The A20 hazard is a defaulted *write* player; a read for the host is the existing pattern, and a read-only form cannot write. |
 | (Implementer) Test call sites: a source the test writes through passes its own player as the write player (`{ ProgressScope.HOST }`, `{ "p2" }`, `{ sam.pid() }`), the same player the removed default wrote; one only read moves to `readOnly` (13 sites). A source passed to a model (`FriendshipEditorModel`, `VillagerRelationshipModel`, `HeartEventsModel`'s `events::setSeen`) keeps a writer. | Mechanical, behaviour-preserving; reviewed per variable by a usage scan. |
+| (Review) New `test/…/villagers/WritePlayerSourceTest.kt` (out of the Files): a source scan of `villagers/` that fails on a defaulted `writePlayer` and requires at least one declared, so CI catches mutation 7 (before, only the acceptance grep did). | PR #336 review, item 2; modelled on `NoRippleSourceTest`. |
+| (Review) `RoomTestDbTest.aKeyReadFailure_stillNamesAHeldEditorLock`: a held editor lock on farm 7 is named through the key-read fallback. | PR #336 review, item 3. |
 | (Implementer) `MapPlaces.villagerMapFocus` / `forageMapFocus` signatures unchanged; no caller edit. | ASV-524's note. |
 | (Implementer) `FarmTodayDataSource`: only the two constructions at :86-87 change; ASV-505's `is CalendarEntry.Todo -> Unit` branch is untouched. | Re-checked on master `73f4f5f8`. |
 
 ## Close-out
 
-- **Main:** `FriendshipProgress`, `HeartEventProgress`, `FriendshipListModel.forFarm` and `HeartEventsModel.forFarm` have no default write player. New `FriendshipProgress.readOnly(…)` and `HeartEventProgress.readOnly(…)`: every write throws `IllegalStateException("read-only …")` before it touches the store or takes a lock. `ScheduleScreen`, `FarmTodayDataSource`, `PerfectionTrackers`, `PerfectionListModels` and `MapPlaces` read through it. `FriendshipProgress.giftLock` is `internal` + `@VisibleForTesting`. No screen and no behaviour change.
+- **Main:** `FriendshipProgress`, `HeartEventProgress`, `FriendshipListModel.forFarm` and `HeartEventsModel.forFarm` have no default write player. New `FriendshipProgress.readOnly(…)` and `HeartEventProgress.readOnly(…)`: every write throws `IllegalStateException("read-only …")` before it touches the store and before it takes `lockFor`; `logGift` resolves the player inside `giftLock`, which `withLock` releases on the throw. `ScheduleScreen`, `FarmTodayDataSource`, `PerfectionTrackers`, `PerfectionListModels` and `MapPlaces` read through it. `FriendshipProgress.giftLock` is `internal` + `@VisibleForTesting`. No screen and no behaviour change.
 - **Lock check:** `RoomTestDb.processLocks` adds `FriendshipProgress.lockFor(farm, player)`, the global `FriendshipProgress.giftLock`, and the villager page's `FriendshipEditorEdits.editLockFor` entries of the test's farms. New `RoomTestDbTest.aHeldGiftLock_failsTheTest` and `aHeldFriendshipLock_failsTheTest` (each releases its locks in a `finally`).
 - **New tests:** `FriendshipProgressTest.aReadOnlyProgress_refusesAWrite` (all seven writes refused, no row, both locks free, reads equal the full source), `HeartEventProgressTest.aReadOnlyProgress_refusesAWrite` (`setSeen`, `toggle`, `toggleIf`).
 - **Co-op (A20):** the existing `CoopVillagersTest.aWriteReadsTheViewedPlayerAtWriteTime` covers "a write after a switch lands on the viewed player" (mutation below).
@@ -96,7 +98,8 @@ The four villager write paths default their write player to the player the sourc
 | 4 | `giftLock` line dropped from `processLocks` | `RoomTestDbTest.aHeldGiftLock_failsTheTest` |
 | 5 | `FriendshipProgress.lockFor` line dropped from `processLocks` | `RoomTestDbTest.aHeldFriendshipLock_failsTheTest` |
 | 6 | editor-map walk disabled | `RoomTestDbTest.aHeldFriendshipLock_failsTheTest` |
-| 7 | `HeartEventProgress`'s `= { playerId }` default restored | the acceptance grep finds `HeartEventProgress.kt:27` (exit 0) |
+| 7 | `HeartEventProgress`'s `= { playerId }` default restored | `WritePlayerSourceTest.noVillagerSourceDefaultsItsWritePlayer`; the acceptance grep also finds `HeartEventProgress.kt:27` (exit 0) |
+| 8 | editor map dropped from the `lockedMapEntries` fallback | `RoomTestDbTest.aKeyReadFailure_stillNamesAHeldEditorLock` |
 
 Mutations 1-4 ran in one Gradle run (56 tests, exactly those 4 failed); 5 and 6 each alone (19 tests, 1 failed).
 

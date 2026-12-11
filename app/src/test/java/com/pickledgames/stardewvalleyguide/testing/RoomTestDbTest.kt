@@ -511,6 +511,33 @@ class RoomTestDbTest {
         }
     }
 
+    /**
+     * ASV-534: when the key read fails (a transaction left open), the fallback still names a held villager-page editor
+     * lock of a farm other than the probe farm 0, and takes it out of its map.
+     */
+    @Test
+    fun aKeyReadFailure_stillNamesAHeldEditorLock() {
+        val latch = CountDownLatch(1)
+        val rule = RoomTestDb(knownHeldLocks = emptyList(), lockWaitMillis = SHORT_WAIT, drainTimeoutMillis = 500)
+        var held: Mutex? = null
+        try {
+            val failure = runRule(rule) { db ->
+                held = FriendshipEditorEdits.editLockFor(7, "Abigail").also { it.lockNow() }
+                // runCatching: the transaction's end throws once teardown has closed the database under it.
+                db.io.asExecutor().execute { runCatching { db.db.runInTransaction(Runnable { latch.await(60, TimeUnit.SECONDS) }) } }
+                Thread.sleep(100) // the transaction has begun on Room's thread
+            }
+
+            val messages = failure.allMessages()
+            assertTrue("the key read failed: $messages", messages.contains("could not read the farm and player ids"))
+            assertTrue("names the editor lock: $messages", messages.contains("`FriendshipEditorEdits.editLockFor(7, \"Abigail\")` still held at teardown"))
+            assertTrue("and takes it out of its map", FriendshipEditorEdits.editLockFor(7, "Abigail") !== held)
+        } finally {
+            latch.countDown()
+            held?.releaseIfHeld()
+        }
+    }
+
     /** A farm id only `tracker_progress` records (no `Farm` row) is checked too. */
     @Test
     fun aFarmOnlyTrackerRowsRecord_isChecked() {
