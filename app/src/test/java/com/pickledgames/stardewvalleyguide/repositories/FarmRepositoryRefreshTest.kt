@@ -69,12 +69,28 @@ class FarmRepositoryRefreshTest {
     /** Runs after every main-scheduler task once set: a check of the state each apply leaves. */
     private val afterEachMainTask = AtomicReference<(() -> Unit)?>(null)
 
+    /**
+     * The test's main thread (ASV-550). In the app every apply and every read of the cache runs on the one main thread;
+     * here [main] runs each task on whichever thread scheduled it (a refresh's io thread), so each task holds this lock,
+     * and every read of the repository's state off those tasks goes through [onMain]. Without it the test thread's
+     * `.map { }` over the live cache list met a refresh's append (`ConcurrentModificationException`, CI on #324, #325).
+     */
+    private val mainLock = Any()
+
     private val main = Schedulers.from(Executor { task ->
-        beforeNextMainTask.getAndSet(null)?.invoke()
-        task.run()
-        afterEachMainTask.get()?.invoke()
-        mainRuns.incrementAndGet()
+        synchronized(mainLock) {
+            beforeNextMainTask.getAndSet(null)?.invoke()
+            task.run()
+            afterEachMainTask.get()?.invoke()
+            mainRuns.incrementAndGet()
+        }
     })
+
+    /** Runs [read] as the main thread would: never during a main-scheduler task. */
+    private fun <T> onMain(read: () -> T): T = synchronized(mainLock, read)
+
+    /** A copy of the repository's cached farms, taken between main-scheduler tasks. */
+    private fun FarmRepository.cachedFarms(): List<Farm> = onMain { getFarms().blockingGet().toList() }
 
     private val emitted = CopyOnWriteArrayList<Farm>()
     private val subscriptions = mutableListOf<Disposable>()
@@ -109,16 +125,16 @@ class FarmRepositoryRefreshTest {
         assertEquals(emptyList<Throwable>(), rxErrors)
     }
 
-    /** Polls (idling the main looper) until [condition] holds or [millis] pass; returns whether it held. */
+    /** Polls (idling the main looper) until [condition], read [onMain], holds or [millis] pass; returns whether it held. */
     private fun eventually(millis: Long = 5_000, condition: () -> Boolean): Boolean {
         val end = System.currentTimeMillis() + millis
         while (System.currentTimeMillis() < end) {
             shadowOf(Looper.getMainLooper()).idle()
-            if (condition()) return true
+            if (onMain(condition)) return true
             Thread.sleep(20)
         }
         shadowOf(Looper.getMainLooper()).idle()
-        return condition()
+        return onMain(condition)
     }
 
     private fun assertEventually(message: String, condition: () -> Boolean) = assertTrue(message, eventually(condition = condition))
@@ -172,7 +188,7 @@ class FarmRepositoryRefreshTest {
         runBlocking { store.updateContext(before.id, FarmContext.of(row).copy(farmType = FarmType.Forest)) }
 
         assertEventually("selected farm type") { repo.getSelectedFarm().blockingGet()!!.farmType == FarmType.Forest }
-        assertEquals(listOf(FarmType.Forest), repo.getFarms().blockingGet().map { it.farmType })
+        assertEquals(listOf(FarmType.Forest), repo.cachedFarms().map { it.farmType })
         val after = repo.getSelectedFarm().blockingGet()!!
         assertEquals(before.name, after.name)
         assertSame(before.communityCenterItems, after.communityCenterItems)
@@ -211,7 +227,7 @@ class FarmRepositoryRefreshTest {
         farmDao.insertFarm(Farm("First", FarmType.Standard))
         farmDao.insertFarm(Farm("Second", FarmType.Standard))
         val repo = repository()
-        val farms = repo.getFarms().blockingGet()
+        val farms = repo.cachedFarms()
         assertEquals("First", repo.getSelectedFarm().blockingGet()!!.name)
         settle()
         repo.recordSelectedFarmChanges()
@@ -219,9 +235,9 @@ class FarmRepositoryRefreshTest {
         runBlocking { store.setCompleted(farms[1].id, quartz.domain, quartz.entityId, true) }
 
         assertEventually("second farm shows it") {
-            "QuartzMinerals" in repo.getFarms().blockingGet()[1].museumItems
+            "QuartzMinerals" in repo.cachedFarms()[1].museumItems
         }
-        assertEquals(emptySet<String>(), repo.getFarms().blockingGet()[0].museumItems)
+        assertEquals(emptySet<String>(), repo.cachedFarms()[0].museumItems)
         settle()
         assertEquals(emptyList<Farm>(), emitted.toList())
     }
@@ -383,10 +399,10 @@ class FarmRepositoryRefreshTest {
 
         val created = runBlocking { store.createFarm("Second", FarmType.Forest) }
 
-        assertEventually("farms: ${repo.getFarms().blockingGet().map { it.id }}") {
-            repo.getFarms().blockingGet().map { it.id } == listOf(first.id, created)
+        assertEventually("farms: ${repo.cachedFarms().map { it.id }}") {
+            repo.cachedFarms().map { it.id } == listOf(first.id, created)
         }
-        val farm = repo.getFarms().blockingGet()[1]
+        val farm = repo.cachedFarms()[1]
         assertEquals("Second", farm.name)
         assertEquals(FarmType.Forest, farm.farmType)
         assertSame("the selection stays", first, repo.getSelectedFarm().blockingGet())
@@ -394,7 +410,7 @@ class FarmRepositoryRefreshTest {
         repo.updateSelectedFarm(farm).blockingGet()
         runBlocking { assertEquals(setOf(pufferfish.entityId), store.completedIds(created, pufferfish.domain).first()) }
         settle()
-        assertEquals(listOf(first.id, created), repo.getFarms().blockingGet().map { it.id })
+        assertEquals(listOf(first.id, created), repo.cachedFarms().map { it.id })
         assertEquals(emptyList<Farm>(), emitted.toList())
     }
 
@@ -417,8 +433,8 @@ class FarmRepositoryRefreshTest {
 
         assertTrue(runBlocking { store.deleteFarm(selected) })
 
-        assertEventually("farms: ${repo.getFarms().blockingGet().map { it.id }}, emitted: ${emitted.map { it.id }}") {
-            repo.getFarms().blockingGet().map { it.id } == listOf(primary, alpha) && emitted.isNotEmpty()
+        assertEventually("farms: ${repo.cachedFarms().map { it.id }}, emitted: ${emitted.map { it.id }}") {
+            repo.cachedFarms().map { it.id } == listOf(primary, alpha) && emitted.isNotEmpty()
         }
         settle()
         assertEquals(alpha, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
@@ -429,7 +445,7 @@ class FarmRepositoryRefreshTest {
         assertEquals(0, repo.updateSelectedFarm(removed).blockingGet())
         settle()
         assertEquals(emptyList<Any>(), trackerDao.allRows(selected))
-        assertEquals(listOf(primary, alpha), repo.getFarms().blockingGet().map { it.id })
+        assertEquals(listOf(primary, alpha), repo.cachedFarms().map { it.id })
     }
 
     /**
@@ -445,7 +461,7 @@ class FarmRepositoryRefreshTest {
         val missing = AtomicInteger()
         beforeNextMainTask.set {
             added.set(repo.addFarm(Farm("Late", FarmType.Standard)).blockingGet())
-            afterEachMainTask.set { if (repo.getFarms().blockingGet().none { it === added.get() }) missing.incrementAndGet() }
+            afterEachMainTask.set { if (repo.cachedFarms().none { it === added.get() }) missing.incrementAndGet() }
         }
 
         runBlocking { store.setCompleted(farm.id, quartz.domain, quartz.entityId, true) }
@@ -455,7 +471,7 @@ class FarmRepositoryRefreshTest {
         }
         settle()
         assertEquals("applies that dropped the added farm", 0, missing.get())
-        assertEquals(listOf(farm.id, added.get()!!.id), repo.getFarms().blockingGet().map { it.id })
+        assertEquals(listOf(farm.id, added.get()!!.id), repo.cachedFarms().map { it.id })
         assertSame(added.get(), repo.getSelectedFarm().blockingGet())
     }
 
@@ -475,16 +491,16 @@ class FarmRepositoryRefreshTest {
         })
         repoUnderTest = FarmRepository(dao, preferences, LegacyChecklistAdapter(trackerDao, { map }), db.tableChanges(), main)
         val repo = repoUnderTest!!
-        repo.getFarms().blockingGet()
+        repo.cachedFarms()
         settle()
 
         val added = repo.addFarm(Farm("Late", FarmType.Standard)).subscribeOn(Schedulers.io()).blockingGet()
 
         assertTrue("a refresh appended it before addFarm finished", appendedFirst)
-        assertEquals(listOf("First", "Late"), repo.getFarms().blockingGet().map { it.name })
+        assertEquals(listOf("First", "Late"), repo.cachedFarms().map { it.name })
         assertSame(added, repo.getSelectedFarm().blockingGet())
         settle()
-        assertEquals(listOf("First", "Late"), repo.getFarms().blockingGet().map { it.name })
+        assertEquals(listOf("First", "Late"), repo.cachedFarms().map { it.name })
     }
 
     private var repoUnderTest: FarmRepository? = null
@@ -492,7 +508,7 @@ class FarmRepositoryRefreshTest {
 
     /** Whether the repository under test lists farm [id] now (read on the test's io thread, after an apply ran). */
     private fun cached(id: Long): Boolean {
-        val listed = repoUnderTest?.getFarms()?.blockingGet()?.toList()?.any { it.id == id } == true
+        val listed = repoUnderTest?.cachedFarms()?.any { it.id == id } == true
         if (listed) appendedFirst = true
         return listed
     }
@@ -514,16 +530,16 @@ class FarmRepositoryRefreshTest {
         })
         repoUnderTest = FarmRepository(dao, preferences, LegacyChecklistAdapter(trackerDao, { map }), db.tableChanges(), main)
         val repo = repoUnderTest!!
-        val farms = repo.getFarms().blockingGet()
+        val farms = repo.cachedFarms()
         settle()
 
         repo.deleteFarm(farms[1], 1).subscribeOn(Schedulers.io()).blockingAwait()
 
         assertTrue("a refresh removed B before the delete's cache update", refreshRemovedFirst)
-        assertEquals(listOf("A", "C"), repo.getFarms().blockingGet().map { it.name })
+        assertEquals(listOf("A", "C"), repo.cachedFarms().map { it.name })
         assertEquals("A", repo.getSelectedFarm().blockingGet()!!.name)
         settle()
-        assertEquals(listOf("A", "C"), repo.getFarms().blockingGet().map { it.name })
+        assertEquals(listOf("A", "C"), repo.cachedFarms().map { it.name })
         assertTrue(farmDao.getAllFarms().blockingGet().none { it.id == b })
     }
 
@@ -540,25 +556,25 @@ class FarmRepositoryRefreshTest {
         farmDao.insertFarm(Farm("B", FarmType.Standard))
         farmDao.insertFarm(Farm("C", FarmType.Standard))
         val repo = repository()
-        val copied = repo.getFarms().blockingGet().map { it.copy() }
+        val copied = repo.cachedFarms().map { it.copy() }
         settle()
 
         assertTrue(runBlocking { store.deleteFarm(copied[1].id) })
-        assertEventually("B removed: ${repo.getFarms().blockingGet().map { it.name }}") {
-            repo.getFarms().blockingGet().map { it.name } == listOf("A", "C")
+        assertEventually("B removed: ${repo.cachedFarms().map { it.name }}") {
+            repo.cachedFarms().map { it.name } == listOf("A", "C")
         }
 
         repo.updateFarm(copied[2].copy(name = "C2"), 2).blockingGet()
-        assertEquals(listOf("A", "C2"), repo.getFarms().blockingGet().map { it.name })
+        assertEquals(listOf("A", "C2"), repo.cachedFarms().map { it.name })
 
         val deleted = copied[1].copy(name = "B2", fishes = mutableSetOf("Pufferfish"))
         assertEquals(0, repo.updateFarm(deleted, 1).blockingGet())
         assertEquals(0, repo.updateFarm(Farm("Unsaved", FarmType.Standard), 5).blockingGet())
         repo.deleteFarm(Farm("Unsaved", FarmType.Standard), 5).blockingAwait()
-        assertEquals(listOf("A", "C2"), repo.getFarms().blockingGet().map { it.name })
+        assertEquals(listOf("A", "C2"), repo.cachedFarms().map { it.name })
         assertEquals(listOf("A", "C2"), farmDao.getAllFarms().blockingGet().map { it.name })
         settle()
-        assertEquals(listOf("A", "C2"), repo.getFarms().blockingGet().map { it.name })
+        assertEquals(listOf("A", "C2"), repo.cachedFarms().map { it.name })
         assertEquals(emptyList<Any>(), trackerDao.allRows(copied[1].id))
         assertEquals(listOf("A", "C2"), farmDao.getAllFarms().blockingGet().map { it.name })
     }
@@ -578,8 +594,8 @@ class FarmRepositoryRefreshTest {
 
         assertTrue(runBlocking { store.deleteFarm(b) })
 
-        assertEventually("farms: ${repo.getFarms().blockingGet().map { it.id }}") {
-            repo.getFarms().blockingGet().map { it.id } == listOf(p, s, t)
+        assertEventually("farms: ${repo.cachedFarms().map { it.id }}") {
+            repo.cachedFarms().map { it.id } == listOf(p, s, t)
         }
         assertEquals(s, repo.getSelectedFarm().blockingGet()!!.id)
         settle()
@@ -596,15 +612,15 @@ class FarmRepositoryRefreshTest {
         farmDao.insertFarm(Farm("A", FarmType.Standard))
         val changes = PublishSubject.create<Unit>()
         val repo = FarmRepository(farmDao, preferences, LegacyChecklistAdapter(trackerDao, { map }), changes, main)
-        repo.getFarms().blockingGet()
+        repo.cachedFarms()
         val late = repo.addFarm(Farm("Late", FarmType.Standard)).blockingGet()
-        assertEquals(listOf("A", "Late"), repo.getFarms().blockingGet().map { it.name })
+        assertEquals(listOf("A", "Late"), repo.cachedFarms().map { it.name })
         assertTrue(runBlocking { store.deleteFarm(late.id) })
 
         changes.onNext(Unit)
 
-        assertEventually("Late removed: ${repo.getFarms().blockingGet().map { it.name }}") {
-            repo.getFarms().blockingGet().map { it.name } == listOf("A")
+        assertEventually("Late removed: ${repo.cachedFarms().map { it.name }}") {
+            repo.cachedFarms().map { it.name } == listOf("A")
         }
     }
 
@@ -623,7 +639,7 @@ class FarmRepositoryRefreshTest {
             if (armed.getAndSet(false)) added.set(repo.addFarm(Farm("Late", FarmType.Standard)).blockingGet())
         })
         repo = FarmRepository(dao, preferences, LegacyChecklistAdapter(trackerDao, { map }), changes, main)
-        repo.getFarms().blockingGet()
+        repo.cachedFarms()
         armed.set(true)
         val runsBefore = mainRuns.get()
 
@@ -631,7 +647,7 @@ class FarmRepositoryRefreshTest {
 
         // The add's own cache update is one main task, the refresh's apply the next.
         assertEventually("the refresh applied after the add") { added.get() != null && mainRuns.get() >= runsBefore + 2 }
-        assertEquals(listOf("A", "Late"), repo.getFarms().blockingGet().map { it.name })
+        assertEquals(listOf("A", "Late"), repo.cachedFarms().map { it.name })
         assertSame(added.get(), repo.getSelectedFarm().blockingGet())
     }
 
@@ -645,7 +661,7 @@ class FarmRepositoryRefreshTest {
         val b = farmDao.insertFarm(Farm("B", FarmType.Standard))
         val c = farmDao.insertFarm(Farm("C", FarmType.Standard))
         val repo = FarmRepository(farmDao, preferences, LegacyChecklistAdapter(trackerDao, { map }))
-        val farms = repo.getFarms().blockingGet()
+        val farms = repo.cachedFarms()
         assertEquals(b, repo.toggleSelectedFarm(FarmRepository.RIGHT).blockingGet().id)
         preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, c).commit()
 
@@ -662,7 +678,7 @@ class FarmRepositoryRefreshTest {
         val b = farmDao.insertFarm(Farm("B", FarmType.Standard))
         val c = farmDao.insertFarm(Farm("C", FarmType.Standard))
         val repo = FarmRepository(farmDao, preferences, LegacyChecklistAdapter(trackerDao, { map }))
-        val farms = repo.getFarms().blockingGet()
+        val farms = repo.cachedFarms()
         assertEquals(b, repo.toggleSelectedFarm(FarmRepository.RIGHT).blockingGet().id)
         preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, c).commit()
 
@@ -717,22 +733,22 @@ class FarmRepositoryRefreshTest {
             override fun deleteLegacyRows(farmId: Long) = error("unused")
         }
         val repo = FarmRepository(dao, preferences, LegacyChecklistAdapter(trackerDao, { map }), changes, main)
-        repo.getFarms().blockingGet()
+        repo.cachedFarms()
         val created = runBlocking { store.createFarm("New", FarmType.Standard) }
         failNextRead.set(true)
 
         changes.onNext(Unit)
         changes.onNext(Unit)
 
-        assertEventually("New appended after the failed read: ${repo.getFarms().blockingGet().map { it.name }}") {
-            failedReads.get() == 1 && repo.getFarms().blockingGet().map { it.id }.contains(created)
+        assertEventually("New appended after the failed read: ${repo.cachedFarms().map { it.name }}") {
+            failedReads.get() == 1 && repo.cachedFarms().map { it.id }.contains(created)
         }
-        assertEquals(listOf("A", "New"), repo.getFarms().blockingGet().map { it.name })
+        assertEquals(listOf("A", "New"), repo.cachedFarms().map { it.name })
     }
 
     /** Whether the repository under test no longer lists farm [id] (read on the test's io thread, after an apply ran). */
     private fun removedFirst(id: Long): Boolean {
-        val gone = repoUnderTest?.getFarms()?.blockingGet()?.toList()?.none { it.id == id } == true
+        val gone = repoUnderTest?.cachedFarms()?.none { it.id == id } == true
         if (gone) refreshRemovedFirst = true
         return gone
     }
@@ -814,7 +830,7 @@ class FarmRepositoryRefreshTest {
             override fun deleteLegacyRows(farmId: Long) = error("unused")
         }
         val repo = FarmRepository(dao, preferences, LegacyChecklistAdapter(trackerDao, { map }))
-        assertEquals(1, repo.getFarms().blockingGet().size)
+        assertEquals(1, repo.cachedFarms().size)
         val received = CopyOnWriteArrayList<Any>()
         val subscription = repo.addFarm(Farm("New", FarmType.Standard))
                 .subscribeOn(Schedulers.io())
@@ -824,8 +840,8 @@ class FarmRepositoryRefreshTest {
         subscription.dispose()
         release.countDown()
 
-        assertEventually("cache has the new farm") { repo.getFarms().blockingGet().any { it.name == "New" } }
-        assertEquals(2, repo.getFarms().blockingGet().size)
+        assertEventually("cache has the new farm") { repo.cachedFarms().any { it.name == "New" } }
+        assertEquals(2, repo.cachedFarms().size)
         assertEquals(2, farmDao.getAllFarms().blockingGet().size)
         assertEquals(emptyList<Any>(), received.toList())
     }
