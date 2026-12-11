@@ -207,6 +207,7 @@ class MinesHomeModelTest {
         model.setFloor(37)
         val weapon = model.state.value.gear.first()
         assertEquals("Weapon: (G)mid-sword", weapon.title)
+        assertEquals("the line's item is the best buy now, not the next unlock", "(G)mid-sword", weapon.itemId)
         assertEquals("Next unlocks at floor 45: (G)deep-sword", weapon.subtitle)
         assertEquals(
             "weapon, boots, ring",
@@ -224,6 +225,11 @@ class MinesHomeModelTest {
         timed { store.updateContext(farm) { it.copy(season = Season.SPRING, day = 4, year = 1) } }
         val model = model()
         model.assertEventually("The Mines open on Spring 5, Year 1") { it.closedBanner }
+        // Android's: each model reads its own farm's date. Farm 2, past the open date, shows no banner; farm 1's stays.
+        val farm2 = timed { store.createFarm("B", FarmType.Standard) }
+        timed { store.updateContext(farm2) { it.copy(season = Season.SUMMER, day = 1, year = 1) } }
+        model(farmId = farm2).assertEventually(null, "farm 2 read another farm's date") { it.closedBanner }
+        model.assertEventually("The Mines open on Spring 5, Year 1", "farm 1 read farm 2's date") { it.closedBanner }
         timed { store.advanceDay(farm) }
         model.assertEventually(null, "the banner stayed after the open date (the model follows the day advance)") {
             it.closedBanner
