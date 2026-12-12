@@ -14,6 +14,7 @@ import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.island.IslandDomains
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.monsters.EradicationProgress
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind.COOKING_RECIPES
@@ -57,9 +58,9 @@ import org.robolectric.annotation.Config
  * `Packages/PerfectionFeature/Tests/PerfectionFeatureTests/CoopPerfectionTests.swift` at `034ccf35`): each category
  * scores the highest any one player reached (the wiki's "Perfection" §Multiplayer); shared categories count once.
  *
- * iOS's harness fakes Golden Walnuts at 65 / 130 for both players; Android has no walnut tracker until S7, so Golden
- * Walnuts read "Unavailable" and the hand-computed figures are restated over the tracked weight 95, not 100, and say
- * so. (Obelisks and the Gold Clock read the `building` flags since ASV-473, 0 here; before it the weight was 81.)
+ * iOS's harness fakes Golden Walnuts at 65 / 130 for both players; here both players tick walnuts summing 65, which the
+ * shared `walnuts` domain stores once on the host's rows (ASV-589), so the figures are iOS's, over the tracked weight
+ * 100. (Obelisks and the Gold Clock read the `building` flags since ASV-473, 0 here.)
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -106,14 +107,29 @@ class CoopPerfectionTest {
             .forEach { store.setCompleted(farm.id, CraftingProgress.CRAFTING, it.id, true, playerId) }
 
     /**
+     * Walnuts summing 65 found, as both players tick them (iOS fakes 65 / 130 for each): `walnuts` is shared, so both
+     * writes land on the host's one row per walnut and the 65 is counted once.
+     */
+    private suspend fun walnuts(farm: StoredFarm, vararg playerIds: String) {
+        var sum = 0
+        for (walnut in data.walnuts) {
+            if (sum + walnut.count > 65) continue
+            sum += walnut.count
+            playerIds.forEach { store.setCompleted(farm.id, IslandDomains.WALNUTS, walnut.id, true, it) }
+        }
+        assertEquals(65, sum)
+    }
+
+    /**
      * iOS's `players()`: the host at farmer level 20 / 25, Monster Slayer 11 / 12, crafting 0; the farmhand Sam at
-     * farmer level 10 / 25, Monster Slayer 6 / 12, every recipe crafted and every counted fish caught. Returns Sam's
-     * progress id.
+     * farmer level 10 / 25, Monster Slayer 6 / 12, every recipe crafted and every counted fish caught; both with 65
+     * walnuts ([walnuts]). Returns Sam's progress id.
      */
     private suspend fun players(farm: StoredFarm): String {
         levels(farm, 4, HOST)
         slayed(farm, 11, HOST)
         val sam = coop.addPlayer(farm.id, "Sam").id
+        walnuts(farm, HOST, sam)
         levels(farm, 2, sam)
         slayed(farm, 6, sam)
         craftedAll(farm, sam)
@@ -135,39 +151,40 @@ class CoopPerfectionTest {
     }
 
     /**
-     * iOS `testACoopFarmScoresEachCategoryAtTheHighestAnyOnePlayerReached`, restated over the tracked weight 95 (no
-     * walnuts): farmer level max(20, 10) / 25 × 5 = 4; crafting max(0, 149) / 149 × 10 = 10; fish max(0, all) × 10 = 10;
-     * Monster Slayer (all-or-nothing) 11 / 12 and 6 / 12, never summed to 17 / 12, so 0; everything else 0 for both.
-     * 24 / 95 = 25.2 % → 25 (rounded down). (iOS: (4 + 10 + 10 + 2.5) / 100 → 26.)
+     * iOS `testACoopFarmScoresEachCategoryAtTheHighestAnyOnePlayerReached`: farmer level max(20, 10) / 25 × 5 = 4;
+     * crafting max(0, 149) / 149 × 10 = 10; fish max(0, all) × 10 = 10; walnuts (shared, the same for both) 65 / 130 × 5
+     * = 2.5; Monster Slayer (all-or-nothing) 11 / 12 and 6 / 12, never summed to 17 / 12, so 0; everything else 0 for
+     * both. (4 + 10 + 10 + 2.5) / 100 = 26.5 % → 26 (rounded down).
      */
     @Test
     fun aCoopFarmScoresEachCategoryAtTheHighestAnyOnePlayerReached() = runBlocking {
         val farm = farm()
         players(farm)
         val summary = calculator.summary(farm).first()
-        assertEquals(25, summary.overallTrackedWholePercent)
-        assertEquals(24.0 / 95.0, summary.overallTrackedFraction!!, 1e-9)
+        assertEquals(26, summary.overallTrackedWholePercent)
+        assertEquals(0.265, summary.overallTrackedFraction!!, 1e-9)
         assertEquals("the host's", ProgressCount(20, 25), summary.count(FARMER_LEVEL))
         assertEquals("the farmhand's", ProgressCount(149, 149), summary.count(CRAFTING_RECIPES))
         val slayer = summary.count(MONSTER_SLAYER)!!
         assertEquals("never split: 11 + 6 is not 17", ProgressCount(11, 12), slayer)
         assertFalse(slayer.isComplete)
-        assertNull("shared, and untracked until S7", summary.count(GOLDEN_WALNUTS))
+        assertEquals("counted once", ProgressCount(65, 130), summary.count(GOLDEN_WALNUTS))
         assertTrue(summary.count(FISH_CAUGHT)!!.isComplete)
     }
 
     /**
      * iOS `testASinglePlayerFarmScoresAsBefore`: a farm with one player is scored exactly as before. Hand-computed for
-     * the host alone over the tracked weight 95: farmer level 20 / 25 × 5 = 4 → 4.2 % → 4. (iOS adds walnuts: 6.)
+     * the host alone: farmer level 20 / 25 × 5 = 4 + walnuts 65 / 130 × 5 = 2.5 = 6.5 % → 6.
      */
     @Test
     fun aSinglePlayerFarmScoresAsBefore() = runBlocking {
         val farm = farm()
         levels(farm, 4, HOST)
         slayed(farm, 11, HOST)
+        walnuts(farm, HOST)
         val before = calculator.summary(farm, flowOf(emptyList())).first()
-        assertEquals(4, before.overallTrackedWholePercent)
-        assertEquals(4.0 / 95.0, before.overallTrackedFraction!!, 1e-9)
+        assertEquals(6, before.overallTrackedWholePercent)
+        assertEquals(0.065, before.overallTrackedFraction!!, 1e-9)
         assertEquals("no roster rows: the derived host alone", before, calculator.summary(farm).first())
         assertEquals(before, calculator.summary(farm, flowOf(listOf(PlayerRecord.host(farm.id)))).first())
     }

@@ -11,6 +11,10 @@ import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.island.IslandCounter
+import com.pickledgames.stardewvalleyguide.island.IslandDomains
+import com.pickledgames.stardewvalleyguide.island.IslandTables
+import com.pickledgames.stardewvalleyguide.island.IslandWalnut
 import com.pickledgames.stardewvalleyguide.monsters.EradicationGoalRow
 import com.pickledgames.stardewvalleyguide.monsters.EradicationProgress
 import com.pickledgames.stardewvalleyguide.monsters.MonstersTables
@@ -155,6 +159,12 @@ data class PerfectionData(
     val skills: List<SkillRow>,
     /** The ids the Buildings table holds ([BuildingsTables.buildings]): Obelisks and the Gold Clock count theirs present. */
     val buildingIds: Set<String>,
+    /**
+     * Ginger Island's walnut sources ([IslandTables.walnuts], ASV-580) in the tracker's order: Golden Walnuts are the
+     * found of their total. Required, no default: a default of none would read "Unavailable" with no compile error
+     * (ASV-473's reasoning).
+     */
+    val walnuts: List<IslandWalnut>,
 ) {
     companion object {
         /** The bundled tables. Throws when one fails to load. */
@@ -168,6 +178,7 @@ data class PerfectionData(
                 eradicationGoals = MonstersTables(guideData).eradicationGoals(),
                 skills = SkillsTables(guideData).skills(),
                 buildingIds = BuildingsTables.of(guideData).buildings.mapTo(LinkedHashSet()) { it.id },
+                walnuts = IslandTables.of(guideData).walnuts,
             )
         }
     }
@@ -181,7 +192,10 @@ data class PerfectionData(
  * - Produce & Forage Shipped: [ShippedProgress] over [PerfectionData.shipping] (ASV-317).
  * - Obelisks, Golden Clock: [PerfectionBuildings.count] over the farm's raw `building` flags
  *   ([PerfectionBuildings.tickedIds], ASV-473): built of the ids [PerfectionData.buildingIds] holds, no tier logic. The
- *   domain is shared, so every player reads the host's rows. Golden Walnuts: null (no walnut tracker until S7).
+ *   domain is shared, so every player reads the host's rows.
+ * - Golden Walnuts: the [IslandCounter] found of its total over the farm's `walnuts` completed ids ([walnutIds]; the
+ *   domain is shared, so the host's rows whoever is viewing, counted once on a co-op farm), null for an empty table
+ *   (iOS `PerfectionCounts.goldenWalnuts`, `PerfectionCounts.swift:44-47`; ASV-589).
  * - Monster Slayer Hero: the goals whose kills ([EradicationProgress.kills]) reach their `killTarget`; a claimed
  *   reward plays no part (iOS `PerfectionCounts.swift:34-38`).
  * - Great Friends: [greatFriendsCount] (ASV-317).
@@ -262,29 +276,48 @@ class PerfectionCalculator(
                 standardBundles(farm),
                 counting.museumDonations(farm.id),
                 LostBooks.observe(museum, farm),
-                buildingCounts(farm.id),
-            ) { players, bundles, donations, lostBooks, buildings ->
+                sharedCounts(farm.id),
+            ) { players, bundles, donations, lostBooks, shared ->
                 // Shared categories read the same for every player, so they are counted once, outside `highest`.
                 val counts = PerfectionCategoryKind.entries.associateWith { kind ->
                     CoopPerfection.highest(players.map { it[kind] }, kind)
-                } + buildings
+                } + shared
                 PerfectionSummary.of(data.categories, counts, otherGoals(bundles, donations, lostBooks))
             },
         )
     }
 
     /**
-     * The categories every player shares, read from the farm's `building` flags (the host's rows; ASV-473): Obelisks
-     * and the Gold Clock, re-emitted when a box on Buildings is ticked. Golden Walnuts (S7) have no entry, so no count.
+     * The categories every player shares, read from the host's rows: Obelisks and the Gold Clock from the farm's
+     * `building` flags (ASV-473), re-emitted when a box on Buildings is ticked, and Golden Walnuts from its `walnuts`
+     * flags ([walnutCount], ASV-589), re-emitted when a walnut is ticked. Both domains are shared ([ProgressScope]).
      */
-    private fun buildingCounts(farmId: Long): Flow<Map<PerfectionCategoryKind, ProgressCount?>> =
-        PerfectionBuildings.tickedIds(store, farmId).map { ticked ->
-            val isBuilt = PerfectionBuildings.isBuilt(data.buildingIds, ticked)
-            mapOf(
-                PerfectionCategoryKind.OBELISKS to buildingCount(PerfectionBuildings.OBELISK_IDS, isBuilt),
-                PerfectionCategoryKind.GOLDEN_CLOCK to buildingCount(listOf(PerfectionBuildings.GOLD_CLOCK_ID), isBuilt),
-            )
-        }.distinctUntilChanged()
+    private fun sharedCounts(farmId: Long): Flow<Map<PerfectionCategoryKind, ProgressCount?>> = combine(
+        PerfectionBuildings.tickedIds(store, farmId),
+        walnutIds(farmId),
+    ) { ticked, walnuts ->
+        val isBuilt = PerfectionBuildings.isBuilt(data.buildingIds, ticked)
+        mapOf(
+            PerfectionCategoryKind.OBELISKS to buildingCount(PerfectionBuildings.OBELISK_IDS, isBuilt),
+            PerfectionCategoryKind.GOLDEN_CLOCK to buildingCount(listOf(PerfectionBuildings.GOLD_CLOCK_ID), isBuilt),
+            PerfectionCategoryKind.GOLDEN_WALNUTS to walnutCount(walnuts),
+        )
+    }.distinctUntilChanged()
+
+    /**
+     * The walnut source ids found on farm [farmId]: the raw `walnuts` completion flags, re-emitted only when a walnut
+     * flag changes (a write to another island domain re-emits nothing). Shared, so the host's rows (ASV-589).
+     */
+    private fun walnutIds(farmId: Long): Flow<Set<String>> =
+        store.completedIds(farmId, IslandDomains.WALNUTS).distinctUntilChanged()
+
+    /**
+     * Golden Walnuts (iOS `goldenWalnuts()`): [IslandCounter.found] of [IslandCounter.total] over [foundIds], through
+     * [ProgressCount.counted] (null for an empty table). iOS passes the Parrot unlocks too, but `found` and `total`
+     * read only the walnuts, so none are passed here.
+     */
+    private fun walnutCount(foundIds: Set<String>): ProgressCount? =
+        IslandCounter.of(data.walnuts, emptyList(), foundIds, emptySet()).let { ProgressCount.counted(it.found, it.total) }
 
     /** Community Center Bundles, Museum Donations, Lost Books (iOS `otherGoals()`): shared on a co-op farm. */
     private fun otherGoals(bundles: List<CcBundle>, museum: ProgressCount?, lostBooks: LostBooks): List<ChecklistGoalProgress> =
@@ -347,14 +380,14 @@ class PerfectionCalculator(
 
     /**
      * The counts iOS's host hands in (`AppShellPerfectionCounts`): Monster Slayer Hero, the farmer level, and the
-     * `building` flags' Obelisks and Gold Clock ([buildingCounts]; here, not in [singlePlayerSummary]'s `combine`, so
-     * that one keeps its five typed flows).
+     * `building` flags' Obelisks and Gold Clock and the `walnuts` flags' Golden Walnuts ([sharedCounts]; here, not in
+     * [singlePlayerSummary]'s `combine`, so that one keeps its five typed flows).
      */
     private fun hostCounts(farmId: Long): Flow<Map<PerfectionCategoryKind, ProgressCount?>> = combine(
         EradicationProgress(store, farmId, playerId).kills(),
         SkillsProgress(store, farmId, emptyList(), playerId).levels(),
-        buildingCounts(farmId),
-    ) { kills, levels, buildings ->
+        sharedCounts(farmId),
+    ) { kills, levels, shared ->
         val goals = data.eradicationGoals
         val skills = data.skills
         mapOf(
@@ -364,7 +397,7 @@ class PerfectionCalculator(
                 SkillsProgress.farmerLevel(skills.map { levels[it.id] ?: 0 }),
                 SkillsProgress.farmerLevel(skills.map { SkillsProgress.MAX_LEVEL }),
             ),
-        ) + buildings
+        ) + shared
     }
 
     /** Built of present over [ids] (iOS `buildingCount`); null when the Buildings table has none of them. */

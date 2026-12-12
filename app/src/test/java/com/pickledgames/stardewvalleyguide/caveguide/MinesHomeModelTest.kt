@@ -7,11 +7,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
-import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
-import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
-import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
-import com.pickledgames.stardewvalleyguide.guidedata.QualityPrices
-import com.pickledgames.stardewvalleyguide.monsters.MonsterRow
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -59,7 +54,7 @@ class MinesHomeModelTest {
     private fun <T> timed(block: suspend () -> T): T = runBlocking { withTimeout(TIMEOUT) { block() } }
 
     private fun model(
-        tables: CaveGuideTables = fixtureTables(),
+        tables: CaveGuideTables = MinesFixtures.tables(),
         farmId: Long = farm,
         showsMonsters: Boolean = true,
     ) = MinesHomeModel(
@@ -164,7 +159,7 @@ class MinesHomeModelTest {
     /** The exit demo's figures on the shipped tables: 37 → floors 36–40, entering the frozen band. */
     @Test
     fun at37TheRealTablesShowFloors36To40AndTheNewAreaWarning() {
-        val model = model(tables = REAL)
+        val model = model(tables = MinesFixtures.REAL)
         model.setFloor(37)
         val state = model.state.value
         assertEquals(listOf("Floor 36", "Floor 37", "Floor 38", "Floor 39", "Floor 40"), state.upcoming.map { it.title })
@@ -203,7 +198,7 @@ class MinesHomeModelTest {
     @Test
     fun theGearCardShowsTheBestBuyNowAndTheNextUnlock() {
         // iOS `names: { $0.rawValue }`: an empty item graph, so every name is the raw id.
-        val model = model(tables = fixtureTables(items = emptyList()))
+        val model = model(tables = MinesFixtures.tables(items = emptyList()))
         model.setFloor(37)
         val weapon = model.state.value.gear.first()
         assertEquals("Weapon: (G)mid-sword", weapon.title)
@@ -300,39 +295,5 @@ class MinesHomeModelTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
-
-        val REAL: CaveGuideTables by lazy { runBlocking { CaveGuideTables.of(GuideDataTestFiles.guideData()) } }
-
-        /** iOS `MinesScreenTests.names`. */
-        val NAMES: List<Pair<String, String>> = listOf(
-            MinesFixtures.COPPER to "Copper Ore", MinesFixtures.IRON to "Iron Ore", MinesFixtures.QUARTZ to "Quartz",
-        )
-
-        /** iOS `MinesScreenTests.monsters`: a normal and a dangerous monster per band. */
-        val MONSTERS: List<MonsterRow> = listOf("earth", "frozen", "lava").flatMap { band ->
-            val name = band.replaceFirstChar { it.uppercaseChar() }
-            listOf("normal-$band" to "Normal $name", "dangerous-$band" to "Dangerous $name").map { (id, monster) ->
-                MonsterRow(
-                    id = id, name = monster, inGameOrder = 0, hp = 1, damage = 1, xp = 1, description = "",
-                    eradicationGroupId = null, locations = emptyList(), drops = emptyList(),
-                )
-            }
-        }
-
-        fun fixtureTables(items: List<Pair<String, String>> = NAMES): CaveGuideTables = CaveGuideTables(
-            mines = MinesTables(MinesFixtures.floors, MinesFixtures.guild, prep = emptyList(), rules = MinesFixtures.rules),
-            caveAreas = CaveAreaTables(
-                skullCavernRules = null, qiFloorTargets = emptyList(), skullCavernPlannerConstants = null,
-                volcanoFloors = emptyList(), volcanoDwarfShop = emptyList(), forgeEnchantments = emptyList(),
-                caveSecretAreas = emptyList(),
-            ),
-            monsters = MONSTERS,
-            items = ItemGraph(
-                items.map { (id, name) ->
-                    ItemRow(id, name, null, null, QualityPrices(null, null, null, null), emptyList(), emptyList())
-                },
-                giftTastes = emptyList(), bundles = emptyList(), recipes = emptyList(), museum = emptyList(),
-            ),
-        )
     }
 }
