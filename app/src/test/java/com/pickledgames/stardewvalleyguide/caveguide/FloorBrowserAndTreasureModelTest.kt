@@ -6,11 +6,6 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
-import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
-import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
-import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
-import com.pickledgames.stardewvalleyguide.guidedata.QualityPrices
-import com.pickledgames.stardewvalleyguide.monsters.MonsterRow
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -64,7 +59,7 @@ class FloorBrowserAndTreasureModelTest {
     )
 
     private fun browser(
-        tables: CaveGuideTables = fixtureTables(),
+        tables: CaveGuideTables = MinesFixtures.tables(),
         options: ListDisplayOptionsStore = freshDisplayOptions(),
     ) = FloorBrowserModel(
         tables = tables, store = store, farmId = farm, displayOptions = options, scope = room.scope(Dispatchers.Default),
@@ -72,7 +67,7 @@ class FloorBrowserAndTreasureModelTest {
     )
 
     private fun treasure(
-        tables: CaveGuideTables = fixtureTables(items = emptyList()),
+        tables: CaveGuideTables = MinesFixtures.tables(items = emptyList()),
         farmId: Long = farm,
         options: ListDisplayOptionsStore = freshDisplayOptions(),
     ) = TreasureListModel(
@@ -159,7 +154,7 @@ class FloorBrowserAndTreasureModelTest {
     @Test
     fun theFocusedFloorIsShownEvenWhenReachedFloorsAreHidden() {
         setDeepest(50)
-        val model = browser(tables = REAL)
+        val model = browser(tables = MinesFixtures.REAL)
         model.menu.select("Completed", "Hide completed")
         model.assertEventually(false, "hide-reached is off") { 31 in it.shownFloors }
         model.focus(31)
@@ -235,7 +230,7 @@ class FloorBrowserAndTreasureModelTest {
     @Test
     fun treasureOnTheRealTableIsAllElevenChestsHideCompletedAndAToZ() {
         val options = freshDisplayOptions()
-        val model = treasure(tables = REAL, options = options)
+        val model = treasure(tables = MinesFixtures.REAL, options = options)
         model.assertEventually(listOf(10, 20, 40, 50, 60, 70, 80, 90, 100, 110, 120)) { it.rows.map { row -> row.floor } }
         assertTrue(
             "deepest 0 reaches none",
@@ -321,9 +316,9 @@ class FloorBrowserAndTreasureModelTest {
         val dispatcher = StandardTestDispatcher()
         val scope = room.scope(dispatcher)
         val browser = FloorBrowserModel(
-            fixtureTables(), store, farm, freshDisplayOptions(), scope, openItem = {},
+            MinesFixtures.tables(), store, farm, freshDisplayOptions(), scope, openItem = {},
         )
-        val treasure = TreasureListModel(fixtureTables(), store, farm, freshDisplayOptions(), scope, openItem = {})
+        val treasure = TreasureListModel(MinesFixtures.tables(), store, farm, freshDisplayOptions(), scope, openItem = {})
         assertFalse(browser.state.value.isLoaded)
         assertEquals(emptyList<FloorBrowserModel.Section>(), browser.state.value.sections)
         assertNull(browser.state.value.emptyState)
@@ -356,40 +351,5 @@ class FloorBrowserAndTreasureModelTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
-
-        val REAL: CaveGuideTables by lazy { runBlocking { CaveGuideTables.of(GuideDataTestFiles.guideData()) } }
-
-        /** iOS `MinesScreenTests.names`. */
-        val NAMES: List<Pair<String, String>> = listOf(
-            MinesFixtures.COPPER to "Copper Ore", MinesFixtures.IRON to "Iron Ore", MinesFixtures.QUARTZ to "Quartz",
-        )
-
-        /** iOS `MinesScreenTests.monsters`: a normal and a dangerous monster per band. */
-        val MONSTERS: List<MonsterRow> = listOf("earth", "frozen", "lava").flatMap { band ->
-            val name = band.replaceFirstChar { it.uppercaseChar() }
-            listOf("normal-$band" to "Normal $name", "dangerous-$band" to "Dangerous $name").map { (id, monster) ->
-                MonsterRow(
-                    id = id, name = monster, inGameOrder = 0, hp = 1, damage = 1, xp = 1, description = "",
-                    eradicationGroupId = null, locations = emptyList(), drops = emptyList(),
-                )
-            }
-        }
-
-        /** [MinesFixtures]' tables; [items] empty is iOS `names: { $0.rawValue }` (every name is the raw id). */
-        fun fixtureTables(items: List<Pair<String, String>> = NAMES): CaveGuideTables = CaveGuideTables(
-            mines = MinesTables(MinesFixtures.floors, MinesFixtures.guild, prep = emptyList(), rules = MinesFixtures.rules),
-            caveAreas = CaveAreaTables(
-                skullCavernRules = null, qiFloorTargets = emptyList(), skullCavernPlannerConstants = null,
-                volcanoFloors = emptyList(), volcanoDwarfShop = emptyList(), forgeEnchantments = emptyList(),
-                caveSecretAreas = emptyList(),
-            ),
-            monsters = MONSTERS,
-            items = ItemGraph(
-                items.map { (id, name) ->
-                    ItemRow(id, name, null, null, QualityPrices(null, null, null, null), emptyList(), emptyList())
-                },
-                giftTastes = emptyList(), bundles = emptyList(), recipes = emptyList(), museum = emptyList(),
-            ),
-        )
     }
 }

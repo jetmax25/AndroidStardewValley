@@ -1,6 +1,12 @@
 package com.pickledgames.stardewvalleyguide.caveguide
 
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
+import com.pickledgames.stardewvalleyguide.guidedata.QualityPrices
+import com.pickledgames.stardewvalleyguide.monsters.MonsterRow
+import kotlinx.coroutines.runBlocking
 
 /**
  * Small, hand-built tables shaped like ASV-560's, so the planner's rules are pinned independently of the generated
@@ -55,5 +61,43 @@ object MinesFixtures {
     val rules = MinesRules(
         openDate = MinesOpenDate(Season.SPRING, day = 5, year = 1), elevatorInterval = 5, floorCount = 120,
         dangerousModeSources = emptyList(),
+    )
+
+    /** The shipped tables (ASV-564, ASV-565, ASV-569: the figures that are the real content's). */
+    val REAL: CaveGuideTables by lazy { runBlocking { CaveGuideTables.of(GuideDataTestFiles.guideData()) } }
+
+    /** iOS `MinesScreenTests.names`. */
+    val NAMES: List<Pair<String, String>> = listOf(COPPER to "Copper Ore", IRON to "Iron Ore", QUARTZ to "Quartz")
+
+    /** iOS `MinesScreenTests.monsters`: a normal and a dangerous monster per band. */
+    val MONSTERS: List<MonsterRow> = listOf("earth", "frozen", "lava").flatMap { band ->
+        val name = band.replaceFirstChar { it.uppercaseChar() }
+        listOf("normal-$band" to "Normal $name", "dangerous-$band" to "Dangerous $name").map { (id, monster) ->
+            MonsterRow(
+                id = id, name = monster, inGameOrder = 0, hp = 1, damage = 1, xp = 1, description = "",
+                eradicationGroupId = null, locations = emptyList(), drops = emptyList(),
+            )
+        }
+    }
+
+    /**
+     * The floors, guild shop and rules above with [MONSTERS] and the item graph of [items] (iOS `MinesScreenTests`'
+     * `dependencies()`); [items] empty is iOS `names: { $0.rawValue }` (every name is the raw id). Shared by the
+     * Mines home's, the floor browser's and the treasure list's tests.
+     */
+    fun tables(items: List<Pair<String, String>> = NAMES): CaveGuideTables = CaveGuideTables(
+        mines = MinesTables(floors, guild, prep = emptyList(), rules = rules),
+        caveAreas = CaveAreaTables(
+            skullCavernRules = null, qiFloorTargets = emptyList(), skullCavernPlannerConstants = null,
+            volcanoFloors = emptyList(), volcanoDwarfShop = emptyList(), forgeEnchantments = emptyList(),
+            caveSecretAreas = emptyList(),
+        ),
+        monsters = MONSTERS,
+        items = ItemGraph(
+            items.map { (id, name) ->
+                ItemRow(id, name, null, null, QualityPrices(null, null, null, null), emptyList(), emptyList())
+            },
+            giftTastes = emptyList(), bundles = emptyList(), recipes = emptyList(), museum = emptyList(),
+        ),
     )
 }
