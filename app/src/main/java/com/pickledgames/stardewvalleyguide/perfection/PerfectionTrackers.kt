@@ -226,7 +226,7 @@ fun greatFriendsCount(
 /**
  * Obelisks and the Gold Clock count `Buildings` ids (iOS `PerfectionProviders`, `PerfectionFeature.swift:131-134,
  * 171-175, 181-182`) by Buildings' `building` flag ([BuildingsDomains.BUILDING], ASV-469; ASV-473). Golden Walnuts
- * (S7's `IslandCounter`) have no count at all until then: ASV-318 gives that category none.
+ * are not counted here: [PerfectionCalculator] counts them over the `walnuts` flags (ASV-589).
  */
 object PerfectionBuildings {
     /** The four obelisks' Buildings ids. */

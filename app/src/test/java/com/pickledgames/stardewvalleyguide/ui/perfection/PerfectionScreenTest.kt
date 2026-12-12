@@ -34,6 +34,8 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.island.IslandDomains
+import com.pickledgames.stardewvalleyguide.island.IslandTables
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.perfection.NextBestStepSuggestion
 import com.pickledgames.stardewvalleyguide.perfection.NextBestStepTarget
@@ -53,6 +55,7 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
+import com.pickledgames.stardewvalleyguide.ui.island.IslandRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
@@ -199,22 +202,24 @@ class PerfectionScreenTest {
     }
 
     /**
-     * ASV-473: Golden Walnuts still read "Unavailable" and take no tap (S7); Obelisks and the Golden Clock read their
+     * ASV-589: Golden Walnuts read their count ("0 / 130 · 0%", not "Unavailable") and open Ginger Island on the
+     * Checklists stack (iOS `AppShellCoordinator.swift:1191`); ASV-473: Obelisks and the Golden Clock read their
      * `building` counts and each opens the Buildings list on the Checklists stack (iOS `AppShellCoordinator.swift:1183-1184`).
      */
     @Test
-    fun walnutsReadUnavailable_withNoClickAction_andObelisksAndClockOpenBuildings() {
+    fun walnutsObelisksAndClockOpenTheirScreens() {
         openTheScreen()
         val walnuts = PerfectionTags.category(GOLDEN_WALNUTS)
-        assertTrue(spoken(walnuts), spoken(walnuts).endsWith(", ${PerfectionText.UNAVAILABLE}"))
-        assertFalse("Golden Walnuts have no route", opens(walnuts))
+        waitForSpoken(walnuts, "5% of Perfection, 0 / 130 · 0%")
+        assertFalse(spoken(walnuts), spoken(walnuts).contains(PerfectionText.UNAVAILABLE))
+        assertTrue("Golden Walnuts open Ginger Island", opens(walnuts))
         waitForSpoken(PerfectionTags.category(OBELISKS), "4% of Perfection, 0 / 4 · 0%")
         waitForSpoken(PerfectionTags.category(GOLDEN_CLOCK), "10% of Perfection, 0 / 1 · 0%")
         val overall = spoken(PerfectionTags.OVERALL)
-        assertTrue(overall, overall.contains("10 of 11 categories tracked in this app"))
+        assertTrue(overall, overall.contains("11 of 11 categories tracked in this app"))
         assertTrue(
-            "the footer names the tracked weight, 95%",
-            compose.onAllNodes(hasText(PerfectionStrings.overallFooter(10, 95))).fetchSemanticsNodes().isNotEmpty(),
+            "the footer names the tracked weight, 100%",
+            compose.onAllNodes(hasText(PerfectionStrings.overallFooter(11, 100))).fetchSemanticsNodes().isNotEmpty(),
         )
         assertTrue(overall, overall.startsWith("Perfection, 0%, "))
 
@@ -229,6 +234,24 @@ class PerfectionScreenTest {
             waitForRoute(PerfectionRoutes.hub)
             waitForTag(tag)
         }
+
+        assertEquals("tab/Checklists/island", IslandRoutes.island(ShellTab.Checklists))
+        compose.onNodeWithTag(walnuts).performScrollTo().performClick()
+        waitForRoute("tab/Checklists/island")
+        assertEquals("tab/Checklists/island", route())
+        back()
+        waitForRoute(PerfectionRoutes.hub)
+        waitForTag(walnuts)
+    }
+
+    /** A walnut ticked while Perfection is open recounts Golden Walnuts in place (the `walnuts` flow re-emits). */
+    @Test
+    fun walnutsTickedWhileOpen_recountGoldenWalnuts() {
+        openTheScreen()
+        waitForSpoken(PerfectionTags.category(GOLDEN_WALNUTS), "0 / 130 · 0%")
+        val walnut = runBlocking { IslandTables.of(guideData).walnuts.first { it.count == 1 } }
+        runBlocking { withTimeout(TIMEOUT) { store.setCompleted(farmId, IslandDomains.WALNUTS, walnut.id, true) } }
+        waitForSpoken(PerfectionTags.category(GOLDEN_WALNUTS), "1 / 130 · 0%")
     }
 
     /** A box ticked on Buildings while Perfection is open recounts both rows in place (the `building` flow re-emits). */
@@ -275,6 +298,8 @@ class PerfectionScreenTest {
             PerfectionCategoryKind.COOKING_RECIPES to "tab/Checklists/cooking",
             PerfectionCategoryKind.CRAFTING_RECIPES to "tab/Checklists/crafting",
             PerfectionCategoryKind.FISH_CAUGHT to "tab/Checklists/fishing",
+            // iOS `testEachOtherFeatureCategoryOpensItsTracker`, the walnut entry (`PerfectionWiringTests.swift:153`).
+            GOLDEN_WALNUTS to "tab/Checklists/island",
         )
         routes.forEach { (kind, expected) ->
             compose.onNodeWithTag(PerfectionTags.category(kind)).performScrollTo().performClick()
@@ -386,7 +411,12 @@ class PerfectionScreenTest {
             PerfectionDestination.Route("tab/Checklists/fishing"),
             PerfectionDestinations.nextStep(step(PerfectionCategoryKind.FISH_CAUGHT, NextBestStepTarget.Fish("Sturgeon", null)), holds),
         )
-        assertNull(PerfectionDestinations.nextStep(step(GOLDEN_WALNUTS, NextBestStepTarget.Category), holds))
+        // ASV-589: the walnut step ("Find a Golden Walnut") opens Ginger Island on the Checklists stack (iOS
+        // `.goldenWalnuts` pushes `makeGingerIslandScreen`, `AppShellCoordinator.swift:1191`).
+        assertEquals(
+            PerfectionDestination.Route(IslandRoutes.island(ShellTab.Checklists)),
+            PerfectionDestinations.nextStep(step(GOLDEN_WALNUTS, NextBestStepTarget.Category), holds),
+        )
         // ASV-536 (BACKLOG 14.3.5): Obelisks and the Golden Clock open the Buildings list on the Checklists stack (iOS
         // `perfectionRoutes(on:)`, `.obelisks` and `.goldenClock` both `makeBuildingsScreen(on:)`).
         listOf(OBELISKS, GOLDEN_CLOCK).forEach { kind ->
