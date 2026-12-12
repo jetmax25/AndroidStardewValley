@@ -115,7 +115,7 @@ object MinesHomeStrings {
  * "Recommended gear" plank and the "Browse" plank. While they load only the bar draws (LANES rule 6). Not a
  * `ReportableScreen` (LANES rule 7): no Report button.
  *
- * The model is this entry's, built on [rememberKeyedScope] keyed by the farm id (A13, A14, A18): a farm switch builds a
+ * The model is this entry's, built on [rememberKeyedScope] keyed as its own `remember` is: the tables, the farm id and the player (A13, A14, A18): a farm switch builds a
  * new model on a new scope. Writes run on the screen's own scope through [launchEdit] and stay on the page (iOS stays).
  * The model is a flow over the farm's rows and date, so a write made on a pushed page shows on Back with nothing to
  * re-read (iOS `viewWillAppear` calls `viewModel.reload()`; [MinesHomeModel] has no saved list choices to reload).
@@ -171,7 +171,7 @@ private fun MinesHome(deps: ExploreDependencies, tab: ShellTab, modifier: Modifi
     val id = farmId
     if (tables == null || id == null) return
     val player = rememberChecklistPlayer()
-    val modelScope = rememberKeyedScope(id)
+    val modelScope = rememberKeyedScope(tables, id, player)
     val openers = remember(id) { MinesHomeOpeners() }
     val model = remember(tables, id, player) {
         MinesHomeModel(

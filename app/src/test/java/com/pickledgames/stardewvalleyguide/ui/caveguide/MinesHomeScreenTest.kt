@@ -194,7 +194,7 @@ class MinesHomeScreenTest {
     /**
      * The rendered half of iOS `testANextFloorRowIsOneElementWithACustomActionPerIconAndMonster`: the row is one
      * node whose description is the row's label (nothing inside it is a node of its own); its custom actions are "Open
-     * Copper Ore" and "Show Normal Earth"; running "Open Copper Ore" opens `(O)378`. A treasure marker is an item action.
+     * Copper Ore" and "Show Normal Earth"; running "Open Copper Ore" opens `(O)378`.
      */
     @Test
     fun aNextFloorRowIsOneElementWithAnActionPerIconAndMonster() {
@@ -284,6 +284,7 @@ class MinesHomeScreenTest {
         push(CaveGuideRoutes.caveGuide(ShellTab.Explore))
         waitFor("no Shared badge on the root") { exists(StardewSharedBadgeMetric.TEST_TAG, unmerged = true) }
         assertTrue("the root drew the switcher", !exists(StardewPlayerSwitcherMetric.TEST_TAG, unmerged = true))
+        assertTrue("the root drew a Report button", !exists(StardewReportButtonMetric.TEST_TAG, unmerged = true))
 
         push(CaveGuideRoutes.mines(ShellTab.Explore))
         waitFor("the Mines home did not load") { exists(MinesHomeTags.NEXT_ELEVATOR) }

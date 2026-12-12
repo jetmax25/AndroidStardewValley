@@ -28,7 +28,7 @@
 - [x] `MinesHomeScreenTest.theRootCarriesTheSharedBadgeAndAWriteAfterASwitchLandsOnTheFarm`: with co-op on and a farmhand viewed, the root's bar shows the Shared badge, not the switcher; the Mines home's "+" stores deepest floor 1 on `playerId ""`.
 - [x] `MinesHomeScreenTest.aNextFloorRowIsOneElementWithAnActionPerIconAndMonster`: the row is one node whose description is the row's label; its custom actions are "Open Copper Ore" and "Show Normal Earth"; running "Open Copper Ore" opens `(O)378`.
 - [x] `MinesHomeScreenTest.anItemIconIsA44dpTarget` and `aMonsterNameButtonIsA44dpTarget`: each at least 44 × 44 dp; the monster button's click shows the monster once.
-- [x] `MinesHomeScreenTest.theStepperTheElevatorMenuAndTheSwitchWrite`: "+" twice from 35 (picked in "Jump to elevator") shows "Deepest floor reached: 37", "37 / 120" and "Next elevator: floor 40 — 3 floors to go"; the Dangerous mode switch stores `"true"`; the bar reads "The Mines" with the farm's name.
+- [x] `MinesHomeScreenTest.theStepperTheElevatorMenuAndTheSwitchWrite`: "+" twice from 35 (picked in "Jump to elevator") sets the stepper's state to "37" (the visible text "Deepest floor reached: 37" is in the goldens, not the semantics tree) and shows "37 / 120" and "Next elevator: floor 40 — 3 floors to go"; the Dangerous mode switch stores `"true"`; the bar reads "The Mines" with the farm's name.
 - [x] Goldens `caveguide_root_light.png`, `caveguide_root_dark.png`, `caveguide_mines_light.png`, `caveguide_mines_dark.png` (Mines home at deepest 37 on the shipped tables) committed, from `CaveGuideScreenshotTest`.
 - [x] Validate command green (`.claude/sprint-config.json`).
 
@@ -50,6 +50,9 @@
 | The Mines home has no `menu.reload()` on return: `MinesHomeModel` has no saved list choices and its state is a flow over the store, so a write on a pushed page shows on Back. The lists (ASV-570, 571) call `model.menu.reload()` as `FestivalsListScreen` does. | iOS `viewModel.reload()` has nothing to re-read here. |
 | The model is built on `rememberKeyedScope(farmId)`; its openers are set in a `DisposableEffect` and cleared by identity (A14, A22). The tables load once per visit through `rememberCaveGuideTables` (internal; ASV-570+ reuse it); a load failure logs and draws the bar alone. | Review note; LANES rule 6. |
 | The stepper card's text "Deepest floor reached: N" is not in the semantics tree (`StardewStepperCard` merges to the name "Deepest floor reached" with state "N"), so the test asserts the state; the text is in the goldens. | Design-system behaviour, not edited here. |
+| The elevator picker draws only its title "Jump to elevator": `StardewMenuButton` has no value slot (iOS draws "Jump to elevator … Entrance|Floor N"). The value is the button's TalkBack state and the check mark in the open menu. | Design system not edited here. |
+| Card layout: Android draws the stepper card, the menu and progress card and the switch card separately where iOS has one `StardewCard`. | Layout is S9, alpha-fenced. |
+| A missing item art (Copper Ore has `spriteKey` None) draws nothing on Android, a glass square on iOS; the icon's KDoc says so. | Alpha fence; the 44 dp target is kept. |
 | No `StardewListSearch`: iOS has no search on the root or the Mines home. | Review note does not apply to these two screens. |
 
 ## Close-out

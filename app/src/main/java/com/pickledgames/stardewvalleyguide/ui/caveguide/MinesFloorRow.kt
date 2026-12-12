@@ -50,12 +50,6 @@ object CaveGuideMetric {
 /** The floor row's test tags (iOS `caveGuide.floor.<n>`). */
 object MinesFloorRowTags {
     fun floor(floor: Int): String = "caveGuide.floor.$floor"
-
-    /** An item icon's tag, per floor: `caveGuide.floor.<n>.icon.<kind>.<itemId>`. */
-    fun icon(floor: Int, icon: MinesFloorRow.ItemIcon): String = "${floor(floor)}.icon.${icon.id}"
-
-    /** A monster name's tag, per floor: `caveGuide.floor.<n>.monster.<id>`. */
-    fun monster(floor: Int, monsterId: String): String = "${floor(floor)}.monster.$monsterId"
 }
 
 /**
@@ -102,7 +96,6 @@ fun MinesFloorRowView(
                         name = icon.name,
                         sprite = sprite(icon.itemId, icon.name),
                         onClick = { perform(MinesFloorRow.Action("Open ${icon.name}", MinesFloorRow.Action.Target.Item(icon.itemId))) },
-                        modifier = Modifier.testTag(MinesFloorRowTags.icon(row.floor, icon)),
                     )
                 }
             }
@@ -119,7 +112,6 @@ fun MinesFloorRowView(
                             onClick = {
                                 perform(MinesFloorRow.Action("Show ${monster.name}", MinesFloorRow.Action.Target.Monster(monster.id)))
                             },
-                            modifier = Modifier.testTag(MinesFloorRowTags.monster(row.floor, monster.id)),
                         )
                     }
                 }
@@ -135,7 +127,7 @@ fun MinesFloorRowView(
 
 /**
  * An item's sprite as a button (iOS `MinesItemIconButton`): a 44 dp square target ([CaveGuideMetric.iconTarget], GUIDELINES
- * Accessibility 6), the art inside, a blank square when [sprite] is null or has no art. A button named [name].
+ * Accessibility 6), the art inside, nothing drawn inside it (a transparent square, not iOS's glass square) when [sprite] is null or has no art. A button named [name].
  */
 @Composable
 fun MinesItemIconButton(name: String, sprite: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
