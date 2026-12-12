@@ -35,7 +35,10 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The Ginger Island screens' goldens (ASV-586): `island_root_{light,dark}` is the root over the bundled tables on a
  * fresh farm "Test" with Ginger Island on (no banner), nothing found: the bar with the farm line, the search, the
- * "Group by" pills, the counter card, the four header rows and the first planks. ASV-587 adds its three screens here.
+ * "Group by" pills, the counter card, the four header rows and the first planks. ASV-587 adds `island_parrot_unlocks_*`
+ * (the counter card, the pinned "Next" unlock and the "Unlocks" plank), `island_field_office_*` (the rewards card and a
+ * plank with its progress over each collection's slots) and `island_journal_scraps_*` (the numbered scraps), each over
+ * the bundled tables on the same farm, nothing found.
  * Goldens live in `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -79,7 +82,31 @@ class IslandScreenshotTest {
 
     @Test fun root_dark() = capture("island_root_dark", dark = true) { IslandRootScreen(deps, ShellTab.Explore) }
 
-    private fun capture(name: String, dark: Boolean, content: @Composable () -> Unit) {
+    @Test fun parrotUnlocks_light() = capture("island_parrot_unlocks_light", dark = false, ready = aRowWithTag("island.unlock.")) {
+        ParrotUnlocksScreen(deps, ShellTab.Explore)
+    }
+
+    @Test fun parrotUnlocks_dark() = capture("island_parrot_unlocks_dark", dark = true, ready = aRowWithTag("island.unlock.")) {
+        ParrotUnlocksScreen(deps, ShellTab.Explore)
+    }
+
+    @Test fun fieldOffice_light() = capture("island_field_office_light", dark = false, ready = aRowWithTag("island.fieldOffice.large")) {
+        FieldOfficeScreen(deps, ShellTab.Explore)
+    }
+
+    @Test fun fieldOffice_dark() = capture("island_field_office_dark", dark = true, ready = aRowWithTag("island.fieldOffice.large")) {
+        FieldOfficeScreen(deps, ShellTab.Explore)
+    }
+
+    @Test fun journalScraps_light() = capture("island_journal_scraps_light", dark = false, ready = aRowWithTag("island.scrap.")) {
+        JournalScrapsScreen(deps, ShellTab.Explore)
+    }
+
+    @Test fun journalScraps_dark() = capture("island_journal_scraps_dark", dark = true, ready = aRowWithTag("island.scrap.")) {
+        JournalScrapsScreen(deps, ShellTab.Explore)
+    }
+
+    private fun capture(name: String, dark: Boolean, ready: SemanticsMatcher = aWalnutRow, content: @Composable () -> Unit) {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
         val environment = shellTestEnvironment(guideData, farmStore)
@@ -89,7 +116,7 @@ class IslandScreenshotTest {
             }
         }
         compose.waitUntil(TIMEOUT) {
-            compose.onAllNodes(aWalnutRow).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(ready).fetchSemanticsNodes().isNotEmpty()
         }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
@@ -101,6 +128,11 @@ class IslandScreenshotTest {
         /** Any walnut row: the shot waits until the first plank's rows are drawn. */
         val aWalnutRow = SemanticsMatcher("a walnut row") {
             it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(walnutRowTag("")) == true
+        }
+
+        /** Any node tagged with [prefix]: the shot waits until the page's first rows are drawn. */
+        fun aRowWithTag(prefix: String) = SemanticsMatcher("a row tagged $prefix") {
+            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
         }
 
         val artIdle = object : IdlingResource {
