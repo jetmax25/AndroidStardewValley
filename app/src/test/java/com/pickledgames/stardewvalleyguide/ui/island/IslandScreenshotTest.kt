@@ -90,11 +90,11 @@ class IslandScreenshotTest {
         ParrotUnlocksScreen(deps, ShellTab.Explore)
     }
 
-    @Test fun fieldOffice_light() = capture("island_field_office_light", dark = false, ready = aRowWithTag("island.fieldOffice.")) {
+    @Test fun fieldOffice_light() = capture("island_field_office_light", dark = false, ready = aRowWithTag("island.fieldOffice.large")) {
         FieldOfficeScreen(deps, ShellTab.Explore)
     }
 
-    @Test fun fieldOffice_dark() = capture("island_field_office_dark", dark = true, ready = aRowWithTag("island.fieldOffice.")) {
+    @Test fun fieldOffice_dark() = capture("island_field_office_dark", dark = true, ready = aRowWithTag("island.fieldOffice.large")) {
         FieldOfficeScreen(deps, ShellTab.Explore)
     }
 

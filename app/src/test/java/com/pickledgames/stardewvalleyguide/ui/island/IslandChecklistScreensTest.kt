@@ -307,7 +307,7 @@ class IslandChecklistScreensTest {
         setCompleted(IslandDomains.FIELD_OFFICE, "bat.(O)827")
         waitFor("the source did not read the reward") { source.snapshots.value?.fieldOffice?.contains("bat.(O)827") == true }
         compose.waitForIdle()
-        assertTrue("the counter is gone", exists(ISLAND_COUNTER_TAG))
+        assertTrue("the counter is not drawn", exists(ISLAND_COUNTER_TAG))
         assertTrue(
             "the Field Office hint is on the unlocks' counter",
             !exists(hasText("Field Office rewards", substring = true)) &&
@@ -589,7 +589,7 @@ class IslandChecklistScreensTest {
     fun aTickKeepsThePageOpen() {
         showShell()
         openRoot()
-        for (page in Page.values()) {
+        for (page in Page.entries) {
             openPage(page)
             tick(page.row)
             waitFor("${page.title}: the box did not reach the store") { page.rowId in completed(page.domain) }
@@ -634,7 +634,7 @@ class IslandChecklistScreensTest {
         waitFor("no switcher on the co-op root") { switcherShown() }
         view(sam)
         waitFor("the root did not follow the switch") { shows("Journal Scraps, 0 of 11 found") }
-        for (page in Page.values()) {
+        for (page in Page.entries) {
             openPage(page)
             assertTrue("${page.title}: no farm line", exists(hasContentDescription("${page.title}, Home Farm") and isHeading()))
             assertTrue("${page.title}: a switcher", !switcherShown())
