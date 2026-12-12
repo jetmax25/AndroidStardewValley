@@ -5,6 +5,9 @@ import android.os.Handler
 import android.os.Looper
 import com.pickledgames.stardewvalleyguide.animals.AnimalRosterStore
 import com.pickledgames.stardewvalleyguide.buildings.BuildingsProgress
+import com.pickledgames.stardewvalleyguide.caveguide.MinesPrepChecklist
+import com.pickledgames.stardewvalleyguide.caveguide.MinesProgress
+import com.pickledgames.stardewvalleyguide.caveguide.SkullCavernProgress
 import com.pickledgames.stardewvalleyguide.crafting.CraftingProgress
 import com.pickledgames.stardewvalleyguide.crops.PlantingsStore
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -457,6 +460,42 @@ class RoomTestDbTest {
             held.forEach { (label, lock) -> assertTrue("$label left its map", now.getValue(label) !== lock) }
         } finally {
             held.values.forEach { it.releaseIfHeld() }
+        }
+    }
+
+    /** S7b-ASV-590: a test body that leaves `MinesProgress.lockFor(farm)` held fails at teardown naming it. */
+    @Test
+    fun aHeldMinesProgressLock_failsTheTest() = assertHeldCaveLockFails("MinesProgress.lockFor") { MinesProgress.lockFor(it) }
+
+    /** S7b-ASV-590: the same for `MinesPrepChecklist.lockFor(farm)`. */
+    @Test
+    fun aHeldMinesPrepLock_failsTheTest() = assertHeldCaveLockFails("MinesPrepChecklist.lockFor") { MinesPrepChecklist.lockFor(it) }
+
+    /** S7b-ASV-590: the same for `SkullCavernProgress.lockFor(farm)`. */
+    @Test
+    fun aHeldSkullCavernLock_failsTheTest() = assertHeldCaveLockFails("SkullCavernProgress.lockFor") { SkullCavernProgress.lockFor(it) }
+
+    /**
+     * A statement that takes [lockFor] of a farm it inserted and never releases it fails at teardown naming
+     * `name(farm)`, the database is closed anyway, and the lock has left its map (the next `lockFor` is a fresh one).
+     * The lock is released in a `finally` (ASV-525).
+     */
+    private fun assertHeldCaveLockFails(name: String, lockFor: (Long) -> Mutex) {
+        val rule = RoomTestDb(knownHeldLocks = emptyList(), lockWaitMillis = SHORT_WAIT)
+        var held: Mutex? = null
+        var farm = 0L
+        try {
+            val failure = runRule(rule) { db ->
+                farm = db.insertFarm()
+                held = lockFor(farm).also { it.lockNow() }
+            }
+
+            val label = "$name($farm)"
+            assertTrue("fails naming $label: ${failure?.message}", failure?.message.orEmpty().contains("`$label` still held at teardown"))
+            assertFalse("the database is closed anyway", rule.db.isOpen)
+            assertTrue("$label left its map", lockFor(farm) !== held)
+        } finally {
+            held?.releaseIfHeld()
         }
     }
 
