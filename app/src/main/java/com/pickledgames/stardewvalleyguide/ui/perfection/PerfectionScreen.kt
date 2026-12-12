@@ -64,6 +64,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.island.IslandRoutes
 import com.pickledgames.stardewvalleyguide.ui.monsters.MonstersRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -83,10 +84,11 @@ sealed interface PerfectionDestination {
 /** The Perfection screen's taps (iOS `PerfectionViewController.destination(for:)`, `AppShellCoordinator.swift:1174-1193`). */
 object PerfectionDestinations {
     /**
-     * A category row's route on the Checklists tab, or null where the app has no screen yet (Golden Walnuts: Ginger
-     * Island, S7): such a row has no arrow and no tap. Obelisks and the Golden Clock push the Buildings list on the
-     * Checklists stack (ASV-473; iOS `makeBuildingsScreen(on:)`, `AppShellCoordinator.swift:1183-1184`): Perfection
-     * draws on the Checklists tab only, so that is the tab the every-tab route is built with.
+     * A category row's route on the Checklists tab, or null where the app has no screen (a row with no arrow and no
+     * tap; none today). Obelisks and the Golden Clock push the Buildings list on the Checklists stack (ASV-473; iOS
+     * `makeBuildingsScreen(on:)`, `AppShellCoordinator.swift:1183-1184`), Golden Walnuts Ginger Island (ASV-589; iOS
+     * `makeGingerIslandScreen`, `AppShellCoordinator.swift:1191`): Perfection draws on the Checklists tab only, so
+     * that is the tab the every-tab route is built with.
      */
     fun route(kind: PerfectionCategoryKind): String? = when (kind) {
         PerfectionCategoryKind.STARDROPS -> PerfectionRoutes.stardrops
@@ -98,7 +100,7 @@ object PerfectionDestinations {
         PerfectionCategoryKind.CRAFTING_RECIPES -> ChecklistsHubRoute.Crafting.route
         PerfectionCategoryKind.FISH_CAUGHT -> ChecklistsHubRoute.Fishing.route
         PerfectionCategoryKind.OBELISKS, PerfectionCategoryKind.GOLDEN_CLOCK -> BuildingsRoutes.buildings(ShellTab.Checklists)
-        PerfectionCategoryKind.GOLDEN_WALNUTS -> null
+        PerfectionCategoryKind.GOLDEN_WALNUTS -> IslandRoutes.island(ShellTab.Checklists)
     }
 
     fun category(kind: PerfectionCategoryKind): PerfectionDestination? = route(kind)?.let(PerfectionDestination::Route)
