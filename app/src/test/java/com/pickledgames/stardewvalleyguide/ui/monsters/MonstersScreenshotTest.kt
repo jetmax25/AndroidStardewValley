@@ -119,7 +119,7 @@ class MonstersScreenshotTest {
     }
 
     @Test fun monsterDetail_light() = capture("monster_detail_light", dark = false, hasTestTag(MonsterDetailTags.GOAL)) {
-        MonsterDetailScreen(deps, "green-slime")
+        MonsterDetailScreen(deps, "green-slime", showCaveFloor = { _, _ -> })
     }
 
     private fun show(dark: Boolean, waitFor: SemanticsMatcher, farmLine: Boolean = true, content: @Composable () -> Unit) {

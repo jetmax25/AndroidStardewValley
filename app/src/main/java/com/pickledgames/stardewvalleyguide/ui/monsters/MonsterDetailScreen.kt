@@ -19,6 +19,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -82,8 +83,9 @@ object MonsterDetailTags {
  * MonstersViews.swift:300-391`, `MonstersFeature.swift:83-87, 176-195` at `034ccf35`) over ASV-302's
  * [MonsterDetailModel]. The bar is the monster's name with the farm line; then "Not reached yet" (a centred row, only
  * when every place it lives is out of the farm's reach), the facts card (stats, description, the kill goal's line),
- * "Where it spawns" (rows with no action until the Cave Guide, S7) and "Drops" (one chip per drop: "Name 9.5%" and the
- * condition of a conditional one; a chip opens its item on this tab).
+ * "Where it spawns" (a Mines row opens the Cave Guide's floor through [showCaveFloor] and names the action "Open floor
+ * 31", with the chevron; any other row has no tap and no mark; with no [showCaveFloor] no row has one) and "Drops" (one
+ * chip per drop: "Name 9.5%" and the condition of a conditional one; a chip opens its item on this tab).
  *
  * Read-only: nothing is written. The source is the Monsters group's when the page is opened above the monster list,
  * else this page's own ([rememberMonstersSource]); the model is this page's. An id the table lacks shows the bar
@@ -91,12 +93,23 @@ object MonsterDetailTags {
  * and this page is on every tab, so it shows its own empty page, as `book/{id}` does.
  */
 @Composable
-fun MonsterDetailScreen(deps: ChecklistsDependencies, id: String, modifier: Modifier = Modifier) {
+fun MonsterDetailScreen(
+    deps: ChecklistsDependencies,
+    id: String,
+    modifier: Modifier = Modifier,
+    /** The host's way to a Mines floor in the Cave Guide (iOS `showCaveFloor`); null: no spawn row takes a tap. */
+    showCaveFloor: ((area: String, floor: Int) -> Unit)? = null,
+) {
     val source = rememberMonstersSource(deps)
     val farmName = rememberShellFarmName()
     val scope = rememberCoroutineScope()
-    val model = remember(source, id, deps) {
-        source?.let { MonsterDetailModel.of(id, it, scope) }?.also { it.openItem = deps.openItem }
+    // The latest callback, so a route that rebuilds its lambda does not rebuild the model; whether there is one decides it.
+    val currentShow by rememberUpdatedState(showCaveFloor)
+    val opensFloors = showCaveFloor != null
+    val model = remember(source, id, deps, opensFloors) {
+        source?.let { monsters ->
+            MonsterDetailModel.of(id, monsters, scope, if (opensFloors) { area, floor -> currentShow?.invoke(area, floor) } else null)
+        }?.also { it.openItem = deps.openItem }
     }
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
@@ -137,12 +150,23 @@ private fun MonsterDetailContent(model: MonsterDetailModel, state: MonsterDetail
             StardewPlank(StardewPlankForm.Plain(MonsterDetailModel.SPAWNS_TITLE))
             Column(Modifier.stardewRowInset().padding(bottom = StardewSpace.m)) {
                 model.spawnRows.forEach { row ->
-                    // No action until the Cave Guide (S7) names one: no tap, no mark (iOS accessory none).
-                    StardewRow(
-                        title = row.title,
-                        accessory = StardewRowAccessory.None,
-                        modifier = Modifier.testTag(MonsterDetailTags.spawn(row.id)),
-                    )
+                    // iOS `MonsterSpawnRowView`: a row with a floor opens it and names the action (the chevron, a
+                    // button); any other shows the area alone, no tap and no mark (accessory none).
+                    val action = row.actionName
+                    if (action != null) {
+                        StardewRow(
+                            title = row.title,
+                            onOpen = { model.openSpawn(row) },
+                            actions = listOf(CustomAccessibilityAction(action) { model.openSpawn(row); true }),
+                            modifier = Modifier.testTag(MonsterDetailTags.spawn(row.id)),
+                        )
+                    } else {
+                        StardewRow(
+                            title = row.title,
+                            accessory = StardewRowAccessory.None,
+                            modifier = Modifier.testTag(MonsterDetailTags.spawn(row.id)),
+                        )
+                    }
                 }
             }
         }

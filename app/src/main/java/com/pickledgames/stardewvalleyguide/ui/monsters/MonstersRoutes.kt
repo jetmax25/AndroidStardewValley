@@ -21,6 +21,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.monsters.MonstersSource
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
+import com.pickledgames.stardewvalleyguide.ui.caveguide.CaveGuideRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopViewer
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -89,7 +90,14 @@ fun NavGraphBuilder.monstersDestinations(tab: ShellTab, deps: ChecklistsDependen
         MonstersRoutes.monsterPattern(tab),
         arguments = listOf(navArgument(MonstersRoutes.ID) { type = NavType.StringType }),
     ) { entry ->
-        MonsterDetailScreen(deps(tab), entry.arguments?.getString(MonstersRoutes.ID).orEmpty())
+        val dependencies = deps(tab)
+        MonsterDetailScreen(
+            dependencies,
+            entry.arguments?.getString(MonstersRoutes.ID).orEmpty(),
+            // iOS `monstersDeps.showCaveFloor`: a Mines row pushes the Cave Guide's floor on this tab's stack; any other
+            // area has no floor, `floorFor` is null, and nothing is pushed.
+            showCaveFloor = { area, floor -> CaveGuideRoutes.floorFor(tab, area, floor)?.let(dependencies.push) },
+        )
     }
 }
 

@@ -18,12 +18,13 @@ data class MonsterSpawnRow(
     /** The location's index on the monster. */
     val id: Int,
     val title: String,
+    /** The location's area (`MonsterArea.raw`, iOS `showCaveFloor`'s area) when the row opens a floor; null: it shows the area alone. */
+    val area: String? = null,
+    /** The Mines floor the row opens (iOS `SpawnRow.floor`: the location's first floor); null: the row shows the area alone. */
+    val floor: Int? = null,
 ) {
-    /**
-     * The row's named action: none. iOS opens the Cave Guide's floor only when the host passes `showCaveFloor`
-     * (`MonstersViewModels.swift:351`); the Cave Guide is S7, so for now no spawn row takes a tap.
-     */
-    val actionName: String? get() = null
+    /** "Open floor 31": the row's named action when it opens a floor (iOS `actionName`); null: no tap, no mark. */
+    val actionName: String? get() = floor?.let { "Open floor $it" }
 }
 
 /** One "Drops" chip: "Ectoplasm 9.5%", with the condition note of a conditional drop. Opens its item. */
@@ -52,12 +53,18 @@ data class MonsterDetailState(
 /**
  * One monster's page: "Not reached yet", the facts, the description, its kill goal's line, "Where it spawns" and
  * "Drops" (chips open the item through [openItem]). Writes nothing. Built with [of]: null for an id the table lacks.
+ *
+ * [showCaveFloor] is the host's way to the Cave Guide's floor (iOS `showCaveFloor`, `AppShellCoordinator.swift:561-567`):
+ * only when it is set does a Mines row carry its first floor and an action ("Open floor 31"); a model built without it
+ * has no tapping row (iOS `testWithoutShowCaveFloorNoSpawnRowTakesATap`).
  */
 class MonsterDetailModel private constructor(
     val monster: MonsterRow,
     private val source: MonstersSource,
     /** The page's scope: the state is collected there. */
     scope: CoroutineScope,
+    /** Opens a location's floor in the Cave Guide: called with the location's area (`MonsterArea.raw`) and floor. */
+    private val showCaveFloor: ((area: String, floor: Int) -> Unit)? = null,
 ) {
     /** Where the host opens an item's detail. */
     var openItem: ((String) -> Unit)? = null
@@ -69,8 +76,17 @@ class MonsterDetailModel private constructor(
     /** "HP 24 · Damage 5 · XP 3". */
     val factsText: String = "HP ${monster.hp} · Damage ${monster.damage} · XP ${monster.xp}"
 
+    /** iOS `spawnRows`: a floor only for a Mines row, and only when the host passed [showCaveFloor]. */
     val spawnRows: List<MonsterSpawnRow> =
-        monster.locations.mapIndexed { index, location -> MonsterSpawnRow(index, MonsterText.spawn(location)) }
+        monster.locations.mapIndexed { index, location ->
+            val opensFloor = location.area == MonsterArea.MINES && showCaveFloor != null
+            MonsterSpawnRow(
+                id = index,
+                title = MonsterText.spawn(location),
+                area = if (opensFloor) location.area.raw else null,
+                floor = if (opensFloor) location.floorMin else null,
+            )
+        }
 
     val dropChips: List<MonsterDropChip> = monster.drops.map { drop ->
         val name = source.itemName(drop.itemId)
@@ -90,9 +106,12 @@ class MonsterDetailModel private constructor(
             .distinctUntilChanged()
             .stateIn(scope, SharingStarted.Eagerly, MonsterDetailState())
 
-    /** A spawn row's tap: nothing until the Cave Guide (S7) gives a row an action. */
-    @Suppress("UNUSED_PARAMETER")
-    fun openSpawn(row: MonsterSpawnRow) = Unit
+    /** A Mines spawn row's tap: the Cave Guide's floor browser on its floor (iOS `openSpawn`); a row with no floor does nothing. */
+    fun openSpawn(row: MonsterSpawnRow) {
+        val area = row.area ?: return
+        val floor = row.floor ?: return
+        showCaveFloor?.invoke(area, floor)
+    }
 
     /** A drop chip's tap: its item. */
     fun openDrop(chip: MonsterDropChip) {
@@ -104,8 +123,13 @@ class MonsterDetailModel private constructor(
         const val DROPS_TITLE: String = "Drops"
 
         /** The page for [monsterId] over [source]; null when the table lacks it. */
-        fun of(monsterId: String, source: MonstersSource, scope: CoroutineScope): MonsterDetailModel? =
-            source.monster(monsterId)?.let { MonsterDetailModel(it, source, scope) }
+        fun of(
+            monsterId: String,
+            source: MonstersSource,
+            scope: CoroutineScope,
+            showCaveFloor: ((area: String, floor: Int) -> Unit)? = null,
+        ): MonsterDetailModel? =
+            source.monster(monsterId)?.let { MonsterDetailModel(it, source, scope, showCaveFloor) }
 
         /** "Slimes: 120 / 500 kills · 380 to go", as [snapshot] has it; null with no goal. */
         fun goalText(goal: EradicationGoalRow?, snapshot: MonstersSnapshot): String? {
