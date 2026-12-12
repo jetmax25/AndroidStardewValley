@@ -18,6 +18,8 @@ import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.island.IslandDomains
+import com.pickledgames.stardewvalleyguide.island.IslandTables
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.monsters.EradicationProgress
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind.FARMER_LEVEL
@@ -56,9 +58,8 @@ import org.robolectric.annotation.Config
  * ASV-318: [PerfectionCalculator] and [PerfectionSummary] over the bundled tables and a Room in-memory [FarmStore].
  * Ports, by name, the iOS `PerfectionCalculatorTests`, `PerfectionProgressTests` and `PerfectionOverallPercentTests`
  * cases ASV-317 and ASV-309 did not port (`Packages/PerfectionFeature/Tests/PerfectionFeatureTests/` at `034ccf35`).
- * iOS's harness wires all 11 providers to fakes; here Golden Walnuts have no writer until S7, so the figures that
- * depend on them are restated (tracked weight 95, not 100) and say so. Obelisks and the Golden Clock read the farm's
- * `building` flags (ASV-473).
+ * iOS's harness wires all 11 providers to fakes. Obelisks and the Golden Clock read the farm's `building` flags
+ * (ASV-473), Golden Walnuts its `walnuts` flags (ASV-589), so every category is tracked and the tracked weight is 100.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -242,21 +243,23 @@ class PerfectionCalculatorTest {
 
     /**
      * Ticket criterion 2 and iOS `testEmptyFarmCountsPerCategory` (over the bundled tables, not iOS's 5-fish fixture):
-     * Obelisks read 0 / 4 and the Golden Clock 0 / 1 (the `building` flags, ASV-473); only Golden Walnuts read null, so
-     * the tracked weight is 95 (81 + 4 + 10, the table's weights), "10 of 11", overall 0 %.
+     * Obelisks read 0 / 4 and the Golden Clock 0 / 1 (the `building` flags, ASV-473) and Golden Walnuts 0 / 130 (the
+     * `walnuts` flags, ASV-589): every category is tracked, so the tracked weight is 100 (95 + 5, the table's weights),
+     * "11 of 11", overall 0 %.
      */
     @Test
     fun emptyFarmCountsPerCategory() = runBlocking {
         val summary = summary(farm())
         assertEquals(ProgressCount(0, 4), summary.count(OBELISKS))
         assertEquals(ProgressCount(0, 1), summary.count(GOLDEN_CLOCK))
-        assertNull("Golden Walnuts should be Unavailable", summary.count(GOLDEN_WALNUTS))
-        assertEquals(listOf(GOLDEN_WALNUTS), summary.categories.filter { !it.isTracked }.map { it.category.kind })
+        assertEquals(ProgressCount(0, 130), summary.count(GOLDEN_WALNUTS))
+        assertEquals(emptyList<PerfectionCategoryKind>(), summary.categories.filter { !it.isTracked }.map { it.category.kind })
         assertEquals(4, category(OBELISKS).weight)
         assertEquals(10, category(GOLDEN_CLOCK).weight)
-        assertEquals(95, summary.trackedWeight)
-        assertEquals(10, summary.trackedCategories.size)
-        assertEquals("10 of 11 categories tracked in this app", summary.trackedCaption)
+        assertEquals(5, category(GOLDEN_WALNUTS).weight)
+        assertEquals(100, summary.trackedWeight)
+        assertEquals(11, summary.trackedCategories.size)
+        assertEquals("11 of 11 categories tracked in this app", summary.trackedCaption)
         assertEquals(0, summary.overallTrackedWholePercent)
         assertEquals(ProgressCount(0, 154), summary.count(PRODUCE_SHIPPED))
         assertEquals(ProgressCount(0, 12), summary.count(MONSTER_SLAYER))
@@ -328,26 +331,27 @@ class PerfectionCalculatorTest {
         assertEquals(ProgressCount(0, 31), summary(standardFarm).goal(PerfectionText.COMMUNITY_CENTER_BUNDLES)?.count)
     }
 
-    /** iOS `testAnEmptyFriendshipTableIsUnavailableAndLeftOutOfTheOverall`: here 95 − 11 = 84 over 9 categories. */
+    /** iOS `testAnEmptyFriendshipTableIsUnavailableAndLeftOutOfTheOverall`: here 100 − 11 = 89 over 10 categories. */
     @Test
     fun anEmptyFriendshipTableIsUnavailableAndLeftOutOfTheOverall() = runBlocking {
         val summary = summary(farm(), PerfectionCalculator(store, guideData, data.copy(friendship = emptyList())))
         assertNull(summary.count(GREAT_FRIENDS))
-        assertEquals(84, summary.trackedWeight)
-        assertEquals(9, summary.trackedCategories.size)
+        assertEquals(89, summary.trackedWeight)
+        assertEquals(10, summary.trackedCategories.size)
     }
 
     /**
      * iOS `testEmptyPerfectionTablesAreUnavailable`: empty stardrop, shipping, goal and skill tables read null, as do
      * Obelisks and the Golden Clock over a Buildings table with none of their ids (iOS `buildingCount`: "nil when the
-     * Buildings table has none of them") and Golden Walnuts, which have no writer. (Crafting reads the bundled `CraftingRecipes.json` through ASV-309 and has no table
+     * Buildings table has none of them") and Golden Walnuts over an empty walnut table (the empty-loader half of
+     * `PerfectionWiringTests.swift:28`, ASV-589). (Crafting reads the bundled `CraftingRecipes.json` through ASV-309 and has no table
      * to empty here: its empty case is `PerfectionCountingTest.countedOfZeroIsNull`.)
      */
     @Test
     fun emptyPerfectionTablesAreUnavailable() = runBlocking {
         val empty = data.copy(
             stardrops = emptyList(), shipping = emptyList(), eradicationGoals = emptyList(), skills = emptyList(),
-            buildingIds = emptySet(),
+            buildingIds = emptySet(), walnuts = emptyList(),
         )
         val farm = farm()
         store.setCompleted(farm.id, BuildingsDomains.BUILDING, PerfectionBuildings.GOLD_CLOCK_ID, true)
@@ -381,7 +385,7 @@ class PerfectionCalculatorTest {
 
     /**
      * iOS `testValuesUpdateAfterItemIsCheckedAndUnchecked`: one flow re-emits on each check-off. Fish 1 / 72 alone is
-     * 10 × (1 / 72) / 95 of the tracked weight.
+     * 10 × (1 / 72) / 100 of the tracked weight.
      */
     @Test
     fun valuesUpdateAfterItemIsCheckedAndUnchecked() = runBlocking {
@@ -392,7 +396,7 @@ class PerfectionCalculatorTest {
 
         store.toggleCompleted(farm.id, TrackerDomains.FISH, fish)
         val afterCheck = calculator.summary(farm).first { it.count(FISH_CAUGHT)?.completed == 1 }
-        assertEquals(10.0 * (1.0 / 72.0) / 95.0, afterCheck.overallTrackedFraction!!, 1e-12)
+        assertEquals(10.0 * (1.0 / 72.0) / 100.0, afterCheck.overallTrackedFraction!!, 1e-12)
 
         store.toggleCompleted(farm.id, TrackerDomains.COOKED_DISHES, dish)
         assertEquals(1, summary(farm).count(COOKING_RECIPES)?.completed)
@@ -412,14 +416,14 @@ class PerfectionCalculatorTest {
         data.shipping.take(40).forEach { store.setCompleted(farm.id, PerfectionTrackers.SHIPPED, it.id, true) }
         val after = summary(farm)
         assertEquals(ProgressCount(40, 154), after.count(PRODUCE_SHIPPED))
-        assertEquals(ProgressCount.wholePercent(15.0 * 40 / 154 / 95), after.overallTrackedWholePercent)
+        assertEquals(ProgressCount.wholePercent(15.0 * 40 / 154 / 100), after.overallTrackedWholePercent)
         assertTrue("shipping 40 items moves the figure", after.overallTrackedWholePercent!! > before)
     }
 
     /**
      * ASV-414: on a co-op farm Monster Slayer Hero (all-or-nothing) scores the player who completed it: the host's
      * 11 / 12 scores nothing, the farmhand's 12 / 12 the whole weight, so the category reads 12 / 12 and adds 10 of the
-     * tracked 95.
+     * tracked 100.
      */
     @Test
     fun aFarmhandsCompletedMonsterSlayerScoresOneWhileTheHostHasElevenOfTwelve() = runBlocking {
@@ -436,7 +440,7 @@ class PerfectionCalculatorTest {
         val slayer = summary.progress(MONSTER_SLAYER)!!
         assertEquals(ProgressCount(12, 12), slayer.count)
         assertEquals(1.0, slayer.scoredFraction, 0.0)
-        assertEquals(10.0 / 95.0, summary.overallTrackedFraction!!, 1e-9)
+        assertEquals(10.0 / 100.0, summary.overallTrackedFraction!!, 1e-9)
     }
 
     // MARK: Obelisks and the Golden Clock (ASV-473)
@@ -444,7 +448,7 @@ class PerfectionCalculatorTest {
     /**
      * iOS `testObelisksAndTheGoldClockReadTheBuildingFlags` (`PerfectionWiringTests.swift:106`) through the calculator:
      * `earthObelisk` and `goldClock` ticked read Obelisks 1 / 4 and Golden Clock 1 / 1. Obelisks score per obelisk (4 %
-     * × 1 / 4) and the complete Gold Clock its whole 10 %: 11 of the tracked 95.
+     * × 1 / 4) and the complete Gold Clock its whole 10 %: 11 of the tracked 100.
      */
     @Test
     fun obelisksAndTheGoldClockReadTheBuildingFlags() = runBlocking {
@@ -455,7 +459,7 @@ class PerfectionCalculatorTest {
             val summary = summary(farm)
             assertEquals(ProgressCount(1, 4), summary.count(OBELISKS))
             assertEquals(ProgressCount(1, 1), summary.count(GOLDEN_CLOCK))
-            assertEquals(11.0 / 95.0, summary.overallTrackedFraction!!, 1e-9)
+            assertEquals(11.0 / 100.0, summary.overallTrackedFraction!!, 1e-9)
             assertEquals("another farm's buildings are not counted", ProgressCount(0, 4), summary(farm()).count(OBELISKS))
         }
     }
@@ -515,12 +519,12 @@ class PerfectionCalculatorTest {
                 store.toggleCompleted(farm.id, BuildingsDomains.BUILDING, "desertObelisk")
                 val afterObelisk = seen.first { it.last().count(OBELISKS) == ProgressCount(1, 4) }.last()
                 assertEquals(ProgressCount(0, 1), afterObelisk.count(GOLDEN_CLOCK))
-                assertEquals(1.0 / 95.0, afterObelisk.overallTrackedFraction!!, 1e-9)
+                assertEquals(1.0 / 100.0, afterObelisk.overallTrackedFraction!!, 1e-9)
 
                 store.toggleCompleted(farm.id, BuildingsDomains.BUILDING, PerfectionBuildings.GOLD_CLOCK_ID)
                 val afterClock = seen.first { it.last().count(GOLDEN_CLOCK) == ProgressCount(1, 1) }.last()
                 assertEquals(ProgressCount(1, 4), afterClock.count(OBELISKS))
-                assertEquals(11.0 / 95.0, afterClock.overallTrackedFraction!!, 1e-9)
+                assertEquals(11.0 / 100.0, afterClock.overallTrackedFraction!!, 1e-9)
 
                 store.toggleCompleted(farm.id, BuildingsDomains.BUILDING, "desertObelisk")
                 val afterUntick = seen.first { it.last().count(OBELISKS) == ProgressCount(0, 4) && it.size >= 4 }.last()
@@ -581,9 +585,9 @@ class PerfectionCalculatorTest {
                 val summary = summary(farm, viewer)
                 assertEquals(ProgressCount(2, 4), summary.count(OBELISKS))
                 assertEquals(ProgressCount(1, 1), summary.count(GOLDEN_CLOCK))
-                assertNull(summary.count(GOLDEN_WALNUTS))
-                assertEquals(95, summary.trackedWeight)
-                assertEquals((4 * 2.0 / 4 + 10) / 95.0, summary.overallTrackedFraction!!, 1e-9)
+                assertEquals(ProgressCount(0, 130), summary.count(GOLDEN_WALNUTS))
+                assertEquals(100, summary.trackedWeight)
+                assertEquals((4 * 2.0 / 4 + 10) / 100.0, summary.overallTrackedFraction!!, 1e-9)
             }
         }
     }
@@ -604,6 +608,128 @@ class PerfectionCalculatorTest {
                 assertEquals(2, seen.value.size)
             } finally {
                 collector.cancelAndJoin()
+            }
+        }
+    }
+
+    // MARK: Golden Walnuts (ASV-589)
+
+    /** The first walnut of the bundled table whose `count` is 1 (iOS `testGoldenWalnutsReadTheWalnutTracker`'s one walnut). */
+    private val oneWalnut get() = data.walnuts.first { it.count == 1 }
+
+    /**
+     * iOS `testGoldenWalnutsReadTheWalnutTracker` (`PerfectionWiringTests.swift:59`): one count-1 walnut ticked reads
+     * 1 / 130, and the row's text carries the percent. The table's own total is 130 (iOS `:37`).
+     */
+    @Test
+    fun goldenWalnutsReadTheWalnutTracker() = runBlocking {
+        withTimeout(TIMEOUT) {
+            assertEquals(130, data.walnuts.sumOf { it.count })
+            val farm = farm()
+            assertEquals(ProgressCount(0, 130), summary(farm).count(GOLDEN_WALNUTS))
+            store.setCompleted(farm.id, IslandDomains.WALNUTS, oneWalnut.id, true)
+            val summary = summary(farm)
+            assertEquals(ProgressCount(1, 130), summary.count(GOLDEN_WALNUTS))
+            assertEquals("1 / 130 · 0%", summary.progress(GOLDEN_WALNUTS)?.valueText)
+            assertEquals("another farm's walnuts are not counted", ProgressCount(0, 130), summary(farm()).count(GOLDEN_WALNUTS))
+        }
+    }
+
+    /** A walnut worth several counts adds all of them (`IslandCounter.found` is the sum of `count`, not the number of rows). */
+    @Test
+    fun aWalnutWorthSeveralCountsAddsThemAll() = runBlocking {
+        withTimeout(TIMEOUT) {
+            val several = data.walnuts.first { it.count > 1 }
+            val farm = farm()
+            store.setCompleted(farm.id, IslandDomains.WALNUTS, several.id, true)
+            assertEquals(ProgressCount(several.count, 130), summary(farm).count(GOLDEN_WALNUTS))
+        }
+    }
+
+    /**
+     * Golden Walnuts earn per walnut (not all-or-nothing): 5 % x 1 / 130 of the tracked 100, and the island's other
+     * domains are not read (a bought Parrot unlock subtracts nothing from the count).
+     */
+    @Test
+    fun goldenWalnutsScorePerWalnutAndIgnoreSpentOnes() = runBlocking {
+        withTimeout(TIMEOUT) {
+            val farm = farm()
+            store.setCompleted(farm.id, IslandDomains.WALNUTS, oneWalnut.id, true)
+            store.setCompleted(farm.id, IslandDomains.PARROT_UNLOCKS, IslandTables.of(guideData).parrotUnlocks.first().id, true)
+            val summary = summary(farm)
+            assertEquals(ProgressCount(1, 130), summary.count(GOLDEN_WALNUTS))
+            assertEquals(5.0 * (1.0 / 130.0) / 100.0, summary.overallTrackedFraction!!, 1e-12)
+        }
+    }
+
+    /**
+     * A walnut tick updates Perfection at once: one collection of [PerfectionCalculator.summary], started before the
+     * write, re-emits with the new count (no rebuild), for a tick and an untick.
+     */
+    @Test
+    fun aWalnutTickUpdatesThePerfectionSummary() = runBlocking {
+        withTimeout(TIMEOUT) {
+            val farm = farm()
+            val seen = MutableStateFlow<List<PerfectionSummary>>(emptyList())
+            val collector = room.scope().launch { calculator.summary(farm).collect { summary -> seen.update { it + summary } } }
+            try {
+                assertEquals(ProgressCount(0, 130), seen.first { it.isNotEmpty() }.last().count(GOLDEN_WALNUTS))
+                store.toggleCompleted(farm.id, IslandDomains.WALNUTS, oneWalnut.id)
+                val after = seen.first { it.last().count(GOLDEN_WALNUTS) == ProgressCount(1, 130) }.last()
+                assertEquals(ProgressCount(0, 4), after.count(OBELISKS))
+                store.toggleCompleted(farm.id, IslandDomains.WALNUTS, oneWalnut.id)
+                seen.first { it.last().count(GOLDEN_WALNUTS) == ProgressCount(0, 130) && it.size >= 3 }
+                assertEquals("one emission per write, on the one collection", 3, seen.value.size)
+            } finally {
+                collector.cancelAndJoin()
+            }
+        }
+    }
+
+    /** A write to another island domain re-emits nothing for walnuts (LANES rule 3: no rebuild on unrelated changes). */
+    @Test
+    fun aTickOnAnotherIslandDomainReEmitsNothingForWalnuts() = runBlocking {
+        withTimeout(TIMEOUT) {
+            val farm = farm()
+            val tables = IslandTables.of(guideData)
+            val seen = MutableStateFlow<List<PerfectionSummary>>(emptyList())
+            val collector = room.scope().launch { calculator.summary(farm).collect { summary -> seen.update { it + summary } } }
+            try {
+                seen.first { it.isNotEmpty() }
+                store.setCompleted(farm.id, IslandDomains.PARROT_UNLOCKS, tables.parrotUnlocks.first().id, true)
+                store.setCompleted(farm.id, IslandDomains.FIELD_OFFICE, "unused.slot", true)
+                store.setCompleted(farm.id, IslandDomains.JOURNAL_SCRAPS, tables.journalScraps.first().id, true)
+                // The marker write below is read by the collection, so every earlier write has been seen by then.
+                store.setCompleted(farm.id, IslandDomains.WALNUTS, oneWalnut.id, true)
+                seen.first { it.last().count(GOLDEN_WALNUTS) == ProgressCount(1, 130) }
+                assertEquals(2, seen.value.size)
+            } finally {
+                collector.cancelAndJoin()
+            }
+        }
+    }
+
+    /**
+     * Co-op (A20; `walnuts` is a shared domain): a walnut ticked while viewing a farmhand lands on the host's row, and
+     * every player's summary reads it once, on the co-op path ([CoopPerfection.highest] is not applied to it).
+     */
+    @Test
+    fun aFarmhandReadsTheHostsWalnuts() = runBlocking {
+        withTimeout(TIMEOUT) {
+            val farm = farm()
+            val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
+            val farmhand = coop.addPlayer(farm.id, "Abigail").id
+            val asFarmhand = PerfectionCalculator(store, guideData, data, farmhand)
+            val other = data.walnuts.first { it.count == 1 && it.id != oneWalnut.id }
+            store.setCompleted(farm.id, IslandDomains.WALNUTS, oneWalnut.id, true)
+            store.setCompleted(farm.id, IslandDomains.WALNUTS, other.id, true, playerId = farmhand)
+            assertEquals(
+                "every walnut row is the host's",
+                setOf(ProgressScope.HOST),
+                room.db.getTrackerProgressDao().allRows(farm.id).filter { it.domain == IslandDomains.WALNUTS }.map { it.playerId }.toSet(),
+            )
+            for (viewer in listOf(calculator, asFarmhand)) {
+                assertEquals(ProgressCount(2, 130), summary(farm, viewer).count(GOLDEN_WALNUTS))
             }
         }
     }
