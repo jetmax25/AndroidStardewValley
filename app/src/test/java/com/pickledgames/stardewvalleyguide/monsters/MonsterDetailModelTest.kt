@@ -47,15 +47,67 @@ class MonsterDetailModelTest {
     /** The thread one model's state runs on, apart from Room's ([detailFactsAndGoalProgress]). */
     private val modelThread = Executors.newSingleThreadExecutor()
 
-    private fun detail(id: String, source: MonstersSource = bed.source(), scope: CoroutineScope = bed.scope) =
-        MonsterDetailModel.of(id, source, scope)!!.apply { openItem = { opened += it } }
+    private val floorsShown = mutableListOf<String>()
+
+    private fun detail(
+        id: String,
+        source: MonstersSource = bed.source(),
+        scope: CoroutineScope = bed.scope,
+        showCaveFloor: ((String, Int) -> Unit)? = null,
+    ) = MonsterDetailModel.of(id, source, scope, showCaveFloor)!!.apply { openItem = { opened += it } }
+
+    /** A host that records each floor it is asked to open (iOS `MonstersTestBed.floorsShown`, "mines 31"). */
+    private fun floors(id: String) = detail(id, showCaveFloor = { area, floor -> floorsShown += "$area $floor" })
 
     private fun MonsterDetailModel.awaitState(predicate: (MonsterDetailState) -> Boolean = { true }) =
         state.await { it.isLoaded && predicate(it) }
 
     /**
-     * iOS `testWithoutShowCaveFloorNoSpawnRowTakesATap` (the host passes no `showCaveFloor` until the Cave Guide, S7),
-     * with the spawn titles of `testOnlyMinesSpawnRowsCallShowCaveFloorWithTheirAreaAndFloor`.
+     * iOS `testOnlyMinesSpawnRowsCallShowCaveFloorWithTheirAreaAndFloor` (`MonsterDetailViewModelTests.swift:24`): bat's
+     * two rows each call `mines 31`; green slime's rows are "The Mines · Floors 1–120" with "Open floor 1" and "Elsewhere"
+     * with none, and only the first calls; magma sprite and serpent have no floor and call nothing.
+     */
+    @Test
+    fun onlyMinesSpawnRowsCallShowCaveFloorWithTheirAreaAndFloor() {
+        val bat = floors("bat")
+        assertEquals(listOf("The Mines · Floors 31–39", "The Mines · Floors 31–39 · Dangerous"), bat.spawnRows.map { it.title })
+        bat.spawnRows.forEach(bat::openSpawn)
+        assertEquals(listOf("mines 31", "mines 31"), floorsShown)
+
+        floorsShown.clear()
+        val slime = floors("green-slime")
+        assertEquals(listOf("The Mines · Floors 1–120", "Elsewhere"), slime.spawnRows.map { it.title })
+        assertEquals(listOf("Open floor 1", null), slime.spawnRows.map { it.actionName })
+        slime.spawnRows.forEach(slime::openSpawn)
+        assertEquals("the area-only row called showCaveFloor", listOf("mines 1"), floorsShown)
+
+        floorsShown.clear()
+        for (id in listOf("magma-sprite", "serpent")) {
+            val monster = floors(id)
+            assertEquals(id, listOf<Int?>(null), monster.spawnRows.map { it.floor })
+            monster.spawnRows.forEach(monster::openSpawn)
+        }
+        assertEquals(listOf("Volcano Dungeon"), floors("magma-sprite").spawnRows.map { it.title })
+        assertEquals(listOf("Skull Cavern"), floors("serpent").spawnRows.map { it.title })
+        assertEquals("a Volcano or Skull Cavern row called showCaveFloor", emptyList<String>(), floorsShown)
+
+        // Android's addition: a non-Mines location that carries floors (the shipped table has none) still opens nothing.
+        val odd = MonstersFixtures.MONSTERS[3].copy(
+            id = "odd",
+            locations = listOf(MonsterLocation(MonsterArea.VOLCANO, 5, 9, false), MonsterLocation(MonsterArea.SKULL_CAVERN, 3, 4, false)),
+        )
+        val deepOdd = detail(
+            "odd", bed.source(monsters = MonstersFixtures.MONSTERS + odd),
+            showCaveFloor = { area, floor -> floorsShown += "$area $floor" },
+        )
+        assertEquals(listOf<Int?>(null, null), deepOdd.spawnRows.map { it.floor })
+        deepOdd.spawnRows.forEach(deepOdd::openSpawn)
+        assertEquals(emptyList<String>(), floorsShown)
+    }
+
+    /**
+     * iOS `testWithoutShowCaveFloorNoSpawnRowTakesATap` (`MonsterDetailViewModelTests.swift:48`: a model built without
+     * `showCaveFloor`), with the spawn titles of `testOnlyMinesSpawnRowsCallShowCaveFloorWithTheirAreaAndFloor`.
      */
     @Test
     fun withoutShowCaveFloorNoTap() {

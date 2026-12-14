@@ -5,17 +5,13 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.pickledgames.stardewvalleyguide.caveguide.FloorBrowserModel
 import com.pickledgames.stardewvalleyguide.caveguide.ForgeModel
 import com.pickledgames.stardewvalleyguide.caveguide.PrepChecklistModel
 import com.pickledgames.stardewvalleyguide.caveguide.ResourceFinderModel
 import com.pickledgames.stardewvalleyguide.caveguide.SecretAreasModel
 import com.pickledgames.stardewvalleyguide.caveguide.SkullCavernModel
-import com.pickledgames.stardewvalleyguide.caveguide.TreasureListModel
 import com.pickledgames.stardewvalleyguide.caveguide.VolcanoModel
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependenciesProvider
-import com.pickledgames.stardewvalleyguide.ui.explore.ExploreHubRoute
-import com.pickledgames.stardewvalleyguide.ui.explore.explorePlaceholder
 import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
@@ -25,9 +21,10 @@ import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
  * `AppShellCoordinator.swift:474-477`, and the monster page's floor push, `:559-569`). Registered on every tab's graph
  * by `exploreDestinations`, so the monster page pushes a floor on its own tab (S7b-ASV-570). ASV-569 puts the root
  * ([CaveGuideRootScreen]) and the Mines home ([MinesHomeScreen]) here and registers every screen its rows push, each
- * Coming soon (bar title: the row's own) until its ticket replaces that call: ASV-570 the floor browser, the treasure
- * list and the floor, ASV-571 the resource finder and the prep checklist, ASV-574 the Skull Cavern, ASV-578 the Volcano
- * Dungeon, ASV-579 the Forge and the secret areas. The route file is edited along that chain, one ticket at a time.
+ * Coming soon (bar title: the row's own) until its ticket replaces that call: ASV-570 (done) the floor browser, the
+ * treasure list and the floor, ASV-571 the resource finder and the prep checklist, ASV-574 the Skull Cavern, ASV-578
+ * the Volcano Dungeon, ASV-579 the Forge and the secret areas. The route file is edited along that chain, one ticket at
+ * a time.
  */
 
 /** The Cave Guide's routes, each built with the tab it is pushed on. Each argument is URL-encoded with [Uri.encode]. */
@@ -68,32 +65,49 @@ object CaveGuideRoutes {
     /** Floor [floor] of [area] (`mines`, iOS `makeFloor(area:floor:)`), on [tab]. */
     fun floor(tab: ShellTab, area: String, floor: Int): String = "${caveGuide(tab)}/floor/${Uri.encode(area)}/$floor"
 
+    /**
+     * [floor] of [area] as a monster's spawn row opens it, on [tab] (iOS `CaveGuideFeatureFactory.makeFloor(area:floor:)`
+     * returns nil for any area but the Mines): the route for `mines`, null for every other area (`volcano`,
+     * `skullCavern`, ...), so the caller pushes nothing. [area] is a monster location's raw area (`MonsterArea.raw`).
+     */
+    fun floorFor(tab: ShellTab, area: String, floor: Int): String? =
+        if (area == MINES_AREA) floor(tab, area, floor) else null
+
+    /** The one area with floors to show (iOS `GDMonster.Area.mines`' raw value). */
+    const val MINES_AREA: String = "mines"
+
     internal fun floorPattern(tab: ShellTab): String = "${caveGuide(tab)}/floor/{$AREA}/{$FLOOR}"
 }
 
 /**
  * `caveGuide`, its screens and `caveGuide/floor/{area}/{floor}` on [tab]: the root ([CaveGuideRootScreen]), the Mines
- * home ([MinesHomeScreen]), and Coming soon for every other screen the two push, each naming its own bar title.
+ * home ([MinesHomeScreen]), the floor browser, the treasure list and a floor (ASV-570), and Coming soon for every other
+ * screen the Mines home pushes, each naming its own bar title.
  */
 fun NavGraphBuilder.caveGuideDestinations(tab: ShellTab, deps: ExploreDependenciesProvider) {
     composable(CaveGuideRoutes.caveGuide(tab)) { CaveGuideRootScreen(deps(tab), tab) }
     composable(CaveGuideRoutes.mines(tab)) { MinesHomeScreen(deps(tab), tab) }
-    soon(CaveGuideRoutes.floors(tab), FloorBrowserModel.SCREEN_NAME)
-    soon(CaveGuideRoutes.treasure(tab), TreasureListModel.SCREEN_NAME)
+    composable(CaveGuideRoutes.floors(tab)) { FloorBrowserScreen(deps(tab), tab) }
+    composable(CaveGuideRoutes.treasure(tab)) { TreasureScreen(deps(tab), tab) }
     soon(CaveGuideRoutes.finder(tab), ResourceFinderModel.SCREEN_NAME)
     soon(CaveGuideRoutes.prep(tab), PrepChecklistModel.SCREEN_NAME)
     soon(CaveGuideRoutes.skull(tab), SkullCavernModel.SCREEN_NAME)
     soon(CaveGuideRoutes.volcano(tab), VolcanoModel.SCREEN_NAME)
     soon(CaveGuideRoutes.forge(tab), ForgeModel.SCREEN_NAME)
     soon(CaveGuideRoutes.secretAreas(tab), SecretAreasModel.SCREEN_NAME)
-    explorePlaceholder(
+    composable(
         CaveGuideRoutes.floorPattern(tab),
-        ExploreHubRoute.CaveGuide,
-        listOf(
+        arguments = listOf(
             navArgument(CaveGuideRoutes.AREA) { type = NavType.StringType },
             navArgument(CaveGuideRoutes.FLOOR) { type = NavType.IntType },
         ),
-    )
+    ) { entry ->
+        // Only the Mines has floors (iOS `makeFloor`); nothing pushes another area, and a link to one lands on the plain
+        // floor browser rather than on a floor that does not exist.
+        val onMines = entry.arguments?.getString(CaveGuideRoutes.AREA) == CaveGuideRoutes.MINES_AREA
+        val floor = entry.arguments?.getInt(CaveGuideRoutes.FLOOR)
+        FloorBrowserScreen(deps(tab), tab, focusFloor = floor.takeIf { onMines })
+    }
 }
 
 /** A pushed screen that is not built yet: Coming soon under [title] with the farm line (pushed pages carry it). */
