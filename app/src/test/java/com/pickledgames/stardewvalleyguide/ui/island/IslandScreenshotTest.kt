@@ -38,7 +38,9 @@ import org.robolectric.annotation.GraphicsMode
  * "Group by" pills, the counter card, the four header rows and the first planks. ASV-587 adds `island_parrot_unlocks_*`
  * (the counter card, the pinned "Next" unlock and the "Unlocks" plank), `island_field_office_*` (the rewards card and a
  * plank with its progress over each collection's slots) and `island_journal_scraps_*` (the numbered scraps), each over
- * the bundled tables on the same farm, nothing found.
+ * the bundled tables on the same farm, nothing found. ASV-588 adds `island_trader_*` (the three planks: the first trade
+ * and Want 1 with their card, the first taken item at 0 held, and every trade with its availability), same tables, farm
+ * and day.
  * Goldens live in `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -104,6 +106,14 @@ class IslandScreenshotTest {
 
     @Test fun journalScraps_dark() = capture("island_journal_scraps_dark", dark = true, ready = aRowWithTag("island.scrap.")) {
         JournalScrapsScreen(deps, ShellTab.Explore)
+    }
+
+    @Test fun trader_light() = capture("island_trader_light", dark = false, ready = aRowWithTag("island.trader.row.")) {
+        IslandTraderScreen(deps, ShellTab.Explore)
+    }
+
+    @Test fun trader_dark() = capture("island_trader_dark", dark = true, ready = aRowWithTag("island.trader.row.")) {
+        IslandTraderScreen(deps, ShellTab.Explore)
     }
 
     private fun capture(name: String, dark: Boolean, ready: SemanticsMatcher = aWalnutRow, content: @Composable () -> Unit) {
