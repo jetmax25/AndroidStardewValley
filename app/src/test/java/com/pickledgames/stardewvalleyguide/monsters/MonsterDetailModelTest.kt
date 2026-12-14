@@ -90,6 +90,19 @@ class MonsterDetailModelTest {
         assertEquals(listOf("Volcano Dungeon"), floors("magma-sprite").spawnRows.map { it.title })
         assertEquals(listOf("Skull Cavern"), floors("serpent").spawnRows.map { it.title })
         assertEquals("a Volcano or Skull Cavern row called showCaveFloor", emptyList<String>(), floorsShown)
+
+        // Android's addition: a non-Mines location that carries floors (the shipped table has none) still opens nothing.
+        val odd = MonstersFixtures.MONSTERS[3].copy(
+            id = "odd",
+            locations = listOf(MonsterLocation(MonsterArea.VOLCANO, 5, 9, false), MonsterLocation(MonsterArea.SKULL_CAVERN, 3, 4, false)),
+        )
+        val deepOdd = detail(
+            "odd", bed.source(monsters = MonstersFixtures.MONSTERS + odd),
+            showCaveFloor = { area, floor -> floorsShown += "$area $floor" },
+        )
+        assertEquals(listOf<Int?>(null, null), deepOdd.spawnRows.map { it.floor })
+        deepOdd.spawnRows.forEach(deepOdd::openSpawn)
+        assertEquals(emptyList<String>(), floorsShown)
     }
 
     /**
