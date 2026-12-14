@@ -36,8 +36,11 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * The Cave Guide screens' goldens (ASV-569): `caveguide_root_{light,dark}` is the root (the bar "Cave Guide" and its five
  * rows); `caveguide_mines_{light,dark}` is the Mines home over the shipped tables on a farm "Test" past the open date,
- * deepest floor 37 (floors 36–40, the new-area warning, the gear and the Browse rows). Goldens live in
- * `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them. Later tickets of the chain add theirs here.
+ * deepest floor 37 (floors 36–40, the new-area warning, the gear and the Browse rows). ASV-570 adds
+ * `caveguide_floors_{light,dark}` (the floor browser on the same farm and floor, floor 41 open under its row and scrolled
+ * to, as a monster's spawn row opens it) and `caveguide_treasure_{light,dark}` (the treasure list, floor 10's chest
+ * collected, the floors past 37 "Not reached yet"). Goldens live in `app/src/test/screenshots/`;
+ * `./gradlew recordRoborazziDebug` rewrites them. Later tickets of the chain add theirs here.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -95,6 +98,27 @@ class CaveGuideScreenshotTest {
             MinesProgress(farmStore, farm).setDeepestFloor(37)
         }
         capture(name, dark, ready = MinesHomeTags.browse(MinesHomeModel.Destination.PREP)) { MinesHomeScreen(deps, ShellTab.Explore) }
+    }
+
+    @Test fun floors_light() = floors("caveguide_floors_light", dark = false)
+
+    @Test fun floors_dark() = floors("caveguide_floors_dark", dark = true)
+
+    @Test fun treasure_light() = treasure("caveguide_treasure_light", dark = false)
+
+    @Test fun treasure_dark() = treasure("caveguide_treasure_dark", dark = true)
+
+    private fun floors(name: String, dark: Boolean) {
+        runBlocking { MinesProgress(farmStore, farm).setDeepestFloor(37) }
+        capture(name, dark, ready = MinesFloorRowTags.floor(41)) { FloorBrowserScreen(deps, ShellTab.Explore, focusFloor = 41) }
+    }
+
+    private fun treasure(name: String, dark: Boolean) {
+        runBlocking {
+            MinesProgress(farmStore, farm).setDeepestFloor(37)
+            MinesProgress(farmStore, farm).toggleTreasure(10)
+        }
+        capture(name, dark, ready = TreasureTags.row(10)) { TreasureScreen(deps, ShellTab.Explore) }
     }
 
     private fun capture(name: String, dark: Boolean, ready: String, content: @Composable () -> Unit) {

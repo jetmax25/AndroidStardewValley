@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
@@ -21,12 +22,14 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.monsters.MonsterArea
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
+import com.pickledgames.stardewvalleyguide.ui.monsters.MonsterDetailTags
 import com.pickledgames.stardewvalleyguide.ui.monsters.MonstersRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -37,7 +40,9 @@ import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -53,7 +58,10 @@ import org.robolectric.annotation.Config
  * `testTheFourBrowseRowsOpenTheirOwnScreens` and `Packages/AppShell/Tests/AppShellTests/MonstersWiringTests.swift:101`
  * `testACaveGuideMonsterNameOpensItsDetailOnTheSameStack` at `034ccf35`. iOS asserts `nav.viewControllers.count` and the
  * pushed controller's title; here every push is asserted with [ShellNavigator.currentRoute] and the pushed bar's title
- * (Coming soon, until ASV-570 / 571 / 574 / 578 / 579 replace each placeholder).
+ * (Coming soon, until ASV-571 / 574 / 578 / 579 replace each placeholder; ASV-570 has replaced the floor browser, the
+ * treasure list and the floor). ASV-570 adds by name iOS `MonstersWiringTests.swift:123`
+ * `testAMinesSpawnRowOpensTheCaveGuidesFloorOnTheSameStack` and `MinesScreenTests.swift:332`
+ * `testMakeFloorOpensTheFloorBrowserOnTheMinesFloorOnly`.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h2400dp")
@@ -230,6 +238,79 @@ class CaveGuideRoutesTest {
         assertTrue("an unknown id pushed ${pushes}", pushes.isEmpty())
         pushMonster(tables, ShellTab.Explore, "green-slime") { pushes += it }
         assertEquals(listOf("tab/Explore/monster/green-slime"), pushes)
+    }
+
+
+    /** The monster page of [id] on [tab], its spawn rows drawn. */
+    private fun openMonster(tab: ShellTab, id: String) {
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(tab.key)).performClick()
+        push(MonstersRoutes.monster(tab, id))
+        waitFor("no spawn row on $id's page (route ${route()})") { exists(hasTestTag(MonsterDetailTags.spawn(0))) }
+    }
+
+    private fun hasClick(tag: String): Boolean =
+        SemanticsActions.OnClick in compose.onNodeWithTag(tag).fetchSemanticsNode().config
+
+    /**
+     * iOS `testAMinesSpawnRowOpensTheCaveGuidesFloorOnTheSameStack`: on the Shadow Brute page (Mines floor 81) the spawn
+     * row's click pushes `floor/mines/81` on the same tab (Explore and Villagers), and the bar reads "Floor browser" with
+     * floor 81 open under its row; Back is the monster page. The "Elsewhere" row has no click. `floorFor(tab, "volcano",
+     * 1)` is null, and on the Magma Sprite page (its one row is the Volcano) the row has no click action and pushes
+     * nothing.
+     */
+    @Test
+    fun aMinesSpawnRowOpensTheCaveGuidesFloorOnTheSameStack() {
+        showShell()
+        for (tab in listOf(ShellTab.Explore, ShellTab.Villagers)) {
+            openMonster(tab, "shadow-brute")
+            assertTrue("the Mines row has no click", hasClick(MonsterDetailTags.spawn(0)))
+            assertFalse("the Elsewhere row has a click", hasClick(MonsterDetailTags.spawn(1)))
+            compose.onNodeWithTag(MonsterDetailTags.spawn(0)).performClick()
+            assertEquals("tab/${tab.key}/caveGuide/floor/mines/81", route())
+            assertEquals(CaveGuideRoutes.floor(tab, "mines", 81), route())
+            waitForBar("Floor browser")
+            waitFor("floor 81 is not open under its row") { exists(hasTestTag(MinesFloorRowTags.floor(81))) }
+            assertTrue(exists(hasTestTag(FloorBrowserTags.row(81))))
+            back()
+            assertEquals(MonstersRoutes.monster(tab, "shadow-brute"), route())
+        }
+        assertNull(CaveGuideRoutes.floorFor(ShellTab.Explore, "volcano", 1))
+        openMonster(ShellTab.Explore, "magma-sprite")
+        assertFalse("the Volcano row has a click", hasClick(MonsterDetailTags.spawn(0)))
+        val before = route()
+        compose.onNodeWithTag(MonsterDetailTags.spawn(0)).performClick()
+        compose.waitForIdle()
+        assertEquals("the Volcano row pushed something", before, route())
+        assertEquals(MonstersRoutes.monster(ShellTab.Explore, "magma-sprite"), route())
+    }
+
+    /**
+     * iOS `testMakeFloorOpensTheFloorBrowserOnTheMinesFloorOnly`: `floorFor` returns a route for the Mines only and null
+     * for every other monster area; the floor route focuses 81 (open under its row, the list scrolled to it, no other
+     * floor open); a link to another area's floor lands on the plain browser, nothing focused.
+     */
+    @Test
+    fun makeFloorOpensTheFloorBrowserOnTheMinesFloorOnly() {
+        for (area in MonsterArea.entries) {
+            val expected = if (area == MonsterArea.MINES) "tab/Explore/caveGuide/floor/mines/81" else null
+            assertEquals(area.raw, expected, CaveGuideRoutes.floorFor(ShellTab.Explore, area.raw, 81))
+        }
+        showShell()
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Explore.key)).performClick()
+        push(CaveGuideRoutes.floorFor(ShellTab.Explore, "mines", 81)!!)
+        waitForBar("Floor browser")
+        waitFor("floor 81 is not open") { exists(hasTestTag(MinesFloorRowTags.floor(81))) }
+        val open = compose.onAllNodes(
+            SemanticsMatcher("an open floor") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("caveGuide.floor.") == true },
+        ).fetchSemanticsNodes()
+        assertEquals("only floor 81 is open", 1, open.size)
+        assertFalse("the list did not scroll to floor 81", exists(hasTestTag(FloorBrowserTags.row(1))))
+        back()
+
+        push(CaveGuideRoutes.floor(ShellTab.Explore, "volcano", 1))
+        waitForBar("Floor browser")
+        waitFor("no first floor") { exists(hasTestTag(FloorBrowserTags.row(1))) }
+        assertFalse("a Volcano link opened a floor", exists(hasTestTag(MinesFloorRowTags.floor(1))))
     }
 
     private companion object {

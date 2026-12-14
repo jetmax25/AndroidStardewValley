@@ -188,19 +188,26 @@ class MonsterDetailScreenTest {
         waitForRoute("tab/Explore/item/(O)766")
     }
 
+    /**
+     * ASV-570 (iOS `MonsterSpawnRowView`, `MonstersViews.swift:377-390`): in the shell a Mines row has a click action
+     * and the named action "Open floor 1"; the "Elsewhere" row has neither a click nor an action. Green slime's three
+     * rows are The Mines, Elsewhere and The Mines (Dangerous).
+     */
     @Test
-    fun noSpawnRowHasAClickAction() {
+    fun onlyAMinesSpawnRowHasAClickAction() {
         openFromSearch(GREEN_SLIME)
         waitForTag(MonsterDetailTags.spawn(0))
-        val spawns = compose.onAllNodes(
-            SemanticsMatcher("a spawn row") {
-                it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("monsters.detail.spawn.") == true
-            },
-        ).fetchSemanticsNodes()
-        assertEquals(3, spawns.size)
-        spawns.forEach { node ->
-            assertFalse(node.config.toString(), SemanticsActions.OnClick in node.config)
-        }
+        val spawns = (0..2).map { compose.onNodeWithTag(MonsterDetailTags.spawn(it)).fetchSemanticsNode().config }
+        assertEquals(
+            listOf("The Mines · Floors 1–120", "Elsewhere", "The Mines · Floors 1–120 · Dangerous"),
+            (0..2).map { spoken(MonsterDetailTags.spawn(it)) },
+        )
+        assertEquals(listOf(true, false, true), spawns.map { SemanticsActions.OnClick in it })
+        fun actionNames(config: androidx.compose.ui.semantics.SemanticsConfiguration) =
+            config.getOrNull(SemanticsActions.CustomActions).orEmpty().map { it.label }
+        assertEquals(listOf("Open floor 1"), actionNames(spawns[0]))
+        assertEquals(emptyList<String>(), actionNames(spawns[1]))
+        assertEquals(listOf("Open floor 1"), actionNames(spawns[2]))
     }
 
     /**
