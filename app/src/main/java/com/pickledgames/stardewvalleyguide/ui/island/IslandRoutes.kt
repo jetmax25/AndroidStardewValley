@@ -42,7 +42,6 @@ import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.island.IslandSource
-import com.pickledgames.stardewvalleyguide.island.WalnutTrackerModel
 import com.pickledgames.stardewvalleyguide.island.WalnutTrackerModel.Destination
 import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -56,7 +55,6 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependenciesProvider
-import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -74,7 +72,7 @@ import kotlinx.coroutines.flow.stateIn
  * row pushes it on the Checklists tab (S7b-ASV-589). ASV-586 puts the walnut tracker ([IslandRootScreen]) on `island`,
  * in one nested graph per tab whose entry holds the group's one [IslandSource] ([rememberIslandSource], A14), with the
  * four screens its header rows push registered in that graph: ASV-587 draws the Parrot unlocks, Field Office and
- * Journal Scraps; the Island Trader stays Coming soon until ASV-588.
+ * Journal Scraps; ASV-588 draws the Island Trader.
  */
 
 /** Ginger Island's routes, built with the tab they are pushed on. */
@@ -112,8 +110,8 @@ object IslandRoutes {
 /**
  * `island` and the four screens its header rows push on [tab], in the nested graph [IslandRoutes.group]: the walnut
  * tracker ([IslandRootScreen]), the Parrot unlocks ([ParrotUnlocksScreen]), the Field Office ([FieldOfficeScreen]) and
- * the Journal Scraps ([JournalScrapsScreen]), and, until ASV-588, Coming soon naming the trader's bar title with the
- * farm line. Every screen reads the group's one [IslandSource]; the three checklist pages carry no co-op chrome (iOS
+ * the Journal Scraps ([JournalScrapsScreen]) and the Island Trader ([IslandTraderScreen]). Every screen reads the
+ * group's one [IslandSource]; the four pushed pages carry no co-op chrome (iOS
  * `coopScoped` registers only the root, `AppShellCoordinator.swift:520`).
  */
 fun NavGraphBuilder.islandDestinations(tab: ShellTab, deps: ExploreDependenciesProvider) {
@@ -122,9 +120,7 @@ fun NavGraphBuilder.islandDestinations(tab: ShellTab, deps: ExploreDependenciesP
         composable(IslandRoutes.parrotUnlocks(tab)) { ParrotUnlocksScreen(deps(tab), tab) }
         composable(IslandRoutes.fieldOffice(tab)) { FieldOfficeScreen(deps(tab), tab) }
         composable(IslandRoutes.journalScraps(tab)) { JournalScrapsScreen(deps(tab), tab) }
-        composable(IslandRoutes.trader(tab)) {
-            ComingSoonScreen(feature = WalnutTrackerModel.TRADER_TITLE, farmName = rememberShellFarmName())
-        }
+        composable(IslandRoutes.trader(tab)) { IslandTraderScreen(deps(tab), tab) }
     }
 }
 
