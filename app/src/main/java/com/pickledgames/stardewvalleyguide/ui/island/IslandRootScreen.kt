@@ -131,8 +131,10 @@ internal fun IslandRootScreen(
                     IslandRootStrings.LOAD_FAILED,
                     Modifier.padding(horizontal = StardewSpace.s, vertical = StardewSpace.m).testTag(IslandRootTags.LOAD_FAILED),
                 )
+            } else {
+                // Never the header's search field and inert "Sort & filter" under the failure row (as the other roots).
+                WalnutTracker(source, deps, tab, onModelBuilt, Modifier.weight(1f).fillMaxWidth().testTag(IslandRootTags.LIST))
             }
-            WalnutTracker(source, deps, tab, onModelBuilt, Modifier.weight(1f).fillMaxWidth().testTag(IslandRootTags.LIST))
         }
     }
 }

@@ -629,6 +629,8 @@ class IslandRootScreenTest {
         waitFor("no failure row") { exists(IslandRootTags.LOAD_FAILED) }
         assertEquals(IslandRootStrings.LOAD_FAILED, described(IslandRootTags.LOAD_FAILED))
         assertTrue("a counter was drawn", !exists(ISLAND_COUNTER_TAG))
+        assertTrue("the list header (an inert Sort & filter) was drawn under the failure row", !exists(IslandRootTags.LIST))
+        assertTrue("a search field was drawn under the failure row", !exists(hasSetTextAction()))
     }
 
     /** A13: the search typed on the root is saved with the screen, so it survives a pushed screen and Back. */
