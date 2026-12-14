@@ -149,6 +149,25 @@ class FloorBrowserAndTreasureScreenTest {
 
     private val treasureModels = mutableListOf<TreasureListModel>()
 
+    /** The floor browser above the treasure list, shown while [visible] holds. */
+    private fun hostBoth(visible: androidx.compose.runtime.MutableState<Boolean>) {
+        val environment = shellTestEnvironment(guideData, store)
+        val deps = deps()
+        val tables = MinesFixtures.tables()
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                WithShellEnvironment(environment) {
+                    if (visible.value) {
+                        androidx.compose.foundation.layout.Column {
+                            FloorBrowserScreen(tables, deps, ShellTab.Explore, onModelBuilt = { floorModels += it })
+                            TreasureScreen(tables, deps, ShellTab.Explore, onModelBuilt = { treasureModels += it })
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private fun hostTreasure(tables: CaveGuideTables? = MinesFixtures.tables(emptyList())) {
         val environment = shellTestEnvironment(guideData, store)
         val deps = deps()
@@ -269,11 +288,12 @@ class FloorBrowserAndTreasureScreenTest {
         assertTrue("floor 81's own row is not drawn", exists(FloorBrowserTags.row(81)))
         assertFalse("floor 1 is drawn: the list did not scroll", exists(FloorBrowserTags.row(1)))
         assertEquals("Expanded", valueOf(81))
+        assertFalse("the value is drawn as text", exists(hasText("Expanded")) || exists(hasText("Collapsed")))
     }
 
-    /** The row's value words: "Expanded" or "Collapsed" in its one stop's description. */
+    /** The row's spoken value: "Expanded" or "Collapsed" is its state description, and no text is drawn (iOS `value:`). */
     private fun valueOf(floor: Int): String? = compose.onNodeWithTag(FloorBrowserTags.row(floor)).fetchSemanticsNode().config
-        .getOrNull(SemanticsProperties.ContentDescription)?.joinToString()?.substringAfterLast(", ")
+        .getOrNull(SemanticsProperties.StateDescription)
 
     /** A floor row opens under itself on a tap and closes on a second; nothing is written. */
     @Test
@@ -336,6 +356,45 @@ class FloorBrowserAndTreasureScreenTest {
         compose.waitForIdle()
         assertTrue("the scroll position was lost", exists(FloorBrowserTags.row(110)))
         assertFalse("the page went back to the focused floor", exists(FloorBrowserTags.row(81)))
+    }
+
+    /**
+     * iOS `viewWillAppear` takes another copy's saved choices (`menu.reload()`): a choice saved while the list is covered
+     * shows when it resumes. Pins `LifecycleResumeEffect { menu.reload() }` on the floor browser and the treasure list.
+     */
+    @Test
+    fun aListTakesTheSavedChoicesWhenItResumes() {
+        hostBoth(androidx.compose.runtime.mutableStateOf(true))
+        waitFor("the models are not built") { floorModels.isNotEmpty() && treasureModels.isNotEmpty() }
+        val floors = floorModels.single()
+        val chests = treasureModels.single()
+        assertTrue(floors.menu.options.value.showCompleted)
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.STARTED)
+        val saveStore = ListDisplayOptionsStore(listPreferences)
+        saveStore.save(saved(FloorBrowserModel.LIST_ID).copy(showCompleted = false), FloorBrowserModel.LIST_ID)
+        saveStore.save(saved(TreasureListModel.LIST_ID).copy(showCompleted = false), TreasureListModel.LIST_ID)
+        compose.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        waitFor("the floor browser did not take the saved choice") { !floors.menu.options.value.showCompleted }
+        waitFor("the treasure list did not take the saved choice") { !chests.menu.options.value.showCompleted }
+    }
+
+    /**
+     * A screen that leaves clears its openers by identity (A22): once off the screen, a model's `openItem` opens nothing.
+     * Pins the `onDispose` of the floor browser's and the treasure list's `DisposableEffect`.
+     */
+    @Test
+    fun aScreenThatLeavesOpensNothing() {
+        val visible = androidx.compose.runtime.mutableStateOf(true)
+        hostBoth(visible)
+        waitFor("the models are not built") { floorModels.isNotEmpty() && treasureModels.isNotEmpty() }
+        val floors = floorModels.single()
+        val chests = treasureModels.single()
+        compose.runOnIdle { floors.openItem("a"); chests.openItem("b") }
+        assertEquals("the screens did not open while shown", listOf("a", "b"), opened.toList())
+        compose.runOnIdle { visible.value = false }
+        compose.waitForIdle()
+        compose.runOnIdle { floors.openItem("c"); chests.openItem("d") }
+        assertEquals("a screen that left still opened", listOf("a", "b"), opened.toList())
     }
 
     // The treasure list

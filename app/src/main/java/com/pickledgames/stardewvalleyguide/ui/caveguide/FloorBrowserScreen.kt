@@ -22,6 +22,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideTables
 import com.pickledgames.stardewvalleyguide.caveguide.FloorBrowserModel
@@ -62,10 +64,10 @@ object FloorBrowserTags {
 
 /** The words the floor browser says beyond its model's (iOS string catalog keys). English only until S9 (D9). */
 object FloorBrowserStrings {
-    /** A floor row's value while it is open (iOS "Expanded"). */
+    /** A floor row's spoken value while it is open (iOS "Expanded"). */
     const val EXPANDED: String = "Expanded"
 
-    /** A floor row's value while it is closed (iOS "Collapsed"). */
+    /** A floor row's spoken value while it is closed (iOS "Collapsed"). */
     const val COLLAPSED: String = "Collapsed"
 }
 
@@ -225,13 +227,15 @@ private fun FloorBrowser(
             items(section.rows, key = { "caveGuide.floor.${it.floor}" }) { row ->
                 val open = row.floor in expanded
                 Column(Modifier.stardewRowInset()) {
+                    // iOS passes `value:`, which only feeds `accessibilityValue` (`StardewRow.swift:902-903, 1110`): the
+                    // arrow points down while open and the state is spoken, never drawn as text.
+                    val value = if (open) FloorBrowserStrings.EXPANDED else FloorBrowserStrings.COLLAPSED
                     StardewRow(
                         title = row.title,
                         subtitle = row.subtitle,
-                        detail = if (open) FloorBrowserStrings.EXPANDED else FloorBrowserStrings.COLLAPSED,
                         arrowPointsDown = open,
                         onOpen = { model.toggleExpanded(row.floor) },
-                        modifier = Modifier.testTag(FloorBrowserTags.row(row.floor)),
+                        modifier = Modifier.testTag(FloorBrowserTags.row(row.floor)).semantics { stateDescription = value },
                     )
                     if (open) {
                         MinesFloorRowView(
