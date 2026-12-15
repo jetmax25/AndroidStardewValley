@@ -20,6 +20,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideTables
 import com.pickledgames.stardewvalleyguide.caveguide.MinesHomeModel
 import com.pickledgames.stardewvalleyguide.caveguide.MinesProgress
+import com.pickledgames.stardewvalleyguide.caveguide.SkullCavernModel
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
@@ -61,10 +62,11 @@ import org.robolectric.annotation.Config
  * `testTheFourBrowseRowsOpenTheirOwnScreens` and `Packages/AppShell/Tests/AppShellTests/MonstersWiringTests.swift:101`
  * `testACaveGuideMonsterNameOpensItsDetailOnTheSameStack` at `034ccf35`. iOS asserts `nav.viewControllers.count` and the
  * pushed controller's title; here every push is asserted with [ShellNavigator.currentRoute] and the pushed bar's title
- * (Coming soon, until ASV-574 / 578 / 579 replace each placeholder; ASV-570 has replaced the floor browser, the
- * treasure list and the floor, ASV-571 the resource finder and the prep checklist). ASV-570 adds by name iOS `MonstersWiringTests.swift:123`
- * `testAMinesSpawnRowOpensTheCaveGuidesFloorOnTheSameStack` and `MinesScreenTests.swift:332`
- * `testMakeFloorOpensTheFloorBrowserOnTheMinesFloorOnly`.
+ * (Coming soon, until ASV-578 / 579 replace each placeholder; ASV-570 has replaced the floor browser, the
+ * treasure list and the floor, ASV-571 the resource finder and the prep checklist, ASV-574 the Skull Cavern). ASV-570
+ * adds by name iOS `MonstersWiringTests.swift:123` `testAMinesSpawnRowOpensTheCaveGuidesFloorOnTheSameStack` and
+ * `MinesScreenTests.swift:332` `testMakeFloorOpensTheFloorBrowserOnTheMinesFloorOnly`. ASV-574 adds the route half of
+ * `CaveGuideWiringTests.swift:156` `testABombLabelOpensTheSharedItemDetail` ([aBombLabelOpensTheSharedItemDetail]).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h2400dp")
@@ -301,6 +303,43 @@ class CaveGuideRoutesTest {
         waitForBar("Prep checklist")
         waitFor("no Reset") { exists(hasTestTag(PrepChecklistTags.RESET)) }
         assertEquals(CaveGuideRoutes.prep(tab), route())
+    }
+
+    /**
+     * iOS `CaveGuideWiringTests.swift:156` `testABombLabelOpensTheSharedItemDetail`: on the Skull Cavern planner (route
+     * `skull`, on Explore and on Villagers) the Mega Bomb row's "Open Mega Bomb" opens the shared item page of `(O)288`
+     * on the same tab, and, after Back, the banner's "Open Skull Key" opens `(UNSOURCED)SkullKey`; Back is the planner.
+     */
+    @Test
+    fun aBombLabelOpensTheSharedItemDetail() {
+        showShell()
+        for (tab in listOf(ShellTab.Explore, ShellTab.Villagers)) {
+            compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(tab.key)).performClick()
+            push(CaveGuideRoutes.skull(tab))
+            waitForBar("Skull Cavern")
+            waitFor("the planner's banner is not drawn") { exists(hasTestTag(SkullCavernTags.BANNER)) }
+            assertEquals("tab/${tab.key}/caveGuide/skull", route())
+
+            val mega = SkullCavernTags.count(SkullCavernModel.Count.MEGA_BOMBS)
+            val open = compose.onNodeWithTag(mega).fetchSemanticsNode()
+                .config.getOrNull(SemanticsActions.CustomActions).orEmpty().firstOrNull { it.label == "Open Mega Bomb" }
+            assertNotNull("no \"Open Mega Bomb\" action", open)
+            compose.runOnIdle { open!!.action() }
+            compose.waitForIdle()
+            assertEquals(ShellRoutes.item(tab, "(O)288"), route())
+            back()
+            assertEquals(CaveGuideRoutes.skull(tab), route())
+
+            waitFor("the planner's banner is not drawn") { exists(hasTestTag(SkullCavernTags.BANNER)) }
+            val key = compose.onNodeWithTag(SkullCavernTags.BANNER).fetchSemanticsNode()
+                .config.getOrNull(SemanticsActions.CustomActions).orEmpty().firstOrNull { it.label == "Open Skull Key" }
+            assertNotNull("no \"Open Skull Key\" action", key)
+            compose.runOnIdle { key!!.action() }
+            compose.waitForIdle()
+            assertEquals(ShellRoutes.item(tab, "(UNSOURCED)SkullKey"), route())
+            back()
+            assertEquals(CaveGuideRoutes.skull(tab), route())
+        }
     }
 
     /** The monster page of [id] on [tab], its spawn rows drawn. */
