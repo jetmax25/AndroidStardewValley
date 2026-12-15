@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.navigation.NavHostController
@@ -18,6 +19,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideTables
 import com.pickledgames.stardewvalleyguide.caveguide.MinesHomeModel
+import com.pickledgames.stardewvalleyguide.caveguide.MinesProgress
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
@@ -32,6 +34,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.monsters.MonsterDetailTags
 import com.pickledgames.stardewvalleyguide.ui.monsters.MonstersRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
@@ -58,8 +61,8 @@ import org.robolectric.annotation.Config
  * `testTheFourBrowseRowsOpenTheirOwnScreens` and `Packages/AppShell/Tests/AppShellTests/MonstersWiringTests.swift:101`
  * `testACaveGuideMonsterNameOpensItsDetailOnTheSameStack` at `034ccf35`. iOS asserts `nav.viewControllers.count` and the
  * pushed controller's title; here every push is asserted with [ShellNavigator.currentRoute] and the pushed bar's title
- * (Coming soon, until ASV-571 / 574 / 578 / 579 replace each placeholder; ASV-570 has replaced the floor browser, the
- * treasure list and the floor). ASV-570 adds by name iOS `MonstersWiringTests.swift:123`
+ * (Coming soon, until ASV-574 / 578 / 579 replace each placeholder; ASV-570 has replaced the floor browser, the
+ * treasure list and the floor, ASV-571 the resource finder and the prep checklist). ASV-570 adds by name iOS `MonstersWiringTests.swift:123`
  * `testAMinesSpawnRowOpensTheCaveGuidesFloorOnTheSameStack` and `MinesScreenTests.swift:332`
  * `testMakeFloorOpensTheFloorBrowserOnTheMinesFloorOnly`.
  */
@@ -81,11 +84,12 @@ class CaveGuideRoutesTest {
         .also { it.edit().clear().commit() }
     private val store by lazy { FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io) }
     private lateinit var nav: NavHostController
+    private var farmId = 0L
 
     @Before
     fun setUp() {
-        val farm = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farm).commit()
+        farmId = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmId).commit()
     }
 
     @After
@@ -240,6 +244,64 @@ class CaveGuideRoutesTest {
         assertEquals(listOf("tab/Explore/monster/green-slime"), pushes)
     }
 
+
+    /**
+     * iOS `CaveGuideWiringTests.swift:219` `testAnOreIconOpensTheSharedItemDetail`: at deepest floor 1 on the shipped
+     * tables the Mines home's next floors offer "Open Copper Ore" (floor 1 has no ore node, floor 2 has copper), and
+     * running it opens the shared item page of `(O)378` on the same tab (`deps.openItem`'s route), on Explore and on
+     * Villagers; Back is the Mines home.
+     */
+    @Test
+    fun anOreIconOpensTheSharedItemDetail() {
+        runBlocking { MinesProgress(store, farmId).setDeepestFloor(1) }
+        showShell()
+        for (tab in listOf(ShellTab.Explore, ShellTab.Villagers)) {
+            compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(tab.key)).performClick()
+            push(CaveGuideRoutes.mines(tab))
+            waitForBar("The Mines")
+            waitFor("no floor rows") { exists(hasTestTag(MinesFloorRowTags.floor(2))) }
+            val open = (2..6).firstNotNullOfOrNull { floor ->
+                compose.onNodeWithTag(MinesFloorRowTags.floor(floor)).fetchSemanticsNode()
+                    .config.getOrNull(SemanticsActions.CustomActions).orEmpty().firstOrNull { it.label == "Open Copper Ore" }
+            }
+            assertNotNull("no floor among the next five offers \"Open Copper Ore\"", open)
+            compose.runOnIdle { open!!.action() }
+            compose.waitForIdle()
+            assertEquals("tab/${tab.key}/item/(O)378", route())
+            assertEquals(ShellRoutes.item(tab, "(O)378"), route())
+            back()
+            assertEquals(CaveGuideRoutes.mines(tab), route())
+        }
+    }
+
+    /**
+     * The finder and the prep checklist on the Villagers tab: a drop row pushes the monster's page on that tab (not
+     * Explore's), and the prep checklist opens there with its rows.
+     */
+    @Test
+    fun theFinderAndThePrepChecklistWorkOnTheVillagersTab() {
+        showShell()
+        val tab = ShellTab.Villagers
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(tab.key)).performClick()
+        push(CaveGuideRoutes.finder(tab))
+        waitForBar("Resource finder")
+        waitFor("no chips") { exists(hasTestTag("caveGuide.finder.chip.(O)384")) }
+        compose.onNodeWithTag("caveGuide.finder.chip.(O)384").performClick()
+        val drop = SemanticsMatcher("a drop row") {
+            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("caveGuide.finder.drop.") == true
+        }
+        waitFor("no monster drop row") { exists(drop) }
+        val id = compose.onAllNodes(drop).fetchSemanticsNodes().first().config[SemanticsProperties.TestTag].removePrefix("caveGuide.finder.drop.")
+        compose.onAllNodes(drop).onFirst().performClick()
+        assertEquals(MonstersRoutes.monster(tab, id), route())
+        back()
+        assertEquals(CaveGuideRoutes.finder(tab), route())
+
+        push(CaveGuideRoutes.prep(tab))
+        waitForBar("Prep checklist")
+        waitFor("no Reset") { exists(hasTestTag(PrepChecklistTags.RESET)) }
+        assertEquals(CaveGuideRoutes.prep(tab), route())
+    }
 
     /** The monster page of [id] on [tab], its spawn rows drawn. */
     private fun openMonster(tab: ShellTab, id: String) {

@@ -6,10 +6,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.caveguide.MinesHomeModel
+import com.pickledgames.stardewvalleyguide.caveguide.MinesPrepChecklist
 import com.pickledgames.stardewvalleyguide.caveguide.MinesProgress
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
@@ -39,7 +43,9 @@ import org.robolectric.annotation.GraphicsMode
  * deepest floor 37 (floors 36–40, the new-area warning, the gear and the Browse rows). ASV-570 adds
  * `caveguide_floors_{light,dark}` (the floor browser on the same farm and floor, floor 41 open under its row and scrolled
  * to, as a monster's spawn row opens it) and `caveguide_treasure_{light,dark}` (the treasure list, floor 10's chest
- * collected, the floors past 37 "Not reached yet"). Goldens live in `app/src/test/screenshots/`;
+ * collected, the floors past 37 "Not reached yet"). ASV-571 adds `caveguide_finder_{light,dark}` (the resource finder with
+ * Gold Ore picked at deepest floor 37: the chips, its header and "Best floors") and `caveguide_prep_{light,dark}` (the
+ * shipped prep list with one custom line, "Torch"). Goldens live in `app/src/test/screenshots/`;
  * `./gradlew recordRoborazziDebug` rewrites them. Later tickets of the chain add theirs here.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -108,6 +114,38 @@ class CaveGuideScreenshotTest {
 
     @Test fun treasure_dark() = treasure("caveguide_treasure_dark", dark = true)
 
+    @Test fun finder_light() = finder("caveguide_finder_light", dark = false)
+
+    @Test fun finder_dark() = finder("caveguide_finder_dark", dark = true)
+
+    @Test fun prep_light() = prep("caveguide_prep_light", dark = false)
+
+    @Test fun prep_dark() = prep("caveguide_prep_dark", dark = true)
+
+    /** Gold Ore picked at deepest 37: its header, "Best floors" lines and the quick chips above them. */
+    private fun finder(name: String, dark: Boolean) {
+        runBlocking { MinesProgress(farmStore, farm).setDeepestFloor(37) }
+        capture(
+            name, dark, ready = ResourceFinderTags.chip("(O)384"),
+            then = {
+                // Pick the item the way the player does, once the chips are drawn.
+                compose.onNodeWithTag(ResourceFinderTags.chip("(O)384")).performClick()
+                compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(ResourceFinderTags.HEADER)).fetchSemanticsNodes().isNotEmpty() }
+            },
+        ) { ResourceFinderScreen(deps, ShellTab.Explore) }
+    }
+
+    /** The shipped prep list with one custom line, "Torch", scrolled to under "Your items" (the last section). */
+    private fun prep(name: String, dark: Boolean) {
+        runBlocking { MinesPrepChecklist(farmStore, farm, emptyList()).addCustomItem("Torch") }
+        capture(
+            name, dark, ready = PrepChecklistTags.RESET,
+            then = {
+                compose.onNodeWithTag(PrepChecklistTags.LIST).performScrollToNode(hasTestTag(PrepChecklistTags.ADD))
+            },
+        ) { PrepChecklistScreen(deps) }
+    }
+
     private fun floors(name: String, dark: Boolean) {
         runBlocking { MinesProgress(farmStore, farm).setDeepestFloor(37) }
         capture(name, dark, ready = MinesFloorRowTags.floor(41)) { FloorBrowserScreen(deps, ShellTab.Explore, focusFloor = 41) }
@@ -121,7 +159,7 @@ class CaveGuideScreenshotTest {
         capture(name, dark, ready = TreasureTags.row(10)) { TreasureScreen(deps, ShellTab.Explore) }
     }
 
-    private fun capture(name: String, dark: Boolean, ready: String, content: @Composable () -> Unit) {
+    private fun capture(name: String, dark: Boolean, ready: String, then: () -> Unit = {}, content: @Composable () -> Unit) {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
         val environment = shellTestEnvironment(guideData, farmStore)
@@ -131,6 +169,7 @@ class CaveGuideScreenshotTest {
             }
         }
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(ready)).fetchSemanticsNodes().isNotEmpty() }
+        then()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
