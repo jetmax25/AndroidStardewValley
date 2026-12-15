@@ -32,7 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -256,6 +255,7 @@ private fun SkullCavern(
                 state = state,
                 showsHowEstimated = showsHowEstimated,
                 onToggleHowEstimated = { showsHowEstimated = !showsHowEstimated },
+                // Edits, not check-offs (LANES rule 17; iOS writes the kit and luck past its check-off wrapper).
                 onStep = { count, up -> scope.launchEdit { if (up) model.increment(count) else model.decrement(count) } },
                 onLuck = { tier -> scope.launchEdit { model.setLuck(tier) } },
                 onEmptyState = { empty ->
@@ -415,14 +415,13 @@ internal fun SkullCountRow(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val canDecrement = row.value > SkullCavernModel.COUNT_RANGE.first
-    val canIncrement = row.value < SkullCavernModel.COUNT_RANGE.last
+    // As iOS's `Stepper(onIncrement:onDecrement:)` (no range): neither end is ever disabled (D1, as `PrizeShopStepperRow`).
+    // A step past 0 or 999 changes nothing: the model clamps. The slider always sits mid-range, so both directions step.
+    val place = StardewStepperCard.place(canDecrement = true, canIncrement = true)
     fun step(up: Boolean): Boolean {
-        if (if (up) !canIncrement else !canDecrement) return false
         onStep(up)
         return true
     }
-    val place = StardewStepperCard.place(canDecrement, canIncrement)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(StardewSpace.s),
@@ -456,14 +455,14 @@ internal fun SkullCountRow(
             }
         }
         Text(row.value.toString(), style = StardewTheme.textStyle(StardewTextRole.RowTitle))
-        StepButton("−", canDecrement, SkullCavernTags.minus(row.count)) { onStep(false) }
-        StepButton("+", canIncrement, SkullCavernTags.plus(row.count)) { onStep(true) }
+        StepButton("−", SkullCavernTags.minus(row.count)) { onStep(false) }
+        StepButton("+", SkullCavernTags.plus(row.count)) { onStep(true) }
     }
 }
 
-/** The − / + button: [StardewStepperCard]'s look, 44 dp square, no ripple (D3); dimmed and dead at its end. */
+/** The − / + button: [StardewStepperCard]'s look, 44 dp square, no ripple (D3); never disabled (D1). */
 @Composable
-private fun StepButton(sign: String, enabled: Boolean, tag: String, onClick: () -> Unit) {
+private fun StepButton(sign: String, tag: String, onClick: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -471,12 +470,10 @@ private fun StepButton(sign: String, enabled: Boolean, tag: String, onClick: () 
             .testTag(tag)
             .background(StardewTheme.colors.fillButton, RoundedCornerShape(StardewRadius.field))
             .clickable(
-                enabled = enabled,
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClick,
-            )
-            .alpha(if (enabled) 1f else StardewNamedSize.Button.DISABLED_TEXT_ALPHA),
+            ),
     ) {
         Text(sign, style = StardewTheme.textStyle(StardewTextRole.RowTitle).copy(color = StardewTheme.colors.textOnFill))
     }

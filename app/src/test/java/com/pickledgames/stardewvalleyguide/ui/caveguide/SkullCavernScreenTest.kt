@@ -17,7 +17,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -311,26 +310,36 @@ class SkullCavernScreenTest {
         assertEquals(emptyList<String>(), actionNames(food))
     }
 
-    /** A count stays inside 0…999: "−" at 0 and "+" at 999 do nothing, and neither end's slider step goes past it. */
+    /**
+     * A count stays inside 0…999, and as iOS's `Stepper` (no range) neither end disables a button (D1): "−" at 0 and "+"
+     * at 999 are enabled, a tap or a slider step past the bound changes nothing (the model clamps) and the slider step
+     * still reports it was handled; the buttons keep working from the bound back.
+     */
     @Test
-    fun aCountStaysWithinItsRange() {
+    fun aCountStaysWithinItsRangeAndNoButtonIsDisabled() {
         seed(RunKit(luck = LuckTier.NEUTRAL, staircases = 0, bombs = 999))
         host()
         waitForRows()
-        child(SkullCavernTags.minus(Count.STAIRCASES)).assertIsNotEnabled()
-        child(SkullCavernTags.plus(Count.STAIRCASES)).assertIsEnabled()
-        child(SkullCavernTags.plus(Count.BOMBS)).assertIsNotEnabled()
-        child(SkullCavernTags.minus(Count.BOMBS)).assertIsEnabled()
+        for (count in Count.entries) {
+            child(SkullCavernTags.minus(count)).assertIsEnabled()
+            child(SkullCavernTags.plus(count)).assertIsEnabled()
+        }
         child(SkullCavernTags.minus(Count.STAIRCASES)).performClick()
         child(SkullCavernTags.plus(Count.BOMBS)).performClick()
-        compose.onNodeWithTag(SkullCavernTags.count(Count.STAIRCASES)).performSemanticsAction(SemanticsActions.SetProgress) { it(-1f) }
-        compose.onNodeWithTag(SkullCavernTags.count(Count.BOMBS)).performSemanticsAction(SemanticsActions.SetProgress) { it(3f) }
+        var handled = emptyList<Boolean>()
+        compose.onNodeWithTag(SkullCavernTags.count(Count.STAIRCASES)).performSemanticsAction(SemanticsActions.SetProgress) { handled = handled + it(0f) }
+        compose.onNodeWithTag(SkullCavernTags.count(Count.BOMBS)).performSemanticsAction(SemanticsActions.SetProgress) { handled = handled + it(2f) }
+        assertEquals("a slider step past a bound was not handled", listOf(true, true), handled)
         compose.waitForIdle()
         assertEquals(RunKit(luck = LuckTier.NEUTRAL, staircases = 0, bombs = 999), storedKit())
         assertEquals("0", count(Count.STAIRCASES))
         assertEquals("999", count(Count.BOMBS))
+        child(SkullCavernTags.minus(Count.STAIRCASES)).assertIsEnabled()
+        child(SkullCavernTags.plus(Count.BOMBS)).assertIsEnabled()
         child(SkullCavernTags.minus(Count.BOMBS)).performClick()
         waitFor("the − did not lower 999") { storedKit().bombs == 998L && count(Count.BOMBS) == "998" }
+        child(SkullCavernTags.plus(Count.STAIRCASES)).performClick()
+        waitFor("the + did not raise 0") { storedKit().staircases == 1L && count(Count.STAIRCASES) == "1" }
     }
 
     /**
@@ -396,7 +405,8 @@ class SkullCavernScreenTest {
         luckButton().assertWidthIsAtLeast(44.dp)
         luckButton().assertHeightIsAtLeast(44.dp)
         for (count in Count.entries) {
-            compose.onNodeWithTag(SkullCavernTags.count(count)).assertHeightIsAtLeast(44.dp)
+            // The row's node includes its 2 dp gap (1 dp above and below the glass), so its glass is at least 44 dp.
+            compose.onNodeWithTag(SkullCavernTags.count(count)).assertHeightIsAtLeast(46.dp)
         }
     }
 
@@ -617,14 +627,20 @@ class SkullCavernScreenTest {
         val labels = models.single().luckChoices.map { it.label }
         assertEquals(5, labels.size)
         for (label in labels) waitFor("no option $label") { exists(hasText(label) and hasClickAction()) }
-        val window = compose.onNodeWithTag(SkullCavernTags.LIST).fetchSemanticsNode().boundsInWindow
+        // The options live in the popup's own window, so their bounds in the window are popup-local: measure on the screen.
+        val list = compose.onNodeWithTag(SkullCavernTags.LIST).fetchSemanticsNode()
         val screenHeight = compose.activity.resources.displayMetrics.heightPixels.toFloat()
+        assertTrue(
+            "the list is not at the screen's bottom: ${list.positionOnScreen.y + list.size.height} vs $screenHeight",
+            list.positionOnScreen.y + list.size.height >= screenHeight - 2f,
+        )
         for (label in labels) {
-            val bounds = compose.onNode(hasText(label) and hasClickAction()).fetchSemanticsNode().boundsInWindow
-            assertTrue("$label starts above the window: $bounds", bounds.top >= 0f)
-            assertTrue("$label ends below the window: $bounds vs $screenHeight", bounds.bottom <= screenHeight + 1f)
+            val node = compose.onNode(hasText(label) and hasClickAction()).fetchSemanticsNode()
+            val top = node.positionOnScreen.y
+            val bottom = top + node.size.height
+            assertTrue("$label starts above the screen: $top", top >= 0f)
+            assertTrue("$label ends below the screen: $bottom vs $screenHeight", bottom <= screenHeight)
         }
-        assertTrue("the list is not at the window's bottom: $window vs $screenHeight", window.bottom >= screenHeight - 2f)
     }
 
     // Restore
