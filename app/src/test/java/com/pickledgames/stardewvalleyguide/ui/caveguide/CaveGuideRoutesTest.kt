@@ -18,6 +18,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideTables
 import com.pickledgames.stardewvalleyguide.caveguide.MinesHomeModel
+import com.pickledgames.stardewvalleyguide.caveguide.MinesProgress
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
@@ -32,6 +33,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.monsters.MonsterDetailTags
 import com.pickledgames.stardewvalleyguide.ui.monsters.MonstersRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
@@ -81,11 +83,12 @@ class CaveGuideRoutesTest {
         .also { it.edit().clear().commit() }
     private val store by lazy { FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io) }
     private lateinit var nav: NavHostController
+    private var farmId = 0L
 
     @Before
     fun setUp() {
-        val farm = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farm).commit()
+        farmId = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmId).commit()
     }
 
     @After
@@ -240,6 +243,35 @@ class CaveGuideRoutesTest {
         assertEquals(listOf("tab/Explore/monster/green-slime"), pushes)
     }
 
+
+    /**
+     * iOS `CaveGuideWiringTests.swift:219` `testAnOreIconOpensTheSharedItemDetail`: at deepest floor 1 on the shipped
+     * tables the Mines home's next floors offer "Open Copper Ore" (floor 1 has no ore node, floor 2 has copper), and
+     * running it opens the shared item page of `(O)378` on the same tab (`deps.openItem`'s route), on Explore and on
+     * Villagers; Back is the Mines home.
+     */
+    @Test
+    fun anOreIconOpensTheSharedItemDetail() {
+        runBlocking { MinesProgress(store, farmId).setDeepestFloor(1) }
+        showShell()
+        for (tab in listOf(ShellTab.Explore, ShellTab.Villagers)) {
+            compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(tab.key)).performClick()
+            push(CaveGuideRoutes.mines(tab))
+            waitForBar("The Mines")
+            waitFor("no floor rows") { exists(hasTestTag(MinesFloorRowTags.floor(2))) }
+            val open = (2..6).firstNotNullOfOrNull { floor ->
+                compose.onNodeWithTag(MinesFloorRowTags.floor(floor)).fetchSemanticsNode()
+                    .config.getOrNull(SemanticsActions.CustomActions).orEmpty().firstOrNull { it.label == "Open Copper Ore" }
+            }
+            assertNotNull("no floor among the next five offers \"Open Copper Ore\"", open)
+            compose.runOnIdle { open!!.action() }
+            compose.waitForIdle()
+            assertEquals("tab/${tab.key}/item/(O)378", route())
+            assertEquals(ShellRoutes.item(tab, "(O)378"), route())
+            back()
+            assertEquals(CaveGuideRoutes.mines(tab), route())
+        }
+    }
 
     /** The monster page of [id] on [tab], its spawn rows drawn. */
     private fun openMonster(tab: ShellTab, id: String) {
