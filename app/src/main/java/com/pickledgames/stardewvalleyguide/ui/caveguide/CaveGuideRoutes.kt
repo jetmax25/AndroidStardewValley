@@ -7,7 +7,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.caveguide.ForgeModel
 import com.pickledgames.stardewvalleyguide.caveguide.SecretAreasModel
-import com.pickledgames.stardewvalleyguide.caveguide.SkullCavernModel
 import com.pickledgames.stardewvalleyguide.caveguide.VolcanoModel
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
@@ -20,8 +19,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
  * by `exploreDestinations`, so the monster page pushes a floor on its own tab (S7b-ASV-570). ASV-569 puts the root
  * ([CaveGuideRootScreen]) and the Mines home ([MinesHomeScreen]) here and registers every screen its rows push, each
  * Coming soon (bar title: the row's own) until its ticket replaces that call: ASV-570 (done) the floor browser, the
- * treasure list and the floor, ASV-571 (done) the resource finder and the prep checklist, ASV-574 the Skull Cavern,
- * ASV-578 the Volcano Dungeon, ASV-579 the Forge and the secret areas. The route file is edited along that chain, one ticket at
+ * treasure list and the floor, ASV-571 (done) the resource finder and the prep checklist, ASV-574 (done) the Skull
+ * Cavern, ASV-578 the Volcano Dungeon, ASV-579 the Forge and the secret areas. The route file is edited along that chain, one ticket at
  * a time.
  */
 
@@ -80,7 +79,7 @@ object CaveGuideRoutes {
 /**
  * `caveGuide`, its screens and `caveGuide/floor/{area}/{floor}` on [tab]: the root ([CaveGuideRootScreen]), the Mines
  * home ([MinesHomeScreen]), the floor browser, the treasure list and a floor (ASV-570), the resource finder and the prep
- * checklist (ASV-571), and Coming soon for every other
+ * checklist (ASV-571), the Skull Cavern planner (ASV-574), and Coming soon for every other
  * screen the Mines home pushes, each naming its own bar title.
  */
 fun NavGraphBuilder.caveGuideDestinations(tab: ShellTab, deps: ExploreDependenciesProvider) {
@@ -90,7 +89,7 @@ fun NavGraphBuilder.caveGuideDestinations(tab: ShellTab, deps: ExploreDependenci
     composable(CaveGuideRoutes.treasure(tab)) { TreasureScreen(deps(tab), tab) }
     composable(CaveGuideRoutes.finder(tab)) { ResourceFinderScreen(deps(tab), tab) }
     composable(CaveGuideRoutes.prep(tab)) { PrepChecklistScreen(deps(tab)) }
-    soon(CaveGuideRoutes.skull(tab), SkullCavernModel.SCREEN_NAME)
+    composable(CaveGuideRoutes.skull(tab)) { SkullCavernScreen(deps(tab)) }
     soon(CaveGuideRoutes.volcano(tab), VolcanoModel.SCREEN_NAME)
     soon(CaveGuideRoutes.forge(tab), ForgeModel.SCREEN_NAME)
     soon(CaveGuideRoutes.secretAreas(tab), SecretAreasModel.SCREEN_NAME)

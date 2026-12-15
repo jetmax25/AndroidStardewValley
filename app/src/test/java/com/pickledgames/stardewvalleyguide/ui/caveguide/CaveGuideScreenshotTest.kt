@@ -13,8 +13,11 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.caveguide.MinesHomeModel
+import com.pickledgames.stardewvalleyguide.caveguide.LuckTier
 import com.pickledgames.stardewvalleyguide.caveguide.MinesPrepChecklist
 import com.pickledgames.stardewvalleyguide.caveguide.MinesProgress
+import com.pickledgames.stardewvalleyguide.caveguide.RunKit
+import com.pickledgames.stardewvalleyguide.caveguide.SkullCavernProgress
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -45,7 +48,8 @@ import org.robolectric.annotation.GraphicsMode
  * to, as a monster's spawn row opens it) and `caveguide_treasure_{light,dark}` (the treasure list, floor 10's chest
  * collected, the floors past 37 "Not reached yet"). ASV-571 adds `caveguide_finder_{light,dark}` (the resource finder with
  * Gold Ore picked at deepest floor 37: the chips, its header and "Best floors") and `caveguide_prep_{light,dark}` (the
- * shipped prep list with one custom line, "Torch"). Goldens live in `app/src/test/screenshots/`;
+ * shipped prep list with one custom line, "Torch"). ASV-574 adds `caveguide_skull_{light,dark}` (the Skull Cavern planner
+ * with the demo kit, ordinary luck, 10 staircases and 6 bombs, at deepest floor 119 so the locked banner shows). Goldens live in `app/src/test/screenshots/`;
  * `./gradlew recordRoborazziDebug` rewrites them. Later tickets of the chain add theirs here.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -121,6 +125,22 @@ class CaveGuideScreenshotTest {
     @Test fun prep_light() = prep("caveguide_prep_light", dark = false)
 
     @Test fun prep_dark() = prep("caveguide_prep_dark", dark = true)
+
+    @Test fun skull_light() = skull("caveguide_skull_light", dark = false)
+
+    @Test fun skull_dark() = skull("caveguide_skull_dark", dark = true)
+
+    /**
+     * The demo kit at deepest 119. The kit and the luck are written before the screen is composed: a luck write is
+     * several one-row writes, and no shot may catch a frame in between.
+     */
+    private fun skull(name: String, dark: Boolean) {
+        runBlocking {
+            MinesProgress(farmStore, farm).setDeepestFloor(119)
+            SkullCavernProgress(farmStore, farm).setLastKit(RunKit(luck = LuckTier.NEUTRAL, staircases = 10, bombs = 6))
+        }
+        capture(name, dark, ready = SkullCavernTags.ESTIMATE) { SkullCavernScreen(deps) }
+    }
 
     /** Gold Ore picked at deepest 37: its header, "Best floors" lines and the quick chips above them. */
     private fun finder(name: String, dark: Boolean) {
