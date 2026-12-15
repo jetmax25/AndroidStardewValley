@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.navigation.NavHostController
@@ -60,8 +61,8 @@ import org.robolectric.annotation.Config
  * `testTheFourBrowseRowsOpenTheirOwnScreens` and `Packages/AppShell/Tests/AppShellTests/MonstersWiringTests.swift:101`
  * `testACaveGuideMonsterNameOpensItsDetailOnTheSameStack` at `034ccf35`. iOS asserts `nav.viewControllers.count` and the
  * pushed controller's title; here every push is asserted with [ShellNavigator.currentRoute] and the pushed bar's title
- * (Coming soon, until ASV-571 / 574 / 578 / 579 replace each placeholder; ASV-570 has replaced the floor browser, the
- * treasure list and the floor). ASV-570 adds by name iOS `MonstersWiringTests.swift:123`
+ * (Coming soon, until ASV-574 / 578 / 579 replace each placeholder; ASV-570 has replaced the floor browser, the
+ * treasure list and the floor, ASV-571 the resource finder and the prep checklist). ASV-570 adds by name iOS `MonstersWiringTests.swift:123`
  * `testAMinesSpawnRowOpensTheCaveGuidesFloorOnTheSameStack` and `MinesScreenTests.swift:332`
  * `testMakeFloorOpensTheFloorBrowserOnTheMinesFloorOnly`.
  */
@@ -271,6 +272,35 @@ class CaveGuideRoutesTest {
             back()
             assertEquals(CaveGuideRoutes.mines(tab), route())
         }
+    }
+
+    /**
+     * The finder and the prep checklist on the Villagers tab: a drop row pushes the monster's page on that tab (not
+     * Explore's), and the prep checklist opens there with its rows.
+     */
+    @Test
+    fun theFinderAndThePrepChecklistWorkOnTheVillagersTab() {
+        showShell()
+        val tab = ShellTab.Villagers
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(tab.key)).performClick()
+        push(CaveGuideRoutes.finder(tab))
+        waitForBar("Resource finder")
+        waitFor("no chips") { exists(hasTestTag("caveGuide.finder.chip.(O)384")) }
+        compose.onNodeWithTag("caveGuide.finder.chip.(O)384").performClick()
+        val drop = SemanticsMatcher("a drop row") {
+            it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("caveGuide.finder.drop.") == true
+        }
+        waitFor("no monster drop row") { exists(drop) }
+        val id = compose.onAllNodes(drop).fetchSemanticsNodes().first().config[SemanticsProperties.TestTag].removePrefix("caveGuide.finder.drop.")
+        compose.onAllNodes(drop).onFirst().performClick()
+        assertEquals(MonstersRoutes.monster(tab, id), route())
+        back()
+        assertEquals(CaveGuideRoutes.finder(tab), route())
+
+        push(CaveGuideRoutes.prep(tab))
+        waitForBar("Prep checklist")
+        waitFor("no Reset") { exists(hasTestTag(PrepChecklistTags.RESET)) }
+        assertEquals(CaveGuideRoutes.prep(tab), route())
     }
 
     /** The monster page of [id] on [tab], its spawn rows drawn. */

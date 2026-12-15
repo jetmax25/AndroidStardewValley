@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +41,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
+import com.pickledgames.stardewvalleyguide.ui.design.StardewListScrollState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSearchField
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.rememberKeyedScope
@@ -61,6 +60,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /** The resource finder's test tags (iOS accessibility identifiers, `caveGuide.finder.*`). */
 object ResourceFinderTags {
+    /** The list under the bar. */
+    const val LIST: String = "caveGuide.finder.list"
     const val SEARCH: String = "caveGuide.finder.search"
     const val HEADER: String = "caveGuide.finder.header"
     const val NO_RESULTS: String = "caveGuide.finder.noResults"
@@ -118,7 +119,7 @@ internal fun ResourceFinderScreen(
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(ResourceFinderModel.SCREEN_NAME, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
-            ResourceFinder(tables, deps, tab, onModelBuilt, Modifier.weight(1f).fillMaxWidth())
+            ResourceFinder(tables, deps, tab, onModelBuilt, Modifier.weight(1f).fillMaxWidth().testTag(ResourceFinderTags.LIST))
         }
     }
 }
@@ -129,7 +130,7 @@ internal fun ResourceFinderScreen(
  * model back (typing clears it there). The model is this visit's, built on a scope keyed as it is
  * ([rememberKeyedScope], A14, A18). The finder keeps no list choices to reload; its Dangerous mode is read through the
  * progress flow, so a switch made on the Mines home shows with no re-read (iOS `viewWillAppear` calls `reload()`). The
- * openers are set in a [DisposableEffect] and cleared, by identity, when the screen leaves (A22). Back keeps the scroll.
+ * openers are set in a [DisposableEffect] and cleared, by identity, when the screen leaves (A22). Back keeps the scroll ([StardewListScrollState.Saver], settled once the rows arrive).
  */
 @Composable
 private fun ResourceFinder(
@@ -141,12 +142,14 @@ private fun ResourceFinder(
 ) {
     var search by rememberSaveable { mutableStateOf("") }
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
-    val listState = rememberLazyListState()
+    // Back keeps the scroll: the rows arrive after the first measure (header only), which a plain list state would clamp.
+    val scroll = rememberSaveable(saver = StardewListScrollState.Saver) { StardewListScrollState() }
+    LaunchedEffect(scroll) { scroll.restoreWhenRowsArrive() }
     val farmId by remember(deps.farmStore) { deps.farmStore.currentFarmId() }.collectAsState(initial = null)
     val id = farmId
     val player = rememberChecklistPlayer()
     if (tables == null || id == null) {
-        FinderList(listState, search, { search = it }, modifier) {}
+        FinderList(scroll, search, { search = it }, modifier) {}
         return
     }
     val modelScope = rememberKeyedScope(tables, id, player, deps.farmStore)
@@ -179,7 +182,7 @@ private fun ResourceFinder(
         }
     }
     val state by model.state.collectAsState()
-    FinderList(listState, search, { text -> search = text; model.setSearch(text) }, modifier) {
+    FinderList(scroll, search, { text -> search = text; model.setSearch(text) }, modifier) {
         if (!state.isLoaded) return@FinderList
         if (state.showsResults) {
             state.noResultsMessage?.let { message ->
@@ -208,13 +211,13 @@ private fun ResourceFinder(
 /** The field above [content]: iOS `CaveGuideSearchField`, CoreUI's list field with no "Sort & filter". */
 @Composable
 private fun FinderList(
-    state: LazyListState,
+    scroll: StardewListScrollState,
     search: String,
     onSearchChange: (String) -> Unit,
     modifier: Modifier,
     content: LazyListScope.() -> Unit,
 ) {
-    LazyColumn(modifier = modifier, state = state) {
+    LazyColumn(modifier = modifier, state = scroll.list) {
         item(key = "caveGuide.finder.field") {
             // The list header's padding (`StardewListHeader`).
             Box(

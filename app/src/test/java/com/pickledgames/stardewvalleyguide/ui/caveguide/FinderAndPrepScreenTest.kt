@@ -27,6 +27,7 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Density
@@ -616,6 +617,82 @@ class FinderAndPrepScreenTest {
         assertEquals("Iron Ore", description(ResourceFinderTags.HEADER))
         assertEquals("ore", fieldText(ResourceFinderModel.PLACEHOLDER))
         assertEquals(MinesFixtures.IRON, finderModels.last().state.value.selectedItemId)
+    }
+
+    /**
+     * Back keeps the page's scroll (iOS keeps the controller): with a long result list scrolled to its last row, a restore
+     * puts the list back there although the rows arrive after the first measure (header only).
+     */
+    @Test
+    fun aRestoredFinderKeepsItsScroll() {
+        val restoration = StateRestorationTester(compose)
+        hostFinder(tables = MinesFixtures.REAL, tester = restoration)
+        waitFor("no chips") { exists(ResourceFinderTags.chip("(O)378")) }
+        typeInFinder("e")
+        waitFor("no results") { finderModels.single().state.value.results.size > 20 }
+        val last = finderModels.single().state.value.results.last()
+        compose.onNodeWithTag(ResourceFinderTags.LIST).performScrollToNode(hasTestTag(ResourceFinderTags.result(last.id)))
+        compose.waitForIdle()
+        val first = finderModels.single().state.value.results.first()
+        assertFalse("the list did not scroll", exists(ResourceFinderTags.result(first.id)))
+
+        restoration.emulateSavedInstanceStateRestore()
+        waitFor("no second model") { finderModels.size == 2 }
+        waitFor("the restored list lost its scroll") { exists(ResourceFinderTags.result(last.id)) }
+        assertFalse("the restored list went back to the top", exists(ResourceFinderTags.result(first.id)))
+    }
+
+    /**
+     * LANES rule 6: with the tables read but the farm's rows not yet (the model built, not loaded), only the list's header
+     * draws: no Reset, no plank, no "Add an item" row.
+     */
+    @Test
+    fun thePrepListDrawsOnlyItsHeaderUntilTheFarmsRowsAreRead() {
+        compose.mainClock.autoAdvance = false
+        hostPrep()
+        compose.mainClock.advanceTimeByFrame()
+        assertTrue("the model was not built", prepModels.isNotEmpty())
+        assertFalse("the model was already loaded", prepModels.single().state.value.isLoaded)
+        assertFalse("Reset drew before the rows were read", exists(PrepChecklistTags.RESET))
+        assertFalse(exists(PrepChecklistTags.ADD))
+        assertFalse(shows("Food"))
+        field(PrepChecklistModel.PLACEHOLDER).assertExists()
+        compose.mainClock.autoAdvance = true
+        waitFor("the rows never drew") { exists(PrepChecklistTags.RESET) }
+    }
+
+    /** A restore keeps the prep list's search text, the open alert and its text. */
+    @Test
+    fun aRestoredPrepListKeepsItsSearchAndItsOpenAlert() {
+        val restoration = StateRestorationTester(compose)
+        hostPrep(tester = restoration)
+        waitFor("no prep rows") { exists(PrepChecklistTags.ADD) }
+        field(PrepChecklistModel.PLACEHOLDER).performTextInput("a")
+        waitFor("the search did not filter") { prepModels.single().state.value.search == "a" }
+        tap(PrepChecklistTags.ADD)
+        waitFor("the alert did not open") { exists(PrepChecklistTags.PROMPT_FIELD) }
+        compose.onNodeWithTag(PrepChecklistTags.PROMPT_FIELD).performTextInput("Tor")
+        compose.waitForIdle()
+
+        restoration.emulateSavedInstanceStateRestore()
+        waitFor("no second model") { prepModels.size == 2 }
+        waitFor("the alert was lost") { exists(PrepChecklistTags.PROMPT_FIELD) }
+        assertEquals("Tor", fieldValue(PrepChecklistTags.PROMPT_FIELD))
+        assertEquals("a", fieldText(PrepChecklistModel.PLACEHOLDER))
+        assertEquals("a", prepModels.last().search.value)
+    }
+
+    /** The open "Sort & filter" sheet is saved too. */
+    @Test
+    fun aRestoredPrepListKeepsItsOpenSheet() {
+        val restoration = StateRestorationTester(compose)
+        hostPrep(tester = restoration)
+        waitFor("no prep rows") { exists(PrepChecklistTags.RESET) }
+        compose.onNode(hasContentDescription("Sort & filter", substring = true)).performClick()
+        val hide = hasText("Hide completed")
+        waitFor("the sheet did not open") { compose.onAllNodes(hide, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        restoration.emulateSavedInstanceStateRestore()
+        waitFor("the sheet was lost") { compose.onAllNodes(hide, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** While the tables load, only the field draws: no chip, no plank (LANES rule 6). */

@@ -337,8 +337,10 @@ internal fun PrepRemoveButton(onClick: () -> Unit, modifier: Modifier = Modifier
     val colors = StardewTheme.colors
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier
+        // The tag sits after the padding and before the size: its bounds are the 44 dp square itself.
+        modifier = Modifier
             .padding(vertical = StardewRowMetric.gap / 2)
+            .then(modifier)
             .size(StardewRowMetric.minimumSide)
             .background(colors.surfaceRow)
             .clearAndSetSemantics {}
