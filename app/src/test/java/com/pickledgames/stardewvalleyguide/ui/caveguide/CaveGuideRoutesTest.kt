@@ -14,6 +14,8 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -21,6 +23,7 @@ import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideTables
 import com.pickledgames.stardewvalleyguide.caveguide.MinesHomeModel
 import com.pickledgames.stardewvalleyguide.caveguide.MinesProgress
 import com.pickledgames.stardewvalleyguide.caveguide.SkullCavernModel
+import com.pickledgames.stardewvalleyguide.caveguide.VolcanoModel
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
@@ -62,11 +65,13 @@ import org.robolectric.annotation.Config
  * `testTheFourBrowseRowsOpenTheirOwnScreens` and `Packages/AppShell/Tests/AppShellTests/MonstersWiringTests.swift:101`
  * `testACaveGuideMonsterNameOpensItsDetailOnTheSameStack` at `034ccf35`. iOS asserts `nav.viewControllers.count` and the
  * pushed controller's title; here every push is asserted with [ShellNavigator.currentRoute] and the pushed bar's title
- * (Coming soon, until ASV-578 / 579 replace each placeholder; ASV-570 has replaced the floor browser, the
- * treasure list and the floor, ASV-571 the resource finder and the prep checklist, ASV-574 the Skull Cavern). ASV-570
+ * (Coming soon, until ASV-579 replaces the Forge and secret-area placeholders; ASV-570 has replaced the floor browser, the
+ * treasure list and the floor, ASV-571 the resource finder and the prep checklist, ASV-574 the Skull Cavern, ASV-578 the Volcano Dungeon). ASV-570
  * adds by name iOS `MonstersWiringTests.swift:123` `testAMinesSpawnRowOpensTheCaveGuidesFloorOnTheSameStack` and
  * `MinesScreenTests.swift:332` `testMakeFloorOpensTheFloorBrowserOnTheMinesFloorOnly`. ASV-574 adds the route half of
- * `CaveGuideWiringTests.swift:156` `testABombLabelOpensTheSharedItemDetail` ([aBombLabelOpensTheSharedItemDetail]).
+ * `CaveGuideWiringTests.swift:156` `testABombLabelOpensTheSharedItemDetail` ([aBombLabelOpensTheSharedItemDetail]). ASV-578 adds
+ * the push half of `CaveAreasScreenTests.swift:179` `testTheFeatureChipsOpenTheForgeAndShowTheDwarfShop`
+ * ([openForgePushesTheForgeAndShowDwarfShopPushesNothing]).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h2400dp")
@@ -412,6 +417,130 @@ class CaveGuideRoutesTest {
         waitForBar("Floor browser")
         waitFor("no first floor") { exists(hasTestTag(FloorBrowserTags.row(1))) }
         assertFalse("a Volcano link opened a floor", exists(hasTestTag(MinesFloorRowTags.floor(1))))
+    }
+
+    /** The Volcano screen on [tab], its floor rows drawn. */
+    private fun openVolcano(tab: ShellTab) {
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(tab.key)).performClick()
+        push(CaveGuideRoutes.volcano(tab))
+        waitForBar(VolcanoModel.SCREEN_NAME)
+        waitFor("the Volcano's floors are not drawn") { exists(hasTestTag(VolcanoTags.floor(1))) }
+    }
+
+    private fun volcanoAction(floor: Int, name: String): (() -> Boolean)? =
+        compose.onNodeWithTag(VolcanoTags.floor(floor)).fetchSemanticsNode()
+            .config.getOrNull(SemanticsActions.CustomActions).orEmpty().firstOrNull { it.label == name }?.action
+
+    /**
+     * The push half of iOS `testTheFeatureChipsOpenTheForgeAndShowTheDwarfShop`: on the Volcano screen (Explore and
+     * Villagers) "Open Forge" on floor 10 pushes the Forge on the same tab (`CaveGuideRoutes.forge(tab)`, ASV-579's screen
+     * after the Coming soon placeholder of ASV-569) and Back is the Volcano; "Show Dwarf shop" on floor 5 pushes nothing
+     * (the route stays the Volcano). The scroll to the section is pinned by
+     * `VolcanoScreenTest.showDwarfShopScrollsToTheShopOnceAndPushesNothing`, in a window short enough to need it.
+     */
+    @Test
+    fun openForgePushesTheForgeAndShowDwarfShopPushesNothing() {
+        showShell()
+        for (tab in listOf(ShellTab.Explore, ShellTab.Villagers)) {
+            openVolcano(tab)
+            assertEquals("tab/${tab.key}/caveGuide/volcano", route())
+            scrollToFloor(10)
+            val forge = volcanoAction(10, "Open Forge")
+            assertNotNull("no \"Open Forge\" action on floor 10", forge)
+            compose.runOnIdle { forge!!() }
+            compose.waitForIdle()
+            assertEquals("Open Forge on ${tab.key}", CaveGuideRoutes.forge(tab), route())
+            assertEquals("tab/${tab.key}/caveGuide/forge", route())
+            waitForBar("Forge")
+            back()
+            assertEquals(CaveGuideRoutes.volcano(tab), route())
+            waitFor("the Volcano's floors are not drawn after Back") { exists(hasTestTag(VolcanoTags.floor(10))) }
+
+            scrollToFloor(5)
+            val shop = volcanoAction(5, "Show Dwarf shop")
+            assertNotNull("no \"Show Dwarf shop\" action on floor 5", shop)
+            compose.runOnIdle { shop!!() }
+            compose.waitForIdle()
+            assertEquals("Show Dwarf shop pushed a screen on ${tab.key}", CaveGuideRoutes.volcano(tab), route())
+        }
+    }
+
+    /**
+     * On the Volcano screen of each tab a resource icon opens the shared item page of its item on that tab, a monster
+     * name pushes the monster's page on that tab, and a floor's box writes without going back; Back is the Volcano.
+     */
+    @Test
+    fun aVolcanoIconAndMonsterNameOpenTheirPagesOnTheSameTab() {
+        showShell()
+        for (tab in listOf(ShellTab.Explore, ShellTab.Villagers)) {
+            openVolcano(tab)
+            scrollToFloor(1)
+            val copper = volcanoAction(1, "Open Copper Ore")
+            assertNotNull("no \"Open Copper Ore\" action", copper)
+            compose.runOnIdle { copper!!() }
+            compose.waitForIdle()
+            assertEquals(ShellRoutes.item(tab, "(O)378"), route())
+            back()
+            assertEquals(CaveGuideRoutes.volcano(tab), route())
+
+            scrollToFloor(1)
+            val sprite = volcanoAction(1, "Show Magma Sprite")
+            assertNotNull("no \"Show Magma Sprite\" action", sprite)
+            compose.runOnIdle { sprite!!() }
+            compose.waitForIdle()
+            assertEquals(MonstersRoutes.monster(tab, "magma-sprite"), route())
+            back()
+            assertEquals(CaveGuideRoutes.volcano(tab), route())
+
+            // A box is an edit in place: the route stays the Volcano.
+            scrollToFloor(10)
+            compose.onNodeWithTag(VolcanoTags.floor(10)).performSemanticsAction(SemanticsActions.OnClick)
+            waitFor("floor 10 was not checked") {
+                compose.onNodeWithTag(VolcanoTags.floor(10)).fetchSemanticsNode().config
+                    .getOrNull(SemanticsProperties.StateDescription) == "Reached"
+            }
+            assertEquals("the box went back", CaveGuideRoutes.volcano(tab), route())
+            compose.onNodeWithTag(VolcanoTags.floor(10)).performSemanticsAction(SemanticsActions.OnClick)
+            waitFor("floor 10 was not unchecked") {
+                compose.onNodeWithTag(VolcanoTags.floor(10)).fetchSemanticsNode().config
+                    .getOrNull(SemanticsProperties.StateDescription) == "Not reached"
+            }
+        }
+    }
+
+    /** Scrolls the Volcano's list to [floor]'s row; retried until the list has laid out its rows (after a Back it is slower on CI). */
+    private fun scrollToFloor(floor: Int) {
+        var last: Throwable? = null
+        waitFor("the Volcano's list did not scroll to floor $floor (last failure: ${last?.message?.take(300)})") {
+            last = runCatching {
+                compose.onNodeWithTag(VolcanoTags.LIST).performScrollToNode(hasTestTag(VolcanoTags.floor(floor)))
+            }.exceptionOrNull()
+            last == null && exists(hasTestTag(VolcanoTags.floor(floor)))
+        }
+        compose.waitForIdle()
+    }
+
+    /**
+     * Back from a page keeps the list's scroll (iOS keeps the controller): scrolled to the last dwarf-shop row, "Open
+     * Forge" is reached through the scroll back to floor 10, and Back returns with the list where it was left.
+     */
+    @Test
+    fun backFromAPageKeepsTheVolcanosScroll() {
+        showShell()
+        val tab = ShellTab.Explore
+        openVolcano(tab)
+        scrollToFloor(10)
+        val forge = volcanoAction(10, "Open Forge")
+        compose.onNodeWithTag(VolcanoTags.LIST).performScrollToNode(hasTestTag(VolcanoTags.shop("pink-bow")))
+        compose.waitForIdle()
+        assertFalse("the list did not scroll", exists(hasTestTag(VolcanoTags.floor(1))))
+        compose.runOnIdle { forge!!() }
+        compose.waitForIdle()
+        assertEquals(CaveGuideRoutes.forge(tab), route())
+        back()
+        assertEquals(CaveGuideRoutes.volcano(tab), route())
+        waitFor("the shop row is not back in view") { exists(hasTestTag(VolcanoTags.shop("pink-bow"))) }
+        assertFalse("Back put the list at the top", exists(hasTestTag(VolcanoTags.floor(1))))
     }
 
     private companion object {

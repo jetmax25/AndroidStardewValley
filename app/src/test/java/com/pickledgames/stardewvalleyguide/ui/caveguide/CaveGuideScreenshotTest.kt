@@ -17,7 +17,9 @@ import com.pickledgames.stardewvalleyguide.caveguide.LuckTier
 import com.pickledgames.stardewvalleyguide.caveguide.MinesPrepChecklist
 import com.pickledgames.stardewvalleyguide.caveguide.MinesProgress
 import com.pickledgames.stardewvalleyguide.caveguide.RunKit
+import com.pickledgames.stardewvalleyguide.caveguide.MinesFixtures
 import com.pickledgames.stardewvalleyguide.caveguide.SkullCavernProgress
+import com.pickledgames.stardewvalleyguide.caveguide.VolcanoProgress
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -49,7 +51,8 @@ import org.robolectric.annotation.GraphicsMode
  * collected, the floors past 37 "Not reached yet"). ASV-571 adds `caveguide_finder_{light,dark}` (the resource finder with
  * Gold Ore picked at deepest floor 37: the chips, its header and "Best floors") and `caveguide_prep_{light,dark}` (the
  * shipped prep list with one custom line, "Torch"). ASV-574 adds `caveguide_skull_{light,dark}` (the Skull Cavern planner
- * with the demo kit, ordinary luck, 10 staircases and 6 bombs, at deepest floor 119 so the locked banner shows). Goldens live in `app/src/test/screenshots/`;
+ * with the demo kit, ordinary luck, 10 staircases and 6 bombs, at deepest floor 119 so the locked banner shows). ASV-578 adds
+ * `caveguide_volcano_{light,dark}` (the Volcano Dungeon with Ginger Island locked, so the banner shows, and floor 3 reached). Goldens live in `app/src/test/screenshots/`;
  * `./gradlew recordRoborazziDebug` rewrites them. Later tickets of the chain add theirs here.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -129,6 +132,20 @@ class CaveGuideScreenshotTest {
     @Test fun skull_light() = skull("caveguide_skull_light", dark = false)
 
     @Test fun skull_dark() = skull("caveguide_skull_dark", dark = true)
+
+    @Test fun volcano_light() = volcano("caveguide_volcano_light", dark = false)
+
+    @Test fun volcano_dark() = volcano("caveguide_volcano_dark", dark = true)
+
+    /** The Volcano on a farm with Ginger Island locked (the banner shows), floor 3 reached; written before the screen is composed. */
+    private fun volcano(name: String, dark: Boolean) {
+        val tables = MinesFixtures.REAL
+        runBlocking {
+            val progress = VolcanoProgress(tables.caveAreas.volcanoFloors, tables.caveAreas.volcanoDwarfShop, farmStore, farm)
+            progress.toggle(progress.floors.first { it.floor == 3 })
+        }
+        capture(name, dark, ready = VolcanoTags.floor(3)) { VolcanoScreen(deps, ShellTab.Explore) }
+    }
 
     /**
      * The demo kit at deepest 119. The kit and the luck are written before the screen is composed: a luck write is
