@@ -214,8 +214,10 @@ class VolcanoScreenTest {
     private fun stored(): Set<String> = runBlocking { withTimeout(TIMEOUT) { store.completedIds(farm, CaveGuideDomains.VOLCANO).first() } }
 
     private fun scrollTo(tag: String) {
-        waitFor("the list did not scroll to $tag") {
-            runCatching { compose.onNodeWithTag(VolcanoTags.LIST).performScrollToNode(hasTestTag(tag)) }.isSuccess && exists(tag)
+        var last: Throwable? = null
+        waitFor("the list did not scroll to $tag (last failure: ${last?.message?.take(300)})") {
+            last = runCatching { compose.onNodeWithTag(VolcanoTags.LIST).performScrollToNode(hasTestTag(tag)) }.exceptionOrNull()
+            last == null && exists(tag)
         }
         compose.waitForIdle()
     }
@@ -277,6 +279,7 @@ class VolcanoScreenTest {
             val row = rows.first { it.floor == floor }
             val tag = VolcanoTags.floor(floor)
             assertEquals("floor $floor is not one stop", 1, compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().size)
+            assertTrue("floor $floor's node has child nodes", compose.onNodeWithTag(tag).fetchSemanticsNode().children.isEmpty())
             assertEquals(row.accessibilityLabel, descriptionOf(tag))
             assertEquals("Not reached", stateOf(tag))
             assertEquals(false, compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected))
@@ -631,6 +634,9 @@ class VolcanoScreenTest {
         assertEquals("Show Dwarf shop pushed something", emptyList<String>(), pushed.toList())
         assertEquals("Show Dwarf shop opened an item", emptyList<String>(), opened.toList())
         assertFalse("the floors stayed in view above the plank", exists(VolcanoTags.floor(1)))
+        // The plank itself is at the top of the list: it is drawn, and the floor row above it is not.
+        assertTrue("the Dwarf shop plank is not on screen", exists(hasText(VolcanoModel.DWARF_SHOP_TITLE), unmerged = true))
+        assertFalse("floor 10 is still in view above the plank", exists(VolcanoTags.floor(10)))
         // Scrolling away is not undone: the target was consumed.
         compose.onNodeWithTag(VolcanoTags.LIST).performScrollToNode(hasTestTag(VolcanoTags.floor(10)))
         compose.waitForIdle()
@@ -784,8 +790,8 @@ class VolcanoScreenTest {
             shadowOf(Looper.getMainLooper()).idle()
             models.last().farmId == other
         }
+        scrollTo(VolcanoTags.floor(7))
         waitFor("the other farm's floor 7 is not Reached") {
-            compose.onNodeWithTag(VolcanoTags.LIST).performScrollToNode(hasTestTag(VolcanoTags.floor(7)))
             exists(VolcanoTags.floor(7)) && stateOf(VolcanoTags.floor(7)) == "Reached"
         }
     }

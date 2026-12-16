@@ -435,7 +435,8 @@ class CaveGuideRoutesTest {
      * The push half of iOS `testTheFeatureChipsOpenTheForgeAndShowTheDwarfShop`: on the Volcano screen (Explore and
      * Villagers) "Open Forge" on floor 10 pushes the Forge on the same tab (`CaveGuideRoutes.forge(tab)`, ASV-579's screen
      * after the Coming soon placeholder of ASV-569) and Back is the Volcano; "Show Dwarf shop" on floor 5 pushes nothing
-     * and brings the "Dwarf shop" section into view (a shop row, drawn below every floor, appears).
+     * (the route stays the Volcano). The scroll to the section is pinned by
+     * `VolcanoScreenTest.showDwarfShopScrollsToTheShopOnceAndPushesNothing`, in a window short enough to need it.
      */
     @Test
     fun openForgePushesTheForgeAndShowDwarfShopPushesNothing() {
@@ -461,7 +462,6 @@ class CaveGuideRoutesTest {
             compose.runOnIdle { shop!!() }
             compose.waitForIdle()
             assertEquals("Show Dwarf shop pushed a screen on ${tab.key}", CaveGuideRoutes.volcano(tab), route())
-            waitFor("the Dwarf shop section is not in view") { exists(hasTestTag(VolcanoTags.shop("bomb"))) }
         }
     }
 
@@ -510,10 +510,12 @@ class CaveGuideRoutesTest {
 
     /** Scrolls the Volcano's list to [floor]'s row; retried until the list has laid out its rows (after a Back it is slower on CI). */
     private fun scrollToFloor(floor: Int) {
-        waitFor("the Volcano's list did not scroll to floor $floor") {
-            runCatching {
+        var last: Throwable? = null
+        waitFor("the Volcano's list did not scroll to floor $floor (last failure: ${last?.message?.take(300)})") {
+            last = runCatching {
                 compose.onNodeWithTag(VolcanoTags.LIST).performScrollToNode(hasTestTag(VolcanoTags.floor(floor)))
-            }.isSuccess && exists(hasTestTag(VolcanoTags.floor(floor)))
+            }.exceptionOrNull()
+            last == null && exists(hasTestTag(VolcanoTags.floor(floor)))
         }
         compose.waitForIdle()
     }
