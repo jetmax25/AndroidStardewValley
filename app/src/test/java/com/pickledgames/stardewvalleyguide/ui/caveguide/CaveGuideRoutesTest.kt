@@ -508,8 +508,13 @@ class CaveGuideRoutesTest {
         }
     }
 
+    /** Scrolls the Volcano's list to [floor]'s row; retried until the list has laid out its rows (after a Back it is slower on CI). */
     private fun scrollToFloor(floor: Int) {
-        compose.onNodeWithTag(VolcanoTags.LIST).performScrollToNode(hasTestTag(VolcanoTags.floor(floor)))
+        waitFor("the Volcano's list did not scroll to floor $floor") {
+            runCatching {
+                compose.onNodeWithTag(VolcanoTags.LIST).performScrollToNode(hasTestTag(VolcanoTags.floor(floor)))
+            }.isSuccess && exists(hasTestTag(VolcanoTags.floor(floor)))
+        }
         compose.waitForIdle()
     }
 

@@ -214,7 +214,9 @@ class VolcanoScreenTest {
     private fun stored(): Set<String> = runBlocking { withTimeout(TIMEOUT) { store.completedIds(farm, CaveGuideDomains.VOLCANO).first() } }
 
     private fun scrollTo(tag: String) {
-        compose.onNodeWithTag(VolcanoTags.LIST).performScrollToNode(hasTestTag(tag))
+        waitFor("the list did not scroll to $tag") {
+            runCatching { compose.onNodeWithTag(VolcanoTags.LIST).performScrollToNode(hasTestTag(tag)) }.isSuccess && exists(tag)
+        }
         compose.waitForIdle()
     }
 
