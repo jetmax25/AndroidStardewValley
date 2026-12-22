@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideDomains
 import com.pickledgames.stardewvalleyguide.caveguide.MinesHomeModel
 import com.pickledgames.stardewvalleyguide.caveguide.LuckTier
 import com.pickledgames.stardewvalleyguide.caveguide.MinesPrepChecklist
@@ -52,7 +53,9 @@ import org.robolectric.annotation.GraphicsMode
  * Gold Ore picked at deepest floor 37: the chips, its header and "Best floors") and `caveguide_prep_{light,dark}` (the
  * shipped prep list with one custom line, "Torch"). ASV-574 adds `caveguide_skull_{light,dark}` (the Skull Cavern planner
  * with the demo kit, ordinary luck, 10 staircases and 6 bombs, at deepest floor 119 so the locked banner shows). ASV-578 adds
- * `caveguide_volcano_{light,dark}` (the Volcano Dungeon with Ginger Island locked, so the banner shows, and floor 3 reached). Goldens live in `app/src/test/screenshots/`;
+ * `caveguide_volcano_{light,dark}` (the Volcano Dungeon with Ginger Island locked, so the banner shows, and floor 3 reached).
+ * ASV-579 adds `caveguide_forge_{light,dark}` (the Forge with "All" picked) and `caveguide_secret_areas_{light,dark}`
+ * (the secret areas with Quarry Mine done). Goldens live in `app/src/test/screenshots/`;
  * `./gradlew recordRoborazziDebug` rewrites them. Later tickets of the chain add theirs here.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -136,6 +139,25 @@ class CaveGuideScreenshotTest {
     @Test fun volcano_light() = volcano("caveguide_volcano_light", dark = false)
 
     @Test fun volcano_dark() = volcano("caveguide_volcano_dark", dark = true)
+
+    @Test fun forge_light() = forge("caveguide_forge_light", dark = false)
+
+    @Test fun forge_dark() = forge("caveguide_forge_dark", dark = true)
+
+    @Test fun secret_areas_light() = secretAreas("caveguide_secret_areas_light", dark = false)
+
+    @Test fun secret_areas_dark() = secretAreas("caveguide_secret_areas_dark", dark = true)
+
+    /** The Forge with "All" picked (nothing saved). */
+    private fun forge(name: String, dark: Boolean) {
+        capture(name, dark, ready = ForgeTags.row("artful")) { ForgeScreen(deps) }
+    }
+
+    /** The secret areas with Quarry Mine done, written before the screen is composed. */
+    private fun secretAreas(name: String, dark: Boolean) {
+        runBlocking { farmStore.setCompleted(farm, CaveGuideDomains.CAVE_AREAS, "quarry-mine", true) }
+        capture(name, dark, ready = SecretAreasTags.row("quarry-mine")) { SecretAreasScreen(deps) }
+    }
 
     /** The Volcano on a farm with Ginger Island locked (the banner shows), floor 3 reached; written before the screen is composed. */
     private fun volcano(name: String, dark: Boolean) {

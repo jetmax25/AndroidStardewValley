@@ -20,8 +20,10 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideTables
+import com.pickledgames.stardewvalleyguide.caveguide.ForgeModel
 import com.pickledgames.stardewvalleyguide.caveguide.MinesHomeModel
 import com.pickledgames.stardewvalleyguide.caveguide.MinesProgress
+import com.pickledgames.stardewvalleyguide.caveguide.SecretAreasModel
 import com.pickledgames.stardewvalleyguide.caveguide.SkullCavernModel
 import com.pickledgames.stardewvalleyguide.caveguide.VolcanoModel
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -37,6 +39,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.monsters.MonsterDetailTags
 import com.pickledgames.stardewvalleyguide.ui.monsters.MonstersRoutes
+import com.pickledgames.stardewvalleyguide.ui.shell.COMING_SOON_TAG
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -65,13 +68,13 @@ import org.robolectric.annotation.Config
  * `testTheFourBrowseRowsOpenTheirOwnScreens` and `Packages/AppShell/Tests/AppShellTests/MonstersWiringTests.swift:101`
  * `testACaveGuideMonsterNameOpensItsDetailOnTheSameStack` at `034ccf35`. iOS asserts `nav.viewControllers.count` and the
  * pushed controller's title; here every push is asserted with [ShellNavigator.currentRoute] and the pushed bar's title
- * (Coming soon, until ASV-579 replaces the Forge and secret-area placeholders; ASV-570 has replaced the floor browser, the
- * treasure list and the floor, ASV-571 the resource finder and the prep checklist, ASV-574 the Skull Cavern, ASV-578 the Volcano Dungeon). ASV-570
+ * (every screen is real since ASV-579 replaced the last placeholders, the Forge's and the secret areas'). ASV-570
  * adds by name iOS `MonstersWiringTests.swift:123` `testAMinesSpawnRowOpensTheCaveGuidesFloorOnTheSameStack` and
  * `MinesScreenTests.swift:332` `testMakeFloorOpensTheFloorBrowserOnTheMinesFloorOnly`. ASV-574 adds the route half of
  * `CaveGuideWiringTests.swift:156` `testABombLabelOpensTheSharedItemDetail` ([aBombLabelOpensTheSharedItemDetail]). ASV-578 adds
  * the push half of `CaveAreasScreenTests.swift:179` `testTheFeatureChipsOpenTheForgeAndShowTheDwarfShop`
- * ([openForgePushesTheForgeAndShowDwarfShopPushesNothing]).
+ * ([openForgePushesTheForgeAndShowDwarfShopPushesNothing]). ASV-579 adds by name iOS `CaveGuideWiringTests.swift:122`
+ * `testAForgeCostChipOpensTheSharedItemDetail` ([aForgeCostChipOpensTheSharedItemDetail]).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h2400dp")
@@ -433,8 +436,8 @@ class CaveGuideRoutesTest {
 
     /**
      * The push half of iOS `testTheFeatureChipsOpenTheForgeAndShowTheDwarfShop`: on the Volcano screen (Explore and
-     * Villagers) "Open Forge" on floor 10 pushes the Forge on the same tab (`CaveGuideRoutes.forge(tab)`, ASV-579's screen
-     * after the Coming soon placeholder of ASV-569) and Back is the Volcano; "Show Dwarf shop" on floor 5 pushes nothing
+     * Villagers) "Open Forge" on floor 10 pushes the Forge on the same tab (`CaveGuideRoutes.forge(tab)`, ASV-579's screen) and
+     * Back is the Volcano; "Show Dwarf shop" on floor 5 pushes nothing
      * (the route stays the Volcano). The scroll to the section is pinned by
      * `VolcanoScreenTest.showDwarfShopScrollsToTheShopOnceAndPushesNothing`, in a window short enough to need it.
      */
@@ -541,6 +544,112 @@ class CaveGuideRoutesTest {
         assertEquals(CaveGuideRoutes.volcano(tab), route())
         waitFor("the shop row is not back in view") { exists(hasTestTag(VolcanoTags.shop("pink-bow"))) }
         assertFalse("Back put the list at the top", exists(hasTestTag(VolcanoTags.floor(1))))
+    }
+
+    /**
+     * Every root row reaches a real screen, on the Explore tab and on the Villagers tab: the pushed route is the row's
+     * own, its screen's list is drawn, and the Coming soon placeholder is not.
+     */
+    @Test
+    fun everyRootRowReachesARealScreen() {
+        val screens = mapOf(
+            CaveGuideRoot.Destination.MINES to ("mines" to MinesHomeTags.browse(MinesHomeModel.Destination.PREP)),
+            CaveGuideRoot.Destination.SKULL_CAVERN to ("skull" to SkullCavernTags.LIST),
+            CaveGuideRoot.Destination.VOLCANO to ("volcano" to VolcanoTags.LIST),
+            CaveGuideRoot.Destination.FORGE to ("forge" to ForgeTags.LIST),
+            CaveGuideRoot.Destination.SECRET_AREAS to ("secretAreas" to SecretAreasTags.LIST),
+        )
+        assertEquals(CaveGuideRoot.rows.map { it.destination }.toSet(), screens.keys)
+        showShell()
+        for (tab in listOf(ShellTab.Explore, ShellTab.Villagers)) {
+            openRoot(tab)
+            for (row in CaveGuideRoot.rows) {
+                val (path, tag) = screens.getValue(row.destination)
+                compose.onNodeWithTag(CaveGuideRootTags.row(row.destination)).performClick()
+                assertEquals("${row.title} on ${tab.key}", "tab/${tab.key}/caveGuide/$path", route())
+                waitFor("${row.title} on ${tab.key} did not draw its screen") { exists(hasTestTag(tag)) }
+                assertFalse("${row.title} on ${tab.key} is Coming soon", exists(hasTestTag(COMING_SOON_TAG)))
+                back()
+                waitForBar(CaveGuideRoot.TITLE)
+            }
+        }
+    }
+
+    private fun scrollForgeTo(tag: String) {
+        var last: Throwable? = null
+        waitFor("the Forge's list did not scroll to $tag (last failure: ${last?.message?.take(300)})") {
+            last = runCatching { compose.onNodeWithTag(ForgeTags.LIST).performScrollToNode(hasTestTag(tag)) }.exceptionOrNull()
+            last == null && exists(hasTestTag(tag))
+        }
+        compose.waitForIdle()
+    }
+
+    private fun action(tag: String, name: String): (() -> Boolean)? =
+        compose.onNodeWithTag(tag).fetchSemanticsNode()
+            .config.getOrNull(SemanticsActions.CustomActions).orEmpty().firstOrNull { it.label == name }?.action
+
+    /**
+     * iOS `testAForgeCostChipOpensTheSharedItemDetail`: with "All" picked, "Artful"'s "Open Cinder Shard" opens the
+     * shared item page of `(O)848` on the same tab (Explore and Villagers); Back is the Forge. The Sewers' "Open Rusty
+     * Key" does the same from the secret areas.
+     */
+    @Test
+    fun aForgeCostChipOpensTheSharedItemDetail() {
+        showShell()
+        for (tab in listOf(ShellTab.Explore, ShellTab.Villagers)) {
+            compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(tab.key)).performClick()
+            push(CaveGuideRoutes.forge(tab))
+            waitForBar(ForgeModel.SCREEN_NAME)
+            waitFor("no All pill") { exists(hasContentDescription(ForgeModel.ALL_TITLE)) }
+            compose.onNode(hasContentDescription(ForgeModel.ALL_TITLE)).performClick()
+            val artful = ForgeTags.row("artful")
+            scrollForgeTo(artful)
+            val cinder = action(artful, "Open Cinder Shard")
+            assertNotNull("no \"Open Cinder Shard\" action on Artful", cinder)
+            compose.runOnIdle { cinder!!() }
+            compose.waitForIdle()
+            assertEquals(ShellRoutes.item(tab, "(O)848"), route())
+            back()
+            assertEquals(CaveGuideRoutes.forge(tab), route())
+            back()
+
+            push(CaveGuideRoutes.secretAreas(tab))
+            waitForBar(SecretAreasModel.SCREEN_NAME)
+            val sewers = SecretAreasTags.row("sewers")
+            waitFor("the Sewers row is not drawn") { exists(hasTestTag(sewers)) }
+            val key = action(sewers, "Open Rusty Key")
+            assertNotNull("no \"Open Rusty Key\" action", key)
+            compose.runOnIdle { key!!() }
+            compose.waitForIdle()
+            assertEquals(ShellRoutes.item(tab, "(UNSOURCED)RustyKey"), route())
+            back()
+            assertEquals(CaveGuideRoutes.secretAreas(tab), route())
+            back()
+        }
+    }
+
+    /** Back from an item's page keeps the Forge's scroll, although the list reloads header first. */
+    @Test
+    fun backFromAPageKeepsTheForgesScroll() {
+        showShell()
+        val tab = ShellTab.Explore
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(tab.key)).performClick()
+        push(CaveGuideRoutes.forge(tab))
+        waitForBar(ForgeModel.SCREEN_NAME)
+        val tables = runBlocking { CaveGuideTables.of(guideData) }
+        val rows = ForgeModel(tables, ListDisplayOptionsStore(listPreferences), room.scope(), openItem = {}).state.value.rows
+        val first = ForgeTags.row(rows.first().id)
+        val last = ForgeTags.row(rows.last().id)
+        scrollForgeTo(last)
+        assertFalse("the list did not scroll", exists(hasTestTag(first)))
+        val open = action(last, rows.last().actions.first().name)
+        compose.runOnIdle { open!!() }
+        compose.waitForIdle()
+        assertEquals(ShellRoutes.item(tab, rows.last().costs.first().itemId), route())
+        back()
+        assertEquals(CaveGuideRoutes.forge(tab), route())
+        waitFor("the last row is not back in view") { exists(hasTestTag(last)) }
+        assertFalse("Back put the list at the top", exists(hasTestTag(first)))
     }
 
     private companion object {
