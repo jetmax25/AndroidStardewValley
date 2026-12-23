@@ -1,0 +1,44 @@
+# ASV-664: Translate Farm settings, Crops, Machines, Animals, Buildings and Notes
+
+| Status | Layer | Depends on |
+|--------|-------|------------|
+| todo | ui | ASV-660; every Sprint 8 ticket merged |
+
+**Parity row:** `docs/parity/MATRIX.md` → 6 languages
+**iOS reference (at `034ccf35`):** catalogs `FarmCreationFeature`, `FarmStorage`, `CropsFeature`, `ArtisanFeature`, `AnimalsFeature`, `BuildingsFeature`, `NotesFeature`
+
+## Scope
+
+Migrate every visible and spoken string of these packages to `tr` / `trc` / `trn`, following ASV-660 "Rules every migration ticket follows" (English bytes unchanged; iOS key where iOS has the string; identity never translated; getters, not `const` or cached `val`; `trn` for counts). About 358 candidate literals at `d7b15b33` (upper bound; some are ids). Group name: `farm`.
+
+Screens and surfaces: farms list, farm editor and settings (farm types, content packs, co-op), crops, plantings, fruit trees, harvest calculator, machines and chains, animals and chores, buildings and upgrade planner, notes and to-dos.
+
+- Farm type names the new screens draw go through `tr` with the stored enum name unchanged.
+- Text of user-made notes and to-dos is never translated; a to-do created from a page stores what was drawn, as iOS.
+
+**Files** (all under `app/src/main/java/com/pickledgames/stardewvalleyguide/`; the lane owns every file of these packages, including ones Sprint 8 added; listed are those with strings at `d7b15b33`): `animals/{AnimalChoresModel,AnimalRows,AnimalsBook,AnimalsText,RosterEntry}.kt`, `buildings/{BuildingsCatalog,BuildingsListModel,BuildingsTables,BuildingsText,UpgradePageModel,UpgradePlanner,UpgradePlannerModel}.kt`, `crops/{CropsListModel,CropsRows,CropsText,PlantingsModel}.kt`, `farm/{CommunityCenterSlots,CoopPlayers,CoopRoster,FarmDate,FarmSettingsModel,FarmStore,FarmsListModel,PlayerRecord}.kt`, `farmcalc/{MachineRecipeRows,ProfitCalculator}.kt`, `machines/{ArtisanText,ChainCalculatorModel,MachineRows}.kt`, `notes/{NotesText,TodoLink,TodosListModel,TrackerDomainIndex}.kt`, `ui/animals/AnimalsRoutes.kt`, `ui/buildings/BuildingsRoutes.kt`, `ui/crops/{CropPageScreen,CropsScreen,FruitTreePageScreen,PlantingsScreen}.kt`, `ui/farm/{FarmRoutes,FarmSettingsScreen}.kt`, `ui/machines/{MachinesRootScreen,MachinesRoutes}.kt`, `ui/notes/NotesRoutes.kt`. New: `app/src/main/assets/i18n/android/farm.json`, `app/src/test/resources/i18n/{migrated,allow}/farm.txt`, `app/src/test/java/com/pickledgames/stardewvalleyguide/l10n/FarmL10nTest.kt`. Existing tests: compile fixes only.
+
+Packages owned (all files, listed in `i18n/migrated`): `farm` (not `FarmDisplayName.kt`: ASV-660), `ui/farm`, `farmcalc`, `enums`, `crops`, `ui/crops`, `machines`, `ui/machines`, `animals`, `ui/animals`, `buildings`, `ui/buildings`, `notes`, `ui/notes`.
+
+## Out of scope
+
+- Packages owned by the other migration tickets (ASV-661 to 668); layout changes (ASV-673); multi-column lists (ASV-672).
+
+## Acceptance criteria
+
+- [ ] `i18n/migrated/farm.txt` lists every package above and `L10nSourceTest` passes (it fails if one string is left unwrapped or untranslated).
+- [ ] `FarmL10nTest` sweeps every screen named above in pseudo and `de`: green, and it fails when one `tr(` in a drawn string is removed (close-out shows the run).
+- [ ] The same test has the `de` plural/positional case and the same-rows-as-English write case.
+- [ ] Test: a farm saved in `ja` stores the same farm type, season and date values as in English.
+- [ ] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
+- [ ] Validate command green (`.claude/sprint-config.json`).
+
+## Decisions taken by agents
+
+| Decision | Why |
+|---|---|
+| This package set is one lane | Files are disjoint from every other migration ticket, so up to 5 run at once. |
+
+## Close-out
+
+(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
