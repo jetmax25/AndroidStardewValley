@@ -309,6 +309,32 @@ class GoalDataTest {
         assertEquals(2, after.count { it.isComplete })
     }
 
+    // MARK: - Co-op
+
+    /** A per-player domain reads the viewed farmhand's rows, never the host's. */
+    @Test
+    fun aViewedFarmhandsProgressIsTheirOwn() = runBlocking {
+        val farm = farm()
+        val player = CoopTestPlayers(store, preferences, room.scope()).farmhandViewed(farm.id, "farmhand")
+        val (hosts, theirs) = PerfectionTables(guideData).shippingCollection()
+        store.setCompleted(farm.id, PerfectionTrackers.SHIPPED, hosts.id, true)
+        store.setCompleted(farm.id, PerfectionTrackers.SHIPPED, theirs.id, true, player.forWrite(farm.id))
+
+        val done = data(farm, player).requirements(GoalKind.PERFECTION).filter { it.isComplete }.map { it.id }
+
+        assertEquals(listOf("produceShipped|${theirs.id}"), done)
+    }
+
+    /** The milestone is only a flourish: a table that cannot be read for it must not lose the tick. */
+    @Test
+    fun aFailedMilestoneReadStillTicksTheSlot() = runBlocking {
+        val farm = farm()
+        val checkOff = GoalCheckOff(store, guideData, bundleRows = { throw java.io.IOException("no bundles") })
+        val seen = reports { checkOff(farm, GoalKind.COMMUNITY_CENTER, "Spring Crops Bundle|Parsnip") }
+        assertEquals(setOf("spring-crops-bundle.(O)24"), done(farm, TrackerDomains.CC_STANDARD))
+        assertEquals(1, seen.size)
+    }
+
     // MARK: - Edits and planning
 
     @Test
