@@ -67,7 +67,7 @@ Commands (JDK 21, SSD SDK, `--no-daemon`):
 - The four Python checks: see the PR.
 - The full validate command was not run locally (the Mac is loaded); CI runs it, so that box stays unticked.
 
-Tests added: `PurchasesManagerTest` (23), `PurchaseEntitlementTest` (13), `PlayConnectionTest` (5), one in `ProEntitlementTest`. `AdsManagerProTest` is unchanged and passes.
+Tests added: `PurchasesManagerTest` (22), `PurchaseEntitlementTest` (13), `PlayConnectionTest` (5), one in `ProEntitlementTest`. `AdsManagerProTest` is unchanged and passes.
 
 Each new test was seen to fail with the code broken on purpose, then restored:
 
