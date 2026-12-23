@@ -170,8 +170,17 @@ tasks.withType(Test).configureEach {
 // 1.5 x the task's slowest of three recent master CI runs (ASV-531 close-out:
 // testDebugUnitTest 9m15s, 10m00s, 10m37s; performanceTest 14 s, 15 s, 19 s),
 // rounded up to whole minutes; both stay under the job's 45 minutes.
+// Raised from 16 to 25 minutes: by sprint 8 the suite took up to 14m30s on CI.
 tasks.withType(Test).configureEach {
-    timeout = java.time.Duration.ofMinutes(name == "performanceTest" ? 1 : 16)
+    timeout = java.time.Duration.ofMinutes(name == "performanceTest" ? 1 : 25)
+}
+
+// CI's runner has 4 cores, so the unit tests run there in two JVMs. Local runs
+// keep one: several builds often share the same Mac. Timing tests stay alone.
+tasks.withType(Test).configureEach {
+    if (name != "performanceTest" && System.getenv("CI") != null) {
+        maxParallelForks = 2
+    }
 }
 
 // Room writes each database version's schema here (ASV-006); the files are committed.
