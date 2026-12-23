@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | data | — |
+| in-review | data | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Ads rules + UMP consent; Review prompt policy
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/CheckOffServices.swift`, `AppShellCoordinator.swift:1576` (gift); tests `Packages/AppShell/Tests/AppShellTests/{TrackerCheckOffTests,NotesTodosCheckOffTests}.swift`.
@@ -39,7 +39,42 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 |---|---|
 | Hook in `FarmStore`, not in each screen. | About 40 call sites; new screens are covered by default. |
 | `AchievementsColumnsCheckOffTests` not ported. | Android has one column; the writer test covers the path. |
+| `CheckOff.playerId` is the stored row's player (`""` for a shared domain). | It names the row written. |
+| The buffer holds 256 reports and drops the oldest; no replay. | The writer must never suspend or fail; "Mark all petted" reports one per chore. |
+| The store forces `completedMilestone` to false unless the write turned the flag on. | A caller's pre-write read can be stale after a quick second tap. |
+| `toggleCommunityCenter` reads the ticked ids just before the write, in `NonCancellable`; a failed read means no milestone. | The rule is the caller's (ticket); the read must never block or lose the write. |
+| `ItemStatus.toggle` and `CommunityCenterRooms.toggle` route Community Center ticks through that helper (`ItemStatus.kt`, `CommunityCenterRooms.kt`). | iOS computes the milestone for every Community Center toggle (`CheckOffServices.swift`). |
+| Files outside Scope: `docs/sprints/sprint-2/ASV-133-item-detail-status-and-domain.md` (reason text) and comment-only edits in screens and models that named S8. | Scope asks for the ASV-133 text; stale comments said no hook existed. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+| Writer call site (Android) | Kind | iOS line for an edit, or note |
+|---|---|---|
+| `farm/CommunityCenterSlots.kt` `toggle` and `toggleCommunityCenter` (also used by `CommunityCenterRooms.toggle`, `ItemStatus.toggle` for `ccStandard`; Today forage boxes) | check-off, with milestone | |
+| `itemdetail/ItemStatus.kt` `toggle` (fish, cooked, donated) | check-off | |
+| `quests/QuestsProgress.kt` `toggleQuest`, `toggleOrder`, `complete` | check-off | |
+| `buildings/BuildingsProgress.kt` `toggleBuilding`, `toggleRenovation` | check-off | |
+| `calendar/FestivalDetailModel.kt` `toggle` | check-off | |
+| `checklists/`: `fishing/FishingModel`, `cooking/CookingModel`, `museum/MuseumModel`, `communitycenter/CommunityCenterJoja` `toggle` | check-off | |
+| `achievements/AchievementsProgress`, `equipment/EquipmentProgress`, `perfection/PerfectionTrackers` (stardrop, shipped), `skills/SkillsProgress.toggleMastery` | check-off | |
+| `caveguide/MinesProgress` (treasure), `VolcanoProgress`, `CaveSecretAreasChecklist` | check-off | |
+| `caveguide/MinesPrepChecklist.kt` `setChecked`, `toggle`, `setCustomChecked`, `toggleCustom` | check-off | |
+| `caveguide/MinesPrepChecklist.kt` `removeCustomItem` | edit | `MinesPrepChecklist.swift:70-77` (`editStore`) |
+| `caveguide/MinesPrepChecklist.kt` `resetChecks` | edit | `MinesPrepChecklist.swift:91` (`resetDaily`), passed through at `CheckOffServices.swift:191` |
+| `caveguide/SkullCavernProgress.kt` `writeLuck` (two writes) | edit | `SkullCavernViewModel.swift:152` (`editTracker`) |
+| `crops/PlantingsStore.kt` `setHarvested`, `toggleHarvested` | check-off | |
+| `notes/TodoStore.kt` `toggleDone` (tick, untick) | check-off | |
+| `machines/MachinesProgress.kt` `toggleOwned`, `setOwned` | check-off | |
+| `animals/AnimalChoresModel.kt` `toggle`, `markAllPetted` | check-off | |
+| `secretnotes/SecretNotesProgress.kt` `toggleFound`, `toggleSolved` | check-off | |
+| `villagers/FriendshipProgress.kt` `setTalked`, `toggleTalked` | check-off | |
+| `villagers/HeartEventProgress.kt` `setSeen`, `toggle`, `toggleIf` | check-off | |
+| `crafting/CraftingProgress.kt` `setCrafted`, `setLearned` | check-off | |
+| `island/IslandSource.kt` `toggle` (walnut, parrot, journal scrap, field office) | check-off | |
+| `monsters/EradicationProgress.kt` `toggleClaimed` | check-off | |
+| `extras/ExtrasProgress.kt` `toggleRead`, `toggleRequest` | check-off | |
+
+Not writers of the three, so they report nothing: every `setValue` / `setText` / `updateValue` site (the "edit, not a check-off" comments), the daily reset, `LegacyChecklistAdapter` (writes the DAO), `SaveImportApplier` (`ImportWrites`, reports `Imported`).
+
+RESULTS
+

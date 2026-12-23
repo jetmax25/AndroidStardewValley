@@ -56,6 +56,7 @@ class ExtrasProgress(
 
     fun isRead(bookId: String): Flow<Boolean> = readIds().map { bookId in it }.distinctUntilChanged()
 
+    /** A check-off. */
     suspend fun toggleRead(bookId: String) =
         store.toggleCompleted(farmId, ExtrasDomains.BOOK_READ, bookId, playerId)
 
@@ -66,6 +67,7 @@ class ExtrasProgress(
     fun isRequestDone(requestId: String): Flow<Boolean> =
         doneRequestIds().map { requestId in it }.distinctUntilChanged()
 
+    /** A check-off. */
     suspend fun toggleRequest(requestId: String) =
         store.toggleCompleted(farmId, ExtrasDomains.RACCOON_REQUEST, requestId, playerId)
 

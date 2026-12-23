@@ -16,8 +16,8 @@ import kotlinx.coroutines.flow.map
  *
  * Storage shape (persisted; never change it): an opened area is the completion flag whose id is the area row's id
  * (`quarry-mine`, …). `caveAreas` is shared ([ProgressScope]) and not daily; writes still ask [player] at write time
- * ([ChecklistPlayer.forWrite], DECISIONS A20). iOS counts an area's box as a check-off through its wrapper; Android has
- * no check-off hook until S8 (BACKLOG 8.3.6, 10.5.1).
+ * ([ChecklistPlayer.forWrite], DECISIONS A20). iOS counts an area's box as a check-off through its wrapper; here
+ * [FarmStore.writes] reports it.
  */
 class CaveSecretAreasChecklist(
     areas: List<CaveSecretArea>,

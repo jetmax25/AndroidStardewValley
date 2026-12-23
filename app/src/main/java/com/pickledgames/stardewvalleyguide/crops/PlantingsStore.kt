@@ -56,6 +56,7 @@ class PlantingsStore(private val store: FarmStore) {
                 val planting = plantings(rows).firstOrNull { it.id == id }
                 if (planting == null || !allow(planting)) return@withLock null
                 val harvested = rows[id]?.completed != true
+                // A check-off.
                 store.setCompleted(farmId, CropsDomains.PLANTINGS, id, harvested)
                 harvested
             }

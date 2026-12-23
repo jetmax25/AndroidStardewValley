@@ -53,8 +53,8 @@ class MinesState(
  * time ([ChecklistPlayer.forWrite], DECISIONS A20), so a later change of scope needs no edit to the writes (the reads
  * in [observe] name the host and would need one).
  *
- * iOS counts the treasure box as a check-off and the floor stepper and Dangerous switch as edits; Android has no
- * check-off hook until S8 (BACKLOG 8.3.6, 10.5.1): each write says which it is.
+ * iOS counts the treasure box as a check-off and the floor stepper and Dangerous switch as edits: each write says which
+ * it is ([FarmStore.writes] reports the check-offs).
  */
 class MinesProgress(
     private val store: FarmStore,

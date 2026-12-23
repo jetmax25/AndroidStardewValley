@@ -170,7 +170,7 @@ private fun Treasure(
                 subtitle = row.subtitle,
                 sprite = ItemSprite.of(tables.items, row.itemId, row.name),
                 showsSprite = true,
-                // A check-off (iOS counts the box through its wrapper; S8 wires the hook, LANES rule 17): the completion
+                // A check-off (iOS counts the box through its wrapper, LANES rule 17): the completion
                 // flag is written, nothing else.
                 isChecked = row.isCollected,
                 onToggle = { scope.launchEdit { model.toggle(row.floor) } },
