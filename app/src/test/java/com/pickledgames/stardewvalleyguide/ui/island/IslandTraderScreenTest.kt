@@ -426,7 +426,7 @@ class IslandTraderScreenTest {
         }
     }
 
-    /** The trader writes nothing: no control reaches the tracker, the farm's context or the saved list choices. */
+    /** The trader writes no island row: its controls tick nothing (the farm's context and list choices are not read here). */
     @Test
     fun noTraderControlWritesAnything() {
         showFixture()

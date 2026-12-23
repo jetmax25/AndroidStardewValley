@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-582, ASV-583, ASV-586 (`ui/island/IslandRoutes.kt` chain: 586 → 587 → 588) |
+| done | ui | ASV-582, ASV-583, ASV-586 (`ui/island/IslandRoutes.kt` chain: 586 → 587 → 588) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Ginger Island (+ Perfection's Golden Walnuts count and its "Ginger Island" route, deferred by S5 ASV-318 / ASV-320)
 **iOS reference (at `034ccf35`):** `Packages/IslandFeature/Sources/IslandFeature/IslandViews.swift:242-335` (`ParrotUnlocksView`, `ParrotUnlockRows`: the counter card without the hint, the pinned "Next" plank, the "Unlocks" plank; `ParrotUnlockRowView`: box, name, "<area> · N walnuts · <state>", "Affordable now" drawn only when affordable); `IslandChecklistViews.swift:1-205` (`FieldOfficeView` / `FieldOfficeRows` 11-73: reward lines and total, a plank per collection with its "X of Y donated" progress; `FieldOfficeSlotRowView` 78-107: box, item chip, "×N" only above one; `FieldOfficeSlotControls` 111-124; `JournalScrapsView` / `JournalScrapRows` / `JournalScrapRowView` 128-205); `IslandFeature.swift:106-130` (`makeFieldOffice`, `makeJournalScraps`, `makeParrotUnlocks`: bar titles "Field Office", "Journal Scraps", "Parrot unlocks"; each has its menu); tests `IslandScreenTests.swift:172`, `:204`, `:219`, `:292`, `:424`, `:471`, `:489`, `:516`; `IslandWiringTests.swift:132`, `:156`.

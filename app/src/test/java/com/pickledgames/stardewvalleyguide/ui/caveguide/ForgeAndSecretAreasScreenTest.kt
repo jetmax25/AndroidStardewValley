@@ -119,7 +119,13 @@ class ForgeAndSecretAreasScreenTest {
     /** What a hosted screen asked to open, and the models it built. */
     private val opened = mutableListOf<String>()
     private val forgeModels = mutableListOf<ForgeModel>()
+
+    /** Each Forge model's search as it was built, before any effect could push the field's text into it. */
+    private val builtSearches = mutableListOf<String>()
     private val areaModels = mutableListOf<SecretAreasModel>()
+
+    /** Runs as each model is built: see [holdRoomOnceBuilt]. */
+    private var onBuilt: () -> Unit = {}
 
     @Before
     fun setUp() {
@@ -170,12 +176,12 @@ class ForgeAndSecretAreasScreenTest {
 
     private fun forgeContent(tables: CaveGuideTables?, modifier: Modifier = Modifier): @Composable () -> Unit {
         val deps = deps()
-        return themed { ForgeScreen(tables, deps, modifier, onModelBuilt = { forgeModels += it }) }
+        return themed { ForgeScreen(tables, deps, modifier, onModelBuilt = { forgeModels += it; builtSearches += it.state.value.search }) }
     }
 
     private fun areasContent(tables: CaveGuideTables?, modifier: Modifier = Modifier): @Composable () -> Unit {
         val deps = deps()
-        return themed { SecretAreasScreen(tables, deps, modifier, onModelBuilt = { areaModels += it }) }
+        return themed { SecretAreasScreen(tables, deps, modifier, onModelBuilt = { areaModels += it; onBuilt() }) }
     }
 
     /** As the route loads them: no tables for the first frame, then the shipped ones. */
@@ -188,7 +194,7 @@ class ForgeAndSecretAreasScreenTest {
                 withFrameNanos { }
                 tables = REAL
             }
-            ForgeScreen(tables, deps, modifier, onModelBuilt = { forgeModels += it })
+            ForgeScreen(tables, deps, modifier, onModelBuilt = { forgeModels += it; builtSearches += it.state.value.search })
         }
     }
 
@@ -704,20 +710,32 @@ class ForgeAndSecretAreasScreenTest {
     @Test
     fun theSecretAreasDrawOnlyTheirHeaderUntilTheFarmsFlagsAreRead() {
         compose.mainClock.autoAdvance = false
-        host(areasContent(REAL))
-        val end = System.currentTimeMillis() + TIMEOUT
-        while (areaModels.isEmpty() && System.currentTimeMillis() < end) {
-            compose.mainClock.advanceTimeByFrame()
-            Thread.sleep(10)
+        val release = holdRoomOnceBuilt()
+        try {
+            host(areasContent(REAL))
+            val end = System.currentTimeMillis() + TIMEOUT
+            while (areaModels.isEmpty() && System.currentTimeMillis() < end) {
+                compose.mainClock.advanceTimeByFrame()
+                Thread.sleep(10)
+            }
+            assertTrue("the model was not built", areaModels.isNotEmpty())
+            assertFalse("the model was already loaded", areaModels.single().state.value.isLoaded)
+            assertFalse("a row drew before the flags were read", exists(areaRows()))
+            assertFalse(exists(hasText(ListEmptyState.NoMatches.message)))
+            assertFalse(exists(hasText(ListEmptyState.AllDone.message)))
+            field(SecretAreasModel.PLACEHOLDER).assertExists()
+        } finally {
+            release.countDown()
         }
-        assertTrue("the model was not built", areaModels.isNotEmpty())
-        assertFalse("the model was already loaded", areaModels.single().state.value.isLoaded)
-        assertFalse("a row drew before the flags were read", exists(areaRows()))
-        assertFalse(exists(hasText(ListEmptyState.NoMatches.message)))
-        assertFalse(exists(hasText(ListEmptyState.AllDone.message)))
-        field(SecretAreasModel.PLACEHOLDER).assertExists()
         compose.mainClock.autoAdvance = true
         waitForAreas()
+    }
+
+    /** Holds Room's thread from the moment a model is built until the latch is counted down: its rows stay unread. */
+    private fun holdRoomOnceBuilt(): CountDownLatch {
+        val release = CountDownLatch(1)
+        onBuilt = { room.db.queryExecutor.execute { release.await(20, TimeUnit.SECONDS) } }
+        return release
     }
 
     /** While the tables load only the header draws and no model is built. */
@@ -879,6 +897,7 @@ class ForgeAndSecretAreasScreenTest {
         restoration.emulateSavedInstanceStateRestore()
         waitFor("no second model") { forgeModels.size == 2 }
         waitForForge()
+        assertEquals("the rebuilt model did not start from the saved search", query, builtSearches.last())
         waitFor("the restored list lost its filter") { forgeModels.last().state.value.rows.size == rows.size }
         compose.waitForIdle()
         assertEquals("\"$query\": the list moved", before, forgePlace())

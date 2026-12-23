@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | infra | S7a-ASV-534 (`test/…/testing/RoomTestDb.kt`, `test/…/testing/RoomTestDbTest.kt`: the last sprint-7a writer of both, after S7a-ASV-525's check and S7a-ASV-535's maps), ASV-562 (`caveguide/MinesProgress.kt`: `MinesProgress.lockFor`), ASV-568 (`caveguide/MinesPrepChecklist.kt`: `MinesPrepChecklist.lockFor`), ASV-572 (`caveguide/SkullCavernProgress.kt`: `SkullCavernProgress.lockFor`) |
+| done | infra | S7a-ASV-534 (`test/…/testing/RoomTestDb.kt`, `test/…/testing/RoomTestDbTest.kt`: the last sprint-7a writer of both, after S7a-ASV-525's check and S7a-ASV-535's maps), ASV-562 (`caveguide/MinesProgress.kt`: `MinesProgress.lockFor`), ASV-568 (`caveguide/MinesPrepChecklist.kt`: `MinesPrepChecklist.lockFor`), ASV-572 (`caveguide/SkullCavernProgress.kt`: `SkullCavernProgress.lockFor`) |
 
 **Backlog:** none (found at the sprint-7b gate review: sprint 7b adds process-wide locks that S7a-ASV-525's list does not know).
 **Parity row:** — (test infrastructure)

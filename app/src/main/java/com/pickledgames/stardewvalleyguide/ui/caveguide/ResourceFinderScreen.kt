@@ -58,7 +58,10 @@ import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
  * [ResourceFinderModel].
  */
 
-/** The resource finder's test tags (iOS accessibility identifiers, `caveGuide.finder.*`). */
+/**
+ * The resource finder's test tags. iOS has the identifiers `caveGuide.finder.search`, `.chip.<item id>`, `.header` and
+ * `.floors.<kind>`; the others are Android's own.
+ */
 object ResourceFinderTags {
     /** The list under the bar. */
     const val LIST: String = "caveGuide.finder.list"
@@ -130,7 +133,8 @@ internal fun ResourceFinderScreen(
  * model back (typing clears it there). The model is this visit's, built on a scope keyed as it is
  * ([rememberKeyedScope], A14, A18). The finder keeps no list choices to reload; its Dangerous mode is read through the
  * progress flow, so a switch made on the Mines home shows with no re-read (iOS `viewWillAppear` calls `reload()`). The
- * openers are set in a [DisposableEffect] and cleared, by identity, when the screen leaves (A22). Back keeps the scroll ([StardewListScrollState.Saver], settled once the rows arrive).
+ * openers are set in a [DisposableEffect] and cleared, by identity, when the screen leaves (A22). Back keeps the scroll
+ * ([StardewListScrollState.Saver], settled once the rows arrive).
  */
 @Composable
 private fun ResourceFinder(

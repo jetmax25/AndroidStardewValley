@@ -686,7 +686,10 @@ class PerfectionCalculatorTest {
         }
     }
 
-    /** A write to another island domain re-emits nothing for walnuts (LANES rule 3: no rebuild on unrelated changes). */
+    /**
+     * A write to another island domain adds no summary emission. Equal summaries are dropped
+     * (`distinctUntilChanged`), so a rebuild that changes no count is not seen here.
+     */
     @Test
     fun aTickOnAnotherIslandDomainReEmitsNothingForWalnuts() = runBlocking {
         withTimeout(TIMEOUT) {

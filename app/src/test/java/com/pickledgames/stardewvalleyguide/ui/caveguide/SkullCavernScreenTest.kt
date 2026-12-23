@@ -62,6 +62,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.buildTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
 import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -117,6 +119,9 @@ class SkullCavernScreenTest {
     private val opened = mutableListOf<String>()
     private val models = mutableListOf<SkullCavernModel>()
 
+    /** Runs as each model is built: see [holdRoomOnceBuilt]. */
+    private var onBuilt: () -> Unit = {}
+
     @Before
     fun setUp() {
         farm = room.db.getFarmDao().insertFarm(Farm("Pelican", FarmType.Standard))
@@ -165,7 +170,7 @@ class SkullCavernScreenTest {
         return {
             StardewTheme(darkTheme = false, language = "en") {
                 WithShellEnvironment(environment) {
-                    SkullCavernScreen(tables, deps, modifier, onModelBuilt = { models += it })
+                    SkullCavernScreen(tables, deps, modifier, onModelBuilt = { models += it; onBuilt() })
                 }
             }
         }
@@ -543,24 +548,36 @@ class SkullCavernScreenTest {
     @Test
     fun theListDrawsOnlyItsHeaderUntilTheFarmsRowsAreRead() {
         compose.mainClock.autoAdvance = false
-        host()
-        // The farm's id arrives off the main thread: frames pass until the model is built, and no further.
-        val end = System.currentTimeMillis() + TIMEOUT
-        while (models.isEmpty() && System.currentTimeMillis() < end) {
-            compose.mainClock.advanceTimeByFrame()
-            Thread.sleep(10)
+        val release = holdRoomOnceBuilt()
+        try {
+            host()
+            // The farm's id arrives off the main thread: frames pass until the model is built, and no further.
+            val end = System.currentTimeMillis() + TIMEOUT
+            while (models.isEmpty() && System.currentTimeMillis() < end) {
+                compose.mainClock.advanceTimeByFrame()
+                Thread.sleep(10)
+            }
+            assertTrue("the model was not built", models.isNotEmpty())
+            assertFalse("the model was already loaded", models.single().state.value.isLoaded)
+            assertFalse("the card drew before the rows were read", exists(SkullCavernTags.ESTIMATE))
+            assertFalse(described(SkullCavernStrings.YOUR_KIT))
+            assertFalse(described(SkullCavernModel.QI_TARGETS_TITLE))
+            assertFalse(exists(SkullCavernTags.count(Count.STAIRCASES)))
+            assertFalse(exists(SkullCavernTags.BANNER))
+            assertFalse(exists(hasContentDescription(SkullCavernModel.LUCK_TITLE)))
+            field().assertExists()
+        } finally {
+            release.countDown()
         }
-        assertTrue("the model was not built", models.isNotEmpty())
-        assertFalse("the model was already loaded", models.single().state.value.isLoaded)
-        assertFalse("the card drew before the rows were read", exists(SkullCavernTags.ESTIMATE))
-        assertFalse(described(SkullCavernStrings.YOUR_KIT))
-        assertFalse(described(SkullCavernModel.QI_TARGETS_TITLE))
-        assertFalse(exists(SkullCavernTags.count(Count.STAIRCASES)))
-        assertFalse(exists(SkullCavernTags.BANNER))
-        assertFalse(exists(hasContentDescription(SkullCavernModel.LUCK_TITLE)))
-        field().assertExists()
         compose.mainClock.autoAdvance = true
         waitForRows()
+    }
+
+    /** Holds Room's thread from the moment a model is built until the latch is counted down: its rows stay unread. */
+    private fun holdRoomOnceBuilt(): CountDownLatch {
+        val release = CountDownLatch(1)
+        onBuilt = { room.db.queryExecutor.execute { release.await(20, TimeUnit.SECONDS) } }
+        return release
     }
 
     /** While the tables load only the list's header draws and no model is built. */

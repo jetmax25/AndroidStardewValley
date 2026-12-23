@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-581 |
+| done | ui | ASV-581 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Ginger Island (+ Perfection's Golden Walnuts count and its "Ginger Island" route, deferred by S5 ASV-318 / ASV-320)
 **iOS reference (at `034ccf35`):** `Packages/IslandFeature/Sources/IslandFeature/IslandViews.swift:10-16` (`IslandMetric`), `:88-119` (`IslandCounterCard`: found line, balance line, Qi's Walnut Room line with its bar, the Field Office hint when given), `:121-174` (`WalnutRowView`: box, title, detail, "Needs: …" badge, solution or "Reveal solution", chips; one accessibility stop whose actions are the box's, "Reveal solution" and "Open <item>" per chip), `:176-200` (`WalnutControls`), `:202-240` (`IslandChip`, `IslandChipWidth`: a chip never wider than the row), `:337-374` (`IslandFlow`: chips wrap); tests `Packages/IslandFeature/Tests/IslandFeatureTests/IslandScreenTests.swift:102`, `:117`, `:151`, `:219`, `:242`.
