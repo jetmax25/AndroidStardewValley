@@ -95,6 +95,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStrip
 import com.pickledgames.stardewvalleyguide.ui.itemdetail.ItemDetailScreen
 import com.pickledgames.stardewvalleyguide.ui.map.MapRoutes
+import com.pickledgames.stardewvalleyguide.ui.pro.openPro
 import com.pickledgames.stardewvalleyguide.ui.today.TodayRoute
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.villagers.rememberVillagersDependencies
@@ -124,7 +125,7 @@ object ShellStrings {
  * routes ([villagersTabDestinations], ASV-167), the Checklists hub's, which open the Checklists
  * tab's own routes ([checklistsTabDestinations], ASV-200), the Farm hub's, which open the Farm features' routes on
  * the Farm tab ([ShellTab.hubRowRoute], ASV-400; Goal Planner and Crop Planner stay Coming soon), and the Explore
- * hub's, which open the Explore features' routes on the Explore tab (ASV-500; Pro stays Coming soon). Today's root
+ * hub's, which open the Explore features' routes on the Explore tab (ASV-500; Pro's row the Pro page, ASV-602). Today's root
  * is [todayRoot]: the Today screen
  * ([TodayRoute], ASV-136), its rows pushing on the Today tab. [farmName] is the current farm's
  * display name (`FarmStore.currentFarm`), shown under Farm Settings, as iOS shows it; null when
@@ -198,6 +199,18 @@ fun StardewShell(
             }
         }
     }
+    // ASV-602: a tab other than the start tab reached without the strip (`ShellNavigator.openPro()`, a deep link) loses
+    // its mark once a screen over its root is shown, or the next return by the strip would pop that screen. So whatever
+    // opens such a screen pops the tab to its root first, as `openPro()` does: that also drops the screens a switch left
+    // there. A root reached without the strip keeps its mark, as the tab's saved screens may still be held. The start
+    // tab (Today) always keeps its mark here: Back reaches it while Navigation still holds the screens saved on leaving
+    // it, which only the mark pops, even after a newer page was opened over them.
+    LaunchedEffect(entry?.id) {
+        val shown = entry?.destination?.route
+        if (selected != startTab && shown != null && shown != selected.rootRoute && selected.key in staleTabs) {
+            staleTabs = staleTabs - selected.key
+        }
+    }
     Column(
         modifier
             .fillMaxSize()
@@ -248,7 +261,9 @@ fun StardewShell(
             selectedIndex = selected.ordinal,
             onSelect = { index ->
                 val tab = ShellTab.entries[index]
-                val stale = tab.key in staleTabs
+                // A reselect keeps the mark: on a start tab reached by Back, popping to the root leaves the saved
+                // screens held, so only the next return from another tab can drop them.
+                val stale = tab.key in staleTabs && tab != selected
                 if (stale) staleTabs = staleTabs - tab.key
                 if (tab == selected) {
                     navController.popBackStack(tab.rootRoute, inclusive = false)
@@ -615,6 +630,23 @@ class ShellNavigator(private val navController: NavHostController) {
 
     /** Coming soon naming [feature], pushed on [tab]. */
     fun openComingSoon(tab: ShellTab, feature: String) = navController.navigate(ShellRoutes.comingSoon(tab, feature))
+
+    /**
+     * The one paywall opener for the whole app: every locked feature, ad upsell and widget tap that sells Pro calls
+     * this and nothing else (ASV-602). From any screen on any tab it selects the Explore tab, pops Explore to its hub
+     * and pushes the Pro page, so Back returns to the Explore hub and there is never a second copy of the page. When the
+     * page is already Explore's top screen it is only shown, not rebuilt, so an alert it holds is kept. The tab left
+     * keeps its screens. Call it on the main thread, once the shell's graph is set. It opens the page whether or not the
+     * player has Pro (the page then says so). A farm or player switch's mark on Explore is cleared, so the page stays
+     * when the player leaves by the tab strip and comes back ([StardewShell]).
+     *
+     * Another cross-tab opener (a deep link) gets the same on any tab but the start tab (Today) by popping the tab to
+     * its root and pushing. **Today is different:** a deep link onto Today selects it, pops it to its root and pushes,
+     * and Today's mark stays. If a switch had marked Today, the next return to it by the strip shows Today's root, not
+     * the linked page; no screen of the old farm comes back. Do not clear Today's mark to keep the page: Navigation may
+     * still hold the old farm's screens, and the mark is what drops them.
+     */
+    fun openPro() = navController.openPro()
 
     /**
      * For tests: the screen on top, as its route pattern with each argument filled in, decoded

@@ -52,6 +52,8 @@ import org.robolectric.util.ReflectionHelpers
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.pro.ProStrings
+import com.pickledgames.stardewvalleyguide.pro.PurchasesManagerTest
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
@@ -195,20 +197,22 @@ class ShellActivityTest {
         compose.onNodeWithTag(hubTestTag(ShellTab.Farm)).assertIsDisplayed()
     }
 
+    /** On the real app class: the Pro page reads the billing manager from its component (debug: the fake store). */
     @Test
+    @Config(application = PurchasesManagerTest.NoAdsSdkApp::class)
     fun eachTabKeepsItsPlace_andReselectingReturnsToTheHub() {
         tab(ShellTab.Explore).performClick()
         compose.onNodeWithContentDescription("Notes & To-dos").assertDoesNotExist()
         compose.onNodeWithContentDescription("Pro").performClick()
-        compose.onNodeWithText(ShellStrings.comingSoon("Pro")).assertIsDisplayed()
+        compose.onNodeWithText(ProStrings.PRO_TITLE).assertIsDisplayed()
         tab(ShellTab.Farm).performClick()
         // ASV-400: "Crop Planner", Coming soon through sprint 6 (S8); Notes & To-dos gets its screen in ASV-428.
         compose.onNodeWithContentDescription("Crop Planner").performScrollTo().performClick()
         compose.onNodeWithText(ShellStrings.comingSoon("Crop Planner")).assertIsDisplayed()
-        // Back on Explore: still on its Pro placeholder.
+        // Back on Explore: still on its Pro page, with the debug store's price.
         tab(ShellTab.Explore).performClick()
         tab(ShellTab.Explore).assertIsSelected()
-        compose.onNodeWithText(ShellStrings.comingSoon("Pro")).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Price $0.00 (test)").assertIsDisplayed()
         // Tapping the chosen tab again returns it to its hub.
         tab(ShellTab.Explore).performClick()
         compose.onNodeWithTag(hubTestTag(ShellTab.Explore)).assertIsDisplayed()

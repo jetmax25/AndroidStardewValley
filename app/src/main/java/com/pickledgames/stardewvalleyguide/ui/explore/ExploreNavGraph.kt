@@ -27,6 +27,8 @@ import com.pickledgames.stardewvalleyguide.ui.map.MapRoutes
 import com.pickledgames.stardewvalleyguide.ui.map.mapDestinations
 import com.pickledgames.stardewvalleyguide.ui.more.MoreRoutes
 import com.pickledgames.stardewvalleyguide.ui.more.moreDestinations
+import com.pickledgames.stardewvalleyguide.ui.pro.ProRoutes
+import com.pickledgames.stardewvalleyguide.ui.pro.proDestinations
 import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellHubs
@@ -120,23 +122,22 @@ enum class ExploreHubRoute {
     val title: String get() = ShellHubs.explore[ordinal].title
 
     /**
-     * The row's route on [tab]: each feature's first screen, null for **Pro**, which stays Coming soon until S8 (MATRIX
-     * "Paywall + Pro benefits").
+     * The row's route on [tab]: each feature's first screen (**Pro**'s is the Pro page, ASV-602).
      */
-    fun route(tab: ShellTab): String? = when (this) {
+    fun route(tab: ShellTab): String = when (this) {
         Map -> MapRoutes.map(tab)
         GingerIsland -> IslandRoutes.island(tab)
         CaveGuide -> CaveGuideRoutes.caveGuide(tab)
         Calendar -> CalendarRoutes.calendar(tab)
         Shops -> ShopsRoutes.shops(tab)
-        Pro -> null
+        Pro -> ProRoutes.pro(tab)
         More -> MoreRoutes.more(tab)
     }
 }
 
 /**
  * The route row [row] of the Explore hub opens on the Explore tab (`tab/Explore/map`, …, `tab/Explore/more`), or null
- * for a row that still opens Coming soon (Pro) or a row the hub does not have.
+ * for a row the hub does not have.
  */
 fun exploreHubRowRoute(row: Int): String? = ExploreHubRoute.entries.getOrNull(row)?.route(ShellTab.Explore)
 
@@ -178,6 +179,7 @@ fun NavGraphBuilder.exploreDestinations(tab: ShellTab, deps: ExploreDependencies
     calendarDestinations(tab, deps)
     shopsDestinations(tab, deps)
     moreDestinations(tab, deps)
+    proDestinations(tab)
 }
 
 /**

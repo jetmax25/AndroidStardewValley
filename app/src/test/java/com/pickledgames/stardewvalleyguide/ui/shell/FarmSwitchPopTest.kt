@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -27,6 +28,9 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.pro.FakeProPurchases
+import com.pickledgames.stardewvalleyguide.ui.pro.LocalProServices
+import com.pickledgames.stardewvalleyguide.ui.pro.ProServices
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmRoutes
@@ -34,6 +38,7 @@ import com.pickledgames.stardewvalleyguide.ui.farm.FarmsStrings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -100,7 +105,10 @@ class FarmSwitchPopTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides shellEnvironment) {
+                CompositionLocalProvider(
+                    LocalShellEnvironment provides shellEnvironment,
+                    LocalProServices provides ProServices(FakeProPurchases(), MutableStateFlow(false)),
+                ) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
@@ -157,6 +165,81 @@ class FarmSwitchPopTest {
         assertEquals(ShellTab.Today.rootRoute, route())
         select(ShellTab.Farm)
         assertEquals("the tab the switch was made on keeps its screen", "tab/Farm/farms", route())
+    }
+
+    /** ASV-602: `openPro()` reaches Explore without the strip, so the shell drops Explore's mark itself. */
+    @Test
+    fun openProOntoATabASwitchMarked_staysThroughTheNextReturnByTheStrip() {
+        ShellProgressKeys.onRead = { keys += it }
+        showShell()
+        select(ShellTab.Explore)
+        push(ShellRoutes.comingSoon(ShellTab.Explore, "Old farm's screen"))
+        select(ShellTab.Farm)
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, beach).commit()
+        idleUntil { keys.lastOrNull()?.farmId == beach }
+
+        compose.runOnUiThread { ShellNavigator(nav).openPro() }
+        compose.waitForIdle()
+        assertEquals("tab/Explore/pro", route())
+        select(ShellTab.Farm)
+        select(ShellTab.Explore)
+        assertEquals("tab/Explore/pro", route())
+    }
+
+    /** Today holds Abigail's page, saved on leaving the tab; the farm switches on the Farm tab; Back reaches Today. */
+    private fun backToAMarkedTodayRoot() {
+        ShellProgressKeys.onRead = { keys += it }
+        showShell()
+        push(ShellRoutes.villager(ShellTab.Today, "Abigail"))
+        select(ShellTab.Farm)
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, beach).commit()
+        idleUntil { keys.lastOrNull()?.farmId == beach }
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertEquals(ShellTab.Today.rootRoute, route())
+    }
+
+    @Test
+    fun aPageOpenedOnABackReachedTodayRoot_doesNotBringTheOldFarmsPageBack() {
+        backToAMarkedTodayRoot()
+        push(ShellRoutes.villager(ShellTab.Today, "Leah"))
+        select(ShellTab.Explore)
+        select(ShellTab.Today)
+        assertEquals(ShellTab.Today.rootRoute, route())
+    }
+
+    @Test
+    fun reselectingABackReachedTodayRoot_doesNotBringTheOldFarmsPageBack() {
+        backToAMarkedTodayRoot()
+        select(ShellTab.Today)
+        select(ShellTab.Farm)
+        select(ShellTab.Today)
+        assertEquals(ShellTab.Today.rootRoute, route())
+    }
+
+    /** ASV-602: a root reached without the strip keeps its mark, as the tab's old screens are still held. */
+    @Test
+    fun aMarkedTabsRootReachedWithoutTheStrip_keepsItsMark() {
+        ShellProgressKeys.onRead = { keys += it }
+        showShell()
+        select(ShellTab.Explore)
+        push(ShellRoutes.comingSoon(ShellTab.Explore, "Old farm's screen"))
+        select(ShellTab.Farm)
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, beach).commit()
+        idleUntil { keys.lastOrNull()?.farmId == beach }
+
+        // As a deep link that selects the tab without restoring its screens.
+        compose.runOnUiThread {
+            nav.navigate(ShellTab.Explore.route) {
+                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(ShellTab.Explore.rootRoute, route())
+        select(ShellTab.Farm)
+        select(ShellTab.Explore)
+        assertEquals(ShellTab.Explore.rootRoute, route())
     }
 
     @Test

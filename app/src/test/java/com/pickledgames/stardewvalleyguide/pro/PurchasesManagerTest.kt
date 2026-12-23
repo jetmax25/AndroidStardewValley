@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import java.util.concurrent.Executors
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -341,7 +342,8 @@ class PurchasesManagerTest {
             val manager = PurchasesManager(
                 app, { error("No analytics here") }, preferences, gateway, CoroutineScope(main), {},
             )
-            runBlocking(main) {}
+            // Runs after the queued init query, not merely after the dispatcher takes a task.
+            runBlocking(main) { yield() }
             gateway.queryThreads.clear()
             runBlocking(Dispatchers.Default) { manager.refresh() }
             assertEquals(1, gateway.queryThreads.size)
@@ -358,6 +360,19 @@ class PurchasesManagerTest {
         assertEquals(listOf<PurchaseEvent>(PurchaseEvent.Cancelled), harness.events)
         assertEquals(listOf("Purchase Clicked", "Purchase Canceled"), harness.logged)
         assertFalse(manager.busy.value)
+    }
+
+    /** The page's resume can run before Play's result broadcast (ASV-602). */
+    @Test
+    fun anErrorThatLandsAfterARefreshIsStillTold() = runTest {
+        val harness = ManagerHarness(this)
+        val manager = harness.manager()
+        manager.buy(harness.activity)
+        manager.refresh()
+        assertFalse(manager.busy.value)
+        harness.gateway.update(BillingResponseCode.ERROR, message = "declined")
+        harness.gateway.update(BillingResponseCode.ERROR, message = "declined")
+        assertEquals(listOf<PurchaseEvent>(PurchaseEvent.Failed("declined")), harness.events)
     }
 
     @Test

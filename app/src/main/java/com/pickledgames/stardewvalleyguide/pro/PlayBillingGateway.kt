@@ -33,6 +33,7 @@ class PlayBillingGateway(context: Context) : BillingGateway, BillingClientStateL
         start = { client.startConnection(this) },
         onConnected = { listener?.onConnected() },
         dispatcher = Dispatchers.Main.immediate,
+        isConnecting = { client.connectionState == BillingClient.ConnectionState.CONNECTING },
     )
 
     override val isReady: Boolean
