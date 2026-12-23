@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.itemdetail
 
 import android.app.Application
+import android.content.Context
 import android.content.Intent
 import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -9,16 +10,16 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
-import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -26,6 +27,7 @@ import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDomain
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemStatus
 import com.pickledgames.stardewvalleyguide.itemdetail.TablePrice
+import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.notes.TodoLink
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -70,7 +72,7 @@ class ItemDetailScreenshotTest {
         db.getFarmDao(), db.getTrackerProgressDao(),
         context.getSharedPreferences("item-detail-shots", Context.MODE_PRIVATE), Dispatchers.Unconfined,
     )
-    private val itemStatus = ItemStatus(store, guideData)
+    private val itemStatus = ItemStatus(store, guideData, ChecklistPlayer.HOST)
 
     @Test fun parsnip_light() = capture("item_parsnip_light", "(O)24", "Parsnip", dark = false)
     @Test fun parsnip_dark() = capture("item_parsnip_dark", "(O)24", "Parsnip", dark = true)
@@ -122,7 +124,7 @@ class ItemDetailScreenshotTest {
             flowOf(farm.context),
             loadGraph = { guideData.itemGraph() },
             tablePrice = { TablePrice.load(guideData)(it) },
-            status = itemStatus.entries(farm, id),
+            status = itemStatus.entries(farm, id, ProgressScope.HOST),
             toggleStatus = itemStatus::toggle,
             domainName = { ItemDomain(guideData).name(it) },
             todoLink = flowOf(TodoLink.forEntity(TodoStore(store, created, today = { 0 }), id)),
