@@ -31,7 +31,7 @@ Files: `app/src/main/java/com/pickledgames/stardewvalleyguide/itemdetail/{ItemSt
 | Decision | Why |
 |---|---|
 | "Cooked" waits for S4 Cooking. | iOS reads it from the cooking checklist's store, which Android does not have yet. |
-| A Community Center row matches by the record's **name** through the graph (`itemNamed(record.itemName)`), not by `StandardRecord.itemId`. | iOS `itemStatus` matches `item(named: record.name)`; `StandardRecord.itemId` falls back to the row's own id, which would put "Parsnip High Quality" (Quality Crops) on Parsnip. |
+| A Community Center row matches by the record's **name** through the graph (`itemNamed(record.itemName)`), not by `StandardRecord.itemId`. | iOS `itemStatus` matches `item(named: record.name)`. `StandardRecord.itemId` is not that rule: for a name that resolves to no item it falls back to the row's own `itemId`, which is null for the Quality Crops rows (e.g. "Parsnip High Quality"), so those show on no item either way (reason corrected by ASV-603, BACKLOG 8.3.6). |
 | "Caught" is keyed by the `Fish.json` row id; "Donated" by the `Museum.json` row id, one row per museum record whose name resolves to the item. | The ASV-008 keys (`tools/build_v4_id_map.py:204-205`, `:262-275`); a fish row id equals its item id. |
 | Status reads and writes the host's view (`playerId = ""`); `ItemStatus.entries` takes a `playerId` for later. | Android has no viewing-player choice yet; per-player storage is `FarmStore`'s (`ProgressScope`), tested with a farmhand id. |
 | No farm: no status rows, only "Shipped". | A check-off needs a farm to write to. |

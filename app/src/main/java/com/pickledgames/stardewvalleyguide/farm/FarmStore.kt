@@ -6,11 +6,16 @@ import com.pickledgames.stardewvalleyguide.database.FarmDao
 import com.pickledgames.stardewvalleyguide.database.TrackerProgressDao
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -42,6 +47,10 @@ internal interface ImportHooks {
  *
  * Progress calls take the viewing [playerId] ([ProgressScope.HOST] by default). A shared domain ([ProgressScope])
  * always reads and writes the host's row, as on iOS. Writes run on [io].
+ *
+ * [writes] reports check-offs and imports (ASV-603). The three completion writers ([setCompleted], [toggleCompleted],
+ * [toggleCompletedIf]) take `checkOff` (false for an edit, which reports nothing) and `completedMilestone` (the
+ * caller's, from [CommunityCenterSlots.completesBundle]; reported only on a check-on that changed the flag).
  */
 class FarmStore(
         private val farmDao: FarmDao,
@@ -50,6 +59,22 @@ class FarmStore(
         private val io: CoroutineDispatcher = Dispatchers.IO,
         private val clock: () -> Long = System::currentTimeMillis
 ) {
+    private val reported = MutableSharedFlow<FarmWrite>(
+            extraBufferCapacity = REPORT_BUFFER, onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+
+    /**
+     * Each [FarmWrite], emitted once its transaction has committed. No replay: a write made while nothing collects is
+     * not kept. Emitting never suspends or fails the writer; a collector more than [REPORT_BUFFER] behind loses the
+     * oldest.
+     */
+    val writes: SharedFlow<FarmWrite> = reported.asSharedFlow()
+
+    /** An action that counts for the ad quiet period but checks nothing off ([FarmWrite.QuietOnly]). */
+    fun noteCheckOff() {
+        reported.tryEmit(FarmWrite.QuietOnly)
+    }
+
     /** Every farm, by id. */
     fun farms(): Flow<List<StoredFarm>> = farmDao.observeFarms().map { list ->
         list.map { StoredFarm(it.id, it.name, FarmContext.of(it)) }
@@ -197,12 +222,24 @@ class FarmStore(
                         ?.let { TrackerSlots(it.completed, it.intValue, it.textValue) } ?: TrackerSlots()
             }
 
-    suspend fun setCompleted(farmId: Long, domain: String, entityId: String, done: Boolean, playerId: String = ProgressScope.HOST) =
-            write(farmId, domain, entityId, playerId) { it.copy(completed = done) }
+    suspend fun setCompleted(
+            farmId: Long, domain: String, entityId: String, done: Boolean, playerId: String = ProgressScope.HOST,
+            checkOff: Boolean = true, completedMilestone: Boolean = false
+    ) {
+        withContext(io) {
+            writeFlag(farmId, domain, entityId, playerId, checkOff, completedMilestone) { done }
+        }
+    }
 
     /** Flips the completion flag, the read and the write in one transaction; the other slots stay. */
-    suspend fun toggleCompleted(farmId: Long, domain: String, entityId: String, playerId: String = ProgressScope.HOST) =
-            write(farmId, domain, entityId, playerId) { it.copy(completed = !it.completed) }
+    suspend fun toggleCompleted(
+            farmId: Long, domain: String, entityId: String, playerId: String = ProgressScope.HOST,
+            checkOff: Boolean = true, completedMilestone: Boolean = false
+    ) {
+        withContext(io) {
+            writeFlag(farmId, domain, entityId, playerId, checkOff, completedMilestone) { !it }
+        }
+    }
 
     /**
      * Flips the completion flag only when [allow] passes for the flag as stored now: the read, the check and the write
@@ -212,16 +249,19 @@ class FarmStore(
      */
     suspend fun toggleCompletedIf(
             farmId: Long, domain: String, entityId: String, playerId: String = ProgressScope.HOST,
+            checkOff: Boolean = true, completedMilestone: Boolean = false,
             allow: (completed: Boolean) -> Boolean
-    ): Boolean? {
+    ): Boolean? = withContext(io) {
         var allowed = false
-        val written = withContext(io) {
-            writeNow(farmId, domain, entityId, playerId) { slots ->
-                allowed = allow(slots.completed)
-                if (allowed) slots.copy(completed = !slots.completed) else slots
-            }
+        var before = false
+        val written = writeNow(farmId, domain, entityId, playerId) { slots ->
+            before = slots.completed
+            allowed = allow(slots.completed)
+            if (allowed) slots.copy(completed = !slots.completed) else slots
         }
-        return if (allowed) written.completed else null
+        if (!allowed) return@withContext null
+        if (checkOff) report(farmId, domain, entityId, playerId, before, written.completed, completedMilestone)
+        written.completed
     }
 
     /** `null` clears the value; the other slots stay. */
@@ -250,6 +290,37 @@ class FarmStore(
             change: (TrackerProgressDao.Slots) -> TrackerProgressDao.Slots
     ) {
         withContext(io) { writeNow(farmId, domain, entityId, playerId, change) }
+    }
+
+    /**
+     * A completion flag's write, blocking, outside any open transaction: [writeNow] commits it, then, for a check-off,
+     * reports it. [flag] gives the new flag from the one stored.
+     */
+    private fun writeFlag(
+            farmId: Long, domain: String, entityId: String, playerId: String,
+            checkOff: Boolean, completedMilestone: Boolean, flag: (before: Boolean) -> Boolean
+    ) {
+        var before = false
+        val written = writeNow(farmId, domain, entityId, playerId) {
+            before = it.completed
+            it.copy(completed = flag(it.completed))
+        }
+        if (checkOff) report(farmId, domain, entityId, playerId, before, written.completed, completedMilestone)
+    }
+
+    /** Emits the [FarmWrite.CheckOff] of a committed write that found the flag [before] and left it [after]. */
+    private fun report(
+            farmId: Long, domain: String, entityId: String, playerId: String,
+            before: Boolean, after: Boolean, completedMilestone: Boolean
+    ) {
+        reported.tryEmit(
+                FarmWrite.CheckOff(
+                        farmId, domain, entityId, ProgressScope.storedPlayerId(domain, playerId),
+                        checked = after,
+                        changed = before != after || (after && domain == TodoStore.DOMAIN),
+                        completedMilestone = completedMilestone && after && !before
+                )
+        )
     }
 
     /**
@@ -356,6 +427,7 @@ class FarmStore(
             } finally {
                 writes.closed = true
             }
+            reported.tryEmit(FarmWrite.Imported(farmId))
         }
     }
 
@@ -443,6 +515,9 @@ class FarmStore(
     companion object {
         /** The stored name of the first farm, as the old screens' first load names it ("Unnamed Farm" on screen). */
         const val FIRST_FARM_NAME = "Unnamed"
+
+        /** How far behind a [writes] collector may fall before the oldest report is dropped. */
+        private const val REPORT_BUFFER = 256
 
         /**
          * Guards the read-modify-write of [FarmRepository.SELECTED_FARM_ID] ([selectFarm], [deleteFarm]'s hand-over):

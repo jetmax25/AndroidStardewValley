@@ -37,8 +37,8 @@ import java.util.concurrent.ConcurrentHashMap
  * Every write is several one-row writes (the kit text, then the five luck flags, as iOS's `lastKit` setter; [update] skips the
  * flags when the luck is unchanged) under the
  * process-wide per-farm [lockFor], so two writers never interleave their rows and [update] decides from a read taken
- * inside the lock. iOS sends the kit and the luck through its edit store, past the check-off wrapper; Android has no
- * check-off hook until S8 (BACKLOG 8.3.6, 10.5.1), so these are plain edits and nothing else changes.
+ * inside the lock. iOS sends the kit and the luck through its edit store, past the check-off wrapper, so the luck
+ * flags pass `checkOff = false` ([FarmStore.writes]).
  */
 class SkullCavernProgress(
     private val store: FarmStore,
@@ -101,10 +101,14 @@ class SkullCavernProgress(
     private suspend fun writeLuck(tier: LuckTier, writePlayer: String) {
         for (each in LuckTier.entries) {
             if (each != tier || each == LuckTier.NEUTRAL) {
-                store.setCompleted(farmId, CaveGuideDomains.SKULL_LUCK, luckId(each), false, writePlayer)
+                // An edit (iOS `editTracker`, `SkullCavernViewModel.swift:152`).
+                store.setCompleted(farmId, CaveGuideDomains.SKULL_LUCK, luckId(each), false, writePlayer, checkOff = false)
             }
         }
-        if (tier != LuckTier.NEUTRAL) store.setCompleted(farmId, CaveGuideDomains.SKULL_LUCK, luckId(tier), true, writePlayer)
+        // An edit, as above (iOS `SkullCavernViewModel.swift:152`).
+        if (tier != LuckTier.NEUTRAL) {
+            store.setCompleted(farmId, CaveGuideDomains.SKULL_LUCK, luckId(tier), true, writePlayer, checkOff = false)
+        }
     }
 
     companion object {

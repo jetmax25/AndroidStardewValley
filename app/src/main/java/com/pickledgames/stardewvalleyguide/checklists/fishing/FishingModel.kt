@@ -272,7 +272,7 @@ class FishingModel(
 
     /**
      * Checks [fishId] (a `Fish.json` id) off or back on on farm [farmId], for the player viewed **now**
-     * ([ChecklistPlayer.forWrite], looked up once per write; iOS `farmhandID()` at write time).
+     * ([ChecklistPlayer.forWrite], looked up once per write; iOS `farmhandID()` at write time). A check-off.
      */
     suspend fun toggle(farmId: Long, fishId: String) {
         store.toggleCompleted(farmId, TrackerDomains.FISH, fishId, player.forWrite(farmId))

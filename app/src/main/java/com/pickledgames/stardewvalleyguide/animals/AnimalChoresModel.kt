@@ -157,6 +157,7 @@ class AnimalChoresModel(
                     store.setText(farmId, AnimalsDomains.ANIMALS, key, null)
                 }
             }
+            // A check-off.
             store.setCompleted(farmId, AnimalsDomains.ANIMAL_CHORES, choreId, done)
             done
         }
@@ -168,6 +169,7 @@ class AnimalChoresModel(
         return AnimalRosterStore.lockFor(farmId).withLock {
             val fresh = fresh(farmId) ?: return@withLock 0
             val unpetted = fresh.allRows().filter { it.kind == AnimalChoreRow.Kind.PET && !it.isChecked }
+            // Check-offs, one per chore (iOS `markAllPetted` writes each through the wrapped tracker).
             unpetted.forEach { store.setCompleted(farmId, AnimalsDomains.ANIMAL_CHORES, it.id, true) }
             unpetted.size
         }
