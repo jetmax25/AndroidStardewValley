@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  *
  * `volcano` is shared ([ProgressScope]), so every row is the host's whoever is viewed. Writes still ask [player] at
  * write time ([ChecklistPlayer.forWrite], DECISIONS A20). iOS counts a floor's box as a check-off through its wrapper;
- * Android has no check-off hook until S8 (BACKLOG 8.3.6, 10.5.1).
+ * here [FarmStore.writes] reports it.
  */
 class VolcanoProgress(
     floors: List<VolcanoFloor>,

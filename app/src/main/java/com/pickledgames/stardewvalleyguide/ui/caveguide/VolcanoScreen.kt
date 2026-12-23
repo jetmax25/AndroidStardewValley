@@ -236,7 +236,7 @@ private fun Volcano(
             volcanoRows(
                 state = state,
                 tables = tables,
-                // A check-off (LANES rule 17: iOS counts the box through its check-off wrapper, S8 wires the hook; a test
+                // A check-off (LANES rule 17: iOS counts the box through its check-off wrapper; a test
                 // asserts the completion flag written); no go-back (iOS reloads in place).
                 onToggle = { floor -> editScope.launchEdit { model.toggle(floor) } },
                 perform = model::perform,

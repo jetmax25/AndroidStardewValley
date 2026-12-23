@@ -74,7 +74,7 @@ class JournalScrapsModel(
     /** The row's box: found / not found, for the player viewed now. */
     suspend fun toggle(scrapId: String) {
         // A check-off on iOS (`tracker.toggle(.journalScraps, …)` through the host's wrapper; `IslandWiringTests`
-        // `testTheSlotAndScrapBoxesAreCheckOffsAndTheTradersControlsAreNot`). S8 wires the hook in `IslandSource.toggle`.
+        // `testTheSlotAndScrapBoxesAreCheckOffsAndTheTradersControlsAreNot`). [FarmStore.writes] reports it.
         source.toggle(IslandDomains.JOURNAL_SCRAPS, scrapId)
     }
 
