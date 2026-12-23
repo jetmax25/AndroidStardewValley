@@ -295,7 +295,7 @@ class FriendshipProgressTest {
         friendship.setHearts(12, "Abigail")
         friendship.setHearts(4, "Sam")
 
-        val b = FriendshipProgress.readOnly(store, farmDao.insertFarm(Farm("B", FarmType.Standard)))
+        val b = FriendshipProgress.readOnly(store, farmDao.insertFarm(Farm("B", FarmType.Standard)), ProgressScope.HOST)
         assertNull(b.spouseId().first())
         assertNull(b.storedHearts("Abigail").first())
         assertNull(b.storedHearts("Sam").first())
