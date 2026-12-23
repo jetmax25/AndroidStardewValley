@@ -34,7 +34,7 @@ In `…/goals/` (`…` = `app/src/main/java/com/pickledgames/stardewvalleyguide`
 - [x] `GoalStoreTest` ports every case of both iOS `GoalStoreTests` files (package and app: persist per farm across a reopen; deleting a farm deletes only its goal rows) and `storesIosBytes` pins the exact text of one goal and of `index`.
 - [x] `GoalStoreTest.twoThreadsAddingDifferentKinds_keepBothIds` on real threads fails without the lock.
 - [x] `./gradlew testDebugUnitTest --tests '*goals*'` green; each iOS case not ported is listed in Close-out with the reason.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
@@ -50,5 +50,7 @@ In `…/goals/` (`…` = `app/src/main/java/com/pickledgames/stardewvalleyguide`
 
 - Tests: `GoalPlannerTest` 15, `GoalStoreTest` 11 (FarmStorage's 7, the app's 2, plus `anUnknownKindIsSkippedAndKept` and `twoThreadsAddingDifferentKinds_keepBothIds`). `testAGoalIsStoredAsJSONWithAnIndex` is ported as `storesIosBytes`.
 - iOS cases not ported: none.
+- Validate: CI run 51366257872 passed on `0e2a68be`. The local full run hit the unit-test task timeout on a loaded machine; `assembleDebug`, the `goals`, `notes` and `testing` tests, `lintDebug` and the four Python checks passed locally.
+- Commit: `dffedc15`.
 - Proven to fail (broken on purpose, then restored): `add` without the lock → `twoThreadsAddingDifferentKinds_keepBothIds`; the window ignoring the deadline → `aSpringOnlyCropOnFall1IsAtRiskNamingSpring` (and two more deadline cases); `targetSeason` written as the enum name → `storesIosBytes`.
 - Follow-ups: the two ISO-8601 date helpers (`NotesStore`, `GoalStore`) could be one.
