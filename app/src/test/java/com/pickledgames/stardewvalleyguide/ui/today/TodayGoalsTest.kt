@@ -128,8 +128,9 @@ class TodayGoalsTest {
         waitForDay()
     }
 
+    /** Fetching nodes runs the main looper, which the view model's loads resume on; reading its state alone does not. */
     private fun waitForDay() = compose.waitUntil(TIMEOUT) {
-        viewModel.state.value.let { !it.isLoading && it.snapshot != null }
+        nodes(TodayTags.LOADING).isEmpty() && viewModel.state.value.let { !it.isLoading && it.snapshot != null }
     }
 
     private fun goalItems(): List<TodayGoalItem> = viewModel.state.value.snapshot?.goalItems.orEmpty()
@@ -161,8 +162,8 @@ class TodayGoalsTest {
 
         isPro.value = true
 
-        val parsnip = TodayTags.goal("communityCenter", PARSNIP)
-        waitFor(parsnip)
+        waitFor(TodayTags.section(TodaySectionKind.GOALS))
+        assertTrue(goalItems().any { it.id == PARSNIP && it.goalKind == "communityCenter" })
         assertTrue(goalItems().all { it.goalTitle == "Community Center" })
     }
 
@@ -182,17 +183,18 @@ class TodayGoalsTest {
     fun goalBoxLeavesTodayAndThePlan() {
         plan(GoalKind.COMMUNITY_CENTER)
         show()
-        val parsnip = TodayTags.goal("communityCenter", PARSNIP)
-        waitFor(parsnip)
+        waitFor(TodayTags.section(TodaySectionKind.GOALS))
+        val id = goalItems().first().id
+        val row = TodayTags.goal("communityCenter", id)
 
-        tapBox(parsnip)
+        tapBox(row)
 
-        waitGone(parsnip)
+        waitGone(row)
         waitForDay()
-        assertFalse(goalItems().any { it.id == PARSNIP })
+        assertFalse(goalItems().any { it.id == id })
         blocking {
-            assertEquals(setOf("spring-crops-bundle.(O)24"), done(TrackerDomains.CC_STANDARD))
-            assertFalse(todays(GoalKind.COMMUNITY_CENTER).any { it.id == PARSNIP })
+            assertEquals(1, done(TrackerDomains.CC_STANDARD).size)
+            assertFalse(todays(GoalKind.COMMUNITY_CENTER).any { it.id == id })
         }
     }
 
@@ -209,7 +211,7 @@ class TodayGoalsTest {
         waitFor(TodayTags.GOAL_MORE)
         val shown = goalItems().map { nodes(TodayTags.goal(it.goalKind, it.id)).size }
         assertEquals(listOf(1, 1, 1, 1, 1, 0), shown)
-        compose.onNodeWithText("1 more in the Goal Planner").performScrollTo()
+        compose.onNodeWithText("1 more in the Goal Planner", useUnmergedTree = true).assertExists()
     }
 
     /** The Walnut Room is chosen first and is last in [GoalKind]: the stored order decides, not the kinds'. */

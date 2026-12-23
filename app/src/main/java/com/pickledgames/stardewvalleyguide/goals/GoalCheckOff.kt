@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.goals
 
+import android.util.Log
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.checklists.cooking.CookingModel
 import com.pickledgames.stardewvalleyguide.crafting.CraftingProgress
@@ -7,12 +8,14 @@ import com.pickledgames.stardewvalleyguide.farm.CommunityCenterSlots
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.guidedata.BundleRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.island.IslandDomains
 import com.pickledgames.stardewvalleyguide.island.IslandTables
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionTables
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionTrackers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -27,6 +30,8 @@ class GoalCheckOff(
     private val store: FarmStore,
     private val guideData: GuideData,
     private val player: ChecklistPlayer = ChecklistPlayer.HOST,
+    /** The bundle table the milestone is read from; a test's to fail. */
+    private val bundleRows: suspend () -> List<BundleRow> = { guideData.bundles().rows },
 ) {
     suspend operator fun invoke(farm: StoredFarm, kind: GoalKind, id: String) = withContext(NonCancellable) {
         when (kind) {
@@ -42,11 +47,20 @@ class GoalCheckOff(
         val slots = CommunityCenterSlots(store, guideData)
         val slot = slots.checklistSlots(farm).first()
             .firstOrNull { it.bundleName == bundle && it.itemName == name && !it.completed } ?: return
-        val milestone = slot.key.domain == TrackerDomains.CC_STANDARD && CommunityCenterSlots.completesBundle(
-            guideData.bundles().rows, store.completedIds(farm.id, slot.key.domain).first(), slot.key.entityId,
-        )
+        val milestone = slot.key.domain == TrackerDomains.CC_STANDARD &&
+            completesBundle(farm, slot.key.domain, slot.key.entityId)
         // check-off
         store.setCompleted(farm.id, slot.key.domain, slot.key.entityId, true, completedMilestone = milestone)
+    }
+
+    /** Whether this tick fills its bundle. A failed read answers no: it must never lose the tick. */
+    private suspend fun completesBundle(farm: StoredFarm, domain: String, entityId: String): Boolean = try {
+        CommunityCenterSlots.completesBundle(bundleRows(), store.completedIds(farm.id, domain).first(), entityId)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("GoalCheckOff", "bundle milestone not read", e)
+        false
     }
 
     /** `<category kind>|<row>`. */

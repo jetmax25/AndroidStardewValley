@@ -42,11 +42,37 @@ data class GoalPlanSection(val title: String, val rows: List<GoalPlanRow>) {
 /** The plans of the farm's stored goals, oldest first, as of [today]. */
 data class GoalPlannerSnapshot(val today: FarmDate, val plans: List<GoalPlan>)
 
+/**
+ * The plans of the goals stored in [goals] as of [today], oldest first; a stored kind this build does not know is
+ * skipped. Each goal's requirements and milestones are read from [data] once, so with no goal nothing is read.
+ * [onPlan] is called where each plan is built. The one loop behind the Goal Planner screen and Today's "Goal: today".
+ */
+suspend fun storedGoalPlans(
+    goals: GoalStore,
+    data: GoalDataSource,
+    today: FarmDate,
+    onPlan: () -> Unit = {},
+): List<GoalPlan> = goals.all()
+    .mapNotNull { record ->
+        val kind = GoalKind.fromRaw(record.kind) ?: return@mapNotNull null
+        val season = record.targetSeason
+        val year = record.targetYear
+        Goal(kind, if (season != null && year != null) GoalDeadline(season, year) else null)
+    }
+    .map { goal ->
+        val requirements = data.requirements(goal.kind)
+        val milestones = data.milestones(goal.kind)
+        onPlan()
+        GoalPlanner.plan(goal, today, requirements, milestones)
+    }
+
 /** One snapshot of the goal planner screen. */
 data class GoalPlannerState(
     val isPro: Boolean,
-    /** True until the plans land; false while locked. */
+    /** True while the plans are read, and until a first load ends; false while locked. */
     val isLoading: Boolean,
+    /** True once this farm's plans have landed once (iOS shows "Loading plan…" only before that). */
+    val hasLoaded: Boolean,
     val selectedKind: GoalKind,
     val draftSeason: Season,
     val draftYear: Int,
@@ -103,6 +129,8 @@ class GoalPlannerModel(
         val noFarm: Boolean = false,
         val snapshot: GoalPlannerSnapshot? = null,
         val loading: Boolean = false,
+        /** The last load failed: with no [snapshot] nothing is on the way. */
+        val failed: Boolean = false,
         val selectedKind: GoalKind = GoalKind.COMMUNITY_CENTER,
         val draftSeason: Season = DEFAULT_DEADLINE.season,
         val draftYear: Int = DEFAULT_DEADLINE.year,
@@ -136,14 +164,14 @@ class GoalPlannerModel(
             }
         }
         if (farm == null || !request.isPro) return
-        visit.update { it.copy(loading = true) }
+        visit.update { it.copy(loading = true, failed = false) }
         val loaded = try {
             withContext(dependencies.planDispatcher) { plans(farm) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             logFailure(e)
-            visit.update { it.copy(loading = false) }
+            visit.update { it.copy(loading = false, failed = true) }
             return
         }
         visit.update { apply(it, loaded) }
@@ -153,17 +181,8 @@ class GoalPlannerModel(
     private suspend fun plans(farm: StoredFarm): GoalPlannerSnapshot {
         val today = FarmDate.of(farm.context)
         val data = dependencies.data(farm)
-        val goals = dependencies.goals(farm.id).all().mapNotNull { record ->
-            val kind = GoalKind.fromRaw(record.kind) ?: return@mapNotNull null
-            val season = record.targetSeason
-            val year = record.targetYear
-            Goal(kind, if (season != null && year != null) GoalDeadline(season, year) else null)
-        }
-        val plans = goals.map { goal ->
-            val requirements = data.requirements(goal.kind)
-            val milestones = data.milestones(goal.kind)
+        val plans = storedGoalPlans(dependencies.goals(farm.id), data, today) {
             dependencies.probe?.invoke(Looper.myLooper() == Looper.getMainLooper())
-            GoalPlanner.plan(goal, today, requirements, milestones)
         }
         return GoalPlannerSnapshot(today, plans)
     }
@@ -188,7 +207,8 @@ class GoalPlannerModel(
         val today = v.snapshot?.today
         return GoalPlannerState(
             isPro = isPro,
-            isLoading = isPro && !v.noFarm && (v.loading || v.snapshot == null),
+            isLoading = isPro && !v.noFarm && (v.loading || (v.snapshot == null && !v.failed)),
+            hasLoaded = v.snapshot != null,
             selectedKind = v.selectedKind,
             draftSeason = v.draftSeason,
             draftYear = v.draftYear,
