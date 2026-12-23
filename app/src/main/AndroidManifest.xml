@@ -4,11 +4,17 @@
 
     <uses-permission android:name="com.android.vending.BILLING" />
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
+    <!-- Reminders (ASV-620). Inexact alarms only: no exact-alarm permission. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".StardewApp"
         android:allowBackup="true"
-        android:fullBackupContent="true"
+        android:backupAgent=".backup.StardewBackupAgent"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:fullBackupOnly="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher"
@@ -36,6 +42,70 @@
             android:exported="true"
             android:label="@string/app_name"
             android:screenOrientation="portrait" />
+
+        <!--
+            Reminders and widgets (ASV-620). Disabled in release builds until the sprint 9 cut-over sets
+            new_app_surfaces_enabled to true (D11).
+        -->
+        <receiver
+            android:name=".reminders.ReminderAlarmReceiver"
+            android:enabled="@bool/new_app_surfaces_enabled"
+            android:exported="false" />
+        <receiver
+            android:name=".reminders.ReminderRescheduleReceiver"
+            android:enabled="@bool/new_app_surfaces_enabled"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".widgets.BirthdaysWidgetReceiver"
+            android:enabled="@bool/new_app_surfaces_enabled"
+            android:exported="true"
+            android:label="@string/widget_birthdays_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_birthdays" />
+        </receiver>
+        <receiver
+            android:name=".widgets.LocatorWidgetReceiver"
+            android:enabled="@bool/new_app_surfaces_enabled"
+            android:exported="true"
+            android:label="@string/widget_locator_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_locator" />
+        </receiver>
+        <receiver
+            android:name=".widgets.PerfectionWidgetReceiver"
+            android:enabled="@bool/new_app_surfaces_enabled"
+            android:exported="true"
+            android:label="@string/widget_perfection_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_perfection" />
+        </receiver>
+        <!--
+            Glance's own receiver: gated with the widgets, so a release update does not start the process for it.
+        -->
+        <receiver
+            android:name="androidx.glance.appwidget.MyPackageReplacedReceiver"
+            android:enabled="@bool/new_app_surfaces_enabled"
+            tools:node="merge"
+            tools:replace="android:enabled" />
 
         <uses-library
             android:name="org.apache.http.legacy"
