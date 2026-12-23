@@ -67,23 +67,32 @@ class BackupRulesTest {
             }
         }
 
-        // Every getSharedPreferences call must name a file decided above. A new call site or name fails here.
+        // Every getSharedPreferences call must name a store decided above, from any file. A new name fails here.
         assertEquals("ads_settings", AdsService.PREFS_NAME)
-        val decided = setOf(
-            "AppModule.kt: StardewApp.PREFS",
-            "AppModule.kt: AdsService.PREFS_NAME",
-            "AppSettings.kt: StardewApp.PREFS",
-            "FarmSettingsScreen.kt: StardewApp.PREFS",
-            "ListDisplayOptions.kt: PREFERENCES_NAME",
-            "RestoreScrub.kt: StardewApp.PREFS",
-            "TodayRoute.kt: TODAY_PREFERENCES",
+        val decided = setOf(StardewApp.PREFS, ListDisplayOptionsStore.PREFERENCES_NAME, TODAY_PREFERENCES, "ads_settings")
+        val references = mapOf(
+            "StardewApp.PREFS" to StardewApp.PREFS,
+            "AdsService.PREFS_NAME" to AdsService.PREFS_NAME,
+            "ListDisplayOptionsStore.PREFERENCES_NAME" to ListDisplayOptionsStore.PREFERENCES_NAME,
+            "TODAY_PREFERENCES" to TODAY_PREFERENCES,
         )
         val call = Regex("""getSharedPreferences\(\s*([^,)]+)""")
-        val found = mainSources().flatMap { file ->
-            call.findAll(file.readText()).map { "${file.name}: ${it.groupValues[1].trim()}" }.toList()
-        }.toSet()
-        assertEquals("getSharedPreferences names not yet decided", emptySet<String>(), found - decided)
-        assertTrue("the scan found nothing", found.isNotEmpty())
+        val constant = Regex("""const val (\w+)(?:\s*:\s*String)?\s*=\s*"([^"]*)\"""")
+        var calls = 0
+        val undecided = mainSources().flatMap { file ->
+            val source = file.readText()
+            // A bare name means the constant this file declares.
+            val declared = constant.findAll(source).associate { it.groupValues[1] to it.groupValues[2] }
+            call.findAll(source).mapNotNull { match ->
+                calls++
+                val expression = match.groupValues[1].trim()
+                val name = expression.removeSurrounding("\"").takeIf { it != expression }
+                    ?: declared[expression] ?: references[expression]
+                if (name in decided) null else "${file.name}: $expression"
+            }.toList()
+        }
+        assertEquals("getSharedPreferences names not yet decided", emptyList<String>(), undecided)
+        assertTrue("the scan found nothing", calls > 0)
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.backup
 
 import android.content.Context
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
 
 /**
  * Removes what a restore must not bring back (ASV-620). The saved Pro flag shares a file with the selected farm and
@@ -12,7 +13,7 @@ import com.pickledgames.stardewvalleyguide.StardewApp
  */
 object RestoreScrub {
 
-    private val ENTITLEMENT_KEYS = listOf("is_pro")
+    private val ENTITLEMENT_KEYS = listOf(ProEntitlement.KEY)
 
     fun scrub(context: Context) {
         val editor = context.getSharedPreferences(StardewApp.PREFS, Context.MODE_PRIVATE).edit()

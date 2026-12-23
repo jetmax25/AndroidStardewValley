@@ -16,6 +16,7 @@ class NewAppSurfacesGateTest {
         ".widgets.BirthdaysWidgetReceiver",
         ".widgets.LocatorWidgetReceiver",
         ".widgets.PerfectionWidgetReceiver",
+        "androidx.glance.appwidget.MyPackageReplacedReceiver",
     )
 
     private fun elements(path: String, tag: String): List<Element> {

@@ -98,6 +98,14 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_perfection" />
         </receiver>
+        <!--
+            Glance's own receiver: gated with the widgets, so a release update does not start the process for it.
+        -->
+        <receiver
+            android:name="androidx.glance.appwidget.MyPackageReplacedReceiver"
+            android:enabled="@bool/new_app_surfaces_enabled"
+            tools:node="merge"
+            tools:replace="android:enabled" />
 
         <uses-library
             android:name="org.apache.http.legacy"
