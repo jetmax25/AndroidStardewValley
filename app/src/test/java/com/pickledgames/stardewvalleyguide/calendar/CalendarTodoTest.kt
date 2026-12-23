@@ -294,8 +294,8 @@ class CalendarTodoTest {
 
     /**
      * Over a real [TodoStore] (Room): a to-do due Summer 9 marks the Calendar until it is ticked. iOS's check-off
-     * count (`adHooks.checkOffs`) is not asserted: no check-off hook until S8 (LANES rule 17); the tick's completion
-     * flag is.
+     * count (`adHooks.checkOffs`) is not asserted here (what `FarmStore.writes` reports is `FarmWriteTest`'s); the
+     * tick's completion flag is.
      */
     @Test
     fun aTodoDueSummer9MarksTheCalendarUntilItIsDone() {
@@ -326,7 +326,7 @@ class CalendarTodoTest {
         model.select(9)
         model.assertSheet(true) { it?.facts?.contains("To-do: Buy melon seeds") == true }
 
-        // Rule 17: the box's completion flag is the check-off written (no hook until S8).
+        // Rule 17: the box's completion flag is the check-off written (its report is `FarmWriteTest`'s).
         assertEquals(TodoToggle.TICKED, farmBed.timed { todoStore.toggleDone(todo.id) })
         assertTrue(farmBed.timed { todoStore.task(todo.id) }!!.isDone)
         model.state.assertEventually(false, "a done to-do still marks its day") { s ->
