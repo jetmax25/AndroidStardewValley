@@ -1,0 +1,466 @@
+package com.pickledgames.stardewvalleyguide.ads
+
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.activity.compose.setContent
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.test.core.app.ApplicationProvider
+import com.android.billingclient.api.BillingClient.BillingResponseCode
+import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.ads.FakeAdSdk.Companion.BANNER
+import com.pickledgames.stardewvalleyguide.ads.FakeAdSdk.Companion.FORM
+import com.pickledgames.stardewvalleyguide.ads.FakeAdSdk.Companion.INITIALIZE
+import com.pickledgames.stardewvalleyguide.ads.FakeAdSdk.Companion.UPDATE
+import com.pickledgames.stardewvalleyguide.managers.PurchasesManager
+import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
+import com.pickledgames.stardewvalleyguide.pro.ProPurchases
+import com.pickledgames.stardewvalleyguide.pro.PurchaseEvent
+import com.pickledgames.stardewvalleyguide.pro.PurchasesManagerTest
+import com.pickledgames.stardewvalleyguide.pro.ScriptedGateway
+import com.pickledgames.stardewvalleyguide.pro.owned
+import com.pickledgames.stardewvalleyguide.pro.purchase
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellBanner
+import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
+import java.time.Duration
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.unit.dp
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
+import org.robolectric.annotation.Config
+
+/**
+ * ASV-605: the order of the ad work and the banner (iOS `AdHostControllerTests.swift`, `034ccf35`).
+ *
+ * Not applicable on Android: iOS's split-view (iPad sidebar) placement and reload on a column width change, its UIKit
+ * safe-area inset arithmetic (the banner is a row of the shell's column), its layout-pass repositioning, the bar-less
+ * tab-bar case, and `testRemoveAd…`'s notification plumbing (Pro is a flow here). The interstitial, dwell and
+ * check-off cases are ASV-606's.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = PurchasesManagerTest.NoAdsSdkApp::class, sdk = [35], qualifiers = "w411dp-h891dp")
+class AdHostTest {
+
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
+    private val app: StardewApp = ApplicationProvider.getApplicationContext()
+    private val preferences: SharedPreferences = app.getSharedPreferences("ad-host-test", Context.MODE_PRIVATE)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val sdk = FakeAdSdk()
+    private val isPro = MutableStateFlow(false)
+    private val store = HeldPurchases()
+
+    /** One process's memory. */
+    private val startup = AdStartup(scope)
+
+    /** Play as a test drives it: [gate] holds the answer, [onRefresh] is what the answer does. */
+    private class HeldPurchases : ProPurchases {
+        override val price = MutableStateFlow<String?>(null)
+        override val busy = MutableStateFlow(false)
+        override val events = MutableSharedFlow<PurchaseEvent>()
+        var gate: CompletableDeferred<Unit>? = null
+        var onRefresh: () -> Unit = {}
+        var asked = 0
+        var answered = 0
+
+        override fun buy(activity: android.app.Activity) = Unit
+
+        override fun restore() = Unit
+
+        override suspend fun refresh(): Boolean {
+            asked++
+            gate?.await()
+            onRefresh()
+            answered++
+            return true
+        }
+    }
+
+    @Before
+    fun clear() {
+        preferences.edit().clear().commit()
+    }
+
+    @After
+    fun stop() {
+        scope.cancel()
+    }
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    private fun resumed(intent: Intent? = null): ActivityController<ComponentActivity> =
+        Robolectric.buildActivity(ComponentActivity::class.java, intent).setup()
+
+    private fun host(
+        activity: ComponentActivity,
+        pro: StateFlow<Boolean> = isPro,
+        purchases: ProPurchases = store,
+        memory: AdStartup = startup,
+    ) = AdHost(activity, sdk, purchases, pro, memory).also { idle() }
+
+    private fun start(intent: Intent? = null) = host(resumed(intent).get())
+
+    private val everything = listOf(UPDATE, FORM, INITIALIZE, BANNER)
+
+    // Order of work
+
+    @Test
+    fun aFreePlayersAdsFollowConsentInOrder_withTheTestUnitOnDebug() {
+        start()
+
+        assertEquals(everything, sdk.calls)
+        assertEquals("ca-app-pub-3940256099942544/9214589741", sdk.banners.single().unitId)
+        assertEquals(listOf(false), sdk.debugEeaAsked)
+    }
+
+    @Test
+    fun theUmpEeaExtraAsksAsAnEeaDevice() {
+        start(Intent(app, ComponentActivity::class.java).putExtra("ump_eea", true))
+
+        assertEquals(listOf(true), sdk.debugEeaAsked)
+    }
+
+    @Test
+    fun nothingStartsBeforeTheActivityIsResumed() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).create()
+        host(controller.get())
+        assertEquals(emptyList<String>(), sdk.calls)
+
+        controller.start().resume()
+        idle()
+
+        assertEquals(everything, sdk.calls)
+    }
+
+    @Test
+    fun aProPlayerDoesNoAdWorkAndPlayIsStillAskedOnceWithoutWaiting() {
+        isPro.value = true
+        store.gate = CompletableDeferred()
+
+        start()
+        start()
+
+        assertEquals(1, store.asked)
+        assertEquals(emptyList<String>(), sdk.calls)
+    }
+
+    @Test
+    fun aSavedProPlayersUnacknowledgedPurchaseIsAcknowledged() {
+        preferences.edit().putBoolean(ProEntitlement.KEY, true).commit()
+        val gateway = ScriptedGateway().apply {
+            connects = false
+            owned = owned(purchase(acknowledged = false))
+        }
+        val manager = PurchasesManager(app, { error("No analytics here") }, preferences, gateway, scope, {})
+        idle()
+        gateway.connects = true
+
+        host(resumed().get(), pro = MutableStateFlow(true), purchases = manager)
+
+        assertEquals(listOf("token-pro_update"), gateway.acknowledged.distinct())
+        assertEquals(emptyList<String>(), sdk.calls)
+    }
+
+    @Test
+    fun theEntitlementCheckCompletesBeforeAnyAdWork() {
+        store.gate = CompletableDeferred()
+        start()
+        assertEquals("Play has not answered", emptyList<String>(), sdk.calls)
+
+        store.gate!!.complete(Unit)
+        idle()
+
+        assertEquals(everything, sdk.calls)
+    }
+
+    @Test
+    fun aPlayThatNeverAnswersIsWaitedForFiveSecondsOnly() {
+        store.gate = CompletableDeferred()
+        start()
+
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(4_900))
+        assertEquals(emptyList<String>(), sdk.calls)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(200))
+
+        assertEquals(everything, sdk.calls)
+    }
+
+    @Test
+    fun anOwnedEntitlementNeverReachesConsent() {
+        store.onRefresh = { isPro.value = true }
+
+        start()
+
+        assertEquals(emptyList<String>(), sdk.calls)
+    }
+
+    @Test
+    fun buyingWhileConsentInfoUpdatesShowsNoForm() {
+        sdk.updateGate = CompletableDeferred()
+        start()
+
+        isPro.value = true
+        sdk.updateGate!!.complete(Unit)
+        idle()
+
+        assertEquals(listOf(UPDATE), sdk.calls)
+    }
+
+    @Test
+    fun buyingDuringConsentStopsTheSdk() {
+        sdk.formGate = CompletableDeferred()
+        start()
+
+        isPro.value = true
+        sdk.formGate!!.complete(Unit)
+        idle()
+
+        assertEquals(listOf(UPDATE, FORM), sdk.calls)
+    }
+
+    @Test
+    fun buyingWhileTheSdkStartsLoadsNoBanner() {
+        sdk.initializeGate = CompletableDeferred()
+        start()
+
+        isPro.value = true
+        sdk.initializeGate!!.complete(Unit)
+        idle()
+
+        assertEquals(listOf(UPDATE, FORM, INITIALIZE), sdk.calls)
+    }
+
+    @Test
+    fun consentRunsOncePerProcess() {
+        val first = resumed()
+        host(first.get())
+        first.pause().stop().destroy()
+
+        start()
+
+        assertEquals(1, store.asked)
+        assertEquals(listOf(UPDATE, FORM, INITIALIZE, BANNER, INITIALIZE, BANNER), sdk.calls)
+        assertEquals("the first banner died with its activity", 1, sdk.banners.first().destroys)
+    }
+
+    @Test
+    fun aRotationWhileTheFormIsUpRunsConsentAgain() {
+        sdk.formGate = CompletableDeferred()
+        val first = resumed()
+        host(first.get())
+        first.pause().stop().destroy()
+        idle()
+
+        sdk.formGate = null
+        start()
+
+        assertEquals(listOf(UPDATE, FORM) + everything, sdk.calls)
+    }
+
+    @Test
+    fun aRotationWhilePlayIsAskedDoesNotAskAgain() {
+        store.gate = CompletableDeferred()
+        val first = resumed()
+        host(first.get())
+        first.pause().stop().destroy()
+        idle()
+
+        start()
+        assertEquals(emptyList<String>(), sdk.calls)
+        store.gate!!.complete(Unit)
+        idle()
+
+        assertEquals(1, store.asked)
+        assertEquals("the check outlived its first activity", 1, store.answered)
+        assertEquals(everything, sdk.calls)
+    }
+
+    @Test
+    fun aConsentErrorStillFollowsCanRequestAds() {
+        sdk.updateError = IllegalStateException("offline")
+        sdk.formError = IllegalStateException("no form")
+        start()
+        assertEquals(everything, sdk.calls)
+
+        sdk.calls.clear()
+        sdk.requestable = false
+        host(resumed().get(), memory = AdStartup(scope))
+        assertEquals("no ad may be requested", listOf(UPDATE, FORM), sdk.calls)
+    }
+
+    @Test
+    fun aBrokenSdkShowsNothingAndCrashesNothing() {
+        sdk.broken = true
+
+        start()
+
+        assertEquals(listOf(UPDATE), sdk.calls)
+    }
+
+    // Banner
+
+    private fun shell(ad: AdHost, activity: ComponentActivity) {
+        activity.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                CompositionLocalProvider(LocalShellBanner provides { ad.Banner() }) {
+                    StardewShell(farmName = null, todayRoot = { Box(Modifier.fillMaxSize().testTag(CONTENT)) })
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun bounds(tag: String) = compose.onNodeWithTag(tag).getBoundsInRoot()
+
+    private fun banners() = compose.onAllNodesWithTag(AdHost.BANNER_TAG).fetchSemanticsNodes().size
+
+    @Test
+    fun noAdLeavesNoGap_andContentEndsAtTheBannerTopOnceOneArrives() {
+        val activity = resumed().get()
+        val ad = host(activity)
+        shell(ad, activity)
+        val stripTop = bounds(CONTENT).bottom
+        assertEquals("nothing to show until an ad arrives", 0, banners())
+
+        compose.runOnUiThread { sdk.banners.single().arrive() }
+        compose.waitForIdle()
+
+        val banner = bounds(AdHost.BANNER_TAG)
+        compose.onNodeWithTag(AdHost.BANNER_TAG).assertHeightIsEqualTo(FakeBanner.HEIGHT.dp)
+        assertEquals("the banner stands on the strip", stripTop.value, banner.bottom.value, 0.5f)
+        assertEquals("content ends at the banner top", banner.top.value, bounds(CONTENT).bottom.value, 0.5f)
+        assertNotNull("the ad's view is on screen", sdk.banners.single().view.parent)
+    }
+
+    @Test
+    fun buyingProRemovesAndDestroysTheBannerAtOnce_andRemovingAgainIsSafe() {
+        val activity = resumed().get()
+        val ad = host(activity)
+        shell(ad, activity)
+        val stripTop = bounds(CONTENT).bottom
+        val banner = sdk.banners.single()
+        compose.runOnUiThread { banner.arrive() }
+        compose.waitForIdle()
+
+        compose.runOnUiThread { isPro.value = true }
+        compose.waitForIdle()
+
+        assertEquals(0, banners())
+        assertEquals(1, banner.destroys)
+        assertNull(banner.view.parent)
+        assertEquals(stripTop.value, bounds(CONTENT).bottom.value, 0.5f)
+        compose.runOnUiThread {
+            ad.removeBanner()
+            ad.removeBanner()
+            banner.arrive()
+        }
+        compose.waitForIdle()
+        assertEquals(1, banner.destroys)
+        assertEquals("a late ad shows nothing", 0, banners())
+    }
+
+    @Test
+    fun removingWithNoBannerIsSafe() {
+        isPro.value = true
+        val ad = start()
+
+        ad.removeBanner()
+        ad.removeBanner()
+
+        assertTrue(sdk.banners.isEmpty())
+    }
+
+    @Test
+    fun anAdArrivingWithProAlreadySavedIsNotShown() {
+        val pro = MutableStateFlow(false)
+        val activity = resumed().get()
+        val ad = host(activity, pro = pro)
+        shell(ad, activity)
+
+        compose.runOnUiThread {
+            pro.value = true
+            sdk.banners.single().arrive()
+        }
+        compose.waitForIdle()
+
+        assertEquals(0, banners())
+    }
+
+    @Test
+    fun theBannerPausesResumesAndDiesWithItsActivity() {
+        val controller = resumed()
+        host(controller.get())
+        val banner = sdk.banners.single()
+
+        controller.pause()
+        assertTrue(banner.paused)
+        controller.resume()
+        assertFalse(banner.paused)
+        controller.pause().stop().destroy()
+
+        assertEquals(1, banner.destroys)
+    }
+
+    @Test
+    fun aTestPurchaseRemovesTheBannerAndTheNextStartSkipsAds() {
+        val gateway = ScriptedGateway()
+        val manager = PurchasesManager(app, { error("No analytics here") }, preferences, gateway, scope, {})
+        idle()
+        val entitlement = ProEntitlement(preferences).isPro
+
+        val activity = resumed().get()
+        val ad = AdHost(activity, sdk, manager, entitlement, AdStartup(scope))
+        idle()
+        shell(ad, activity)
+        val banner = sdk.banners.single()
+        compose.runOnUiThread { banner.arrive() }
+        compose.waitForIdle()
+        assertEquals(1, banners())
+
+        compose.runOnUiThread { gateway.update(BillingResponseCode.OK, purchase()) }
+        compose.waitForIdle()
+
+        assertEquals(0, banners())
+        assertEquals(1, banner.destroys)
+
+        sdk.calls.clear()
+        host(resumed().get(), pro = entitlement, purchases = manager, memory = AdStartup(scope))
+        assertEquals("the next start does no ad work", emptyList<String>(), sdk.calls)
+    }
+
+    private companion object {
+        const val CONTENT = "ad-host-test-content"
+    }
+}

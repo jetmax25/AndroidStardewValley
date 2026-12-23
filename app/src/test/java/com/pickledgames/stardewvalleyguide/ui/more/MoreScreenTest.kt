@@ -50,6 +50,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.ads.AdSdk
+import com.pickledgames.stardewvalleyguide.ads.AdSdkProvider
+import com.pickledgames.stardewvalleyguide.ads.FakeAdSdk
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
@@ -610,17 +613,37 @@ class MoreScreenTest {
         assertEquals("read once", 1, fake.reads)
     }
 
-    /** The shell's own More route (Explore's, registered by `exploreDestinations`) passes no presenter until S8. */
+    /** The shell's own More route lists Privacy when the app's UMP says it must, and a double tap shows one form. */
     @Test
-    fun theRoutePassesNoPrivacyOptionsUntilS8() {
+    @Config(application = ConsentApp::class)
+    fun theShellsRouteListsUmpsPrivacyOptions_andADoubleTapShowsOneForm() {
+        val sdk = ApplicationProvider.getApplicationContext<ConsentApp>().sdk.apply { privacyOptionsRequired = true }
         showMoreInShell()
         assertEquals(MoreRoutes.more(ShellTab.Explore), compose.runOnIdle { ShellNavigator(nav).currentRoute() })
+
+        row(MoreTags.PRIVACY_OPTIONS).assertIsDisplayed().performClick()
+        row(MoreTags.PRIVACY_OPTIONS).performClick()
+        compose.waitForIdle()
+
+        assertEquals(1, sdk.privacyForms.size)
+    }
+
+    /** Where UMP does not require the entry point, the shell's route lists no Privacy. */
+    @Test
+    @Config(application = ConsentApp::class)
+    fun theShellsRouteListsNoPrivacyWhenUmpDoesNotRequireIt() {
+        showMoreInShell()
         // Privacy would follow Contact's footer, on screen here at the top.
         scrollTo(hasTestTag(MoreScreenMetric.CONTACT_FOOTER_TAG)).assertIsDisplayed()
         compose.onNodeWithTag(MoreTags.PRIVACY_OPTIONS).assertDoesNotExist()
         compose.onNode(isHeading() and hasContentDescription("Privacy")).assertDoesNotExist()
-        row(MoreTags.ABOUT_LICENSE).assertIsDisplayed()
-        compose.onNodeWithTag(MoreTags.PRIVACY_OPTIONS).assertDoesNotExist()
+    }
+
+    /** An application with consent, as `StardewApp` is, over a fake UMP. */
+    class ConsentApp : Application(), AdSdkProvider {
+        val sdk = FakeAdSdk()
+
+        override fun adSdk(): AdSdk = sdk
     }
 
     /**
