@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import java.util.concurrent.Executors
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -341,7 +342,8 @@ class PurchasesManagerTest {
             val manager = PurchasesManager(
                 app, { error("No analytics here") }, preferences, gateway, CoroutineScope(main), {},
             )
-            runBlocking(main) {}
+            // Runs after the queued init query, not merely after the dispatcher takes a task.
+            runBlocking(main) { yield() }
             gateway.queryThreads.clear()
             runBlocking(Dispatchers.Default) { manager.refresh() }
             assertEquals(1, gateway.queryThreads.size)

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-601 (`pro/ProPurchases.kt`), ASV-600 |
+| in-review | ui | ASV-601 (`pro/ProPurchases.kt`), ASV-600 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Paywall + Pro benefits, grandfathering
 **iOS reference (at `034ccf35`):** `Packages/PurchasesFeature/Sources/PurchasesFeature/PurchasesFeature.swift` (`ProBenefit`), `PurchasesFeatureViewController.swift` (layout, alerts, busy state); tests `PurchasesFeatureProTests.swift`, `PurchasesFeatureTests.swift`; `AppShellCoordinator.openPurchases` (`:2066`).
@@ -37,6 +37,13 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 | Five benefits; no backup line. | D5: Auto Backup is free, so it is not a Pro benefit. |
 | Footnote omits "the assistant"; "App Store"/"iTunes" words become Google Play. | The assistant does not exist on Android until Sprint 9; platform words. |
 | Benefits from other Sprint-8 tickets count as shipped. | They land in the same sprint; no release happens before the cut-over (D11). |
+| "Restore Failed" always shows "Could not reach Google Play. Please try again."; the Scope's "store message or" is dropped, and `RestoreFailed.message` / `Failed.message` are never shown. | ASV-601's decision: Play's message is debug text written for developers. |
+| `ProModel` lives in a `ViewModel` on the page's back-stack entry (A22). | `events` is not replayed: an outcome must survive a tab switch or a rotation. |
+| The route is registered on every tab's graph by `exploreDestinations`; `openPro()` uses only Explore's. | The one pattern every Explore route follows (A11, A18). |
+| A cancel leaves any alert already up. | A cancel says nothing. |
+| `ui/shell/StardewShell.kt`: besides `openPro()`, its import and the KDoc phrase "Pro stays Coming soon" changed. | The phrase was no longer true. |
+| Carry from the ASV-601 review: `pro/PlayConnection.kt` (keeps `connecting` while the client reports CONNECTING; removes a cancelled caller's waiter), `pro/PlayBillingGateway.kt` (passes `connectionState`), `test/…/pro/PlayConnectionTest.kt` (both). | A second start while CONNECTING gets DEVELOPER_ERROR at once and can fail another waiter. |
+| Carry from the ASV-601 review: `test/…/pro/PurchasesManagerTest.kt` uses `runBlocking(main) { yield() }`. | `runBlocking(main) {}` could return before the init query ran. |
 
 ## Close-out
 

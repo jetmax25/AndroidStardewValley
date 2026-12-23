@@ -95,6 +95,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStrip
 import com.pickledgames.stardewvalleyguide.ui.itemdetail.ItemDetailScreen
 import com.pickledgames.stardewvalleyguide.ui.map.MapRoutes
+import com.pickledgames.stardewvalleyguide.ui.pro.openPro
 import com.pickledgames.stardewvalleyguide.ui.today.TodayRoute
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.villagers.rememberVillagersDependencies
@@ -124,7 +125,7 @@ object ShellStrings {
  * routes ([villagersTabDestinations], ASV-167), the Checklists hub's, which open the Checklists
  * tab's own routes ([checklistsTabDestinations], ASV-200), the Farm hub's, which open the Farm features' routes on
  * the Farm tab ([ShellTab.hubRowRoute], ASV-400; Goal Planner and Crop Planner stay Coming soon), and the Explore
- * hub's, which open the Explore features' routes on the Explore tab (ASV-500; Pro stays Coming soon). Today's root
+ * hub's, which open the Explore features' routes on the Explore tab (ASV-500; Pro's row the Pro page, ASV-602). Today's root
  * is [todayRoot]: the Today screen
  * ([TodayRoute], ASV-136), its rows pushing on the Today tab. [farmName] is the current farm's
  * display name (`FarmStore.currentFarm`), shown under Farm Settings, as iOS shows it; null when
@@ -615,6 +616,15 @@ class ShellNavigator(private val navController: NavHostController) {
 
     /** Coming soon naming [feature], pushed on [tab]. */
     fun openComingSoon(tab: ShellTab, feature: String) = navController.navigate(ShellRoutes.comingSoon(tab, feature))
+
+    /**
+     * The one paywall opener for the whole app: every locked feature, ad upsell and widget tap that sells Pro calls
+     * this and nothing else (ASV-602). From any screen on any tab it selects the Explore tab, pops Explore to its hub
+     * and pushes the Pro page, so Back returns to the Explore hub and there is never a second copy of the page. The tab
+     * left keeps its screens. Call it on the main thread, once the shell's graph is set. It opens the page whether or
+     * not the player has Pro (the page then says so).
+     */
+    fun openPro() = navController.openPro()
 
     /**
      * For tests: the screen on top, as its route pattern with each argument filled in, decoded
