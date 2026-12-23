@@ -3,12 +3,15 @@ package com.pickledgames.stardewvalleyguide.caveguide
 import android.app.Application
 import android.content.Context
 import android.os.Looper
+import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.caveguide.SkullCavernModel.Count
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.DailyDomainRegistrations
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -33,17 +36,21 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * ASV-573: [SkullCavernModel] over a Room [FarmStore] and the shipped planner, Qi and rules tables. Ports iOS
  * `SkullCavernScreenTests` (`Packages/CaveGuideFeature/Tests/CaveGuideFeatureTests/SkullCavernScreenTests.swift` at
  * `034ccf35`) by name: the model cases at `:82-406` with iOS's figures and strings. iOS's rendered cases (the root's
  * rows, the card, the count row and the banner as VoiceOver elements) are the screen's (ASV-574). iOS's one store
- * switching farms is a model per farm id here; iOS's "not through the check-off store" assertions are not ported (no
- * check-off hook until S8, ticket Decisions). The loading state and the stepper-keeps-luck cases are Android's.
+ * switching farms is a model per farm id here; iOS's "not through the check-off store" assertions are
+ * [SkullCavernProgressTest.noKitOrLuckWriteReportsACheckOff]'s. The loading state and the stepper-keeps-luck cases are Android's.
  *
  * iOS's writes reload synchronously; here a write lands through the store's flow, so every read of the state waits
- * ([settled]) until the state shows what the store holds now (a luck write is several rows, not atomic for readers).
+ * ([settled]) until the state shows what the store holds now.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -575,6 +582,57 @@ class SkullCavernModelTest {
         assertEquals(LuckTier.BAD, storedKit().luck)
     }
 
+    /**
+     * ASV-630 (BACKLOG 16.3.4): two screens' steppers tapped at once, on two real threads over separate [FarmStore]s. A
+     * Room query callback holds each tap's luck read (the read after the kit's text, [LUCK_READ]) until both have
+     * arrived (or [GATE_SECONDS] pass), so both have read the kit's text before either writes it. Under the per-farm
+     * lock the second tap reads only after the first wrote. With the lock removed both read the empty kit, and the
+     * second write drops the first tap. The models' state is never collected (a dispatcher nothing runs), so no query of
+     * theirs outlives the database.
+     */
+    @Test
+    fun twoStepperTapsOnTwoThreadsBothLand() {
+        val reads = CountDownLatch(2)
+        val armed = AtomicBoolean(false)
+        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+            .allowMainThreadQueries()
+            .setQueryCallback(
+                { sql, args ->
+                    if (armed.get() && sql.startsWith(LUCK_READ) && CaveGuideDomains.SKULL_LUCK in args && reads.count > 0) {
+                        reads.countDown()
+                        reads.await(GATE_SECONDS, TimeUnit.SECONDS)
+                    }
+                },
+                Runnable::run,
+            )
+            .build()
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val racingFarm = racing.getFarmDao().insertFarm(Farm("Race", FarmType.Standard))
+            fun racingStore() = FarmStore(racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, Dispatchers.IO)
+            fun racingModel() = SkullCavernModel(
+                tables = REAL,
+                store = racingStore(),
+                farmId = racingFarm,
+                displayOptions = displayOptions,
+                scope = CoroutineScope(StandardTestDispatcher()),
+                openItem = {},
+            )
+            val taps = listOf(Count.STAIRCASES, Count.BOMBS).map { racingModel() to it }
+            armed.set(true)
+            val writers = taps.map { (model, count) ->
+                pool.submit { runBlocking(Dispatchers.IO) { model.increment(count) } }
+            }
+            writers.forEach { it.get(20, TimeUnit.SECONDS) }
+            assertEquals("both taps reached the gate", 0L, reads.count)
+            val stored = timed { SkullCavernProgress(racingStore(), racingFarm).observe().first() }
+            assertEquals("a tap was lost: both read the empty kit", RunKit(staircases = 1, bombs = 1), stored)
+        } finally {
+            pool.shutdownNow()
+            racing.close()
+        }
+    }
+
     private data class Step(val count: Count, val value: Long, val floor: String, val line: String)
 
     private fun <T : Any> assertNotNullAndGet(value: T?): T {
@@ -584,6 +642,12 @@ class SkullCavernModelTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        /** `TrackerProgressDao.rowsOfDomainNow`, [SkullCavernProgress.update]'s read of the luck flags. */
+        const val LUCK_READ = "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? ORDER BY entityId, playerId"
+
+        /** How long the race gate holds a read, as `SkullCavernProgressTest`. */
+        const val GATE_SECONDS = 3L
 
         val REAL: CaveGuideTables by lazy { runBlocking { CaveGuideTables.of(GuideDataTestFiles.guideData()) } }
     }
