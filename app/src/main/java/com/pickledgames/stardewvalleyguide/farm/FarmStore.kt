@@ -358,7 +358,7 @@ class FarmStore(
     /**
      * Runs [block] on [io] inside one [TrackerProgressDao.inTransaction] and returns its result: a throw rolls back
      * every write it made and is rethrown. [block] reads and writes blocking, on the transaction's connection
-     * ([rowsNow], [setTextNow], [updateContextNow]); it must not suspend or hand database work to another thread.
+     * ([rowsNow], [setTextNow], [setCompletedNow], [updateContextNow]); it must not suspend or hand database work to another thread.
      * Room's one writer orders it against every other transaction, a save import's ([applyImport]) included (ASV-549,
      * BACKLOG 14.1.4: [CoopPlayers.addPlayer]).
      */
@@ -371,6 +371,16 @@ class FarmStore(
     /** [setText], blocking, for a write inside [inTransaction]: the same tombstone-guarded row write. */
     internal fun setTextNow(farmId: Long, domain: String, entityId: String, text: String?, playerId: String = ProgressScope.HOST) {
         writeNow(farmId, domain, entityId, playerId) { it.copy(textValue = text) }
+    }
+
+    /**
+     * [setCompleted] as an edit, blocking, for a write inside [inTransaction]: the same tombstone-guarded row write.
+     * Never a check-off: nothing is reported on [writes].
+     */
+    internal fun setCompletedNow(
+            farmId: Long, domain: String, entityId: String, done: Boolean, playerId: String = ProgressScope.HOST
+    ) {
+        writeNow(farmId, domain, entityId, playerId) { it.copy(completed = done) }
     }
 
     /**

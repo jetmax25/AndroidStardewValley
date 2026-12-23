@@ -87,14 +87,14 @@ import org.robolectric.annotation.Config
  * `testACountRowIsOneAdjustableElementWithItsOpenAction`, `:448` `testTheBannerIsOneElementWithOpenSkullKey`, `:468`
  * `testTheControlsAre44PointTargets` and `:485` `testTheRenderedScreenComposesEveryPartAndItsControlsAct`, and the write
  * half of `CaveGuideWiringTests.swift:136` `testTheSkullCavernKitAndLuckAreEditsNotCheckOffs` as
- * [theKitAndLuckReachTheStore] (its ad-hook counts are S8's: no check-off hook yet). The route half of `:156`
+ * [theKitAndLuckReachTheStore] (its ad-hook counts are `SkullCavernProgressTest.noKitOrLuckWriteReportsACheckOff`'s). The route half of `:156`
  * `testABombLabelOpensTheSharedItemDetail` is `CaveGuideRoutesTest`'s. iOS has no `ReportableScreen` for the screen
  * ([theScreenHasNoReportButton]). The loading state (LANES rule 6), the saved search, disclosure, luck picker, sheet and
  * scroll, whitespace-only searches, the farm switch, the openers cleared when the screen leaves (A22), the saved choices
  * taken on resume and the picker staying in the window are Android's.
  *
- * A luck write is five one-row writes, so no case reads a frame in between: each waits for the end state (the stored
- * luck, then what the screen draws) before it asserts.
+ * A write lands through the store's flow, so each case waits for the end state (the stored luck, then what the screen
+ * draws) before it asserts.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h2400dp")
@@ -622,6 +622,19 @@ class SkullCavernScreenTest {
 
     // The luck picker
 
+    /** ASV-630 (BACKLOG 16.3.7): the luck drawn beside the button is not read twice: the button speaks it. */
+    @Test
+    fun theDrawnLuckLabelIsHiddenFromAccessibility() {
+        seed()
+        host()
+        waitFor("the luck is not drawn") { drawn("Ordinary luck") }
+        val label = compose.onNode(hasText("Ordinary luck"), useUnmergedTree = true).fetchSemanticsNode()
+        assertTrue(
+            "a screen reader reads the drawn luck as well as the button's value",
+            SemanticsProperties.HideFromAccessibility in label.config,
+        )
+    }
+
     /**
      * The luck picker lists the five tiers in the rules table's words, the picked one ticked (iOS `Picker` in a `Menu`),
      * and the drop-down stays inside the window even when the picker sits at its bottom edge.
@@ -658,6 +671,12 @@ class SkullCavernScreenTest {
             assertTrue("$label starts above the screen: $top", top >= 0f)
             assertTrue("$label ends below the screen: $bottom vs $screenHeight", bottom <= screenHeight)
         }
+        // No room below the picker: the list opens above it.
+        val listTop = labels.minOf {
+            compose.onNode(hasText(it) and hasClickAction()).fetchSemanticsNode().positionOnScreen.y
+        }
+        val buttonTop = luckButton().fetchSemanticsNode().positionOnScreen.y
+        assertTrue("the list did not open above the picker: $listTop vs $buttonTop", listTop < buttonTop)
     }
 
     // Restore

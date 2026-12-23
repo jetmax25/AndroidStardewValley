@@ -293,7 +293,7 @@ class FriendshipRulesTest {
         friendship.logGift(abigail, 1)
         friendship.setDating(true, "Abigail")
 
-        val other = FriendshipProgress.readOnly(store, farmDao.insertFarm(Farm("B", FarmType.Standard)))
+        val other = FriendshipProgress.readOnly(store, farmDao.insertFarm(Farm("B", FarmType.Standard)), ProgressScope.HOST)
         assertFalse(other.talkedToday("Abigail").first())
         assertEquals(0, other.giftsThisWeek("Abigail", 1).first())
         assertFalse(other.isDating("Abigail").first())

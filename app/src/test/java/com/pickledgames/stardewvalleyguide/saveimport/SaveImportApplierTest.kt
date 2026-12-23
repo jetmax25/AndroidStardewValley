@@ -390,7 +390,7 @@ class SaveImportApplierTest {
             store.selectFarm(first)
             assertEquals(first, store.currentFarm().first { it?.id == first }!!.id)
             assertTrue(store.slots(first, TrackerDomains.FISH, CARP).completed)
-            assertEquals(4, FriendshipProgress.readOnly(store, first).storedHearts("Abigail").first())
+            assertEquals(4, FriendshipProgress.readOnly(store, first, ProgressScope.HOST).storedHearts("Abigail").first())
         }
 
     /**
