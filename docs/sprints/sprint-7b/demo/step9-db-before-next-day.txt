@@ -1,0 +1,13 @@
+$ sqlite3 s.db "select id,name,day,season,year,playerCount from Farm"
+1|Unnamed|2|spring|1|2
+
+$ sqlite3 s.db "select farmId,domain,entityId,completed,ifnull(intValue,''),ifnull(textValue,''),'"'||playerId||'"' from tracker_progress order by farmId,domain,entityId"
+1|caveAreas|quarry-mine|1|||""
+1|coopPlayer|player-8C6083E8-A4A3-4A1F-B398-38A410929923|0||{"isHost":false,"name":"Sam"}|""
+1|journalScraps|scrap-1|1|||"player-8C6083E8-A4A3-4A1F-B398-38A410929923"
+1|mines|deepestFloor|0|37||""
+1|minesPrep|item.(O)235|1|||""
+1|skullCavern|skull.lastKit|0||{"bombs":6,"cherryBombs":0,"foodServings":0,"megaBombs":0,"staircases":10}|""
+1|skullLuck|luck.good|1|||""
+1|volcano|volcano-5|1|||""
+1|walnuts|golden-coconut|1|||""
