@@ -37,10 +37,14 @@ open class StardewBackupAgent : BackupAgent() {
     ) {
         // Before the first database file only: a restored -wal must survive the main file that follows it.
         if (!liveDatabaseCleared && isDatabaseFile(destination)) {
-            // The main file, -wal, -shm and -journal. Nothing has it open: see the class comment on restricted mode.
+            // The main file, -wal, -shm and -journal. The app's own code is not expected to have it open during a
+            // restore (restricted mode, above), though nothing guarantees it.
             deleteDatabase(StardewDatabase.DATABASE_NAME)
             liveDatabaseCleared = true
         }
+        // Android keeps `<name>.xml.bak` from an interrupted write and, on the next load, moves it over the file: it
+        // would bring the old preferences back over the restored ones (ASV-622).
+        if (isPreferencesFile(destination)) File(destination.path + ".bak").delete()
         writeRestoredFile(data, size, destination, type, mode, mtime)
     }
 
@@ -59,6 +63,9 @@ open class StardewBackupAgent : BackupAgent() {
         val names = listOf("", "-wal", "-shm", "-journal").map { database.name + it }
         return file.name in names && file.parentFile?.canonicalFile == database.parentFile?.canonicalFile
     }
+
+    private fun isPreferencesFile(file: File): Boolean =
+        file.extension == "xml" && file.parentFile?.canonicalFile == File(dataDir, "shared_prefs").canonicalFile
 
     override fun onRestoreFinished() {
         super.onRestoreFinished()

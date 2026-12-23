@@ -19,16 +19,19 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
 import java.util.concurrent.atomic.AtomicReference
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.day.FarmDayFollow
 import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
 import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.feedback.rememberFeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
 import com.pickledgames.stardewvalleyguide.settings.AppSettings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -104,6 +107,8 @@ class ShellActivity : ComponentActivity() {
         lifecycleScope.launch { store.currentFarm().map { it?.displayName }.collect { farmNames.value = it } }
         val viewedPlayer = coop.viewedPlayer(first?.viewed)
         shellViewedPlayer = viewedPlayer
+        // ASV-622: reminders follow the farm day, after the start step so a new database's first farm exists.
+        farmDayStart(lifecycleScope, store, coop, ProEntitlement.get(applicationContext).isPro, applicationContext)
         setContent {
             val farmName by farmNames.collectAsState()
             val feedback = rememberFeedbackComposer()
@@ -120,6 +125,11 @@ class ShellActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        farmDayStopped(isChangingConfigurations)
     }
 
     /**
@@ -221,6 +231,15 @@ class ShellActivity : ComponentActivity() {
         /** Seam for tests: a composable drawn inside the shell's theme, beside the shell, to read the theme in scope. */
         @VisibleForTesting
         var themeProbe: (@Composable () -> Unit)? = null
+
+        /** Seam for tests: what start-up calls to follow the farm day (ASV-622). */
+        @VisibleForTesting
+        var farmDayStart: (CoroutineScope, FarmStore, CoopPlayers, StateFlow<Boolean>, Context) -> Unit =
+            FarmDayFollow::start
+
+        /** Seam for tests: what `onStop` calls, with `isChangingConfigurations` (ASV-622). */
+        @VisibleForTesting
+        var farmDayStopped: (Boolean) -> Unit = FarmDayFollow::stopped
 
         /** Seam for tests: where the activity gets its [GuideData]. */
         @VisibleForTesting

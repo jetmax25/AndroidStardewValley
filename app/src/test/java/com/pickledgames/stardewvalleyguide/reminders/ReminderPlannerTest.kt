@@ -184,6 +184,28 @@ class ReminderPlannerTest {
         assertEquals("2 to-dos due tomorrow: Water crops, and more", planned(Season.SPRING, 1, ReminderCategory.TODOS)?.body)
     }
 
+    /** Tomorrow's snapshot can flag a to-do both due and overdue: it is not "due tomorrow". */
+    @Test
+    fun aToDoBothDueAndOverdueIsLeftOut() {
+        source.todoRows = listOf(TodayTodo("a", "Late and due", isOverdue = true, isDueToday = true, linkedItem = null))
+        assertNull(planned(Season.SUMMER, 2, ReminderCategory.TODOS))
+    }
+
+    @Test
+    fun theFirstLovedGiftIsTheOneNamed() {
+        source.villagerRows = listOf(
+                TodayVillager(
+                        "Abigail", "Abigail", Birthday("fall", 13),
+                        listOf(
+                                TodayVillager.Gift(TodayItemRef("(O)66", "Amethyst"), Season.entries.toSet()),
+                                TodayVillager.Gift(TodayItemRef("(O)128", "Pufferfish"), Season.entries.toSet()),
+                        )
+                )
+        )
+        assertEquals("Tomorrow: Abigail's birthday — loves Amethyst",
+                planned(Season.FALL, 12, ReminderCategory.BIRTHDAYS)!!.body)
+    }
+
     @Test
     fun aQuietDayPlansNothingAndIdsAreReminderDotCategory() {
         assertEquals(emptyList<ReminderRequest>(), ReminderPlanner.plan(tomorrow(Season.SUMMER, 2), on))
