@@ -4,7 +4,9 @@ import com.pickledgames.stardewvalleyguide.today.TodayCart
 import com.pickledgames.stardewvalleyguide.today.TodayFestival
 import com.pickledgames.stardewvalleyguide.today.TodayItemRef
 import com.pickledgames.stardewvalleyguide.today.TodaySnapshot
+import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 // Pro reminders about the farm's next in-game day: a port of iOS `ReminderPlanner.swift` at `034ccf35`
 // (`Packages/TodayFeature/Sources/TodayFeature/ReminderPlanner.swift`). Pure: no Context, no Pro check, no clock.
@@ -174,6 +176,17 @@ object ReminderPlanner {
         val minutes = ReminderSettings.clampedMinutes(minutesAfterMidnight)
         val today = now.toLocalDate().atTime(minutes / 60, minutes % 60)
         return if (today.isAfter(now)) today else today.plusDays(1)
+    }
+
+    /**
+     * The delivery to schedule at the instant [now]: today's while its moment in [zone] is still ahead, else tomorrow's.
+     * A time the clocks skip is due later by the gap, so it stays today's until then; a time they repeat is due at its
+     * first occurrence only, so it is not scheduled again for the second.
+     */
+    fun deliveryTime(now: Instant, zone: ZoneId, minutesAfterMidnight: Int): LocalDateTime {
+        val minutes = ReminderSettings.clampedMinutes(minutesAfterMidnight)
+        val today = now.atZone(zone).toLocalDate().atTime(minutes / 60, minutes % 60)
+        return if (today.atZone(zone).toInstant().isAfter(now)) today else today.plusDays(1)
     }
 
     private fun facts(category: ReminderCategory, tomorrow: TodaySnapshot): ReminderFacts? = when (category) {

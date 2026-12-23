@@ -151,6 +151,28 @@ class ReminderSchedulerTest {
         assertEquals(now, alarmAt())
     }
 
+    /** An alarm that fires while a refresh replaces the plan waits, and finds only the new one. */
+    @Test
+    fun anAlarmCannotLandBetweenDeliveringAndReplacing() {
+        scheduler.replace(everyFact, seven)
+        val newer = everyFact.take(1)
+        val posted = java.util.Collections.synchronizedList(mutableListOf<List<ReminderRequest>>())
+        val sevenLocal = Instant.parse("2026-11-18T00:00:00Z")
+        val alarm = Thread { ReminderScheduler(context, { sevenLocal }, { zone }).deliver { posted += it } }
+        var waited = false
+        scheduler.betweenDeliverAndReplace = {
+            alarm.start()
+            alarm.join(500)
+            waited = alarm.isAlive
+        }
+
+        scheduler.deliverThenReplace(now, { posted += it }, newer, seven)
+        alarm.join(10_000)
+
+        assertTrue("the alarm did not wait", waited)
+        assertEquals(listOf(newer), posted.toList())
+    }
+
     private fun schedulerOn(sdk: Int) = ReminderScheduler(context, { now }, { zone }, sdk)
 
     /** Below API 31 an exact alarm needs no permission, and an inexact one may be hours late. */

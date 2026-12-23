@@ -12,6 +12,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.AssetGuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
 import com.pickledgames.stardewvalleyguide.today.TodayAggregator
+import com.pickledgames.stardewvalleyguide.today.TodayDay
 import com.pickledgames.stardewvalleyguide.ui.shell.ContentPackApplier
 import com.pickledgames.stardewvalleyguide.ui.today.loadTodayDay
 import java.time.Instant
@@ -44,6 +45,8 @@ class ReminderRefresher(
         private val post: (List<ReminderRequest>) -> Unit,
         private val now: () -> Instant = Instant::now,
         private val zone: () -> ZoneId = ZoneId::systemDefault,
+        /** Test seam: no reminder reads a per-player row yet, so only this shows whose day was read. */
+        private val loadDay: suspend (FarmStore, GuideData, FarmDate, String) -> TodayDay = ::loadTodayDay,
 ) {
     private val player = ChecklistPlayer(coop)
 
@@ -52,13 +55,12 @@ class ReminderRefresher(
         if (!settings.isEnabled || !isPro()) return@withLock clear()
         val farm = store.currentFarm().first() ?: return@withLock clear()
         ContentPackApplier(store, guideData).applyCurrent()
-        val day = loadTodayDay(store, guideData, FarmDate.of(farm.context).adding(1), viewedPlayer(farm.id))
+        val day = loadDay(store, guideData, FarmDate.of(farm.context).adding(1), viewedPlayer(farm.id))
         val plan = ReminderPlanner.plan(day.snapshot(TodayAggregator.EARLIEST_TIME), settings)
         // One reading of the clock: a plan not due at it is due no later than the delivery computed from it.
         val time = now()
-        scheduler.deliver(time, post)
-        val local = LocalDateTime.ofInstant(time, zone())
-        scheduler.replace(plan, ReminderPlanner.deliveryTime(local, settings.minutesAfterMidnight))
+        val delivery = ReminderPlanner.deliveryTime(time, zone(), settings.minutesAfterMidnight)
+        scheduler.deliverThenReplace(time, post, plan, delivery)
     }
 
     /** Whose rows a refresh of farm [farmId] reads, looked up now. */

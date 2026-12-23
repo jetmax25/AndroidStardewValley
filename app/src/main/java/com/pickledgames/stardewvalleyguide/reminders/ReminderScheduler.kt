@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import com.pickledgames.stardewvalleyguide.today.TodayFestival
 import com.pickledgames.stardewvalleyguide.today.TodayItemRef
 import java.io.File
@@ -74,6 +75,22 @@ class ReminderScheduler(
         planFile.delete()
         if (!isStale(stored, asOf)) post(stored.plan)
     }
+
+    /** [deliver] then [replace] as one step: an alarm cannot post the old plan between them, then the new one. */
+    fun deliverThenReplace(
+            asOf: Instant,
+            post: (List<ReminderRequest>) -> Unit,
+            plan: List<ReminderRequest>,
+            delivery: LocalDateTime,
+    ) = synchronized(LOCK) {
+        deliver(asOf, post)
+        betweenDeliverAndReplace()
+        replace(plan, delivery)
+    }
+
+    /** Test seam: runs inside [deliverThenReplace]'s step, between its two halves. */
+    @VisibleForTesting
+    internal var betweenDeliverAndReplace: () -> Unit = {}
 
     private fun drop() {
         alarms.cancel(alarmIntent())

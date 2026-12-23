@@ -40,7 +40,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 - [x] `FarmDayHookTest.theHookFiresForADayAdvanceTheBackgroundAndProAndEverySubscriberHearsIt` and `backgroundingReschedules`; a configuration change fires nothing; launch refreshes once (iOS `testLaunchRefreshesTheReminders`).
 - [x] `ReminderReceiversTest`: the alarm receiver posts title/body per request on channel `reminders` and clears the plan; with notifications off posts nothing; reschedule after a simulated reboot re-arms the same content; after delivery it arms nothing; a time-zone change moves the instant and keeps 19:00 local; a plan 25 h old is dropped.
 - [x] No exact alarm: every scheduled alarm in the tests is inexact `allow while idle`. (Review ruling: from API 31; API 29–30 use exact, tested by `belowApi31TheAlarmIsExactAndFromItInexact`.)
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`). (CI run 51435677977, ticked by ASV-623.)
 
 ## Decisions taken by agents
 
@@ -53,7 +53,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 | Content packs apply to reminders. | iOS builds reminders from the same Today data as the screen. |
 | If Android drops the alarm on force-stop, the next launch reschedules. | Platform behaviour. |
 | In the hour the clocks repeat, the alarm takes the second occurrence when the first has passed; a delivery already past is set for now, never earlier. | `atZone` alone gives the first occurrence, which would fire at once. A skipped spring time moves forward by the gap. |
-| The alarm receiver leaves a plan that is not yet due (by the first occurrence of its local time). | A broadcast already on its way when the plan was replaced, or set in a zone east of the current one, would post tomorrow's plan early and delete it. |
+| The alarm receiver leaves a plan that is not yet due (its local time's first occurrence, or the second when the stored plan means that one). | A broadcast already on its way when the plan was replaced, or set in a zone east of the current one, would post tomorrow's plan early and delete it. |
 | An unreadable stored plan is deleted. | It can never be posted. |
 | Review ruling: below API 31 the alarm is `setExactAndAllowWhileIdle`; from 31 it stays `setAndAllowWhileIdle`, with no exact-alarm permission in the manifest. This replaces the ban on exact alarms for API 29–30 only. | Exact alarms need no permission there, and Android 10 may otherwise deliver many hours late. |
 | A refresh (Pro, reminders on) posts a due, unposted plan before replacing it; off or not Pro drops it. | The alarm may be late; replacing the plan would lose today's reminder, which iOS never does. |
