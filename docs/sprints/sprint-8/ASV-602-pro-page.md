@@ -1,0 +1,43 @@
+# ASV-602: Build the Pro page
+
+| Status | Layer | Depends on |
+|--------|-------|------------|
+| todo | ui | ASV-601 (`pro/ProPurchases.kt`), ASV-600 |
+
+**Parity row:** `docs/parity/MATRIX.md` → Paywall + Pro benefits, grandfathering
+**iOS reference (at `034ccf35`):** `Packages/PurchasesFeature/Sources/PurchasesFeature/PurchasesFeature.swift` (`ProBenefit`), `PurchasesFeatureViewController.swift` (layout, alerts, busy state); tests `PurchasesFeatureProTests.swift`, `PurchasesFeatureTests.swift`; `AppShellCoordinator.openPurchases` (`:2066`).
+
+Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/…/` = `app/src/test/java/com/pickledgames/stardewvalleyguide/`.
+
+## Scope
+
+- `…/pro/ProBenefit.kt`, `…/pro/ProModel.kt`, `…/ui/pro/ProScreen.kt`, `…/ui/pro/ProRoutes.kt`. Bar title "Pro". Title art (`sv_pro_page_title.png`, description "Lifetime Pro Pass"); a card "Stardew Guide Pro" with the benefits "No ads", "Reminders & notifications", "All widgets (one is free)", "Goal planner", "Crop & farm layout planner"; then "You have Pro", or the store price (content description "Price <price>"; nothing when unknown). Buttons "Purchase" (`StardewPromoButton` with sparkle; hidden when Pro) and "Restore" (no sparkle), both disabled while `busy`. Cards "Already bought Ad-Free? You already have Pro — tap Restore." (hidden when Pro) and "Free for everyone: Today dashboard, friendship tracker, notes & to-dos and save import."
+- Alerts, each with "OK": "Thank You" / "You have Pro. Thanks for supporting the guide."; "Purchase Pending" / "Pro turns on as soon as the purchase is approved."; "Purchases Restored" / "Your previous purchase has been restored."; "Restore Failed" / store message or "Could not reach Google Play. Please try again."; "Error With Purchase" / "Check your Google Play account and try again."; "No Purchases To Restore" / "It appears you have no previous purchases."; cancel shows nothing. The page calls `refresh()` when shown.
+- Route: in `…/ui/explore/ExploreNavGraph.kt` the Explore hub's Pro row opens the page instead of Coming soon. `ProRoutes.kt` also offers `NavHostController.openPro()`, and `ShellNavigator.openPro()` (`ui/shell/StardewShell.kt`; its controller is private) calls it: the one paywall opener every feature uses. It does: select Explore, pop to its root, push the page, no second copy.
+- The route gets `ProPurchases` and the entitlement from a `LocalProServices` CompositionLocal (tests), else from the app component. No `ShellEnvironment` or `ShellActivity` edit, so a release activity gets it unchanged.
+- `ui/design/StardewProGate.kt` (already exists) is the gate other features use; its tap calls `openPro()`.
+
+**Files:** edited `…/ui/explore/ExploreNavGraph.kt`, `…/ui/shell/StardewShell.kt` (`ShellNavigator.openPro()` only), `test/…/ui/shell/ShellHubsTest.kt` and `app/src/testDebug/java/com/pickledgames/stardewvalleyguide/ui/shell/ShellActivityTest.kt` (their "Pro is Coming soon" assertions), `test/…/ui/explore/SprintSevenRoutesTest.kt` (lines 151-155 assert Coming soon); new `…/pro/{ProBenefit,ProModel}.kt`, `…/ui/pro/{ProScreen,ProRoutes}.kt`, `test/…/ui/pro/{ProScreenTest,ProScreenshotTest}.kt`, goldens `app/src/test/screenshots/pro_{free,owned}_{light,dark}.png`. About 450 lines.
+
+## Out of scope
+
+- The old `PurchasesFragment`. "Pro settings" (ASV-623). The ad upsell that opens this page (ASV-606).
+
+## Acceptance criteria
+
+- [ ] `ProScreenTest` ports: benefits in the owner's order and only shipped ones; starts from the entitlement; a Pro change flips the open page; the free page; the Pro page offers no purchase; every line present and the page scrolls at font scale 2.0; every purchase and restore result re-enables the buttons; cancel is silent; restore failure shows the store's message; price is the store's string or nothing; restored and pending alerts show. Not ported: factory/delegate, window sizing (UIKit) and catalog-key tests (S9 languages).
+- [ ] The Explore hub's "Pro" row opens the page and `openPro()` from another tab lands on it once. Fails if the page is unreachable.
+- [ ] Four goldens committed.
+- [ ] Validate command green (`.claude/sprint-config.json`).
+
+## Decisions taken by agents
+
+| Decision | Why |
+|---|---|
+| Five benefits; no backup line. | D5: Auto Backup is free, so it is not a Pro benefit. |
+| Footnote omits "the assistant"; "App Store"/"iTunes" words become Google Play. | The assistant does not exist on Android until Sprint 9; platform words. |
+| Benefits from other Sprint-8 tickets count as shipped. | They land in the same sprint; no release happens before the cut-over (D11). |
+
+## Close-out
+
+(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
