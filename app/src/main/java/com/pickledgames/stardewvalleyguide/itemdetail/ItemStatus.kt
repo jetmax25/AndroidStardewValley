@@ -1,11 +1,13 @@
 package com.pickledgames.stardewvalleyguide.itemdetail
 
 import com.pickledgames.stardewvalleyguide.checklists.cooking.CookingModel
+import com.pickledgames.stardewvalleyguide.farm.CcKey
 import com.pickledgames.stardewvalleyguide.farm.CommunityCenterSlots
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.farm.toggleCommunityCenter
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -77,9 +79,14 @@ class ItemStatus(
             entries
         }
 
-    /** Flips [entry]'s check-off, the read and the write in one transaction. */
+    /** A check-off: flips [entry]'s flag, the read and the write in one transaction. */
     suspend fun toggle(entry: ItemStatusEntry) {
         val key = entry.key
-        store.toggleCompleted(key.farmId, key.domain, key.entityId, key.playerId)
+        if (key.domain == TrackerDomains.CC_STANDARD) {
+            // Shared, so the host's row whatever the player; the helper also reports a completed bundle.
+            store.toggleCommunityCenter(guideData, key.farmId, CcKey(key.domain, key.entityId))
+        } else {
+            store.toggleCompleted(key.farmId, key.domain, key.entityId, key.playerId)
+        }
     }
 }
