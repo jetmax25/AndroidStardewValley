@@ -30,6 +30,7 @@ import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
@@ -67,7 +68,9 @@ import kotlin.coroutines.CoroutineContext
  * thread this rule owns (the villager tests drained their own by hand until ASV-336 moved them here), and teardown is:
  *
  * 1. the Compose rule disposes the screen (this rule is the outermost one, [ORDER], so it closes after that);
- * 2. every scope from [scope] is cancelled;
+ * 2. every scope from [scope] is cancelled, then waited for (at most [JOIN_TIMEOUT_MILLIS]): a coroutine on another
+ *    thread that was past its last cancellation check when it was cancelled must finish while the database is still open,
+ *    or it throws "Database is closed", which a later test reports as `UncaughtExceptionsBeforeTest` (ASV-631);
  * 3. Room's thread is drained, idling the main looper between passes, until nothing new was handed to it
  *    (at most [MAX_DRAIN_PASSES] passes, so a test that keeps feeding Room fails instead of hanging);
  * 4. the process-wide lock check (ASV-525, below);
@@ -147,6 +150,7 @@ class RoomTestDb(
         try {
             try {
                 scopes.forEach { it.cancel() }
+                awaitScopes()
                 drain()
             } catch (t: Throwable) {
                 failure = t
@@ -165,6 +169,19 @@ class RoomTestDb(
             }
         }
         failure?.let { throw it }
+    }
+
+    /**
+     * ASV-631: waits for the cancelled [scopes] to finish, idling the main looper. Gives up without failing after
+     * [JOIN_TIMEOUT_MILLIS]: a coroutine on a test dispatcher nobody runs never completes, and never reaches the
+     * database either.
+     */
+    private fun awaitScopes() {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(JOIN_TIMEOUT_MILLIS)
+        while (scopes.any { it.coroutineContext[Job]?.isCompleted == false } && System.nanoTime() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(LOCK_POLL_MILLIS)
+        }
     }
 
     private fun drain() {
@@ -334,6 +351,9 @@ class RoomTestDb(
         const val MAX_DRAIN_PASSES = 50
         /** How long one drain pass waits for Room's thread. */
         const val DRAIN_TIMEOUT_MILLIS = 30_000L
+
+        /** How long teardown waits for the cancelled scopes to finish (ASV-631). */
+        const val JOIN_TIMEOUT_MILLIS = 5_000L
 
         /** How long teardown waits for every process-wide lock to be free (ASV-525). */
         const val LOCK_WAIT_MILLIS = 5_000L

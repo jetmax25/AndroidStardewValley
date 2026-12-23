@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.farm
 
+import kotlin.coroutines.EmptyCoroutineContext
 import android.app.Application
 import android.content.Context
 import android.os.Looper
@@ -98,15 +99,34 @@ class CoopPlayersTest {
     /** The viewed player is stored before their row exists here (read as the host), then added here: read at once. */
     @Test
     fun testAddingTheViewedPlayerHereIsReadAtOnce() = runBlocking<Unit> {
+        // ASV-631: this service's writes and roster reads run on the calling thread, so Room's thread can be held
+        // across the add. Then only the add's own publish can bring the player in: the rows' re-query cannot run.
+        val direct = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, Dispatchers.Unconfined)
+        val coop = CoopPlayers(direct, preference, room.scope())
         val id = "player-added-here"
-        preference.set(farm, id)
         val viewed = coop.viewedPlayer()
+        // The flow reads the farm on Room's thread before it listens for roster writes. Viewing Ben and then the host
+        // again, each awaited, proves it is listening before the add.
+        val ben = coop.addPlayer(farm, "Ben")
+        assertTrue(coop.setViewedPlayer(farm, ben.id))
+        withTimeout(5_000) { viewed.first { it == ben.id } }
+        assertTrue(coop.setViewedPlayer(farm, hostId))
+        withTimeout(5_000) { viewed.first { it == ProgressScope.HOST } }
+        preference.set(farm, id)
         store.setValue(farm, HEARTS, "abigail", 6, ProgressScope.HOST)
         assertEquals("not on the roster yet: the host", 6, hearts(coop.viewedPlayerId(farm)))
         assertEquals(ProgressScope.HOST, viewed.value)
 
-        coop.addPlayer(farm, PlayerRecord(id = id, name = "Dana"))
-        assertEquals("Dana, not a stale host", id, viewed.value)
+        val held = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        room.io.dispatch(EmptyCoroutineContext, Runnable { held.countDown(); release.await() })
+        try {
+            assertTrue("Room's thread was not held", held.await(5, TimeUnit.SECONDS))
+            coop.addPlayer(farm, PlayerRecord(id = id, name = "Dana"))
+            assertEquals("Dana, not a stale host", id, viewed.value)
+        } finally {
+            release.countDown()
+        }
         store.setValue(farm, HEARTS, "abigail", 1, coop.viewedPlayerId(farm))
 
         assertEquals(1, hearts(coop.viewedPlayerId(farm)))

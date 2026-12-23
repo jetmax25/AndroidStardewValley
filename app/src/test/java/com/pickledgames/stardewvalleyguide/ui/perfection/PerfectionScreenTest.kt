@@ -465,6 +465,8 @@ class PerfectionScreenTest {
         compose.waitForIdle()
 
         assertEquals(1, group.reads)
+        // No NavHost clears this stand-in's store: left alone, its holder's scope outlives the database (ASV-631).
+        group.clear()
     }
 
     /**
@@ -549,6 +551,9 @@ class PerfectionScreenTest {
         private val store = ViewModelStore()
         var reads = 0
         var destroyed = false
+
+        fun clear() = store.clear()
+
         override val viewModelStore: ViewModelStore
             get() {
                 check(!destroyed) { "You cannot access the NavBackStackEntry's ViewModels after it is destroyed" }
