@@ -31,6 +31,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Widget taps (ASV-620; ASV-625 handles the intent). Not BROWSABLE: web pages cannot launch it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="stardewguide" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>
