@@ -449,3 +449,11 @@ From the sprint-7b PR reviews #344–#374 and the orchestrator's ledger, added b
 | 16.4.3 | `ShellActivityTest.aShellRecreatedOnAFarmlessDatabase_makesTheFirstFarm_andDrawsItsLineInItsFirstFrame` (`testDebug/…/ShellActivityTest.kt:590`): the debug `ShellActivity` waits at most `FIRST_FARM_TIMEOUT_MS` = 1 s of real time for the first farm (`:199`), which a slow runner misses (CI run 51208456258, attempt 1). Fix: a test seam for the bound. On PROCESS's known-flakes list until then. | S8 | A random red CI run. |
 | 16.4.4 | No test fails when a new `ConcurrentHashMap<…, Mutex>` lock map is left off `RoomTestDb.processLocks` (`testing/RoomTestDb.kt:362`) (ASV-590 follow-up). Fix: a source-scan test. | S8 | The teardown lock check silently misses a new lock. |
 | 16.4.5 | The sprint-start tags `asv-sprint-6a-start`, `6b`, `7a` and `7b` were never pushed (`git ls-remote --tags origin` lists `asv-sprint-1-start` to `5`), though PROCESS "Sprint exit" asks for them. | process | The sprint's starting point has no tag. |
+
+## 17. Pro and ads on the old screens (review of #377)
+
+| # | Follow-up | Sprint | Why |
+|---|---|---|---|
+| 17.1 | The banner ad never shows for free players: `activity_main.xml` starts it `gone`, and `MainActivity.setup` shows it only when `isProSubject` emits `false`, which only the debug toggle does. The app still requests an ad for the hidden view. Also in 6.1.2 (cause: `502683b2`). | S8 (ads, with 5.9) | D8 lists a banner; turning it on changes what free players see. |
+| 17.2 | An interstitial already loading when Pro turns on is still shown (`AdsManager.StardewInterstitialAd.onAdLoaded` does not check Pro again). | S8 (ads) | A buyer could see one last ad. |
+| 17.3 | The saved Pro state is never cleared (`PurchasesManager` only sets it to true), so a refunded purchase keeps Pro. | S8 (Pro) | Refunds do not remove Pro. |

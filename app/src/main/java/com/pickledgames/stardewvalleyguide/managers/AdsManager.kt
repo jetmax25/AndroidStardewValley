@@ -12,46 +12,45 @@ import java.util.*
 
 class AdsManager(
         stardewApp: StardewApp,
-        purchasesManager: PurchasesManager
+        private val purchasesManager: PurchasesManager,
+        private val random: Random = Random(),
+        private val loadAd: (Context, String, AdRequest, InterstitialAdLoadCallback) -> Unit = InterstitialAd::load
 ) {
 
-    private val random: Random = Random()
     private val ads: HashMap<String, StardewInterstitialAd> = hashMapOf(
-            VILLAGER_FRAGMENT to StardewInterstitialAd(stardewApp, random,
+            VILLAGER_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd,
                     "ca-app-pub-5594325776314197/6267368292",
                     6
             ),
-            GIFT_FRAGMENT to StardewInterstitialAd(stardewApp, random,
+            GIFT_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd,
                     "ca-app-pub-5594325776314197/8401850693",
                     6
             ),
-            COMMUNITY_CENTER_ITEM_FRAGMENT to StardewInterstitialAd(stardewApp, random,
+            COMMUNITY_CENTER_ITEM_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd,
                     "ca-app-pub-5594325776314197/4573629781",
                     6
             ),
-            FISH_FRAGMENT to StardewInterstitialAd(stardewApp, random,
+            FISH_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd,
                     "ca-app-pub-5594325776314197/1372751378",
                     6
             ),
-            MUSEUM_ITEM_FRAGMENT to StardewInterstitialAd(stardewApp, random,
+            MUSEUM_ITEM_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd,
                     "ca-app-pub-5594325776314197/5975706715",
                     6
             ),
-            CROP_FRAGMENT to StardewInterstitialAd(stardewApp, random,
+            CROP_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd,
                     "ca-app-pub-5594325776314197/7443050293",
                     6
             )
     )
-    private var isPro: Boolean = false
 
-    init {
-        @Suppress("CheckResult")
-        // TODO: May cause memory leak, should investigate further
-        purchasesManager.isProSubject.subscribe { isPro = it }
-    }
-
+    /**
+     * Starts [name]'s ad now and then, unless [PurchasesManager.isPro]. That value starts from the saved state;
+     * `isProSubject` says nothing until Google Play confirms the purchase, so a slow or failed check used to
+     * give a Pro owner ads.
+     */
     fun showAdFor(name: String, activity: Activity) {
-        if (!isPro) {
+        if (!purchasesManager.isPro) {
             ads[name]?.showAd(activity)
         }
     }
@@ -59,6 +58,7 @@ class AdsManager(
     class StardewInterstitialAd(
             private val context: Context,
             private val random: Random,
+            private val loadAd: (Context, String, AdRequest, InterstitialAdLoadCallback) -> Unit,
             private val adId: String,
             private val limit: Int
     ) {
@@ -70,7 +70,7 @@ class AdsManager(
             val adRequest = AdRequest.Builder().build()
             val adUnitId =
                 if (BuildConfig.DEBUG) "ca-app-pub-3940256099942544/1033173712" else adId
-            InterstitialAd.load(
+            loadAd(
                 context,
                 adUnitId,
                 adRequest,
