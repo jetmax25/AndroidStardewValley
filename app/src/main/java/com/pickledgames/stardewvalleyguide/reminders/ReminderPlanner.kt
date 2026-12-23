@@ -171,15 +171,9 @@ object ReminderPlanner {
                 .map(::ReminderRequest)
     }
 
-    /** The next time the clock reads [minutesAfterMidnight] strictly after [now]. */
-    fun deliveryTime(now: LocalDateTime, minutesAfterMidnight: Int): LocalDateTime {
-        val minutes = ReminderSettings.clampedMinutes(minutesAfterMidnight)
-        val today = now.toLocalDate().atTime(minutes / 60, minutes % 60)
-        return if (today.isAfter(now)) today else today.plusDays(1)
-    }
-
     /**
-     * The delivery to schedule at the instant [now]: today's while its moment in [zone] is still ahead, else tomorrow's.
+     * The delivery to schedule at the instant [now], as a local time: today's [minutesAfterMidnight] while its moment in
+     * [zone] is strictly ahead, else tomorrow's.
      * A time the clocks skip is due later by the gap, so it stays today's until then; a time they repeat is due at its
      * first occurrence only, so it is not scheduled again for the second.
      */

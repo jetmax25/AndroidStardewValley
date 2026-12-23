@@ -90,7 +90,7 @@ class ProSettingsRouteTest {
 
     @Before
     fun farm() {
-        val id = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
+        val id = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard, day = 4))
         prefs.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
     }
 

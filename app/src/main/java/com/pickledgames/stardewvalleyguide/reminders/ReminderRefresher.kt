@@ -15,9 +15,6 @@ import com.pickledgames.stardewvalleyguide.today.TodayAggregator
 import com.pickledgames.stardewvalleyguide.today.TodayDay
 import com.pickledgames.stardewvalleyguide.ui.shell.ContentPackApplier
 import com.pickledgames.stardewvalleyguide.ui.today.loadTodayDay
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
@@ -43,8 +40,6 @@ class ReminderRefresher(
         private val scheduler: ReminderScheduler,
         /** Posts a due plan ([ReminderAlarmReceiver.post]). */
         private val post: (List<ReminderRequest>) -> Unit,
-        private val now: () -> Instant = Instant::now,
-        private val zone: () -> ZoneId = ZoneId::systemDefault,
         /** Test seam: no reminder reads a per-player row yet, so only this shows whose day was read. */
         private val loadDay: suspend (FarmStore, GuideData, FarmDate, String) -> TodayDay = ::loadTodayDay,
 ) {
@@ -57,17 +52,14 @@ class ReminderRefresher(
         ContentPackApplier(store, guideData).applyCurrent()
         val day = loadDay(store, guideData, FarmDate.of(farm.context).adding(1), viewedPlayer(farm.id))
         val plan = ReminderPlanner.plan(day.snapshot(TodayAggregator.EARLIEST_TIME), settings)
-        // One reading of the clock: a plan not due at it is due no later than the delivery computed from it.
-        val time = now()
-        val delivery = ReminderPlanner.deliveryTime(time, zone(), settings.minutesAfterMidnight)
-        scheduler.deliverThenReplace(time, post, plan, delivery)
+        scheduler.deliverThenReplace(post, plan, settings.minutesAfterMidnight)
     }
 
     /** Whose rows a refresh of farm [farmId] reads, looked up now. */
     @VisibleForTesting
     internal suspend fun viewedPlayer(farmId: Long): String = player.forWrite(farmId)
 
-    private fun clear() = scheduler.replace(emptyList(), LocalDateTime.ofInstant(now(), zone()))
+    private fun clear() = scheduler.clear()
 
     companion object {
         /** One refresh at a time in the process: the day hook's and the settings screen's (ASV-623). */

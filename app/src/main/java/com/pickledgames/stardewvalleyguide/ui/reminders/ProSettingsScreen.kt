@@ -42,8 +42,11 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
 import com.pickledgames.stardewvalleyguide.reminders.ProSettingsModel
@@ -108,7 +111,12 @@ private class ProSettingsModelHolder(context: Context, store: FarmStore) : ViewM
 @Composable
 fun ProSettingsRoute(store: FarmStore, onShowPaywall: () -> Unit) {
     val context = LocalContext.current.applicationContext
-    val holder = viewModel { ProSettingsModelHolder(context, store) }
+    // The holder is remembered once per screen: a destroyed entry's ViewModels cannot be read while it animates out (A14).
+    val owner = checkNotNull(LocalViewModelStoreOwner.current)
+    val holder = remember(store, owner) {
+        val factory = viewModelFactory { initializer { ProSettingsModelHolder(context, store) } }
+        ViewModelProvider.create(owner, factory)[ProSettingsModelHolder::class]
+    }
     ProSettingsScreen(holder.model, onShowPaywall)
 }
 

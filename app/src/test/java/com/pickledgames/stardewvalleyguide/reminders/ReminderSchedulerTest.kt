@@ -8,6 +8,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.today.TodayFestival
 import com.pickledgames.stardewvalleyguide.today.TodayItemRef
 import java.io.File
+import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -115,16 +118,14 @@ class ReminderSchedulerTest {
 
     /** New York's clocks go back on 2026-11-01: 01:30 happens at 05:30Z and again at 06:30Z. */
     @Test
-    fun inTheRepeatedHourAPassedFirstOccurrenceUsesTheSecond() {
+    fun aTimeAskedForAgainInTheRepeatedHourStartsTomorrow() {
         now = Instant.parse("2026-11-01T06:10:00Z") // 01:10, the second time
-        val delivery = ReminderPlanner.deliveryTime(LocalDateTime.ofInstant(now, newYork), 90)
-        assertEquals(LocalDateTime.of(2026, 11, 1, 1, 30), delivery)
+        val delivery = ReminderPlanner.deliveryTime(now, newYork, 90)
+        assertEquals(LocalDateTime.of(2026, 11, 2, 1, 30), delivery)
 
         scheduler.replace(everyFact, delivery)
 
-        assertEquals(Instant.parse("2026-11-01T06:30:00Z"), alarmAt())
-        scheduler.rearm()
-        assertEquals(Instant.parse("2026-11-01T06:30:00Z"), alarmAt())
+        assertEquals(Instant.parse("2026-11-02T06:30:00Z"), alarmAt())
     }
 
     @Test
@@ -138,7 +139,7 @@ class ReminderSchedulerTest {
     @Test
     fun aTimeTheClocksSkipMovesForwardByTheGap() {
         now = Instant.parse("2027-03-14T06:59:00Z") // 01:59
-        val delivery = ReminderPlanner.deliveryTime(LocalDateTime.ofInstant(now, newYork), 150)
+        val delivery = ReminderPlanner.deliveryTime(now, newYork, 150)
 
         scheduler.replace(everyFact, delivery)
 
@@ -166,11 +167,47 @@ class ReminderSchedulerTest {
             waited = alarm.isAlive
         }
 
-        scheduler.deliverThenReplace(now, { posted += it }, newer, seven)
+        scheduler.deliverThenReplace({ posted += it }, newer, 19 * 60)
         alarm.join(10_000)
 
         assertTrue("the alarm did not wait", waited)
         assertEquals(listOf(newer), posted.toList())
+    }
+
+    /** An alarm that posts while a refresh waits for the lock: the refresh reads the clock only after it. */
+    @Test
+    fun theClockIsReadInsideTheStep() {
+        scheduler.replace(everyFact, seven)
+        val due = Instant.parse("2026-11-18T00:00:00Z")
+        val clock = java.util.concurrent.atomic.AtomicReference(due.minusSeconds(1))
+        val posting = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val posted = java.util.Collections.synchronizedList(mutableListOf<List<ReminderRequest>>())
+        val alarm = Thread {
+            ReminderScheduler(context, { due }, { zone }).deliver {
+                posted += it
+                posting.countDown()
+                release.await()
+            }
+        }
+        alarm.start()
+        assertTrue(posting.await(10, TimeUnit.SECONDS))
+        val refresh = Thread {
+            ReminderScheduler(context, { clock.get() }, { zone })
+                    .deliverThenReplace({ posted += it }, everyFact.take(1), 19 * 60)
+        }
+        refresh.start()
+        val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (refresh.state != Thread.State.BLOCKED && System.nanoTime() < limit) Thread.sleep(1)
+        assertEquals(Thread.State.BLOCKED, refresh.state)
+
+        clock.set(due)
+        release.countDown()
+        alarm.join(10_000)
+        refresh.join(10_000)
+
+        assertEquals("tomorrow's, not the time just posted", due.plus(Duration.ofDays(1)), alarmAt())
+        assertEquals(1, posted.size)
     }
 
     private fun schedulerOn(sdk: Int) = ReminderScheduler(context, { now }, { zone }, sdk)
@@ -203,19 +240,6 @@ class ReminderSchedulerTest {
         now = Instant.parse("2026-11-19T01:00:00Z")
         scheduler.deliver { throw AssertionError("posted 25 h late") }
         assertFalse(planFile.exists())
-    }
-
-    /** 01:30 set at the second 01:10 is due at the second 01:30, not at once. */
-    @Test
-    fun aPlanForTheSecondOccurrenceIsNotDueAtThePassedFirst() {
-        now = Instant.parse("2026-11-01T06:10:00Z")
-        scheduler.replace(everyFact, LocalDateTime.of(2026, 11, 1, 1, 30))
-        now = Instant.parse("2026-11-01T06:15:00Z")
-        scheduler.deliver { throw AssertionError("posted before the second 01:30") }
-        now = Instant.parse("2026-11-01T06:30:00Z")
-        var posted = 0
-        scheduler.deliver { posted++ }
-        assertEquals(1, posted)
     }
 
     @Test

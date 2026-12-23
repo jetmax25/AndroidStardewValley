@@ -93,8 +93,6 @@ class ReminderRefreshTest {
             isPro = { pro },
             scheduler = ReminderScheduler(context, { now }, { newYork }),
             post = { posted += it },
-            now = { now },
-            zone = { newYork },
     )
 
     @Before

@@ -8,14 +8,18 @@ import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationManagerCompat
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 // The Pro settings screen's state, with no drawing (ASV-623). iOS source (`034ccf35`):
 // `Packages/MoreFeature/Sources/MoreFeature/ProSettingsView.swift` (`ProSettingsModel`; its iCloud section is not
@@ -126,17 +130,32 @@ class ProSettingsModel(
 }
 
 /**
+ * Runs works one at a time on [scope], skipping one that a newer request has overtaken while it waited, as iOS's
+ * `reminderGeneration` (`AppShellCoordinator.swift:1703-1712`) and the farm day hook do. The newest always runs.
+ */
+internal class LatestOnly(private val scope: CoroutineScope) {
+    private val turn = Mutex()
+    private val newest = AtomicInteger()
+
+    fun run(work: suspend () -> Unit): Job {
+        val generation = newest.incrementAndGet()
+        return scope.launch { turn.withLock { if (generation == newest.get()) work() } }
+    }
+}
+
+/**
  * The refreshes the screen asks for, on a process scope: on the screen's scope, Back could cancel a queued refresh and
- * leave "off" unapplied. [ReminderRefresher] runs them one at a time and each reads the settings in its turn.
+ * leave "off" unapplied. A refresh overtaken by a newer tap is skipped; the newest reads the settings in its turn.
  */
 object ReminderRefreshes {
     private const val TAG = "ReminderRefreshes"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var cached: Triple<Context, FarmStore, ReminderRefresher>? = null
+    private val latest = LatestOnly(scope)
 
     fun run(context: Context, store: FarmStore) {
         val refresher = refresher(context.applicationContext, store)
-        scope.launch {
+        latest.run {
             try {
                 refresher.refresh()
             } catch (e: CancellationException) {

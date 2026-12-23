@@ -232,6 +232,17 @@ class ProSettingsScreenTest {
         node(ProSettingsTags.NOTE).assertDoesNotExist()
     }
 
+    @Test
+    fun switchingOnAndOffEachRunTheRefresher() {
+        access.asks = false
+        access.isAllowed = true
+        show()
+        tap(ProSettingsTags.REMINDERS)
+        assertEquals("on", 1, refreshes)
+        tap(ProSettingsTags.REMINDERS)
+        assertEquals("off", 2, refreshes)
+    }
+
     /** Granted, but the channel is blocked: still refused. */
     @Test
     fun aGrantThatStillCannotPostLeavesThemOff() {
