@@ -11,11 +11,14 @@ import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
 import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.DailyDomainRegistrations
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.FarmWrite
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -25,6 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -155,6 +159,54 @@ class SkullCavernProgressTest {
     }
 
     /**
+     * ASV-630: the kit text and the luck flags are one transaction. A store whose clock throws on the last row write of
+     * a tier change (every row write reads the clock once) leaves the old kit and luck: after `setLuck` (four clears,
+     * then the set) and after `setLastKit` (the text, then those five).
+     */
+    @Test
+    fun aFailedLuckWriteLeavesTheOldTierAndKit() = runBlocking {
+        val old = RunKit(luck = LuckTier.GOOD, staircases = 10, bombs = 6)
+        progress.setLastKit(old)
+        var writesLeft = Int.MAX_VALUE
+        val failing = SkullCavernProgress(
+            FarmStore(farmDao, room.db.getTrackerProgressDao(), preferences, room.io) {
+                check(--writesLeft > 0) { LAST_WRITE_FAILS }
+                1L
+            },
+            farm,
+        )
+
+        writesLeft = 5
+        assertEquals(LAST_WRITE_FAILS, runCatching { failing.setLuck(LuckTier.BAD) }.exceptionOrNull()?.message)
+        assertEquals("setLuck threw on its fifth write", 0, writesLeft)
+        assertEquals("a half luck write was kept", old, kit())
+
+        writesLeft = 6
+        val next = RunKit(luck = LuckTier.BAD, staircases = 3)
+        assertEquals(LAST_WRITE_FAILS, runCatching { failing.setLastKit(next) }.exceptionOrNull()?.message)
+        assertEquals("setLastKit threw on its sixth write", 0, writesLeft)
+        assertEquals("a half kit write was kept", old, kit())
+        assertEquals(setOf("luck.good"), completed(CaveGuideDomains.SKULL_LUCK))
+    }
+
+    /** Kit and luck writes are edits (iOS sends them past the check-off wrapper): none reports on [FarmStore.writes]. */
+    @Test
+    fun noKitOrLuckWriteReportsACheckOff() = runBlocking {
+        val reports = CopyOnWriteArrayList<FarmWrite>()
+        room.scope().launch(Dispatchers.Unconfined, CoroutineStart.UNDISPATCHED) { store.writes.collect { reports += it } }
+
+        progress.setLastKit(RunKit(luck = LuckTier.GOOD, staircases = 1))
+        progress.setLuck(LuckTier.BAD)
+        progress.update { it.copy(luck = LuckTier.VERY_GOOD) }
+        progress.clear()
+
+        assertEquals(emptyList<FarmWrite>(), reports.toList())
+        // The collector does hear this store.
+        store.setCompleted(farm, CaveGuideDomains.SKULL_LUCK, "luck.good", true)
+        assertEquals(1, reports.size)
+    }
+
+    /**
      * The lock: two [SkullCavernProgress] on one farm each `update { staircases + 1 }` from 10 at once, on two real
      * threads. A Room query callback holds each row read of the kit's text until both have read (or [GATE_SECONDS]
      * pass), as
@@ -231,6 +283,8 @@ class SkullCavernProgressTest {
         /** `TrackerProgressDao.find`, the fresh read inside [SkullCavernProgress.update]. */
         const val ROW_READ =
             "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? AND entityId = ? AND playerId = ?"
+
+        const val LAST_WRITE_FAILS = "the last row write fails"
 
         /** How long the race gate holds a read: 3 s, as ASV-568 (a 1 s gate let an unlocked mutant pass under load). */
         const val GATE_SECONDS = 3L

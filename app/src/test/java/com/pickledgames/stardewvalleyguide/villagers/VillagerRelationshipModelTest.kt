@@ -120,10 +120,10 @@ class VillagerRelationshipModelTest {
         haley.togglePartner()
         assertTrue(state(haley).isPartner)
         assertFalse(state(abigail).isPartner)
-        assertEquals("Haley", FriendshipProgress.readOnly(store, farmA).spouseId().first())
+        assertEquals("Haley", FriendshipProgress.readOnly(store, farmA, ProgressScope.HOST).spouseId().first())
         assertEquals("Clear spouse", state(haley).partnerButtonTitle)
         haley.togglePartner()
-        assertNull(FriendshipProgress.readOnly(store, farmA).spouseId().first())
+        assertNull(FriendshipProgress.readOnly(store, farmA, ProgressScope.HOST).spouseId().first())
     }
 
     /** iOS `testTheSelectorIsTheTwelveCandidatesPlusKrobusAsRoommate`. */

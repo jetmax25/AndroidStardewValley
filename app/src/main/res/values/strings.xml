@@ -99,4 +99,12 @@
     </plurals>
     <string name="purchase">PURCHASE</string>
     <string name="dismiss">Dismiss</string>
+    <!-- Home-screen widgets (ASV-620): the iOS names and descriptions. -->
+    <string name="widget_birthdays_label">Today\'s Birthdays</string>
+    <string name="widget_birthdays_description">Villagers with a birthday on your farm\'s day, and a gift they love.</string>
+    <string name="widget_locator_label">Villager Locator</string>
+    <string name="widget_locator_description">Where your closest friends are, at the time last set in Today. Pro.</string>
+    <string name="widget_perfection_label">Perfection</string>
+    <string name="widget_perfection_description">Your farm\'s Perfection percent. Pro.</string>
+    <string name="widget_needs_app">Open SV Guide to set up this widget.</string>
 </resources>
