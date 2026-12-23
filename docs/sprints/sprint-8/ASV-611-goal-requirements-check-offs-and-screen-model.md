@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-610, ASV-603 (`farm/FarmStore.kt`: `completedMilestone`) |
+| in-review | logic | ASV-610, ASV-603 (`farm/FarmStore.kt`: `completedMilestone`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Goal planner
 
@@ -35,10 +35,10 @@ In `…/goals/`:
 
 ## Acceptance criteria
 
-- [ ] `GoalDataTest` ports the data cases of `GoalPlannerWiringTests` over bundled tables: CC slots; Parsnip in Spring ("Spring Crops Bundle|Parsnip"); ticked slot absent; remixed farm uses remixed bundles with no check-off; Joja route empty; walnut rows 64 totalling 130, 61 open after 3 found, empty at 100; Perfection items vs milestones; unknown stored kind skipped. Plus from `GoalPlannerScreenWiringTests`: "any 5 of 9" on 9 Exotic Foraging rows; "The game uses 4 of these" on 6 rows; The Missing Bundle locked; locked walnuts never in today's bucket (24 west rows; 64 locked without the island).
-- [ ] `GoalDataTest.eachRowClassChecksOffItsOwnTracker` fails if any check-off writes the wrong domain or player; `goalEditsAndPlanningNeverCheckOff`.
-- [ ] `GoalPlannerModelTest` ports all 8 cases of `GoalPlannerViewModelTests.swift` (At risk first/absent; only current-season rows checkable; milestones not checkable; box runs the check-off and the row leaves; edits never check off; loading until plans land; locked loads nothing and unlocks live) and `plansAreBuiltOffTheMainThread`.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `GoalDataTest` ports the data cases of `GoalPlannerWiringTests` over bundled tables: CC slots; Parsnip in Spring ("Spring Crops Bundle|Parsnip"); ticked slot absent; remixed farm uses remixed bundles with no check-off; Joja route empty; walnut rows 64 totalling 130, 61 open after 3 found, empty at 100; Perfection items vs milestones; unknown stored kind skipped. Plus from `GoalPlannerScreenWiringTests`: "any 5 of 9" on 9 Exotic Foraging rows; "The game uses 4 of these" on 6 rows; The Missing Bundle locked; locked walnuts never in today's bucket (24 west rows; 64 locked without the island).
+- [x] `GoalDataTest.eachRowClassChecksOffItsOwnTracker` fails if any check-off writes the wrong domain or player; `goalEditsAndPlanningNeverCheckOff`.
+- [x] `GoalPlannerModelTest` ports all 8 cases of `GoalPlannerViewModelTests.swift` (At risk first/absent; only current-season rows checkable; milestones not checkable; box runs the check-off and the row leaves; edits never check off; loading until plans land; locked loads nothing and unlocks live) and `plansAreBuiltOffTheMainThread`.
+- [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
@@ -47,7 +47,30 @@ In `…/goals/`:
 | Check-off uses `setCompleted(true)`, not a toggle. | iOS checks "not done" then sets; one idempotent write cannot untick. |
 | Fish ids in requirements stay names; mapped to `Fish.json` ids only at write. | iOS requirement ids; Android stores fish by id. |
 | Locked walnut guard not added to the write. | iOS at D1 has none; the UI cannot reach it. |
+| `isPro` is a `StateFlow<Boolean>`, not a `Flow<Boolean>`. | An owner never sees the lock flash before the flag is read (`ProEntitlement.isPro`). |
+| A quality row ("Parsnip High Quality") has no item in the planner, though `CommunityCenterRooms` gives it the base item. | iOS's goal planner reads the checklist slots' ids, which have none (`AppShellCoordinator.swift:1916-1943`); D1. |
+| `GoalData` implements `GoalDataSource`; the model takes `data` and `goals` as per-farm factories and the check-off as a function. | iOS's view model takes host closures; the eight view-model cases need a fake data source. |
+| The model also loads on `reload()`, which the screen calls when shown again; it does not watch the trackers. | "Stores are read once per load"; iOS reads again on appear. |
+| `GoalDataTest` also holds the ASV-603 carry (the three Community Center toggles report the milestone). | This ticket's test file; no change to `FarmWriteTest`. |
+
+## Carried from reviews
+
+- From ASV-610: `GoalStoreTest` gets `twoThreadsAddingTheSameKind_makeOneGoal` and `anUpdateRacingARemove_doesNotBringTheGoalBack`; the ASV-610 ticket's sentence now says iOS's host, not its view model, skips unknown kinds (`AppShellGoalPlanner.swift:35-36`).
+- From ASV-603: `GoalDataTest.theCommunityCenterScreensTogglesReportTheMilestone` pins `CommunityCenterRooms.toggle`, `ItemStatus.toggle` and `CommunityCenterSlots.toggle`.
+- Files outside the Files line: `goals/GoalStoreTest.kt`, `docs/sprints/sprint-8/ASV-610-goal-planner-engine-and-goal-store.md` (both for the carries).
 
 ## Close-out
 
-(Implementer fills: commit, test counts, deviations, follow-ups added to BACKLOG.)
+- Tests: `GoalDataTest` 18, `GoalPlannerModelTest` 12 (the 8 iOS view-model cases and `plansAreBuiltOffTheMainThread`, plus the Pro first frame, the draft year and farm switch, and an unknown kind), `GoalStoreTest` 13 (two added).
+- Local: the `goals`, `farm`, `itemdetail` and `checklists` tests, `assembleDebug`, `lintDebug` and the four Python checks passed. The full validate command was not run locally (loaded machine).
+- Validate: CI run 51413603939 passed on `02f6a412`.
+- Commit: `02f6a412` (merge of `master` into the ticket commits).
+- Proven to fail (broken on purpose, then restored):
+  - no lock in `add` → `twoThreadsAddingTheSameKind_makeOneGoal`, `twoThreadsAddingDifferentKinds_keepBothIds`; no lock in `update` → `anUpdateRacingARemove_doesNotBringTheGoalBack`
+  - a goal edit writing a flag → `goalEditsAndPlanningNeverCheckOff`
+  - fish written for the host → `eachRowClassChecksOffItsOwnTracker`; no milestone → `aGoalCheckOffThatCompletesABundleIsAMilestone`
+  - the three toggles writing straight to the store → `theCommunityCenterScreensTogglesReportTheMilestone` (names all three)
+  - no Joja check, no quality-row rule, no Missing Bundle lock, no pick note, no 100 cap, no parrot lock → their `GoalDataTest` cases
+  - plans built on the caller's thread → `plansAreBuiltOffTheMainThread`; loading while locked → `lockedLoadsNothingAndAPurchaseUnlocksWithoutANewModel`; every row checkable → `onlyTheCurrentSeasonsRowsHaveABoxAndTheOthersSayWhy`; no draft-year rule, no first-load selection, no initial loading → `aDraftYear…`, `milestonesAreRowsWithoutABox`, `anOwnerNeverSeesTheLockBeforeTheFirstLoad`
+- For ASV-612: call `reload()` when the screen is shown again; run the edits through `launchEdit`; `GoalStrings.NOT_PLANNED_YET` is for `plan == null`, `EVERYTHING_DONE` for a plan with no sections.
+- Follow-ups: none.

@@ -94,7 +94,9 @@ fun ItemDetailScreen(
     val environment = LocalShellEnvironment.current
     val key = if (domainName == null) "item/$itemId" else "item/$itemId/domain/$domainName"
     val viewModel = viewModel(key = key) {
-        ItemDetailViewModel(itemId, environment.guideData, environment.farmStore, domainName)
+        ItemDetailViewModel(
+            itemId, environment.guideData, environment.farmStore, ChecklistPlayer(environment.coop), domainName,
+        )
     }
     val mapFocus = rememberForageMapFocus(key, itemId, enabled = onShowOnMap != null)
     ItemDetailScreen(

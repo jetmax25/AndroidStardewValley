@@ -50,6 +50,10 @@ Each was seen to fail with the code broken on purpose, then restored:
 - playing on an import, swapping the two sounds and lowering the volume failed the check-on, import and device-sound tests;
 - reading another preferences key failed both `LaunchCounterTest` tests.
 
-Commands: CMDS
+Commands, after merging `origin/master` with ASV-622:
+- `./gradlew testDebugUnitTest --tests` on `CheckSoundPlayerTest`, `LaunchCounterTest`, `ShellCheckSoundTest`, `ShellFarmDayTest`, `ShellActivityTest`, `ShellActivityStartTest`, `ShellPlayerSwitchTest`, `ShellThemeTest`, `ShellScreenshotTest`, then `assembleDebug lintDebug`: `BUILD SUCCESSFUL in 20m 29s`, 53 tests, 0 failures.
+- `check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check`: all pass.
+
+Left open: the old `MainActivity` also adds to `NUMBER_OF_LOGINS`, so a debug process that opens both apps counts two. The sounds were not heard on a device.
 
 The full validate command was not run locally (the Mac is shared and loaded); CI runs it, so that box stays unticked.
