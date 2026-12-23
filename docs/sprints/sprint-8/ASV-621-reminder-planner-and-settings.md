@@ -38,7 +38,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 
 - [x] `ReminderPlannerTest` ports by name, with iOS's inputs and expected strings: `aFarmOnFall12GetsABirthdayReminderNamingAbigailAndALovedGift`, `spring4GetsATravelingCartReminderWithTheStillNeededCount`, `theCartBodySaysMayBeInStockAndNeverHas` (counts 0, 1, 2, 7), `aCategoryToggledOffProducesNoRequestAndRemindersOffProduceNone`, `festivalQueenOfSauceAndToDoBodies`, `aQuietDayPlansNothingAndIdsAreReminderDotCategory`, `deliveryIsTheNextOccurrenceOfTheChosenTime` (16 Nov 2026: 20:00 → 17th 19:00; 18:00 → 16th 19:00; 19:00 → 17th; 09:14 with 09:15 → 09:15 same day). Snapshots come from `TodayAggregator` over a stub `TodayDataSource`. Fails if a reminder body or category rule is wrong.
 - [x] `ReminderPreferencesTest.preferencesUseTheRemindersPrefixAndDefaultToOffAt1900WithEveryCategoryOn` (iOS `testPreferencesUseTheRemindersPrefix…`: saved `festivals` off, enabled, 480, under the exact keys).
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
@@ -56,6 +56,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 - Tests added: `ReminderPlannerTest` (8: the seven ported names plus `twoBirthdaysShareOneReminderAndOneWithoutAGiftIsOnlyNamed`), `ReminderPreferencesTest` (2). All pass.
 - Proven to fail: one run with the code broken (birthday "loves" wording, cart "still", the disabled-category filter, rerun wording, request id prefix, `deliveryTime` non-strict, clamp upper bound, category keys always saved on) failed all 10 tests; code restored.
 - `assembleDebug testDebugUnitTest --tests '*.reminders.*' --tests '*.today.*' lintDebug`: `BUILD SUCCESSFUL in 12m 13s`.
-- The full Gradle validate run was stopped by the `testDebugUnitTest` 16-minute task timeout on a loaded machine (no test had failed); CI proves the rest.
+- The full Gradle validate run was stopped by the `testDebugUnitTest` 16-minute task timeout on a loaded machine (no test had failed).
+- CI (the validate command) passed on `18102615` in 22m17s: run 51366217204.
 - The four Python checks pass.
 - Local builds used `-Dorg.gradle.jvmargs=-Xmx6g -Pkotlin.compiler.execution.strategy=in-process`: with the 4g settings `compileDebugKotlin` ran out of memory twice.
