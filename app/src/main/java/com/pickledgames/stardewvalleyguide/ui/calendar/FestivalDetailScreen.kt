@@ -317,7 +317,7 @@ internal fun FestivalDetailDestination(deps: ExploreDependencies, tab: ShellTab,
     FestivalDetailScreen(
         model = model,
         farmName = rememberShellFarmName(),
-        // A check-off: iOS counts it through its check-off wrapper (S8 wires the hook here; LANES rule 17).
+        // A check-off: iOS counts it through its check-off wrapper (LANES rule 17).
         onToggle = { id -> scope.launchEdit { model.toggle(id) } },
     )
 }

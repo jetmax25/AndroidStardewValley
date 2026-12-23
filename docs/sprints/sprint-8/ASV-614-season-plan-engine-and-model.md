@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| in-review | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crop / layout planner
 
@@ -30,10 +30,10 @@ In `…/planner/`, over the ported `farmcalc/` (`HarvestPlanner`, `ProfitCalcula
 
 ## Acceptance criteria
 
-- [ ] `CropPlannerTest` ports all 13 cases of `CropPlannerTests.swift` with the same numbers (10 parsnips on Spring 1: seed 200, revenue 350, profit 150 — fails if the engine is wrong; quality prices 350/430/520/700; 7 drafts).
-- [ ] `ReplantTerminationTest` ports both cases (Fiber replant; every crop × replant option ends, ≤ `HarvestPlanner.MAX_REPLANTINGS`, sorted, unique).
-- [ ] `SeasonPlanModelTest` ports all 12 `SeasonPlanViewModelTests` (including "Includes harvests after Summer: Corn until Fall 27.").
-- [ ] `CropPlanCommitTest` ports `CropPlanCommitTests` (plantings returned by `PlantingsStore`; one per planting day; not a check-off; reaches Today's crops ready).
+- [x] `CropPlannerTest` ports all 13 cases of `CropPlannerTests.swift` with the same numbers (10 parsnips on Spring 1: seed 200, revenue 350, profit 150 — fails if the engine is wrong; quality prices 350/430/520/700; 7 drafts).
+- [x] `ReplantTerminationTest` ports both cases (Fiber replant; every crop × replant option ends, ≤ `HarvestPlanner.MAX_REPLANTINGS`, sorted, unique).
+- [x] `SeasonPlanModelTest` ports all 12 `SeasonPlanViewModelTests` (including "Includes harvests after Summer: Corn until Fall 27.").
+- [x] `CropPlanCommitTest` ports `CropPlanCommitTests` (plantings returned by `PlantingsStore`; one per planting day; not a check-off; reaches Today's crops ready).
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -41,7 +41,15 @@ In `…/planner/`, over the ported `farmcalc/` (`HarvestPlanner`, `ProfitCalcula
 | Decision | Why |
 |---|---|
 | `PlanText` formats gold with the US grouping while English only. | D9: other languages are S9. |
+| `SeasonPlanModel` takes `isPro: StateFlow<Boolean>` and a `commitDrafts(farmId, drafts)` function; `CropPlanner.commitDrafts` writes through `PlantingsStore`. | ASV-600 (the Pro flow) is not a dependency; ASV-616 wires both. |
+| A different farm starts a new plan; a new day on the same farm keeps the plan and its season's year, and serves the next season change. | A plan made for one farm must not be committed to another; iOS reads the date when the screen is built. |
+| `commit()` marks the lines committed before it writes and reports "Added …" after the write. | The store write is suspending (iOS's is synchronous), so a second tap must not write twice. |
 
 ## Close-out
 
-(Implementer fills: commit, test counts, deviations, follow-ups added to BACKLOG.)
+- Commit: see the PR for ASV-614.
+- Tests: `CropPlannerTest` 13, `ReplantTerminationTest` 2, `SeasonPlanModelTest` 14 (iOS's 12, plus a write under way and a farm switch), `CropPlanCommitTest` 6 (iOS's 5, plus the model's commit into the store).
+- Proven to fail: with re-planting ignored, commits written to the greenhouse and the committed mark not set, 11 of the 35 failed, in all four classes (restored after).
+- Run locally: the four planner classes, `assembleDebug`, `lintDebug`, the four Python checks. The full validate command was not run locally (the machine is shared and loaded); CI runs it.
+- Deviations: none. Follow-ups: none for BACKLOG.
+- For ASV-616: hold the model in a `ViewModel` holder (A14), run `commit()` through `launchEdit` (A13), gate the screen on `state.isPro`.

@@ -163,8 +163,8 @@ class WalnutTrackerModel(
 
     /** The row's box: found / not found on the current farm, through the source. */
     suspend fun toggle(walnutId: String) {
-        // A check-off on iOS ("the row's box … a check-off through the host's wrapper"); IslandSource.toggle marks the
-        // S8 hook.
+        // A check-off on iOS ("the row's box … a check-off through the host's wrapper"); [FarmStore.writes]
+        // reports it.
         source.toggle(IslandDomains.WALNUTS, walnutId)
     }
 

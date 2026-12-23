@@ -276,7 +276,7 @@ class VolcanoModel(
     // Controls
 
     /**
-     * The row's box. A check-off (iOS counts it through its host's check-off wrapper; S8 wires the hook): flips floor
+     * The row's box. A check-off (iOS counts it through its host's check-off wrapper): flips floor
      * [floor]'s flag, read and written in one transaction ([VolcanoProgress.toggle]). A floor the table lacks does
      * nothing.
      */

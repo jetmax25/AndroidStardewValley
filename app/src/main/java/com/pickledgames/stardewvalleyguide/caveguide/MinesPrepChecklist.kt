@@ -51,8 +51,8 @@ data class MinesPrepSnapshot(
  * ([ChecklistPlayer.forWrite], DECISIONS A20). [addCustomItem], [removeCustomItem] and [resetChecks] read, decide and
  * write under the process-wide per-farm [lockFor], deciding from a read taken inside it.
  *
- * iOS counts a box (suggested or custom) as a check-off and writes a line's add or removal and Reset as edits; Android
- * has no check-off hook until S8 (BACKLOG 8.3.6, 10.5.1): each write says which it is.
+ * iOS counts a box (suggested or custom) as a check-off and writes a line's add or removal and Reset as edits: each
+ * write says which it is, and the edits pass `checkOff = false` ([FarmStore.writes]).
  */
 class MinesPrepChecklist(
     private val store: FarmStore,
@@ -107,7 +107,7 @@ class MinesPrepChecklist(
     }
 
     /**
-     * An edit, not a check-off (iOS sends it through its edit store, past the ad hook; S8 keeps it off the hook): drops
+     * An edit, not a check-off (iOS sends it through its edit store, past the ad hook): drops
      * [line] from the array, then clears its check only when it is set ([FarmStore.toggleCompletedIf], one
      * transaction). Under [lockFor], from the lines read inside it.
      */
@@ -115,7 +115,8 @@ class MinesPrepChecklist(
         lockFor(farmId).withLock {
             val writePlayer = player.forWrite(farmId)
             saveCustomItems(customItemsFor(writePlayer).filter { it != line }, writePlayer)
-            store.toggleCompletedIf(farmId, CaveGuideDomains.MINES_PREP, customCheckId(line), writePlayer) { it }
+            // An edit (iOS `editStore.setCompleted`, `MinesPrepChecklist.swift:70-77`).
+            store.toggleCompletedIf(farmId, CaveGuideDomains.MINES_PREP, customCheckId(line), writePlayer, checkOff = false) { it }
         }
     }
 
@@ -147,7 +148,8 @@ class MinesPrepChecklist(
             val writePlayer = player.forWrite(farmId)
             val checked = store.rows(farmId, CaveGuideDomains.MINES_PREP, writePlayer).filterValues { it.completed }.keys
             for (id in checked) {
-                store.toggleCompletedIf(farmId, CaveGuideDomains.MINES_PREP, id, writePlayer) { it }
+                // An edit (iOS `store.resetDaily`, which its wrapper passes through, `CheckOffServices.swift:191`).
+                store.toggleCompletedIf(farmId, CaveGuideDomains.MINES_PREP, id, writePlayer, checkOff = false) { it }
             }
         }
     }

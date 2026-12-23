@@ -88,8 +88,8 @@ class TodoLinkTest {
     /**
      * ASV-538: [TodoLink.currentFarm], the link the item, bundle and quest pages share (iOS
      * `AppShellCoordinator.todoLink(entityId:)`). Each emission is recorded as whether its link reads added, null for
-     * no link. A day change on the current farm keeps its store (the farm-id key, A14), so it emits nothing: a second
-     * store would emit its link once more.
+     * no link. A day change on the current farm keeps its store (the farm-id key, A13), so it emits nothing: a second
+     * store would emit its link once more. After the switch, a change on the old farm reaches no link (ASV-634).
      */
     @Test
     fun currentFarm_isNullWithNoFarm_andFollowsAFarmSwitch() = runBlocking {
@@ -122,6 +122,18 @@ class TodoLinkTest {
         assertEquals(
             "B's link, not added", listOf(null, false, true, false), await { it == listOf(null, false, true, false) },
         )
+
+        TodoStore(store, a, today = { 1 }).add("Ancient Seed", OTHER_ENTITY)
+        withTimeout(10_000) { TodoStore(store, a, today = { 1 }).todos().first { it.size == 2 } }
+        delay(QUIET_MS) // room for A's link to (wrongly) emit again
+        assertEquals("a change on farm A reached B's link", listOf(null, false, true, false), emissions.value)
+
+        TodoStore(store, b, today = { 1 }).add("Parsnip", ENTITY)
+        assertEquals(
+            "added on B",
+            listOf(null, false, true, false, true),
+            await { it == listOf(null, false, true, false, true) },
+        )
     }
 
     @Test
@@ -132,8 +144,9 @@ class TodoLinkTest {
 
     private companion object {
         const val ENTITY = "(O)24"
+        const val OTHER_ENTITY = "(O)114"
 
-        /** How long a day change gets to (wrongly) emit before the farm switch. */
+        /** How long a change that must not emit gets to (wrongly) emit. */
         const val QUIET_MS = 500L
     }
 }

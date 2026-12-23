@@ -18,6 +18,7 @@ import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.CoopRoster
 import com.pickledgames.stardewvalleyguide.farm.FarmSettingsModel
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.goals.GoalStore
 import com.pickledgames.stardewvalleyguide.monsters.EradicationProgress
 import com.pickledgames.stardewvalleyguide.notes.NotesStore
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
@@ -384,6 +385,7 @@ class RoomTestDb(
                 add(mapLock("TodoStore.lockFor", TodoStore::class.java, farm to TodoStore.DOMAIN, TodoStore.lockFor(farm, TodoStore.DOMAIN)))
                 add(mapLock("TodoStore.lockFor", TodoStore::class.java, farm to NotesStore.DOMAIN, TodoStore.lockFor(farm, NotesStore.DOMAIN)))
                 add(mapLock("CoopPlayers.lockFor", CoopPlayers::class.java, farm, CoopPlayers.lockFor(farm)))
+                add(mapLock("GoalStore.lockFor", GoalStore::class.java, farm, GoalStore.lockFor(farm)))
                 add(mapLock("FarmSettingsModel.addLockFor", FarmSettingsModel::class.java, farm, FarmSettingsModel.addLockFor(farm)))
                 add(mapLock("PlantingsStore.lockFor", PlantingsStore::class.java, farm, PlantingsStore.lockFor(farm)))
                 add(mapLock("AnimalRosterStore.lockFor", AnimalRosterStore::class.java, farm, AnimalRosterStore.lockFor(farm)))
