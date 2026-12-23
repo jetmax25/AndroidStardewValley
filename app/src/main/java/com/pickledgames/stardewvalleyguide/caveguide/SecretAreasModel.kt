@@ -144,7 +144,7 @@ class SecretAreasModel(
     private fun name(of: String): String = items.item(of)?.name ?: of
 
     /**
-     * The row's box. A check-off (iOS counts it through its host's check-off wrapper; S8 wires the hook): flips area
+     * The row's box. A check-off (iOS counts it through its host's check-off wrapper): flips area
      * [id]'s flag, read and written in one transaction ([CaveSecretAreasChecklist.toggle]). An id the table lacks does
      * nothing.
      */

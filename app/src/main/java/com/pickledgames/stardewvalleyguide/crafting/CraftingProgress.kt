@@ -69,6 +69,7 @@ class CraftingProgress(
 
     suspend fun isCrafted(recipeId: String): Boolean = store.slots(farmId, CRAFTING, recipeId, playerId).completed
 
+    /** A check-off. */
     suspend fun setCrafted(recipeId: String, crafted: Boolean) =
         store.setCompleted(farmId, CRAFTING, recipeId, crafted, playerId)
 
@@ -81,6 +82,7 @@ class CraftingProgress(
 
     suspend fun isLearned(recipeId: String): Boolean = store.slots(farmId, CRAFTING_LEARNED, recipeId, playerId).completed
 
+    /** A check-off. */
     suspend fun setLearned(recipeId: String, learned: Boolean) =
         store.setCompleted(farmId, CRAFTING_LEARNED, recipeId, learned, playerId)
 

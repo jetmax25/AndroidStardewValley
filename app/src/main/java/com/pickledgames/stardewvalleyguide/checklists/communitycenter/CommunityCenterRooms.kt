@@ -6,6 +6,7 @@ import com.pickledgames.stardewvalleyguide.farm.CommunityCenterSlots
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.farm.toggleCommunityCenter
 import com.pickledgames.stardewvalleyguide.guidedata.BundleItem
 import com.pickledgames.stardewvalleyguide.guidedata.BundleRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -122,9 +123,9 @@ class CommunityCenterRooms(private val store: FarmStore, private val guideData: 
         return true
     }
 
-    /** Flips [item]'s check-off on [farm], the read and the write in one transaction. */
+    /** A check-off: flips [item]'s flag on [farm], the read and the write in one transaction. */
     suspend fun toggle(farm: StoredFarm, item: CcItem) {
-        store.toggleCompleted(farm.id, item.key.domain, item.key.entityId)
+        store.toggleCommunityCenter(guideData, farm.id, item.key)
     }
 
     /** The resolver over the slot table when [farm] shows the Remixed set; null on the Standard set. */

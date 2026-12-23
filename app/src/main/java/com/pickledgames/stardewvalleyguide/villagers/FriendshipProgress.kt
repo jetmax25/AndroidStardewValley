@@ -129,7 +129,7 @@ class FriendshipProgress(
     suspend fun setTalked(talked: Boolean, villagerId: String) =
             store.setCompleted(farmId, TrackerDomains.FRIENDSHIP_TALKED, villagerId, talked, writePlayer())
 
-    /** Flips the talked-to box of the player a write lands on, the read and the write in one transaction. */
+    /** Flips the talked-to box of the player a write lands on, the read and the write in one transaction. A check-off. */
     suspend fun toggleTalked(villagerId: String) =
             store.toggleCompleted(farmId, TrackerDomains.FRIENDSHIP_TALKED, villagerId, writePlayer())
 
@@ -149,7 +149,8 @@ class FriendshipProgress(
 
     /**
      * The one call every "gave gift" action uses. Refuses (returns false, writes nothing) when [canGiftToday] is
-     * false; otherwise one text write adds today's stamp and drops stamps from earlier weeks. Never a check-off.
+     * false; otherwise one text write adds today's stamp and drops stamps from earlier weeks. Never a check-off, but a
+     * gift logged opens the ad quiet period ([FarmStore.noteCheckOff]; iOS `AppShellCoordinator.logGiftTapped`).
      */
     suspend fun logGift(villager: VillagerRow, today: Int): Boolean = giftLock.withLock {
         val player = writePlayer()
@@ -158,6 +159,7 @@ class FriendshipProgress(
         val week = FriendshipRules.giftWeek(today)
         val kept = stamps.filter { FriendshipRules.giftWeek(it) >= week }
         store.setText(farmId, TrackerDomains.FRIENDSHIP_GIFTS, villager.id, FriendshipRules.text(kept + today), player)
+        store.noteCheckOff()
         true
     }
 
