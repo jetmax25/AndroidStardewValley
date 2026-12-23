@@ -1,0 +1,40 @@
+$ adb shell dumpsys dropbox --print data_app_anr   (header and main thread only)
+Searching for: data_app_anr
+
+========================================
+2026-12-22 22:20:41 data_app_anr (compressed text, 11526 bytes)
+SystemUptimeMs: 1600060
+Process: com.pickledgames.stardewvalleyguide.debug
+PID: 11929
+...
+"main" prio=5 tid=1 Runnable
+  | group="main" sCount=0 ucsCount=0 flags=0 obj=0x7266a9b8 self=0xb400006e1b6a97b0
+  | sysTid=11929 nice=-10 cgrp=top-app sched=0/0 handle=0x6fdb350d20
+  | state=R schedstat=( 7607713635 6995754388 275 ) utm=620 stm=140 core=2 HZ=100
+  | stack=0x7fed0c2000-0x7fed0c4000 stackSize=8188KB
+  | held mutexes= "mutator lock"(shared held)
+  at com.facebook.drawee.backends.pipeline.Fresco.initialize(Fresco.java:109)
+  at com.facebook.drawee.backends.pipeline.Fresco.initialize(Fresco.java:57)
+  at com.facebook.drawee.backends.pipeline.Fresco.initialize(Fresco.java:43)
+  at com.pickledgames.stardewvalleyguide.StardewApp.onCreate(StardewApp.kt:31)
+  at android.app.Instrumentation.callApplicationOnCreate(Instrumentation.java:1386)
+  at android.app.ActivityThread.handleBindApplication(ActivityThread.java:7504)
+  at android.app.ActivityThread.-$$Nest$mhandleBindApplication(unavailable:0)
+  at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2416)
+  at android.os.Handler.dispatchMessage(Handler.java:107)
+  at android.os.Looper.loopOnce(Looper.java:232)
+  at android.os.Looper.loop(Looper.java:317)
+  at android.app.ActivityThread.main(ActivityThread.java:8705)
+  at java.lang.reflect.Method.invoke(Native method)
+  at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+  at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+DumpLatencyMs: 340.449
+
+$ adb logcat (ActivityManager)
+12-22 22:20:40.804 E/ActivityManager(  570): ANR in com.pickledgames.stardewvalleyguide.debug
+12-22 22:20:40.804 E/ActivityManager(  570): PID: 11929
+12-22 22:20:40.804 E/ActivityManager(  570): Reason: Process ProcessRecord{c3da869 11929:com.pickledgames.stardewvalleyguide.debug/u0a212} failed to complete startup
+12-22 22:20:40.804 E/ActivityManager(  570): ErrorId: 7f8265ba-934b-4b5c-8f1a-8ad9e9c9d572
+12-22 22:20:40.804 E/ActivityManager(  570): some avg10=0.34 avg60=5.11 avg300=4.94 total=41838076
+12-22 22:20:40.804 E/ActivityManager(  570): some avg10=59.38 avg60=48.03 avg300=31.96 total=255487984
+12-22 22:20:40.804 E/ActivityManager(  570): some avg10=6.84 avg60=11.15 avg300=8.73 total=101350916
