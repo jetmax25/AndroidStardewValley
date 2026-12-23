@@ -10,6 +10,7 @@ import com.pickledgames.stardewvalleyguide.managers.AdsManager
 import com.pickledgames.stardewvalleyguide.managers.AnalyticsManager
 import com.pickledgames.stardewvalleyguide.managers.LoginManager
 import com.pickledgames.stardewvalleyguide.managers.PurchasesManager
+import com.pickledgames.stardewvalleyguide.pro.BillingGatewayFactory
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import dagger.Lazy
@@ -50,7 +51,7 @@ class AppModule(private val stardewApp: StardewApp) {
     @Provides
     @Singleton
     fun providesPurchasesManager(stardewApp: StardewApp, analyticsManager: Lazy<AnalyticsManager>, sharedPreferences: SharedPreferences): PurchasesManager {
-        return PurchasesManager(stardewApp, analyticsManager, sharedPreferences)
+        return PurchasesManager(stardewApp, analyticsManager, sharedPreferences, BillingGatewayFactory.create(stardewApp))
     }
 
     @Provides

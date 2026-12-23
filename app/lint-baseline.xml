@@ -727,17 +727,6 @@
     </issue>
 
     <issue
-        id="DataExtractionRules"
-        message="The attribute `android:fullBackupContent` is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute `android:dataExtractionRules` specifying an `@xml` resource which configures cloud backups and device transfers on Android 12 and higher."
-        errorLine1="        android:fullBackupContent=&quot;true&quot;"
-        errorLine2="                                   ~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="11"
-            column="36"/>
-    </issue>
-
-    <issue
         id="NotifyDataSetChanged"
         message="It will always be more efficient to use more specific change events if you can. Rely on `notifyDataSetChanged` as a last resort."
         errorLine1="        notifyDataSetChanged()"

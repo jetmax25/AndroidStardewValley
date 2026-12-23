@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Whether the reminder and widget receivers are enabled (ASV-620, D11). Debug overrides main. -->
+    <bool name="new_app_surfaces_enabled">true</bool>
+</resources>
