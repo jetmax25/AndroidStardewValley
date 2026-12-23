@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -51,7 +53,9 @@ import com.pickledgames.stardewvalleyguide.today.TodayViewModel
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartsStepper
+import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlayerSwitcherMetric
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSharedBadgeMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
@@ -64,6 +68,7 @@ import com.pickledgames.stardewvalleyguide.villagers.FriendshipEditorModel
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipRules
 import com.pickledgames.stardewvalleyguide.villagers.GiftsModel
+import com.pickledgames.stardewvalleyguide.villagers.HeartEventProgress
 import com.pickledgames.stardewvalleyguide.villagers.Reaction
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.cancel
@@ -453,6 +458,100 @@ class CoopVillagersTest {
 
         assertEquals(4, hearts(sam.pid()))
         assertNull(hearts(ProgressScope.HOST))
+    }
+
+    // ASV-633: a box tapped before the list rebuilds for a switch
+
+    /** The row's state as TalkBack reads it ("Done", "Not done"); null while it is not drawn. */
+    private fun rowState(row: SemanticsMatcher): String? =
+        compose.onAllNodes(row).fetchSemanticsNodes().singleOrNull()?.config?.getOrNull(SemanticsProperties.StateDescription)
+
+    /**
+     * A finger on the box at the row's leading edge (the row is one stop, so the box has no node of its own). Down and
+     * up with no move between: a `click` would let a frame pass, and the list would rebuild before the tap lands.
+     */
+    private fun tapBox(row: SemanticsMatcher) = compose.onNode(row).performTouchInput {
+        down(Offset((StardewRowMetric.paddingHorizontal + StardewRowMetric.minimumSide / 2).toPx(), centerY))
+        up()
+    }
+
+    /**
+     * Switches the viewed player to [player] with the screen's clock stopped, so the list on screen (and its model) is
+     * still the one built for the old player when [whileStale] runs; then lets the screen rebuild.
+     */
+    private fun switchBeforeTheRebuild(player: PlayerRecord, whileStale: () -> Unit) {
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        try {
+            view(player)
+            whileStale()
+        } finally {
+            compose.mainClock.autoAdvance = true
+        }
+    }
+
+    private fun completedRows(domain: String): Set<Pair<String, String>> = db.getTrackerProgressDao().allRows(home)
+        .filter { it.domain == domain && it.completed }.mapTo(HashSet()) { it.playerId to it.entityId }
+
+    /**
+     * BACKLOG 15.12: the Friendship list drawn for the host, the viewed player becomes Sam, and the talked-to box is
+     * tapped before the screen rebuilds. The tick lands on Sam's row only (iOS `farmhandID()` at write time). A list
+     * that wrote for the player it was built with would tick the host's.
+     */
+    @Test
+    fun theFriendshipListsBox_writesThePlayerViewedAtTapTime() {
+        val sam = addSam()
+        timed {
+            FriendshipProgress(store, home) { ProgressScope.HOST }.setHearts(2, "Abigail")
+            FriendshipProgress(store, home, sam.pid()) { sam.pid() }.setHearts(4, "Abigail")
+        }
+        show { FriendshipScreen(deps, onOpenVillager = {}) }
+        val abigail = hasTestTag(FriendshipMetric.rowTag("Abigail"))
+        compose.waitUntil(WAIT_MS) { friendshipRow("Abigail")?.contains("2 of 10 hearts") == true }
+
+        switchBeforeTheRebuild(sam) {
+            assertTrue("the list rebuilt before the tap", friendshipRow("Abigail")!!.contains("2 of 10 hearts"))
+            tapBox(abigail)
+        }
+
+        compose.waitUntil(WAIT_MS) { completedRows(TrackerDomains.FRIENDSHIP_TALKED).isNotEmpty() }
+        compose.waitForIdle()
+        assertEquals(setOf(sam.pid() to "Abigail"), completedRows(TrackerDomains.FRIENDSHIP_TALKED))
+        // And the rebuilt list is Sam's.
+        compose.waitUntil(WAIT_MS) {
+            friendshipRow("Abigail")?.contains("4 of 10 hearts") == true && rowState(abigail) == StardewComponentStrings.DONE
+        }
+    }
+
+    /**
+     * The same on the Heart events list: drawn for the host (who has seen Abigail's 4-heart event), the viewed player
+     * becomes Sam, and the 2-heart event's box is tapped before the screen rebuilds. Only Sam gains a seen event.
+     */
+    @Test
+    fun theHeartEventsListsBox_writesThePlayerViewedAtTapTime() {
+        val sam = addSam()
+        timed { HeartEventProgress(store, home) { ProgressScope.HOST }.setSeen(134, true) }
+        show { HeartEventsScreen(deps, onOpenEvent = {}) }
+        fun eventRow(hearts: Int) =
+            hasTestTag(HeartEventsMetric.ROW_TAG) and hasContentDescription("Abigail, $hearts hearts")
+        compose.waitUntil(WAIT_MS) {
+            rowState(eventRow(2)) == StardewComponentStrings.NOT_DONE && rowState(eventRow(4)) == StardewComponentStrings.DONE
+        }
+
+        switchBeforeTheRebuild(sam) {
+            assertEquals("the list rebuilt before the tap", StardewComponentStrings.DONE, rowState(eventRow(4)))
+            tapBox(eventRow(2))
+        }
+
+        val hostsOwn = ProgressScope.HOST to HeartEventProgress.entityId(134)
+        compose.waitUntil(WAIT_MS) { completedRows(TrackerDomains.VILLAGER_EVENT_IDS) != setOf(hostsOwn) }
+        compose.waitForIdle()
+        assertEquals(
+            setOf(hostsOwn, sam.pid() to HeartEventProgress.entityId(133)),
+            completedRows(TrackerDomains.VILLAGER_EVENT_IDS),
+        )
+        // And the rebuilt list is Sam's.
+        compose.waitUntil(WAIT_MS) { rowState(eventRow(4)) == StardewComponentStrings.NOT_DONE }
     }
 
     // iOS CoopChromeTests
