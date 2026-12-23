@@ -94,8 +94,8 @@ internal fun SecretAreasScreen(
 
 /**
  * The list. The search text and the open "Sort & filter" sheet are the screen's saved state (A13). The model is this
- * visit's, built on a scope keyed as it is ([rememberKeyedScope], A14, A18): a farm or co-op player switch builds a new
- * model on a new scope. Each time the screen comes into view it re-reads its saved choices
+ * visit's, built on a scope keyed as it is ([rememberKeyedScope], A14, A18): a farm switch builds a new model on a new
+ * scope (a co-op player switch does not: the areas are the host's, and the player is asked at write time). Each time the screen comes into view it re-reads its saved choices
  * ([com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu.reload], iOS `viewWillAppear`); the opened areas
  * are a flow, so a write made anywhere shows with nothing to re-read. The opener is set in a [DisposableEffect] and
  * cleared, by identity, when the screen leaves (A22). A box writes on the screen's own scope through [launchEdit] (A13),

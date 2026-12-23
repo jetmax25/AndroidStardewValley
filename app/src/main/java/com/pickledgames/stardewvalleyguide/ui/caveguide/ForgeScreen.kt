@@ -123,11 +123,9 @@ private fun Forge(
                 tables = tables,
                 displayOptions = deps.listDisplayOptions,
                 scope = modelScope,
+                initialSearch = search,
                 openItem = { itemId -> openers.openItem?.invoke(itemId) },
-            ).also { model ->
-                model.search.value = search
-                onModelBuilt(model)
-            }
+            ).also(onModelBuilt)
         }
         LaunchedEffect(built, search) { built.search.value = search }
         LifecycleResumeEffect(built) {
@@ -151,7 +149,7 @@ private fun Forge(
     } else {
         null
     }
-    // LANES rule 6: while the tables load, the header alone, its pills already in place (the saved pick, none to press).
+    // LANES rule 6: while the tables load, the header alone, its pills already in place (the saved pick on; a press does nothing).
     val pills = layout?.pillSections()
         ?: remember(deps.listDisplayOptions) { loadingPills(deps.listDisplayOptions.options(ForgeModel.LIST_ID).extras[ForgeModel.APPLIES_TO_EXTRA]) }
     StardewListScreen(
@@ -180,7 +178,7 @@ private fun Forge(
 /** The sections the header shows inline: the "Applies to" pills (iOS `pills: [ForgeViewModel.appliesToSectionTitle]`). */
 private val PILLS: List<String> = listOf(ForgeModel.APPLIES_TO_SECTION_KEY)
 
-/** The "Applies to" row before the model exists: "All" then every target, the saved one on, none of them pressable. */
+/** The "Applies to" row before the model exists: "All" then every target, the saved one on. Each keeps its click and button role; a press does nothing. */
 internal fun loadingPills(savedRaw: String?): List<StardewPillSection> {
     val saved = savedRaw?.let(ForgeTarget::fromRaw)
     val choices = listOf<ForgeTarget?>(null) + ForgeTarget.entries

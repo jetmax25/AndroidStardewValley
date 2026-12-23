@@ -577,9 +577,13 @@ class CaveGuideRoutesTest {
 
     private fun scrollForgeTo(tag: String) {
         var last: Throwable? = null
-        waitFor("the Forge's list did not scroll to $tag (last failure: ${last?.message?.take(300)})") {
-            last = runCatching { compose.onNodeWithTag(ForgeTags.LIST).performScrollToNode(hasTestTag(tag)) }.exceptionOrNull()
-            last == null && exists(hasTestTag(tag))
+        try {
+            compose.waitUntil(TIMEOUT) {
+                last = runCatching { compose.onNodeWithTag(ForgeTags.LIST).performScrollToNode(hasTestTag(tag)) }.exceptionOrNull()
+                last == null && exists(hasTestTag(tag))
+            }
+        } catch (e: Throwable) {
+            fail("the Forge's list did not scroll to $tag (${e::class.simpleName}; last failure: ${last?.message?.take(300)})")
         }
         compose.waitForIdle()
     }

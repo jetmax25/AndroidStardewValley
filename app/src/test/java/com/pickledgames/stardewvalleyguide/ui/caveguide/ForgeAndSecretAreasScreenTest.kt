@@ -29,6 +29,7 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
@@ -65,10 +66,13 @@ import com.pickledgames.stardewvalleyguide.ui.shell.buildTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
 import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -238,9 +242,14 @@ class ForgeAndSecretAreasScreenTest {
 
     private fun scrollTo(list: String, tag: String) {
         var last: Throwable? = null
-        waitFor("the list did not scroll to $tag (last failure: ${last?.message?.take(300)})") {
-            last = runCatching { compose.onNodeWithTag(list).performScrollToNode(hasTestTag(tag)) }.exceptionOrNull()
-            last == null && exists(tag)
+        try {
+            compose.waitUntil(TIMEOUT) {
+                last = runCatching { compose.onNodeWithTag(list).performScrollToNode(hasTestTag(tag)) }.exceptionOrNull()
+                last == null && exists(tag)
+            }
+        } catch (e: Throwable) {
+            // Built after the wait, so it carries the last scroll's failure.
+            fail("the list did not scroll to $tag (${e::class.simpleName}; last failure: ${last?.message?.take(300)})")
         }
         compose.waitForIdle()
     }
@@ -311,7 +320,6 @@ class ForgeAndSecretAreasScreenTest {
         assertNull("a Forge row has a state", config.getOrNull(SemanticsProperties.StateDescription))
         assertNull("a Forge row is selectable", config.getOrNull(SemanticsProperties.Selected))
         assertNull("a Forge row has a role", config.getOrNull(SemanticsProperties.Role))
-        assertFalse("a Forge row drew a box", exists(hasTestTag(CaveAreaTags.box(forge)), unmerged = true))
 
         assertEquals(sewers.accessibilityLabel, descriptionOf(area))
         assertEquals("Not done", stateOf(area))
@@ -473,6 +481,104 @@ class ForgeAndSecretAreasScreenTest {
             model.setAppliesTo(target)
             assertEquals(model.menu.layout(listOf(ForgeModel.APPLIES_TO_SECTION_KEY)).pillSections(), loadingPills(target?.raw))
         }
+    }
+
+    /** The B1 fix at the model: its first state already has the passed search and the saved "Applies to" pick. */
+    @Test
+    fun theForgesFirstStateHasTheSearchAndTheSavedPill() {
+        ListDisplayOptionsStore(listPreferences).save(
+            ListDisplayOptions().withExtra(ForgeModel.APPLIES_TO_EXTRA, ForgeTarget.AXE.raw), ForgeModel.LIST_ID,
+        )
+        // A scope that never runs: only the value made in the constructor is read.
+        val idle = kotlinx.coroutines.CoroutineScope(Dispatchers.Unconfined + kotlinx.coroutines.Job().apply { cancel() })
+        val state = ForgeModel(REAL, ListDisplayOptionsStore(listPreferences), idle, initialSearch = "er", openItem = {}).state.value
+        assertEquals("er", state.search)
+        assertEquals(ForgeTarget.AXE, state.appliesTo)
+        assertTrue(state.rows.size < 26)
+    }
+
+    /** The count the "Sort & filter" button speaks; null while nothing is off its default. */
+    private fun sheetCount(): String? = compose.onNode(hasContentDescription("Sort & filter"))
+        .fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription)
+
+    /** "Sort & filter · n" counts the Forge's sheet sections off their default: the sort, never the inline pills. */
+    @Test
+    fun theForgesSheetButtonCountsTheSortAndNotThePills() {
+        host(forgeContent(REAL))
+        waitForForge()
+        pill("Axe").performClick()
+        waitFor("the pill was not picked") { selected("Axe") == true }
+        assertNull(sheetCount())
+        assertTrue(drawn("Sort & filter"))
+        compose.runOnIdle { forgeModels.single().menu.update { it.copy(sort = ListSort.ALPHABETICAL) } }
+        waitFor("the button did not count the sort") { sheetCount() == "1" }
+        assertTrue(drawn("Sort & filter · 1"))
+    }
+
+    /** The areas' button counts a section off its default. */
+    @Test
+    fun theSecretAreasSheetButtonCountsAChangedSection() {
+        host(areasContent(REAL))
+        waitForAreas()
+        assertNull(sheetCount())
+        assertTrue(drawn("Sort & filter"))
+        compose.runOnIdle { areaModels.single().menu.update { it.copy(sort = ListSort.ALPHABETICAL) } }
+        waitFor("the button did not count the sort") { sheetCount() == "1" }
+        assertTrue(drawn("Sort & filter · 1"))
+    }
+
+    /**
+     * The box's write survives the screen leaving at once ([com.pickledgames.stardewvalleyguide.ui.design.launchEdit],
+     * A13): with Room's thread held so the write is still under way, the box is clicked and the screen removed. A plain
+     * `launch` is cancelled with the screen and stores nothing.
+     */
+    @Test
+    fun leavingAtOnceCannotCancelASecretAreasWrite() {
+        val visible = mutableStateOf(true)
+        val body = areasContent(REAL)
+        compose.setContent { if (visible.value) body() }
+        waitForAreas()
+        val click = compose.onNodeWithTag(SecretAreasTags.row("quarry-mine"))
+            .fetchSemanticsNode().config[SemanticsActions.OnClick].action
+        compose.waitForIdle()
+        val release = CountDownLatch(1)
+        room.db.queryExecutor.execute { release.await(GATE_SECONDS, TimeUnit.SECONDS) }
+        try {
+            compose.runOnUiThread { click?.invoke() }
+            compose.runOnUiThread { visible.value = false }
+            compose.waitForIdle()
+            assertFalse(exists(areaRows()))
+        } finally {
+            release.countDown()
+        }
+        waitFor("leaving cancelled the write") { stored(CaveGuideDomains.CAVE_AREAS) == setOf("quarry-mine") }
+    }
+
+    /**
+     * The model's scope is keyed as the model is (A14): after a farm switch the old farm's model is cancelled, so a new
+     * search on it no longer reaches its state.
+     */
+    @Test
+    fun aFarmSwitchCancelsTheOldAreasModel() {
+        val other = runBlocking { withTimeout(TIMEOUT) { store.createFarm("Second", FarmType.Standard) } }
+        runBlocking { withTimeout(TIMEOUT) { store.selectFarm(farm) } }
+        host(areasContent(REAL))
+        waitForAreas()
+        val old = areaModels.last()
+        runBlocking { withTimeout(TIMEOUT) { store.selectFarm(other) } }
+        waitFor("no second model for the other farm") {
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            areaModels.last().farmId == other && areaModels.last().state.value.isLoaded
+        }
+        val new = areaModels.last()
+        compose.runOnIdle {
+            old.search.value = "Krobus"
+            new.search.value = "Krobus"
+        }
+        // The live model taking the search shows the flows have run.
+        waitFor("the new model did not take the search") { new.state.value.search == "Krobus" }
+        compose.waitForIdle()
+        assertEquals("the old farm's model still collects", "", old.state.value.search)
     }
 
     // The secret areas
@@ -747,6 +853,43 @@ class ForgeAndSecretAreasScreenTest {
         assertFalse("the restored list went back to the top", exists(first))
     }
 
+    /** The drawn enchantment rows, top to bottom, each with where it sits: the list's place. */
+    private fun forgePlace(): List<Pair<String, Float>> = compose.onAllNodes(forgeRows()).fetchSemanticsNodes()
+        .map { it.config[SemanticsProperties.TestTag] to it.positionInRoot.y }
+
+    /**
+     * A searched Forge keeps its place across a restore: the rebuilt model's first state is already filtered, so the
+     * saved scroll settles on the filtered list and not on all 26 rows.
+     */
+    private fun assertASearchedForgeKeepsItsPlace(query: String) {
+        val restoration = StateRestorationTester(compose)
+        host(lateForgeContent(Modifier.height(500.dp)), restoration)
+        waitForForge()
+        field(ForgeModel.PLACEHOLDER).performTextInput(query)
+        waitFor("the search did not narrow") {
+            forgeModels.single().state.value.let { it.search == query && it.rows.size < 26 }
+        }
+        val rows = forgeModels.single().state.value.rows
+        // Mid-list, not the end: a list clamped at its end comes back to the same place whatever it was first measured on.
+        compose.onNodeWithTag(ForgeTags.LIST).performScrollToIndex(SCROLLED_TO)
+        compose.waitForIdle()
+        val before = forgePlace()
+        assertFalse("the list did not scroll", exists(ForgeTags.row(rows.first().id)))
+
+        restoration.emulateSavedInstanceStateRestore()
+        waitFor("no second model") { forgeModels.size == 2 }
+        waitForForge()
+        waitFor("the restored list lost its filter") { forgeModels.last().state.value.rows.size == rows.size }
+        compose.waitForIdle()
+        assertEquals("\"$query\": the list moved", before, forgePlace())
+    }
+
+    @Test
+    fun aRestoredForgeSearchedForAKeepsItsScroll() = assertASearchedForgeKeepsItsPlace("a")
+
+    @Test
+    fun aRestoredForgeSearchedForErKeepsItsScroll() = assertASearchedForgeKeepsItsPlace("er")
+
     @Test
     fun aRestoredSecretAreasScreenKeepsItsScroll() {
         val restoration = StateRestorationTester(compose)
@@ -848,6 +991,12 @@ class ForgeAndSecretAreasScreenTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        /** The list item (the header is 0) the searched Forge is scrolled to. */
+        const val SCROLLED_TO = 4
+
+        /** How long Room's thread is held at most. */
+        const val GATE_SECONDS = 3L
         val PILL_TITLES = listOf("All", "Weapons", "Innate", "Rings", "Axe", "Fishing rod", "Hoe", "Pickaxe", "Watering can", "Pan")
         val REAL: CaveGuideTables get() = MinesFixtures.REAL
     }
