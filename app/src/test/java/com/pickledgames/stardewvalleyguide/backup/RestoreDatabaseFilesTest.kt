@@ -90,6 +90,20 @@ class RestoreDatabaseFilesTest {
         assertEquals(mapOf("STARDEW" to "restored main", "STARDEW-wal" to "restored wal"), databaseFiles())
     }
 
+    /** A leftover `.bak` would be moved over the restored file on the next load (ASV-622). */
+    @Test
+    fun aRestoredPreferencesFileLosesItsLeftoverBak() {
+        val folder = File(context.dataDir, "shared_prefs").apply { mkdirs() }
+        val restored = File(folder, "PREFS.xml.bak").apply { writeText("old") }
+        val other = File(folder, "today.xml.bak").apply { writeText("old") }
+
+        restore(File(folder, "PREFS.xml"), "<map />")
+
+        assertEquals(false, restored.exists())
+        assertEquals("only the restored file's", true, other.exists())
+        assertEquals("<map />", File(folder, "PREFS.xml").readText())
+    }
+
     @Test
     fun aRestoreWithNoDatabaseFileLeavesTheLiveOneAlone() {
         seedLiveDatabase()
