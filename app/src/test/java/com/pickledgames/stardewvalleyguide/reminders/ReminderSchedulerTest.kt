@@ -1,0 +1,153 @@
+package com.pickledgames.stardewvalleyguide.reminders
+
+import android.app.AlarmManager
+import android.app.Application
+import android.app.NotificationManager
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.today.TodayFestival
+import com.pickledgames.stardewvalleyguide.today.TodayItemRef
+import java.io.File
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+class ReminderSchedulerTest {
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val newYork = ZoneId.of("America/New_York")
+    private var now = Instant.parse("2026-11-17T01:00:00Z")
+    private var zone = newYork
+    private val scheduler = ReminderScheduler(context, { now }, { zone })
+    private val planFile = File(context.noBackupFilesDir, "reminders/plan.json")
+
+    private fun alarms() = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
+
+    private fun alarmAt(): Instant {
+        val alarm = alarms().single()
+        assertEquals(AlarmManager.RTC_WAKEUP, alarm.type)
+        assertTrue("allow while idle", alarm.isAllowWhileIdle)
+        assertEquals("inexact", -1L, alarm.windowLengthMs)
+        assertEquals("never repeating", 0L, alarm.intervalMs)
+        return Instant.ofEpochMilli(alarm.triggerAtMs)
+    }
+
+    private val everyFact = listOf(
+            ReminderFacts.Birthdays(listOf(
+                    ReminderBirthday("Abigail", "Abigail", TodayItemRef("(O)66", "Amethyst")),
+                    ReminderBirthday("Krobus", "Krobus", null),
+            )),
+            ReminderFacts.Festivals(listOf(TodayFestival("egg", "Egg Festival"))),
+            ReminderFacts.TravelingCart(2),
+            ReminderFacts.QueenOfSauce(null, isRerun = true),
+            ReminderFacts.Todos(3, "t1", "Feed \"the\" chickens"),
+    ).map(::ReminderRequest)
+
+    private val seven = LocalDateTime.of(2026, 11, 17, 19, 0)
+
+    @Test
+    fun theStoredPlanHoldsFactsAndNoWords() {
+        scheduler.replace(everyFact, seven)
+
+        val stored = planFile.readText()
+        assertEquals("2026-11-17T19:00", JSONObject(stored).getString("delivery"))
+        listOf("Tomorrow", "title\":\"Birthday", "body", "you still need").forEach {
+            assertFalse("rendered text on disk: $it", it in stored)
+        }
+        now = Instant.parse("2026-11-18T00:00:00Z")
+        var delivered = emptyList<ReminderRequest>()
+        scheduler.deliver { delivered = it }
+        assertEquals(everyFact, delivered)
+        assertFalse(planFile.exists())
+    }
+
+    @Test
+    fun replaceSetsOneInexactAlarmAndAnEmptyPlanRemovesBoth() {
+        scheduler.replace(everyFact, seven)
+        scheduler.replace(everyFact.take(1), seven)
+        assertEquals(Instant.parse("2026-11-18T00:00:00Z"), alarmAt())
+        assertEquals("Reminders", context.getSystemService(NotificationManager::class.java)
+                .getNotificationChannel("reminders").name.toString())
+
+        scheduler.replace(emptyList(), seven)
+        assertTrue(alarms().isEmpty())
+        assertFalse(planFile.exists())
+        scheduler.rearm()
+        assertTrue("no plan, nothing", alarms().isEmpty())
+    }
+
+    @Test
+    fun aPlanNotYetDueIsNotDelivered() {
+        scheduler.replace(everyFact, seven)
+        var delivered = false
+        scheduler.deliver { delivered = true }
+        assertFalse(delivered)
+        assertTrue(planFile.exists())
+    }
+
+    @Test
+    fun anUnreadablePlanIsDeleted() {
+        planFile.parentFile!!.mkdirs()
+        planFile.writeText("{\"delivery\":")
+        scheduler.rearm()
+        assertTrue(alarms().isEmpty())
+        assertFalse(planFile.exists())
+    }
+
+    @Test
+    fun aDeliveryMissedByLessThanADayFiresAtOnce() {
+        scheduler.replace(everyFact, seven)
+        now = Instant.parse("2026-11-18T23:00:00Z")
+        scheduler.rearm()
+        assertEquals("never in the past", now, alarmAt())
+    }
+
+    /** New York's clocks go back on 2026-11-01: 01:30 happens at 05:30Z and again at 06:30Z. */
+    @Test
+    fun inTheRepeatedHourAPassedFirstOccurrenceUsesTheSecond() {
+        now = Instant.parse("2026-11-01T06:10:00Z") // 01:10, the second time
+        val delivery = ReminderPlanner.deliveryTime(LocalDateTime.ofInstant(now, newYork), 90)
+        assertEquals(LocalDateTime.of(2026, 11, 1, 1, 30), delivery)
+
+        scheduler.replace(everyFact, delivery)
+
+        assertEquals(Instant.parse("2026-11-01T06:30:00Z"), alarmAt())
+        scheduler.rearm()
+        assertEquals(Instant.parse("2026-11-01T06:30:00Z"), alarmAt())
+    }
+
+    @Test
+    fun beforeTheRepeatedHourTheFirstOccurrenceIsUsed() {
+        now = Instant.parse("2026-11-01T04:50:00Z") // 00:50
+        scheduler.replace(everyFact, LocalDateTime.of(2026, 11, 1, 1, 30))
+        assertEquals(Instant.parse("2026-11-01T05:30:00Z"), alarmAt())
+    }
+
+    /** New York's clocks skip 02:00–03:00 on 2027-03-14: 02:30 becomes 03:30 EDT. */
+    @Test
+    fun aTimeTheClocksSkipMovesForwardByTheGap() {
+        now = Instant.parse("2027-03-14T06:59:00Z") // 01:59
+        val delivery = ReminderPlanner.deliveryTime(LocalDateTime.ofInstant(now, newYork), 150)
+
+        scheduler.replace(everyFact, delivery)
+
+        assertEquals(Instant.parse("2027-03-14T07:30:00Z"), alarmAt())
+    }
+
+    @Test
+    fun aDeliveryAlreadyPastIsNeverScheduledBeforeNow() {
+        scheduler.replace(everyFact, LocalDateTime.of(2026, 11, 16, 9, 0))
+        assertEquals(now, alarmAt())
+    }
+}

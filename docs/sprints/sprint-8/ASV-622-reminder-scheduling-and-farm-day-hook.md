@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-620 (receiver entries and stubs, `ic_reminder`, permissions), ASV-621 (`ReminderPlanner`, `ReminderPreferences`), ASV-600 (the Pro entitlement `StateFlow<Boolean>`) |
+| in-review | logic | ASV-620 (receiver entries and stubs, `ic_reminder`, permissions), ASV-621 (`ReminderPlanner`, `ReminderPreferences`), ASV-600 (the Pro entitlement `StateFlow<Boolean>`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Reminders (notifications)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellReminders.swift` (whole file), `AppShellDayHook.swift` (whole file), `AppShellCoordinator.swift` (`// MARK: - Reminders (SVG-416)`: `scheduleReminderRefresh`, `refreshReminders`, `setRemindersEnabled`), `StardewValleyGuide/StardewValleyGuide/AppDelegate.swift:64-67` (shown while the app is open), `SceneDelegate.swift:43-44` (refresh at launch); tests `Packages/AppShell/Tests/AppShellTests/RemindersWiringTests.swift`.
@@ -36,10 +36,10 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 
 ## Acceptance criteria
 
-- [ ] `ReminderRefreshTest` (Room via `RoomTestDb`, Robolectric `ShadowAlarmManager`, fixed zone `America/New_York`) ports: `advancingToFall12BuildsTheAbigailRequestAtTheChosenTime` (alarm 17 Nov 2026 19:00 after 20:00 on the 16th; time 20:01 → tonight), `advancingTheDayTwiceLeavesOneRequestPerCategory` (cart Spring 6→7, gone on Spring 8; one alarm only), `withoutProEveryReminderIsRemovedAndNoneAdded`, `remindersOffOrACategoryOffSchedulesNothingForIt`, `kentIsNeverRemindedOfInYear1`, `aNeverTickedRepeatingToDoWithNoDueDayIsDueTomorrow`, `schedulingWritesNoProgress` (iOS `testSchedulingFiresNoCheckOff`: the tracker rows and farm row are unchanged). Fails if the reminder for tomorrow is not scheduled.
-- [ ] `FarmDayHookTest.theHookFiresForADayAdvanceTheBackgroundAndProAndEverySubscriberHearsIt` and `backgroundingReschedules`; a configuration change fires nothing; launch refreshes once (iOS `testLaunchRefreshesTheReminders`).
-- [ ] `ReminderReceiversTest`: the alarm receiver posts title/body per request on channel `reminders` and clears the plan; with notifications off posts nothing; reschedule after a simulated reboot re-arms the same content; after delivery it arms nothing; a time-zone change moves the instant and keeps 19:00 local; a plan 25 h old is dropped.
-- [ ] No exact alarm: every scheduled alarm in the tests is inexact `allow while idle`.
+- [x] `ReminderRefreshTest` (Room via `RoomTestDb`, Robolectric `ShadowAlarmManager`, fixed zone `America/New_York`) ports: `advancingToFall12BuildsTheAbigailRequestAtTheChosenTime` (alarm 17 Nov 2026 19:00 after 20:00 on the 16th; time 20:01 → tonight), `advancingTheDayTwiceLeavesOneRequestPerCategory` (cart Spring 6→7, gone on Spring 8; one alarm only), `withoutProEveryReminderIsRemovedAndNoneAdded`, `remindersOffOrACategoryOffSchedulesNothingForIt`, `kentIsNeverRemindedOfInYear1`, `aNeverTickedRepeatingToDoWithNoDueDayIsDueTomorrow`, `schedulingWritesNoProgress` (iOS `testSchedulingFiresNoCheckOff`: the tracker rows and farm row are unchanged). Fails if the reminder for tomorrow is not scheduled.
+- [x] `FarmDayHookTest.theHookFiresForADayAdvanceTheBackgroundAndProAndEverySubscriberHearsIt` and `backgroundingReschedules`; a configuration change fires nothing; launch refreshes once (iOS `testLaunchRefreshesTheReminders`).
+- [x] `ReminderReceiversTest`: the alarm receiver posts title/body per request on channel `reminders` and clears the plan; with notifications off posts nothing; reschedule after a simulated reboot re-arms the same content; after delivery it arms nothing; a time-zone change moves the instant and keeps 19:00 local; a plan 25 h old is dropped.
+- [x] No exact alarm: every scheduled alarm in the tests is inexact `allow while idle`.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -52,7 +52,32 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 | Activity-driven hook, no `lifecycle-process`; refresh work in a process scope. | Farm data changes only in the app's own screens; no extra dependency or process observer in the release app. |
 | Content packs apply to reminders. | iOS builds reminders from the same Today data as the screen. |
 | If Android drops the alarm on force-stop, the next launch reschedules. | Platform behaviour. |
+| In the hour the clocks repeat, the alarm takes the second occurrence when the first has passed; a delivery already past is set for now, never earlier. | `atZone` alone gives the first occurrence, which would fire at once. A skipped spring time moves forward by the gap. |
+| The alarm receiver leaves a plan that is not yet due (by the first occurrence of its local time). | A broadcast already on its way when the plan was replaced, or set in a zone west of the current one, would post tomorrow's plan early and delete it. |
+| An unreadable stored plan is deleted. | It can never be posted. |
+| What the follow last saw (farm, viewed player, Pro) is kept per process, so a re-created activity fires only for a real change; Pro is compared with the last value, not `drop(1)`. | Gives "launch once, rotation nothing", and a purchase made while no activity collected is not lost. |
+| Files outside Scope: `test/…/reminders/ReminderPlannerTest.kt`. | Carried from the ASV-621 review: a to-do both due and overdue is left out; the first loved gift is named. |
+| Files outside Scope: `…/backup/StardewBackupAgent.kt`, `test/…/backup/RestoreDatabaseFilesTest.kt`. | Carried from the ASV-620 review: `onRestoreFile` deletes a restored preferences file's `.bak`, with a test; the "Nothing has it open" comment is softened. |
+| Files outside Scope: `app/src/testDebug/…/ui/shell/ShellFarmDayTest.kt`. | The only test of `ShellActivity`'s two calls through the companion seam. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+Run locally (23 December 2026, after merging `origin/master` with ASV-620):
+
+- `testDebugUnitTest` for `reminders`, `day`, `backup`, the shell classes, plus `lintDebug`: `BUILD SUCCESSFUL`, 121 tests, 0 failures; lint: no new error.
+- `assembleDebug`: passed (an earlier run of the same tree; that run then lost its daemon to a JDK 21.0.2 aarch64 crash, `assembler_aarch64.hpp:264 Field too big for insn`, during lint; the lint rerun passed).
+- `assembleRelease` (carried from the ASV-620 review): `BUILD SUCCESSFUL in 5m 43s`.
+- `check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check`: pass.
+- The full validate command was not run locally (loaded machine); CI runs it.
+
+Tests added: `ReminderSchedulerTest` (9), `ReminderRefreshTest` (8), `ReminderReceiversTest` (8), `FarmDayHookTest` (5), `ShellFarmDayTest` (1), two cases in `ReminderPlannerTest`, one in `RestoreDatabaseFilesTest`.
+
+Each new test was seen to fail on a deliberate break (three runs, all restored):
+
+- Scheduler: later-offset and never-past handling removed; the not-yet-due guard removed; stale limit 48 h; gift dropped from the stored facts; unreadable plan kept; offset always the later one, a minute added; alarm not cancelled; plan kept after delivery; `rearm` not arming.
+- Receivers: permission check removed; `TIMEZONE_CHANGED` dropped; notification id changed; the action filter removed.
+- Refresher and planner: Pro check removed; tomorrow replaced by today; a progress write added; overdue to-dos kept, or none due; last loved gift; category filter off.
+- Hook and follow: no skip of an overtaken run; the follow rebuilt on each start; `isChangingConfigurations` ignored; no Pro or player-switch firing; `ShellActivity` not calling `stopped`.
+- `StardewBackupAgent`: the `.bak` not deleted.
+
+Left: nothing posts to a real device in this ticket's tests; the sprint exit demo (step 7) covers delivery.
