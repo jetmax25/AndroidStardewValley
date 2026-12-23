@@ -104,6 +104,8 @@ class ShellActivity : ComponentActivity() {
         lifecycleScope.launch { store.currentFarm().map { it?.displayName }.collect { farmNames.value = it } }
         val viewedPlayer = coop.viewedPlayer(first?.viewed)
         shellViewedPlayer = viewedPlayer
+        // ASV-604: the check-off sounds and the launch count.
+        val services = shellServicesProvider(this, store)
         setContent {
             val farmName by farmNames.collectAsState()
             val feedback = rememberFeedbackComposer()
@@ -116,7 +118,9 @@ class ShellActivity : ComponentActivity() {
             ShellTheme(settings) {
                 themeProbe?.invoke()
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {
-                    StardewShell(farmName = farmName, navController = navController)
+                    services.Provide(navController) {
+                        StardewShell(farmName = farmName, navController = navController)
+                    }
                 }
             }
         }
@@ -221,6 +225,12 @@ class ShellActivity : ComponentActivity() {
         /** Seam for tests: a composable drawn inside the shell's theme, beside the shell, to read the theme in scope. */
         @VisibleForTesting
         var themeProbe: (@Composable () -> Unit)? = null
+
+        /** Seam for tests: what builds the activity's [ShellServices] (ASV-604). */
+        @VisibleForTesting
+        var shellServicesProvider: (ComponentActivity, FarmStore) -> ShellServices = { activity, store ->
+            ShellServices(activity, store)
+        }
 
         /** Seam for tests: where the activity gets its [GuideData]. */
         @VisibleForTesting
