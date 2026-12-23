@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-600, ASV-611 |
+| in-review | logic | ASV-600, ASV-611 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Goal planner
 
@@ -27,16 +27,45 @@ The Today UI for goals already exists ("Goal: today", first 5 rows, "{n} more in
 
 ## Acceptance criteria
 
-- [ ] `TodayGoalsTest.sectionIsEmptyWhenNotProAndAppearsOnUnlock`, `noGoalMeansNoSection`, `goalBoxLeavesTodayAndThePlan` (fails if Today's goals are not wired), `sixItemsShowFiveAndOneMore`, `goalsComeOldestFirst`.
-- [ ] Existing Today tests and goldens pass unchanged.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `TodayGoalsTest.sectionIsEmptyWhenNotProAndAppearsOnUnlock`, `noGoalMeansNoSection`, `goalBoxLeavesTodayAndThePlan` (fails if Today's goals are not wired), `sixItemsShowFiveAndOneMore`, `goalsComeOldestFirst`.
+- [x] Existing Today tests and goldens pass unchanged.
+- [ ] Validate command green (`.claude/sprint-config.json`). Not run locally (implementer notes: the Mac is overloaded); CI runs it on the PR head.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
 | Pro is a parameter, not read inside the data source. | iOS checks Pro in the host; keeps this independent of ASV-600. |
+| `FarmTodayDataSource`, `loadTodayDay` and `todayDependencies` take a `ChecklistPlayer`; the route passes `ChecklistPlayer(environment.coop)`. | `GoalData` and `GoalCheckOff` default to the host, so a farmhand would see and tick the host's rows. |
+| Goals are planned as of the day loaded, inside `withContext(buildDispatcher)`. | iOS `goalItems(_:on:)`; `gather` runs on the main thread (R44). |
+| The stored-record-to-plan loop is `storedGoalPlans` in `goals/GoalPlannerModel.kt`, used by the model and by Today. | One loop, not two. |
+| `toggleGoalItem` runs `NonCancellable` from the stored-farm read on. | A13: the read before the check-off must not drop the tick either. |
+| ASV-611 review carries done here: a failed first load ends "loading"; `GoalPlannerState.hasLoaded`; a failed milestone read no longer loses the tick (`GoalCheckOff` takes `bundleRows`, a test seam). | Asked for in the dispatch; ASV-612 needs `hasLoaded`. |
+| Files outside the Files line: `goals/GoalPlannerModel.kt`, `goals/GoalCheckOff.kt`, `goals/GoalPlannerModelTest.kt`, `goals/GoalDataTest.kt`. | The shared loop and the carries above. |
 
 ## Close-out
 
-(Implementer fills: commit, test counts, deviations, follow-ups added to BACKLOG.)
+Implemented on `parity/ASV-613-goals-on-today` (the PR's head).
+
+Tests: `TodayGoalsTest` (8, new), `GoalPlannerModelTest` (+4), `GoalDataTest` (+2). The five named cases are in `TodayGoalsTest`, plus: a farmhand's rows are read and ticked as theirs, planning is off the main thread, a failed goal read empties only this section.
+
+Proven to fail by breaking the code once, then restored:
+
+| Break | Failed |
+|---|---|
+| "loading" ignores a failed load | `aFailedFirstLoadStopsLoading` |
+| `collect` for `collectLatest` | `aSupersededLoadIsDropped` |
+| `GoalCheckOff` rethrows the milestone read | `aFailedMilestoneReadStillTicksTheSlot` |
+| `GoalData` reads the host | `aViewedFarmhandsProgressIsTheirOwn`, `aFarmhandsGoalItemsAreReadAndTickedAsTheirs` |
+| no Pro check | `sectionIsEmptyWhenNotProAndAppearsOnUnlock` |
+| goals sorted by kind | `goalsComeOldestFirst` |
+| planning not moved off main | `goalPlanningIsOffTheMainThread` |
+| goal read failure rethrown | `aFailedGoalReadEmptiesOnlyThisSection` |
+| `hasLoaded` always false | `hasLoadedTurnsTrueWithTheFirstPlansAndStaysThroughAReload` |
+| player not watched | `aChangeOfPlayerLoadsThePlansAgain` |
+| a default goal when none is stored | `noGoalMeansNoSection` |
+| `toggleGoalItem` writes nothing | `goalBoxLeavesTodayAndThePlan` |
+| five items per goal at most | `sixItemsShowFiveAndOneMore` |
+| Pro read only once | `sectionIsEmptyWhenNotProAndAppearsOnUnlock` |
+
+Follow-ups: Today plans with the screen's loop, so each day load also reads the goals' milestones, which Today does not draw.
