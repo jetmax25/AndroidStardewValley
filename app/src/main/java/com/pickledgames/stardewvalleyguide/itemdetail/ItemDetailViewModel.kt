@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.itemdetail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
@@ -10,9 +11,9 @@ import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
 import com.pickledgames.stardewvalleyguide.guidedata.ItemSource
 import com.pickledgames.stardewvalleyguide.guidedata.ItemUse
-import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.notes.TodoLink
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
+import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -32,7 +33,6 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 /** One sell price row: "Regular" / "35g". */
 data class SellPrice(val quality: String, val price: String)
@@ -86,8 +86,9 @@ data class ItemDetailState(
  * The item itself is read once, off the main thread, by [loadGraph], [tablePrice] (iOS `fallbackSellPrice`: a
  * dish's or a museum item's price) and [domainName] (iOS `domainName`, for the "<name> details" button).
  *
- * [status] is the current farm's rows, re-subscribed after every [toggle] (iOS `toggle` re-reads), so the rows
- * re-read even from a source that does not notify. The app's [status] re-reads on a farm switch whatever the season.
+ * [status] is the current farm's rows as the viewed player holds them, re-subscribed after every [toggle] (iOS `toggle` re-reads), so the rows
+ * re-read even from a source that does not notify. The app's [status] re-reads on a farm switch whatever the season,
+ * and on a switch of the viewed player.
  *
  * [todoLink] is the current farm's "Add to to-do" link (ASV-430; null with none). Whether an open to-do links the item
  * ([TodoLink.isAdded], iOS `isOnTodoList`) is re-read on every link emission (a farm switch, a to-do change), on every
@@ -110,19 +111,24 @@ class ItemDetailViewModel(
 
     /**
      * The app's wiring: the tables from [guideData], the season and the status from [farmStore]'s current farm
-     * (the host's view: Android has no viewing-player choice yet), the domain from [ItemDomain], the to-do link from
+     * (the status as [player] views it; a check-off writes the player viewed when it runs), the domain from [ItemDomain], the to-do link from
      * the current farm's [TodoStore] ([TodoLink.currentFarm]). A [domainName] the caller gives wins over [ItemDomain]'s
      * ([domainLookup]): iOS's `openFindingDetail` titles a detail the caller passes with the caller's `domainName`
      * (`AppShellCoordinator.swift:2362-2376` at `034ccf35`), as Crops' fruit trees do ("Crops details", ASV-540).
      */
-    constructor(itemId: String, guideData: GuideData, farmStore: FarmStore, domainName: String? = null) : this(
-        itemId, guideData, farmStore, ItemStatus(farmStore, guideData), domainName,
-    )
+    constructor(
+        itemId: String,
+        guideData: GuideData,
+        farmStore: FarmStore,
+        player: ChecklistPlayer,
+        domainName: String? = null,
+    ) : this(itemId, guideData, farmStore, player, ItemStatus(farmStore, guideData, player), domainName)
 
     private constructor(
         itemId: String,
         guideData: GuideData,
         farmStore: FarmStore,
+        player: ChecklistPlayer,
         itemStatus: ItemStatus,
         domainName: String?,
     ) : this(
@@ -130,7 +136,7 @@ class ItemDetailViewModel(
         currentFarmContext(farmStore),
         loadGraph = { guideData.itemGraph() },
         tablePrice = { id -> TablePrice.load(guideData)(id) },
-        status = currentFarmStatus(farmStore, itemStatus, itemId),
+        status = currentFarmStatus(farmStore, itemStatus, itemId, player),
         toggleStatus = itemStatus::toggle,
         domainName = domainLookup(guideData, domainName),
         todoLink = TodoLink.currentFarm(farmStore, itemId),
@@ -193,9 +199,12 @@ class ItemDetailViewModel(
         showAllSeasons.value = show
     }
 
-    /** Flips [entry]'s check-off, then re-reads the rows. A write that fails changes nothing. */
+    /**
+     * Flips [entry]'s check-off, then re-reads the rows. A write that fails changes nothing. Leaving the page cannot
+     * cancel it ([launchEdit], DECISIONS A13).
+     */
     fun toggle(entry: ItemStatusEntry) {
-        viewModelScope.launch {
+        viewModelScope.launchEdit {
             try {
                 toggleStatus(entry)
             } catch (e: CancellationException) {
@@ -370,13 +379,20 @@ class ItemDetailViewModel(
         )
 
         /**
-         * [itemStatus]'s rows on the current farm, the host's view; none with no farm. Re-subscribes on every
-         * current-farm emission (a switch, a settings edit), even when the season is unchanged. A farm's failing
-         * read shows no rows until the next emission.
+         * [itemStatus]'s rows on the current farm as [player] views it; none with no farm. Re-subscribes on every
+         * current-farm emission (a switch, a settings edit), even when the season is unchanged, and on a switch of
+         * the viewed player. A farm's failing read shows no rows until the next emission.
          */
-        fun currentFarmStatus(farmStore: FarmStore, itemStatus: ItemStatus, itemId: String): Flow<List<ItemStatusEntry>> =
+        fun currentFarmStatus(
+            farmStore: FarmStore,
+            itemStatus: ItemStatus,
+            itemId: String,
+            player: ChecklistPlayer,
+        ): Flow<List<ItemStatusEntry>> =
             farmStore.currentFarm().flatMapLatest { farm ->
-                farm?.let { itemStatus.entries(it, itemId, ProgressScope.HOST).orNoRows() } ?: flowOf(emptyList())
+                farm?.let {
+                    player.viewedOn(it.id).flatMapLatest { playerId -> itemStatus.entries(farm, itemId, playerId) }.orNoRows()
+                } ?: flowOf(emptyList())
             }
 
         /** A failing status read is no rows, never a crash; cancellation still stops the collection. */
