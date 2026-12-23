@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-622 (`ReminderRefresher`, `FarmDayHook`), ASV-621 (`ReminderPreferences`), ASV-600 (Pro entitlement `StateFlow<Boolean>`), ASV-602 (`ShellNavigator.openPro()`) |
+| in-review | ui | ASV-622 (`ReminderRefresher`, `FarmDayHook`), ASV-621 (`ReminderPreferences`), ASV-600 (Pro entitlement `StateFlow<Boolean>`), ASV-602 (`ShellNavigator.openPro()`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Reminders (notifications)
 **iOS reference (at `034ccf35`):** `Packages/MoreFeature/Sources/MoreFeature/ProSettingsView.swift` (whole file; the iCloud section is not ported), `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift` (`setRemindersEnabled`, `reminderRows`, `makeProSettingsScreen`); tests `Packages/MoreFeature/Tests/MoreFeatureTests/ProSettingsViewTests.swift`, `Packages/AppShell/Tests/AppShellTests/RemindersWiringTests.swift` (permission and settings cases).
@@ -28,11 +28,11 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 
 ## Acceptance criteria
 
-- [ ] `ProSettingsScreenTest` ports: `moreListsAProSectionWhoseRowPushesTheScreen` (with the shell's hook), `theScreenIsTitledProSettings`, `proFollowsTheEntitlementWithoutANewScreen`, `turningRemindersOnAsksAndADeclineLeavesThemOffWithTheNote`, `categoryAndTimeWritesGoToTheStore` (wrap both ways), `withoutProTheRemindersAreLockedAndUnlockProOpensThePaywall`, `withProAndRemindersOnTheScreenHoldsTheToggleTheTimeAndOneRowPerCategory` (each target ≥ 48 dp), `withRemindersOffTheCategoryRowsWait`, `permissionIsAskedOnlyWhenRemindersAreTurnedOn` (turning off and refreshes ask nothing), `theRowsWriteTheRemindersKeys`.
-- [ ] Not ported, recorded: `testTurningICloudSyncOnWritesTheHostAndNothingElse`, `testTheICloudRowIsInsideProGateViewAndSaysRestartToApply`, `testProSettingsICloudRowReadsAndWritesTheSyncSetting` (no iCloud).
-- [ ] A test on API 32 (`@Config(sdk=…)` only if that Robolectric jar is added; otherwise the permission check is injected and tested both ways) shows no dialog is launched below 33.
-- [ ] `ProSettingsRouteTest`: Explore → More → "Pro settings" makes `ShellNavigator.currentRoute()` `tab/Explore/proSettings`, and one other tab.
-- [ ] Goldens committed.
+- [x] `ProSettingsScreenTest` ports: `moreListsAProSectionWhoseRowPushesTheScreen` (with the shell's hook), `theScreenIsTitledProSettings`, `proFollowsTheEntitlementWithoutANewScreen`, `turningRemindersOnAsksAndADeclineLeavesThemOffWithTheNote`, `categoryAndTimeWritesGoToTheStore` (wrap both ways), `withoutProTheRemindersAreLockedAndUnlockProOpensThePaywall`, `withProAndRemindersOnTheScreenHoldsTheToggleTheTimeAndOneRowPerCategory` (each target ≥ 48 dp), `withRemindersOffTheCategoryRowsWait`, `permissionIsAskedOnlyWhenRemindersAreTurnedOn` (turning off and refreshes ask nothing), `theRowsWriteTheRemindersKeys`.
+- [x] Not ported, recorded: `testTurningICloudSyncOnWritesTheHostAndNothingElse`, `testTheICloudRowIsInsideProGateViewAndSaysRestartToApply`, `testProSettingsICloudRowReadsAndWritesTheSyncSetting` (no iCloud).
+- [x] A test on API 32 (`@Config(sdk=…)` only if that Robolectric jar is added; otherwise the permission check is injected and tested both ways) shows no dialog is launched below 33.
+- [x] `ProSettingsRouteTest`: Explore → More → "Pro settings" makes `ShellNavigator.currentRoute()` `tab/Explore/proSettings`, and one other tab.
+- [x] Goldens committed.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -41,7 +41,34 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 |---|---|
 | Screen is reached from More only, as on iOS. | Parity. |
 | Restored-but-not-permitted keeps the stored "on". | Allowing notifications in system Settings then works without re-toggling. |
+| The note shows while notifications are not allowed and the reminders are saved on or the player was just refused; it goes on resume once they are allowed. | The note must not say "off" after the player turned them on in Settings. |
+| The API 32 case is an injected SDK level (`SystemNotificationAccess(context, sdk)`). | Only the SDK 35 Robolectric jar is on the build. |
+| Screen refreshes run on `ReminderRefreshes`' process scope, with one refresher per process. | On the screen's scope Back could cancel a queued refresh and leave "off" unapplied. |
+| The model is held on the back-stack entry (A22). | A refusal outlives a tab switch or rotation. |
+| The time card is one TalkBack stop that steps 15 minutes; its semantic range runs one step past each end. | So both ends wrap under TalkBack, as iOS's adjustable card. |
+| Carry (a): `theCreatedRefresherSchedulesForAProFarm` stores a due plan and asserts the notification. | ASV-622 review. |
+| Carry (b): the refresher takes its day loader (`loadDay`, default `loadTodayDay`); `theViewedPlayersDayIsRead` and `theFarmsContentPacksApply` pin the two arguments. | No reminder reads a per-player row today, so the viewed player changes no plan: only the call can be observed. |
+| Carry (c): `ReminderScheduler.deliverThenReplace` holds one lock over both, with a test seam between. | An alarm between them could post the old plan, then the new one. |
+| Carries (d) and (e): the refresher schedules today while today's instant is ahead, else tomorrow (`ReminderPlanner.deliveryTime(Instant, ZoneId, Int)`): a skipped time is due later by the gap, a repeated one at its first occurrence only. | A local-time comparison replaced a skipped 02:30 with tomorrow's at 03:10, and scheduled 01:30 again in the repeated hour. A reminder first turned on in the repeated hour now starts tomorrow. |
+| The scheduler's second-occurrence flag and the `LocalDateTime` overload of `deliveryTime` are kept, no longer reached by the refresher. | Stored plans still parse; removing them is separate work. |
+| Files outside Scope: `…/reminders/{ReminderRefresher,ReminderScheduler,ReminderPlanner}.kt`, `test/…/reminders/{ReminderRefreshTest,ReminderSchedulerTest}.kt`, `docs/sprints/sprint-8/ASV-622-reminder-scheduling-and-farm-day-hook.md`. | The carries (a)–(f). |
+| Files outside Scope: `…/ui/explore/ExploreNavGraph.kt`. | `ExploreDependencies.openPro`: the route's only way to `ShellNavigator.openPro()`. |
+| No existing More test asserted an absent Pro section on the shell route, so none changed. | |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+Run locally (with `origin/master` at `48bec0d7`, ASV-602 and ASV-622 in):
+
+- `recordRoborazziDebug` for the `reminders`, `more`, `ui.more`, `ui.explore` and `ui.shell` tests: `BUILD SUCCESSFUL in 4m 35s` (it recorded no change to an existing golden).
+- `assembleDebug lintDebug verifyRoborazziDebug` (reminders tests): `BUILD SUCCESSFUL in 8m`.
+- `check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check`: pass.
+- The full validate command was not run locally (loaded machine); CI runs it, so its box is left for CI.
+
+Tests added: `ProSettingsScreenTest` (16), `ProSettingsRouteTest` (3), `ProSettingsScreenshotTest` (4; goldens `pro_settings_{locked,on}_{light,dark}.png`), five in `ReminderRefreshTest` (`theCreatedRefresherSchedulesForAProFarm` extended), one in `ReminderSchedulerTest`.
+
+Each was seen to fail on a deliberate break, then restored:
+
+- One run, 28 failures: title text; Pro read once; paywall callback empty; 40 dp step buttons; category rows shown while off; turning off asks; a refusal not remembered; the grant taken without `allowed()`; time clamped, not wrapped; no re-read on resume; category write inverted; the injected SDK and the channel ignored; Pro settings pushed on the wrong tab; `openPro` empty; `post` empty; `applyCurrent` removed; viewed player not passed; local-time delivery; two locks in `deliverThenReplace`.
+- `turningRemindersOffAndLeavingAtOnceLeavesNothingScheduled`: fails (timeout) with the refresh launched on the screen's scope.
+
+Left: nothing was tried on a device or emulator; the sprint exit demo (step 7) covers the permission dialog and delivery.
