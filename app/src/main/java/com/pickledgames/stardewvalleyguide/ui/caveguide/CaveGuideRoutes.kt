@@ -5,22 +5,17 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.pickledgames.stardewvalleyguide.caveguide.ForgeModel
-import com.pickledgames.stardewvalleyguide.caveguide.SecretAreasModel
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependenciesProvider
-import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
-import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
 /*
  * The Cave Guide's routes (ASV-500; iOS the Explore hub's "Cave Guide" row, `makeCaveGuideScreen`,
  * `AppShellCoordinator.swift:474-477`, and the monster page's floor push, `:559-569`). Registered on every tab's graph
- * by `exploreDestinations`, so the monster page pushes a floor on its own tab (S7b-ASV-570). ASV-569 puts the root
- * ([CaveGuideRootScreen]) and the Mines home ([MinesHomeScreen]) here and registers every screen its rows push, each
- * Coming soon (bar title: the row's own) until its ticket replaces that call: ASV-570 (done) the floor browser, the
- * treasure list and the floor, ASV-571 (done) the resource finder and the prep checklist, ASV-574 (done) the Skull
- * Cavern, ASV-578 (done) the Volcano Dungeon, ASV-579 the Forge and the secret areas. The route file is edited along that chain, one ticket at
- * a time.
+ * by `exploreDestinations`, so the monster page pushes a floor on its own tab (S7b-ASV-570). ASV-569 put the root
+ * ([CaveGuideRootScreen]) and the Mines home ([MinesHomeScreen]) here and registered every screen their rows push as a
+ * Coming soon placeholder; the chain of tickets replaced them one at a time (ASV-570 the floor browser, the treasure list
+ * and the floor, ASV-571 the resource finder and the prep checklist, ASV-574 the Skull Cavern, ASV-578 the Volcano
+ * Dungeon, ASV-579 the Forge and the secret areas, the last). Every route registered here is now a real screen.
  */
 
 /** The Cave Guide's routes, each built with the tab it is pushed on. Each argument is URL-encoded with [Uri.encode]. */
@@ -78,8 +73,8 @@ object CaveGuideRoutes {
 /**
  * `caveGuide`, its screens and `caveGuide/floor/{area}/{floor}` on [tab]: the root ([CaveGuideRootScreen]), the Mines
  * home ([MinesHomeScreen]), the floor browser, the treasure list and a floor (ASV-570), the resource finder and the prep
- * checklist (ASV-571), the Skull Cavern planner (ASV-574), the Volcano Dungeon (ASV-578), and Coming soon for every other
- * screen the Mines home pushes, each naming its own bar title.
+ * checklist (ASV-571), the Skull Cavern planner (ASV-574), the Volcano Dungeon (ASV-578), the Forge and the secret areas
+ * (ASV-579). No route is a placeholder.
  */
 fun NavGraphBuilder.caveGuideDestinations(tab: ShellTab, deps: ExploreDependenciesProvider) {
     composable(CaveGuideRoutes.caveGuide(tab)) { CaveGuideRootScreen(deps(tab), tab) }
@@ -90,8 +85,8 @@ fun NavGraphBuilder.caveGuideDestinations(tab: ShellTab, deps: ExploreDependenci
     composable(CaveGuideRoutes.prep(tab)) { PrepChecklistScreen(deps(tab)) }
     composable(CaveGuideRoutes.skull(tab)) { SkullCavernScreen(deps(tab)) }
     composable(CaveGuideRoutes.volcano(tab)) { VolcanoScreen(deps(tab), tab) }
-    soon(CaveGuideRoutes.forge(tab), ForgeModel.SCREEN_NAME)
-    soon(CaveGuideRoutes.secretAreas(tab), SecretAreasModel.SCREEN_NAME)
+    composable(CaveGuideRoutes.forge(tab)) { ForgeScreen(deps(tab)) }
+    composable(CaveGuideRoutes.secretAreas(tab)) { SecretAreasScreen(deps(tab)) }
     composable(
         CaveGuideRoutes.floorPattern(tab),
         arguments = listOf(
@@ -105,9 +100,4 @@ fun NavGraphBuilder.caveGuideDestinations(tab: ShellTab, deps: ExploreDependenci
         val floor = entry.arguments?.getInt(CaveGuideRoutes.FLOOR)
         FloorBrowserScreen(deps(tab), tab, focusFloor = floor.takeIf { onMines })
     }
-}
-
-/** A pushed screen that is not built yet: Coming soon under [title] with the farm line (pushed pages carry it). */
-private fun NavGraphBuilder.soon(route: String, title: String) {
-    composable(route) { ComingSoonScreen(feature = title, farmName = rememberShellFarmName()) }
 }

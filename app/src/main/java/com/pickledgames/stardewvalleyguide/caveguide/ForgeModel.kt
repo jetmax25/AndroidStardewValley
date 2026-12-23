@@ -72,6 +72,11 @@ class ForgeModel(
     tables: CaveGuideTables,
     displayOptions: ListDisplayOptionsStore,
     scope: CoroutineScope,
+    /**
+     * The search the model starts with: a rebuilt screen passes its saved text, so the first [state] is already filtered
+     * and a restored scroll settles on the filtered list (iOS keeps the controller, so its list never moves).
+     */
+    initialSearch: String = "",
     /** Opens an item's detail (iOS `dependencies.openItem`). */
     openItem: (String) -> Unit,
 ) {
@@ -80,7 +85,7 @@ class ForgeModel(
     private val browser = ForgeBrowser(tables.caveAreas.forgeEnchantments) { tables.items.item(it)?.name }
 
     /** The search field's text (iOS `search`); a change re-emits [state]. */
-    val search = MutableStateFlow("")
+    val search = MutableStateFlow(initialSearch)
 
     /** The "Sort & filter" menu: the sort ("By item", A-Z) and the "Applies to" pills; no completed section. */
     val menu: ListDisplayOptionsMenu = ListDisplayOptionsMenu.saved(
