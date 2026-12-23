@@ -47,6 +47,17 @@ In `…/goals/`:
 | Check-off uses `setCompleted(true)`, not a toggle. | iOS checks "not done" then sets; one idempotent write cannot untick. |
 | Fish ids in requirements stay names; mapped to `Fish.json` ids only at write. | iOS requirement ids; Android stores fish by id. |
 | Locked walnut guard not added to the write. | iOS at D1 has none; the UI cannot reach it. |
+| `isPro` is a `StateFlow<Boolean>`, not a `Flow<Boolean>`. | An owner never sees the lock flash before the flag is read (`ProEntitlement.isPro`). |
+| A quality row ("Parsnip High Quality") has no item in the planner, though `CommunityCenterRooms` gives it the base item. | iOS's goal planner reads the checklist slots' ids, which have none (`AppShellCoordinator.swift:1916-1943`); D1. |
+| `GoalData` implements `GoalDataSource`; the model takes `data` and `goals` as per-farm factories and the check-off as a function. | iOS's view model takes host closures; the eight view-model cases need a fake data source. |
+| The model also loads on `reload()`, which the screen calls when shown again; it does not watch the trackers. | "Stores are read once per load"; iOS reads again on appear. |
+| `GoalDataTest` also holds the ASV-603 carry (the three Community Center toggles report the milestone). | This ticket's test file; no change to `FarmWriteTest`. |
+
+## Carried from reviews
+
+- From ASV-610: `GoalStoreTest` gets `twoThreadsAddingTheSameKind_makeOneGoal` and `anUpdateRacingARemove_doesNotBringTheGoalBack`; the ASV-610 ticket's sentence now says iOS's host, not its view model, skips unknown kinds (`AppShellGoalPlanner.swift:35-36`).
+- From ASV-603: `GoalDataTest.theCommunityCenterScreensTogglesReportTheMilestone` pins `CommunityCenterRooms.toggle`, `ItemStatus.toggle` and `CommunityCenterSlots.toggle`.
+- Files outside the Files line: `goals/GoalStoreTest.kt`, `docs/sprints/sprint-8/ASV-610-goal-planner-engine-and-goal-store.md` (both for the carries).
 
 ## Close-out
 
