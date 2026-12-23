@@ -8,6 +8,8 @@ import android.content.Intent
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.day.FarmDayFollow
+import com.pickledgames.stardewvalleyguide.day.FarmDayHook
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
 import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
@@ -77,6 +79,7 @@ class WidgetRefreshTest {
     private val defaultPlaced = WidgetRefresher.placed
     private val defaultRedraw = WidgetRefresher.redrawWidgets
     private val defaultAdded = WidgetRefresher.onWidgetAdded
+    private val defaultHook = FarmDayHook.create
 
     private fun refresher(guideData: GuideData = GuideDataTestFiles.guideData()) = WidgetRefresher(
         store = store,
@@ -108,6 +111,7 @@ class WidgetRefreshTest {
         WidgetRefresher.placed = defaultPlaced
         WidgetRefresher.redrawWidgets = defaultRedraw
         WidgetRefresher.onWidgetAdded = defaultAdded
+        FarmDayHook.create = defaultHook
     }
 
     private fun setFarm(season: Season, day: Int, year: Int = 1) = runBlocking {
@@ -126,6 +130,43 @@ class WidgetRefreshTest {
             check(System.nanoTime() < deadline) { "timed out waiting for $what" }
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(10)
+        }
+    }
+
+    @Test
+    fun eachHookReasonRewritesTheSnapshotOnce() {
+        val hook = FarmDayHook(room.scope(Dispatchers.Default))
+        val refresher = refresher()
+        hook.subscribe { refresher.refresh() }
+        FarmDayHook.Reason.entries.forEachIndexed { index, reason ->
+            snapshots.file.delete()
+            hook.fire(reason)
+            await("$reason") { redraws.get() == index + 1 }
+            assertNotNull("$reason", snapshots.read())
+        }
+        assertEquals(FarmDayHook.Reason.entries.size, redraws.get())
+    }
+
+    /** The real wiring: the debug shell's follow feeds the hook, and a farm or Pro change reaches the file. */
+    @Test
+    fun aFarmChangeAndAProChangeReachTheSnapshot() {
+        FarmDayHook.create = { FarmDayHook(room.scope(Dispatchers.Default)) }
+        WidgetRefresher.placed = { true }
+        WidgetRefresher.redrawWidgets = { redraws.incrementAndGet() }
+        val isPro = MutableStateFlow(false)
+        val entitlement = context.getSharedPreferences(StardewApp.PREFS, Context.MODE_PRIVATE)
+        val coop = CoopPlayers(store, ActivePlayerPreference(prefs), room.scope())
+        FarmDayFollow.start(room.scope(Dispatchers.Unconfined), store, coop, isPro, context)
+        await("the launch write") { snapshots.read()?.dateLabel == "Spring 1, Year 1" }
+
+        setFarm(Season.SPRING, 4, year = 2)
+        await("the date change") { snapshots.read()?.dateLabel == "Spring 4, Year 2" }
+
+        for (bought in listOf(true, false)) {
+            // The refresher reads ProEntitlement; the follow hears the flow.
+            entitlement.edit().putBoolean("is_pro", bought).commit()
+            isPro.value = bought
+            await("isPro $bought") { snapshots.read()?.isPro == bought }
         }
     }
 

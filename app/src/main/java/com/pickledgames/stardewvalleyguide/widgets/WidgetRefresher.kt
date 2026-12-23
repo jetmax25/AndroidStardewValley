@@ -134,7 +134,9 @@ class WidgetRefresher(
     companion object {
         private const val TAG = "WidgetRefresher"
 
-        private val lock = Mutex()
+        /** Process-wide: `RoomTestDb.processLocks` checks it at teardown. */
+        @VisibleForTesting
+        internal val lock = Mutex()
 
         /** The three widgets' receivers: a placed widget is one of theirs. */
         private val RECEIVERS = listOf(

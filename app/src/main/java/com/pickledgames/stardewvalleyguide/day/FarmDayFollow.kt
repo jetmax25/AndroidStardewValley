@@ -7,6 +7,7 @@ import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.reminders.ReminderRefresher
+import com.pickledgames.stardewvalleyguide.widgets.WidgetRefresher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -86,6 +87,9 @@ object FarmDayFollow {
         // Nothing of the activity is kept: the refresher reads the viewed player through its own co-op service.
         val reminders by lazy { ReminderRefresher.create(application, store) }
         hook.subscribe { reminders.refresh() }
+        // Every reason: the refresh itself does nothing while no widget is placed.
+        val widgets by lazy { WidgetRefresher.create(application, store) }
+        hook.subscribe { widgets.refresh() }
         return Followed(hook).also { followed = it }
     }
 }

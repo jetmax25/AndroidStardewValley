@@ -42,6 +42,13 @@ All in `…/widgets/`:
 | Keep iOS's snapshot file although Android widgets could read Room. | One writer and pure, ported logic; drawing a widget never parses the tables (BACKLOG 16.2.5). |
 | File under `noBackupFilesDir`. | Derived data; a restored device rebuilds it. |
 | Skip the refresh when no widget is placed. | Saves the table and Perfection work; `onUpdate` fills a new widget. |
+| **Overrides Scope (orchestrator ruling):** the snapshot stores facts, not only rendered text, and a widget renders at display time. Beside iOS's keys it stores `season`, `day`, `year` (the game time is already `locator.time`), `villagerId`, `lovedGiftId` and `locationId`. `WidgetText.render` is the one pure render function; `WidgetTimelineLogic.entry` applies it. | Sprint 9's translation (ASV-668) relies on it. Game content names stay English (D9), so they are stored as they are. |
+| "Is a widget placed" asks `AppWidgetManager.getAppWidgetIds` for the three receivers, not `GlanceAppWidgetManager.getGlanceIds`. | Glance records a new widget in the background, so it could answer "none" for the widget just added. |
+| A receiver's `onUpdate` sends itself an explicit broadcast and refreshes inside that one's `goAsync`, calling the refresher directly, never the hook. It holds the broadcast at most 8 s; the refresh then carries on. | Glance's `onUpdate` takes the only `goAsync` (a second call returns null, and taking it first would crash Glance). A process started for a receiver has no hook subscribers. |
+| `WidgetRefresher` builds its own `CoopPlayers`, never the activity's. | It lives as long as the process; the activity's holds `lifecycleScope` (DECISIONS A22). |
+| Villagers, gifts and schedules are read before Today's source; if they cannot be read, the last snapshot stays. | Today's source turns a failed read into an empty section, which would overwrite a good snapshot with an empty one. |
+| A failed Perfection read writes `perfectionPercent` null; no farm writes nothing. | The rest of the snapshot is still right. |
+| The day is read through `FarmTodayDataSource.gather` and `build` (what `loadTodayDay` does). | The gathered schedule variants give each place's `locationId`. |
 
 ## Close-out
 
