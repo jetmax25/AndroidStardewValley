@@ -4,6 +4,7 @@ import android.os.Looper
 import android.util.Log
 import com.pickledgames.stardewvalleyguide.calendar.CalendarEngine
 import com.pickledgames.stardewvalleyguide.calendar.CalendarEntry
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.crops.PlantingHarvests
 import com.pickledgames.stardewvalleyguide.crops.PlantingsStore
 import com.pickledgames.stardewvalleyguide.farm.CommunityCenterSlots
@@ -15,6 +16,10 @@ import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farmcalc.FarmCalcCatalog
+import com.pickledgames.stardewvalleyguide.goals.GoalData
+import com.pickledgames.stardewvalleyguide.goals.GoalPlanner
+import com.pickledgames.stardewvalleyguide.goals.GoalStore
+import com.pickledgames.stardewvalleyguide.goals.storedGoalPlans
 import com.pickledgames.stardewvalleyguide.guidedata.Birthday
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
@@ -64,13 +69,17 @@ import kotlinx.coroutines.withContext
  *   order (`specialOrderRows`: by board, then `inGameOrder`).
  * - To-dos are the [TodoStore] to-dos that read open on the day, ranked ([openTodoEntries]); the farm's own day is the
  *   store's today.
+ * - Goal: today, only with [isPro] and a goal: each stored goal's [GoalPlanner.todayItems] of its plan for the day,
+ *   goals oldest first ([storedGoalPlans], the Goal Planner screen's own loop), read and planned on [buildDispatcher].
+ *   Without Pro, or with no goal, no requirement is read.
  * - [day] reads the stores once ([gather], suspend), then [build]s the day on [buildDispatcher] (default
  *   [Dispatchers.Default]): seasons, "where is everyone" at all 121 slider times, the aggregator's rules.
  *
  * Errors: a failing read gives that answer's empty value (logged), never an exception; cancellation is rethrown.
  *
  * Co-op (ASV-411, iOS `AppShellCoop.swift` `.today`): the per-player reads (gift stamps, the spouse, hearts, heart
- * events seen) are [playerId]'s, the viewed player's when the day was loaded; Today re-loads on a switch. The shared
+ * events seen) are [playerId]'s, the viewed player's when the day was loaded; Today re-loads on a switch. The goals'
+ * per-player domains are read for [player]'s viewed player when the goals are gathered (A20). The shared
  * ones (bundles, special orders, plantings, to-dos) read the farm's.
  */
 class FarmTodayDataSource(
@@ -81,6 +90,12 @@ class FarmTodayDataSource(
         private val buildDispatcher: CoroutineDispatcher = Dispatchers.Default,
         /** Whose per-player rows are read: the viewed player's `playerId` ([ProgressScope.HOST] is the host). */
         private val playerId: String = ProgressScope.HOST,
+        /** Whether the user has Pro (iOS `proEntitlement.isPro`): without it there are no goal items. */
+        private val isPro: Boolean = false,
+        /** Whose progress the goals' requirements are read from. */
+        private val player: ChecklistPlayer = ChecklistPlayer.HOST,
+        /** A test's: hears whether a goal's plan was built on the main thread. */
+        private val goalProbe: ((onMainThread: Boolean) -> Unit)? = null,
 ) : TodayDataSource {
 
     private val friendship = FriendshipProgress.readOnly(store, farm.id, playerId)
@@ -269,8 +284,30 @@ class FarmTodayDataSource(
         openTodoEntries(records, day.absoluteDay, current) { id -> graph?.item(id)?.let { TodayItemRef(it.id, it.name) } }
     }
 
-    // joins in S8 Goal planner (Pro): the goals store and the Pro check live there.
-    override suspend fun goalItems(day: FarmDate): List<TodayGoalItem> = emptyList()
+    /**
+     * The farm's goal items for [day]'s season (iOS `goalItems(on:)`, `AppShellTodayDataSource.swift:155-195`); none
+     * without Pro. A failed read blanks only this section.
+     */
+    override suspend fun goalItems(day: FarmDate): List<TodayGoalItem> = safely("goal items", emptyList()) {
+        if (!isPro) return@safely emptyList()
+        withContext(buildDispatcher) {
+            val plans = storedGoalPlans(GoalStore(store, farm.id), GoalData(store, guideData, farm, player), day) {
+                goalProbe?.invoke(Looper.myLooper() == Looper.getMainLooper())
+            }
+            plans.flatMap { plan ->
+                GoalPlanner.todayItems(plan, day).map { item ->
+                    TodayGoalItem(
+                            goalKind = plan.goal.kind.raw,
+                            goalTitle = plan.goal.kind.title,
+                            id = item.id,
+                            title = item.title,
+                            group = item.groupText,
+                            item = item.itemId?.let { TodayItemRef(it, item.title) },
+                    )
+                }
+            }
+        }
+    }
 
     // Reads
 

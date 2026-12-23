@@ -18,11 +18,14 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.StandardRecord
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
+import com.pickledgames.stardewvalleyguide.goals.GoalCheckOff
+import com.pickledgames.stardewvalleyguide.goals.GoalKind
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.notes.NotesSource
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.notes.TodoToggle
+import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
 import com.pickledgames.stardewvalleyguide.today.FarmTodayDataSource
 import com.pickledgames.stardewvalleyguide.today.TodayCheckOff
 import com.pickledgames.stardewvalleyguide.today.TodayDay
@@ -69,6 +72,7 @@ fun TodayRoute(navigator: ShellNavigator, modifier: Modifier = Modifier) {
         onDispose { if (holder.navigator === navigator) holder.navigator = null }
     }
     val viewModel = viewModel(key = "today") {
+        val player = ChecklistPlayer(environment.coop)
         TodayViewModel(
             todayDependencies(
                 store = environment.farmStore,
@@ -76,7 +80,9 @@ fun TodayRoute(navigator: ShellNavigator, modifier: Modifier = Modifier) {
                 sliderPreferences = todayPreferences(context),
                 // ASV-411, ASV-496: the current farm's own viewed player (`CoopPlayers.viewedPlayer(farmId)`), which
                 // outlives an activity re-creation as the view model does; never the shell's flow.
-                viewedPlayer = ChecklistPlayer(environment.coop).viewed(environment.farmStore),
+                viewedPlayer = player.viewed(environment.farmStore),
+                player = player,
+                isPro = ProEntitlement.get(context).isPro,
                 navigator = { holder.navigator },
             ),
         )
@@ -113,7 +119,11 @@ const val TODAY_PREFERENCES: String = "today"
  *   [NonCancellable] so leaving Today mid-way never clears the dailies without writing the date.
  * - [TodayDependencies.loadDay] is [loadTodayDay]: the stored farm read inside the load, so it never
  *   races the view model's own farm collector; its per-player rows are the [viewedPlayer]'s (ASV-411), so a co-op
- *   switch re-reads the day as the new player. Today writes no per-player row (to-dos, forage boxes are shared).
+ *   switch re-reads the day as the new player. To-dos and forage boxes are shared; only a goal item's box can write a
+ *   per-player row.
+ * - Each day load takes [isPro]'s value at that moment: without Pro there are no goal items.
+ * - A goal item's box is [GoalCheckOff] on the stored current farm, for the [player] viewed at write time (A20); it
+ *   only ever ticks.
  * - A forage box is the item's Community Center record ([CommunityCenterSlots.forageRecord], iOS
  *   `forageCheckOff`); a reload reads the records once for every row.
  * - A to-do's box is [toggleCurrentFarmTodo] (iOS `toggleTodo` → `todoStore.toggleDone`), the one check-off; what
@@ -133,6 +143,8 @@ fun todayDependencies(
     sliderPreferences: SharedPreferences,
     onTodoToggled: (TodoToggle) -> Unit = {},
     viewedPlayer: Flow<String> = flowOf(ProgressScope.HOST),
+    player: ChecklistPlayer = ChecklistPlayer.HOST,
+    isPro: Flow<Boolean> = flowOf(false),
     navigator: () -> ShellNavigator?,
 ): TodayDependencies {
     val slots = CommunityCenterSlots(store, guideData)
@@ -146,7 +158,7 @@ fun todayDependencies(
         farm = store.currentFarm(),
         guideData = guideData,
         advanceDay = { farmId -> withContext(NonCancellable) { store.advanceDay(farmId) } },
-        loadDay = { date, playerId -> loadTodayDay(store, guideData, date, playerId) },
+        loadDay = { date, playerId -> loadTodayDay(store, guideData, date, playerId, isPro.first(), player) },
         sliderPreferences = sliderPreferences,
         forageCheckOff = { farm, id -> slots.forageRecord(farm, id).first()?.let { checkOff(farm, it) } },
         forageCheckOffs = { farm, ids ->
@@ -155,8 +167,14 @@ fun todayDependencies(
         },
         // The box Notes & To-dos draws: TodoStore.toggleDone, so it is the one check-off (iOS `toggleTodo`).
         toggleTodo = { id -> onTodoToggled(toggleCurrentFarmTodo(store, id)) },
-        // joins in S8 Goal planner (Pro): the goals store lives there.
-        toggleGoalItem = { _, _ -> },
+        toggleGoalItem = { goalKind, id ->
+            // Not cancellable from the tap on: the farm read before the check-off must not drop it either (A13).
+            withContext(NonCancellable) {
+                val farm = store.currentFarm().first()
+                val kind = GoalKind.fromRaw(goalKind)
+                if (farm != null && kind != null) GoalCheckOff(store, guideData, player)(farm, kind, id)
+            }
+        },
         openVillager = { name -> open { openVillager(tab, name) } },
         openCrops = { open { push(CropsRoutes.crops(tab)) } },
         openFishing = { open { push(FishingRoutes.list(tab)) } },
@@ -165,6 +183,7 @@ fun todayDependencies(
         openFestival = { id -> open { push(CalendarRoutes.festival(tab, id)) } },
         openSchedule = { _, name -> open { openVillagerSchedule(tab, name) } },
         viewedPlayer = viewedPlayer,
+        isPro = isPro,
     )
 }
 
@@ -182,16 +201,18 @@ suspend fun toggleCurrentFarmTodo(store: FarmStore, id: String): TodoToggle {
 /**
  * [date]'s day on the stored current farm (iOS `loadTodayDay(on:)`): a [FarmTodayDataSource] over the
  * farm read here, its per-player rows [playerId]'s (the viewed player, ASV-411), its stores read once and the day built
- * off the main thread. With no farm, a day with nothing in it.
+ * off the main thread. Goal items need [isPro] and read [player]'s viewed player's progress. With no farm, a day with nothing in it.
  */
 suspend fun loadTodayDay(
     store: FarmStore,
     guideData: GuideData,
     date: FarmDate,
     playerId: String = ProgressScope.HOST,
+    isPro: Boolean = false,
+    player: ChecklistPlayer = ChecklistPlayer.HOST,
 ): TodayDay {
     val farm = store.currentFarm().first() ?: return TodayDay(date, FarmTodayDataSource.EMPTY_INPUTS)
-    return FarmTodayDataSource(store, guideData, farm, playerId = playerId).day(date)
+    return FarmTodayDataSource(store, guideData, farm, playerId = playerId, isPro = isPro, player = player).day(date)
 }
 
 /**
