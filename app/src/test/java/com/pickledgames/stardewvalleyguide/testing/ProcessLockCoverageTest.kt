@@ -8,7 +8,8 @@ import java.io.File
 /**
  * ASV-634 (BACKLOG 16.4.4): every file of `app/src/main/java` that declares a `ConcurrentHashMap<…, Mutex>` lock map
  * has its owner in `RoomTestDb.processLocks`, so the teardown lock check (ASV-525) sees the map. A source scan of the
- * declarations, read with their comments removed; `RoomTestDb.kt` is read as text.
+ * declarations (a `ConcurrentHashMap`, or a map typed `MutableMap`), read with their comments and string literals
+ * removed; `RoomTestDb.kt` is read as text.
  */
 class ProcessLockCoverageTest {
 
@@ -26,6 +27,22 @@ class ProcessLockCoverageTest {
         )
     }
 
+    /** The scan's two readings: a comment marker inside a string hides nothing, and a typed map counts. */
+    @Test
+    fun theScanSeesTypedMapsAndSkipsStringsAndComments() {
+        val marker = "val glob = \"*/*\"\nprivate val locks = ConcurrentHashMap<Long, Mutex>()\n/* end */"
+        assertTrue("a marker in a string hid the declaration", LOCK_MAP.containsMatchIn(stripped(marker)))
+        assertTrue(LOCK_MAP.containsMatchIn(stripped("private val locks: MutableMap<Pair<Long, String>, Mutex> = HashMap()")))
+        for (hidden in listOf(
+            "// private val locks = ConcurrentHashMap<Long, Mutex>()",
+            "/* MutableMap<Long, Mutex> */",
+            "val name = \"ConcurrentHashMap<Long, Mutex>\"",
+            "val url = \"\"\"http://x ConcurrentHashMap<Long, Mutex>\"\"\"",
+        )) {
+            assertFalse(hidden, LOCK_MAP.containsMatchIn(stripped(hidden)))
+        }
+    }
+
     private fun sources(path: String): List<File> = dir(path).walk().filter { it.extension == "kt" || it.extension == "java" }.toList()
 
     /** Gradle runs unit tests in `app/`; an IDE may run them in the root. */
@@ -33,7 +50,9 @@ class ProcessLockCoverageTest {
         listOf(path, "app/$path").map(::File).firstOrNull { it.exists() }
             ?: error("$path not found from ${File(".").absolutePath}")
 
-    private fun code(file: File): String = file.readText().replace(COMMENT, "")
+    private fun code(file: File): String = stripped(file.readText())
+
+    private fun stripped(source: String): String = source.replace(COMMENT_OR_STRING, " ")
 
     /** The body of `processLocks`, from its `buildList {` to the matching brace: other uses in the file do not count. */
     private fun processLocksBody(): String {
@@ -53,9 +72,20 @@ class ProcessLockCoverageTest {
         const val MAIN = "src/main/java"
         const val ROOM_TEST_DB = "src/test/java/com/pickledgames/stardewvalleyguide/testing/RoomTestDb.kt"
 
-        /** Block comments and line comments (a `//` after a colon is a URL's, not a comment). */
-        val COMMENT = Regex("""/\*[\s\S]*?\*/|(?<!:)//[^\n]*""")
-        val LOCK_MAP = Regex("""ConcurrentHashMap<[^()=\n]*\bMutex>""")
+        /**
+         * Comments and string and char literals, matched together from the left, so a comment marker inside a literal
+         * opens no comment and a quote inside a comment opens no literal.
+         */
+        val COMMENT_OR_STRING = Regex(
+            listOf(
+                """/\*[\s\S]*?\*/""",
+                """//[^\n]*""",
+                "\"\"\"[\\s\\S]*?\"\"\"",
+                """"(?:\\.|[^"\\\n])*"""",
+                """'(?:\\.[^'\n]*|[^'\\\n])'""",
+            ).joinToString("|"),
+        )
+        val LOCK_MAP = Regex("""\b(?:ConcurrentHashMap|MutableMap)<[^()=\n]*\bMutex>""")
         val DECLARED_TYPE = Regex("""\b(?:class|object)\s+([A-Z]\w*)""")
         val LOCKED_CLASS = Regex("""\b(\w+)::class\.java""")
     }

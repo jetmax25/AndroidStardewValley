@@ -29,12 +29,17 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb.KnownHeldLock
 import com.pickledgames.stardewvalleyguide.ui.villagers.FriendshipEditorEdits
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.InternalForInheritanceCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -637,6 +642,72 @@ class RoomTestDbTest {
         }
     }
 
+    /** A cancelled scope that never finishes is given up on after the bound, with one stderr line; the test passes. */
+    @Test
+    fun aScopeThatNeverFinishes_isGivenUpOnWithOneLine() {
+        val never = CompletableDeferred<Unit>()
+        try {
+            var failure: Throwable? = null
+            val err = captureErr {
+                failure = runRule(RoomTestDb(joinTimeoutMillis = SHORT_WAIT)) { db ->
+                    db.scope().launch { withContext(NonCancellable) { never.await() } }
+                }
+            }
+
+            assertEquals(null, failure)
+            assertTrue("says it gave up: $err", err.contains("RoomTestDb: gave up after 300 ms on 1 cancelled scope(s)"))
+        } finally {
+            never.complete(Unit)
+        }
+    }
+
+    /** A scope on a test dispatcher nobody else runs finishes its cancellation at teardown, without the give-up. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aTestDispatchersScope_isRunSoItsCancellationFinishes() {
+        val dispatcher = StandardTestDispatcher()
+        var finished = false
+        var failure: Throwable? = null
+        val err = captureErr {
+            failure = runRule(RoomTestDb(joinTimeoutMillis = SHORT_WAIT)) { db ->
+                db.scope(dispatcher).launch {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        finished = true
+                    }
+                }
+                dispatcher.scheduler.runCurrent()
+            }
+        }
+
+        assertEquals(null, failure)
+        assertTrue("the cancelled coroutine ran to its end", finished)
+        assertFalse("nothing was given up on: $err", err.contains("gave up"))
+    }
+
+    /** A teardown step that throws (here the wait, on a job that cannot be read) does not skip the drain after it. */
+    @OptIn(InternalForInheritanceCoroutinesApi::class)
+    @Test
+    fun aFailedStep_doesNotSkipTheNext() {
+        val unreadable = object : Job by Job() {
+            override val isCompleted: Boolean get() = error(UNREADABLE)
+        }
+        var openWhenItRan = false
+        val failure = runRule(RoomTestDb(joinTimeoutMillis = SHORT_WAIT)) { db ->
+            db.db.openHelper.writableDatabase
+            db.scope(unreadable)
+            // Work the drain waits for: skipped, the database is closed before it looks.
+            db.io.asExecutor().execute {
+                Thread.sleep(500)
+                openWhenItRan = db.db.isOpen
+            }
+        }
+
+        assertEquals("the wait's failure is reported", UNREADABLE, failure?.message)
+        assertTrue("the drain still waited for Room's work", openWhenItRan)
+    }
+
     /** [this] and its suppressed throwables' messages, one per line. */
     private fun Throwable?.allMessages(): String =
         if (this == null) "" else (listOf(this) + suppressed).joinToString("\n") { "${it.javaClass.simpleName}: ${it.message}" }
@@ -686,5 +757,7 @@ class RoomTestDbTest {
     private companion object {
         /** The leak cases' wait: short, so each costs a fraction of a second; the 1 s release case keeps the 5 s default. */
         const val SHORT_WAIT = 300L
+
+        const val UNREADABLE = "the job cannot be read"
     }
 }

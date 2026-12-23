@@ -32,11 +32,13 @@ import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.test.TestDispatcher
 import org.junit.rules.ExternalResource
 import org.junit.rules.TestRule
 import org.junit.runner.Description
@@ -53,6 +55,7 @@ import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -76,7 +79,9 @@ import kotlin.coroutines.CoroutineContext
  * 3. Room's thread is drained, idling the main looper between passes, until nothing new was handed to it
  *    (at most [MAX_DRAIN_PASSES] passes, so a test that keeps feeding Room fails instead of hanging);
  * 4. the process-wide lock check (ASV-525, below);
- * 5. the database closes and the thread stops, even when a step above failed.
+ * 5. the database closes and the thread stops.
+ *
+ * Each step runs even when an earlier one failed.
  *
  * Use it as `@get:Rule(order = RoomTestDb.ORDER) val room = RoomTestDb()`, then `room.db`. Pass [io] to a `FarmStore`
  * whose writes should be waited for too, and build model scopes with [scope].
@@ -105,6 +110,7 @@ class RoomTestDb(
     private val knownHeldLocks: List<KnownHeldLock> = KNOWN_HELD_LOCKS,
     private val lockWaitMillis: Long = LOCK_WAIT_MILLIS,
     private val drainTimeoutMillis: Long = DRAIN_TIMEOUT_MILLIS,
+    private val joinTimeoutMillis: Long = JOIN_TIMEOUT_MILLIS,
 ) : TestRule {
 
     private val roomThread: ExecutorService = Executors.newSingleThreadExecutor { task ->
@@ -149,40 +155,42 @@ class RoomTestDb(
 
     private fun after() {
         var failure: Throwable? = null
-        try {
+        // Each step in its own try: a step that throws never skips the ones after it, and the first failure is thrown.
+        fun step(block: () -> Unit) {
             try {
-                scopes.forEach { it.cancel() }
-                awaitScopes()
-                drain()
-            } catch (t: Throwable) {
-                failure = t
-            }
-            // Even after a failed drain: a lock left held would deadlock the next test on its key.
-            try {
-                checkProcessLocks()
+                block()
             } catch (t: Throwable) {
                 failure?.addSuppressed(t) ?: run { failure = t }
             }
-        } finally {
-            try {
-                db.close()
-            } finally {
-                roomThread.shutdown()
-            }
         }
+        step { scopes.forEach { it.cancel() } }
+        step { awaitScopes() }
+        step { drain() }
+        // Even after a failed drain: a lock left held would deadlock the next test on its key.
+        step { checkProcessLocks() }
+        step { db.close() }
+        step { roomThread.shutdown() }
         failure?.let { throw it }
     }
 
     /**
-     * ASV-631: waits for the cancelled [scopes] to finish, idling the main looper. Gives up without failing after
-     * [JOIN_TIMEOUT_MILLIS]: a coroutine on a test dispatcher nobody runs never completes, and never reaches the
-     * database either.
+     * ASV-631: waits for the cancelled [scopes] to finish, idling the main looper and running a test dispatcher's due
+     * work. Gives up without failing after [joinTimeoutMillis], with one stderr line: a coroutine nobody resumes never
+     * completes.
      */
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun awaitScopes() {
-        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(JOIN_TIMEOUT_MILLIS)
-        while (scopes.any { it.coroutineContext[Job]?.isCompleted == false } && System.nanoTime() < deadline) {
+        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(joinTimeoutMillis)
+        fun running() = scopes.filter { it.coroutineContext[Job]?.isCompleted == false }
+        var left = running()
+        while (left.isNotEmpty() && System.nanoTime() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()
+            left.forEach { (it.coroutineContext[ContinuationInterceptor] as? TestDispatcher)?.scheduler?.runCurrent() }
             Thread.sleep(LOCK_POLL_MILLIS)
+            left = running()
+        }
+        if (left.isNotEmpty()) {
+            System.err.println("RoomTestDb: gave up after $joinTimeoutMillis ms on ${left.size} cancelled scope(s) still running in ${test?.displayName}")
         }
     }
 

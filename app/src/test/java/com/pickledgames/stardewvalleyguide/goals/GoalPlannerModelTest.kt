@@ -83,8 +83,10 @@ class GoalPlannerModelTest {
 
     private val source = object : GoalDataSource {
         override suspend fun requirements(kind: GoalKind): List<GoalRequirement> {
+            // The gate is read before the count: a test that sees the count may then clear [hold].
+            val gate = hold
             loads++
-            hold?.await()
+            gate?.await()
             check(!broken) { "no tables" }
             return this@GoalPlannerModelTest.requirements[kind].orEmpty()
         }

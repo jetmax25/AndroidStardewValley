@@ -161,7 +161,8 @@ class SkullCavernProgressTest {
     /**
      * ASV-630: the kit text and the luck flags are one transaction. A store whose clock throws on the last row write of
      * a tier change (every row write reads the clock once) leaves the old kit and luck: after `setLuck` (four clears,
-     * then the set) and after `setLastKit` (the text, then those five).
+     * then the set), after `setLastKit` and `update` (the text, then those five) and after `clear` (the text, then
+     * five clears).
      */
     @Test
     fun aFailedLuckWriteLeavesTheOldTierAndKit() = runBlocking {
@@ -186,6 +187,16 @@ class SkullCavernProgressTest {
         assertEquals(LAST_WRITE_FAILS, runCatching { failing.setLastKit(next) }.exceptionOrNull()?.message)
         assertEquals("setLastKit threw on its sixth write", 0, writesLeft)
         assertEquals("a half kit write was kept", old, kit())
+
+        writesLeft = 6
+        assertEquals(LAST_WRITE_FAILS, runCatching { failing.update { next } }.exceptionOrNull()?.message)
+        assertEquals("update threw on its sixth write", 0, writesLeft)
+        assertEquals("a half update was kept", old, kit())
+
+        writesLeft = 6
+        assertEquals(LAST_WRITE_FAILS, runCatching { failing.clear() }.exceptionOrNull()?.message)
+        assertEquals("clear threw on its sixth write", 0, writesLeft)
+        assertEquals("a half clear was kept", old, kit())
         assertEquals(setOf("luck.good"), completed(CaveGuideDomains.SKULL_LUCK))
     }
 
@@ -208,9 +219,8 @@ class SkullCavernProgressTest {
 
     /**
      * The lock: two [SkullCavernProgress] on one farm each `update { staircases + 1 }` from 10 at once, on two real
-     * threads. A Room query callback holds each row read of the kit's text until both have read (or [GATE_SECONDS]
-     * pass), as
-     * `MinesProgressTest.twoStepsOnTwoThreadsBothLand`. Under the per-farm lock the second update reads only after the
+     * threads. A Room query callback holds each read of the luck rows, which [SkullCavernProgress.update] makes after
+     * the kit's text, until both have read (or [GATE_SECONDS] pass), so both have the kit they will change. Under the per-farm lock the second update reads only after the
      * first wrote 11, so the kit ends at 12. With the lock removed, or the read taken before the lock, both read 10 and
      * both write 11.
      *
@@ -226,7 +236,7 @@ class SkullCavernProgressTest {
             .allowMainThreadQueries()
             .setQueryCallback(
                 { sql, args ->
-                    if (armed.get() && sql.startsWith(ROW_READ) && SkullCavernProgress.LAST_KIT_ID in args && reads.count > 0) {
+                    if (armed.get() && sql.startsWith(ROWS_READ) && CaveGuideDomains.SKULL_LUCK in args && reads.count > 0) {
                         reads.countDown()
                         reads.await(GATE_SECONDS, TimeUnit.SECONDS)
                     }
@@ -280,9 +290,8 @@ class SkullCavernProgressTest {
     }
 
     private companion object {
-        /** `TrackerProgressDao.find`, the fresh read inside [SkullCavernProgress.update]. */
-        const val ROW_READ =
-            "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? AND entityId = ? AND playerId = ?"
+        /** `TrackerProgressDao.rowsOfDomainNow`: the luck read inside [SkullCavernProgress.update]. */
+        const val ROWS_READ = "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? ORDER BY entityId, playerId"
 
         const val LAST_WRITE_FAILS = "the last row write fails"
 
