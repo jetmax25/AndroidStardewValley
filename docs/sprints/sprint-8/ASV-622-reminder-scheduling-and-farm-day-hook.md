@@ -90,4 +90,6 @@ Each new test was seen to fail on a deliberate break (three runs, all restored):
 
 Review round 1 (items 1–9 of the review): after merging `origin/master`, `testDebugUnitTest` for `reminders`, `day`, `backup`, `testing` (`RoomTestDbTest`, `ProcessLockCoverageTest`) and the shell classes: 156 tests, 0 failures; `assembleDebug lintDebug` and the four Python checks pass. 12 new tests (`ReminderRefreshTest` +5, `ReminderSchedulerTest` +5, `FarmDayHookTest` +1) and the `BigTextStyle` assertion were each seen to fail on a deliberate break: the due delivery removed; "off" delivering; a lock per call; the created refresher not Pro, and with no co-op service; the activity's co-op service kept; the API threshold moved; no re-arm; no staleness check; recipe not stored; second occurrence ignored; no `BigTextStyle`.
 
+CI on `2a96f412` failed one test (`FarmDayHookTest.theHookFires…`): it fired the next event while its second subscriber was still waiting for the last, which the hook then skipped as designed. The test now waits for both subscribers, and `backgroundingReschedules` waits for the reminder run's cancel; both were seen to fail with their firing removed, and the class passed three runs in a row.
+
 Left: nothing posts to a real device in this ticket's tests; the sprint exit demo (step 7) covers delivery.

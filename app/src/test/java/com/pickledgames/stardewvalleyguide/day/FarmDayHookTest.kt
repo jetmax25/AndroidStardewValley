@@ -25,13 +25,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -86,20 +86,25 @@ class FarmDayHookTest {
         assertEquals(emptyList<Reason>(), drained())
     }
 
+    /**
+     * Both subscribers hear [reason]. Each firing is awaited by both before the next: a run a newer firing overtakes is
+     * skipped by design, and the collectors fire from other threads.
+     */
+    private fun bothHear(reason: Reason) {
+        assertEquals(reason, next(heard))
+        assertEquals(reason, next(alsoHeard))
+    }
+
     @Test
     fun theHookFiresForADayAdvanceTheBackgroundAndProAndEverySubscriberHearsIt() {
         follow()
-        assertEquals(Reason.LAUNCHED, next())
+        bothHear(Reason.LAUNCHED)
         runBlocking { store.advanceDay(farmId) }
-        assertEquals(Reason.FARM_CHANGED, next())
+        bothHear(Reason.FARM_CHANGED)
         FarmDayFollow.stopped(isChangingConfigurations = false)
-        assertEquals(Reason.BACKGROUNDED, next())
+        bothHear(Reason.BACKGROUNDED)
         isPro.value = true
-        assertEquals(Reason.PRO_CHANGED, next())
-        assertEquals(
-                listOf(Reason.LAUNCHED, Reason.FARM_CHANGED, Reason.BACKGROUNDED, Reason.PRO_CHANGED),
-                List(4) { next(alsoHeard) },
-        )
+        bothHear(Reason.PRO_CHANGED)
         assertEquals(emptyList<Reason>(), drained())
     }
 
@@ -132,14 +137,21 @@ class FarmDayHookTest {
         // Reminders on but not Pro: a refresh cancels, which shows it ran, without reading the database.
         ReminderPreferences.create(context).save(ReminderSettings(isEnabled = true))
         val alarms = context.getSystemService(AlarmManager::class.java)
+        fun stale() = alarms.set(AlarmManager.RTC_WAKEUP, Long.MAX_VALUE, reminderAlarm())
+        // The reminder run may start on another thread than the one the test hears the reason on: wait for its cancel.
+        fun awaitCancelled() = runBlocking {
+            withTimeout(10_000) { while (shadowOf(alarms).scheduledAlarms.isNotEmpty()) delay(1) }
+        }
+
+        stale()
         follow()
         assertEquals(Reason.LAUNCHED, next())
+        awaitCancelled()
 
-        fun stale() = alarms.set(AlarmManager.RTC_WAKEUP, Long.MAX_VALUE, reminderAlarm())
         stale()
         FarmDayFollow.stopped(isChangingConfigurations = false)
         assertEquals(Reason.BACKGROUNDED, next())
-        assertTrue(shadowOf(alarms).scheduledAlarms.isEmpty())
+        awaitCancelled()
     }
 
     private fun reminderAlarm() = PendingIntent.getBroadcast(
