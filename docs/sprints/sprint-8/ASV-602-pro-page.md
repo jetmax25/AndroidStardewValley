@@ -42,7 +42,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 | The route is registered on every tab's graph by `exploreDestinations`; `openPro()` uses only Explore's. | The one pattern every Explore route follows (A11, A18). |
 | A cancel leaves any alert already up. | A cancel says nothing. |
 | `ui/shell/StardewShell.kt`: besides `openPro()`, its import and the KDoc phrase "Pro stays Coming soon" changed. | The phrase was no longer true. |
-| Review of #394: a tab showing a screen over its root loses its farm-switch mark (`StardewShell`), so a page opened without the tab strip stays. A cross-tab opener (ASV-625) pops the tab to its root first, as `openPro()` does. | Only the strip cleared the mark, so the next return popped the Pro page. A root reached by Back keeps its mark. |
+| Review of #394: a tab other than the start tab showing a screen over its root loses its farm-switch mark (`StardewShell`), so a page `openPro()` opens stays. Today keeps its mark, and reselecting a tab keeps it too. A deep link onto Today pops to root and pushes; on a marked Today the next strip return shows the root. | Only the strip cleared the mark, so the next return popped the Pro page. Back reaches Today while Navigation still holds the old farm's screens, which only the mark drops (the reselect fault was older than #394). |
 | Review of #394: `openPro()` shows a Pro page already on top instead of rebuilding it. | iOS `openPurchases` returns early (`AppShellCoordinator.swift:2066-2072`); a rebuild lost an unshown alert. |
 | Review of #394, file outside the list: `managers/PurchasesManager.kt` tracks `awaitingResult`, which `refresh()` leaves and which never guards `buy`. | A resume before Play's result broadcast cleared `purchasing`, so a later error showed no "Error With Purchase". |
 | Review of #394, files outside the list: `ui/shell/ShellHubs.kt` (KDoc), `test/…/ui/shell/FarmSwitchPopTest.kt` (the stale-mark case). | The KDoc still said Coming soon. |
@@ -71,3 +71,5 @@ Criterion 1: "restore failure shows the store's message" is met by the fixed lin
 Left: the real purchase sheet, restore and a pending purchase need a signed test-track build (sprint README, owner steps). The title art carries iOS's "Early Bird Special" badge, as iOS draws it.
 
 Review round (#394): added one test each to `FarmSwitchPopTest` and `PurchasesManagerTest` and two to `ProScreenTest`. `testDebugUnitTest --tests '*.pro.*' '*ui.explore.*' '*ui.shell.*' '*AdsManagerProTest'` → `BUILD SUCCESSFUL in 12m 51s`. Each was seen to fail with its fix removed (the mark clearing; the early return; the error guard back on `purchasing`; `refresh()` not clearing `purchasing`).
+
+Second review round: three tests added to `FarmSwitchPopTest` (a page opened over a Back-reached Today root; reselecting that root; a non-start tab's root reached without the strip keeps its mark), each seen to fail with its guard removed.

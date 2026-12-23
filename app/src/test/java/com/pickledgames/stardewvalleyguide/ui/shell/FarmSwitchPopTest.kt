@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -183,6 +184,62 @@ class FarmSwitchPopTest {
         select(ShellTab.Farm)
         select(ShellTab.Explore)
         assertEquals("tab/Explore/pro", route())
+    }
+
+    /** Today holds Abigail's page, saved on leaving the tab; the farm switches on the Farm tab; Back reaches Today. */
+    private fun backToAMarkedTodayRoot() {
+        ShellProgressKeys.onRead = { keys += it }
+        showShell()
+        push(ShellRoutes.villager(ShellTab.Today, "Abigail"))
+        select(ShellTab.Farm)
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, beach).commit()
+        idleUntil { keys.lastOrNull()?.farmId == beach }
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertEquals(ShellTab.Today.rootRoute, route())
+    }
+
+    @Test
+    fun aPageOpenedOnABackReachedTodayRoot_doesNotBringTheOldFarmsPageBack() {
+        backToAMarkedTodayRoot()
+        push(ShellRoutes.villager(ShellTab.Today, "Leah"))
+        select(ShellTab.Explore)
+        select(ShellTab.Today)
+        assertEquals(ShellTab.Today.rootRoute, route())
+    }
+
+    @Test
+    fun reselectingABackReachedTodayRoot_doesNotBringTheOldFarmsPageBack() {
+        backToAMarkedTodayRoot()
+        select(ShellTab.Today)
+        select(ShellTab.Farm)
+        select(ShellTab.Today)
+        assertEquals(ShellTab.Today.rootRoute, route())
+    }
+
+    /** ASV-602: a root reached without the strip keeps its mark, as the tab's old screens are still held. */
+    @Test
+    fun aMarkedTabsRootReachedWithoutTheStrip_keepsItsMark() {
+        ShellProgressKeys.onRead = { keys += it }
+        showShell()
+        select(ShellTab.Explore)
+        push(ShellRoutes.comingSoon(ShellTab.Explore, "Old farm's screen"))
+        select(ShellTab.Farm)
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, beach).commit()
+        idleUntil { keys.lastOrNull()?.farmId == beach }
+
+        // As a deep link that selects the tab without restoring its screens.
+        compose.runOnUiThread {
+            nav.navigate(ShellTab.Explore.route) {
+                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(ShellTab.Explore.rootRoute, route())
+        select(ShellTab.Farm)
+        select(ShellTab.Explore)
+        assertEquals(ShellTab.Explore.rootRoute, route())
     }
 
     @Test
