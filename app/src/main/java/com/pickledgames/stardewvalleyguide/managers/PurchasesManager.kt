@@ -4,270 +4,260 @@ import android.app.Activity
 import android.content.SharedPreferences
 import android.util.Log
 import android.widget.Toast
-import com.android.billingclient.api.*
 import com.android.billingclient.api.BillingClient.BillingResponseCode
-import com.android.billingclient.api.Purchase.PurchaseState
-import com.pickledgames.stardewvalleyguide.BuildConfig
 import com.pickledgames.stardewvalleyguide.R
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.pro.BillingGateway
+import com.pickledgames.stardewvalleyguide.pro.BillingGatewayFactory
+import com.pickledgames.stardewvalleyguide.pro.ProPurchases
+import com.pickledgames.stardewvalleyguide.pro.PurchaseEvent
 import dagger.Lazy
-import io.reactivex.Single
-import io.reactivex.disposables.CompositeDisposable
-import io.reactivex.schedulers.Schedulers
 import io.reactivex.subjects.BehaviorSubject
 import io.reactivex.subjects.PublishSubject
-import kotlin.math.pow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.ContinuationInterceptor
 
+/**
+ * Owns the stored Pro flag and is its only writer. Pro is **only ever granted**: no query result, whether empty,
+ * failed or offline, clears it (iOS `PurchaseManager.swift:138`, `034ccf35`); only the debug toggle does.
+ * All state is touched on [scope]'s dispatcher, the main thread in the app; call it from there, except [refresh],
+ * which moves there itself.
+ */
 class PurchasesManager(
         private val stardewApp: StardewApp,
-        private val analyticsManager: Lazy<AnalyticsManager>,
-        private val  sharedPreferences: SharedPreferences
-) : BillingClientStateListener, PurchasesUpdatedListener, ConsumeResponseListener {
+        analyticsManager: Lazy<AnalyticsManager>,
+        private val sharedPreferences: SharedPreferences,
+        private val gateway: BillingGateway = BillingGatewayFactory.create(stardewApp),
+        private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+        private val logEvent: (String) -> Unit = { analyticsManager.get().logEvent(it) }
+) : ProPurchases, BillingGateway.Listener {
 
-    private var billingClient: BillingClient = BillingClient.newBuilder(stardewApp)
-        .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
-        .setListener(this)
-        .build()
-    private var billingConnectionAttempts: Int = 0
     var isPro: Boolean = getProState()
         private set(value) {
             field = value
-            isProSubject.onNext(value)
             saveProState(value)
+            isProSubject.onNext(value)
         }
     // Used to tell SplashActivity when to transition
     var initializedSubject: PublishSubject<Any> = PublishSubject.create()
+    /** Silent until Google Play confirms the purchase (or the debug toggle is used). */
     var isProSubject: BehaviorSubject<Boolean> = BehaviorSubject.create()
-    private var isBillingEnabled: Boolean = false
-    private val queryProductDetailsParams =
-        QueryProductDetailsParams.newBuilder()
-            .setProductList(
-                listOf(
-                    QueryProductDetailsParams.Product.newBuilder()
-                        .setProductId(NEW_PRO_SKU)
-                        .setProductType(BillingClient.ProductType.INAPP)
-                        .build()
-                )
-            )
-            .build()
-    private val queryPurchasesObservable: Single<PurchaseResult> = Single.create<PurchaseResult> {
-        val queryPurchaseParams = QueryPurchasesParams.newBuilder()
-            .setProductType(BillingClient.ProductType.INAPP)
-            .build()
-        billingClient.queryPurchasesAsync(queryPurchaseParams) { billingResult, purchases ->
-            it.onSuccess(
-                PurchaseResult(
-                    billingResult.responseCode,
-                    purchases
-                )
-            )
-        }
-    }.subscribeOn(Schedulers.io()).observeOn(Schedulers.io())
-    private val compositeDisposable: CompositeDisposable = CompositeDisposable()
 
-    data class PurchaseResult(val responseCode: Int, val purchases: List<Purchase>)
+    private val priceState = MutableStateFlow<String?>(null)
+    override val price: StateFlow<String?> = priceState.asStateFlow()
+    private val busyState = MutableStateFlow(false)
+    override val busy: StateFlow<Boolean> = busyState.asStateFlow()
+    private val eventFlow = MutableSharedFlow<PurchaseEvent>(extraBufferCapacity = 8)
+    override val events: SharedFlow<PurchaseEvent> = eventFlow.asSharedFlow()
+
+    private var purchasing = false
+        set(value) {
+            field = value
+            busyState.value = value || restoring
+        }
+    private var restoring = false
+        set(value) {
+            field = value
+            busyState.value = value || purchasing
+        }
+    /** From [buy] until Play has answered the request to open its sheet: the double-tap guard. */
+    private var launching = false
+    /** Briefly after Play accepts the launch, until its sheet covers the Buy button. */
+    private var openingSheet = false
+    private var resolvingOwned = false
+    private val acknowledging = mutableSetOf<String>()
+
+    private enum class Ownership { OWNED, PENDING, NONE }
 
     init {
-        billingClient.startConnection(this)
+        gateway.setListener(this)
+        scope.launch {
+            if (!gateway.connect()) initializedSubject.onComplete()
+        }
     }
 
+    /** The old Purchases screen's button. */
     fun purchaseProVersion(activity: Activity) {
-        if (isBillingEnabled) {
-            billingClient.queryProductDetailsAsync(queryProductDetailsParams) { _, result ->
-                val productDetailsParamsList = result.productDetailsList.map { product ->
-                    val params = BillingFlowParams.ProductDetailsParams.newBuilder()
-                        .setProductDetails(product)
-                    // Billing 8+ requires the backwards-compatible one-time offer token.
-                    product.oneTimePurchaseOfferDetails?.offerToken?.let { params.setOfferToken(it) }
-                    params.build()
-                }
-
-                val billingFlowParams = BillingFlowParams.newBuilder()
-                    .setProductDetailsParamsList(productDetailsParamsList)
-                    .build()
-
-                billingClient.launchBillingFlow(activity, billingFlowParams)
-            }
-            analyticsManager.get().logEvent("Purchase Clicked")
-        } else {
-            billingConnectionAttempts = 0
-            billingClient.startConnection(this)
-            Toast.makeText(stardewApp, R.string.billing_not_enabled, Toast.LENGTH_LONG).show()
-        }
+        if (gateway.isReady) buy(activity) else reconnectAndSayUnavailable()
     }
 
+    /** The old Purchases screen's link. */
     fun restorePurchases() {
-        if (isBillingEnabled) {
-            val disposable = queryPurchasesObservable.subscribe { pr -> onQueryRestoredPurchases(pr) }
-            compositeDisposable.add(disposable)
-            analyticsManager.get().logEvent("Restore Clicked")
-        } else {
-            billingConnectionAttempts = 0
-            billingClient.startConnection(this)
-            Toast.makeText(stardewApp, R.string.billing_not_enabled, Toast.LENGTH_LONG).show()
-        }
+        if (gateway.isReady) restore() else reconnectAndSayUnavailable()
     }
 
     fun toggleProState() {
         isPro = !isPro
+        gateway.onDebugToggle(isPro)
     }
 
-    override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
-        var purchased = false
-        if (result.responseCode == BillingResponseCode.OK) {
-            processPurchases(purchases) {
-                isPro = true
-                purchased = true
+    override fun buy(activity: Activity) {
+        // Not guarded by an open sheet: Play can drop one without reporting it, and Buy must still work then.
+        if (launching || openingSheet || restoring) return
+        launching = true
+        purchasing = true
+        scope.launch {
+            if (!gateway.connect()) {
+                launching = false
+                finishPurchase(PurchaseEvent.Failed(null))
+                return@launch
+            }
+            logEvent("Purchase Clicked")
+            val launched = gateway.launch(activity, NEW_PRO_SKU)
+            launching = false
+            if (launched.responseCode == BillingResponseCode.OK) {
+                openingSheet = true
+                delay(SHEET_OPEN_MS)
+                openingSheet = false
+            } else if (purchasing) {
+                // Play may also have reported this error to onPurchasesUpdated already.
+                onPurchaseError(launched.responseCode, launched.message)
             }
         }
+    }
 
-        if (purchased) {
-            analyticsManager.get().logEvent("Purchase Succeeded")
-        } else {
-            analyticsManager.get().logEvent("Purchase Canceled")
+    override fun restore() {
+        if (launching || restoring) return
+        restoring = true
+        scope.launch {
+            if (!gateway.connect()) {
+                restoring = false
+                eventFlow.tryEmit(PurchaseEvent.RestoreFailed(null))
+                return@launch
+            }
+            logEvent("Restore Clicked")
+            val reply = gateway.queryPurchases()
+            val ownership = apply(reply.purchases)
+            restoring = false
+            logEvent(if (ownership == Ownership.OWNED) "Restore Succeeded" else "Restore Failed")
+            val event = when {
+                ownership == Ownership.OWNED -> PurchaseEvent.Restored
+                ownership == Ownership.PENDING -> PurchaseEvent.Pending
+                reply.responseCode == BillingResponseCode.OK -> PurchaseEvent.NothingToRestore
+                reply.responseCode == BillingResponseCode.USER_CANCELED -> null
+                else -> PurchaseEvent.RestoreFailed(reply.message)
+            }
+            event?.let { eventFlow.tryEmit(it) }
         }
     }
 
-    override fun onBillingServiceDisconnected() {
-        if (billingConnectionAttempts < 3) {
-            billingClient.startConnection(this)
-            billingConnectionAttempts++
-        } else {
-            isBillingEnabled = false
+    override suspend fun refresh(): Boolean = withContext(scope.coroutineContext[ContinuationInterceptor]!!) {
+        // A screen asks this when it is shown, so no sheet is over it: forget one Play never reported.
+        if (!launching) purchasing = false
+        queryStore()
+    }
+
+    private suspend fun queryStore(): Boolean {
+        if (!gateway.connect()) return false
+        val reply = gateway.queryPurchases()
+        apply(reply.purchases)
+        val priceReply = gateway.queryPrice(NEW_PRO_SKU)
+        if (priceReply.responseCode == BillingResponseCode.OK) priceState.value = priceReply.price
+        return reply.responseCode == BillingResponseCode.OK
+    }
+
+    override fun onConnected() {
+        scope.launch {
+            queryStore()
             initializedSubject.onComplete()
         }
     }
 
-    override fun onBillingSetupFinished(billingResult: BillingResult) {
-        val responseCode = billingResult.responseCode
-        isBillingEnabled = responseCode == BillingResponseCode.OK
-        if (responseCode == BillingResponseCode.OK) {
-            val disposable = queryPurchasesObservable.subscribe({ pr ->
-                onQueryPurchases(pr)
-                initializedSubject.onComplete()
-            }, { error ->
-                Log.e(TAG, error.message, error)
-                initializedSubject.onComplete()
-            })
-            compositeDisposable.add(disposable)
-        } else {
-            initializedSubject.onComplete()
+    override fun onPurchasesUpdated(update: BillingGateway.PurchasesReply) {
+        scope.launch {
+            val ownership =
+                if (update.responseCode == BillingResponseCode.OK) apply(update.purchases) else Ownership.NONE
+            logEvent(if (ownership == Ownership.OWNED) "Purchase Succeeded" else "Purchase Canceled")
+            when {
+                ownership == Ownership.OWNED -> finishPurchase(PurchaseEvent.Purchased)
+                ownership == Ownership.PENDING -> finishPurchase(PurchaseEvent.Pending)
+                update.responseCode == BillingResponseCode.OK -> {
+                    if (purchasing) finishPurchase(PurchaseEvent.Failed(update.message))
+                }
+                else -> if (purchasing) onPurchaseError(update.responseCode, update.message)
+            }
         }
     }
 
-    private fun onQueryPurchases(purchasesResult: PurchaseResult) {
-        val purchases = purchasesResult.purchases
-        processPurchases(purchases) {
+    private suspend fun onPurchaseError(responseCode: Int, message: String?) {
+        // Play can report one error twice (the launch result and an update); the query below takes a while.
+        if (resolvingOwned) return
+        when (responseCode) {
+            BillingResponseCode.USER_CANCELED -> finishPurchase(PurchaseEvent.Cancelled)
+            BillingResponseCode.ITEM_ALREADY_OWNED -> {
+                resolvingOwned = true
+                val ownership = apply(gateway.queryPurchases().purchases)
+                resolvingOwned = false
+                finishPurchase(
+                    when (ownership) {
+                        Ownership.OWNED -> PurchaseEvent.Purchased
+                        Ownership.PENDING -> PurchaseEvent.Pending
+                        Ownership.NONE -> PurchaseEvent.Failed(message)
+                    }
+                )
+            }
+            else -> finishPurchase(PurchaseEvent.Failed(message))
+        }
+    }
+
+    private fun finishPurchase(event: PurchaseEvent) {
+        purchasing = false
+        eventFlow.tryEmit(event)
+    }
+
+    /** Grants for any completed purchase of either SKU and acknowledges it. Never takes Pro away. */
+    private fun apply(purchases: List<BillingGateway.OwnedPurchase>): Ownership {
+        val ours = purchases.filter { purchase -> purchase.products.any { it == PRO_SKU || it == NEW_PRO_SKU } }
+        val completed = ours.filter { it.state == BillingGateway.State.PURCHASED }
+        if (completed.isNotEmpty()) grant()
+        completed.filterNot { it.acknowledged }.forEach { acknowledge(it.token) }
+        return when {
+            completed.isNotEmpty() -> Ownership.OWNED
+            ours.any { it.state == BillingGateway.State.PENDING } -> Ownership.PENDING
+            else -> Ownership.NONE
+        }
+    }
+
+    private fun grant() {
+        if (!isPro) {
             isPro = true
-        }
-
-        compositeDisposable.clear()
-    }
-
-    private fun onQueryRestoredPurchases(purchasesResult: PurchaseResult) {
-        var restored = false
-        val purchases = purchasesResult.purchases
-        processPurchases(purchases) {
-            isPro = true
-            restored = true
-        }
-
-        compositeDisposable.clear()
-
-        if (restored) {
-            analyticsManager.get().logEvent("Restore Succeeded")
-        } else {
-            analyticsManager.get().logEvent("Restore Failed")
+        } else if (isProSubject.value != true) {
+            // Already saved: tell the old screens that Play confirmed it.
+            isProSubject.onNext(true)
         }
     }
 
-    private fun processPurchases(purchases: List<Purchase>?, onPurchased: () -> Unit) {
-        Log.d(TAG, "processPurchases: ${purchases?.size} purchase(s)")
-
-        if (purchases.isNullOrEmpty()) {
-            return
-        }
-
-        val oneTimeProductPurchases = purchases.filter { purchase ->
-            purchase.products.any { sku ->
-                sku in setOf(PRO_SKU, NEW_PRO_SKU)
-            }
-        }
-
-        oneTimeProductPurchases.forEach { purchase ->
-            if (purchase.purchaseState == PurchaseState.PURCHASED ) {
-                if (purchase.isAcknowledged) {
-                    onPurchased()
-                } else {
-                    acknowledgePurchase(purchase.purchaseToken) {
-                        onPurchased()
-                    }
+    /** Play refunds an unacknowledged purchase after 3 days; what fails here is tried again at the next query. */
+    private fun acknowledge(token: String) {
+        if (!acknowledging.add(token)) return
+        scope.launch {
+            try {
+                for (attempt in 1..MAX_RETRY_ATTEMPT) {
+                    val code = gateway.acknowledge(token)
+                    if (code == BillingResponseCode.OK) return@launch
+                    Log.w(TAG, "Failed to acknowledge (attempt $attempt), code $code")
+                    if (attempt < MAX_RETRY_ATTEMPT) delay(RETRY_DELAY_MS shl (attempt - 1))
                 }
+            } finally {
+                acknowledging.remove(token)
             }
         }
     }
 
-    private fun acknowledgePurchase(purchaseToken: String, onSuccess: () -> Unit) {
-        val params = AcknowledgePurchaseParams.newBuilder()
-            .setPurchaseToken(purchaseToken)
-            .build()
-
-        // Using a background thread to handle retries asynchronously
-        Thread {
-            var retryCount = 1
-            var response = BillingResponse(500)
-            var bResult: BillingResult? = null
-
-            while (retryCount <= MAX_RETRY_ATTEMPT) {
-                // Call to acknowledge purchase
-                billingClient.acknowledgePurchase(params) { billingResult ->
-                    Log.i(TAG, "Acknowledge response code: ${billingResult.responseCode}")
-                    response = BillingResponse(billingResult.responseCode)
-                    bResult = billingResult
-                    bResult = billingResult
-                }
-
-                // Waiting for acknowledgePurchase to finish
-                Thread.sleep(500)
-
-                // Handling the response
-                when {
-                    response.isOk -> {
-                        Log.i(TAG, "Acknowledge success - token: $purchaseToken")
-                        onSuccess()
-                        return@Thread
-                    }
-
-                    response.canFailGracefully -> {
-                        Log.i(TAG, "Token $purchaseToken is already owned.")
-                        onSuccess()
-                        return@Thread
-                    }
-
-                    response.isRecoverableError -> {
-                        // Retry on recoverable errors
-                        val duration = 500L * 2.0.pow(retryCount).toLong()
-                        Thread.sleep(duration) // Delay between retries with exponential backoff
-                        if (retryCount < MAX_RETRY_ATTEMPT) {
-                            Log.i(TAG, "Retrying($retryCount) to acknowledge for token $purchaseToken - code: ${bResult!!.responseCode}, message: ${bResult!!.debugMessage}")
-                        }
-                    }
-
-                    response.isNonrecoverableError || response.isTerribleFailure -> {
-                        Log.e(TAG, "Failed to acknowledge for token $purchaseToken - code: ${bResult!!.responseCode}, message: ${bResult!!.debugMessage}")
-                        break
-                    }
-                }
-                retryCount++
-            }
-
-            Log.i(TAG, "Failed to acknowledge the purchase!")
-        }.start()  // Start the background thread
-    }
-
-
-    override fun onConsumeResponse(billingResult: BillingResult, purchaseToken: String) {
-        Log.i(TAG, "onConsumeResponse called with responseCode: ${billingResult.responseCode} for purchaseToken: $purchaseToken.")
+    private fun reconnectAndSayUnavailable() {
+        scope.launch { gateway.connect() }
+        Toast.makeText(stardewApp, R.string.billing_not_enabled, Toast.LENGTH_LONG).show()
     }
 
     private fun getProState() =
@@ -281,8 +271,11 @@ class PurchasesManager(
     companion object {
         const val TAG = "PurchasesManager"
         private const val PREF_KEY_PRO = "is_pro"
-        val PRO_SKU = if (BuildConfig.DEBUG) "android.test.purchased" else "pro"
-        val NEW_PRO_SKU = if (BuildConfig.DEBUG) "android.test.purchased" else "pro_update"
+        /** The first Pro product, no longer sold; its buyers keep Pro. */
+        const val PRO_SKU = "pro"
+        const val NEW_PRO_SKU = "pro_update"
         private const val MAX_RETRY_ATTEMPT = 3
+        private const val RETRY_DELAY_MS = 1_000L
+        private const val SHEET_OPEN_MS = 1_000L
     }
 }
