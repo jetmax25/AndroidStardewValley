@@ -514,11 +514,16 @@ class CaveGuideRoutesTest {
     /** Scrolls the Volcano's list to [floor]'s row; retried until the list has laid out its rows (after a Back it is slower on CI). */
     private fun scrollToFloor(floor: Int) {
         var last: Throwable? = null
-        waitFor("the Volcano's list did not scroll to floor $floor (last failure: ${last?.message?.take(300)})") {
-            last = runCatching {
-                compose.onNodeWithTag(VolcanoTags.LIST).performScrollToNode(hasTestTag(VolcanoTags.floor(floor)))
-            }.exceptionOrNull()
-            last == null && exists(hasTestTag(VolcanoTags.floor(floor)))
+        try {
+            compose.waitUntil(TIMEOUT) {
+                last = runCatching {
+                    compose.onNodeWithTag(VolcanoTags.LIST).performScrollToNode(hasTestTag(VolcanoTags.floor(floor)))
+                }.exceptionOrNull()
+                last == null && exists(hasTestTag(VolcanoTags.floor(floor)))
+            }
+        } catch (e: Throwable) {
+            // Built after the wait, so it carries the last scroll's failure.
+            fail("the Volcano's list did not scroll to floor $floor (${e::class.simpleName}; last failure: ${last?.message?.take(300)})")
         }
         compose.waitForIdle()
     }

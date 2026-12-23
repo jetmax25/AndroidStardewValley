@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-580 |
+| done | logic | ASV-580 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Ginger Island (+ Perfection's Golden Walnuts count and its "Ginger Island" route, deferred by S5 ASV-318 / ASV-320)
 **iOS reference (at `034ccf35`):** `Packages/IslandFeature/Sources/IslandFeature/IslandChecklistViewModels.swift:1-146` (`FieldOfficeSlotRow` 14-30: quantity "×N" only above one, chip action "Open <name>", accessibility "<name>, N to donate"; `FieldOfficeSection` 33-39; `FieldOfficeViewModel` 48-146: list id `island.fieldOffice`, placeholder "Search fossils", screen name "Field Office", "Earned"; reward lines "<collection>: <n walnuts> · Earned" or "· X of Y donated" in in-game order; total "Earned X of Y walnuts"; A–Z sorts collections and slots by name; search over the collection name or the item name); `IslandProgress.swift:25-47` (`FieldOfficeProgress`, ASV-580); tests `IslandChecklistTests.swift:19`, `:34`, `:55`, `:70`, `:101`, `:109`.

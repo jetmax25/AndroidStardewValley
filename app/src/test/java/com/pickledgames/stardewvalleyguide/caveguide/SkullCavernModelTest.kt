@@ -259,6 +259,9 @@ class SkullCavernModelTest {
         val text = (listOf(state.estimate.floorText) + state.estimate.breakdown).joinToString("\n")
         assertFalse(text, text.contains("${Long.MAX_VALUE}"))
         assertEquals("999 + (999 + 1998 + 3996) ÷ 3", "Floor 3330", state.estimate.floorText)
+        // A step counts from the clamped stored value, not the raw one.
+        model.down(Count.BOMBS)
+        assertEquals("a step started from the raw stored count", 998L, storedKit().bombs)
     }
 
     // AC2: the locked banner
@@ -492,14 +495,20 @@ class SkullCavernModelTest {
                 cave = QiFloorTarget.Cave.SKULL_CAVERN, targetFloor = 20, dangerous = true, timeLimitDays = 7,
                 reward = "r",
             ),
+            QiFloorTarget(
+                id = "c", source = QiFloorTarget.Source.QUEST, sourceId = "aardvark",
+                cave = QiFloorTarget.Cave.SKULL_CAVERN, targetFloor = 30, dangerous = false, timeLimitDays = null,
+                reward = "r",
+            ),
         )
         val model = model(
             tables = REAL.copy(caveAreas = REAL.caveAreas.copy(skullCavernRules = null, qiFloorTargets = targets)),
         )
-        assertEquals("in-game is the table's order", listOf("Beta", "Alpha"), model.now.qiRows.map { it.title })
-        assertEquals("Floor 20 · Special order · Dangerous · 7 days · r", model.now.qiRows.last().subtitle)
+        assertEquals("in-game is the table's order", listOf("Beta", "Alpha", "aardvark"), model.now.qiRows.map { it.title })
+        assertEquals("Floor 20 · Special order · Dangerous · 7 days · r", model.now.qiRows[1].subtitle)
         model.selectAToZ()
-        assertEquals(listOf("Alpha", "Beta"), model.now.qiRows.map { it.title })
+        // Case-sensitive, as Swift's `String <`: capitals sort before lowercase.
+        assertEquals(listOf("Alpha", "Beta", "aardvark"), model.now.qiRows.map { it.title })
     }
 
     @Test

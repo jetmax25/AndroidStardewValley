@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | S7a-ASV-500 (`ui/caveguide/CaveGuideRoutes.kt`), ASV-574 (`ui/caveguide/CaveGuideRoutes.kt`, chain #4), ASV-576 (`caveguide/VolcanoModel.kt`) |
+| done | ui | S7a-ASV-500 (`ui/caveguide/CaveGuideRoutes.kt`), ASV-574 (`ui/caveguide/CaveGuideRoutes.kt`, chain #4), ASV-576 (`caveguide/VolcanoModel.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Cave guide
 **iOS reference (at `034ccf35`):** `Packages/CaveGuideFeature/Sources/CaveGuideFeature/CaveAreasViews.swift:9-164` (`VolcanoView`: a list screen, placeholder "Search floors"; `VolcanoRows`: the Ginger Island banner, the Forge line, "Floors" with one row per floor or the empty state, "Dwarf shop" with a row per item that opens it, scrolled to on "Show Dwarf shop"; `VolcanoFloorRowView`; `VolcanoFloorChips`: Forge / Dwarf shop chips, resource icons, monster names), `:289-382` (`CaveAreaItemChips`; `CaveAreaRowView`: one element with a checkbox, value "Reached" / "Not reached", the toggle and a named action per chip; `CaveAreaToggleAction`); `CaveGuideFeature.swift:157-171` (`makeVolcano`: "Open Forge" pushes the Forge on the same stack). Tests ported: `Packages/CaveGuideFeature/Tests/CaveGuideFeatureTests/CaveAreasScreenTests.swift:344` `testAVolcanoFloorRowIsOneStopThatChecksAndNamesEveryChip`, `:406` `testEveryDrawnChipKindIsAButtonThatActs`, `:442` `testTheChipsIconsAndRowsAre44PointTargets`, `:470` `testTheRenderedVolcanoScreenComposesEveryPartAndItsControlsAct`, and the push half of `:179` `testTheFeatureChipsOpenTheForgeAndShowTheDwarfShop`.

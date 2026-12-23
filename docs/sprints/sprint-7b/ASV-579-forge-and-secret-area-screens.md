@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | S7a-ASV-500 (`ui/caveguide/CaveGuideRoutes.kt`), ASV-578 (`ui/caveguide/CaveGuideRoutes.kt`, chain #5; `ui/caveguide/CaveAreaRow.kt`), ASV-577 (`caveguide/ForgeModel.kt`, `SecretAreasModel.kt`) |
+| done | ui | S7a-ASV-500 (`ui/caveguide/CaveGuideRoutes.kt`), ASV-578 (`ui/caveguide/CaveGuideRoutes.kt`, chain #5; `ui/caveguide/CaveAreaRow.kt`), ASV-577 (`caveguide/ForgeModel.kt`, `SecretAreasModel.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Cave guide
 **iOS reference (at `034ccf35`):** `Packages/CaveGuideFeature/Sources/CaveGuideFeature/CaveAreasViews.swift:165-224` (`ForgeView`: a list screen, placeholder "Search enchantments", the "Applies to" pills in its header; `ForgeRows`; `ForgeRowView`: one element with name, effect, "For: …" and cost chips, each chip "Open <item>"), `:225-288` (`SecretAreasView`: placeholder "Search areas"; `SecretAreasRows`; `SecretAreaRowView`: the shared row with "Done" / "Not done" and "Open <unlock item>"); `CaveGuideFeature.swift:174-189` (`makeForge`, `makeSecretAreas`: list hosts with the farm line). Tests ported: `Packages/CaveGuideFeature/Tests/CaveGuideFeatureTests/CaveAreasScreenTests.swift:372` `testAForgeRowAndASecretAreaRowAreOneStopWithTheirChips`, `:524` `testTheRenderedForgeScreenDrawsThePillsAndAPillNarrowsTheList`, `:550` `testTheRenderedSecretAreasScreenListsEveryAreaAndChecksOne`; `Packages/AppShell/Tests/AppShellTests/CaveGuideWiringTests.swift:98` `testVolcanoAndSecretAreaBoxesAreCheckOffsAndForgePillsAreNot` (in part), `:122` `testAForgeCostChipOpensTheSharedItemDetail`.

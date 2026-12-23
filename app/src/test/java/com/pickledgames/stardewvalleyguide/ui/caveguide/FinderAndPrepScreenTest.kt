@@ -62,6 +62,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.buildTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
 import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -117,6 +119,9 @@ class FinderAndPrepScreenTest {
 
     private val finderModels = mutableListOf<ResourceFinderModel>()
     private val prepModels = mutableListOf<PrepChecklistModel>()
+
+    /** Runs as each model is built: see [holdRoomOnceBuilt]. */
+    private var onBuilt: () -> Unit = {}
 
     @Before
     fun setUp() {
@@ -190,7 +195,7 @@ class FinderAndPrepScreenTest {
         val deps = deps()
         val content: @androidx.compose.runtime.Composable () -> Unit = {
             StardewTheme(darkTheme = false, language = "en") {
-                WithShellEnvironment(environment) { PrepChecklistScreen(tables, deps, onModelBuilt = { prepModels += it }) }
+                WithShellEnvironment(environment) { PrepChecklistScreen(tables, deps, onModelBuilt = { prepModels += it; onBuilt() }) }
             }
         }
         if (tester != null) tester.setContent(content) else compose.setContent(content)
@@ -649,16 +654,28 @@ class FinderAndPrepScreenTest {
     @Test
     fun thePrepListDrawsOnlyItsHeaderUntilTheFarmsRowsAreRead() {
         compose.mainClock.autoAdvance = false
-        hostPrep()
-        compose.mainClock.advanceTimeByFrame()
-        assertTrue("the model was not built", prepModels.isNotEmpty())
-        assertFalse("the model was already loaded", prepModels.single().state.value.isLoaded)
-        assertFalse("Reset drew before the rows were read", exists(PrepChecklistTags.RESET))
-        assertFalse(exists(PrepChecklistTags.ADD))
-        assertFalse(shows("Food"))
-        field(PrepChecklistModel.PLACEHOLDER).assertExists()
+        val release = holdRoomOnceBuilt()
+        try {
+            hostPrep()
+            compose.mainClock.advanceTimeByFrame()
+            assertTrue("the model was not built", prepModels.isNotEmpty())
+            assertFalse("the model was already loaded", prepModels.single().state.value.isLoaded)
+            assertFalse("Reset drew before the rows were read", exists(PrepChecklistTags.RESET))
+            assertFalse(exists(PrepChecklistTags.ADD))
+            assertFalse(shows("Food"))
+            field(PrepChecklistModel.PLACEHOLDER).assertExists()
+        } finally {
+            release.countDown()
+        }
         compose.mainClock.autoAdvance = true
         waitFor("the rows never drew") { exists(PrepChecklistTags.RESET) }
+    }
+
+    /** Holds Room's thread from the moment a model is built until the latch is counted down: its rows stay unread. */
+    private fun holdRoomOnceBuilt(): CountDownLatch {
+        val release = CountDownLatch(1)
+        onBuilt = { room.db.queryExecutor.execute { release.await(20, TimeUnit.SECONDS) } }
+        return release
     }
 
     /** A restore keeps the prep list's search text, the open alert and its text. */

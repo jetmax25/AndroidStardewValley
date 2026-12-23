@@ -199,7 +199,8 @@ class SkullCavernModel(
         val result = planner.estimate(kit)
         val query = StardewListSearch(text)
         val rows = result.qiVerdicts.map(::qiRow).filter { query.matches(it.title) || query.matches(it.subtitle) }
-        // A stable sort by Swift's `String <` (code points), ties in the table's order: iOS's (title, offset).
+        // A stable sort by title, ties in the table's order: iOS's (title, offset). Kotlin compares UTF-16 code units and
+        // Swift's `String <` Unicode scalars: the same order for the table's titles.
         val qiRows = if (options.sort == ListSort.ALPHABETICAL) rows.sortedBy { it.title } else rows
         return SkullCavernState(
             isLoaded = true,

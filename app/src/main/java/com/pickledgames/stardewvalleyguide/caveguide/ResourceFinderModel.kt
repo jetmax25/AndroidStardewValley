@@ -57,7 +57,8 @@ data class ResourceFinderState(
  *
  * The search text and the picked item are the screen's `rememberSaveable` (DECISIONS A13): it passes them in
  * ([initialSearch], [initialSelection]); the field's text is the screen's own and goes to [setSearch] as it changes,
- * and the screen mirrors [ResourceFinderState.selectedItemId] back (typing clears the pick here). The model is keyed on the farm id (A13); `mines` is shared, so the reads
+ * and the screen mirrors [ResourceFinderState.selectedItemId] back (typing clears the pick here). The model is keyed
+ * on the farm id (A13); `mines` is shared, so the reads
  * are the host's. The finder writes nothing; [player] keeps the Cave Guide models' one constructor shape.
  */
 class ResourceFinderModel(

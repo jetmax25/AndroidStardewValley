@@ -246,10 +246,12 @@ class IslandChecklistScreensTest {
         showFixture(journalScrapTag("scrap-1")) { s, d -> JournalScrapsScreen(s, d, onModelBuilt = onModelBuilt) }
 
     /** The model's rows over nothing found, for the views a test hosts apart from a page. */
-    private val nothingFound = IslandSnapshot(
-        farmId = farm, context = FarmContext.NEW_FARM_DEFAULT, playerId = ProgressScope.HOST,
-        walnuts = emptySet(), parrotUnlocks = emptySet(), fieldOffice = emptySet(), journalScraps = emptySet(),
-    )
+    private val nothingFound by lazy {
+        IslandSnapshot(
+            farmId = farm, context = FarmContext.NEW_FARM_DEFAULT, playerId = ProgressScope.HOST,
+            walnuts = emptySet(), parrotUnlocks = emptySet(), fieldOffice = emptySet(), journalScraps = emptySet(),
+        )
+    }
 
     private fun slotRows(): List<FieldOfficeSlotRow> =
         FieldOfficeModel.state(fixtureSource(), emptySet(), ListDisplayOptions(), "").rows

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-580 |
+| done | logic | ASV-580 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Ginger Island (+ Perfection's Golden Walnuts count and its "Ginger Island" route, deferred by S5 ASV-318 / ASV-320)
 **iOS reference (at `034ccf35`):** `Packages/IslandFeature/Sources/IslandFeature/IslandTraderCalculator.swift:1-73` (`TraderAvailability` 9-20; `forward` 25-29: trades = ⌈want / receive⌉, give = trades × give quantity; `ReverseHit` 32-38; `reverse` 42-47: ⌊have / give⌋ × receive over the trades taking the item; `availability` 52-72 from the farm's day); `IslandTraderViewModel.swift:1-170` (chips 12-17, trade row 20-34, reverse row 37-43; titles "Island Trader", "What do I need?", "What can I get?", "All trades", "Trade", "Want", "Item", "I have" 49-56; the first trade and the first taken item picked at start; "Give N <item> · Get M"; "Give N <item> · <trades>"; taken items unique, A–Z by (name, id); "Up to N <title> · <trades>" and "<title>: not enough for one trade, needs N"; want clamped 1…999 139-142; have clamped 0…9999 150-153; a recipe's title "<name> recipe" 161-164; chips give then receive 166-169); `IslandText.swift:47-92` (weekday names, `weekday(named:)` lower-cases first 50-61, "Available today", "Available tomorrow", "Next: <Weekday>", the note or "Not always stocked" 79-87, "1 trade" / "N trades" 90-92); tests `Packages/IslandFeature/Tests/IslandFeatureTests/IslandTraderTests.swift` (10 cases).
