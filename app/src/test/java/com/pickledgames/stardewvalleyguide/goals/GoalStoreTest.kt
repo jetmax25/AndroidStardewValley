@@ -239,7 +239,7 @@ class GoalStoreTest {
                 .allowMainThreadQueries()
                 .setQueryCallback({ sql, _ ->
                     val release = hold.get()
-                    if (release != null && sql.startsWith("BEGIN") && Thread.currentThread().name == UPDATER) {
+                    if (release != null && sql.startsWith("BEGIN") && Thread.currentThread().name.startsWith(UPDATER)) {
                         hold.set(null)
                         held.countDown()
                         release.await(10, TimeUnit.SECONDS)

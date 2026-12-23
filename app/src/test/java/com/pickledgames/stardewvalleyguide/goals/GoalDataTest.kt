@@ -437,11 +437,12 @@ class GoalDataTest {
                 status.toggle(entry)
             },
         )
-        for ((name, toggle) in toggles) {
+        val silent = toggles.filterNot { (_, toggle) ->
             val farm = farm()
             keys.dropLast(1).forEach { store.setCompleted(farm.id, it.domain, it.entityId, true) }
             val seen = reports { toggle(farm) }
-            assertEquals(name, listOf(true), seen.map { (it as FarmWrite.CheckOff).completedMilestone })
+            seen.map { (it as FarmWrite.CheckOff).completedMilestone } == listOf(true)
         }
+        assertEquals("toggles that reported no milestone", emptyList<String>(), silent.map { it.first })
     }
 }
