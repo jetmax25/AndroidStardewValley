@@ -149,7 +149,7 @@ class MinesProgressTest {
 
     /**
      * The lock: two [MinesProgress] on one farm step +1 at once from 10 on two real threads. A Room query callback holds
-     * each row read of `deepestFloor` until both have read (or 3 s passes), as `PlantingsStoreTest`. Under the per-farm
+     * each row read of `deepestFloor` until both have read (or 3 s passes), as `PlantingsStoreTest` does with 1 s. Under the per-farm
      * lock the second step reads only after the first wrote 11, so the floor ends at 12. With the lock removed, or the
      * read taken before the lock, both read 10 and both write 11.
      *

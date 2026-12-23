@@ -62,6 +62,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.buildTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
 import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -120,6 +122,9 @@ class VolcanoScreenTest {
     private val pushed = mutableListOf<String>()
     private val models = mutableListOf<VolcanoModel>()
 
+    /** Runs as each model is built: see [holdRoomOnceBuilt]. */
+    private var onBuilt: () -> Unit = {}
+
     @Before
     fun setUp() {
         farm = room.db.getFarmDao().insertFarm(Farm("Pelican", FarmType.Standard))
@@ -168,7 +173,7 @@ class VolcanoScreenTest {
         return {
             StardewTheme(darkTheme = false, language = "en") {
                 WithShellEnvironment(environment) {
-                    VolcanoScreen(tables, deps, ShellTab.Explore, modifier, onModelBuilt = { models += it })
+                    VolcanoScreen(tables, deps, ShellTab.Explore, modifier, onModelBuilt = { models += it; onBuilt() })
                 }
             }
         }
@@ -563,23 +568,35 @@ class VolcanoScreenTest {
     @Test
     fun theListDrawsOnlyItsHeaderUntilTheFarmsRowsAreRead() {
         compose.mainClock.autoAdvance = false
-        host()
-        // The farm's id arrives off the main thread: frames pass until the model is built, and no further.
-        val end = System.currentTimeMillis() + TIMEOUT
-        while (models.isEmpty() && System.currentTimeMillis() < end) {
-            compose.mainClock.advanceTimeByFrame()
-            Thread.sleep(10)
+        val release = holdRoomOnceBuilt()
+        try {
+            host()
+            // The farm's id arrives off the main thread: frames pass until the model is built, and no further.
+            val end = System.currentTimeMillis() + TIMEOUT
+            while (models.isEmpty() && System.currentTimeMillis() < end) {
+                compose.mainClock.advanceTimeByFrame()
+                Thread.sleep(10)
+            }
+            assertTrue("the model was not built", models.isNotEmpty())
+            assertFalse("the model was already loaded", models.single().state.value.isLoaded)
+            assertFalse("a floor drew before the rows were read", exists(VolcanoTags.floor(1)) || exists(VolcanoTags.floor(10)))
+            assertFalse(described(VolcanoModel.FLOORS_TITLE))
+            assertFalse(exists(VolcanoTags.LOCKED_BANNER))
+            assertFalse(exists(VolcanoTags.FORGE_STATE))
+            assertFalse(exists(VolcanoTags.shop("bomb")))
+            field().assertExists()
+        } finally {
+            release.countDown()
         }
-        assertTrue("the model was not built", models.isNotEmpty())
-        assertFalse("the model was already loaded", models.single().state.value.isLoaded)
-        assertFalse("a floor drew before the rows were read", exists(VolcanoTags.floor(1)) || exists(VolcanoTags.floor(10)))
-        assertFalse(described(VolcanoModel.FLOORS_TITLE))
-        assertFalse(exists(VolcanoTags.LOCKED_BANNER))
-        assertFalse(exists(VolcanoTags.FORGE_STATE))
-        assertFalse(exists(VolcanoTags.shop("bomb")))
-        field().assertExists()
         compose.mainClock.autoAdvance = true
         waitForRows()
+    }
+
+    /** Holds Room's thread from the moment a model is built until the latch is counted down: its rows stay unread. */
+    private fun holdRoomOnceBuilt(): CountDownLatch {
+        val release = CountDownLatch(1)
+        onBuilt = { room.db.queryExecutor.execute { release.await(20, TimeUnit.SECONDS) } }
+        return release
     }
 
     /** While the tables load only the list's header draws and no model is built. */

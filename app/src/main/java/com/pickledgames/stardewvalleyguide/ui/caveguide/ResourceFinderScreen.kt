@@ -58,7 +58,10 @@ import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
  * [ResourceFinderModel].
  */
 
-/** The resource finder's test tags (iOS accessibility identifiers, `caveGuide.finder.*`; [LIST] is Android's own). */
+/**
+ * The resource finder's test tags. iOS has the identifiers `caveGuide.finder.search`, `.chip.<item id>`, `.header` and
+ * `.floors.<kind>`; the others are Android's own.
+ */
 object ResourceFinderTags {
     /** The list under the bar. */
     const val LIST: String = "caveGuide.finder.list"
