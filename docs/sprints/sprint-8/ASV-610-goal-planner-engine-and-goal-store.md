@@ -42,7 +42,7 @@ In `…/goals/` (`…` = `app/src/main/java/com/pickledgames/stardewvalleyguide`
 |---|---|
 | New package `goals/`. | No existing Android package owns it. |
 | Save import writes no goals. | iOS goals are app data, not save data. |
-| `GoalStore` readers skip a goal of an unknown kind, and `add` of an unknown kind adds nothing (null). The row and its index entry stay. iOS's `GoalStore` lists unknown kinds and its view model skips them. | The ticket's rule "skipped by readers and never deleted"; no caller adds a kind outside `GoalKind`. |
+| `GoalStore` readers skip a goal of an unknown kind, and `add` of an unknown kind adds nothing (null). The row and its index entry stay. iOS's `GoalStore` lists unknown kinds and its host skips them (`storedGoals()`, `AppShellGoalPlanner.swift:35-36`). | The ticket's rule "skipped by readers and never deleted"; no caller adds a kind outside `GoalKind`. |
 | `GoalStore` has its own ISO-8601 read pattern, the same as `NotesStore`'s private one. | `NotesStore.kt` is not in this ticket's Files line. |
 | `GoalDataSource.swift` is not ported; `plan` takes the date, requirements and milestones. | The ticket's signature; ASV-611 builds the reader. |
 

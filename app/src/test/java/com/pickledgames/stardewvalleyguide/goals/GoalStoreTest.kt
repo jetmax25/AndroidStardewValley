@@ -12,6 +12,8 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.notes.RacingDb
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -25,6 +27,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import kotlin.coroutines.CoroutineContext
 
 /**
  * ASV-610: a port of iOS's two `GoalStoreTests` at `034ccf35` (FarmStorage's and the app's), by name;
@@ -205,6 +212,57 @@ class GoalStoreTest {
         val second = GoalStore(racing.store, racing.farm)
         val added = racing.race({ first.add("perfection", null, null) }, { second.add("walnutRoom", null, null) })
         assertEquals(added.map { it!!.id }.toSet(), racing.storedIndex(GoalStore.DOMAIN)?.toSet())
+    }
+
+    /** Two adds of one kind at once make one goal; without the lock both read "none" and each adds its own. */
+    @Test
+    fun twoThreadsAddingTheSameKind_makeOneGoal() = RacingDb(context).use { racing ->
+        val first = GoalStore(racing.store, racing.farm)
+        val second = GoalStore(racing.store, racing.farm)
+        val added = racing.race({ first.add("perfection", null, null) }, { second.add("perfection", null, null) })
+        assertEquals(1, added.map { it!!.id }.toSet().size)
+        assertEquals(1, racing.storedIndex(GoalStore.DOMAIN)?.size)
+        runBlocking { assertEquals(1, first.all().size) }
+    }
+
+    /**
+     * An update racing a remove never brings the goal back. The update's one write is held at its dispatch, after the
+     * update has read the goal, until the remove has had five seconds to finish: without the lock the remove finishes
+     * first and the held write then restores the goal's text; with it the remove waits for the update.
+     */
+    @Test
+    fun anUpdateRacingARemove_doesNotBringTheGoalBack() {
+        val held = CountDownLatch(1)
+        var write: Runnable? = null
+        val holding = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                write = block
+                held.countDown()
+            }
+        }
+        val removing = goals()
+        val updating = GoalStore(FarmStore(room.db.getFarmDao(), trackerDao, preferences, holding), farm)
+        val goal = runBlocking { removing.add("communityCenter", Season.WINTER, 1)!! }
+        val pool = Executors.newFixedThreadPool(2)
+        try {
+            val update = pool.submit<Boolean> { runBlocking { updating.update(goal.id, Season.FALL, 2) } }
+            assertTrue("the update never reached its write", held.await(10, TimeUnit.SECONDS))
+            val remove = pool.submit { runBlocking { removing.remove(goal.id) } }
+            try {
+                remove.get(5, TimeUnit.SECONDS)
+            } catch (_: TimeoutException) {
+                // With the lock the remove waits for the held update.
+            }
+            write!!.run()
+            update.get(10, TimeUnit.SECONDS)
+            remove.get(10, TimeUnit.SECONDS)
+        } finally {
+            pool.shutdownNow()
+        }
+        runBlocking {
+            assertNull("the removed goal is back", text(goal.id))
+            assertEquals(emptyList<GoalRecord>(), removing.all())
+        }
     }
 
     private fun onDisk(): StardewDatabase =
