@@ -28,7 +28,12 @@ import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchKind
 import com.pickledgames.stardewvalleyguide.search.providers.FestivalSearchProvider
 import com.pickledgames.stardewvalleyguide.search.providers.ShopsSearchProvider
+import com.pickledgames.stardewvalleyguide.pro.ProStrings
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.pro.FakeProPurchases
+import com.pickledgames.stardewvalleyguide.ui.pro.LocalProServices
+import com.pickledgames.stardewvalleyguide.ui.pro.ProServices
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.pickledgames.stardewvalleyguide.ui.calendar.CalendarRoutes
 import com.pickledgames.stardewvalleyguide.ui.caveguide.CaveGuideRoutes
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -60,7 +65,7 @@ import org.robolectric.annotation.Config
  * ([exploreDestinations]), the festival and shop search results ([ExploreRoutes.searchRoute]) and Today's festival.
  * Every route is asserted with [ShellNavigator.currentRoute] (the back-stack route with its arguments filled in) and a
  * hub row by its title, never a screen's text, so the screen tickets that replace the placeholders never edit this test
- * (sprint-7a LANES rule 14). The one Coming soon asserted is **Pro**'s, which stays so until S8.
+ * (sprint-7a LANES rule 14). **Pro**'s row opens the Pro page (ASV-602).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h2000dp")
@@ -94,7 +99,10 @@ class SprintSevenRoutesTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides environment) {
+                CompositionLocalProvider(
+                    LocalShellEnvironment provides environment,
+                    LocalProServices provides ProServices(FakeProPurchases(), MutableStateFlow(false)),
+                ) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
@@ -148,11 +156,11 @@ class SprintSevenRoutesTest {
             back()
             assertEquals(ShellTab.Explore.rootRoute, route())
         }
-        // Pro (row 5) stays Coming soon naming "Pro" until S8.
+        // Pro (row 5) opens the Pro page (ASV-602).
         assertEquals("Pro", ShellHubs.explore[5].title)
         hubRow("Pro").performScrollTo().performClick()
-        assertEquals("tab/Explore/soon/5", route())
-        compose.onNodeWithText(ShellStrings.comingSoon("Pro")).assertIsDisplayed()
+        assertEquals("tab/Explore/pro", route())
+        compose.onNodeWithText(ProStrings.PRO_TITLE).assertIsDisplayed()
         tab(ShellTab.Explore).assertIsSelected()
     }
 
