@@ -18,6 +18,7 @@ import org.junit.Test
 class PlayConnectionTest {
 
     private var ready = false
+    private var connecting = false
     private var starts = 0
     private var connected = 0
 
@@ -26,6 +27,7 @@ class PlayConnectionTest {
         start = { starts++ },
         onConnected = { connected++ },
         dispatcher = StandardTestDispatcher(testScheduler),
+        isConnecting = { connecting },
     )
 
     @Test
@@ -79,6 +81,36 @@ class PlayConnectionTest {
         connection.onSetupFinished(true)
         runCurrent()
         assertTrue(again.await())
+    }
+
+    /** Play refuses a second start while the client is connecting, and that refusal would fail every waiter. */
+    @Test
+    fun aClientStillConnectingAfterTheTimeoutIsNotStartedAgain() = runTest {
+        val connection = connection()
+        val first = async { connection.connect() }
+        runCurrent()
+        connecting = true
+        advanceTimeBy(PlayConnection.TIMEOUT_MS + 1)
+        runCurrent()
+        assertFalse(first.await())
+
+        val second = async { connection.connect() }
+        runCurrent()
+        assertEquals(1, starts)
+        connection.onSetupFinished(true)
+        runCurrent()
+        assertTrue(second.await())
+    }
+
+    @Test
+    fun aCancelledCallerLeavesNoWaiter() = runTest {
+        val connection = connection()
+        val result = async { connection.connect() }
+        runCurrent()
+        assertEquals(1, connection.waiting)
+        result.cancel()
+        runCurrent()
+        assertEquals(0, connection.waiting)
     }
 
     @Test
