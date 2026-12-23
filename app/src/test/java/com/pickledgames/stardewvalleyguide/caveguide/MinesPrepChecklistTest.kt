@@ -12,12 +12,15 @@ import com.pickledgames.stardewvalleyguide.farm.DailyDomains
 import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
 import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.FarmWrite
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,6 +32,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.util.concurrent.Callable
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -143,6 +147,47 @@ class MinesPrepChecklistTest {
         assertFalse(prep.isCustomChecked("Torch"))
         assertEquals("Reset keeps the lines", listOf("Torch"), prep.customItems())
         assertTrue("Reset is per farm", checklist(farm2).isChecked(item))
+    }
+
+    /** [removeCustomItem] is an edit (ASV-603's carry, pinned by ASV-630): clearing a set check reports nothing. */
+    @Test
+    fun removingACheckedCustomLineReportsNoCheckOff() = runBlocking {
+        val prep = checklist()
+        val reports = reports()
+        prep.addCustomItem("Torch")
+        prep.setCustomChecked("Torch", true)
+        assertEquals("the collector hears the box", 1, reports.size)
+        reports.clear()
+
+        prep.removeCustomItem("Torch")
+
+        assertFalse(prep.isCustomChecked("Torch"))
+        assertEquals(emptyList<FarmWrite>(), reports.toList())
+    }
+
+    /** [resetChecks] is an edit, as above: clearing every set check reports nothing. */
+    @Test
+    fun resetChecksReportsNoCheckOff() = runBlocking {
+        val prep = checklist()
+        val reports = reports()
+        prep.toggle("(O)286")
+        prep.addCustomItem("Torch")
+        prep.toggleCustom("Torch")
+        assertEquals("the collector hears the boxes", 2, reports.size)
+        reports.clear()
+
+        prep.resetChecks()
+
+        assertFalse(prep.isChecked("(O)286"))
+        assertFalse(prep.isCustomChecked("Torch"))
+        assertEquals(emptyList<FarmWrite>(), reports.toList())
+    }
+
+    /** Every report of [store] from now on, kept on the writer's thread. */
+    private fun reports(): MutableList<FarmWrite> {
+        val reports = CopyOnWriteArrayList<FarmWrite>()
+        room.scope().launch(Dispatchers.Unconfined, CoroutineStart.UNDISPATCHED) { store.writes.collect { reports += it } }
+        return reports
     }
 
     /**

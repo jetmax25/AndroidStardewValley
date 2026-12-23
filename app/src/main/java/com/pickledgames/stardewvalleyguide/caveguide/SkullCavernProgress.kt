@@ -35,10 +35,10 @@ import java.util.concurrent.ConcurrentHashMap
  * [player] at write time ([ChecklistPlayer.forWrite], DECISIONS A20).
  *
  * Every write is several one-row writes (the kit text, then the five luck flags, as iOS's `lastKit` setter; [update] skips the
- * flags when the luck is unchanged) under the
- * process-wide per-farm [lockFor], so two writers never interleave their rows and [update] decides from a read taken
- * inside the lock. iOS sends the kit and the luck through its edit store, past the check-off wrapper, so the luck
- * flags pass `checkOff = false` ([FarmStore.writes]).
+ * flags when the luck is unchanged) in **one** [FarmStore.inTransaction], so no reader and no killed process sees a half
+ * write (iOS writes them synchronously on the main actor), and under the process-wide per-farm [lockFor], so [update]
+ * decides from a read taken inside the lock. iOS sends the kit and the luck through its edit store, past the check-off
+ * wrapper, so the luck flags are written by [FarmStore.setCompletedNow], which reports nothing ([FarmStore.writes]).
  */
 class SkullCavernProgress(
     private val store: FarmStore,
@@ -58,10 +58,16 @@ class SkullCavernProgress(
         .distinctUntilChanged()
 
     /** An edit (iOS writes it past the check-off wrapper): the kit's counts as text, then its luck. */
-    suspend fun setLastKit(kit: RunKit) = lockFor(farmId).withLock { write(kit, player.forWrite(farmId)) }
+    suspend fun setLastKit(kit: RunKit) = lockFor(farmId).withLock {
+        val writePlayer = player.forWrite(farmId)
+        store.inTransaction { write(kit, writePlayer) }
+    }
 
     /** An edit (iOS writes it past the check-off wrapper): today's luck only (iOS `luckToday`'s setter). */
-    suspend fun setLuck(tier: LuckTier) = lockFor(farmId).withLock { writeLuck(tier, player.forWrite(farmId)) }
+    suspend fun setLuck(tier: LuckTier) = lockFor(farmId).withLock {
+        val writePlayer = player.forWrite(farmId)
+        store.inTransaction { writeLuck(tier, writePlayer) }
+    }
 
     /**
      * An edit (iOS writes it past the check-off wrapper): [transform] of the kit stored now. A read-modify-write: it
@@ -79,35 +85,42 @@ class SkullCavernProgress(
             luck(store.rows(farmId, CaveGuideDomains.SKULL_LUCK, writePlayer)),
         )
         val next = transform(stored)
-        store.setText(farmId, CaveGuideDomains.SKULL_CAVERN, LAST_KIT_ID, encode(next), writePlayer)
-        if (next.luck != stored.luck) writeLuck(next.luck, writePlayer)
+        store.inTransaction {
+            store.setTextNow(farmId, CaveGuideDomains.SKULL_CAVERN, LAST_KIT_ID, encode(next), writePlayer)
+            if (next.luck != stored.luck) writeLuck(next.luck, writePlayer)
+        }
         next
     }
 
     /** An edit (iOS writes it past the check-off wrapper): forgets the kit and today's luck (iOS `clear`). */
     suspend fun clear() = lockFor(farmId).withLock {
         val writePlayer = player.forWrite(farmId)
-        store.setText(farmId, CaveGuideDomains.SKULL_CAVERN, LAST_KIT_ID, null, writePlayer)
-        writeLuck(LuckTier.NEUTRAL, writePlayer)
+        store.inTransaction {
+            store.setTextNow(farmId, CaveGuideDomains.SKULL_CAVERN, LAST_KIT_ID, null, writePlayer)
+            writeLuck(LuckTier.NEUTRAL, writePlayer)
+        }
     }
 
-    /** iOS `lastKit`'s setter: the text first, then the luck. Callers hold [lockFor]. */
-    private suspend fun write(kit: RunKit, writePlayer: String) {
-        store.setText(farmId, CaveGuideDomains.SKULL_CAVERN, LAST_KIT_ID, encode(kit), writePlayer)
+    /** iOS `lastKit`'s setter: the text first, then the luck. Callers hold [lockFor] and an open transaction. */
+    private fun write(kit: RunKit, writePlayer: String) {
+        store.setTextNow(farmId, CaveGuideDomains.SKULL_CAVERN, LAST_KIT_ID, encode(kit), writePlayer)
         writeLuck(kit.luck, writePlayer)
     }
 
-    /** iOS `luckToday`'s setter: every other tier's flag (and neutral's) cleared, then [tier]'s set unless neutral. */
-    private suspend fun writeLuck(tier: LuckTier, writePlayer: String) {
+    /**
+     * iOS `luckToday`'s setter: every other tier's flag (and neutral's) cleared, then [tier]'s set unless neutral.
+     * Callers hold [lockFor] and an open transaction.
+     */
+    private fun writeLuck(tier: LuckTier, writePlayer: String) {
         for (each in LuckTier.entries) {
             if (each != tier || each == LuckTier.NEUTRAL) {
                 // An edit (iOS `editTracker`, `SkullCavernViewModel.swift:152`).
-                store.setCompleted(farmId, CaveGuideDomains.SKULL_LUCK, luckId(each), false, writePlayer, checkOff = false)
+                store.setCompletedNow(farmId, CaveGuideDomains.SKULL_LUCK, luckId(each), false, writePlayer)
             }
         }
         // An edit, as above (iOS `SkullCavernViewModel.swift:152`).
         if (tier != LuckTier.NEUTRAL) {
-            store.setCompleted(farmId, CaveGuideDomains.SKULL_LUCK, luckId(tier), true, writePlayer, checkOff = false)
+            store.setCompletedNow(farmId, CaveGuideDomains.SKULL_LUCK, luckId(tier), true, writePlayer)
         }
     }
 
