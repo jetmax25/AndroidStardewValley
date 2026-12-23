@@ -109,6 +109,8 @@ class ShellActivity : ComponentActivity() {
         shellViewedPlayer = viewedPlayer
         // ASV-622: reminders follow the farm day, after the start step so a new database's first farm exists.
         farmDayStart(lifecycleScope, store, coop, ProEntitlement.get(applicationContext).isPro, applicationContext)
+        // ASV-604: the check-off sounds and the launch count.
+        val services = shellServicesProvider(this, store)
         setContent {
             val farmName by farmNames.collectAsState()
             val feedback = rememberFeedbackComposer()
@@ -121,7 +123,9 @@ class ShellActivity : ComponentActivity() {
             ShellTheme(settings) {
                 themeProbe?.invoke()
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {
-                    StardewShell(farmName = farmName, navController = navController)
+                    services.Provide(navController) {
+                        StardewShell(farmName = farmName, navController = navController)
+                    }
                 }
             }
         }
@@ -240,6 +244,12 @@ class ShellActivity : ComponentActivity() {
         /** Seam for tests: what `onStop` calls, with `isChangingConfigurations` (ASV-622). */
         @VisibleForTesting
         var farmDayStopped: (Boolean) -> Unit = FarmDayFollow::stopped
+
+        /** Seam for tests: what builds the activity's [ShellServices] (ASV-604). */
+        @VisibleForTesting
+        var shellServicesProvider: (ComponentActivity, FarmStore) -> ShellServices = { activity, store ->
+            ShellServices(activity, store)
+        }
 
         /** Seam for tests: where the activity gets its [GuideData]. */
         @VisibleForTesting
