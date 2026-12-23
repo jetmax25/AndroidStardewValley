@@ -31,7 +31,8 @@ import org.robolectric.annotation.Config
 /**
  * ASV-568: [PrepChecklistModel] over a Room [FarmStore] and iOS's two-category fixture. Ports the seven prep cases of
  * iOS `MinesFinderPrepScreenTests.swift` (at `034ccf35`) by name; `testRemovingACustomLineClearsItsCheckThroughTheEditStore`
- * without its check-off count (no check-off hook until S8), as `removingACustomLineClearsItsCheck`.
+ * without its check-off count, as `removingACustomLineClearsItsCheck` (that the removal reports no check-off is
+ * `MinesPrepChecklistTest.removingACheckedCustomLineReportsNoCheckOff`'s).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -194,7 +195,7 @@ class PrepChecklistModelTest {
         assertEquals(listOf("(O)3"), opened)
     }
 
-    /** iOS's "the check-off store saw no second call" is not ported: one write path until S8's check-off hook. */
+    /** iOS's "the check-off store saw no second call" is `MinesPrepChecklistTest.removingACheckedCustomLineReportsNoCheckOff`. */
     @Test
     fun removingACustomLineClearsItsCheck() {
         val prep = model()
