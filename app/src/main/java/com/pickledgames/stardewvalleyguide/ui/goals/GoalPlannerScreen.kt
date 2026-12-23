@@ -16,19 +16,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.goals.GoalCheckOff
 import com.pickledgames.stardewvalleyguide.goals.GoalData
@@ -68,17 +69,11 @@ import com.pickledgames.stardewvalleyguide.ui.today.rememberTodaySprite
 
 /**
  * What the Goal Planner screen keeps beside its model, in its back-stack entry: the shell's openers, set while the screen
- * is composed and cleared when it leaves (DECISIONS A22), and whether the model has landed a load.
+ * is composed and cleared when it leaves (DECISIONS A22).
  */
 internal class GoalPlannerScreenHolder : ViewModel() {
     var openItem: ((String) -> Unit)? = null
     var onShowPaywall: (() -> Unit)? = null
-
-    /**
-     * True once the state has been unlocked and not loading, which the model only reaches with its plans read. Its later
-     * reloads (on resume, after an edit) then keep the plan drawn, as iOS shows loading only before its first snapshot.
-     */
-    var hasLoaded: Boolean by mutableStateOf(false)
 }
 
 /**
@@ -92,7 +87,12 @@ internal class GoalPlannerScreenHolder : ViewModel() {
 fun GoalPlannerScreen(deps: FarmDependencies, modifier: Modifier = Modifier) {
     val environment = LocalShellEnvironment.current
     val player = rememberChecklistPlayer()
-    val holder = viewModel(key = "goalPlanner/screen") { GoalPlannerScreenHolder() }
+    // The holders are remembered once per screen (A14): a screen fading out after its entry was popped never reads it.
+    val owner = checkNotNull(LocalViewModelStoreOwner.current) { "The Goal Planner needs a ViewModelStoreOwner" }
+    val holder = remember(owner) {
+        val factory = viewModelFactory { initializer { GoalPlannerScreenHolder() } }
+        ViewModelProvider.create(owner, factory)["goalPlanner/screen", GoalPlannerScreenHolder::class]
+    }
     val currentDeps by rememberUpdatedState(deps)
     DisposableEffect(holder) {
         holder.openItem = { currentDeps.openItem(it) }
@@ -102,32 +102,36 @@ fun GoalPlannerScreen(deps: FarmDependencies, modifier: Modifier = Modifier) {
             holder.onShowPaywall = null
         }
     }
-    val model = viewModel(key = "goalPlanner/model") {
-        val store = environment.farmStore
-        val guideData = environment.guideData
-        val checkOff = GoalCheckOff(store, guideData, player)
-        GoalPlannerModelHolder { scope ->
-            GoalPlannerModel(
-                GoalPlannerDependencies(
-                    farm = store.currentFarm(),
-                    player = player.viewed(store),
-                    isPro = deps.isPro,
-                    onShowPaywall = { holder.onShowPaywall?.invoke() },
-                    openItem = { holder.openItem?.invoke(it) },
-                    data = { farm -> GoalData(store, guideData, farm, player) },
-                    goals = { farmId -> GoalStore(store, farmId) },
-                    checkOff = { farm, kind, id -> checkOff(farm, kind, id) },
-                ),
-                scope,
-            )
+    val model = remember(owner) {
+        val factory = viewModelFactory {
+            initializer {
+                val store = environment.farmStore
+                val guideData = environment.guideData
+                val checkOff = GoalCheckOff(store, guideData, player)
+                GoalPlannerModelHolder { scope ->
+                    GoalPlannerModel(
+                        GoalPlannerDependencies(
+                            farm = store.currentFarm(),
+                            player = player.viewed(store),
+                            isPro = deps.isPro,
+                            onShowPaywall = { holder.onShowPaywall?.invoke() },
+                            openItem = { holder.openItem?.invoke(it) },
+                            data = { farm -> GoalData(store, guideData, farm, player) },
+                            goals = { farmId -> GoalStore(store, farmId) },
+                            checkOff = { farm, kind, id -> checkOff(farm, kind, id) },
+                        ),
+                        scope,
+                    )
+                }
+            }
         }
-    }.model
+        ViewModelProvider.create(owner, factory)["goalPlanner/model", GoalPlannerModelHolder::class].model
+    }
     LifecycleResumeEffect(model) {
         model.reload()
         onPauseOrDispose { }
     }
     val state by model.state.collectAsState()
-    SideEffect { if (state.isPro && !state.isLoading) holder.hasLoaded = true }
     val scope = rememberCoroutineScope()
     val actions = GoalPlannerActions(
         showPaywall = model::showPaywall,
@@ -141,7 +145,7 @@ fun GoalPlannerScreen(deps: FarmDependencies, modifier: Modifier = Modifier) {
     )
     GoalPlannerContent(
         state = state,
-        isFirstLoad = state.isLoading && !holder.hasLoaded,
+        isFirstLoad = state.isLoading && !state.hasLoaded,
         farmName = rememberShellFarmName(),
         sprite = rememberTodaySprite(environment.guideData),
         actions = actions,

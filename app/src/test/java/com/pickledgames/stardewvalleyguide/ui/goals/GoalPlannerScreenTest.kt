@@ -2,14 +2,18 @@ package com.pickledgames.stardewvalleyguide.ui.goals
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -25,6 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.checklists.CoopTestPlayers
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.FarmRoute
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
@@ -37,6 +42,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionTables
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionTrackers
+import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -55,6 +61,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -200,7 +207,8 @@ class GoalPlannerScreenTest {
         waitFor(hasTestTag(GoalPlannerTags.REMOVE))
         val id = "produceShipped|${parsnip.id}"
         scrollTo(row(id, GoalKind.PERFECTION))
-        assertTrue(!exists(row("produceShipped|${potato.id}", GoalKind.PERFECTION)))
+        // Absent from the whole list, not only off screen: scrolling to it finds nothing.
+        assertThrows(AssertionError::class.java) { scrollTo(row("produceShipped|${potato.id}", GoalKind.PERFECTION)) }
         markDone(id, GoalKind.PERFECTION)
         compose.waitUntil(TIMEOUT) { !exists(row(id, GoalKind.PERFECTION)) }
         assertTrue(parsnip.id in done(PerfectionTrackers.SHIPPED, sam))
@@ -255,11 +263,172 @@ class GoalPlannerScreenTest {
         compose.waitUntil(TIMEOUT) { !exists(row(PARSNIP)) }
     }
 
+    @Test
+    fun aPlannedGoalsDeadlineFollowsTheSeasonMenuAndTheYearStepper() {
+        addGoal()
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        custom(hasTestTag(GoalPlannerTags.YEAR), "Increase")
+        waitForDeadline(Season.WINTER to 2)
+        compose.onNodeWithTag(GoalPlannerTags.SEASON).performClick()
+        compose.onNodeWithText("Fall").performClick()
+        waitForDeadline(Season.FALL to 2)
+        scrollTo(hasTestTag(GoalPlannerTags.section("Spring, Year 1")))
+    }
+
+    @Test
+    fun theGoalMenuShowsTheChosenGoal() {
+        addGoal()
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        chooseGoal(GoalKind.PERFECTION)
+        // Not planned: Plan it, and no deadline card for a goal that takes none.
+        waitFor(hasTestTag(GoalPlannerTags.START))
+        compose.onNodeWithTag(GoalPlannerTags.SEASON).assertDoesNotExist()
+        compose.onNodeWithTag(GoalPlannerTags.REMOVE).assertDoesNotExist()
+        chooseGoal(GoalKind.COMMUNITY_CENTER)
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        compose.onNodeWithTag(GoalPlannerTags.SEASON).assertExists()
+    }
+
+    @Test
+    fun aGoalWithNoDeadlineSaysSo() {
+        addGoal(GoalKind.PERFECTION)
+        show()
+        waitFor(hasContentDescription(GoalStrings.NO_DEADLINE))
+        compose.onNodeWithTag(GoalPlannerTags.SEASON).assertDoesNotExist()
+        compose.onNodeWithTag(GoalPlannerTags.YEAR).assertDoesNotExist()
+    }
+
+    @Test
+    fun aGoalWithNothingLeftSaysSo() {
+        // The Joja route has no bundles to fill.
+        runBlocking { store.updateContext(farmId) { it.copy(route = FarmRoute.JOJA) } }
+        addGoal()
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.DONE))
+        compose.onNodeWithContentDescription(GoalStrings.EVERYTHING_DONE).assertExists()
+    }
+
+    /** A farm switch under the open screen: the other farm's plans are a first load again. */
+    @Test
+    fun aFarmSwitchShowsLoadingNotTheNotPlannedScreen() {
+        val other = runBlocking { store.createFarm("Second", FarmType.Standard) }
+        addGoal()
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        val release = CountDownLatch(1)
+        try {
+            room.db.queryExecutor.execute { release.await(20, TimeUnit.SECONDS) }
+            // The pref alone: `selectFarm` would query the held thread.
+            preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, other).commit()
+            waitFor(hasTestTag(GoalPlannerTags.LOADING))
+            compose.onNodeWithTag(GoalPlannerTags.START).assertDoesNotExist()
+        } finally {
+            release.countDown()
+        }
+        waitFor(hasTestTag(GoalPlannerTags.START))
+    }
+
+    /** Recomposed from saved state, as after a rotation: the model is the same one, and the openers are set again. */
+    @Test
+    fun aRestoredScreenKeepsItsPlanAndItsOpeners() {
+        addGoal()
+        val restore = StateRestorationTester(compose)
+        show(restore::setContent)
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        val release = CountDownLatch(1)
+        try {
+            room.db.queryExecutor.execute { release.await(20, TimeUnit.SECONDS) }
+            restore.emulateSavedInstanceStateRestore()
+            // At once, with no wait: a new model would be loading.
+            compose.onNodeWithTag(GoalPlannerTags.REMOVE).assertExists()
+            compose.onNodeWithTag(GoalPlannerTags.LOADING).assertDoesNotExist()
+        } finally {
+            release.countDown()
+        }
+        scrollTo(row(PARSNIP))
+        compose.onNode(row(PARSNIP)).performClick()
+        assertEquals(listOf("(O)24"), opened)
+    }
+
+    // A13: an edit survives the screen leaving at once. With Room's thread held so the write is still under way, the
+    // control is used and the screen removed; a plain `launch` is cancelled with the screen and stores nothing.
+
+    @Test
+    fun leavingAtOnceCannotCancelPlanIt() {
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.START))
+        val click = compose.onNodeWithTag(GoalPlannerTags.START).fetchSemanticsNode().config[SemanticsActions.OnClick]
+        leaveAtOnce { click.action?.invoke() }
+        compose.waitUntil(TIMEOUT) { storedGoals().size == 1 }
+    }
+
+    @Test
+    fun leavingAtOnceCannotCancelADeadlineChange() {
+        addGoal()
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        val increase = action(hasTestTag(GoalPlannerTags.YEAR), "Increase")
+        leaveAtOnce { increase.action() }
+        compose.waitUntil(TIMEOUT) { storedGoals().single().targetYear == 2 }
+    }
+
+    @Test
+    fun leavingAtOnceCannotCancelRemoveGoal() {
+        addGoal()
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        val click = compose.onNodeWithTag(GoalPlannerTags.REMOVE).fetchSemanticsNode().config[SemanticsActions.OnClick]
+        leaveAtOnce { click.action?.invoke() }
+        compose.waitUntil(TIMEOUT) { storedGoals().isEmpty() }
+    }
+
+    @Test
+    fun leavingAtOnceCannotCancelACheckOff() {
+        addGoal()
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        scrollTo(row(PARSNIP))
+        val markDone = action(row(PARSNIP), StardewComponentStrings.MARK_DONE)
+        leaveAtOnce { markDone.action() }
+        compose.waitUntil(TIMEOUT) {
+            "spring-crops-bundle.(O)24" in done(TrackerDomains.CC_STANDARD, ProgressScope.HOST)
+        }
+    }
+
+    private fun leaveAtOnce(use: () -> Unit) {
+        compose.waitForIdle()
+        val release = CountDownLatch(1)
+        room.db.queryExecutor.execute { release.await(20, TimeUnit.SECONDS) }
+        try {
+            compose.runOnUiThread { use() }
+            compose.runOnUiThread { visible.value = false }
+            compose.waitForIdle()
+            compose.onNodeWithTag(GoalPlannerTags.PICKER).assertDoesNotExist()
+        } finally {
+            release.countDown()
+        }
+    }
+
+    private fun storedGoals() = runBlocking { withTimeout(TIMEOUT) { GoalStore(store, farmId).all() } }
+
+    private fun waitForDeadline(expected: Pair<Season, Int>) = compose.waitUntil(TIMEOUT) {
+        storedGoals().single().let { it.targetSeason to it.targetYear } == expected
+    }
+
+    private fun chooseGoal(kind: GoalKind) {
+        compose.onNodeWithTag(GoalPlannerTags.PICKER).performClick()
+        compose.onNodeWithText(kind.title).performClick()
+    }
+
     private fun addGoal(kind: GoalKind = GoalKind.COMMUNITY_CENTER, season: Season = Season.WINTER) = runBlocking {
         GoalStore(store, farmId).add(kind.raw, season.takeIf { kind.takesDeadline }, 1.takeIf { kind.takesDeadline })
     }
 
-    private fun show() {
+    private val visible = mutableStateOf(true)
+
+    private fun show(setContent: (@Composable () -> Unit) -> Unit = compose::setContent) {
         val environment = liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), room.scope(), coop.coop)
         val deps = FarmDependencies(
             guideData = guideData,
@@ -271,12 +440,13 @@ class GoalPlannerScreenTest {
             isPro = isPro,
             onShowPaywall = { paywalls++ },
         )
-        compose.setContent {
+        setContent {
             StardewTheme(language = "en") {
                 CompositionLocalProvider(
                     LocalShellEnvironment provides environment,
                     LocalLifecycleOwner provides owner,
                 ) {
+                    if (!visible.value) return@CompositionLocalProvider
                     val nav = rememberNavController()
                     NavHost(nav, startDestination = FarmHubRoute.GoalPlanner.route(ShellTab.Farm)) {
                         farmDestinations(ShellTab.Farm) { deps }
@@ -316,10 +486,12 @@ class GoalPlannerScreenTest {
     }
 
     private fun custom(matcher: SemanticsMatcher, label: String) {
-        val action = compose.onNode(matcher).fetchSemanticsNode().config[SemanticsActions.CustomActions]
-            .single { it.label == label }
+        val action = action(matcher, label)
         compose.runOnUiThread { action.action() }
     }
+
+    private fun action(matcher: SemanticsMatcher, label: String) =
+        compose.onNode(matcher).fetchSemanticsNode().config[SemanticsActions.CustomActions].single { it.label == label }
 
     private fun done(domain: String, playerId: String): Set<String> =
         runBlocking { withTimeout(TIMEOUT) { store.completedIds(farmId, domain, playerId).first() } }
