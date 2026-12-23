@@ -38,7 +38,7 @@ In `…/goals/`:
 - [x] `GoalDataTest` ports the data cases of `GoalPlannerWiringTests` over bundled tables: CC slots; Parsnip in Spring ("Spring Crops Bundle|Parsnip"); ticked slot absent; remixed farm uses remixed bundles with no check-off; Joja route empty; walnut rows 64 totalling 130, 61 open after 3 found, empty at 100; Perfection items vs milestones; unknown stored kind skipped. Plus from `GoalPlannerScreenWiringTests`: "any 5 of 9" on 9 Exotic Foraging rows; "The game uses 4 of these" on 6 rows; The Missing Bundle locked; locked walnuts never in today's bucket (24 west rows; 64 locked without the island).
 - [x] `GoalDataTest.eachRowClassChecksOffItsOwnTracker` fails if any check-off writes the wrong domain or player; `goalEditsAndPlanningNeverCheckOff`.
 - [x] `GoalPlannerModelTest` ports all 8 cases of `GoalPlannerViewModelTests.swift` (At risk first/absent; only current-season rows checkable; milestones not checkable; box runs the check-off and the row leaves; edits never check off; loading until plans land; locked loads nothing and unlocks live) and `plansAreBuiltOffTheMainThread`.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
@@ -62,7 +62,9 @@ In `…/goals/`:
 ## Close-out
 
 - Tests: `GoalDataTest` 18, `GoalPlannerModelTest` 12 (the 8 iOS view-model cases and `plansAreBuiltOffTheMainThread`, plus the Pro first frame, the draft year and farm switch, and an unknown kind), `GoalStoreTest` 13 (two added).
-- Local: the `goals`, `farm`, `itemdetail` and `checklists` tests, `assembleDebug`, `lintDebug` and the four Python checks passed. The full validate command was not run locally (loaded machine); CI runs it.
+- Local: the `goals`, `farm`, `itemdetail` and `checklists` tests, `assembleDebug`, `lintDebug` and the four Python checks passed. The full validate command was not run locally (loaded machine).
+- Validate: CI run 51413603939 passed on `02f6a412`.
+- Commit: `02f6a412` (merge of `master` into the ticket commits).
 - Proven to fail (broken on purpose, then restored):
   - no lock in `add` → `twoThreadsAddingTheSameKind_makeOneGoal`, `twoThreadsAddingDifferentKinds_keepBothIds`; no lock in `update` → `anUpdateRacingARemove_doesNotBringTheGoalBack`
   - a goal edit writing a flag → `goalEditsAndPlanningNeverCheckOff`
