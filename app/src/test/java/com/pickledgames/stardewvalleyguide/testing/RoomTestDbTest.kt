@@ -61,6 +61,8 @@ import java.io.PrintStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * ASV-531: [RoomTestDb]'s [TestWatchdog]. A hung database test fails at the bound with every thread's stack, the test
@@ -690,8 +692,18 @@ class RoomTestDbTest {
     @OptIn(InternalForInheritanceCoroutinesApi::class)
     @Test
     fun aFailedStep_doesNotSkipTheNext() {
+        // The delegated context operations would hand out the real job: each answers with this one.
         val unreadable = object : Job by Job() {
             override val isCompleted: Boolean get() = error(UNREADABLE)
+
+            @Suppress("UNCHECKED_CAST")
+            override fun <E : CoroutineContext.Element> get(key: CoroutineContext.Key<E>): E? =
+                if (key == Job) this as E else null
+
+            override fun <R> fold(initial: R, operation: (R, CoroutineContext.Element) -> R): R = operation(initial, this)
+
+            override fun minusKey(key: CoroutineContext.Key<*>): CoroutineContext =
+                if (key == Job) EmptyCoroutineContext else this
         }
         var openWhenItRan = false
         val failure = runRule(RoomTestDb(joinTimeoutMillis = SHORT_WAIT)) { db ->

@@ -54,8 +54,9 @@ class CheckSoundPlayerTest {
 
         override fun release() = Unit
     }
+    private var clock = 0L
     private val player = CheckSoundPlayer(
-        settings.isMuted, { audio.ringerMode == AudioManager.RINGER_MODE_NORMAL }, fake,
+        settings.isMuted, { audio.ringerMode == AudioManager.RINGER_MODE_NORMAL }, fake, { clock },
     )
 
     @Before
@@ -150,6 +151,51 @@ class CheckSoundPlayerTest {
         }
 
         assertEquals(emptyList<CheckSound>(), played)
+    }
+
+    /** iOS ignores `play()` while the same sound is still playing; the other sound is not held back. */
+    @Test
+    fun aSoundStillPlayingIsNotStartedAgain() {
+        fun write(checked: Boolean) = runBlocking {
+            player.onWrite(FarmWrite.CheckOff(farm, DOMAIN, "one", "host", checked, true, false))
+        }
+
+        write(true)
+        clock = CheckSound.Check.playingMillis - 1
+        write(true)
+        write(false)
+        assertEquals(listOf(CheckSound.Check, CheckSound.Uncheck), played)
+
+        clock = CheckSound.Check.playingMillis
+        write(true)
+        write(false)
+        assertEquals(listOf(CheckSound.Check, CheckSound.Uncheck, CheckSound.Check), played)
+    }
+
+    /** The shipped wiring ([CheckSoundPlayer.create]): the app's mute setting and the device's ringer. */
+    @Test
+    fun theShippedPlayerIsSilentWhenMutedOrTheRingerIsNotNormal() {
+        val app = AppSettings.create(context)
+        val write = FarmWrite.CheckOff(farm, DOMAIN, "one", "host", true, true, false)
+        fun heard(): List<CheckSound> {
+            played.clear()
+            runBlocking { CheckSoundPlayer.create(context, fake).onWrite(write) }
+            return played.toList()
+        }
+        try {
+            app.setMuted(false)
+            assertEquals(listOf(CheckSound.Check), heard())
+            app.setMuted(true)
+            assertEquals("muted", emptyList<CheckSound>(), heard())
+            app.setMuted(false)
+            for (mode in listOf(AudioManager.RINGER_MODE_VIBRATE, AudioManager.RINGER_MODE_SILENT)) {
+                audio.ringerMode = mode
+                assertEquals("ringer mode $mode", emptyList<CheckSound>(), heard())
+            }
+        } finally {
+            app.setMuted(false)
+            audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
+        }
     }
 
     @Test
