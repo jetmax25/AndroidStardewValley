@@ -49,7 +49,8 @@
 ## Close-out
 
 - Branch `parity/ASV-612-goal-planner-screen`.
-- Tests: `GoalPlannerScreenTest` (9), `GoalPlannerScreenshotTest` (4 goldens), `ShellHubsTest` (the replaced case), `ShellActivityTest` (the Coming soon case now on Crop Planner; new `goalPlannerRow_opensTheLockedPlanner_andUnlockProOpensTheProPage`).
+- Tests: `GoalPlannerScreenTest` (9), `GoalPlannerScreenshotTest` (4 goldens), `ShellHubsTest` (the replaced case), `ShellActivityTest` (the Coming soon case now on Crop Planner; new `goalPlannerRow_opensTheLockedPlanner_andUnlockProOpensTheProPage`, seen failing with the paywall opener unwired).
 - Proven to fail by breaking the code: farmhand case (`GoalData` without the player), controls case (openers unset), locked case (paywall unset; gate always open), reload-on-resume case (no reload), loading case (no latch), Plan it, check-off (`plannedParsnipBoxLeavesTheScreen`), purchase and title cases; the 4 goldens (another bar title); `ShellHubsTest` (Crop Planner on another route).
 - Files outside the ticket's list: `ui/shell/StardewShell.kt` (one KDoc line that named the planners as Coming soon).
+- Local runs: `assembleDebug`, `lintDebug`, the goals, shell, farm, pro and route test classes and the Python checks; the full validate command is CI's.
 - Follow-ups: quick taps on the year stepper can each step from the value drawn before the reload.
