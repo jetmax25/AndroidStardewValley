@@ -29,6 +29,7 @@ import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesSource
 import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
 import com.pickledgames.stardewvalleyguide.ui.villagers.FriendshipEditorEdits
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
+import com.pickledgames.stardewvalleyguide.widgets.WidgetRefresher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -413,6 +414,7 @@ class RoomTestDb(
             add(ProcessLock("CraftingProgress.lock", "", CraftingProgress.lock, owner = null, mapKey = null))
             add(ProcessLock("PerfectionListModels.toggleLock", "", PerfectionListModels.toggleLock, owner = null, mapKey = null))
             add(ProcessLock("FriendshipProgress.giftLock", "", FriendshipProgress.giftLock, owner = null, mapKey = null))
+            add(ProcessLock("WidgetRefresher.lock", "", WidgetRefresher.lock, owner = null, mapKey = null))
         }
 
         /** The villager page's editor lock map's name in a failure (`FriendshipEditorEdits.editLockFor(1, "Abigail")`). */
