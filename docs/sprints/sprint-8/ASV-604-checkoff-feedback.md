@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | ASV-603 (`farm/FarmWrite.kt`), ASV-622 (edits `ShellActivity.kt` first) |
+| in-review | logic | ASV-603 (`farm/FarmWrite.kt`), ASV-622 (edits `ShellActivity.kt` first) |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (the sound is stored, played now)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/ShellHostViewController.swift` (`CheckSound`, `CheckSoundHook`); `StardewValleyGuide/StardewValleyGuide/Assets/Sounds/{Check,Uncheck}.m4a`; `AppDelegate.swift` (`updateLogins`); tests `ShellHostViewControllerTests.swift`.
@@ -24,10 +24,10 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 
 ## Acceptance criteria
 
-- [ ] `CheckSoundPlayerTest` (fake player) ports: a check-on plays check and an un-check uncheck; neither when muted; More's sound row changes what the check sound reads; no sound on silent ringer; `changed = false` and imports are silent. Fails if ticking a box makes no sound.
-- [ ] `bothSoundFilesShip`: both raw resources open; the player requests no audio focus.
-- [ ] `LaunchCounterTest`: one increment per process, existing value kept.
-- [ ] A `ShellActivity` test: ticking a box in the running shell reaches the player.
+- [x] `CheckSoundPlayerTest` (fake player) ports: a check-on plays check and an un-check uncheck; neither when muted; More's sound row changes what the check sound reads; no sound on silent ringer; `changed = false` and imports are silent. Fails if ticking a box makes no sound.
+- [x] `bothSoundFilesShip`: both raw resources open; the player requests no audio focus.
+- [x] `LaunchCounterTest`: one increment per process, existing value kept.
+- [x] A `ShellActivity` test: ticking a box in the running shell reaches the player.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -36,7 +36,24 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 |---|---|
 | Ringer mode stands in for the iOS silent switch. | D5 platform equivalent. |
 | Reuse `NUMBER_OF_LOGINS`. | It is the shipped app's launch count; a new key would restart every user's ad-free launches. |
+| `LaunchCounter` repeats the key's string instead of editing `LoginManager` (its constant is private). | `LaunchCounterTest` reads the new value back through `LoginManager`, so the two cannot drift. |
+| `ShellServices` takes a defaulted third argument, the `CheckSoundPlayer`. | The test seam; callers still write `ShellServices(activity, store)`. |
+| The player reads `AppSettings.isMuted.first()` at each write. | A change on More counts at once, with no new accessor on `AppSettings`. |
+| The `SoundPool` is loaded per activity and released on `ON_DESTROY`. | Nothing of the shell outlives its activity (A22). |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+Tests added: `checkoff/CheckSoundPlayerTest` (9), `pro/LaunchCounterTest` (2), `ui/shell/ShellCheckSoundTest` (1, in `testDebug` because `ShellActivity` is debug-only).
+
+Each was seen to fail with the code broken on purpose, then restored:
+- dropping the `changed`, muted and ringer guards, requesting audio focus, emptying `check.m4a`, removing the once-per-process cache and removing the collector failed eight of them;
+- playing on an import, swapping the two sounds and lowering the volume failed the check-on, import and device-sound tests;
+- reading another preferences key failed both `LaunchCounterTest` tests.
+
+Commands, after merging `origin/master` with ASV-622:
+- `./gradlew testDebugUnitTest --tests` on `CheckSoundPlayerTest`, `LaunchCounterTest`, `ShellCheckSoundTest`, `ShellFarmDayTest`, `ShellActivityTest`, `ShellActivityStartTest`, `ShellPlayerSwitchTest`, `ShellThemeTest`, `ShellScreenshotTest`, then `assembleDebug lintDebug`: `BUILD SUCCESSFUL in 20m 29s`, 53 tests, 0 failures.
+- `check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check`: all pass.
+
+Left open: the old `MainActivity` also adds to `NUMBER_OF_LOGINS`, so a debug process that opens both apps counts two. The sounds were not heard on a device.
+
+The full validate command was not run locally (the Mac is shared and loaded); CI runs it, so that box stays unticked.
