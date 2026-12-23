@@ -31,7 +31,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 
 - [x] `FarmWriteTest` (`RoomTestDb`) ports: a tracker toggle reports; `setCompleted` to the stored state reports `changed = false`; values, texts and daily reset report nothing; a to-do tick over a set flag reports changed; an edit (`checkOff = false`) and an import report no check-off; a gift reports quiet only; a bundle's completing slot sets the milestone and an extra slot does not. Fails if a check-on emits nothing.
 - [x] Close-out table lists every writer call site as check-off or edit, with the iOS line for each edit.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
@@ -81,7 +81,7 @@ Not writers of the three, so they report nothing: every `setValue` / `setText` /
 - `testDebugUnitTest --tests '*.farm.FarmWriteTest'`: BUILD SUCCESSFUL, 14 tests.
 - Full validate run locally: `assembleDebug` done; `testDebugUnitTest` stopped by Gradle's "Timeout has been exceeded" under load (load average 40 to 140), no test reported failed before it. The four Python checks passed.
 - Affected packages (`farm`, `itemdetail`, `caveguide`, `villagers`, `checklists`, `today`, `ui.checklists`, `ui.itemdetail`, `ui.caveguide`, `ui.villagers`, `ui.today`) plus `lintDebug`: BUILD SUCCESSFUL in 10m 39s.
-- The full validate command is proven by CI on the PR head (box 3).
+- Full validate command: CI `build` passed on `536349c0` (18m16s, run 51367384845).
 
 **Proven to fail** (code broken, then restored): with check-off reports dropped, `Imported` sent from a rolled-back import, `setValue` reporting and `logGift` not reporting, 12 of the 14 tests failed; with `checkOff` ignored and `Imported` dropped, the other two (`anEditReportsNoCheckOffAndStillWrites`, `anImportReportsImportedAndNoCheckOff`) failed.
 
