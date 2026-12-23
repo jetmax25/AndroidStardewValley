@@ -98,7 +98,7 @@ class ParrotUnlocksModel(
     /** The row's box: bought / not bought. */
     suspend fun toggle(unlockId: String) {
         // A check-off on iOS (`tracker.toggle(.parrotUnlocks, …)` through the host's wrapper; `IslandWiringTests`
-        // `testTheBoxesAreCheckOffsAndNothingElseIs`). S8 wires the hook in `IslandSource.toggle`.
+        // `testTheBoxesAreCheckOffsAndNothingElseIs`). [FarmStore.writes] reports it.
         source.toggle(IslandDomains.PARROT_UNLOCKS, unlockId)
     }
 

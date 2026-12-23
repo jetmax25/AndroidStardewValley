@@ -35,6 +35,7 @@ class HeartEventProgress(
 
     fun isSeen(eventId: Int): Flow<Boolean> = seenIds().map { eventId in it }.distinctUntilChanged()
 
+    /** A check-off, as [toggle] and [toggleIf] are. */
     suspend fun setSeen(eventId: Int, seen: Boolean) =
             store.setCompleted(farmId, TrackerDomains.VILLAGER_EVENT_IDS, entityId(eventId), seen, writePlayer())
 

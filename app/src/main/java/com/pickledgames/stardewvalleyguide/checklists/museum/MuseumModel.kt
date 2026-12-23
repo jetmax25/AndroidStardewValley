@@ -226,7 +226,7 @@ class MuseumModel(private val store: FarmStore, private val guideData: GuideData
         search: StardewListSearch = StardewListSearch(),
     ): Flow<List<MuseumSection>> = snapshot(farm).map { it.sections(options, kind, search) }
 
-    /** Flips row [rowId]'s donation on [farm], the read and the write in one transaction. iOS `toggle(_:)`. */
+    /** Flips row [rowId]'s donation on [farm], the read and the write in one transaction. A check-off; iOS `toggle(_:)`. */
     suspend fun toggle(farm: StoredFarm, rowId: String) {
         store.toggleCompleted(farm.id, TrackerDomains.MUSEUM, rowId)
     }

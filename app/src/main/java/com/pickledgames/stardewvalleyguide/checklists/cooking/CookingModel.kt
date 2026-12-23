@@ -210,7 +210,7 @@ class CookingModel(
 
     /**
      * Flips [dish]'s cooked flag on [farm] for the player viewed **now** ([ChecklistPlayer.forWrite], iOS `farmhandID()`
-     * at write time), the read and the write in one transaction. iOS `toggleDish`.
+     * at write time), the read and the write in one transaction. A check-off; iOS `toggleDish`.
      */
     suspend fun toggle(farm: StoredFarm, dish: Dish) {
         store.toggleCompleted(farm.id, TrackerDomains.COOKED_DISHES, dish.entityId, player.forWrite(farm.id))

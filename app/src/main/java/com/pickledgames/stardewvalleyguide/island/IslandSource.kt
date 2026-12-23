@@ -145,7 +145,7 @@ class IslandSource(
         val farmId = farm.currentWhileActive(scope)?.id ?: return
         // A check-off on iOS for all four boxes: `IslandWiringTests.testTheBoxesAreCheckOffsAndNothingElseIs` (walnut,
         // unlock) and `testTheSlotAndScrapBoxesAreCheckOffsAndTheTradersControlsAreNot` (slot, scrap), all through the
-        // one `tracker: trackerProgress` (`AppShellCoordinator.swift:529`). S8 wires the hook here.
+        // one `tracker: trackerProgress` (`AppShellCoordinator.swift:529`). [FarmStore.writes] reports it.
         store.toggleCompleted(farmId, domain, id, player.forWrite(farmId))
     }
 

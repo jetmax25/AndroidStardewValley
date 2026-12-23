@@ -173,7 +173,7 @@ private fun SecretAreas(
         if (loaded && model != null && state != null) {
             secretAreaRows(
                 state = state,
-                // A check-off (LANES rule 17: iOS counts the box through its check-off wrapper, S8 wires the hook; a test
+                // A check-off (LANES rule 17: iOS counts the box through its check-off wrapper; a test
                 // asserts the completion flag written); no go-back (iOS reloads in place).
                 onToggle = { areaId -> editScope.launchEdit { model.toggle(areaId) } },
                 perform = model::perform,
