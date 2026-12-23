@@ -53,6 +53,7 @@ class GoalPlannerModelTest {
     private val calls = ArrayList<String>()
     private var loads = 0
     private var hold: CompletableDeferred<Unit>? = null
+    private var broken = false
     private val built = ArrayList<Boolean>()
 
     // Wiki "Parsnip": Spring. Wiki "Pufferfish": Summer.
@@ -84,6 +85,7 @@ class GoalPlannerModelTest {
         override suspend fun requirements(kind: GoalKind): List<GoalRequirement> {
             loads++
             hold?.await()
+            check(!broken) { "no tables" }
             return this@GoalPlannerModelTest.requirements[kind].orEmpty()
         }
 
@@ -315,5 +317,70 @@ class GoalPlannerModelTest {
         val state = model().await { !it.isLoading }
         assertNull(state.plan)
         assertEquals(0, loads)
+    }
+
+    @Test
+    fun aFailedFirstLoadStopsLoading() {
+        plan(GoalKind.COMMUNITY_CENTER)
+        broken = true
+        val model = model()
+        val failed = model.await { loads == 1 && !it.isLoading }
+        assertFalse(failed.hasLoaded)
+        assertNull(failed.plan)
+
+        // The next load starts over and lands.
+        broken = false
+        model.reload()
+        assertTrue(model.await { it.plan != null }.hasLoaded)
+    }
+
+    @Test
+    fun hasLoadedTurnsTrueWithTheFirstPlansAndStaysThroughAReload() {
+        plan(GoalKind.COMMUNITY_CENTER)
+        val gate = CompletableDeferred<Unit>()
+        hold = gate
+        val model = model()
+        assertFalse(model.await { loads == 1 }.hasLoaded)
+        gate.complete(Unit)
+        assertTrue(model.await { !it.isLoading }.hasLoaded)
+
+        val again = CompletableDeferred<Unit>()
+        hold = again
+        model.reload()
+        val reloading = model.await { loads == 2 }
+        assertTrue(reloading.isLoading)
+        assertTrue(reloading.hasLoaded)
+        again.complete(Unit)
+        model.await { !it.isLoading }
+    }
+
+    @Test
+    fun aChangeOfPlayerLoadsThePlansAgain() {
+        plan(GoalKind.COMMUNITY_CENTER)
+        val model = model()
+        model.await { it.plan != null }
+        requirements[GoalKind.COMMUNITY_CENTER] = listOf(pufferfish)
+
+        player.value = "farmhand"
+
+        val state = model.await { s -> s.rows().map { it.id } == listOf(pufferfish.id) }
+        assertEquals(2, loads)
+        assertFalse(state.isLoading)
+    }
+
+    /** The first load never answers: the second must cancel it, not queue behind it. */
+    @Test
+    fun aSupersededLoadIsDropped() {
+        plan(GoalKind.COMMUNITY_CENTER)
+        hold = CompletableDeferred()
+        val model = model()
+        model.await { loads == 1 }
+        hold = null
+        requirements[GoalKind.COMMUNITY_CENTER] = listOf(pufferfish)
+
+        player.value = "farmhand"
+
+        val state = model.await { s -> !s.isLoading && s.plan != null }
+        assertEquals(listOf(pufferfish.id), state.rows().map { it.id })
     }
 }
