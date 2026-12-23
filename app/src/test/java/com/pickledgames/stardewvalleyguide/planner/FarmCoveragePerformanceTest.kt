@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.planner
 import android.app.Application
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -53,6 +54,8 @@ class FarmCoveragePerformanceTest {
         // Unconfined compute: the recount happens inside the tap.
         val model = fixture.model(MutableStateFlow(farm))
         fixture.loaded(model, farm.id)
+        // The load's recount lands after the layout does, on Room's thread: wait for it before timing.
+        fixture.timed { model.state.first { it.rows.size == 900 } }
         model.selectTool(CoverageTool.DELUXE_SCARECROW)
         var removed = false
         val millis = median {

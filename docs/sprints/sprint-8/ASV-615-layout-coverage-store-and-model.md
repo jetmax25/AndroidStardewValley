@@ -44,6 +44,7 @@ In `…/planner/`:
 | Reads and writes go through one queue in the model; the writer is not cancelled with the holder's scope. | Edit order holds, a farm switched back to shows its last edit, and leaving the screen loses no write. |
 | A recount of at most 20,000 covered-tile checks runs inline; a larger one on `Dispatchers.Default`. Counts and rows may trail the placements by a moment for such a layout. | "Off the main thread when needed"; a tap on an ordinary layout updates at once. |
 | Edits are ignored until the current farm's layout has been read. | An edit before the read would overwrite the stored layout. |
+| Files outside Scope: `planner/PlannerTestSupport.kt`. | The shared fixture and held dispatcher for the planner tests. |
 | `FarmLayoutModel` takes the current-farm flow, an `isPro` `StateFlow`, `onShowPaywall`, a `CropGridStore` and a scope; the `ViewModel` holder is ASV-617's. | A14: the holder lives with the screen's back-stack entry. |
 
 ## Close-out

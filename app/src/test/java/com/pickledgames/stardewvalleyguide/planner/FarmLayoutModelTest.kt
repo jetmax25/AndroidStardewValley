@@ -242,8 +242,11 @@ class FarmLayoutModelTest {
             .drop(2)
         fixture.timed { fixture.grid.save(farm.id, items(*full.toTypedArray(), width = 30, height = 30)) }
         val compute = HeldDispatcher()
-        val model = fixture.model(current, compute = compute)
-        fixture.loaded(model, farm.id)
+        // The store is held too: the load then runs here, so its recount is queued by the time runAll returns.
+        val held = HeldDispatcher()
+        val model = fixture.model(current, compute = compute, grid = CropGridStore(fixture.farmStore(held)))
+        held.runAll()
+        assertTrue(model.now.isLoaded)
         assertEquals("not counted on this thread", 0, model.now.rows.size)
         model.tap(0, 0)
         model.tap(1, 0)
