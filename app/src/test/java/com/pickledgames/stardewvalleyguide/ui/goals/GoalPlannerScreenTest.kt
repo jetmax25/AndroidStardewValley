@@ -1,0 +1,333 @@
+package com.pickledgames.stardewvalleyguide.ui.goals
+
+import android.app.Application
+import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.rememberNavController
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.checklists.CoopTestPlayers
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
+import com.pickledgames.stardewvalleyguide.goals.GoalKind
+import com.pickledgames.stardewvalleyguide.goals.GoalStore
+import com.pickledgames.stardewvalleyguide.goals.GoalStrings
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.perfection.PerfectionTables
+import com.pickledgames.stardewvalleyguide.perfection.PerfectionTrackers
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
+import com.pickledgames.stardewvalleyguide.ui.farm.FarmHubRoute
+import com.pickledgames.stardewvalleyguide.ui.farm.farmDestinations
+import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.shell.liveShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/**
+ * ASV-612: iOS `GoalPlannerScreenTests.swift` at `034ccf35`, over a real farm, plus the wiring through the planner route.
+ * The screen is hosted through `farmDestinations` at the Farm hub's "Goal Planner" route, on a farm on Spring 1, Year 1.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(application = Application::class, sdk = [35], qualifiers = "w410dp-h1000dp")
+class GoalPlannerScreenTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val preferences = context.getSharedPreferences("goal-planner-screen-test", Context.MODE_PRIVATE)
+    private val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
+    private val guideData = GuideDataTestFiles.guideData()
+    private val farmId = room.db.getFarmDao().insertFarm(Farm("Hazel", FarmType.Standard))
+    private val coop = CoopTestPlayers(store, preferences, room.scope())
+    private val isPro = MutableStateFlow(true)
+    private val opened = ArrayList<String>()
+    private var paywalls = 0
+
+    /** Resumed until a test pauses it, so "shown again" can be driven. */
+    private val owner = object : LifecycleOwner {
+        val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
+        override val lifecycle: Lifecycle get() = registry
+    }
+
+    @After
+    fun clear() {
+        preferences.edit().clear().commit()
+    }
+
+    @Test
+    fun theScreenIsTitledGoalPlanner() {
+        show()
+        waitFor(hasContentDescription("Goal Planner", substring = true))
+        assertTrue(exists(hasContentDescription("Hazel", substring = true)))
+    }
+
+    @Test
+    fun withoutProTheScreenIsLockedAndUnlockProOpensThePaywall() {
+        isPro.value = false
+        addGoal()
+        show()
+        waitFor(hasContentDescription(StardewComponentStrings.UNLOCK_PRO, substring = true))
+        compose.onNodeWithContentDescription(StardewComponentStrings.UNLOCK_PRO, substring = true).performClick()
+        assertEquals(1, paywalls)
+        compose.onNodeWithTag(GoalPlannerTags.PICKER).assertDoesNotExist()
+        assertTrue(!exists(hasContentDescription("Parsnip", substring = true)))
+    }
+
+    @Test
+    fun aNewGoalOffersItsDeadlineAndPlanIt() {
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.START))
+        compose.onNodeWithTag(GoalPlannerTags.PICKER).assertExists()
+        compose.onNodeWithTag(GoalPlannerTags.SEASON).assertExists()
+        compose.onNodeWithTag(GoalPlannerTags.YEAR).assertExists()
+        assertTrue(exists(hasContentDescription(GoalStrings.NOT_PLANNED_YET)))
+        compose.onNodeWithTag(GoalPlannerTags.REMOVE).assertDoesNotExist()
+
+        // Plan it stores the drafted deadline; Remove goal takes it away again.
+        custom(hasTestTag(GoalPlannerTags.YEAR), "Increase")
+        compose.onNodeWithTag(GoalPlannerTags.START).performClick()
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        val stored = runBlocking { GoalStore(store, farmId).all().single() }
+        assertEquals(Season.WINTER to 2, stored.targetSeason to stored.targetYear)
+        compose.onNodeWithTag(GoalPlannerTags.REMOVE).performClick()
+        waitFor(hasTestTag(GoalPlannerTags.START))
+        assertEquals(0, runBlocking { GoalStore(store, farmId).all().size })
+    }
+
+    @Test
+    fun thePlanComposesEveryPartAndItsControlsAct() {
+        // A Spring deadline, so a Summer item is At risk.
+        addGoal(season = Season.SPRING)
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        compose.onNodeWithTag(GoalPlannerTags.PICKER).assertExists()
+        compose.onNodeWithTag(GoalPlannerTags.SEASON).assertExists()
+
+        for (section in listOf(GoalStrings.AT_RISK, "Spring, Year 1", GoalStrings.NO_KNOWN_SOURCE, GoalStrings.LOCKED)) {
+            scrollTo(hasTestTag(GoalPlannerTags.section(section)))
+        }
+        // A doable row has the box's action; it is one stop of at least 44 dp.
+        assertEquals(listOf(StardewComponentStrings.MARK_DONE), actionsOf(PARSNIP))
+        // A future row and a row with no source have no box.
+        assertEquals(emptyList<String>(), actionsOf(PUFFERFISH))
+        assertEquals(emptyList<String>(), actionsOf(VAULT))
+        for (id in listOf(PARSNIP, PUFFERFISH, VAULT)) {
+            scrollTo(row(id))
+            val height = compose.onNode(row(id)).getUnclippedBoundsInRoot().height
+            assertTrue("$id is $height tall", height >= 44.dp)
+        }
+
+        scrollTo(row(PUFFERFISH))
+        compose.onNode(row(PUFFERFISH)).performClick()
+        assertEquals(listOf("(O)128"), opened)
+        scrollTo(row(PARSNIP))
+        compose.onNode(row(PARSNIP)).performClick()
+        assertEquals(listOf("(O)128", "(O)24"), opened)
+    }
+
+    @Test
+    fun plannedParsnipBoxLeavesTheScreen() {
+        addGoal()
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        markDone(PARSNIP)
+        compose.waitUntil(TIMEOUT) { !exists(row(PARSNIP)) }
+        assertTrue("spring-crops-bundle.(O)24" in done(TrackerDomains.CC_STANDARD, ProgressScope.HOST))
+    }
+
+    /** The Perfection rows are per player: a farmhand's box is read and written for them, not the host (A20). */
+    @Test
+    fun aViewedFarmhandsPlanReadsAndWritesTheirRows() {
+        coop.farmhandViewed(farmId, "farmhand")
+        val sam = runBlocking { coop.player(farmId).forWrite(farmId) }
+        val shipping = runBlocking { PerfectionTables(guideData).shippingCollection() }
+        val parsnip = shipping.first { it.itemId == "(O)24" }
+        val potato = shipping.first { it.itemId == "(O)192" }
+        // The host shipped the parsnip and the farmhand the potato.
+        runBlocking {
+            store.setCompleted(farmId, PerfectionTrackers.SHIPPED, parsnip.id, true)
+            store.setCompleted(farmId, PerfectionTrackers.SHIPPED, potato.id, true, sam)
+        }
+        addGoal(GoalKind.PERFECTION)
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        val id = "produceShipped|${parsnip.id}"
+        scrollTo(row(id, GoalKind.PERFECTION))
+        assertTrue(!exists(row("produceShipped|${potato.id}", GoalKind.PERFECTION)))
+        markDone(id, GoalKind.PERFECTION)
+        compose.waitUntil(TIMEOUT) { !exists(row(id, GoalKind.PERFECTION)) }
+        assertTrue(parsnip.id in done(PerfectionTrackers.SHIPPED, sam))
+    }
+
+    @Test
+    fun aPurchaseUnlocksTheOpenScreen() {
+        isPro.value = false
+        addGoal()
+        show()
+        waitFor(hasContentDescription(StardewComponentStrings.UNLOCK_PRO, substring = true))
+        isPro.value = true
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        assertTrue(!exists(hasContentDescription(StardewComponentStrings.UNLOCK_PRO, substring = true)))
+    }
+
+    @Test
+    fun theFirstLoadShowsLoadingAndALaterReloadKeepsThePlan() {
+        addGoal()
+        val release = CountDownLatch(1)
+        val again = CountDownLatch(1)
+        try {
+            room.db.queryExecutor.execute { release.await(20, TimeUnit.SECONDS) }
+            show()
+            waitFor(hasTestTag(GoalPlannerTags.LOADING))
+            compose.onNodeWithTag(GoalPlannerTags.START).assertDoesNotExist()
+            release.countDown()
+            waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+
+            // Shown again while Room is busy: the plan stays, with no loading row.
+            room.db.queryExecutor.execute { again.await(20, TimeUnit.SECONDS) }
+            pauseAndResume()
+            compose.waitForIdle()
+            compose.onNodeWithTag(GoalPlannerTags.LOADING).assertDoesNotExist()
+            compose.onNodeWithTag(GoalPlannerTags.REMOVE).assertExists()
+        } finally {
+            release.countDown()
+            again.countDown()
+        }
+    }
+
+    @Test
+    fun aBoxTickedElsewhereLeavesWhenTheScreenIsShownAgain() {
+        addGoal()
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        scrollTo(row(PARSNIP))
+        runBlocking { store.setCompleted(farmId, TrackerDomains.CC_STANDARD, "spring-crops-bundle.(O)24", true) }
+        compose.waitForIdle()
+        assertTrue(exists(row(PARSNIP)))
+        pauseAndResume()
+        compose.waitUntil(TIMEOUT) { !exists(row(PARSNIP)) }
+    }
+
+    private fun addGoal(kind: GoalKind = GoalKind.COMMUNITY_CENTER, season: Season = Season.WINTER) = runBlocking {
+        GoalStore(store, farmId).add(kind.raw, season.takeIf { kind.takesDeadline }, 1.takeIf { kind.takesDeadline })
+    }
+
+    private fun show() {
+        val environment = liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), room.scope(), coop.coop)
+        val deps = FarmDependencies(
+            guideData = guideData,
+            farmStore = store,
+            push = {},
+            openItem = { opened += it },
+            listDisplayOptions = ListDisplayOptionsStore(preferences),
+            sprite = { SpriteResolver.resolve(context, it) },
+            isPro = isPro,
+            onShowPaywall = { paywalls++ },
+        )
+        compose.setContent {
+            StardewTheme(language = "en") {
+                CompositionLocalProvider(
+                    LocalShellEnvironment provides environment,
+                    LocalLifecycleOwner provides owner,
+                ) {
+                    val nav = rememberNavController()
+                    NavHost(nav, startDestination = FarmHubRoute.GoalPlanner.route(ShellTab.Farm)) {
+                        farmDestinations(ShellTab.Farm) { deps }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun pauseAndResume() {
+        compose.runOnUiThread { owner.registry.currentState = Lifecycle.State.STARTED }
+        compose.waitForIdle()
+        compose.runOnUiThread { owner.registry.currentState = Lifecycle.State.RESUMED }
+    }
+
+    private fun row(id: String, kind: GoalKind = GoalKind.COMMUNITY_CENTER) =
+        hasTestTag(GoalPlannerTags.row(kind, id))
+
+    private fun exists(matcher: SemanticsMatcher) = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+
+    private fun waitFor(matcher: SemanticsMatcher) = compose.waitUntil(TIMEOUT) { exists(matcher) }
+
+    private fun scrollTo(matcher: SemanticsMatcher) {
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .performScrollToNode(matcher)
+    }
+
+    private fun actionsOf(id: String): List<String> {
+        scrollTo(row(id))
+        val config = compose.onNode(row(id)).fetchSemanticsNode().config
+        return config.getOrElse(SemanticsActions.CustomActions) { emptyList() }.map { it.label }
+    }
+
+    private fun markDone(id: String, kind: GoalKind = GoalKind.COMMUNITY_CENTER) {
+        scrollTo(row(id, kind))
+        custom(row(id, kind), StardewComponentStrings.MARK_DONE)
+    }
+
+    private fun custom(matcher: SemanticsMatcher, label: String) {
+        val action = compose.onNode(matcher).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+            .single { it.label == label }
+        compose.runOnUiThread { action.action() }
+    }
+
+    private fun done(domain: String, playerId: String): Set<String> =
+        runBlocking { withTimeout(TIMEOUT) { store.completedIds(farmId, domain, playerId).first() } }
+
+    private companion object {
+        const val TIMEOUT = 20_000L
+        const val PARSNIP = "Spring Crops Bundle|Parsnip"
+        const val PUFFERFISH = "Specialty Fish Bundle|Pufferfish"
+        const val VAULT = "2,500 Bundle|2,500g"
+    }
+}
