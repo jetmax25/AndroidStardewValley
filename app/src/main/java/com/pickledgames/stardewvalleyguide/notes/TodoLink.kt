@@ -52,12 +52,13 @@ class TodoLink(
         )
 
         /**
-         * The "Add to to-do" link of [entityId] on [farmStore]'s current farm (iOS `AppShellCoordinator.todoLink(entityId:)`,
-         * `AppShellCoordinator.swift:1372-1379` at `034ccf35`: the shell's link over the to-do store, shared by the item,
-         * bundle and quest pages); null with no farm. One [TodoStore] per farm id (A14): a day change or a rename keeps
-         * it, a farm switch builds the new farm's, so no link outlives its farm. Re-emits on every change of the farm's
-         * to-dos, so "Added" follows a to-do ticked or removed elsewhere. The store's `today` is the farm row read fresh
-         * at each operation. Moved here from the item page's ViewModel by ASV-538.
+         * The "Add to to-do" link of [entityId] on [farmStore]'s current farm (iOS `AppShellCoordinator.addToTodoLink(for:)`,
+         * `AppShellCoordinator.swift:1360-1367`, the item page's, and `todoLink(entityId:)`, `:1372-1379`, the bundle
+         * and quest pages', both at `034ccf35`: the shell's link over the to-do store); null with no farm. One
+         * [TodoStore] per farm id (A13): a day change or a rename keeps it, a farm switch builds the new farm's, so no
+         * link outlives its farm. Re-emits on every change of the farm's to-dos, so "Added" follows a to-do ticked or
+         * removed elsewhere. The store's `today` is the farm row read fresh at each operation. Moved here from the item
+         * page's ViewModel by ASV-538.
          */
         @OptIn(ExperimentalCoroutinesApi::class)
         fun currentFarm(farmStore: FarmStore, entityId: String): Flow<TodoLink?> =
