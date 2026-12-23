@@ -77,7 +77,10 @@ Auto Backup (include-only rules, so anything not listed, such as `ads_settings`,
 | One `GlanceAppWidget` class per widget over a shared placeholder base. | Glance tells placed widgets apart by class. |
 | Extra tests: the manifest's backup attributes, the agent calling the scrub, no other way of writing a backed-up file (`openFileOutput`, `filesDir`, default preferences, DataStore, a second database), and `widgets/PlaceholderWidgetTest.kt`. | The listed tests would pass with the agent never scrubbing or the manifest not naming the rules. |
 | Edited outside Files: `app/src/test/resources/legacy_sprite_rule_cases.tsv` (one generated `ic_reminder` row). | `scripts/check_item_images.py`, part of the validate command, fails when a drawable is added without it. |
-| `app/lint-baseline.xml` unchanged. | No new lint error. The new warnings (stub receiver's action check, unused `ic_reminder`, `targetCell*` below API 31, `commit()`) are expected. |
+| `app/lint-baseline.xml`: only the fixed `DataExtractionRules` entry removed. | No new lint error. The new warnings (stub receiver's action check, unused `ic_reminder`, `targetCell*` below API 31, `commit()`) are expected. |
+| The agent overrides `onRestoreFile` and deletes the live database before the first restored database file (review round 1). | Naming a `backupAgent` stops Android wiping app data before a full restore, so a live `-wal` or `-journal` would be replayed over the restored `STARDEW`. |
+| Glance's `MyPackageReplacedReceiver` is gated by the same bool (`tools:node="merge"`). | Else every release update starts the process for widgets nobody can place. Debug keeps it enabled. |
+| The preferences scan decides by store name; the scrub uses `ProEntitlement.KEY`. | Any file may use a decided store; one source for the key (ASV-600). |
 
 ## Close-out
 
@@ -92,4 +95,13 @@ Proven to fail: dropped the `STARDEW` include; scrub also removing `muted`; agen
 
 Manual (emulator `Medium_Phone_API_35`, read-only, local backup transport): seeded `PREFS` with `is_pro`, `muted`, `reminders.enabled`, plus `ads_settings`, default preferences, `today` and `list_display_options`; `bmgr backupnow`, uninstall, reinstall. Restored: `STARDEW` (same farm row), `PREFS` without `is_pro`, `today.xml`, `list_display_options.xml`. Not restored: `ads_settings`, default preferences, AdMob and WebView files. So the agent does run `onRestoreFinished` on a full restore.
 
-Left: ticks in a real restore were not checked by hand (they are rows in the same restored database; this farm had none). API 29 and 30 (`backup_rules.xml`) were not run on a device.
+Left (first round; ticks since checked below): API 29 and 30 (`backup_rules.xml`) were not run on a device.
+
+### Review round 1
+
+- Merged `origin/master` (ASV-600, sprint 9 plan).
+- New `RestoreDatabaseFilesTest` (3 tests). Proven to fail: deletion removed (stale side files and kept-wal tests), delete on every database file (kept-wal test), any file counted as the database (no-database test). `BackupRulesTest` scan failed on an undecided `getSharedPreferences("surprise")`; `NewAppSurfacesGateTest` failed with Glance's receiver ungated.
+- `testDebugUnitTest` for `backup`, `widgets`, `pro`, `ShellHubsTest`, `AssetNamesTest`, then `assembleDebug lintDebug` and the Python checks: pass. No full local validate: CI runs it.
+- Emulator, same setup as above, with two books ticked in the app before `bmgr backupnow`:
+  - two more ticks left in the live `-wal`, then `bmgr restore` over the installed app: exactly the two backed-up ticks, none of the later ones;
+  - uninstall and reinstall: the farm and both ticks are back (database rows and the Books screen, 2/26).
