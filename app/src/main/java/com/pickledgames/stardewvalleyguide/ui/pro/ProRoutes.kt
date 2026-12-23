@@ -34,8 +34,9 @@ object ProRoutes {
 
 /**
  * Opens the Pro page on the Explore tab over its hub (ASV-602; iOS `AppShellCoordinator.openPurchases`): selects
- * Explore (the tab left keeps its screens), pops Explore to its root and pushes the page, so there is never a second
- * copy of it. Call it through `ShellNavigator.openPro()` where there is a navigator.
+ * Explore (the tab left keeps its screens) and, unless the page is already on top there, pops Explore to its root and
+ * pushes it, so there is never a second copy of it. Call it through `ShellNavigator.openPro()` where there is a
+ * navigator.
  */
 fun NavHostController.openPro() {
     val onExplore = currentDestination?.hierarchy?.any { it.route == ShellTab.Explore.route } == true
@@ -47,6 +48,8 @@ fun NavHostController.openPro() {
             restoreState = true
         }
     }
+    // iOS returns early here too: rebuilding the page would lose an alert not yet shown.
+    if (currentDestination?.route == ProRoutes.pro(ShellTab.Explore)) return
     popBackStack(ShellTab.Explore.rootRoute, inclusive = false)
     navigate(ProRoutes.pro(ShellTab.Explore))
 }

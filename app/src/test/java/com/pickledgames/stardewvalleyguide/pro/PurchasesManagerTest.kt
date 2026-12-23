@@ -362,6 +362,19 @@ class PurchasesManagerTest {
         assertFalse(manager.busy.value)
     }
 
+    /** The page's resume can run before Play's result broadcast (ASV-602). */
+    @Test
+    fun anErrorThatLandsAfterARefreshIsStillTold() = runTest {
+        val harness = ManagerHarness(this)
+        val manager = harness.manager()
+        manager.buy(harness.activity)
+        manager.refresh()
+        assertFalse(manager.busy.value)
+        harness.gateway.update(BillingResponseCode.ERROR, message = "declined")
+        harness.gateway.update(BillingResponseCode.ERROR, message = "declined")
+        assertEquals(listOf<PurchaseEvent>(PurchaseEvent.Failed("declined")), harness.events)
+    }
+
     @Test
     fun aSheetThatDoesNotOpenFailsOnce() = runTest {
         val harness = ManagerHarness(this)

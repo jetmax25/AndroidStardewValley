@@ -199,6 +199,16 @@ fun StardewShell(
             }
         }
     }
+    // ASV-602: a tab reached without the strip (`ShellNavigator.openPro()`, a deep link) loses its mark once a screen
+    // over its root is shown, or the next return by the strip would pop that screen. The strip clears the mark itself,
+    // and a switch never marks the selected tab. So whatever opens such a screen pops the tab to its root first, as
+    // `openPro()` does: the screens a switch left there are not kept under it. A root reached by Back keeps its mark.
+    LaunchedEffect(entry?.id) {
+        val shown = entry?.destination?.route
+        if (shown != null && shown != selected.rootRoute && selected.key in staleTabs) {
+            staleTabs = staleTabs - selected.key
+        }
+    }
     Column(
         modifier
             .fillMaxSize()
@@ -620,9 +630,12 @@ class ShellNavigator(private val navController: NavHostController) {
     /**
      * The one paywall opener for the whole app: every locked feature, ad upsell and widget tap that sells Pro calls
      * this and nothing else (ASV-602). From any screen on any tab it selects the Explore tab, pops Explore to its hub
-     * and pushes the Pro page, so Back returns to the Explore hub and there is never a second copy of the page. The tab
-     * left keeps its screens. Call it on the main thread, once the shell's graph is set. It opens the page whether or
-     * not the player has Pro (the page then says so).
+     * and pushes the Pro page, so Back returns to the Explore hub and there is never a second copy of the page. When the
+     * page is already Explore's top screen it is only shown, not rebuilt, so an alert it holds is kept. The tab left
+     * keeps its screens. Call it on the main thread, once the shell's graph is set. It opens the page whether or not the
+     * player has Pro (the page then says so). A farm or player switch's mark on Explore is cleared, so the page stays
+     * when the player leaves by the tab strip and comes back ([StardewShell]; any other cross-tab opener gets the same
+     * once it pops the tab to its root and pushes).
      */
     fun openPro() = navController.openPro()
 

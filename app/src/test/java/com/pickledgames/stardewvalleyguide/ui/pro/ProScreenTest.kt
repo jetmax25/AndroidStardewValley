@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.ui.pro
 import android.app.Activity
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
@@ -39,6 +40,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
+import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +54,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** A store a test drives by hand. */
@@ -302,8 +305,7 @@ class ProScreenTest {
 
     private lateinit var nav: NavHostController
 
-    private fun showShell() {
-        val services = ProServices(store, isPro)
+    private fun showShell(services: ProServices = ProServices(store, isPro)) {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
@@ -361,6 +363,40 @@ class ProScreenTest {
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         compose.waitForIdle()
         assertEquals(2, store.refreshes)
+    }
+
+    @Test
+    fun aSheetPlayDroppedLeavesBuyUsableAfterResume() {
+        val manager = PurchasesManager(app, { error("No analytics here") }, preferences, gateway, scope, {})
+        showShell(ProServices(manager, entitlement.isPro))
+        openPro()
+        compose.waitForIdle()
+        purchaseButton().performScrollTo().performClick()
+        // Past the double-tap guard; Play never says what became of the sheet.
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
+        purchaseButton().assertIsNotEnabled()
+
+        compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        purchaseButton().assertIsEnabled().performClick()
+        compose.waitForIdle()
+        assertEquals(2, gateway.launched.size)
+    }
+
+    @Test
+    fun openProOnAPageAlreadyOnTopKeepsItsUnshownAlert() {
+        showShell()
+        openPro()
+        compose.waitForIdle()
+        tab(ShellTab.Farm).performClick()
+        compose.waitForIdle()
+        compose.runOnUiThread { store.events.tryEmit(PurchaseEvent.Restored) }
+        openPro()
+        compose.onNodeWithText(ProAlert.Restored.title).assertIsDisplayed()
+        compose.onNodeWithText(ProStrings.OK).performClick()
+        back()
+        assertEquals("one copy", ShellTab.Explore.rootRoute, route())
     }
 
     @Test

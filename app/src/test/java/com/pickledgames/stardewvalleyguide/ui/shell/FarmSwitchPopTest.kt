@@ -27,6 +27,9 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.pro.FakeProPurchases
+import com.pickledgames.stardewvalleyguide.ui.pro.LocalProServices
+import com.pickledgames.stardewvalleyguide.ui.pro.ProServices
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmRoutes
@@ -34,6 +37,7 @@ import com.pickledgames.stardewvalleyguide.ui.farm.FarmsStrings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -100,7 +104,10 @@ class FarmSwitchPopTest {
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
-                CompositionLocalProvider(LocalShellEnvironment provides shellEnvironment) {
+                CompositionLocalProvider(
+                    LocalShellEnvironment provides shellEnvironment,
+                    LocalProServices provides ProServices(FakeProPurchases(), MutableStateFlow(false)),
+                ) {
                     StardewShell(farmName = null, navController = nav)
                 }
             }
@@ -157,6 +164,25 @@ class FarmSwitchPopTest {
         assertEquals(ShellTab.Today.rootRoute, route())
         select(ShellTab.Farm)
         assertEquals("the tab the switch was made on keeps its screen", "tab/Farm/farms", route())
+    }
+
+    /** ASV-602: `openPro()` reaches Explore without the strip, so the shell drops Explore's mark itself. */
+    @Test
+    fun openProOntoATabASwitchMarked_staysThroughTheNextReturnByTheStrip() {
+        ShellProgressKeys.onRead = { keys += it }
+        showShell()
+        select(ShellTab.Explore)
+        push(ShellRoutes.comingSoon(ShellTab.Explore, "Old farm's screen"))
+        select(ShellTab.Farm)
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, beach).commit()
+        idleUntil { keys.lastOrNull()?.farmId == beach }
+
+        compose.runOnUiThread { ShellNavigator(nav).openPro() }
+        compose.waitForIdle()
+        assertEquals("tab/Explore/pro", route())
+        select(ShellTab.Farm)
+        select(ShellTab.Explore)
+        assertEquals("tab/Explore/pro", route())
     }
 
     @Test

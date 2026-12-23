@@ -73,6 +73,11 @@ class PurchasesManager(
         }
     /** From [buy] until Play has answered the request to open its sheet: the double-tap guard. */
     private var launching = false
+    /**
+     * A [buy] whose outcome is still to be told. [refresh] leaves it, so an error Play reports after the page's resume
+     * is still shown. It never guards [buy], so it cannot leave Buy stuck.
+     */
+    private var awaitingResult = false
     /** Briefly after Play accepts the launch, until its sheet covers the Buy button. */
     private var openingSheet = false
     private var resolvingOwned = false
@@ -107,6 +112,7 @@ class PurchasesManager(
         if (launching || openingSheet || restoring) return
         launching = true
         purchasing = true
+        awaitingResult = true
         scope.launch {
             if (!gateway.connect()) {
                 launching = false
@@ -120,7 +126,7 @@ class PurchasesManager(
                 openingSheet = true
                 delay(SHEET_OPEN_MS)
                 openingSheet = false
-            } else if (purchasing) {
+            } else if (awaitingResult) {
                 // Play may also have reported this error to onPurchasesUpdated already.
                 onPurchaseError(launched.responseCode, launched.message)
             }
@@ -183,9 +189,9 @@ class PurchasesManager(
                 ownership == Ownership.OWNED -> finishPurchase(PurchaseEvent.Purchased)
                 ownership == Ownership.PENDING -> finishPurchase(PurchaseEvent.Pending)
                 update.responseCode == BillingResponseCode.OK -> {
-                    if (purchasing) finishPurchase(PurchaseEvent.Failed(update.message))
+                    if (awaitingResult) finishPurchase(PurchaseEvent.Failed(update.message))
                 }
-                else -> if (purchasing) onPurchaseError(update.responseCode, update.message)
+                else -> if (awaitingResult) onPurchaseError(update.responseCode, update.message)
             }
         }
     }
@@ -213,6 +219,7 @@ class PurchasesManager(
 
     private fun finishPurchase(event: PurchaseEvent) {
         purchasing = false
+        awaitingResult = false
         eventFlow.tryEmit(event)
     }
 
