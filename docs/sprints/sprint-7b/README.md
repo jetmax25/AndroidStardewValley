@@ -1,5 +1,7 @@
 # Sprint 7b: Explore, part 2 (Cave Guide, Ginger Island)
 
+**Status: closed** (23 December 2026; see "Closed" below).
+
 The second half of MATRIX "Explore (S7)" (split: [../sprint-7a/README.md](../sprint-7a/README.md), decision 1). Ports iOS `CaveGuideFeature` (with the monster page's Mines rows and the `mines` / `deepestFloor` writer, deferred by S5 ASV-304) and `IslandFeature` (with Perfection's Golden Walnuts count and its "Ginger Island" route, deferred by S5 ASV-318 / ASV-320), and their `AppShell/AppShellCoordinator.swift` wiring at `034ccf35`.
 
 Sprint 7b runs beside sprint 7a: a ticket starts as soon as every `Depends on` is merged, whichever sprint it is in (PROCESS "Sprints overlap"). Cross-sprint dependencies are written `S7a-ASV-5xx`; every screen ticket here needs S7a-ASV-500's placeholder route file. Every rule in [sprint 7a's LANES](../sprint-7a/LANES.md) ("Rules every sprint-7 ticket follows", which carries sprint 6a's) binds here too.
@@ -57,11 +59,13 @@ On the emulator (`Medium_Phone_API_35`, PROCESS emulator lock; debug build, "Try
 3. **Monster page → floor**: Monsters → **Shadow Brute** → its "The Mines · Floors 81–119" row → a "Floor browser" page with "Floor 81" expanded; Back → its "Elsewhere" row has no chevron and tapping it does nothing. Monsters → **Serpent** → its Skull Cavern row has no chevron and tapping it does nothing (screenshot).
 4. **Skull Cavern**: with luck "Ordinary luck", Staircase 10, Bomb 6 → "Estimate: Floor 14", "Pack at least 2 servings of food for this depth", three Qi rows each "Short"; then choose luck **Lucky day** → "Estimate: Floor 16" (12 cherry-bomb equivalents ÷ 2 per floor = 6, plus 10 staircases; iOS `SkullCavernScreenTests.swift:290`); Today → **Next day** → back on Skull Cavern: luck reads "Ordinary luck" again and the counts stay Staircase 10, Bomb 6 (screenshot).
 5. **Volcano, Forge, secret areas**: tick Volcano floor 5 and one secret area; restart → both still ticked; Forge → the **Pickaxe** pill under "Applies to" narrows the list to enchantments for a pickaxe; leave and return → the pill is still chosen (`caveGuide.forge` extra `appliesTo`) (screenshot).
-6. **Ginger Island**: Explore → **Ginger Island** → "Found 0 of 130 walnuts" and "Qi's Walnut Room: 0 / 100"; tick the "Golden Coconut" walnut → "Found 1 of 130 walnuts"; **Island Trader** → the trade picker shows "Banana Pudding recipe" (the first row of the shipped `IslandTraderTrades.json`, `banana-pudding-recipe`) and the forward card reads "Give 30 Bone Fragment · 1 trade"; that trade's row reads "Give 30 Bone Fragment · Get 1" (screenshot).
-7. **Perfection**: Checklists → **Perfection** → Golden Walnuts reads "1 / 130" with its percent (not "Unavailable"); tapping it opens Ginger Island on the Checklists tab (screenshot).
+6. **Ginger Island**: Explore → **Ginger Island** → "Found 0 of 130 walnuts" and "Qi's Walnut Room: 0 / 100"; tick the walnut titled "Clint can crack something golden for you." (under "Anywhere"; its item button reads "Golden Coconut", its id is `golden-coconut`) → "Found 1 of 130 walnuts"; **Island Trader** → the trade picker shows "Banana Pudding recipe" (the first row of the shipped `IslandTraderTrades.json`, `banana-pudding-recipe`) and the forward card reads "Give 30 Bone Fragment · 1 trade"; that trade's row reads "Give 30 Bone Fragment · Get 1" (screenshot).
+7. **Perfection**: Checklists → **Perfection** → the row "Golden Walnuts found" reads "1 / 130 · 0%" (the percent is rounded down; not "Unavailable"); tapping it opens Ginger Island on the Checklists tab (screenshot).
 8. **Co-op**: Farm Settings → **Add Player** `Sam`; the Ginger Island root's bar shows the switcher, the Cave Guide root's the Shared badge. On the Ginger Island root choose Sam → **Journal Scraps** (its bar shows the farm line and no switcher) → tick scrap 1 → Back → on the root choose the host → **Journal Scraps** → scrap 1 is unticked (per-player); the walnut ticked in step 6 shows for both players on the root (shared) (screenshots).
 9. Restart the app; every write above persisted. Cave Guide → **The Mines** → the **Prep checklist** row → tick the first item under "Food"; Skull Cavern: choose luck **Lucky day**. Copy the database (`-wal`, `-shm` too) and run the `sqlite3` query (output committed): the `mines`, `skullCavern`, `volcano`, `caveAreas`, `walnuts` and `journalScraps` rows with the names in LANES "Persisted names", one `minesPrep` `item.<id>` row and one `skullLuck` `luck.good` row. Today → **Next day**; copy and run the same query again (output committed): the `minesPrep` item row and the `skullLuck` row are gone, every other row is unchanged.
 10. Old app screens unchanged (D11) (screenshot).
+
+**Result (22 December 2026): steps 1 to 10 pass**, on `Medium_Phone_API_35` (headless) with the debug APK from `65691643` on a fresh install. The first restart of step 9 ended in a start-up ANR with the host's one-minute load average at 235 about two minutes later; the retry at about 35 started and the step passed (BACKLOG 16.1.10). Step 10 checked two old screens only (Friendships, Community Center). CI on `master` `65691643` (run 51233257514) failed one test, fixed by close-out part 1 (#375). Steps 6 and 7 were reworded above to match the app and iOS. Evidence: [demo/demo.md](demo/demo.md).
 
 ## Deferred (named so the MATRIX rows tick only for what ships)
 
@@ -74,6 +78,10 @@ On the emulator (`Medium_Phone_API_35`, PROCESS emulator lock; debug build, "Try
 | Walnut save import | — | iOS never applies walnuts (`Packages/SaveImport/Sources/SaveImport/FarmImportDiff.swift:263-267`); Android's preview keeps its information row. |
 | Localization tests of both packages | S9 | D9. |
 | Layout, copy, accessibility polish | S9 | Alpha fence. |
+
+## Closed
+
+Every ticket above is merged: 31 tickets, 31 PRs (#344 to #374; the PR column maps each). Close-out part 1 (#375) carried the BACKLOG rows, ticket statuses and small test and doc fixes; this close-out (part 2) adds the exit demo, the MATRIX ticks and this section. MATRIX ticks the two S7b rows: Ginger Island and Cave guide (the Deferred table above names what each leaves for S8 and S9). Follow-ups: `docs/sprints/BACKLOG.md` section 16.
 
 ## Open product questions
 

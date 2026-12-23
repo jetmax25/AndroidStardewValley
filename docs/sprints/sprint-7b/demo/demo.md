@@ -1,8 +1,10 @@
 # Sprint 7b exit demo
 
-**Result: all ten steps of the sprint README's exit demo passed on the emulator, as did the extra Forge scroll check. One ANR occurred in the app** on the first restart of step 9 (startup did not finish in time while the host's load average was over 200); the next cold start succeeded. See "Crashes and ANRs".
+**Result: all ten steps of the sprint README's exit demo passed on the emulator, as did the extra Forge scroll check, with one ANR in the app.** The first restart of step 9 ANRed ("failed to complete startup"); the host's one-minute load average read 235 about two minutes later. The restart was retried once the load was about 35; it started in 8.7 s and step 9 passed. See "Crashes and ANRs".
 
-Step 10 checks named parts only: the old app's Friendships grid and Community Center checklists open and draw. Whether the old screens are unchanged overall (D11) needs a human and was not judged.
+**Step 10 checked only two old screens:** the Friendships grid and the Community Center checklists open and draw. No other old screen was opened, none was compared with an earlier build, and whether the old app is unchanged overall (D11) was not judged.
+
+The "Expected" column quotes the README as it read during the run; steps 6 and 7 were reworded there afterwards.
 
 ## Run conditions
 
@@ -42,13 +44,13 @@ Input was sent with `adb shell input tap/text/keyevent/swipe`; screens were read
 
 ## Crashes and ANRs
 
-- **One ANR in the app**, 22:20:40, the first restart of step 9: "failed to complete startup". The main thread was running (not blocked) in `Fresco.initialize`, called from `StardewApp.onCreate` (`StardewApp.kt:31`). The app process held 94% CPU, the emulator's CPU pressure was 59%, the host's load average was over 200 a minute later, and `com.google.android.settings.intelligence` had an ANR with the same reason at 22:19. The likely cause is the loaded machine, but a slow startup on a real slow device was not ruled out. The next cold start, at a load average near 35, took 8.7 s. Trace: `step9-anr.txt`.
+- **One ANR in the app**, 22:20:40, the first restart of step 9: "failed to complete startup". The main thread was running (not blocked) in `Fresco.initialize`, called from `StardewApp.onCreate` (`StardewApp.kt:31`). The app process held 94% CPU, the emulator's CPU pressure was 59%, the host's one-minute load average read 235 about two minutes later, and `com.google.android.settings.intelligence` had an ANR with the same reason at 22:19. The likely cause is the loaded machine, but a slow startup on a real slow device was not ruled out. The retry, a cold start at a load average near 35, took 8.7 s. Trace: `step9-anr.txt`. BACKLOG 16.1.10.
 - No crash of this package (the logcat crash buffer has only an emulator Bluetooth process abort).
 
 ## Differences from iOS noticed (not demo steps)
 
-- A Mines floor row's item with no art (floor 40's treasure, "Slingshot") draws as an empty gap, though the dump reads "Treasure: Slingshot". iOS `MinesItemIconButton` draws a card-background square there (`Packages/CaveGuideFeature/Sources/CaveGuideFeature/MinesViews.swift` at `034ccf35`); Android's `ui/caveguide/MinesFloorRow.kt` says it draws nothing.
+- A Mines floor row's item with no art (floor 40's treasure, "Slingshot") draws as an empty gap, though the dump reads "Treasure: Slingshot". iOS `MinesItemIconButton` draws a card-background square there (`Packages/CaveGuideFeature/Sources/CaveGuideFeature/MinesViews.swift` at `034ccf35`); Android's `ui/caveguide/MinesFloorRow.kt` says it draws nothing. BACKLOG 16.1.8.
 
 ## Other observations
 
-- In the dumps, unticked Journal Scraps and walnut rows report `checkable="false"` and ticked ones `checkable="true"`; unticked Volcano and Secret areas rows report `checkable="true"`. The cause and the effect on TalkBack were not checked.
+- In the dumps, unticked Journal Scraps and walnut rows read `checkable="false"`, while unticked Volcano and secret-area rows read `checkable="true"`. Cause, read from the code after the run: the walnut and scrap rows set `selected` only when ticked (as iOS), and `CaveAreaRow` sets it either way (`selected = isChecked`). All state "Done" / "Not done". TalkBack's speech was not checked. BACKLOG 16.1.9.
