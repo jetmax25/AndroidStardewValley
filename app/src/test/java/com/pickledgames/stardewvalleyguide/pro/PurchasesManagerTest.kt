@@ -10,6 +10,10 @@ import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.managers.PurchasesManager
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.runBlocking
+import java.util.concurrent.Executors
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -37,6 +41,7 @@ class ScriptedGateway : BillingGateway {
     var acknowledgeCode = BillingResponseCode.OK
     var queryGate: CompletableDeferred<Unit>? = null
     var launchGate: CompletableDeferred<Unit>? = null
+    val queryThreads = mutableListOf<String>()
     val launched = mutableListOf<String>()
     val acknowledged = mutableListOf<String>()
     private lateinit var listener: BillingGateway.Listener
@@ -58,6 +63,7 @@ class ScriptedGateway : BillingGateway {
 
     override suspend fun queryPurchases(): BillingGateway.PurchasesReply {
         queryGate?.await()
+        queryThreads += Thread.currentThread().name
         return owned
     }
 
@@ -252,10 +258,95 @@ class PurchasesManagerTest {
         val harness = ManagerHarness(this)
         val manager = harness.manager()
         manager.buy(harness.activity)
+        advanceTimeBy(1_001)
         manager.buy(harness.activity)
         assertEquals(2, harness.gateway.launched.size)
         manager.refresh()
         assertFalse(manager.busy.value)
+    }
+
+    @Test
+    fun aSecondTapBeforeTheSheetCoversTheScreenOpensNoSecondSheet() = runTest {
+        val harness = ManagerHarness(this)
+        val manager = harness.manager()
+        manager.buy(harness.activity)
+        advanceTimeBy(999)
+        manager.buy(harness.activity)
+        assertEquals(1, harness.gateway.launched.size)
+        advanceTimeBy(2)
+        manager.buy(harness.activity)
+        assertEquals(2, harness.gateway.launched.size)
+    }
+
+    @Test
+    fun aSheetThatDidNotOpenCanBeTriedAtOnce() = runTest {
+        val harness = ManagerHarness(this)
+        harness.gateway.launchReply = BillingGateway.Reply(BillingResponseCode.ERROR)
+        val manager = harness.manager()
+        manager.buy(harness.activity)
+        manager.buy(harness.activity)
+        assertEquals(2, harness.gateway.launched.size)
+    }
+
+    @Test
+    fun aPurchaseFromTheSheetIsAcknowledged() = runTest {
+        val harness = ManagerHarness(this)
+        val manager = harness.manager()
+        manager.buy(harness.activity)
+        harness.gateway.update(BillingResponseCode.OK, purchase(acknowledged = false))
+        assertEquals(listOf("token-pro_update"), harness.gateway.acknowledged)
+        assertTrue(manager.isPro)
+    }
+
+    @Test
+    fun anAlreadyOwnedUnacknowledgedPurchaseIsAcknowledged() = runTest {
+        val harness = ManagerHarness(this)
+        val manager = harness.manager()
+        harness.gateway.launchReply = BillingGateway.Reply(BillingResponseCode.ITEM_ALREADY_OWNED)
+        harness.gateway.owned = owned(purchase("pro", acknowledged = false))
+        manager.buy(harness.activity)
+        assertEquals(listOf("token-pro"), harness.gateway.acknowledged)
+        assertTrue(manager.isPro)
+    }
+
+    @Test
+    fun theOldScreensRestoreGrantsAndLogs() = runTest {
+        val harness = ManagerHarness(this)
+        val manager = harness.manager()
+        harness.gateway.owned = owned(purchase("pro"))
+        manager.restorePurchases()
+        assertTrue(manager.isPro)
+        assertEquals(listOf<PurchaseEvent>(PurchaseEvent.Restored), harness.events)
+        assertEquals(listOf("Restore Clicked", "Restore Succeeded"), harness.logged)
+    }
+
+    @Test
+    fun theOldScreensRestoreSaysBillingIsUnavailable() = runTest {
+        val harness = ManagerHarness(this)
+        harness.gateway.connects = false
+        harness.gateway.owned = owned(purchase("pro"))
+        val manager = harness.manager()
+        manager.restorePurchases()
+        assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Sorry, billing"))
+        assertTrue(harness.events.isEmpty())
+        assertFalse(manager.isPro)
+    }
+
+    @Test
+    fun refreshFromAnotherDispatcherRunsOnTheManagersOwn() {
+        val main = Executors.newSingleThreadExecutor { Thread(it, "billing-main") }.asCoroutineDispatcher()
+        main.use {
+            val gateway = ScriptedGateway()
+            val app = ApplicationProvider.getApplicationContext<StardewApp>()
+            val manager = PurchasesManager(
+                app, { error("No analytics here") }, preferences, gateway, CoroutineScope(main), {},
+            )
+            runBlocking(main) {}
+            gateway.queryThreads.clear()
+            runBlocking(Dispatchers.Default) { manager.refresh() }
+            assertEquals(1, gateway.queryThreads.size)
+            assertTrue(gateway.queryThreads.single(), gateway.queryThreads.single().startsWith("billing-main"))
+        }
     }
 
     @Test

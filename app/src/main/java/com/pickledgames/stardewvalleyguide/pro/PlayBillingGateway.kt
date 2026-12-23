@@ -16,6 +16,7 @@ import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /** [BillingGateway] over Play Billing 9. */
@@ -27,9 +28,12 @@ class PlayBillingGateway(context: Context) : BillingGateway, BillingClientStateL
         .build()
 
     private var listener: BillingGateway.Listener? = null
-    private val waiters = mutableListOf<(Boolean) -> Unit>()
-    private var connecting = false
-    private var reconnects = 0
+    private val connection = PlayConnection(
+        isReady = { client.isReady },
+        start = { client.startConnection(this) },
+        onConnected = { listener?.onConnected() },
+        dispatcher = Dispatchers.Main.immediate,
+    )
 
     override val isReady: Boolean
         get() = client.isReady
@@ -38,41 +42,18 @@ class PlayBillingGateway(context: Context) : BillingGateway, BillingClientStateL
         this.listener = listener
     }
 
-    override suspend fun connect(): Boolean {
-        if (client.isReady) return true
-        return suspendCancellableCoroutine { continuation ->
-            waiters += { ok -> if (continuation.isActive) continuation.resume(ok) }
-            if (!connecting) {
-                connecting = true
-                reconnects = 0
-                client.startConnection(this)
-            }
-        }
-    }
+    override suspend fun connect(): Boolean = connection.connect()
 
     override fun onBillingSetupFinished(billingResult: BillingResult) {
-        val ok = billingResult.responseCode == BillingResponseCode.OK
-        finishConnecting(ok)
-        if (ok) listener?.onConnected()
+        connection.onSetupFinished(billingResult.responseCode == BillingResponseCode.OK)
     }
 
     override fun onBillingServiceDisconnected() {
-        if (reconnects < MAX_RECONNECTS) {
-            reconnects++
-            connecting = true
-            client.startConnection(this)
-        } else {
-            finishConnecting(false)
-        }
+        connection.onDisconnected()
     }
 
-    private fun finishConnecting(ok: Boolean) {
-        connecting = false
-        val waiting = waiters.toList()
-        waiters.clear()
-        waiting.forEach { it(ok) }
-    }
-
+    // This and the query and acknowledge callbacks may arrive off the main thread. They keep no state here: a
+    // continuation resumes on its caller's dispatcher, and the listener hops to its own.
     override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
         listener?.onPurchasesUpdated(reply(result, purchases.orEmpty()))
     }
@@ -146,6 +127,5 @@ class PlayBillingGateway(context: Context) : BillingGateway, BillingClientStateL
 
     private companion object {
         const val TAG = "PlayBillingGateway"
-        const val MAX_RECONNECTS = 3
     }
 }

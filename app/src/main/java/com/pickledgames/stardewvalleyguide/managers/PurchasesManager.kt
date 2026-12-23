@@ -25,11 +25,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlin.coroutines.ContinuationInterceptor
 
 /**
  * Owns the stored Pro flag and is its only writer. Pro is **only ever granted**: no query result, whether empty,
  * failed or offline, clears it (iOS `PurchaseManager.swift:138`, `034ccf35`); only the debug toggle does.
- * All state is touched on [scope]'s dispatcher, the main thread in the app.
+ * All state is touched on [scope]'s dispatcher, the main thread in the app; call it from there, except [refresh],
+ * which moves there itself.
  */
 class PurchasesManager(
         private val stardewApp: StardewApp,
@@ -70,6 +73,8 @@ class PurchasesManager(
         }
     /** From [buy] until Play has answered the request to open its sheet: the double-tap guard. */
     private var launching = false
+    /** Briefly after Play accepts the launch, until its sheet covers the Buy button. */
+    private var openingSheet = false
     private var resolvingOwned = false
     private val acknowledging = mutableSetOf<String>()
 
@@ -99,7 +104,7 @@ class PurchasesManager(
 
     override fun buy(activity: Activity) {
         // Not guarded by an open sheet: Play can drop one without reporting it, and Buy must still work then.
-        if (launching || restoring) return
+        if (launching || openingSheet || restoring) return
         launching = true
         purchasing = true
         scope.launch {
@@ -111,8 +116,12 @@ class PurchasesManager(
             logEvent("Purchase Clicked")
             val launched = gateway.launch(activity, NEW_PRO_SKU)
             launching = false
-            // A sheet that opened reports to onPurchasesUpdated, which may also have reported this error already.
-            if (launched.responseCode != BillingResponseCode.OK && purchasing) {
+            if (launched.responseCode == BillingResponseCode.OK) {
+                openingSheet = true
+                delay(SHEET_OPEN_MS)
+                openingSheet = false
+            } else if (purchasing) {
+                // Play may also have reported this error to onPurchasesUpdated already.
                 onPurchaseError(launched.responseCode, launched.message)
             }
         }
@@ -143,10 +152,10 @@ class PurchasesManager(
         }
     }
 
-    override suspend fun refresh(): Boolean {
+    override suspend fun refresh(): Boolean = withContext(scope.coroutineContext[ContinuationInterceptor]!!) {
         // A screen asks this when it is shown, so no sheet is over it: forget one Play never reported.
         if (!launching) purchasing = false
-        return queryStore()
+        queryStore()
     }
 
     private suspend fun queryStore(): Boolean {
@@ -267,5 +276,6 @@ class PurchasesManager(
         const val NEW_PRO_SKU = "pro_update"
         private const val MAX_RETRY_ATTEMPT = 3
         private const val RETRY_DELAY_MS = 1_000L
+        private const val SHEET_OPEN_MS = 1_000L
     }
 }
