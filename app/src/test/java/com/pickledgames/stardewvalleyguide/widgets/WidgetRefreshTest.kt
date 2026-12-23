@@ -95,7 +95,11 @@ class WidgetRefreshTest {
             pro
         },
         snapshots = snapshots,
-        isPlaced = { placed },
+        // The first call of a refresh: nothing has suspended yet.
+        isPlaced = {
+            onMain += Looper.myLooper() == Looper.getMainLooper()
+            placed
+        },
         redraw = { redraws.incrementAndGet() },
     )
 
@@ -256,7 +260,8 @@ class WidgetRefreshTest {
         val before = rows()
         refresh()
         assertEquals(before, rows())
-        assertEquals(listOf(false), onMain.toList())
+        // Asked twice: at the start, and at the last read before the write.
+        assertEquals(listOf(false, false), onMain.toList())
     }
 
     @Test
