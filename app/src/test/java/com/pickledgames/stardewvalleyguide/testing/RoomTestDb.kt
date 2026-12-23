@@ -24,6 +24,7 @@ import com.pickledgames.stardewvalleyguide.notes.NotesStore
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionListModels
 import com.pickledgames.stardewvalleyguide.quests.QuestsSource
+import com.pickledgames.stardewvalleyguide.reminders.ReminderRefresher
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesSource
 import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
 import com.pickledgames.stardewvalleyguide.ui.villagers.FriendshipEditorEdits
@@ -408,6 +409,7 @@ class RoomTestDb(
                     add(mapLock("FriendshipProgress.lockFor", FriendshipProgress::class.java, key, FriendshipProgress.lockFor(farm, player)))
                 }
             }
+            add(ProcessLock("ReminderRefresher.lock", "", ReminderRefresher.lock, owner = null, mapKey = null))
             add(ProcessLock("CraftingProgress.lock", "", CraftingProgress.lock, owner = null, mapKey = null))
             add(ProcessLock("PerfectionListModels.toggleLock", "", PerfectionListModels.toggleLock, owner = null, mapKey = null))
             add(ProcessLock("FriendshipProgress.giftLock", "", FriendshipProgress.giftLock, owner = null, mapKey = null))
