@@ -97,6 +97,7 @@ fun rememberExploreDependencies(tab: ShellTab, navigator: ShellNavigator): Explo
             listDisplayOptions = ListDisplayOptionsStore.create(context),
             sprite = exploreSpriteLookup(context),
             backStackEntry = navigator::backStackEntry,
+            openPro = navigator::openPro,
         )
     }
 }
