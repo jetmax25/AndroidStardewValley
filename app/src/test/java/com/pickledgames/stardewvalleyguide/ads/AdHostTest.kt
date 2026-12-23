@@ -32,6 +32,14 @@ import com.pickledgames.stardewvalleyguide.pro.owned
 import com.pickledgames.stardewvalleyguide.pro.purchase
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellBanner
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellServices
+import com.pickledgames.stardewvalleyguide.checkoff.CheckSound
+import com.pickledgames.stardewvalleyguide.checkoff.CheckSoundPlayer
+import com.pickledgames.stardewvalleyguide.checkoff.CheckSounds
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.flow.flowOf
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
@@ -71,6 +79,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(application = PurchasesManagerTest.NoAdsSdkApp::class, sdk = [35], qualifiers = "w411dp-h891dp")
 class AdHostTest {
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
 
     @get:Rule
     val compose = createEmptyComposeRule()
@@ -458,6 +469,59 @@ class AdHostTest {
         sdk.calls.clear()
         host(resumed().get(), pro = entitlement, purchases = manager, memory = AdStartup(scope))
         assertEquals("the next start does no ad work", emptyList<String>(), sdk.calls)
+    }
+
+    // ShellServices
+
+    private fun services(activity: ComponentActivity, ads: AdHost?): ShellServices {
+        val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
+        val silent = object : CheckSounds {
+            override fun play(sound: CheckSound) = Unit
+
+            override fun release() = Unit
+        }
+        val checkSound = CheckSoundPlayer(flowOf(true), { false }, silent)
+        return if (ads == null) ShellServices(activity, store, checkSound) else ShellServices(activity, store, checkSound, ads)
+    }
+
+    @Test
+    fun shellServicesProvidesTheBannerToTheShell() {
+        val activity = resumed().get()
+        val services = services(activity, host(activity))
+        activity.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                val navController = rememberNavController()
+                services.Provide(navController) {
+                    StardewShell(farmName = null, navController = navController, todayRoot = {})
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        compose.runOnUiThread { sdk.banners.single().arrive() }
+        compose.waitForIdle()
+
+        assertEquals(1, banners())
+    }
+
+    /** The default ads, over the app's [AdSdk]: the one test that uses [AdStartup.process]. */
+    @Test
+    @Config(application = FakeAdsApp::class)
+    fun shellServicesStartsTheAppsAdsByDefault() {
+        val fake = (ApplicationProvider.getApplicationContext<StardewApp>() as FakeAdsApp).sdk
+
+        services(resumed().get(), ads = null)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(11))
+
+        assertEquals(listOf(UPDATE, FORM, INITIALIZE, BANNER), fake.calls)
+    }
+
+    class FakeAdsApp : StardewApp() {
+        val sdk = FakeAdSdk()
+
+        override fun initializeAds() = Unit
+
+        override fun adSdk(): AdSdk = sdk
     }
 
     private companion object {
