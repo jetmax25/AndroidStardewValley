@@ -75,10 +75,12 @@ class TodayDependencies(
          * The current farm's viewed player as a progress `playerId` (ASV-411; ASV-496: the viewed-player helper's
          * `ChecklistPlayer.viewed`, the farm's own `CoopPlayers.viewedPlayer(farmId)`, never the shell's flow, which
          * stops with its activity while this view model lives on): Today re-reads the day on each distinct one, as
-         * iOS's `reloadForPlayerSwitch` rebuilds Today's root. The host by default. Today writes no per-player row, so
-         * nothing writes through it.
+         * iOS's `reloadForPlayerSwitch` rebuilds Today's root. The host by default. No write goes through it: a goal
+         * item's box asks for the viewed player itself, at write time (A20).
          */
         val viewedPlayer: Flow<String> = flowOf(ProgressScope.HOST),
+        /** Whether the user has Pro (ASV-600): a change re-reads the day, so a purchase shows "Goal: today" at once. */
+        val isPro: Flow<Boolean> = flowOf(false),
 )
 
 /** Everything the Today screen shows, as text and counts. */
@@ -146,6 +148,8 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
     private var farm: StoredFarm? = null
     /** The viewed player the day is read as ([TodayDependencies.viewedPlayer]). */
     private var player: String = ProgressScope.HOST
+    /** Pro as of the last emission of [TodayDependencies.isPro]. */
+    private var isPro = false
     private var farmSeen = false
     /** The season's tables, and the [GuideData.packGeneration] they were read under. */
     private var guide: Pair<Int, SeasonGuide>? = null
@@ -176,18 +180,23 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
         }
         viewModelScope.launch {
             // ASV-411: keyed on the viewed player too (distinct), so a player switch re-reads the day as that player.
-            combine(dependencies.farm, dependencies.viewedPlayer.distinctUntilChanged()) { farm, player -> farm to player }
+            combine(
+                    dependencies.farm,
+                    dependencies.viewedPlayer.distinctUntilChanged(),
+                    dependencies.isPro.distinctUntilChanged(),
+            ) { farm, player, pro -> Triple(farm, player, pro) }
                     .catch { e ->
                         if (e is CancellationException) throw e
                         mutableState.update { it.copy(isLoading = false, inSeasonFailed = true, inSeasonLoaded = false, dayFailed = true) }
                     }
-                    .collect { (stored, viewed) ->
+                    .collect { (stored, viewed, pro) ->
                         // ASV-544: a farm whose only change from the last loaded one is its content packs reloads
                         // nothing: the generation's reload follows when the active set really changed; when it did
                         // not (or the apply failed), nothing the day reads changed. iOS reloads once per pack change.
-                        val onlyPacks = farmSeen && viewed == player && onlyPacksChanged(loadedFarm, stored)
+                        val onlyPacks = farmSeen && viewed == player && pro == isPro && onlyPacksChanged(loadedFarm, stored)
                         farm = stored
                         player = viewed
+                        isPro = pro
                         farmSeen = true
                         if (!onlyPacks) reload()
                     }
