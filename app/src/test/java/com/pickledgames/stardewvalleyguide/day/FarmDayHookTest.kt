@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
+import java.lang.ref.WeakReference
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.day.FarmDayHook.Reason
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -21,6 +22,7 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +30,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -141,6 +144,27 @@ class FarmDayHookTest {
 
     private fun reminderAlarm() = PendingIntent.getBroadcast(
             context, 0, Intent(context, ReminderAlarmReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
+
+    /** The follow lives as long as the process: it must not keep the first activity's co-op service (DECISIONS A22). */
+    @Test
+    fun theProcessKeepsNothingOfTheFirstActivity() {
+        val coopOfTheActivity = followWithItsOwnCoop()
+        var passes = 0
+        while (coopOfTheActivity.get() != null && passes++ < 50) {
+            runBlocking(room.io) {}
+            System.gc()
+        }
+        assertNull(coopOfTheActivity.get())
+    }
+
+    private fun followWithItsOwnCoop(): WeakReference<CoopPlayers> {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val own = CoopPlayers(store, ActivePlayerPreference(prefs), scope)
+        FarmDayFollow.start(scope, store, own, isPro, context)
+        assertEquals(Reason.LAUNCHED, next())
+        scope.cancel()
+        return WeakReference(own)
+    }
 
     @Test
     fun aRunQueuedBehindANewerOneIsSkipped() {

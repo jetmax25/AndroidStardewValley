@@ -4,6 +4,15 @@ import android.app.AlarmManager
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
+import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
+import com.pickledgames.stardewvalleyguide.StardewApp
+import android.content.Intent
+import android.app.NotificationManager
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
@@ -24,6 +33,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -62,18 +72,20 @@ class ReminderRefreshTest {
     private fun at(day: Int, hour: Int, minute: Int): Instant =
             LocalDateTime.of(2026, 11, day, hour, minute).atZone(ZoneId.of("America/New_York")).toInstant()
 
-    private val refresher by lazy {
-        ReminderRefresher(
-                store = store,
-                guideData = GuideDataTestFiles.guideData(),
-                coop = null,
-                preferences = preferences,
-                isPro = { pro },
-                scheduler = ReminderScheduler(context, { now }, { newYork }),
-                now = { now },
-                zone = { newYork },
-        )
-    }
+    private val posted = mutableListOf<List<ReminderRequest>>()
+    private val refresher by lazy { newRefresher() }
+
+    private fun newRefresher() = ReminderRefresher(
+            store = store,
+            guideData = GuideDataTestFiles.guideData(),
+            coop = null,
+            preferences = preferences,
+            isPro = { pro },
+            scheduler = ReminderScheduler(context, { now }, { newYork }),
+            post = { posted += it },
+            now = { now },
+            zone = { newYork },
+    )
 
     @Before
     fun setUp() {
@@ -105,10 +117,12 @@ class ReminderRefreshTest {
         return Instant.ofEpochMilli(alarm.triggerAtMs)
     }
 
-    /** The stored plan, read by delivering it from far in the future (which removes it). */
+    /** The stored plan, read by delivering it at its delivery time (which removes it). */
     private fun takePlan(): List<ReminderRequest> {
         var plan = emptyList<ReminderRequest>()
-        ReminderScheduler(context, { Instant.parse("2100-01-01T00:00:00Z") }, { newYork }).deliver { plan = it }
+        if (!planFile.exists()) return plan
+        val due = LocalDateTime.parse(JSONObject(planFile.readText()).getString("delivery")).atZone(newYork).toInstant()
+        ReminderScheduler(context, { due }, { newYork }).deliver { plan = it }
         return plan
     }
 
@@ -245,5 +259,99 @@ class ReminderRefreshTest {
         assertEquals(1, alarms().size)
         assertEquals(before, rows())
         assertEquals(farmId, runBlocking { store.currentFarm().first()!!.id })
+    }
+
+    /** The alarm is inexact: a refresh after 19:00 finds today's plan unposted and must not drop it. */
+    @Test
+    fun aDuePlanIsPostedOnceBeforeItIsReplaced() {
+        turnOn()
+        setFarm(Season.FALL, 12)
+        now = at(16, 18, 0)
+        refresh()
+        refresh()
+        assertTrue("not due yet", posted.isEmpty())
+        assertEquals(at(16, 19, 0), alarmAt())
+
+        now = at(16, 19, 10)
+        refresh()
+
+        assertEquals(1, posted.size)
+        assertTrue(posted.single().any { it.category == ReminderCategory.BIRTHDAYS })
+        assertEquals(at(17, 19, 0), alarmAt())
+
+        // The alarm firing at the same moment finds tomorrow's plan, not due.
+        ReminderAlarmReceiver.scheduler = { ReminderScheduler(it, { now }, { newYork }) }
+        try {
+            ReminderAlarmReceiver().onReceive(context, Intent(context, ReminderAlarmReceiver::class.java))
+        } finally {
+            ReminderAlarmReceiver.scheduler = { ReminderScheduler(it) }
+        }
+        assertEquals(0, shadowOf(context.getSystemService(NotificationManager::class.java)).size())
+        refresh()
+        assertEquals(1, posted.size)
+    }
+
+    @Test
+    fun turningRemindersOffDropsADuePlan() {
+        turnOn()
+        setFarm(Season.FALL, 12)
+        now = at(16, 18, 0)
+        refresh()
+        now = at(16, 19, 10)
+        preferences.save(ReminderSettings(isEnabled = false))
+        refresh()
+        assertTrue(posted.isEmpty())
+        assertFalse(planFile.exists())
+    }
+
+    /** A refresh under way when reminders are turned off must not set the alarm after the one that saw "off". */
+    @Test
+    fun anOlderRefreshCannotReArmAfterRemindersAreTurnedOff() {
+        turnOn()
+        setFarm(Season.FALL, 12)
+        refresher
+        val settingsScreens = newRefresher()
+        val held = CountDownLatch(1)
+        room.io.dispatch(EmptyCoroutineContext) { held.await() }
+        val scope = room.scope()
+        val older: Job
+        val newer: Job
+        try {
+            older = scope.launch { refresher.refresh() }
+            preferences.save(ReminderSettings(isEnabled = false))
+            newer = scope.launch { settingsScreens.refresh() }
+        } finally {
+            held.countDown()
+        }
+        runBlocking { withTimeout(30_000) { older.join(); newer.join() } }
+        assertTrue(alarms().isEmpty())
+        assertFalse(planFile.exists())
+    }
+
+    /** The real wiring: the bundled assets, the app's preferences and the Pro flag. */
+    @Test
+    fun theCreatedRefresherSchedulesForAProFarm() {
+        context.getSharedPreferences(StardewApp.PREFS, Context.MODE_PRIVATE).edit().putBoolean(ProEntitlement.KEY, true).commit()
+        ReminderPreferences.create(context).save(ReminderSettings(isEnabled = true))
+        setFarm(Season.SPRING, 4)
+
+        runBlocking { ReminderRefresher.create(context, store).refresh() }
+
+        assertEquals(1, alarms().size)
+        assertTrue(takePlan().any { it.category == ReminderCategory.TRAVELING_CART })
+    }
+
+    /** The created refresher has its own co-op service and still follows a switch made through another. */
+    @Test
+    fun theCreatedRefresherSeesAPlayerSwitch() = runBlocking {
+        val appPreferences = context.getSharedPreferences(StardewApp.PREFS, Context.MODE_PRIVATE)
+        val screens = CoopPlayers(store, ActivePlayerPreference(appPreferences), room.scope())
+        val created = ReminderRefresher.create(context, store)
+        assertEquals(ProgressScope.HOST, created.viewedPlayer(farmId))
+
+        val farmhand = screens.addPlayer(farmId, "Robin")
+        screens.setViewedPlayer(farmId, farmhand.id)
+
+        assertEquals(farmhand.id, created.viewedPlayer(farmId))
     }
 }

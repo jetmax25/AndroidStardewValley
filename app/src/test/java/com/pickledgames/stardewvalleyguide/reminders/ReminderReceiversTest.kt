@@ -89,6 +89,7 @@ class ReminderReceiversTest {
         val todo = posted.getNotification("reminder.todos", 0)
         assertEquals("To-dos", todo.extras.getString(Notification.EXTRA_TITLE))
         assertEquals("To-do due tomorrow: Feed the chickens", todo.extras.getString(Notification.EXTRA_TEXT))
+        assertEquals("To-do due tomorrow: Feed the chickens", todo.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
         assertEquals("reminders", todo.channelId)
         assertTrue(todo.flags and Notification.FLAG_AUTO_CANCEL != 0)
         assertEquals(R.drawable.ic_reminder, todo.smallIcon.resId)

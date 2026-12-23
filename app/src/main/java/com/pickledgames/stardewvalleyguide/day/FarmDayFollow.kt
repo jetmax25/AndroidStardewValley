@@ -67,7 +67,7 @@ object FarmDayFollow {
             isPro: StateFlow<Boolean>,
             context: Context,
     ) {
-        val state = followed(context.applicationContext, store, coop)
+        val state = followed(context.applicationContext, store)
         activityScope.launch { store.currentFarm().collect(state::onFarm) }
         activityScope.launch { ChecklistPlayer(coop).keys(store).collect(state::onViewed) }
         activityScope.launch { isPro.collect(state::onPro) }
@@ -80,11 +80,11 @@ object FarmDayFollow {
     }
 
     @Synchronized
-    private fun followed(application: Context, store: FarmStore, coop: CoopPlayers): Followed {
+    private fun followed(application: Context, store: FarmStore): Followed {
         val hook = FarmDayHook.get(application)
         followed?.let { if (it.hook === hook) return it }
-        // The first activity's store and co-op service serve the process: both keep working after it is gone.
-        val reminders by lazy { ReminderRefresher.create(application, store, coop) }
+        // Nothing of the activity is kept: the refresher reads the viewed player through its own co-op service.
+        val reminders by lazy { ReminderRefresher.create(application, store) }
         hook.subscribe { reminders.refresh() }
         return Followed(hook).also { followed = it }
     }

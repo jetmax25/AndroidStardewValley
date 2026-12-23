@@ -150,4 +150,60 @@ class ReminderSchedulerTest {
         scheduler.replace(everyFact, LocalDateTime.of(2026, 11, 16, 9, 0))
         assertEquals(now, alarmAt())
     }
+
+    private fun schedulerOn(sdk: Int) = ReminderScheduler(context, { now }, { zone }, sdk)
+
+    /** Below API 31 an exact alarm needs no permission, and an inexact one may be hours late. */
+    @Test
+    fun belowApi31TheAlarmIsExactAndFromItInexact() {
+        for (sdk in listOf(29, 30)) {
+            schedulerOn(sdk).replace(everyFact, seven)
+            val alarm = alarms().single()
+            assertEquals("exact on $sdk", 0L, alarm.windowLengthMs)
+            assertTrue(alarm.isAllowWhileIdle)
+            assertEquals(Instant.parse("2026-11-18T00:00:00Z").toEpochMilli(), alarm.triggerAtMs)
+        }
+        schedulerOn(31).replace(everyFact, seven)
+        assertEquals(Instant.parse("2026-11-18T00:00:00Z"), alarmAt())
+    }
+
+    @Test
+    fun aPlanNotYetDueIsArmedAgain() {
+        scheduler.replace(everyFact, seven)
+        context.getSystemService(AlarmManager::class.java).cancel(alarms().single().operation!!)
+        scheduler.deliver { throw AssertionError("posted early") }
+        assertEquals(Instant.parse("2026-11-18T00:00:00Z"), alarmAt())
+    }
+
+    @Test
+    fun deliveryDropsAPlanMoreThanADayOld() {
+        scheduler.replace(everyFact, seven)
+        now = Instant.parse("2026-11-19T01:00:00Z")
+        scheduler.deliver { throw AssertionError("posted 25 h late") }
+        assertFalse(planFile.exists())
+    }
+
+    /** 01:30 set at the second 01:10 is due at the second 01:30, not at once. */
+    @Test
+    fun aPlanForTheSecondOccurrenceIsNotDueAtThePassedFirst() {
+        now = Instant.parse("2026-11-01T06:10:00Z")
+        scheduler.replace(everyFact, LocalDateTime.of(2026, 11, 1, 1, 30))
+        now = Instant.parse("2026-11-01T06:15:00Z")
+        scheduler.deliver { throw AssertionError("posted before the second 01:30") }
+        now = Instant.parse("2026-11-01T06:30:00Z")
+        var posted = 0
+        scheduler.deliver { posted++ }
+        assertEquals(1, posted)
+    }
+
+    @Test
+    fun aNamedRecipeSurvivesTheStore() {
+        val plan = listOf(ReminderRequest(
+                ReminderFacts.QueenOfSauce(TodayItemRef("(O)606", "Stir Fry"), isRerun = false)))
+        scheduler.replace(plan, seven)
+        now = Instant.parse("2026-11-18T00:00:00Z")
+        var delivered = emptyList<ReminderRequest>()
+        scheduler.deliver { delivered = it }
+        assertEquals(plan, delivered)
+    }
 }
