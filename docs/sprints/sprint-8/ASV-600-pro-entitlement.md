@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| in-review | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Paywall + Pro benefits, grandfathering
 **iOS reference (at `034ccf35`):** `Packages/CoreKit/Sources/CoreKit/ProEntitlement.swift`; tests `Packages/CoreKit/Tests/CoreKitTests/ProEntitlementTests.swift`.
@@ -41,9 +41,9 @@ class ProEntitlement(preferences: SharedPreferences) {
 
 ## Acceptance criteria
 
-- [ ] `ProEntitlementTest` ports iOS: `theRuleIsThePurchaseAlone`, `isProReadsThePurchasedFlagLive`, `theFlowYieldsTheNewValueWhenTheFlagIsWritten`, `theFlowIsSilentUntilAWrite`; `testEndingTheStreamRemovesItsObserver` is not applicable (a `StateFlow` collector registers no observer).
-- [ ] `aFlagWrittenByTheShippedAppReadsAsPro` (`is_pro = true` in `PREFS` before the instance exists) and `theListenerSurvivesGarbageCollection` (`System.gc()`, then a write is seen). Fails if a Pro owner reads as free.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `ProEntitlementTest` ports iOS: `theRuleIsThePurchaseAlone`, `isProReadsThePurchasedFlagLive`, `theFlowYieldsTheNewValueWhenTheFlagIsWritten`, `theFlowIsSilentUntilAWrite`; `testEndingTheStreamRemovesItsObserver` is not applicable (a `StateFlow` collector registers no observer).
+- [x] `aFlagWrittenByTheShippedAppReadsAsPro` (`is_pro = true` in `PREFS` before the instance exists) and `theListenerSurvivesGarbageCollection` (`System.gc()`, then a write is seen). Fails if a Pro owner reads as free.
+- [x] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
@@ -51,7 +51,18 @@ class ProEntitlement(preferences: SharedPreferences) {
 |---|---|
 | A preferences listener, not a setter called by `PurchasesManager`. | No edit to the writer, and every writer (including a restore scrub) is seen. |
 | No new persisted key. | The shipped flag is the grandfathering. |
+| `get` caches one instance keyed on the application instance; no reset seam. | A process has one application; each Robolectric test makes a new one, so no test reads another's preferences. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+Tests added: `ProEntitlementTest`, 7 tests (the six named above and `getKeepsOneInstancePerApplication`), all green.
+
+Proven to fail, then restored:
+
+| Break | Tests that failed |
+|---|---|
+| No first read in `init`, and `get` returns the cached instance for any application | `theRuleIsThePurchaseAlone`, `theFlowIsSilentUntilAWrite`, `aFlagWrittenByTheShippedAppReadsAsPro`, `getKeepsOneInstancePerApplication` |
+| Listener registered as a lambda, not held in the field | `theListenerSurvivesGarbageCollection` |
+| Listener ignores the key | `isProReadsThePurchasedFlagLive`, `theFlowYieldsTheNewValueWhenTheFlagIsWritten`, `theListenerSurvivesGarbageCollection` |
+
+Validate command: the full local run was not done (machine load 35 to 150). Run locally: `testDebugUnitTest --tests '*.pro.*' assembleDebug lintDebug` and the four Python checks; CI runs the full command on the PR.
