@@ -25,9 +25,9 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 
 ## Acceptance criteria
 
-- [ ] `ProScreenTest` ports: benefits in the owner's order and only shipped ones; starts from the entitlement; a Pro change flips the open page; the free page; the Pro page offers no purchase; every line present and the page scrolls at font scale 2.0; every purchase and restore result re-enables the buttons; cancel is silent; restore failure shows the store's message; price is the store's string or nothing; restored and pending alerts show. Not ported: factory/delegate, window sizing (UIKit) and catalog-key tests (S9 languages).
-- [ ] The Explore hub's "Pro" row opens the page and `openPro()` from another tab lands on it once. Fails if the page is unreachable.
-- [ ] Four goldens committed.
+- [x] `ProScreenTest` ports: benefits in the owner's order and only shipped ones; starts from the entitlement; a Pro change flips the open page; the free page; the Pro page offers no purchase; every line present and the page scrolls at font scale 2.0; every purchase and restore result re-enables the buttons; cancel is silent; restore failure shows the store's message; price is the store's string or nothing; restored and pending alerts show. Not ported: factory/delegate, window sizing (UIKit) and catalog-key tests (S9 languages).
+- [x] The Explore hub's "Pro" row opens the page and `openPro()` from another tab lands on it once. Fails if the page is unreachable.
+- [x] Four goldens committed.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -47,4 +47,21 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+Commands (JDK 21, SSD SDK, `--no-daemon`):
+
+- `testDebugUnitTest --tests '*.pro.*' '*ui.explore.*' '*ui.shell.*' '*ui.design.StardewComponent*' '*ui.more.*' '*AdsManagerProTest'` → `BUILD SUCCESSFUL in 2m 48s`.
+- `assembleDebug lintDebug compileReleaseKotlin` → `BUILD SUCCESSFUL in 4m 39s`.
+- The four Python checks: all exit 0.
+- The full validate command was not run locally (the Mac is loaded); CI runs it, so that box stays unticked.
+
+Tests added: `ProScreenTest` (18), `ProScreenshotTest` (4, goldens `pro_{free,owned}_{light,dark}.png`), two in `PlayConnectionTest`. Changed: `SprintSevenRoutesTest`, `ShellHubsTest`, `ShellActivityTest` (their Coming soon assertions for Pro).
+
+Seen to fail with the code broken on purpose, then restored:
+
+- Run 1 (25 failures): connect timeout clears `connecting`; waiter removed without `finally`; `openPro()` does not pop; no refresh on resume; model remembered in composition instead of the back-stack entry; Purchase shown to owners; Restore never disabled; no scroll; cancel raises an alert; wrong restore-failed alert; two benefits swapped; Pro row routed to More. Every `ProScreenTest` test failed except the two below, with all four goldens, both new `PlayConnectionTest` tests and the three changed route tests.
+- Run 2: a made-up price when the store has none; the free footnote removed. `thePriceIsTheStoresStringOrNothing` and `theFreePageDrawsEveryPart` failed.
+- The `PurchasesManagerTest` `yield()` carry is a test-only ordering fix; it has no failing run.
+
+Criterion 1: "restore failure shows the store's message" is met by the fixed line, not Play's text (Decisions).
+
+Left: the real purchase sheet, restore and a pending purchase need a signed test-track build (sprint README, owner steps). The title art carries iOS's "Early Bird Special" badge, as iOS draws it. If a farm switch marked Explore stale before `openPro()`, the next return to Explore from another tab goes to the hub, not the page.
