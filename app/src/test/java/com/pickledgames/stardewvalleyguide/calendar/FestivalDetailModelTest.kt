@@ -43,7 +43,8 @@ import java.util.concurrent.TimeUnit
  * ASV-503: [FestivalDetailModel] over a Room `FarmStore` and [FestivalFixtures]. Ports iOS `FestivalViewModelTests`
  * (`CalendarFeatureTests/FestivalViewModelTests.swift:102-163, 175-185, 255-266` at `034ccf35`) and
  * `AppShellTests/FestivalsWiringTests.swift:75-87` by name; the co-op and two-thread cases are Android's (A20, the
- * sprint's race rule). iOS's ad-hook count is asserted as the completion flag written (no ad hook until S8).
+ * sprint's race rule). iOS's ad-hook count is asserted as the completion flag written
+ * (what `FarmStore.writes` reports is `FarmWriteTest`'s).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
