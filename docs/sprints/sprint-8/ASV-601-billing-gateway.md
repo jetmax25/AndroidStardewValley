@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ads-iap | ASV-600 (`pro/ProEntitlement.kt`: the flag this writes) |
+| in-review | ads-iap | ASV-600 (`pro/ProEntitlement.kt`: the flag this writes) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Paywall + Pro benefits, grandfathering
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/PurchaseManager.swift`; tests `StardewValleyGuide/StardewValleyGuideTests/PurchaseEntitlementTests.swift`.
@@ -35,9 +35,9 @@ Rules:
 
 ## Acceptance criteria
 
-- [ ] `PurchaseEntitlementTest` ports the iOS cases: verified grant; a revoked purchase does not grant; unverified, unknown product, pending and cancelled do not grant; restore outcomes (owned → Restored, none or unknown product → NothingToRestore, error → RestoreFailed, cancel is not a failure, owned wins over error); `aFlagWrittenByThePreProBuildReadsAsProWithNoMigration`; grant once; approval of a pending purchase grants through the update listener; buy and restore flip a live `ProEntitlement`; the price is the store's string or nothing. Trial cases (`testAnActiveTrialAloneIsAdFreeButNotPro`) are not applicable (no trial is ported, see ASV-606). Each omitted case is listed with its reason in Close-out.
-- [ ] `PurchasesManagerTest`: `bothSkusCountAsPro`, `noQueryResultEverClearsPro` (OK and empty, failed, offline, another account), `aPendingPurchaseNeverGrants`, `anUnacknowledgedPurchaseGrantsAndIsAcknowledgedAgain`. Fails if a paying user loses Pro.
-- [ ] `./gradlew compileReleaseKotlin` passes and `grep -r FakeBillingGateway app/src/main app/src/release` finds nothing.
+- [x] `PurchaseEntitlementTest` ports the iOS cases: verified grant; a revoked purchase does not grant; unverified, unknown product, pending and cancelled do not grant; restore outcomes (owned → Restored, none or unknown product → NothingToRestore, error → RestoreFailed, cancel is not a failure, owned wins over error); `aFlagWrittenByThePreProBuildReadsAsProWithNoMigration`; grant once; approval of a pending purchase grants through the update listener; buy and restore flip a live `ProEntitlement`; the price is the store's string or nothing. Trial cases (`testAnActiveTrialAloneIsAdFreeButNotPro`) are not applicable (no trial is ported, see ASV-606). Each omitted case is listed with its reason in Close-out.
+- [x] `PurchasesManagerTest`: `bothSkusCountAsPro`, `noQueryResultEverClearsPro` (OK and empty, failed, offline, another account), `aPendingPurchaseNeverGrants`, `anUnacknowledgedPurchaseGrantsAndIsAcknowledgedAgain`. Fails if a paying user loses Pro.
+- [x] `./gradlew compileReleaseKotlin` passes and `grep -r FakeBillingGateway app/src/main app/src/release` finds nothing.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -46,7 +46,29 @@ Rules:
 |---|---|
 | Pro is never revoked, so a refunded buyer keeps it. | D1 and D7: iOS only grants. Taking Pro from a paying player because Play answered for another account or from a stale cache is the worse error. BACKLOG 17.3 closes as "matches iOS". |
 | Refactor the one manager instead of adding a second billing client. | Two writers of `is_pro` would disagree. |
+| A background query (launch, `refresh()`) never emits `Pending`; `buy`, `restore` and purchase updates do. | The Pro page calls `refresh()` when shown; an alert on every visit would be noise (iOS's launch check posts nothing). |
+| Buy is guarded only until Play answers the launch request (not while the sheet is open), and `refresh()` clears a sheet Play never reported. | A dropped sheet must not leave Buy dead until the process dies; the old screen's button could always be tapped again. |
+| A failed acknowledgement is tried 3 times (1 s, 2 s apart) on any non-OK code, then again at the next query. | A repeat is harmless; an unacknowledged purchase is refunded after 3 days. |
+| A price query that fails keeps the last price Play gave; an OK query with no product clears it. | The string is still Play's own. |
+| File added to scope: `pro/ProEntitlement.kt` (`read()` is `@Synchronized`), with its test in `test/…/pro/ProEntitlementTest.kt`. | Carry from the ASV-600 review: a grant during the first read could be overwritten by the stale value. |
+| File removed outside the list: `managers/BillingResponse.kt`. | Its only user was the old acknowledge loop. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+Commands (JDK 21, SSD SDK, `--no-daemon`):
+
+- `testDebugUnitTest --tests '*.pro.*' --tests '*AdsManagerProTest' compileReleaseKotlin assembleDebug lintDebug` → `BUILD SUCCESSFUL in 9m 30s`.
+- `grep -r FakeBillingGateway app/src/main app/src/release` → no match (exit 1).
+- The four Python checks: see the PR.
+- The full validate command was not run locally (the Mac is loaded); CI runs it, so that box stays unticked.
+
+Tests added: `PurchasesManagerTest` (15), `PurchaseEntitlementTest` (13), one in `ProEntitlementTest`. `AdsManagerProTest` is unchanged and passes.
+
+Each new test was seen to fail with the code broken on purpose, then restored:
+
+- Round 1: only `pro_update` counted; `PENDING` counted as bought; only an acknowledged purchase granted and an empty result cleared Pro; `@Synchronized` removed. 13 failures.
+- Round 2: price set on any reply; grant written every time; no in-flight guard on acknowledge; restore outcomes reordered; updates applied only when not OK; cancel reported as failure; Buy guarded by `busy`; wrong SKU offered; launch errors dropped; old-screen Buy not checking the connection; unspecified state counted as bought. 19 failures.
+
+iOS cases not ported: unverified purchase (Play returns no verification result, and a server check is out of scope); `isUserCancellation` (Play has one cancel code, covered by the cancel tests); the Ad-Free/Pro rule agreement (Android has one rule); both trial cases (no trial, ASV-606); the AppShell entitlement wiring (ASV-600's tests); the paywall page flip (ASV-602). StoreKit session cases map to the scripted-gateway tests.
+
+Not covered by a test: `PlayBillingGateway` (needs Google Play). It is checked on the signed test-track build (sprint README, owner steps).

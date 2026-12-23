@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.dagger
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.managers.PurchasesManager
 import dagger.Component
 import dagger.android.support.AndroidSupportInjectionModule
 import javax.inject.Singleton
@@ -24,4 +25,7 @@ interface AppComponent {
 
     /** The singleton game tables, for the same screens (ASV-131). */
     fun guideData(): GuideData
+
+    /** Billing, for the Compose purchase screen (ASV-601). */
+    fun purchasesManager(): PurchasesManager
 }

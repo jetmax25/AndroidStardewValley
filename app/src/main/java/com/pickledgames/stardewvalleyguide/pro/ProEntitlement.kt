@@ -29,6 +29,8 @@ class ProEntitlement(private val preferences: SharedPreferences) {
         read()
     }
 
+    /** Synchronized, so a grant on another thread cannot be overwritten by an earlier, staler read. */
+    @Synchronized
     private fun read() {
         state.value = preferences.getBoolean(KEY, false)
     }
