@@ -1,10 +1,10 @@
 package com.pickledgames.stardewvalleyguide.itemdetail
 
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.checklists.cooking.CookingModel
 import com.pickledgames.stardewvalleyguide.farm.CcKey
 import com.pickledgames.stardewvalleyguide.farm.CommunityCenterSlots
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
-import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.farm.toggleCommunityCenter
@@ -13,10 +13,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
 /**
- * Where a "Your status" row's check-off is stored: `tracker_progress` on farm [farmId], [domain] / [entityId], as
- * [playerId] sees it ([FarmStore] maps a shared domain's rows to the host's).
+ * Where a "Your status" row's check-off is stored: `tracker_progress` on farm [farmId], [domain] / [entityId]. It names
+ * no player: a write asks for the one viewed when it runs (DECISIONS A20).
  */
-data class ItemStatusKey(val farmId: Long, val domain: String, val entityId: String, val playerId: String)
+data class ItemStatusKey(val farmId: Long, val domain: String, val entityId: String)
 
 /** One "Your status" row: iOS `ItemStatusEntry`. [key] is where tapping it toggles. */
 data class ItemStatusEntry(val title: String, val isDone: Boolean, val key: ItemStatusKey)
@@ -39,15 +39,20 @@ data class ItemStatusEntry(val title: String, val isDone: Boolean, val key: Item
  *   More Wood sit in one bundle).
  *
  * An id the graph does not know has no rows. The fixed "Shipped" row is the screen's, not an entry.
+ *
+ * On a co-op farm "Caught" and "Cooked" are per player; "Donated" and the bundle rows are shared, and [FarmStore]
+ * stores them under the host whatever the player.
  */
 class ItemStatus(
     private val store: FarmStore,
     private val guideData: GuideData,
+    /** Whose rows [toggle] writes: asked when it runs. */
+    private val player: ChecklistPlayer,
     private val slots: CommunityCenterSlots = CommunityCenterSlots(store, guideData),
 ) {
 
     /** [itemId]'s rows on [farm] as [playerId] sees them; re-emits on every check-off of the four domains. */
-    fun entries(farm: StoredFarm, itemId: String, playerId: String = ProgressScope.HOST): Flow<List<ItemStatusEntry>> =
+    fun entries(farm: StoredFarm, itemId: String, playerId: String): Flow<List<ItemStatusEntry>> =
         combine(
             store.completedIds(farm.id, TrackerDomains.FISH, playerId),
             store.completedIds(farm.id, TrackerDomains.COOKED_DISHES, playerId),
@@ -56,7 +61,7 @@ class ItemStatus(
         ) { caught, cooked, donated, records ->
             val graph = guideData.itemGraph()
             val item = graph.item(itemId) ?: return@combine emptyList()
-            fun key(domain: String, entityId: String) = ItemStatusKey(farm.id, domain, entityId, playerId)
+            fun key(domain: String, entityId: String) = ItemStatusKey(farm.id, domain, entityId)
             val entries = mutableListOf<ItemStatusEntry>()
             guideData.fish().rows.firstOrNull { it.itemId == itemId }?.let { fish ->
                 entries += ItemStatusEntry(ItemDetailStrings.CAUGHT, fish.id in caught, key(TrackerDomains.FISH, fish.id))
@@ -79,14 +84,17 @@ class ItemStatus(
             entries
         }
 
-    /** A check-off: flips [entry]'s flag, the read and the write in one transaction. */
+    /**
+     * A check-off: flips [entry]'s flag for the player viewed now ([ChecklistPlayer.forWrite]), the read and the write
+     * in one transaction.
+     */
     suspend fun toggle(entry: ItemStatusEntry) {
         val key = entry.key
         if (key.domain == TrackerDomains.CC_STANDARD) {
             // Shared, so the host's row whatever the player; the helper also reports a completed bundle.
             store.toggleCommunityCenter(guideData, key.farmId, CcKey(key.domain, key.entityId))
         } else {
-            store.toggleCompleted(key.farmId, key.domain, key.entityId, key.playerId)
+            store.toggleCompleted(key.farmId, key.domain, key.entityId, player.forWrite(key.farmId))
         }
     }
 }

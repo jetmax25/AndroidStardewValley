@@ -448,7 +448,7 @@ class GoalDataTest {
         val keys = CommunityCenterSlots.recordKeys(bundle).map { CcKey(TrackerDomains.CC_STANDARD, it) }
         val rooms = CommunityCenterRooms(store, guideData)
         val slots = CommunityCenterSlots(store, guideData)
-        val status = ItemStatus(store, guideData)
+        val status = ItemStatus(store, guideData, ChecklistPlayer.HOST)
         val lastItemId = bundle.items.last().itemId!!
 
         val toggles: List<Pair<String, suspend (StoredFarm) -> Unit>> = listOf(
@@ -459,7 +459,7 @@ class GoalDataTest {
             },
             "CommunityCenterSlots" to { farm -> slots.toggle(farm, keys.last()) },
             "ItemStatus" to { farm ->
-                val entry = status.entries(farm, lastItemId).first().single { it.key.entityId == keys.last().entityId }
+                val entry = status.entries(farm, lastItemId, ProgressScope.HOST).first().single { it.key.entityId == keys.last().entityId }
                 status.toggle(entry)
             },
         )

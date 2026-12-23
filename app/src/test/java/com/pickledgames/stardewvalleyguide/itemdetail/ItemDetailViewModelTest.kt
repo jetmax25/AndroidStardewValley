@@ -403,7 +403,7 @@ class ItemDetailViewModelTest {
 
     // Your status and the domain row (ASV-133; iOS `toggle`, `domainDetailTitle`)
 
-    private val caughtKey = ItemStatusKey(1, "fish", id, "")
+    private val caughtKey = ItemStatusKey(1, "fish", id)
 
     /**
      * ASV-540 (iOS `openFindingDetail`, `AppShellCoordinator.swift:2362-2376`, and `domainDetailTitle`,
