@@ -244,7 +244,7 @@ class FriendshipProgress(
          * throws [IllegalStateException] before it touches the store, so a write through it fails loudly instead of
          * landing on a player captured when it was built (DECISIONS A20).
          */
-        fun readOnly(store: FarmStore, farmId: Long, playerId: String = ProgressScope.HOST): FriendshipProgress =
+        fun readOnly(store: FarmStore, farmId: Long, playerId: String): FriendshipProgress =
                 FriendshipProgress(store, farmId, playerId) { readOnlyWrite("FriendshipProgress", farmId, playerId) }
 
         internal fun readOnlyWrite(owner: String, farmId: Long, playerId: String): Nothing =
