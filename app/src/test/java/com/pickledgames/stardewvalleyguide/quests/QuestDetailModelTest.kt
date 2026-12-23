@@ -127,7 +127,7 @@ class QuestDetailModelTest {
     }
 
     @Test
-    fun aQuestShowsItsFactsAndBoxButNeverStart() = runBlocking {
+    fun aQuestShowsItsFactsAndBoxButNeverStart() = runBlocking<Unit> {
         val model = detail("getting-started")
         assertEquals(QuestDetailModel.Kind.QUEST, model.kind)
         val quest = bundledQuests.single { it.id == "getting-started" }
@@ -145,7 +145,7 @@ class QuestDetailModelTest {
         assertTrue(progress.doneOrderIds().first().isEmpty())
         model.toggleDone()
         assertTrue(progress.isQuestDone("getting-started"))
-        assertTrue(model.awaitState { it.isDone }.isDone)
+        model.awaitState { it.isDone }
     }
 
     @Test
@@ -159,8 +159,7 @@ class QuestDetailModelTest {
         assertFalse(removed.isDone)
         model.start()
         model.complete()
-        val done = model.awaitState { it.isDone && it.activeCard == null }
-        assertTrue(done.isDone)
+        model.awaitState { it.isDone && it.activeCard == null }
         assertNull(progress.dueDay("a-curious-substance"))
         model.toggleDone()
         assertFalse(progress.isOrderDone("a-curious-substance"))
@@ -233,7 +232,7 @@ class QuestDetailModelTest {
     fun testAnOrderTheBoardCouldPostAddsATodoWithNoDate() = runBlocking {
         fall8()
         val model = todoDetail(CURIOUS)
-        assertTrue(model.awaitState { it.canStart }.canStart)
+        model.awaitState { it.canStart }
         model.addToTodo()
         assertEquals(listOf("quest:$CURIOUS|A Curious Substance|nil"), added.toList())
     }
@@ -381,7 +380,6 @@ class QuestDetailModelTest {
             }
         }
         withTimeout(10_000) { gated.await() }
-        assertTrue("the fresh read is suspended", gated.isCompleted)
         add.cancel()
         add.join()
         assertEquals("the cancellation was swallowed", "cancelled", outcome)
