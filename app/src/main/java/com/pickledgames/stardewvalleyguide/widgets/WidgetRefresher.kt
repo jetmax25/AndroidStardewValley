@@ -79,6 +79,11 @@ class WidgetRefresher(
         val playerId = player.forWrite(farm.id)
         val date = FarmDate.of(farm.context)
         val time = TodayViewModel.storedSliderTime(sliderPreferences())
+        // Today's source answers a failed read with an empty section: read the villagers here first, so unreadable
+        // tables throw and the last snapshot stays.
+        guideData.villagers()
+        guideData.itemGraph()
+        guideData.schedules()
         val source = FarmTodayDataSource(store, guideData, farm, playerId = playerId)
         val gathered = source.gather(date)
         val day = FarmTodayDataSource.build(gathered, date)

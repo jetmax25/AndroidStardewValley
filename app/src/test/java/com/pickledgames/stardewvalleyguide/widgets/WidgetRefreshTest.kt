@@ -1,0 +1,299 @@
+package com.pickledgames.stardewvalleyguide.widgets
+
+import android.app.Application
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.Looper
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
+import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.island.IslandDomains
+import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.perfection.PerfectionSource
+import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.today.loadTodayDay
+import com.pickledgames.stardewvalleyguide.ui.today.todayPreferences
+import com.pickledgames.stardewvalleyguide.today.TodayViewModel
+import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
+import com.pickledgames.stardewvalleyguide.villagers.FriendshipRules
+import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/**
+ * The refresh over real Room stores and the bundled tables: a port of iOS `WidgetSnapshotWiringTests` at `034ccf35`.
+ * Game facts cite their wiki page.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+class WidgetRefreshTest {
+
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val prefs = context.getSharedPreferences("widget-refresh-test", Context.MODE_PRIVATE)
+    private val snapshots = WidgetSnapshotStore.create(context)
+    private lateinit var store: FarmStore
+    private var farmId = 0L
+
+    private var pro = false
+    private var placed = true
+    private val redraws = AtomicInteger()
+    private val reads = AtomicInteger()
+    private val onMain = CopyOnWriteArrayList<Boolean>()
+
+    private val defaultPlaced = WidgetRefresher.placed
+    private val defaultRedraw = WidgetRefresher.redrawWidgets
+    private val defaultAdded = WidgetRefresher.onWidgetAdded
+
+    private fun refresher(guideData: GuideData = GuideDataTestFiles.guideData()) = WidgetRefresher(
+        store = store,
+        guideData = guideData,
+        coop = CoopPlayers(store, ActivePlayerPreference(prefs), room.scope()),
+        sliderPreferences = {
+            reads.incrementAndGet()
+            prefs
+        },
+        isPro = {
+            reads.incrementAndGet()
+            onMain += Looper.myLooper() == Looper.getMainLooper()
+            pro
+        },
+        snapshots = snapshots,
+        isPlaced = { placed },
+        redraw = { redraws.incrementAndGet() },
+    )
+
+    @Before
+    fun setUp() {
+        store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), prefs, room.io)
+        farmId = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
+        prefs.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmId).commit()
+    }
+
+    @After
+    fun restoreSeams() {
+        WidgetRefresher.placed = defaultPlaced
+        WidgetRefresher.redrawWidgets = defaultRedraw
+        WidgetRefresher.onWidgetAdded = defaultAdded
+    }
+
+    private fun setFarm(season: Season, day: Int, year: Int = 1) = runBlocking {
+        store.updateContext(farmId, FarmContext(day = day, season = season, year = year))
+    }
+
+    private fun refresh(refresher: WidgetRefresher = refresher()): WidgetSnapshot = runBlocking {
+        refresher.refresh()
+        snapshots.read()!!
+    }
+
+    /** Idles the main looper until [done]; fails after a generous bound rather than hanging. */
+    private fun await(what: String, done: () -> Boolean) {
+        val deadline = System.nanoTime() + 60_000_000_000L
+        while (!done()) {
+            check(System.nanoTime() < deadline) { "timed out waiting for $what" }
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+    }
+
+    /** Wiki "Kent": birthday Spring 4; he is away until Spring 1, Year 2. */
+    @Test
+    fun theFarmsDayDecidesTheBirthdaysKentInYear2NotYear1() {
+        setFarm(Season.SPRING, 3, year = 2)
+        runBlocking { store.advanceDay(farmId) }
+        val year2 = refresh()
+        assertEquals("Spring 4, Year 2", year2.dateLabel)
+        val kent = year2.birthdays.single { it.name == "Kent" }
+        assertNotNull(kent.lovedGift)
+        assertNotNull(kent.lovedGiftId)
+        assertEquals("Kent", kent.villagerId)
+
+        setFarm(Season.SPRING, 3, year = 1)
+        runBlocking { store.advanceDay(farmId) }
+        val year1 = refresh()
+        assertEquals("Spring 4, Year 1", year1.dateLabel)
+        assertFalse(year1.birthdays.any { it.name == "Kent" })
+    }
+
+    @Test
+    fun theLocatorUsesTodaysSliderTimeAndTheMostHeartsAndEqualsTodaysRows() {
+        prefs.edit().putInt(TodayViewModel.SLIDER_TIME_KEY, 1830).commit()
+        val friendship = FriendshipProgress(store, farmId) { "" }
+        runBlocking {
+            friendship.setHearts(6, "Sam")
+            friendship.setHearts(6, "Abigail")
+            friendship.setHearts(8, "Penny")
+            friendship.setHearts(2, "Haley")
+            friendship.setHearts(10, "Kent") // away in Year 1
+        }
+        val snapshot = refresh()
+        assertEquals(1830, snapshot.locator.time)
+        assertEquals("6:30 PM", snapshot.locator.timeLabel)
+        assertEquals(listOf("Penny", "Abigail", "Sam", "Haley"), snapshot.locator.villagers.map { it.name })
+
+        val today = runBlocking {
+            val data = GuideDataTestFiles.guideData()
+            val date = com.pickledgames.stardewvalleyguide.farm.FarmDate(absoluteDay = 0)
+            loadTodayDay(store, data, date).snapshot(1830)
+        }
+        for (row in snapshot.locator.villagers) {
+            val shown = today.locations!!.villagers.single { it.name == row.name }
+            assertEquals(shown.locationText, row.location)
+            assertEquals(shown.location == null, row.locationId == null)
+        }
+        assertTrue("some are out at 6:30 PM", snapshot.locator.villagers.any { it.locationId != null })
+    }
+
+    @Test
+    fun aFreshFarmLocatesTheFirstFourVillagersAlphabeticallyAtNine() {
+        val snapshot = refresh()
+        val available = runBlocking { GuideDataTestFiles.guideData().villagers().rows }
+            .filter { FriendshipRules.isAvailable(it.id, 0, false) }
+            .map { it.name }.sorted()
+        assertEquals(available.take(4), snapshot.locator.villagers.map { it.name })
+        assertEquals(900, snapshot.locator.time)
+        assertEquals("9:00 AM", snapshot.locator.timeLabel)
+    }
+
+    @Test
+    fun thePerfectionFigureIsTheScreens() {
+        runBlocking {
+            val friendship = FriendshipProgress(store, farmId) { "" }
+            for (name in listOf("Sam", "Abigail", "Penny", "Haley", "Alex", "Emily", "Leah", "Maru")) {
+                friendship.setHearts(10, name)
+            }
+            for (i in 1..20) store.setCompleted(farmId, IslandDomains.WALNUTS, "walnut-$i", true)
+        }
+        val snapshot = refresh()
+        val screen = runBlocking {
+            PerfectionSource.load(GuideDataTestFiles.guideData(), store, room.scope(Dispatchers.Default))
+                .summary.filterNotNull().first().overallTrackedWholePercent
+        }
+        assertEquals(screen, snapshot.perfectionPercent)
+        assertTrue("$screen", screen!! > 0)
+    }
+
+    @Test
+    fun aRefreshWritesNoProgressAndRunsOffTheMainThread() {
+        runBlocking { store.setCompleted(farmId, TrackerDomains.FRIENDSHIP_TALKED, "Sam", true) }
+        fun rows() = room.db.openHelper.readableDatabase
+            .query("SELECT * FROM tracker_progress").use { it.count } to
+            runBlocking { store.farms().first() }
+        val before = rows()
+        refresh()
+        assertEquals(before, rows())
+        assertEquals(listOf(false), onMain.toList())
+    }
+
+    @Test
+    fun withNoWidgetPlacedNothingIsReadOrWritten() {
+        placed = false
+        snapshots.file.delete()
+        val untouchable = GuideData(GuideDataSource { error("read $it") })
+        runBlocking { refresher(untouchable).refresh() }
+        assertFalse(snapshots.file.exists())
+        assertEquals(0, reads.get())
+        assertEquals(0, redraws.get())
+    }
+
+    @Test
+    fun aFailedReadKeepsTheLastSnapshotAndDoesNotThrow() {
+        val good = refresh()
+        runBlocking { refresher(GuideData(GuideDataSource { throw java.io.IOException("gone") })).refresh() }
+        assertEquals(good, snapshots.read())
+        assertEquals(1, redraws.get())
+    }
+
+    @Test
+    fun withNoFarmNothingIsWritten() {
+        room.db.openHelper.writableDatabase.execSQL("DELETE FROM Farm")
+        snapshots.file.delete()
+        runBlocking { refresher().refresh() }
+        assertFalse(snapshots.file.exists())
+    }
+
+    // A widget added (no activity is ever started)
+
+    private fun updateBroadcast(receiver: Class<*>) = context.sendBroadcast(
+        Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+            .setComponent(ComponentName(context, receiver))
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(7)),
+    )
+
+    @Test
+    fun eachReceiversUpdateRefreshesTheSnapshotWithNoActivity() {
+        val refresher = refresher()
+        val runs = AtomicInteger()
+        WidgetRefresher.onWidgetAdded = {
+            refresher.refresh()
+            runs.incrementAndGet()
+        }
+        listOf(
+            BirthdaysWidgetReceiver::class.java, LocatorWidgetReceiver::class.java, PerfectionWidgetReceiver::class.java,
+        ).forEachIndexed { index, receiver ->
+            snapshots.file.delete()
+            updateBroadcast(receiver)
+            await("${receiver.simpleName}") { runs.get() == index + 1 }
+            assertNotNull(snapshots.read())
+        }
+    }
+
+    /** The default path: the process has only the application, and its own store. */
+    @Test
+    @Config(application = NoAdsStardewApp::class)
+    fun aWidgetAddedReadsTheAppsOwnStore() {
+        val app = context as StardewApp
+        runBlocking { app.component.farmStore().ensureFirstFarm() }
+        WidgetRefresher.placed = { true }
+        WidgetRefresher.redrawWidgets = { redraws.incrementAndGet() }
+        snapshots.file.delete()
+        updateBroadcast(BirthdaysWidgetReceiver::class.java)
+        await("the write") { redraws.get() >= 1 }
+        assertEquals("Spring 1, Year 1", snapshots.read()!!.dateLabel)
+    }
+
+    @Test
+    fun aPlacedWidgetIsOneOfTheThreeReceivers() {
+        assertFalse(WidgetRefresher.anyPlaced(context))
+        shadowOf(AppWidgetManager.getInstance(context))
+            .bindAppWidgetId(3, ComponentName(context, PerfectionWidgetReceiver::class.java))
+        assertTrue(WidgetRefresher.anyPlaced(context))
+    }
+
+    class NoAdsStardewApp : StardewApp() {
+        override fun initializeAds() = Unit
+    }
+}
