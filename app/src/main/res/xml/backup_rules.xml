@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Auto Backup on API 29 and 30 (ASV-620). Include-only: any file not listed here is left out. Keep the list the same
+    as data_extraction_rules.xml. BackupRulesTest fails until a new SharedPreferences file is decided.
+    PREFS also holds the saved Pro flag, which StardewBackupAgent removes after a restore.
+-->
+<full-backup-content>
+    <!-- Room (StardewDatabase.DATABASE_NAME): farms and all progress. -->
+    <include domain="database" path="STARDEW" />
+    <include domain="database" path="STARDEW-wal" />
+    <include domain="database" path="STARDEW-shm" />
+    <include domain="database" path="STARDEW-journal" />
+    <!-- StardewApp.PREFS, ListDisplayOptionsStore.PREFERENCES_NAME, TODAY_PREFERENCES. -->
+    <include domain="sharedpref" path="PREFS.xml" />
+    <include domain="sharedpref" path="list_display_options.xml" />
+    <include domain="sharedpref" path="today.xml" />
+</full-backup-content>
