@@ -45,9 +45,9 @@ class AdsManager(
     )
 
     /**
-     * Shows [name]'s ad now and then, never to a Pro owner. Reads [PurchasesManager.isPro], which starts from the
-     * saved state: `isProSubject` says nothing until Google Play confirms the purchase, so an owner who was
-     * offline used to get ads.
+     * Starts [name]'s ad now and then, unless [PurchasesManager.isPro]. That value starts from the saved state;
+     * `isProSubject` says nothing until Google Play confirms the purchase, so a slow or failed check used to
+     * give a Pro owner ads.
      */
     fun showAdFor(name: String, activity: Activity) {
         if (!purchasesManager.isPro) {
