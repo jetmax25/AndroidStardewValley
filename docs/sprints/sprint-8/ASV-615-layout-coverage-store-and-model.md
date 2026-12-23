@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| in-review | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crop / layout planner
 
@@ -29,10 +29,10 @@ In `…/planner/`:
 
 ## Acceptance criteria
 
-- [ ] `FarmCoverageTest` ports all 7 iOS cases with their counts and boundary points (fails if a radius is off by one).
-- [ ] `FarmLayoutModelTest` ports the 8 `FarmLayoutViewModelTests` (24 watered for one iridium sprinkler; place/remove; shrink and clamp; every edit saved and reloaded; empty 15×15; "Scarecrow, protects 248 tiles"; "24 tiles watered, 248 protected"; distinct marks; live unlock) plus `rapidTapsEndWithTheLastLayoutStored`.
-- [ ] `CropGridStoreTest` ports the iOS store cases, pins the exact stored bytes, is per farm, and drops an unknown tool.
-- [ ] `FarmCoveragePerformanceTest`: coverage of a 30×30 grid holding 900 Deluxe Scarecrows, and one tap recount, within a budget set from the measured time (run by `performanceTest`; iOS reference 256 ms).
+- [x] `FarmCoverageTest` ports all 7 iOS cases with their counts and boundary points (fails if a radius is off by one).
+- [x] `FarmLayoutModelTest` ports the 8 `FarmLayoutViewModelTests` (24 watered for one iridium sprinkler; place/remove; shrink and clamp; every edit saved and reloaded; empty 15×15; "Scarecrow, protects 248 tiles"; "24 tiles watered, 248 protected"; distinct marks; live unlock) plus `rapidTapsEndWithTheLastLayoutStored`.
+- [x] `CropGridStoreTest` ports the iOS store cases, pins the exact stored bytes, is per farm, and drops an unknown tool.
+- [x] `FarmCoveragePerformanceTest`: coverage of a 30×30 grid holding 900 Deluxe Scarecrows, and one tap recount, within a budget set from the measured time (run by `performanceTest`; iOS reference 256 ms).
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -41,7 +41,16 @@ In `…/planner/`:
 |---|---|
 | Coverage may use a `BooleanArray` instead of a set of points. | Same result, meets the 30×30 budget. |
 | No lock for `cropGrid`. | One whole-value text, one writer (the model). |
+| Reads and writes go through one queue in the model; the writer is not cancelled with the holder's scope. | Edit order holds, a farm switched back to shows its last edit, and leaving the screen loses no write. |
+| A recount of at most 20,000 covered-tile checks runs inline; a larger one on `Dispatchers.Default`. Counts and rows may trail the placements by a moment for such a layout. | "Off the main thread when needed"; a tap on an ordinary layout updates at once. |
+| Edits are ignored until the current farm's layout has been read. | An edit before the read would overwrite the stored layout. |
+| `FarmLayoutModel` takes the current-farm flow, an `isPro` `StateFlow`, `onShowPaywall`, a `CropGridStore` and a scope; the `ViewModel` holder is ASV-617's. | A14: the holder lives with the screen's back-stack entry. |
 
 ## Close-out
 
-(Implementer fills: commit, test counts, deviations, follow-ups added to BACKLOG.)
+- Commit: the one ASV-615 commit on `parity/ASV-615-layout-coverage-store-and-model`.
+- Tests: `FarmCoverageTest` 7, `CropGridStoreTest` 6, `FarmLayoutModelTest` 14, `FarmCoveragePerformanceTest` 2.
+- Measured: coverage of 900 Deluxe Scarecrows under 1 ms, one tap recount 4 ms (median of 5); budget 50 ms.
+- Proven to fail by breaking the code once, then restored: Scarecrow radius 7 (two coverage tests, the row summary); JSON keys reordered (stored bytes); each save launched on its own (rapid taps, writes after cancel); no stale-count check (large layout); no duplicate check (load); 80 ms sleep in `cropTiles` (both performance tests).
+- Validate command: not run in full locally (overloaded Mac, impl notes); CI runs it. Locally: the `planner` tests, `performanceTest` for them, `assembleDebug`, `lintDebug`, the four Python checks.
+- Deviations: none. Follow-ups: none.
