@@ -19,6 +19,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
@@ -37,6 +40,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
+import com.pickledgames.stardewvalleyguide.ui.itemdetail.ForageFocusHolder
 import com.pickledgames.stardewvalleyguide.ui.itemdetail.ItemDetailTags
 import com.pickledgames.stardewvalleyguide.ui.map.MapScreenMetric
 import com.pickledgames.stardewvalleyguide.ui.map.MapScreenStrings
@@ -57,6 +61,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.InputStream
+import kotlin.reflect.KClass
 
 /**
  * ASV-524: "Show on map" through the shell's wiring, the screen halves of iOS `MapWiringTests`
@@ -160,6 +165,19 @@ class ShowOnMapWiringTest {
         }
     }
 
+    /**
+     * Waits until the route is exactly [expected]: the Map's scroll can be drawn before the route is read as the Map's
+     * (ASV-631, BACKLOG 16.4.2; not proven). A timeout names both routes.
+     */
+    private fun awaitRoute(expected: String) {
+        var actual: String? = null
+        try {
+            compose.waitUntil(TIMEOUT) { route().also { actual = it } == expected }
+        } catch (e: ComposeTimeoutException) {
+            throw AssertionError("timed out waiting for the route: expected <$expected>, was <$actual>", e)
+        }
+    }
+
     /** Gives a link that should not come [GRACE] ms to appear, then asserts it did not. */
     private fun assertNeverShows(message: String, tag: String) {
         try {
@@ -189,6 +207,26 @@ class ShowOnMapWiringTest {
         await("item $id") { compose.onAllNodes(hasText(ItemDetailStrings.REPORT_INCORRECT_INFO)).fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /** Waits until the shown page of item [id] has read its "Show on map" focus as [pinId] (`ForageFocusHolder`). */
+    private fun awaitPageFocus(id: String, pinId: String) {
+        var actual: String? = null
+        fun read() = compose.runOnIdle {
+            val store = checkNotNull(nav.currentBackStackEntry).viewModelStore
+            ViewModelProvider.create(store, NoNewHolder)["item/$id/mapFocus", ForageFocusHolder::class].focus.value?.pinId
+        }
+        try {
+            compose.waitUntil(TIMEOUT) { read().also { actual = it } == pinId }
+        } catch (e: ComposeTimeoutException) {
+            throw AssertionError("timed out waiting for the page's focus: expected <$pinId>, was <$actual>", e)
+        }
+    }
+
+    /** Reads only a holder the page already made: never creates one. */
+    private object NoNewHolder : ViewModelProvider.Factory {
+        override fun <T : ViewModel> create(modelClass: KClass<T>, extras: CreationExtras): T =
+            throw IllegalStateException("no focus holder on this page")
+    }
+
     private fun tap(tag: String) {
         await(tag) { count(tag) > 0 }
         compose.onNodeWithTag(tag).performScrollTo().performClick()
@@ -216,7 +254,7 @@ class ShowOnMapWiringTest {
     /** The focused Map on [shellTab] at [expected]: its bar, its scroll, [layer]'s pill alone selected, the tab kept. */
     private fun assertOnFocusedMap(shellTab: ShellTab, expected: String, layer: String) {
         await("the Map") { count(MapScreenMetric.SCROLL_TAG) > 0 }
-        assertEquals(expected, route())
+        awaitRoute(expected)
         compose.onNode(isHeading() and hasContentDescription(MapScreenStrings.TITLE)).assertIsDisplayed()
         pill(layer).assertIsSelected()
         pill("None").assertIsNotSelected()
@@ -307,6 +345,8 @@ class ShowOnMapWiringTest {
             store.selectFarm(farmB)
         }
         pause()
+        // The old farm's button stays drawn until the page has read again (ASV-631): wait for the page's own focus.
+        awaitPageFocus(MUSHROOM, "forage:backwoods:common-mushroom")
         await("the item page on the new farm") { count(ItemDetailTags.SHOW_ON_MAP) > 0 }
         tap(ItemDetailTags.SHOW_ON_MAP)
         assertOnFocusedMap(ShellTab.Explore, "tab/Explore/map?pin=forage:backwoods:common-mushroom&layer=forage", "Forage")

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The reminder notification's small icon (ASV-620): a bell, one colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10.5,2h3v2.2c2.9,0.7 4.5,3.1 4.5,6.3v4.5l2,2.5v1.5h-16v-1.5l2,-2.5v-4.5c0,-3.2 1.6,-5.6 4.5,-6.3z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.5,20.5h5c-0.3,1 -1.3,1.7 -2.5,1.7s-2.2,-0.7 -2.5,-1.7z" />
+</vector>

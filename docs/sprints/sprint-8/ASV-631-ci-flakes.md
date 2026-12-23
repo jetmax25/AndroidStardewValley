@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | infra | — |
+| in-review | infra | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → none (test health)
 **iOS reference (at `034ccf35`):** none
@@ -24,17 +24,34 @@
 
 ## Acceptance criteria
 
-- [ ] 15.20: the leak is reproduced by a recorded command or a temporary gate (the leaking test named in Close-out), and the same reproduction passes after the fix. If it cannot be reproduced, close-out says so, the PROCESS row stays, and the box is not ticked.
-- [ ] `CoopPlayersTest` passes 20 runs in a row; with the roster publish removed from `CoopPlayers.addPlayer` the named case fails (recorded, then reverted).
-- [ ] `ShowOnMapWiringTest` passes 20 runs in a row; a wrong expected route fails with both routes printed (recorded, then reverted).
+- [x] 15.20: the leak is reproduced by a recorded command or a temporary gate (the leaking test named in Close-out), and the same reproduction passes after the fix. If it cannot be reproduced, close-out says so, the PROCESS row stays, and the box is not ticked.
+- [x] `CoopPlayersTest` passes 20 runs in a row; with the roster publish removed from `CoopPlayers.addPlayer` the named case fails (recorded, then reverted).
+- [x] `ShowOnMapWiringTest` passes 20 runs in a row; a wrong expected route fails with both routes printed (recorded, then reverted).
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
-| 16.4.2 is hardened, not declared fixed. | No failure has captured its routes. |
+| 16.4.2: the cause was captured (20 repeats, 5 failed), so the test now also waits for the page's own focus (`ForageFocusHolder`) before the last tap. The PROCESS row stays, rewritten. | The new timeout message showed the old farm's pin: the old "Show on map" button stays drawn until the page re-reads, so waiting for the route alone cannot help. |
+| `test/…/testing/RoomTestDb.kt` (outside the Files line): teardown waits, up to 5 s without failing, for the cancelled scopes before closing the database. | 15.20's crash is a coroutine on `Dispatchers.IO` that passed its last cancellation check before teardown cancelled it. Any `room.scope()` Perfection source that ends before its next-step feed subscribes can be that leaker, so the fix is in the rule, not in one test. |
+| `CoopPlayersTest`'s case holds Room's thread across the add, with a service whose writes run on the calling thread. | Warm-up alone let Room's re-query deliver the player, and the case passed with the publish removed. |
+| 16.4.1's PROCESS row is removed along with 15.20's. | Both are fixed and proven. |
 
 ## Close-out
 
-(Implementer fills.)
+Commands ran with `--tests` filters on `testDebugUnitTest`. Gates and repeat suites were temporary and are not committed.
+
+**15.20 leaker.** A `PerfectionSource` in a `room.scope()` whose test ends before `NextBestStepFeed` has subscribed (the source shares `nextBestStep` eagerly, and `PerfectionListModelsTest`, `PerfectionSourceListTrackersTest`, `PerfectionSourceTest` and `NextBestStepTest` build such sources). Which one ran before the CI failure is not known.
+- Gate: a latch in `NextBestStepFeed.state` just before `progressByDomain`; a three-test class (`runTest {}`; a source on `room.scope()` that ends while the latch is held; release after teardown, then `runTest {}`).
+- Before: failed 2 of 2 with `UncaughtExceptionsBeforeTest`, suppressed `IllegalStateException: Database is closed` at `FarmStore.progressByDomain` / `NextBestStep.kt`. After: passed 2 of 2.
+- A second leak: `PerfectionScreenTest.aPageRedrawn_afterItsGroupEntryIsDestroyed_neverReadsThatEntryAgain` never cleared its stand-in ViewModel store, so its holder's feed was still active after the database closed. With a latch on `Festivals.json` it logged the same `Database is closed` (caught by the holder, so no crash). The test now clears the store.
+
+**16.4.1.** 20 repeats of the class in one JVM: 340 of 340. With `publish(farmId)` removed from `CoopPlayers.addPlayer`: `Dana, not a stale host expected:<[player-added-here]> but was:<[]>`.
+
+**16.4.2.** With one expected route made wrong: `timed out waiting for the route: expected <…pin=location:wrong…>, was <…pin=location:trailer…>`.
+- 20 repeats before the focus wait: `theItemFocusIsReadOncePerFarmId` failed 5 of 20 (`expected <…forage:backwoods:common-mushroom…>, was <…forage:secret-woods:common-mushroom…>`).
+- Gate: 4 s sleep in `ForageFocusHolder` for farm 2. Without the focus wait it failed with that message; with it, passed.
+- 20 repeats after: 100 of 100.
+
+**Validate command:** not run locally (the Mac is loaded); CI runs it.

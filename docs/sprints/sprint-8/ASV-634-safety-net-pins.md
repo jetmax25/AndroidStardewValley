@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| in-review | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → none (test health)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift`: `addToTodoLink(for:)` (about 1360-1367) and `todoLink(entityId:)` (about 1372-1379)
@@ -23,9 +23,9 @@
 
 ## Acceptance criteria
 
-- [ ] `ProcessLockCoverageTest` passes, and fails naming the file when one existing `mapLock` line is removed (recorded, then reverted).
-- [ ] `TodoLinkTest.currentFarm_isNullWithNoFarm_andFollowsAFarmSwitch` has the A-after-B step and fails with `flatMapLatest` replaced by `flatMapMerge` in `TodoLink.currentFarm` (recorded).
-- [ ] `MoreRouteLoadingTest.theBarDrawsBeforeTheAttributionsLoad` fails when the route draws nothing until the attributions load (recorded).
+- [x] `ProcessLockCoverageTest` passes, and fails naming the file when one existing `mapLock` line is removed (recorded, then reverted).
+- [x] `TodoLinkTest.currentFarm_isNullWithNoFarm_andFollowsAFarmSwitch` has the A-after-B step and fails with `flatMapLatest` replaced by `flatMapMerge` in `TodoLink.currentFarm` (recorded).
+- [x] `MoreRouteLoadingTest.theBarDrawsBeforeTheAttributionsLoad` fails when the route draws nothing until the attributions load (recorded).
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -33,7 +33,13 @@
 | Decision | Why |
 |---|---|
 | A source scan, not reflection over every class. | Cheap, and it names the file. |
+| The scan reads only the body of `processLocks`, with comments removed. | `lockedMapEntries` also names an owner, and a commented-out line must not count. |
+| Also removed `assertTrue(…, gated.isCompleted)` in `QuestDetailModelTest`. | It repeats the await just before it, like the three named. |
 
 ## Close-out
 
-(Implementer fills.)
+- Each new pin failed with the code broken once, then restored:
+  - the `PlantingsStore.lockFor` line removed from `RoomTestDb.processLocks`: `ProcessLockCoverageTest` failed naming `PlantingsStore.kt`;
+  - `flatMapMerge` in `TodoLink.currentFarm`: `TodoLinkTest` failed with "a change on farm A reached B's link";
+  - `MoreRouteLoadingTest`: failed with the route drawing `MoreScreen` only once the attributions were non-null ("More" heading not displayed).
+- Local: the three test classes, `QuestDetailModelTest`, `MoreScreenTest`, `assembleDebug`, `lintDebug` and the four Python checks passed. The full validate command was not run locally (the Mac is overloaded); CI runs it on the PR.
