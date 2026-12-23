@@ -104,10 +104,10 @@ class ShellHubsTest {
 
     /**
      * ASV-500: the Explore hub's rows open their routes on the Explore tab, each asserted by route and title only (the
-     * screen tickets replace the placeholders, LANES rule 14); Pro alone stays Coming soon (S8).
+     * screen tickets replace the placeholders, LANES rule 14); Pro's opens the Pro page (ASV-602).
      */
     @Test
-    fun exploreHub_rowsOpenTheirRoutes_andProStaysComingSoon() {
+    fun exploreHub_rowsOpenTheirRoutes() {
         val expected = listOf(
             0 to ("Map" to "tab/Explore/map"),
             1 to ("Ginger Island" to "tab/Explore/island"),
@@ -122,7 +122,7 @@ class ShellHubsTest {
             assertEquals(title, route, ShellTab.Explore.hubRowRoute(row))
         }
         assertEquals("Pro", ShellHubs.explore[5].title)
-        assertEquals(ShellTab.Explore.comingSoonRoute(5), ShellTab.Explore.hubRowRoute(5))
+        assertEquals("tab/Explore/pro", ShellTab.Explore.hubRowRoute(5))
     }
 
     @Test

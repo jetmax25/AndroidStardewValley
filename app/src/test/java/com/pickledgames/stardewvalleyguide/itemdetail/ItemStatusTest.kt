@@ -3,10 +3,15 @@ package com.pickledgames.stardewvalleyguide.itemdetail
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
+import com.pickledgames.stardewvalleyguide.farm.CoopRoster
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmRoute
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -50,7 +55,8 @@ class ItemStatusTest {
     private val preferences = context.getSharedPreferences("item-status-test", Context.MODE_PRIVATE)
     private val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, Dispatchers.Unconfined)
     private val guideData = GuideDataTestFiles.guideData()
-    private val status = ItemStatus(store, guideData)
+    private val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
+    private val status = ItemStatus(store, guideData, ChecklistPlayer(coop))
 
     private val parsnip = "(O)24"
     private val pufferfish = "(O)128"
@@ -73,17 +79,24 @@ class ItemStatusTest {
         return store.farms().first().single { it.id == id }
     }
 
+    /** Adds farmhand [id] to [farm] and views them: the player the next toggle writes. */
+    private suspend fun view(farm: StoredFarm, id: String): String {
+        coop.addPlayer(farm.id, PlayerRecord(id = id, name = id))
+        assertTrue(coop.setViewedPlayer(farm.id, id))
+        return id
+    }
+
     private suspend fun rows(farm: StoredFarm, id: String, playerId: String = "") = status.entries(farm, id, playerId).first()
 
-    /** Every stored row of [farm], as "domain/entity/player completed". */
+    /** Every stored check-off row of [farm] (not the co-op roster), as "domain/entity/player completed". */
     private fun stored(farm: StoredFarm): List<String> =
-        db.getTrackerProgressDao().allRows(farm.id).map { "${it.domain}/${it.entityId}/${it.playerId} ${it.completed}" }
+        db.getTrackerProgressDao().allRows(farm.id).filter { it.domain != CoopRoster.DOMAIN }.map { "${it.domain}/${it.entityId}/${it.playerId} ${it.completed}" }
 
     private suspend fun assertParsnipTogglesTheStandardKey(farm: StoredFarm) {
         val before = rows(farm, parsnip)
         assertEquals(listOf("Spring Crops Bundle"), before.map { it.title })
         assertFalse(before.single().isDone)
-        assertEquals(ItemStatusKey(farm.id, "ccStandard", parsnipEntity, ""), before.single().key)
+        assertEquals(ItemStatusKey(farm.id, "ccStandard", parsnipEntity), before.single().key)
 
         status.toggle(before.single())
 
@@ -114,15 +127,15 @@ class ItemStatusTest {
         val farm = farm()
         val entries = rows(farm, pufferfish)
         assertEquals(listOf("Caught", "Specialty Fish Bundle"), entries.map { it.title })
-        assertEquals(ItemStatusKey(farm.id, "fish", pufferfish, ""), entries[0].key)
-        assertEquals(ItemStatusKey(farm.id, "ccStandard", "specialty-fish-bundle.(O)128", ""), entries[1].key)
+        assertEquals(ItemStatusKey(farm.id, "fish", pufferfish), entries[0].key)
+        assertEquals(ItemStatusKey(farm.id, "ccStandard", "specialty-fish-bundle.(O)128"), entries[1].key)
         assertTrue(entries.none { it.isDone })
     }
 
     @Test
     fun aFarmhandsCaughtIsStoredUnderItsPlayerIdAndItsBundleRowUnderTheHost() = runBlocking {
         val farm = farm(FarmContext(playerCount = 2))
-        val farmhand = "farmhand-1"
+        val farmhand = view(farm, "farmhand-1")
         val caught = rows(farm, pufferfish, farmhand).first { it.title == "Caught" }
 
         status.toggle(caught)
@@ -138,11 +151,23 @@ class ItemStatusTest {
     }
 
     @Test
+    fun aToggleWritesThePlayerViewedWhenItRuns_notTheOneTheRowWasReadFor() = runBlocking {
+        val farm = farm(FarmContext(playerCount = 2))
+        val farmhand = view(farm, "farmhand-1")
+        val readForFarmhand = rows(farm, pufferfish, farmhand).first { it.title == "Caught" }
+
+        assertTrue(coop.setViewedPlayer(farm.id, PlayerRecord.hostId(farm.id)))
+        status.toggle(readForFarmhand)
+
+        assertEquals(listOf("fish/$pufferfish/ true"), stored(farm))
+    }
+
+    @Test
     fun aMuseumItemHasADonatedRowKeyedByItsMuseumRow() = runBlocking {
         val farm = farm()
         val entries = rows(farm, "(O)74")
         val donated = entries.single { it.title == "Donated" }
-        assertEquals(ItemStatusKey(farm.id, "museum", "mineral:prismatic-shard", ""), donated.key)
+        assertEquals(ItemStatusKey(farm.id, "museum", "mineral:prismatic-shard"), donated.key)
         assertEquals(listOf("Donated", "The Missing Bundle"), entries.map { it.title })
     }
 
@@ -156,7 +181,7 @@ class ItemStatusTest {
         val farm = farm()
         assertEquals(listOf("Cooked", "Chef's Bundle"), rows(farm, "(O)194").map { it.title })
         val before = cooked(farm)
-        assertEquals(ItemStatusKey(farm.id, "eventIds", "28", ""), before.key)
+        assertEquals(ItemStatusKey(farm.id, "eventIds", "28"), before.key)
         assertFalse(before.isDone)
 
         status.toggle(before)
@@ -171,6 +196,7 @@ class ItemStatusTest {
     @Test
     fun cookedIsPerPlayer() = runBlocking {
         val farm = farm(FarmContext(playerCount = 2))
+        view(farm, "farmhand-1")
         status.toggle(cooked(farm, "farmhand-1"))
         assertEquals(listOf("eventIds/28/farmhand-1 true"), stored(farm))
         assertTrue(cooked(farm, "farmhand-1").isDone)
@@ -199,7 +225,7 @@ class ItemStatusTest {
         val second = farm(name = "Second")
         store.toggleCompleted(first.id, TrackerDomains.CC_STANDARD, parsnipEntity)
         preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, first.id).commit()
-        val model = ItemDetailViewModel(parsnip, guideData, store)
+        val model = ItemDetailViewModel(parsnip, guideData, store, ChecklistPlayer.HOST)
         suspend fun statusIs(done: Boolean) = withTimeout(10_000) {
             model.state.first { s -> s.status.singleOrNull()?.isDone == done }
         }

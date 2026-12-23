@@ -16,11 +16,16 @@ internal class PlayConnection(
     private val start: () -> Unit,
     private val onConnected: () -> Unit,
     private val dispatcher: CoroutineDispatcher,
+    /** True while the client is still connecting: [start] would then be refused at once. */
+    private val isConnecting: () -> Boolean,
 ) {
     private val scope = CoroutineScope(dispatcher)
     private val waiters = mutableListOf<CompletableDeferred<Boolean>>()
     private var connecting = false
     private var reconnects = 0
+
+    /** For tests: the calls still waiting. */
+    internal val waiting: Int get() = waiters.size
 
     /** True when Play can be asked; false when it says no, or says nothing for [TIMEOUT_MS]. */
     suspend fun connect(): Boolean = withContext(dispatcher) {
@@ -32,10 +37,15 @@ internal class PlayConnection(
             reconnects = 0
             start()
         }
-        val answer = withTimeoutOrNull(TIMEOUT_MS) { waiter.await() }
-        waiters -= waiter
-        // Play never answered: the next call starts a connection again.
-        if (answer == null) connecting = false
+        val answer = try {
+            withTimeoutOrNull(TIMEOUT_MS) { waiter.await() }
+        } finally {
+            // A cancelled caller leaves nothing behind.
+            waiters -= waiter
+        }
+        // Play never answered: the next call starts a connection again, unless the client is still at the last one.
+        // A second start then gets DEVELOPER_ERROR at once, which would fail every other waiter (ASV-602).
+        if (answer == null) connecting = isConnecting()
         answer == true
     }
 
