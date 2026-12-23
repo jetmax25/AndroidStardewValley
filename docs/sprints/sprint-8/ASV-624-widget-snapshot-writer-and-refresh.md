@@ -1,0 +1,48 @@
+# ASV-624: Write the widget snapshot and refresh it with the farm and Pro
+
+| Status | Layer | Depends on |
+|--------|-------|------------|
+| todo | logic | ASV-620 (receiver stubs), ASV-622 (`day/FarmDayHook`, `FarmDayFollow`), ASV-600 (Pro entitlement `StateFlow<Boolean>`) |
+
+**Parity row:** `docs/parity/MATRIX.md` → Widgets (Glance)
+**iOS reference (at `034ccf35`):** `Packages/WidgetSupport/Sources/WidgetSupport/{WidgetSnapshot,WidgetSnapshotStore,WidgetTimelineLogic}.swift`, `Sources/WidgetSnapshotWriter/WidgetSnapshotWriter.swift`, `Packages/AppShell/Sources/AppShell/AppShellWidgets.swift` (whole), `AppShellRoute.swift:24-37` (URL → route); tests `Packages/WidgetSupport/Tests/WidgetSupportTests/WidgetSupportTests.swift`, `Packages/AppShell/Tests/AppShellTests/WidgetSnapshotWiringTests.swift`.
+
+Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/…/` = `app/src/test/java/com/pickledgames/stardewvalleyguide/`.
+
+## Scope
+
+All in `…/widgets/`:
+- `WidgetSnapshot`: `schemaVersion` (1), `dateLabel` ("Spring 4, Year 2"), `absoluteDay` (optional), `birthdays [name, lovedGift?]`, `locator {time, timeLabel, villagers [name, location]}`, `perfectionPercent?`, `isPro`. Same JSON keys as iOS (Moshi, already a dependency).
+- `WidgetSnapshotStore(file)`: `noBackupFilesDir/widget-snapshot.json`; atomic replace (`AtomicFile`); `read` gives null for no file, bad JSON or another schema version. A process-wide `StateFlow` of the last written snapshot, which ASV-625's widgets collect.
+- `WidgetKind` (`BIRTHDAYS` free; `LOCATOR`, `PERFECTION` Pro), `WidgetEntryContent` (NeedsApp, ProPlaceholder, Birthdays, Locator, Perfection) and `WidgetTimelineLogic.entry(kind, snapshot)`: null → NeedsApp; Birthdays never reads Pro; the Pro two → placeholder unless `isPro`.
+- `WidgetDeepLink`: scheme `stardewguide`; hosts `paywall`, `today`, `perfection`. Placeholder → paywall; Perfection (and its NeedsApp) → perfection; everything else → today. `parse(uri)`: other scheme → null; unknown host → today; case-insensitive.
+- `WidgetSnapshotWriter.make(input)` (pure): villagers kept by `FriendshipRules.isAvailable`; birthdays = `isBirthday` on the day, name order, with loved gift; locator = the **4** available villagers that have a location row, most stored hearts first (null = 0), ties by name.
+- `WidgetRefresher`: a vanilla `GuideData(AssetGuideDataSource(assets))` (no content packs applied), the current farm, the viewed player; `loadTodayDay` for the farm's day, snapshot at the `today.sliderTime` value (`todayPreferences`, `TodayViewModel.SLIDER_TIME_KEY`, default 900, `TodayAggregator.gameTime`); loved gift = in season first (the birthday row's first gift, else the villager's); hearts `FriendshipProgress.readOnly(…).storedHearts`; percent = `PerfectionCalculator(store, guideData, PerfectionData.load(guideData), playerId).summary(farm).first().overallTrackedWholePercent`; time label `TodayViewModel.timeText`; `isPro` from ASV-600. Off the main thread; writes the file, then `updateAll` for the three widgets. A failure is logged, never thrown. Writes no farm or progress data.
+- Refresh triggers: subscribe in `day/FarmDayFollow.kt` to every hook reason, only when at least one of the three widgets is placed (`GlanceAppWidgetManager.getGlanceIds`); each receiver's `onUpdate` (a widget added) refreshes too (`WIDGET_ADDED`, with `goAsync`, off the main thread).
+
+**Files:** new `…/widgets/{WidgetSnapshot,WidgetSnapshotStore,WidgetTimelineLogic,WidgetDeepLink,WidgetSnapshotWriter,WidgetRefresher}.kt`; edited `…/widgets/WidgetReceivers.kt`, `…/day/FarmDayFollow.kt`; tests `test/…/widgets/{WidgetSnapshotStoreTest,WidgetSnapshotWriterTest,WidgetTimelineLogicTest,WidgetRefreshTest}.kt`. About 750 lines.
+
+## Out of scope
+
+- The widgets' looks and tap handling (ASV-625). Perfection milestones and review prompt (the pass iOS shares them with). Siri (`absoluteDay`'s reader, D5). Content packs in widgets (iOS keeps them vanilla).
+
+## Acceptance criteria
+
+- [ ] `WidgetSnapshotStoreTest`: `theSnapshotRoundTripsThroughJson`, `theStoreWritesAndReadsTheDeclaredFile` (`widget-snapshot.json`; iOS's app-group id assertion not applicable), `anotherSchemaVersionReadsAsNoSnapshot`, `aFileWithoutTheAbsoluteDayStillReads`.
+- [ ] `WidgetSnapshotWriterTest` ports: `spring4Year2HasKentsBirthdayWithHisLovedGift` (day 115), `spring4Year1HasNoKentBirthday`, `theFarmDayNotTheRealDateDecides`, `leoNeedsGingerIsland`, `theLocatorShowsTheFourAvailableVillagersWithTheMostHeartsTiesByName` (Emily, Abigail, Haley, Sam), `aFreshFarmShowsTheFirstFourAvailableVillagersAlphabetically`, `theLocatorCarriesTheSliderTimeAndTodaysPlaces`, `proAndPerfectionAreCarried`.
+- [ ] `WidgetTimelineLogicTest` ports the six `WidgetTimelineLogicTests` cases and `stardewguideUrlsMapToRoutes` (parse).
+- [ ] `WidgetRefreshTest` (Room, `RoomTestDb`) ports: each hook reason rewrites once; a Pro change rewrites `isPro` both ways; Kent Year 2 not Year 1 via a day advance; the locator uses the slider time and hearts and equals Today's rows; fresh farm → first four alphabetically at 9:00 AM; the percent equals the Perfection screen's source; no progress written; work off the main thread. iOS `testWithoutAnAppGroupContainerNothingIsWritten` becomes "no widget placed: nothing read or written". Fails if a farm or Pro change does not reach the snapshot.
+- [ ] Not ported, recorded: the two background-task cases (no UIKit background task), `testIncomingURLsSplitIntoRoutesAndSaveFiles` (saves arrive by the file picker, D5), `testAnUnanchoredRepeatReadsDueOncePerPeriod` (already `FarmTodayDataSource.isUnanchoredDue`'s tests), localization cases (D9).
+- [ ] Validate command green (`.claude/sprint-config.json`).
+
+## Decisions taken by agents
+
+| Decision | Why |
+|---|---|
+| Keep iOS's snapshot file although Android widgets could read Room. | One writer and pure, ported logic; drawing a widget never parses the tables (BACKLOG 16.2.5). |
+| File under `noBackupFilesDir`. | Derived data; a restored device rebuilds it. |
+| Skip the refresh when no widget is placed. | Saves the table and Perfection work; `onUpdate` fills a new widget. |
+
+## Close-out
+
+(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
