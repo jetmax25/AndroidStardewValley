@@ -27,7 +27,7 @@
 - [x] `SkullCavernModelTest.twoStepperTapsOnTwoThreadsBothLand`: two models over separate `FarmStore`s on `Dispatchers.IO` (not `RoomTestDb.io`), gated so both taps overlap; both counts are stored. Fails with the lock removed (recorded).
 - [x] `SkullCavernScreenTest`: a case asserts the drawn luck label is hidden from accessibility (fails without `hideFromAccessibility`); `theLuckPickerListsTheFiveLabelsAndStaysInTheWindow` also asserts the open list's top is above the picker button's top (authorised change of an existing test).
 - [x] Existing Skull Cavern tests and goldens pass unchanged otherwise.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51410600996 on `288425a2`, pass (25m55s).
 
 ## Decisions taken by agents
 
