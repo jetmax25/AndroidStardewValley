@@ -218,7 +218,6 @@ class ItemDetailCoopTest {
     @Test
     fun aDonatedTapWithSamViewed_writesTheSharedRow_whichTheHostThenSees() {
         addSam()
-        check(TrackerDomains.COOKED_DISHES, FRIED_EGG_DISH, SAM)
         viewSam()
         open(PRISMATIC_SHARD)
         waitRow(DONATED, done = false)
