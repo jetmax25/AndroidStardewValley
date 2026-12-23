@@ -12,6 +12,7 @@ import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -27,6 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import kotlin.coroutines.CoroutineContext
 
 /** ASV-611: iOS `GoalPlannerViewModelTests.swift` at `034ccf35`, over a fake data source and the real goal store. */
 @RunWith(RobolectricTestRunner::class)
@@ -88,6 +90,16 @@ class GoalPlannerModelTest {
         override suspend fun milestones(kind: GoalKind) = this@GoalPlannerModelTest.milestones[kind].orEmpty()
     }
 
+    /** Counts the loads handed to it, so a test sees one start the moment the model asks. */
+    private val planner = object : CoroutineDispatcher() {
+        var started = 0
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            started++
+            Dispatchers.Default.dispatch(context, block)
+        }
+    }
+
     private fun model() = GoalPlannerModel(
         GoalPlannerDependencies(
             farm = farm,
@@ -101,6 +113,7 @@ class GoalPlannerModelTest {
                 calls += "checkOff:${kind.raw}:$id"
                 requirements[kind] = requirements[kind].orEmpty().map { if (it.id == id) it.copy(isComplete = true) else it }
             },
+            planDispatcher = planner,
             probe = { synchronized(built) { built += it } },
         ),
         room.scope(Dispatchers.Main),
@@ -257,6 +270,7 @@ class GoalPlannerModelTest {
         shadowOf(Looper.getMainLooper()).idle()
         assertFalse(model.state.value.isPro)
         assertFalse(model.state.value.isLoading)
+        assertEquals("a locked screen started a load", 0, planner.started)
         assertEquals("a locked screen read the plans", 0, loads)
 
         isPro.value = true

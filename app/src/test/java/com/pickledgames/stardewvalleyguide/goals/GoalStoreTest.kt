@@ -14,7 +14,6 @@ import com.pickledgames.stardewvalleyguide.notes.RacingDb
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -32,7 +31,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
-import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.CoroutineContext
 
 /**
  * ASV-610: a port of iOS's two `GoalStoreTests` at `034ccf35` (FarmStorage's and the app's), by name;
@@ -227,57 +226,42 @@ class GoalStoreTest {
     }
 
     /**
-     * An update racing a remove never brings the goal back. The update's write is held before its transaction until the
-     * remove has had a second to finish: without the lock the remove finishes first and the held write then restores the
-     * goal's text; with it the remove waits for the update.
+     * An update racing a remove never brings the goal back. The update's one write is held at its dispatch, after the
+     * update has read the goal, until the remove has had five seconds to finish: without the lock the remove finishes
+     * first and the held write then restores the goal's text; with it the remove waits for the update.
      */
     @Test
     fun anUpdateRacingARemove_doesNotBringTheGoalBack() {
-        val hold = AtomicReference<CountDownLatch?>(null)
         val held = CountDownLatch(1)
-        val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
-                .allowMainThreadQueries()
-                .setQueryCallback({ sql, _ ->
-                    val release = hold.get()
-                    if (release != null && sql.startsWith("BEGIN") && Thread.currentThread().name.startsWith(UPDATER)) {
-                        hold.set(null)
-                        held.countDown()
-                        release.await(10, TimeUnit.SECONDS)
-                    }
-                }, Runnable::run)
-                .build()
-        val updater = Executors.newSingleThreadExecutor { Thread(it, UPDATER) }
+        var write: Runnable? = null
+        val holding = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                write = block
+                held.countDown()
+            }
+        }
+        val removing = goals()
+        val updating = GoalStore(FarmStore(room.db.getFarmDao(), trackerDao, preferences, holding), farm)
+        val goal = runBlocking { removing.add("communityCenter", Season.WINTER, 1)!! }
         val pool = Executors.newFixedThreadPool(2)
         try {
-            val farmId = db.getFarmDao().insertFarm(Farm("A", FarmType.Standard))
-            fun on(io: CoroutineDispatcher) =
-                    FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, io)
-            val updating = GoalStore(on(updater.asCoroutineDispatcher()), farmId)
-            val removing = GoalStore(on(Dispatchers.IO), farmId)
-            val goal = runBlocking { removing.add("communityCenter", Season.WINTER, 1)!! }
-
-            val release = CountDownLatch(1)
-            hold.set(release)
             val update = pool.submit<Boolean> { runBlocking { updating.update(goal.id, Season.FALL, 2) } }
             assertTrue("the update never reached its write", held.await(10, TimeUnit.SECONDS))
             val remove = pool.submit { runBlocking { removing.remove(goal.id) } }
             try {
-                remove.get(1, TimeUnit.SECONDS)
+                remove.get(5, TimeUnit.SECONDS)
             } catch (_: TimeoutException) {
                 // With the lock the remove waits for the held update.
             }
-            release.countDown()
+            write!!.run()
             update.get(10, TimeUnit.SECONDS)
             remove.get(10, TimeUnit.SECONDS)
-
-            runBlocking {
-                assertNull("the removed goal is back", on(Dispatchers.IO).slots(farmId, GoalStore.DOMAIN, goal.id).textValue)
-                assertEquals(emptyList<GoalRecord>(), removing.all())
-            }
         } finally {
             pool.shutdownNow()
-            updater.shutdownNow()
-            db.close()
+        }
+        runBlocking {
+            assertNull("the removed goal is back", text(goal.id))
+            assertEquals(emptyList<GoalRecord>(), removing.all())
         }
     }
 
@@ -289,6 +273,5 @@ class GoalStoreTest {
 
     private companion object {
         const val DISK = "goal-store-test.db"
-        const val UPDATER = "goal-updater"
     }
 }
