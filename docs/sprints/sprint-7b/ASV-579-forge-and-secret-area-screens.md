@@ -17,7 +17,7 @@
 
 - The check-off counts iOS's wiring test asserts (S8: BACKLOG 8.3.6, 10.5.1).
 
-**Files:** edited `…/ui/caveguide/CaveGuideRoutes.kt`, `test/…/ui/caveguide/{CaveGuideRoutesTest,CaveGuideScreenshotTest}.kt`; new `…/ui/caveguide/{ForgeScreen,SecretAreasScreen}.kt`, `test/…/ui/caveguide/ForgeAndSecretAreasScreenTest.kt`; goldens `caveguide_forge_{light,dark}.png`, `caveguide_secret_areas_{light,dark}.png`. About 380 lines.
+**Files:** edited `…/ui/caveguide/CaveGuideRoutes.kt`, `…/caveguide/ForgeModel.kt` (review fix B1, ASV-577's file), `test/…/ui/caveguide/{CaveGuideRoutesTest,CaveGuideScreenshotTest}.kt`; new `…/ui/caveguide/{ForgeScreen,SecretAreasScreen}.kt`, `test/…/ui/caveguide/ForgeAndSecretAreasScreenTest.kt`; goldens `caveguide_forge_{light,dark}.png`, `caveguide_secret_areas_{light,dark}.png`. About 380 lines.
 
 ## Acceptance criteria
 
@@ -42,12 +42,14 @@
 | The Forge model is keyed on the tables and the display-options store, not on a farm. | It reads nothing per farm; a pill is device-wide. |
 | Deleting the secret areas' `loaded` guard alone is not observable (the unloaded model state has no rows and no empty state). The loading test is pinned by drawing an empty-state row before load (mutation 9). | The guard stays (LANES rule 6). |
 | Forge pills are asserted 44 dp tall only. | Robolectric measures text too narrow for a short pill's width to mean anything; `StardewPill` is the design system's. |
+| `ForgeModel` (ASV-577's file) takes `initialSearch`, before `openItem` (A19, review fix B1). | The model's first state was unfiltered, so a searched Forge lost its place after Back: the restored scroll settled on all 26 rows before the filter applied. The saved "Applies to" pick was already in the first state. |
 | Tests outnumber the ticket's line budget. | Review rules ask for restore, resume, loading and leave tests per screen. |
 
 ## Close-out
 
 - `assembleDebug lintDebug performanceTest`: BUILD SUCCESSFUL. `testDebugUnitTest verifyRoborazziDebug`: BUILD SUCCESSFUL (goldens recorded on this Mac with `recordRoborazziDebug --tests '*CaveGuideScreenshotTest'`; only the four new files changed; Linux CI verifies). The 4 Python checks (`check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check`): all pass.
-- Tests added: `ForgeAndSecretAreasScreenTest` (30 cases); `CaveGuideRoutesTest` (+3: `everyRootRowReachesARealScreen`, `aForgeCostChipOpensTheSharedItemDetail`, `backFromAPageKeepsTheForgesScroll`); `CaveGuideScreenshotTest` (+4 goldens).
-- 19 mutations, each run alone against its named test: each failed it and was reverted (table in the PR body).
+- Tests added: `ForgeAndSecretAreasScreenTest` (37 cases); `CaveGuideRoutesTest` (+3: `everyRootRowReachesARealScreen`, `aForgeCostChipOpensTheSharedItemDetail`, `backFromAPageKeepsTheForgesScroll`); `CaveGuideScreenshotTest` (+4 goldens).
+- 24 mutations, each run alone against its named test: each failed it and was reverted (table in the PR body).
+- Review fixes: B1 (both `aRestoredForgeSearchedFor*KeepsItsScroll` tests failed on the old code: the list moved by one row, and pass now); pins for the "Sort & filter" count, the secret-area write's `launchEdit` and the model's keyed scope; a box assertion that could not fail removed; scroll failure messages; two comments. Re-run: `testDebugUnitTest --tests '*caveguide*'` (includes `ForgeAndSecretAreasModelTest`), `verifyRoborazziDebug --tests '*CaveGuideScreenshotTest'` (goldens unchanged), `assembleDebug lintDebug`: all BUILD SUCCESSFUL.
 - `CaveGuideRoutes.kt` registers no placeholder; `soon(...)` and its imports are removed.
 - Left for the sprint close-out (outside this ticket's files): `docs/parity/MATRIX.md` "Cave guide" row is still unticked; the sprint-7b README status column still reads `todo`.
