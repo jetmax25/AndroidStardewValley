@@ -105,6 +105,13 @@ class WidgetSnapshotWriterTest {
     }
 
     @Test
+    fun birthdaysAreInNameOrder() {
+        val spring4 = Birthday("spring", 4)
+        val snapshot = make(3, listOf("Sam", "Abigail", "Emily").map { villager(it, spring4) })
+        assertEquals(listOf("Abigail", "Emily", "Sam"), snapshot.birthdays.map { it.name })
+    }
+
+    @Test
     fun proAndPerfectionAreCarried() {
         val snapshot = make(0, emptyList(), isPro = true)
         assertTrue(snapshot.isPro)

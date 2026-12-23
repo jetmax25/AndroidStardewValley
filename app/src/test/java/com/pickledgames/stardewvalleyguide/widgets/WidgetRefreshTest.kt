@@ -2,9 +2,11 @@ package com.pickledgames.stardewvalleyguide.widgets
 
 import android.app.Application
 import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.StardewApp
@@ -21,6 +23,8 @@ import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
 import com.pickledgames.stardewvalleyguide.island.IslandDomains
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionSource
@@ -33,11 +37,16 @@ import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipRules
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -52,6 +61,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.shadows.ShadowBroadcastPendingResult
+import org.robolectric.util.ReflectionHelpers
 
 /**
  * The refresh over real Room stores and the bundled tables: a port of iOS `WidgetSnapshotWiringTests` at `034ccf35`.
@@ -81,7 +93,13 @@ class WidgetRefreshTest {
     private val defaultAdded = WidgetRefresher.onWidgetAdded
     private val defaultHook = FarmDayHook.create
 
-    private fun refresher(guideData: GuideData = GuideDataTestFiles.guideData()) = WidgetRefresher(
+    private fun refresher(
+        guideData: GuideData = GuideDataTestFiles.guideData(),
+        isPro: () -> Boolean = { pro },
+        isPlaced: () -> Boolean = { placed },
+        redraw: () -> Unit = {},
+        dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    ) = WidgetRefresher(
         store = store,
         guideData = guideData,
         coop = CoopPlayers(store, ActivePlayerPreference(prefs), room.scope()),
@@ -92,15 +110,19 @@ class WidgetRefreshTest {
         isPro = {
             reads.incrementAndGet()
             onMain += Looper.myLooper() == Looper.getMainLooper()
-            pro
+            isPro()
         },
         snapshots = snapshots,
         // The first call of a refresh: nothing has suspended yet.
         isPlaced = {
             onMain += Looper.myLooper() == Looper.getMainLooper()
-            placed
+            isPlaced()
         },
-        redraw = { redraws.incrementAndGet() },
+        redraw = {
+            redraws.incrementAndGet()
+            redraw()
+        },
+        dispatcher = dispatcher,
     )
 
     @Before
@@ -289,6 +311,111 @@ class WidgetRefreshTest {
         snapshots.file.delete()
         runBlocking { refresher().refresh() }
         assertFalse(snapshots.file.exists())
+    }
+
+    @Test
+    fun theViewedPlayersRowsAreReadNotTheHosts() {
+        val coop = CoopPlayers(store, ActivePlayerPreference(prefs), room.scope())
+        runBlocking {
+            val farmhand = coop.addPlayer(farmId, "Robin").id
+            assertTrue(coop.setViewedPlayer(farmId, farmhand))
+            FriendshipProgress(store, farmId) { "" }.setHearts(9, "Sam")
+            FriendshipProgress(store, farmId, farmhand) { farmhand }.setHearts(9, "Penny")
+        }
+        assertEquals("Penny", refresh().locator.villagers.first().name)
+    }
+
+    @Test
+    fun theCurrentFarmIsReadNotTheFirst() {
+        val second = room.db.getFarmDao().insertFarm(Farm("Rainy", FarmType.Standard))
+        runBlocking {
+            store.updateContext(second, FarmContext(day = 5, season = Season.SUMMER, year = 2))
+        }
+        prefs.edit().putLong(FarmRepository.SELECTED_FARM_ID, second).commit()
+        assertEquals("Summer 5, Year 2", refresh().dateLabel)
+    }
+
+    /** A birthday villager whose first listed loved gift is out of season on the day, with a later one in season. */
+    @Test
+    fun aLovedGiftInSeasonComesFirst() {
+        val data = GuideDataTestFiles.guideData()
+        val (villager, season, expected) = runBlocking {
+            val graph = data.itemGraph()
+            data.villagers().rows.firstNotNullOf { row ->
+                val birthday = row.birthday ?: return@firstNotNullOf null
+                val season = Season.entries.firstOrNull { it.raw == birthday.season } ?: return@firstNotNullOf null
+                val gifts = graph.lovedGiftItems(row.id)
+                fun inSeason(item: ItemRow) = item.sources.any { ItemGraph.isAvailable(it, season) }
+                val later = gifts.firstOrNull(::inSeason)
+                if (later == null || later == gifts.first()) null else Triple(row, season, later)
+            }
+        }
+        setFarm(season, villager.birthday!!.day, year = 2)
+        val shown = refresh().birthdays.single { it.villagerId == villager.id }
+        assertEquals(expected.name, shown.lovedGift)
+        assertEquals(expected.id, shown.lovedGiftId)
+    }
+
+    /**
+     * Without the process lock the newer refresh finishes while the older one is still reading, and the older read
+     * lands last. The newer refresh starts undispatched, so when `launch` returns it has either called `isPlaced`
+     * (nothing held it) or is waiting for the lock: the order never depends on timing.
+     */
+    @Test
+    fun anOlderReadNeverLandsAfterANewerOne() = runBlocking {
+        val inside = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val older = launch(Dispatchers.IO) {
+            refresher(
+                isPro = {
+                    inside.countDown()
+                    release.await(5, TimeUnit.SECONDS)
+                    false
+                },
+            ).refresh()
+        }
+        assertTrue(inside.await(30, TimeUnit.SECONDS))
+        var newerStarted = false
+        val newer = launch(Dispatchers.Unconfined) {
+            refresher(
+                isPro = { true },
+                isPlaced = {
+                    newerStarted = true
+                    true
+                },
+                redraw = { release.countDown() },
+                dispatcher = Dispatchers.Unconfined,
+            ).refresh()
+        }
+        // Held by the lock: only the older refresh can go on, so let it.
+        if (!newerStarted) release.countDown()
+        newer.join()
+        older.join()
+        assertTrue("the newer read is the one kept", snapshots.read()!!.isPro)
+    }
+
+    @Test
+    fun theReceiverHoldsItsBroadcastUntilTheRefreshEnds() {
+        val gate = CompletableDeferred<Unit>()
+        WidgetRefresher.onWidgetAdded = { gate.await() }
+        val receiver = BirthdaysWidgetReceiver()
+        // Robolectric's factory is package-private.
+        val pending = ReflectionHelpers.callStaticMethod<BroadcastReceiver.PendingResult>(
+            ShadowBroadcastPendingResult::class.java, "create",
+            ReflectionHelpers.ClassParameter.from(Int::class.javaPrimitiveType!!, 0),
+            ReflectionHelpers.ClassParameter.from(String::class.java, null),
+            ReflectionHelpers.ClassParameter.from(Bundle::class.java, null),
+            ReflectionHelpers.ClassParameter.from(Boolean::class.javaPrimitiveType!!, false),
+        )
+        ReflectionHelpers.callInstanceMethod<Unit>(
+            receiver, "setPendingResult",
+            ReflectionHelpers.ClassParameter.from(BroadcastReceiver.PendingResult::class.java, pending),
+        )
+        receiver.onReceive(context, Intent(SnapshotWidgetReceiver.ACTION_REFRESH))
+        val finished = Shadow.extract<ShadowBroadcastPendingResult>(pending).future
+        assertFalse("held while the refresh runs", finished.isDone)
+        gate.complete(Unit)
+        await("the broadcast to be finished") { finished.isDone }
     }
 
     // A widget added (no activity is ever started)

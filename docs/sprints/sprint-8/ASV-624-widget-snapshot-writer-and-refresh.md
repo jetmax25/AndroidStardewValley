@@ -51,6 +51,8 @@ All in `…/widgets/`:
 | The day is read through `FarmTodayDataSource.gather` and `build` (what `loadTodayDay` does). | The gathered schedule variants give each place's `locationId`. |
 | Outside the Files line: `test/…/testing/RoomTestDb.kt` lists `WidgetRefresher.lock` in `processLocks`. | Orchestrator instruction: a new process-wide lock is checked at teardown. |
 
+**Note for ASV-668 (translation):** the rendered `dateLabel`, `locator.timeLabel` and "Not out yet" (`locator.villagers[].location`) are still stored beside the facts (`WidgetSnapshot.kt`), for iOS key parity. A widget never shows the stored words: `WidgetTimelineLogic.entry` draws `WidgetText.render`'s, made from the facts. Translate `render`, not the stored strings.
+
 ## Close-out
 
 Local (targeted, after merging `origin/master` with ASV-622):
