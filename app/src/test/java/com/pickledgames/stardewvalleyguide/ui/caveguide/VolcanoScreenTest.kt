@@ -215,9 +215,14 @@ class VolcanoScreenTest {
 
     private fun scrollTo(tag: String) {
         var last: Throwable? = null
-        waitFor("the list did not scroll to $tag (last failure: ${last?.message?.take(300)})") {
-            last = runCatching { compose.onNodeWithTag(VolcanoTags.LIST).performScrollToNode(hasTestTag(tag)) }.exceptionOrNull()
-            last == null && exists(tag)
+        try {
+            compose.waitUntil(TIMEOUT) {
+                last = runCatching { compose.onNodeWithTag(VolcanoTags.LIST).performScrollToNode(hasTestTag(tag)) }.exceptionOrNull()
+                last == null && exists(tag)
+            }
+        } catch (e: Throwable) {
+            // Built after the wait, so it carries the last scroll's failure.
+            fail("the list did not scroll to $tag (${e::class.simpleName}; last failure: ${last?.message?.take(300)})")
         }
         compose.waitForIdle()
     }

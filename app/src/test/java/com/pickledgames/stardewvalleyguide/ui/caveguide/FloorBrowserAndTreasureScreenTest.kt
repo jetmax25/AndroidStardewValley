@@ -288,7 +288,10 @@ class FloorBrowserAndTreasureScreenTest {
         assertTrue("floor 81's own row is not drawn", exists(FloorBrowserTags.row(81)))
         assertFalse("floor 1 is drawn: the list did not scroll", exists(FloorBrowserTags.row(1)))
         assertEquals("Expanded", valueOf(81))
-        assertFalse("the value is drawn as text", exists(hasText("Expanded")) || exists(hasText("Collapsed")))
+        for (value in listOf("Expanded", "Collapsed")) {
+            val drawn = compose.onAllNodes(hasText(value), useUnmergedTree = true).fetchSemanticsNodes()
+            assertTrue("\"$value\" is drawn as text", drawn.isEmpty())
+        }
     }
 
     /** The row's spoken value: "Expanded" or "Collapsed" is its state description, and no text is drawn (iOS `value:`). */
@@ -353,8 +356,8 @@ class FloorBrowserAndTreasureScreenTest {
         val second = floorModels.last()
         waitFor("the restored page lost its open floors") { second.expanded.value == setOf(81, 100) }
         assertNull("the restored page scrolls to the focus again", second.scrollTarget.value)
-        compose.waitForIdle()
-        assertTrue("the scroll position was lost", exists(FloorBrowserTags.row(110)))
+        // The rows arrive after the restored page's first frame, and the scroll settles then: wait for it.
+        waitFor("the scroll position was lost") { exists(FloorBrowserTags.row(110)) }
         assertFalse("the page went back to the focused floor", exists(FloorBrowserTags.row(81)))
     }
 

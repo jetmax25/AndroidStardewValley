@@ -149,7 +149,7 @@ class MinesProgressTest {
 
     /**
      * The lock: two [MinesProgress] on one farm step +1 at once from 10 on two real threads. A Room query callback holds
-     * each row read of `deepestFloor` until both have read (or 1 s passes), as `PlantingsStoreTest`. Under the per-farm
+     * each row read of `deepestFloor` until both have read (or 3 s passes), as `PlantingsStoreTest`. Under the per-farm
      * lock the second step reads only after the first wrote 11, so the floor ends at 12. With the lock removed, or the
      * read taken before the lock, both read 10 and both write 11.
      *
@@ -164,7 +164,7 @@ class MinesProgressTest {
             onQuery = { sql, args ->
                 if (sql.startsWith(ROW_READ) && MinesProgress.DEEPEST_FLOOR_ID in args && reads.count > 0) {
                     reads.countDown()
-                    reads.await(1, TimeUnit.SECONDS)
+                    reads.await(3, TimeUnit.SECONDS)
                 }
             },
         ) { submit -> List(2) { submit { it.stepDeepestFloor(+1) } } }
@@ -174,7 +174,7 @@ class MinesProgressTest {
     /**
      * The lock covers the set too: a `stepDeepestFloor(+1)` from 10 starts and reads; the transaction of its write is
      * held before it begins (the query callback runs before each statement, so a held `BEGIN` has not started) until a
-     * `setDeepestFloor(50)`, started on the other thread only then, has returned (or 1 s passes). Under the lock the set
+     * `setDeepestFloor(50)`, started on the other thread only then, has returned (or 3 s passes). Under the lock the set
      * waits for the step: step-then-set, 50 (set-then-step would be 51). With the set outside the lock it lands between
      * the step's read (10) and its write (11), and the step overwrites it: 11, the set lost.
      */
@@ -194,7 +194,7 @@ class MinesProgressTest {
                     held.compareAndSet(false, true)
                 ) {
                     stepWriting.countDown()
-                    setDone.await(1, TimeUnit.SECONDS)
+                    setDone.await(3, TimeUnit.SECONDS)
                 }
             },
         ) { submit ->

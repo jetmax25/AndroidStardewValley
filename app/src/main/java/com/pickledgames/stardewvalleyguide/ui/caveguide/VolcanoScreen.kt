@@ -133,7 +133,8 @@ internal fun VolcanoScreen(
 /**
  * The list. The search text and the open "Sort & filter" sheet are the screen's saved state (A13), as is the list's
  * scroll ([StardewListScrollState.Saver]: Back keeps the page as iOS does). The model is this visit's, built on a scope
- * keyed as it is ([rememberKeyedScope], A14, A18): a farm or co-op player switch builds a new model on a new scope. Each
+ * keyed as it is ([rememberKeyedScope], A14, A18): a farm switch builds a new model on a new scope (a co-op player
+ * switch does not: the floors are the host's, and the player is asked at write time). Each
  * time the screen comes into view it re-reads its saved choices ([com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu.reload],
  * iOS `viewWillAppear`); the reached floors and the farm's Ginger Island flag are a flow, so a write made anywhere shows
  * with nothing to re-read. The openers and `openForge` are set in a [DisposableEffect] and cleared, by identity, when the

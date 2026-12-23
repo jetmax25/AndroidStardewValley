@@ -119,6 +119,9 @@ class ForgeAndSecretAreasScreenTest {
     /** What a hosted screen asked to open, and the models it built. */
     private val opened = mutableListOf<String>()
     private val forgeModels = mutableListOf<ForgeModel>()
+
+    /** Each Forge model's search as it was built, before any effect could push the field's text into it. */
+    private val builtSearches = mutableListOf<String>()
     private val areaModels = mutableListOf<SecretAreasModel>()
 
     @Before
@@ -170,7 +173,7 @@ class ForgeAndSecretAreasScreenTest {
 
     private fun forgeContent(tables: CaveGuideTables?, modifier: Modifier = Modifier): @Composable () -> Unit {
         val deps = deps()
-        return themed { ForgeScreen(tables, deps, modifier, onModelBuilt = { forgeModels += it }) }
+        return themed { ForgeScreen(tables, deps, modifier, onModelBuilt = { forgeModels += it; builtSearches += it.state.value.search }) }
     }
 
     private fun areasContent(tables: CaveGuideTables?, modifier: Modifier = Modifier): @Composable () -> Unit {
@@ -188,7 +191,7 @@ class ForgeAndSecretAreasScreenTest {
                 withFrameNanos { }
                 tables = REAL
             }
-            ForgeScreen(tables, deps, modifier, onModelBuilt = { forgeModels += it })
+            ForgeScreen(tables, deps, modifier, onModelBuilt = { forgeModels += it; builtSearches += it.state.value.search })
         }
     }
 
@@ -879,6 +882,7 @@ class ForgeAndSecretAreasScreenTest {
         restoration.emulateSavedInstanceStateRestore()
         waitFor("no second model") { forgeModels.size == 2 }
         waitForForge()
+        assertEquals("the rebuilt model did not start from the saved search", query, builtSearches.last())
         waitFor("the restored list lost its filter") { forgeModels.last().state.value.rows.size == rows.size }
         compose.waitForIdle()
         assertEquals("\"$query\": the list moved", before, forgePlace())

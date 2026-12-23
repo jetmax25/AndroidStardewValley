@@ -183,7 +183,7 @@ internal fun rememberIslandHolder(deps: ExploreDependencies, tab: ShellTab): Isl
     }
 }
 
-/** The three checklist pages' shared test tags. */
+/** The pushed island pages' shared test tags. */
 object IslandPageTags {
     /** The list under a page's bar (Android only: what a test scrolls). */
     const val LIST: String = "island.page.list"

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Cave guide (+ the `mines`/`deepestFloor` writer, deferred by S5 ASV-304)
 **iOS reference (at `034ccf35`):** `Packages/CaveGuideFeature/Sources/CaveGuideFeature/MinesProgress.swift:6-12` (domains `mines`, `minesPrep`), `:15-24` (`CaveGuideDomains.registerDaily`: `minesPrep` and `skullLuck` only), `:27-46` (`MinesState`: `maxFloor` 120, `clamp`), `:55-99` (`MinesProgress`: `deepestFloor` int slot `deepestFloor` clamped on read and write, lowering allowed; `dangerousMode` text `"true"` / `"false"`, absent = false; treasure flags `treasure.<floor>`); `SkullCavernProgress.swift:8, 11` (`skullCavern`, `skullLuck`), `VolcanoProgress.swift:9` (`volcano`), `CaveSecretAreasChecklist.swift:9` (`caveAreas`); the app's registration `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:144`. Tests ported: `Packages/CaveGuideFeature/Tests/CaveGuideFeatureTests/MinesPlannerTests.swift:106` `testTreasureCollectionPersistsPerFarm`, `:131` `testStorageShapes`; `SkullCavernProgressTests.swift:8` `testDomainRawValuesArePinned`, `:17` `testRegisterDailyCoversLuckOnly`; `Packages/AppShell/Tests/AppShellTests/CaveGuideWiringTests.swift:18` `testTheCoordinatorRegistersTheCaveGuidesDailyDomains`; `MonstersWiringTests.swift:143` `testNotReachedYetReadsTheCaveGuidesDeepestFloor`; `StardewValleyGuide/StardewValleyGuideTests/TrackerProgressStoreTests.swift:249` `testTheAppsDayAdvanceClearsTheCaveGuidesDailyDomains`.

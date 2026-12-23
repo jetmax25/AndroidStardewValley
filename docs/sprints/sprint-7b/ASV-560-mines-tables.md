@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | data | — |
+| done | data | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Cave guide
 **iOS reference (at `034ccf35`):** fixtures `Packages/CaveGuideFeature/Tests/CaveGuideFeatureTests/Fixtures.swift:1-57`; `Packages/GuideData/Sources/GuideData/GDMines.swift:12-77` (`GDMineFloor`: `Band` earth / frozen / lava / bottom :13-15, `SpecialFloor` infested / slimeInfested / mushroom / quarry :17-26, `Treasure` itemID + note, ores, gems, geodes, forage, `monsterIDs`, `dangerousMonsterIDs`, `isElevatorStop`, `subTheme`, `possibleSpecialFloors`), `:80-99` (`GDGuildShopUnlock`: `Category` :81-82, price, `unlockFloor`, itemID), `:102-121` (`GDMinePrepCategory`: `Kind` :103-104, `itemIDs`, `inGameOrder`), `:124-150` (`GDMinesRules`: `OpenDate` season / day / year, `elevatorInterval`, `floorCount`, `dangerousModeSources`); decoders `Packages/GuideData/Sources/GuideData/PipelineRows.swift:772` (`MineFloorRow`), `:808` (`GuildShopUnlockRow`), `:823` (`MinePrepCategoryRow`), `:838` (`MinesRulesRow`, to :861); accessors `Packages/GuideData/Sources/GuideData/PipelineGuideDataLoader.swift:408-428`; order and drop rules `:613-622` (floors by `floor`; guild by `(unlockFloor, id)`; prep by `inGameOrder`; rules = first row; `compactMap(\.dto)` drops a row that does not decode). Tests ported: `Packages/GuideData/Tests/GuideDataTests/PipelineGuideDataLoaderTests.swift:568` `testEveryAccessorReturnsEveryJSONRow`, `:580` `testDecodedValues`, `:615` `testReferencesResolve` (class `MineTablesTests` :558).

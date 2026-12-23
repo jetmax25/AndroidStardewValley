@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-580 |
+| done | logic | ASV-580 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Ginger Island (+ Perfection's Golden Walnuts count and its "Ginger Island" route, deferred by S5 ASV-318 / ASV-320)
 **iOS reference (at `034ccf35`):** `Packages/IslandFeature/Sources/IslandFeature/IslandViewModels.swift:1-323` (`IslandReloading` 15-19; `WalnutRow` 41-80: chips "Open <name>", detail "<facet> · N walnuts", "Needs: <unlock name>", actions Reveal solution then one Open per chip, accessibility label; `WalnutSection` 83-87; `WalnutTrackerViewModel` 100-323: list id `island.walnuts` 103, placeholder "Search walnuts" 104, extras 107-112, section keys 115-117, browse rows 124-133, `reload` 178-250, `toggle` 253-256, `reveal` 259-262 (this session only), `perform` 264-269, the three setters 272-284, `resolve` 287-293, menu sections 295-322); `IslandText.swift:9-40` (area and method names used for sections and the detail); `IslandProgress.swift:58-92` (counter); tests `Packages/IslandFeature/Tests/IslandFeatureTests/WalnutTrackerViewModelTests.swift` and `IslandChecklistTests.swift:120`, `:175`.

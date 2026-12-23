@@ -92,7 +92,7 @@ import org.robolectric.annotation.Config
  * The screen's own cases host the root alone over ASV-580's fixture tables ([IslandFixtures], fixture total 106), as
  * iOS hosts `WalnutRows` over its `IslandTestBed`; the routing and wiring cases run the shell ([StardewShell]) over the
  * bundled tables (130 walnuts, 11 unlocks, 4 collections, 11 scraps) and assert every push with
- * [ShellNavigator.currentRoute]. Until ASV-587 / 588 the four pushed screens are Coming soon bars titled as their rows.
+ * [ShellNavigator.currentRoute].
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h2400dp")

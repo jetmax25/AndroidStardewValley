@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-580, ASV-581 (two iOS cases drive both screens) |
+| done | logic | ASV-580, ASV-581 (two iOS cases drive both screens) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Ginger Island (+ Perfection's Golden Walnuts count and its "Ginger Island" route, deferred by S5 ASV-318 / ASV-320)
 **iOS reference (at `034ccf35`):** `Packages/IslandFeature/Sources/IslandFeature/IslandViewModels.swift:325-439` (`ParrotUnlockRow` 328-351: state "Bought", "Affordable now", "Needs 1 more walnut", "Needs N more walnuts"; subtitle "<area> · N walnuts · <state>"; `ParrotUnlocksViewModel` 359-439: list id `island.parrotUnlocks`, placeholder "Search unlocks", screen name "Parrot unlocks", section titles "Next" and "Unlocks"; the pinned next = the first unbought by (in-game order, name), ignoring search and sort; search over name and area); `IslandChecklistViewModels.swift:148-231` (`JournalScrapRow` 151-159, title "Journal Scrap N"; `JournalScrapsViewModel` 166-231: list id `island.journalScraps`, placeholder "Search scraps", screen name "Journal Scraps"; A–Z by (location, number), in-game by (number, id); search title and location); tests `WalnutTrackerViewModelTests.swift:25`, `:45`, `:60`, `:283`; `IslandChecklistTests.swift:19`, `:141`, `:157`.

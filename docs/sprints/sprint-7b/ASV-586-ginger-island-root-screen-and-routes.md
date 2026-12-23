@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-581, ASV-585, S7a-ASV-500 (`ui/island/IslandRoutes.kt` placeholder, `ExploreDependencies`) |
+| done | ui | ASV-581, ASV-585, S7a-ASV-500 (`ui/island/IslandRoutes.kt` placeholder, `ExploreDependencies`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Ginger Island (+ Perfection's Golden Walnuts count and its "Ginger Island" route, deferred by S5 ASV-318 / ASV-320)
 **iOS reference (at `034ccf35`):** `Packages/IslandFeature/Sources/IslandFeature/IslandFeature.swift:66-95` (title "Ginger Island" 69; `make` 73-84: the root is the walnut tracker, its browse rows push their screens; `screen(for:)` 87-95), `:136-169` (`IslandListHostingController`: the bar title with the farm line, `menu.reload` and `model.reload` on every appear); `IslandViews.swift:18-86` (`WalnutTrackerView` and `WalnutRows`: placeholder, the "Group by" pill, the locked banner, the counter card, the four browse rows, the empty state, a plank per section); `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:194-195` (hub row "Ginger Island", icon `Mango_Sticky_Rice`), `:513-540` (`makeGingerIslandScreen`, `coopScoped(.gingerIsland, …)` at `:520`; dependencies 524-539); tests `IslandScreenTests.swift:23`, `:41`, `:265`, `:292`, `:309`; `Packages/AppShell/Tests/AppShellTests/IslandWiringTests.swift:39`, `:58`, `:73`, `:102`, `:116`.
