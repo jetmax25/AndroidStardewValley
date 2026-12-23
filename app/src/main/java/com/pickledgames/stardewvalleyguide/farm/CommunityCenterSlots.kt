@@ -5,9 +5,11 @@ import com.pickledgames.stardewvalleyguide.guidedata.BundleRow
 import com.pickledgames.stardewvalleyguide.guidedata.BundleSlotRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /** Where one Community Center check-off is stored: `tracker_progress` [domain] and [entityId] (ASV-008 keys). */
 data class CcKey(val domain: String, val entityId: String)
@@ -131,9 +133,9 @@ class CommunityCenterSlots(private val store: FarmStore, private val guideData: 
     fun forageRecord(farm: StoredFarm, itemId: String): Flow<StandardRecord?> =
             standardRecords(farm).map { records -> forageRecordIn(records, itemId) }
 
-    /** Flips the check-off at [key] on [farm], the read and the write in one transaction. */
+    /** A check-off: flips the flag at [key] on [farm], the read and the write in one transaction. */
     suspend fun toggle(farm: StoredFarm, key: CcKey) {
-        store.toggleCompleted(farm.id, key.domain, key.entityId)
+        store.toggleCommunityCenter(guideData, farm.id, key)
     }
 
     private data class Progress(val standard: Set<String>, val remixed: Set<String>, val choices: Map<String, String?>)
@@ -234,6 +236,23 @@ class CommunityCenterSlots(private val store: FarmStore, private val guideData: 
             }
         }
 
+        /**
+         * Whether ticking [entityId] newly completes its standard bundle of [bundles], with [done] the
+         * [TrackerDomains.CC_STANDARD] ids ticked now: iOS's `completedMilestoneCount` rises then (the bundle, and
+         * with a room's last bundle the room too). The Community Center screen's "bundle complete" rule. False for an
+         * id already ticked, an extra slot of a complete bundle, or an id of no standard bundle.
+         */
+        fun completesBundle(bundles: List<BundleRow>, done: Set<String>, entityId: String): Boolean {
+            if (entityId in done) return false
+            return bundles.filter { it.variant == GuideData.STANDARD_BUNDLE_VARIANT }.any { bundle ->
+                val rows = bundle.items.zip(recordKeys(bundle))
+                if (rows.none { it.second == entityId }) return@any false
+                val needed = neededCount(bundle, remixedOnly = false)
+                completedCount(rows.filter { it.second in done }.map { it.first }) < needed &&
+                        completedCount(rows.filter { it.second in done || it.second == entityId }.map { it.first }) >= needed
+            }
+        }
+
         /** Done rows, the rows of one `alternativeGroup` counting once (iOS `CommunityCenterBundle.numItemsCompleted`). */
         internal fun completedCount(checked: List<BundleItem>): Int =
                 checked.count { it.alternativeGroup == null } + checked.mapNotNull { it.alternativeGroup }.toSet().size
@@ -299,4 +318,22 @@ class CommunityCenterSlotResolver(val slots: List<BundleSlotRow>) {
 
     fun slotsIn(room: String): List<BundleSlotRow> =
             slots.filter { it.room == room }.sortedWith(compareBy({ it.inGameOrder }, { it.id }))
+}
+
+/**
+ * The one Community Center check-off write: [FarmStore.toggleCompleted] at [key], telling it whether a tick completes a
+ * standard bundle ([CommunityCenterSlots.completesBundle], from the rows read just before). That read only feeds the
+ * report: if it fails the flag is written all the same. Not cancellable, so the read adds no point where leaving a page
+ * loses the check-off.
+ */
+internal suspend fun FarmStore.toggleCommunityCenter(guideData: GuideData, farmId: Long, key: CcKey) {
+    withContext(NonCancellable) {
+        val milestone = key.domain == TrackerDomains.CC_STANDARD && try {
+            val done = rows(farmId, key.domain).filterValues { it.completed }.keys
+            CommunityCenterSlots.completesBundle(guideData.bundles().rows, done, key.entityId)
+        } catch (e: Exception) {
+            false
+        }
+        toggleCompleted(farmId, key.domain, key.entityId, completedMilestone = milestone)
+    }
 }

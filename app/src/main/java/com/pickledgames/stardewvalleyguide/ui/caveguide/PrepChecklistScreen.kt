@@ -216,7 +216,7 @@ private fun PrepChecklist(
         modifier = modifier,
     ) {
         item(key = "caveGuide.prep.reset") {
-            // An edit (iOS `viewModel.reset()`, not a check-off; S8's hook leaves it alone, LANES rule 17).
+            // An edit (iOS `viewModel.reset()`, not a check-off, LANES rule 17).
             StardewButton(
                 title = PrepChecklistStrings.RESET,
                 onClick = { scope.launchEdit { model.reset() } },
@@ -235,7 +235,7 @@ private fun PrepChecklist(
                 PrepRow(
                     row = row,
                     sprite = row.itemId?.let { ItemSprite.of(tables.items, it, row.title) },
-                    // A check-off (iOS counts the box through its wrapper; S8 wires the hook, LANES rule 17): the
+                    // A check-off (iOS counts the box through its wrapper, LANES rule 17): the
                     // completion flag is written, nothing else.
                     onToggle = { scope.launchEdit { model.toggle(row) } },
                     onOpen = { itemId -> model.openItem(itemId) },

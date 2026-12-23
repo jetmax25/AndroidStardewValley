@@ -141,7 +141,7 @@ class CommunityCenterJoja(private val store: FarmStore, private val guideData: G
     /** [farm]'s gold still needed. See [JojaSnapshot.goldStillNeeded]. */
     fun goldStillNeeded(farm: StoredFarm): Flow<Int> = snapshot(farm).map { it.goldStillNeeded }
 
-    /** Checks [project] off, or back on, for [farm]: the read and the write in one transaction. iOS `toggle(_:)`. */
+    /** Checks [project] off, or back on, for [farm]: the read and the write in one transaction. A check-off; iOS `toggle(_:)`. */
     suspend fun toggle(farm: StoredFarm, project: JojaProjectRow) {
         store.toggleCompleted(farm.id, TrackerDomains.JOJA, key(project))
     }

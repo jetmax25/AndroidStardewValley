@@ -106,7 +106,7 @@ class FieldOfficeModel(
     /** The slot's box: donated / not donated. */
     suspend fun toggle(slotId: String) {
         // A check-off on iOS (`tracker.toggle(.fieldOffice, …)` through the host's wrapper; `IslandWiringTests`
-        // `testTheSlotAndScrapBoxesAreCheckOffsAndTheTradersControlsAreNot`). S8 wires the hook in `IslandSource.toggle`.
+        // `testTheSlotAndScrapBoxesAreCheckOffsAndTheTradersControlsAreNot`). [FarmStore.writes] reports it.
         source.toggle(IslandDomains.FIELD_OFFICE, slotId)
     }
 

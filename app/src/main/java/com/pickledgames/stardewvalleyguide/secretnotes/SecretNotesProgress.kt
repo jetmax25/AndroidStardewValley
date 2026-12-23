@@ -71,10 +71,10 @@ class SecretNotesProgress(
     suspend fun isSolved(id: String): Boolean =
         isFound(id) && store.slots(farmId, SecretNotesDomains.SECRET_NOTE_SOLVED, id, playerId).completed
 
-    /** The list's box and the page's "Found" box: flips the found flag only. */
+    /** The list's box and the page's "Found" box: flips the found flag only. A check-off. */
     suspend fun toggleFound(id: String) = store.toggleCompleted(farmId, SecretNotesDomains.SECRET_NOTE, id, playerId)
 
-    /** The page's "Solved" box: nothing unless a fresh read has the note found. */
+    /** The page's "Solved" box: nothing unless a fresh read has the note found. A check-off. */
     suspend fun toggleSolved(id: String) {
         if (!isFound(id)) return
         store.toggleCompleted(farmId, SecretNotesDomains.SECRET_NOTE_SOLVED, id, playerId)
