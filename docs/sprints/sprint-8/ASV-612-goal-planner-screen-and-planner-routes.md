@@ -70,5 +70,5 @@
 | Crop Planner on another route; paywall opener unwired | `ShellHubsTest`; the shell activity case |
 
 - Files outside the ticket's list: `ui/shell/StardewShell.kt` (in Decisions).
-- Local runs: `assembleDebug`, `lintDebug`, the goals, shell, farm, pro and route test classes and the Python checks; the full validate command is CI's.
+- Local runs: `assembleDebug`, `lintDebug`, the goals, shell, today, farm, pro and route test classes, `verifyRoborazziDebug` for them and the Python checks; the full validate command is CI's.
 - Follow-ups: quick taps on the year stepper can each step from the value drawn before the reload.

@@ -362,6 +362,7 @@ class GoalPlannerScreenTest {
         val click = compose.onNodeWithTag(GoalPlannerTags.START).fetchSemanticsNode().config[SemanticsActions.OnClick]
         leaveAtOnce { click.action?.invoke() }
         compose.waitUntil(TIMEOUT) { storedGoals().size == 1 }
+        settle()
     }
 
     @Test
@@ -372,6 +373,7 @@ class GoalPlannerScreenTest {
         val increase = action(hasTestTag(GoalPlannerTags.YEAR), "Increase")
         leaveAtOnce { increase.action() }
         compose.waitUntil(TIMEOUT) { storedGoals().single().targetYear == 2 }
+        settle()
     }
 
     @Test
@@ -382,6 +384,7 @@ class GoalPlannerScreenTest {
         val click = compose.onNodeWithTag(GoalPlannerTags.REMOVE).fetchSemanticsNode().config[SemanticsActions.OnClick]
         leaveAtOnce { click.action?.invoke() }
         compose.waitUntil(TIMEOUT) { storedGoals().isEmpty() }
+        settle()
     }
 
     @Test
@@ -395,6 +398,7 @@ class GoalPlannerScreenTest {
         compose.waitUntil(TIMEOUT) {
             "spring-crops-bundle.(O)24" in done(TrackerDomains.CC_STANDARD, ProgressScope.HOST)
         }
+        settle()
     }
 
     private fun leaveAtOnce(use: () -> Unit) {
@@ -409,6 +413,17 @@ class GoalPlannerScreenTest {
         } finally {
             release.countDown()
         }
+    }
+
+    /**
+     * Lets the edit that outlived the screen finish: its write shows before it has let go of its lock, and it resumes on
+     * the composition's dispatcher, which stops with the test (RoomTestDb's lock check).
+     */
+    private fun settle() = repeat(SETTLE_PASSES) {
+        val drained = CountDownLatch(1)
+        room.db.queryExecutor.execute { drained.countDown() }
+        assertTrue(drained.await(20, TimeUnit.SECONDS))
+        compose.waitForIdle()
     }
 
     private fun storedGoals() = runBlocking { withTimeout(TIMEOUT) { GoalStore(store, farmId).all() } }
@@ -498,6 +513,7 @@ class GoalPlannerScreenTest {
 
     private companion object {
         const val TIMEOUT = 20_000L
+        const val SETTLE_PASSES = 10
         const val PARSNIP = "Spring Crops Bundle|Parsnip"
         const val PUFFERFISH = "Specialty Fish Bundle|Pufferfish"
         const val VAULT = "2,500 Bundle|2,500g"
