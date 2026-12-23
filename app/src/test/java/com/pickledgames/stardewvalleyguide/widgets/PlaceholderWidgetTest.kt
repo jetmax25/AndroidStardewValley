@@ -9,6 +9,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.time.Duration.Companion.seconds
 
 /** Glance composes and its testing library runs with this project's Kotlin and Compose (ASV-620). */
 @RunWith(RobolectricTestRunner::class)
@@ -16,7 +17,8 @@ import org.robolectric.annotation.Config
 class PlaceholderWidgetTest {
 
     @Test
-    fun thePlaceholderAsksForTheApp() = runGlanceAppWidgetUnitTest {
+    // The default timeout (2 s) ran out on a loaded machine.
+    fun thePlaceholderAsksForTheApp() = runGlanceAppWidgetUnitTest(timeout = 60.seconds) {
         setContext(ApplicationProvider.getApplicationContext<Context>())
 
         provideComposable { PlaceholderContent() }

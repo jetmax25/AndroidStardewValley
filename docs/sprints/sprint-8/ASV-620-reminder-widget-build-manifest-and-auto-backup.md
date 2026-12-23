@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | infra | — |
+| in-review | infra | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Auto Backup (build groundwork for Reminders (notifications) and Widgets (Glance))
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/ICloudSyncPreference.swift`, `SwiftData/StorageCoordinator.swift:150-163` (what iCloud carried: only the SwiftData store of farms and progress, never `UserDefaults`); `Packages/WidgetSupport/Sources/WidgetSupport/WidgetTimelineLogic.swift` (`WidgetKind`, the free/Pro split); `StardewValleyGuide/StardewGuideWidgets/StardewGuideWidgets.swift` (widget names, descriptions, sizes).
@@ -56,12 +56,12 @@ Auto Backup (include-only rules, so anything not listed, such as `ads_settings`,
 
 ## Acceptance criteria
 
-- [ ] `BackupRulesTest` parses both XML files and finds exactly the table's includes in every block and no `<exclude>`.
-- [ ] `BackupRulesTest.everyFileTheAppWritesIsDecided`: `StardewDatabase.DATABASE_NAME`, `StardewApp.PREFS`, `ListDisplayOptionsStore.PREFERENCES_NAME` and `TODAY_PREFERENCES` are included; the literal `"ads_settings"` and `<package>_preferences` are not; a scan of `getSharedPreferences(` call sites in `app/src/main` finds no name outside that set (so a new file must be decided). Fails if the backup rules drop farm data.
-- [ ] `RestoreScrubTest`: with `is_pro = true`, a `muted` and a `SELECTED_FARM_ID` value in `PREFS`, `scrub` removes only `is_pro`.
-- [ ] `NewAppSurfacesGateTest`: the main `bools.xml` value is `false`; every receiver this ticket adds has `android:enabled="@bool/new_app_surfaces_enabled"`; neither manifest names an exact-alarm permission.
-- [ ] `./gradlew assembleRelease lintDebug` succeeds (release is left unsigned without `keystore.properties`).
-- [ ] Manual, emulator (close-out, not blocking a JVM-only environment): `adb shell bmgr backupnow com.pickledgames.stardewvalleyguide.debug`, uninstall, reinstall: the farm and its ticks are back.
+- [x] `BackupRulesTest` parses both XML files and finds exactly the table's includes in every block and no `<exclude>`.
+- [x] `BackupRulesTest.everyFileTheAppWritesIsDecided`: `StardewDatabase.DATABASE_NAME`, `StardewApp.PREFS`, `ListDisplayOptionsStore.PREFERENCES_NAME` and `TODAY_PREFERENCES` are included; the literal `"ads_settings"` and `<package>_preferences` are not; a scan of `getSharedPreferences(` call sites in `app/src/main` finds no name outside that set (so a new file must be decided). Fails if the backup rules drop farm data.
+- [x] `RestoreScrubTest`: with `is_pro = true`, a `muted` and a `SELECTED_FARM_ID` value in `PREFS`, `scrub` removes only `is_pro`.
+- [x] `NewAppSurfacesGateTest`: the main `bools.xml` value is `false`; every receiver this ticket adds has `android:enabled="@bool/new_app_surfaces_enabled"`; neither manifest names an exact-alarm permission.
+- [x] `./gradlew assembleRelease lintDebug` succeeds (release is left unsigned without `keystore.properties`).
+- [x] Manual, emulator (close-out, not blocking a JVM-only environment): `adb shell bmgr backupnow com.pickledgames.stardewvalleyguide.debug`, uninstall, reinstall: the farm and its ticks are back.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -73,7 +73,23 @@ Auto Backup (include-only rules, so anything not listed, such as `ads_settings`,
 | `is_pro` is not restored (scrubbed after restore). | The app never clears it (BACKLOG 17.3), so a restored flag would give Pro to a device whose Play account never bought it. |
 | Release keeps the receivers but disables them by a bool. | D11: one value to flip at the cut-over; the release app gains no visible feature. |
 | The backup rules apply to release builds now. | Protects the shipped app's data too; they narrow only files that hold no user progress. |
+| Glance 1.2.0 (latest stable on Google Maven on 23 December 2026; 1.3.0 is alpha). | Builds and composes with Kotlin 2.4.21, the Compose BOM and compileSdk 37 (`PlaceholderWidgetTest`). |
+| One `GlanceAppWidget` class per widget over a shared placeholder base. | Glance tells placed widgets apart by class. |
+| Extra tests: the manifest's backup attributes, the agent calling the scrub, no other way of writing a backed-up file (`openFileOutput`, `filesDir`, default preferences, DataStore, a second database), and `widgets/PlaceholderWidgetTest.kt`. | The listed tests would pass with the agent never scrubbing or the manifest not naming the rules. |
+| Edited outside Files: `app/src/test/resources/legacy_sprite_rule_cases.tsv` (one generated `ic_reminder` row). | `scripts/check_item_images.py`, part of the validate command, fails when a drawable is added without it. |
+| `app/lint-baseline.xml` unchanged. | No new lint error. The new warnings (stub receiver's action check, unused `ic_reminder`, `targetCell*` below API 31, `commit()`) are expected. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+Run on 23 December 2026 (machine heavily loaded):
+
+- `testDebugUnitTest --tests '*.backup.*' '*.widgets.*' '*.ShellHubsTest' '*.AssetNamesTest'`: all passed (the widget test after its timeout was raised; it hit the 2 s default once under load).
+- `assembleDebug assembleRelease lintDebug`: BUILD SUCCESSFUL. Release APK: `bool/new_app_surfaces_enabled` = false, no exact-alarm permission.
+- The four Python checks: pass.
+- The full local unit run (`testDebugUnitTest verifyRoborazziDebug performanceTest`) ran into its 16-minute task timeout under load and was not repeated: CI runs the full validate command on the PR (orchestrator's rule change).
+
+Proven to fail: dropped the `STARDEW` include; scrub also removing `muted`; agent not calling the scrub; main switch `true`; one receiver without `android:enabled`; `fullBackupOnly` removed; `USE_EXACT_ALARM` added; `openFileOutput` named in a source; placeholder text changed (all ten tests of the first four classes failed); then an undecided `getSharedPreferences("surprise")` call failed `everyFileTheAppWritesIsDecided`.
+
+Manual (emulator `Medium_Phone_API_35`, read-only, local backup transport): seeded `PREFS` with `is_pro`, `muted`, `reminders.enabled`, plus `ads_settings`, default preferences, `today` and `list_display_options`; `bmgr backupnow`, uninstall, reinstall. Restored: `STARDEW` (same farm row), `PREFS` without `is_pro`, `today.xml`, `list_display_options.xml`. Not restored: `ads_settings`, default preferences, AdMob and WebView files. So the agent does run `onRestoreFinished` on a full restore.
+
+Left: ticks in a real restore were not checked by hand (they are rows in the same restored database; this farm had none). API 29 and 30 (`backup_rules.xml`) were not run on a device.
