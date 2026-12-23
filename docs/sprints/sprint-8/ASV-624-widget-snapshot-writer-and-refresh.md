@@ -61,7 +61,7 @@ Local (targeted, after merging `origin/master` with ASV-622):
 - `assembleDebug lintDebug`: BUILD SUCCESSFUL. The four Python checks pass.
 - The full validate command was not run locally (the Mac is shared and overloaded); CI runs it on the PR.
 
-Tests added: `WidgetSnapshotStoreTest` (5), `WidgetSnapshotWriterTest` (8), `WidgetTimelineLogicTest` (8), `WidgetRefreshTest` (13, including the three receivers with no activity started).
+Tests added: `WidgetSnapshotStoreTest` (5), `WidgetSnapshotWriterTest` (9), `WidgetTimelineLogicTest` (8), `WidgetRefreshTest` (18, including the three receivers with no activity started).
 
 Proven to fail by breaking the code once, then restored:
 
@@ -79,6 +79,12 @@ Proven to fail by breaking the code once, then restored:
 | Tables not read first | `aFailedReadKeepsTheLastSnapshotAndDoesNotThrow` |
 | `FarmDayFollow` not subscribing the widgets | `aFarmChangeAndAProChangeReachTheSnapshot` |
 | Refresh left on the caller's thread | `aRefreshWritesNoProgressAndRunsOffTheMainThread` |
+| Process lock removed | `anOlderReadNeverLandsAfterANewerOne` |
+| Host read instead of the viewed player | `theViewedPlayersRowsAreReadNotTheHosts` |
+| First farm read instead of the current one | `theCurrentFarmIsReadNotTheFirst` |
+| First listed gift, season ignored | `aLovedGiftInSeasonComesFirst` |
+| Birthdays not sorted by name | `birthdaysAreInNameOrder` |
+| `pending?.finish()` removed | `theReceiverHoldsItsBroadcastUntilTheRefreshEnds` (and `eachReceiversUpdateRefreshesTheSnapshotWithNoActivity`) |
 
 Not ported: the two background-task cases, `testIncomingURLsSplitIntoRoutesAndSaveFiles`, `testAnUnanchoredRepeatReadsDueOncePerPeriod` and the localization cases (reasons in the criterion above).
 
