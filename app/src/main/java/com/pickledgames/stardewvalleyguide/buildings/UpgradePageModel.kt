@@ -2,6 +2,8 @@ package com.pickledgames.stardewvalleyguide.buildings
 
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -108,12 +110,12 @@ class UpgradePageModel private constructor(
     }
 
     companion object {
-        const val PLAN_TITLE: String = "In upgrade plan"
-        const val ABOUT_TITLE: String = "About"
-        const val MATERIALS_TITLE: String = "Materials"
-        const val BUILT_TITLE: String = "Built"
-        const val UPGRADED_TITLE: String = "Upgraded"
-        const val DONE_TITLE: String = "Done"
+        val PLAN_TITLE: String get() = tr("In upgrade plan")
+        val ABOUT_TITLE: String get() = trc("BuildingsFeature", "About")
+        val MATERIALS_TITLE: String get() = tr("Materials")
+        val BUILT_TITLE: String get() = tr("Built")
+        val UPGRADED_TITLE: String get() = tr("Upgraded")
+        val DONE_TITLE: String get() = trc("BuildingsFeature", "Done")
 
         /** The page of [ref]; null for an id the tables do not hold (iOS `init?`). */
         fun of(
@@ -145,7 +147,7 @@ class UpgradePageModel private constructor(
             gingerIslandUnlocked: Boolean,
         ): List<String> {
             val cost = catalog.cost(ref) ?: return emptyList()
-            val costLine = "Cost: ${BuildingsText.gold(cost.gold)}"
+            val costLine = tr("Cost: %@", BuildingsText.gold(cost.gold))
             return when (ref.kind) {
                 UpgradeKind.BUILDING -> {
                     val building = catalog.building(ref.id) ?: return emptyList()
@@ -153,13 +155,13 @@ class UpgradePageModel private constructor(
                         add(building.summary)
                         add(costLine)
                         add(BuildingsText.buildTime(building))
-                        add("Footprint: ${building.footprint.width} × ${building.footprint.height} tiles")
+                        add(tr("Footprint: %@ × %@ tiles", building.footprint.width, building.footprint.height))
                         if (building.id == BuildingsCatalog.ISLAND_OBELISK_ID && !gingerIslandUnlocked) {
-                            add("Needs: Ginger Island")
+                            add(tr("Needs: Ginger Island"))
                         }
-                        building.upgradesFromId?.let(catalog::building)?.let { add("Needs: ${it.name}") }
+                        building.upgradesFromId?.let(catalog::building)?.let { add(tr("Needs: %@", it.name)) }
                         val later = snapshot.tickedLaterTier(building.id)?.let(catalog::building)
-                        if (later != null && !snapshot.isTicked(building.id)) add("Built: upgraded to ${later.name}")
+                        if (later != null && !snapshot.isTicked(building.id)) add(tr("Built: upgraded to %@", later.name))
                     }
                 }
                 UpgradeKind.TOOL_UPGRADE -> {
@@ -167,7 +169,7 @@ class UpgradePageModel private constructor(
                     listOfNotNull(
                         costLine,
                         BuildingsText.blacksmith(upgrade.daysAtBlacksmith),
-                        catalog.lowerLevel(upgrade)?.let { "Needs: ${it.name}" },
+                        catalog.lowerLevel(upgrade)?.let { tr("Needs: %@", it.name) },
                     )
                 }
                 UpgradeKind.RENOVATION -> {
@@ -175,7 +177,7 @@ class UpgradePageModel private constructor(
                     listOfNotNull(
                         renovation.summary,
                         costLine,
-                        renovation.requiresId?.let(catalog::building)?.let { "Needs: ${it.name}" },
+                        renovation.requiresId?.let(catalog::building)?.let { tr("Needs: %@", it.name) },
                     )
                 }
             }

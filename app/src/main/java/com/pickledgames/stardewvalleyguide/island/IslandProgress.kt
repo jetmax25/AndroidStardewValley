@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.island
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+
 // ASV-580: the island's per-farm progress rules, iOS `Packages/IslandFeature/Sources/IslandFeature/IslandProgress.swift`
 // at `034ccf35`. The rules take plain id sets, not the store or the island source, so Perfection (ASV-589) counts
 // walnuts from the host's `walnuts` rows with no island screen (sprint-6b's rule for counts: Room flows, never a
@@ -62,14 +64,18 @@ data class IslandCounter(val found: Int, val spent: Int, val total: Int) {
     val qiFraction: Double get() = minOf(found, QI_ROOM_TARGET).toDouble() / QI_ROOM_TARGET
 
     /** "Found 12 of 130 walnuts". */
-    val foundText: String get() = "Found $found of $total walnuts"
+    val foundText: String get() = tr("Found %@ of %@ walnuts", found, total)
 
     /** "Spent 11 · Available 1". */
-    val balanceText: String get() = "Spent $spent · Available $available"
+    val balanceText: String get() = tr("Spent %@ · Available %@", spent, available)
 
     /** "Qi's Walnut Room: 99 / 100", or "Qi's Walnut Room: Unlocked" from 100. */
     val qiText: String
-        get() = if (qiUnlocked) "Qi's Walnut Room: Unlocked" else "Qi's Walnut Room: $found / $QI_ROOM_TARGET"
+        get() = if (qiUnlocked) {
+            tr("Qi's Walnut Room: Unlocked")
+        } else {
+            tr("Qi's Walnut Room: %@ / %@", found, QI_ROOM_TARGET)
+        }
 
     companion object {
         const val QI_ROOM_TARGET = 100

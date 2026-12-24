@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.skills
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.search.providers.SkillsSearchProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -36,11 +38,11 @@ data class ProfessionCard(
     val spokenLabel: String get() = (listOf(name, effect) + listOfNotNull(figure, relation)).joinToString(", ")
 
     /** The named action: "Choose Tiller" / "Remove Tiller". */
-    val actionTitle: String get() = if (isChosen) "Remove $name" else "Choose $name"
+    val actionTitle: String get() = if (isChosen) trc("SkillsFeature", "Remove %@", name) else tr("Choose %@", name)
 
     companion object {
-        const val CHOSEN_TEXT: String = "Chosen"
-        const val CHOOSE_TEXT: String = "Choose"
+        val CHOSEN_TEXT: String get() = tr("Chosen")
+        val CHOOSE_TEXT: String get() = tr("Choose")
     }
 }
 
@@ -85,10 +87,10 @@ class SkillPageModel private constructor(
     val title: String get() = skill.name
 
     /** "Farming level": the stepper's accessibility name (its value is the level). */
-    val levelName: String get() = "${skill.name} level"
+    val levelName: String get() = tr("%@ level", skill.name)
 
     /** The Statue line, cost and place from `SkillRules`; null when the table has no row. */
-    val respecText: String? = source.data.rules?.let(SkillsText::respec)
+    val respecText: String? get() = source.data.rules?.let(SkillsText::respec)
 
     val state: StateFlow<SkillPageState> =
         reads.flatMapLatest { source.snapshots() }
@@ -126,9 +128,9 @@ class SkillPageModel private constructor(
     }
 
     companion object {
-        const val LEVEL5_TITLE: String = "Level 5 profession"
-        const val LEVEL10_TITLE: String = "Level 10 profession"
-        const val STATUE_TITLE: String = "Statue of Uncertainty"
+        val LEVEL5_TITLE: String get() = tr("Level 5 profession")
+        val LEVEL10_TITLE: String get() = tr("Level 10 profession")
+        val STATUE_TITLE: String get() = tr("Statue of Uncertainty")
 
         /** The level a tier needs. */
         const val TIER5_LEVEL: Int = 5

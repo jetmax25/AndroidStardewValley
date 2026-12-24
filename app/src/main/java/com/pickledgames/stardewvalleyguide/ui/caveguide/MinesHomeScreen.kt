@@ -36,6 +36,7 @@ import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideTables
 import com.pickledgames.stardewvalleyguide.caveguide.MinesHomeModel
 import com.pickledgames.stardewvalleyguide.caveguide.MinesHomeState
 import com.pickledgames.stardewvalleyguide.farm.currentFarmId
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -84,20 +85,20 @@ object MinesHomeTags {
     fun browse(destination: MinesHomeModel.Destination): String = "caveGuide.browse.${destination.name}"
 }
 
-/** The words the Mines home says beyond its model's (iOS string catalog keys). English only until S9 (D9). */
+/** The words the Mines home says beyond its model's (iOS string catalog keys). */
 object MinesHomeStrings {
-    const val NEXT_FLOORS: String = "Next floors"
-    const val RECOMMENDED_GEAR: String = "Recommended gear"
-    const val BROWSE: String = "Browse"
-    const val JUMP_TO_ELEVATOR: String = "Jump to elevator"
-    const val ENTRANCE: String = "Entrance"
-    const val DEEPEST_FLOOR_NAME: String = "Deepest floor reached"
-    const val DANGEROUS_MODE: String = "Dangerous mode"
+    val NEXT_FLOORS: String get() = tr("Next floors")
+    val RECOMMENDED_GEAR: String get() = tr("Recommended gear")
+    val BROWSE: String get() = tr("Browse")
+    val JUMP_TO_ELEVATOR: String get() = tr("Jump to elevator")
+    val ENTRANCE: String get() = tr("Entrance")
+    val DEEPEST_FLOOR_NAME: String get() = tr("Deepest floor reached")
+    val DANGEROUS_MODE: String get() = tr("Dangerous mode")
 
-    fun deepestFloor(floor: Int): String = "$DEEPEST_FLOOR_NAME: $floor"
+    fun deepestFloor(floor: Int): String = tr("Deepest floor reached: %@", floor)
 
     /** An elevator stop's name: "Entrance" for 0, else "Floor N". */
-    fun stop(floor: Int): String = if (floor == 0) ENTRANCE else "Floor $floor"
+    fun stop(floor: Int): String = if (floor == 0) ENTRANCE else tr("Floor %@", floor)
 
     /** A "Browse" row's route on [tab]. */
     fun route(tab: ShellTab, destination: MinesHomeModel.Destination): String = when (destination) {

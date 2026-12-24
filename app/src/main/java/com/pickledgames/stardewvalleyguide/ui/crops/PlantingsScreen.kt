@@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -138,7 +139,7 @@ internal fun PlantingsList(
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     val layout = menu?.let {
         val options by it.options.collectAsState()
-        remember(it, options) { it.layout() }
+        remember(it, options, LocalConfiguration.current) { it.layout() }
     }
     val loaded = state?.takeIf { it.isLoaded }
     Box(modifier.fillMaxSize().stardewBackground()) {

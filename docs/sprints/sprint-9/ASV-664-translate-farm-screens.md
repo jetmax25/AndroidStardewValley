@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-660; every Sprint 8 ticket merged |
+| in-review | ui | ASV-660; every Sprint 8 ticket merged |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** catalogs `FarmCreationFeature`, `FarmStorage`, `CropsFeature`, `ArtisanFeature`, `AnimalsFeature`, `BuildingsFeature`, `NotesFeature`
@@ -26,11 +26,11 @@ Packages owned (all files, listed in `i18n/migrated`): `farm` (not `FarmDisplayN
 
 ## Acceptance criteria
 
-- [ ] `i18n/migrated/farm.txt` lists every package above and `L10nSourceTest` passes (it fails if one string is left unwrapped or untranslated).
-- [ ] `FarmL10nTest` sweeps every screen named above in pseudo and `de`: green, and it fails when one `tr(` in a drawn string is removed (close-out shows the run).
-- [ ] The same test has the `de` plural/positional case and the same-rows-as-English write case.
-- [ ] Test: a farm saved in `ja` stores the same farm type, season and date values as in English.
-- [ ] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
+- [x] `i18n/migrated/farm.txt` lists every package above and `L10nSourceTest` passes (it fails if one string is left unwrapped or untranslated).
+- [x] `FarmL10nTest` sweeps every screen named above in pseudo and `de`: green, and it fails when one `tr(` in a drawn string is removed (close-out shows the run).
+- [x] The same test has the `de` plural/positional case and the same-rows-as-English write case.
+- [x] Test: a farm saved in `ja` stores the same farm type, season and date values as in English.
+- [x] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -38,7 +38,59 @@ Packages owned (all files, listed in `i18n/migrated`): `farm` (not `FarmDisplayN
 | Decision | Why |
 |---|---|
 | This package set is one lane | Files are disjoint from every other migration ticket, so up to 5 run at once. |
+| The farm row's type line ("Standard Farm") stays English, as iOS (`FarmCreationListViewController.swift:71`) | `%@ Farm` doubles the word in Japanese (ビーチの牧場牧場). |
+| `Day`, `Year`, `Planted` are new overlay words; `Hilltop` carries iOS's `Hill-top` values (`i18n/android/farm.json`, `needs_review`) | iOS has no `Day`, `Year` or `Planted` key. It has `Hill-top`, so the import preview and the farm screens use one name; the English stays "Hilltop". |
+| Text iOS leaves English stays English (`i18n/allow/farm.txt`, iOS `file:line`), season names included: crop screens, harvest calculator, Farm Settings' season menu, Clint's ready date. Notes translate them, as iOS. | ASV-660 rule 6. |
+| A crop page's one-season icon takes `Season.displayName` (the art name), no longer `CropsText.seasonTitle` | An art name is an identity, not a title. |
+| `remember`s holding menu layouts or figure lines are keyed on the configuration | ASV-660 rule 4. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+**Added:** `FarmL10nTest` (17 tests): seven sweeps (farms; farm settings and co-op; crops, plantings, fruit tree and calculator; machines and chains; animals; buildings and planner; notes and to-dos), `de` counts, a farm saved in `ja`, a to-do written in `de`, a farm made in German read in English, a player added unnamed in German, the type line, `Hilltop`, English season names, the season art name. The sweeps include the roster error alert, the duplicate-player warning, the "Added …" line and the no-match states.
+
+**Each test seen failing** (behaviour removed, then restored):
+
+| Removed | Test that failed |
+|---|---|
+| `tr(` of "Submit" | `farmsListSheetAndEditor` (`not translated (left over: [Submit])`) |
+| `tr(` of "Year" (Farm Settings) | `farmSettingsWithPacksMenusAndCoop` |
+| `tr(` of "%@ gold a day" | `cropsListPagesCalculatorAndPlantings` |
+| `trn(` of the recipe count | `machinesListPageAndChainCalculator` |
+| `tr(` of "Mark all petted" | `animalChoresRosterEditorAndPages` |
+| `tr(` of "Clint's Blacksmith" | `buildingsUpgradePagesAndPlanner` |
+| `tr(` of "Add note" | `todosNotesAndEditors` |
+| `tr(` of "Day %@" (notes) | `germanCountsAndPlacedArguments` |
+| `FarmsListModel.save` stores the translated default name | `aFarmSavedInJapaneseStoresWhatEnglishStores`, `aFarmMadeInGermanReadsInEnglishAfterSwitching` |
+| `addPlayer` stores the translated default name | `aPlayerAddedUnnamedInGermanIsStoredBlankAndReadsInEnglishAfterSwitching` |
+| The editor stores a translated word in the to-do's title | `aToDoWrittenInGermanStoresTheRowEnglishStores` |
+
+Review round:
+
+| Removed | Test that failed |
+|---|---|
+| `typeLine` translated again | `theFarmTypeLineIsEnglishForEveryTypeAsIos` |
+| `Hilltop` German back to "Hügel" | `hilltopIsNamedAsIosNamesHillTopInEveryLanguage` |
+| `seasonTitle` translated | `seasonNamesAreEnglishWhereIosLeavesThem`, `germanCountsAndPlacedArguments` |
+| Clint's `dateText` season translated | `seasonNamesAreEnglishWhereIosLeavesThem` |
+| Farm Settings' season menu translated | `seasonNamesAreEnglishWhereIosLeavesThem`, `aFarmSavedInJapaneseStoresWhatEnglishStores` |
+| `seasonIcon` translated | `aOneSeasonCropsIconIsTheEnglishArtNameInGerman` |
+| "Added …" not translated | `cropsListPagesCalculatorAndPlantings` |
+| Duplicate warning not translated | `farmSettingsWithPacksMenusAndCoop` |
+| "The host can't be removed." not translated | `farmSettingsWithPacksMenusAndCoop` |
+
+**Allowed words that are also translated text** sit in sweep-only files (no `migrated/` partner), named only by the sweeps that need them: `allow/farm-seasons.txt`, `farm-typelines.txt`, `farm-keg.txt`. None of the plain entries in `allow/farm.txt` is translated screen text in these packages (each was looked up as a `tr` / `trc` literal); `${} Farm` there is a source-scan shape only, and `farmDisplayName`'s "%@ Farm" stays guarded by the sweeps.
+
+| Removed | Test that failed |
+|---|---|
+| `tr(` of the "Keg" processing title | `germanCountsAndPlacedArguments` (the calculator's sweep excuses the machine named Keg) |
+| `tr(` of "Spring" (Notes) | `todosNotesAndEditors` (after adding the dated to-do's editor: no Notes sweep had drawn a season before) |
+| `tr(` of "%@ Farm" (`farmDisplayName`) | all eight sweeps |
+
+No test covers the configuration keys (the sweep draws each pass from scratch).
+
+**Commands (on the branch head):**
+- `testDebugUnitTest -Proborazzi.test.verify=true` over the owned packages, `l10n` and the neighbours that read them: `BUILD SUCCESSFUL`, 1995 tests, 0 failed (goldens unchanged).
+- `assembleDebug lintDebug`: `BUILD SUCCESSFUL`.
+- `check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check`, `sync_ios_strings.py --check`: all exit 0.
+
+**Left:** the full validate command was not run locally (CI runs it). German layout was not checked by eye (ASV-673). Nothing else.

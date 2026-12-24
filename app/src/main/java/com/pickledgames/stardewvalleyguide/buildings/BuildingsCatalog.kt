@@ -5,6 +5,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerRow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -160,11 +161,11 @@ class BuildingsCatalog(
         allRefs.mapIndexedNotNull { index, ref -> row(ref, index + 1, snapshot, gingerIslandUnlocked) }
 
     companion object {
-        const val BUILDINGS_SECTION: String = "Buildings"
-        const val TOOLS_SECTION: String = "Tool upgrades"
-        const val HOUSE_SECTION: String = "House & renovations"
-        const val PLANNED_BADGE: String = "Planned"
-        const val UPGRADED_BADGE: String = "Upgraded"
+        val BUILDINGS_SECTION: String get() = tr("Buildings")
+        val TOOLS_SECTION: String get() = tr("Tool upgrades")
+        val HOUSE_SECTION: String get() = tr("House & renovations")
+        val PLANNED_BADGE: String get() = tr("Planned")
+        val UPGRADED_BADGE: String get() = tr("Upgraded")
 
         /** The one building the game lets a farm build only once Ginger Island is open. */
         const val ISLAND_OBELISK_ID: String = "islandObelisk"

@@ -1,0 +1,6 @@
+# Packages ASV-666 translated (L10nSourceTest).
+caveguide
+ui/caveguide
+island
+ui/island
+ui/explore

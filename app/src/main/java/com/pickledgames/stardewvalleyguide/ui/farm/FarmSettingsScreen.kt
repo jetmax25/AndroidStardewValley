@@ -83,6 +83,8 @@ import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewMenuButton
@@ -268,7 +270,7 @@ private fun LazyListScope.dateSection(context: FarmContext, onChange: (FarmSetti
         SettingsMenuRow(
             title = FarmSettingsStrings.SEASON,
             chosen = context.season,
-            choices = Season.entries.map { it to it.displayName },
+            choices = Season.entries.map { it to it.displayName }, // English, as iOS (`FarmSettingsView.swift:56`)
             tag = FarmSettingsMetric.SEASON_TAG,
         ) { season -> onChange(FarmSettingsChange.SeasonChange(season)) }
     }
@@ -291,7 +293,7 @@ private fun LazyListScope.farmSection(state: FarmSettingsState, onChange: (FarmS
             FarmSettingsRow.FARM_TYPE -> SettingsMenuRow(
                 title = FarmSettingsStrings.FARM_TYPE,
                 chosen = context.farmType,
-                choices = FarmType.entries.map { it to it.displayName },
+                choices = FarmType.entries.map { it to tr(it.displayName) },
                 tag = FarmSettingsMetric.FARM_TYPE_TAG,
             ) { type -> onChange(FarmSettingsChange.FarmTypeChange(type)) }
             FarmSettingsRow.ROUTE -> SettingsMenuRow(
@@ -607,35 +609,35 @@ private fun NameField(text: String, onTextChange: (String) -> Unit) {
     )
 }
 
-/** The words Farm Settings says. English only until the languages ticket (S9, D9). */
+/** The words Farm Settings says. */
 object FarmSettingsStrings {
     /** The bar title (iOS `makeFarmSettingsScreen`). */
-    const val TITLE: String = "Farm Settings"
+    val TITLE: String get() = tr("Farm Settings")
 
     /** The three planks (iOS `FarmSettingsView`). */
-    const val DATE: String = "Date"
-    const val FARM: String = "Farm"
-    const val CONTENT_PACKS: String = "Content Packs"
-    const val CO_OP: String = "Co-op"
+    val DATE: String get() = tr("Date")
+    val FARM: String get() = tr("Farm")
+    val CONTENT_PACKS: String get() = tr("Content Packs")
+    val CO_OP: String get() = tr("Co-op")
 
     /** The rows' labels; the steppers' TalkBack names. */
-    const val DAY: String = "Day"
-    const val SEASON: String = "Season"
-    const val YEAR: String = "Year"
-    const val FARM_TYPE: String = "Farm Type"
-    const val ROUTE: String = "Route"
-    const val REMIXED_BUNDLES: String = "Remixed Bundles"
-    const val GINGER_ISLAND_UNLOCKED: String = "Ginger Island Unlocked"
-    const val PLAYERS: String = "Players"
+    val DAY: String get() = tr("Day")
+    val SEASON: String get() = tr("Season")
+    val YEAR: String get() = tr("Year")
+    val FARM_TYPE: String get() = tr("Farm Type")
+    val ROUTE: String get() = tr("Route")
+    val REMIXED_BUNDLES: String get() = tr("Remixed Bundles")
+    val GINGER_ISLAND_UNLOCKED: String get() = tr("Ginger Island Unlocked")
+    val PLAYERS: String get() = tr("Players")
 
     /** The route menu's two choices (iOS's literal titles). */
     const val COMMUNITY_CENTER: String = "Community Center"
     const val JOJA: String = "Joja"
 
     /** The steppers' rows: "Day 5", "Year 12000" (iOS `String(value)`, no grouping), "Players 1". */
-    fun day(day: Int): String = "$DAY $day"
-    fun year(year: Int): String = "$YEAR $year"
-    fun players(count: Int): String = "$PLAYERS $count"
+    fun day(day: Int): String = tr("Day %@", day)
+    fun year(year: Int): String = tr("Year %@", year)
+    fun players(count: Int): String = tr("Players %@", count)
 
     fun route(route: FarmRoute): String = when (route) {
         FarmRoute.COMMUNITY_CENTER -> COMMUNITY_CENTER
@@ -647,23 +649,23 @@ object FarmSettingsStrings {
 
     // The Co-op plank (iOS SVG-542).
 
-    const val HOST: String = "Host"
-    const val FARMHAND: String = "Farmhand"
-    const val ADD_PLAYER: String = "Add Player"
-    const val ADD_PLAYER_MESSAGE: String = "A player added here is not matched to a save import."
-    const val NAME: String = "Name"
-    const val ADD: String = "Add"
-    const val CANCEL: String = "Cancel"
-    const val RENAME: String = "Rename"
-    const val SAVE: String = "Save"
-    const val OK: String = "OK"
-    const val HOST_MESSAGE: String = "The host can be renamed, not removed."
-    const val REMOVE_MESSAGE: String = "Removing deletes this player's progress on this farm. It can't be undone."
-    const val ROSTER_ERROR_TITLE: String = "Couldn't change the players"
-    const val PLAYER_HINT: String = "Rename or remove this player"
+    val HOST: String get() = tr("Host")
+    val FARMHAND: String get() = tr("Farmhand")
+    val ADD_PLAYER: String get() = tr("Add Player")
+    val ADD_PLAYER_MESSAGE: String get() = tr("A player added here is not matched to a save import.")
+    val NAME: String get() = tr("Name")
+    val ADD: String get() = tr("Add")
+    val CANCEL: String get() = tr("Cancel")
+    val RENAME: String get() = tr("Rename")
+    val SAVE: String get() = tr("Save")
+    val OK: String get() = tr("OK")
+    val HOST_MESSAGE: String get() = tr("The host can be renamed, not removed.")
+    val REMOVE_MESSAGE: String get() = tr("Removing deletes this player's progress on this farm. It can't be undone.")
+    val ROSTER_ERROR_TITLE: String get() = tr("Couldn't change the players")
+    val PLAYER_HINT: String get() = tr("Rename or remove this player")
 
     /** The row dialog's destructive button: "Remove Ben". */
-    fun remove(name: String): String = "Remove $name"
+    fun remove(name: String): String = trc("FarmCreationFeature", "Remove %@", name)
 
     /**
      * iOS `FarmSettingsView.role(of:)`: "Host" or "Farmhand", none for an unnamed host (whose name already reads

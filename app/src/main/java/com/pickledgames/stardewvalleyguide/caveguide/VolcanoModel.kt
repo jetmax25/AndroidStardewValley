@@ -3,6 +3,8 @@ package com.pickledgames.stardewvalleyguide.caveguide
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -40,7 +42,7 @@ data class VolcanoFloorRow(
     data class Monster(val id: String, val name: String)
 
     /** "Floor 5". */
-    val title: String get() = "Floor $floor"
+    val title: String get() = tr("Floor %@", floor)
 
     /** The features that are chips, in the table's order. */
     val chipFeatures: List<VolcanoFeature> get() = features.filter { it in CHIP_FEATURES }
@@ -54,17 +56,17 @@ data class VolcanoFloorRow(
 
     /** "Monsters: Magma Sprite, …"; null on a floor with none. */
     val monstersText: String?
-        get() = if (monsters.isEmpty()) null else "Monsters: ${monsters.joinToString(", ") { it.name }}"
+        get() = if (monsters.isEmpty()) null else tr("Monsters: %@", monsters.joinToString(", ") { it.name })
 
     /** "Reached" or "Not reached": the box's state, the row's screen-reader value. */
-    val stateText: String get() = if (isReached) "Reached" else "Not reached"
+    val stateText: String get() = if (isReached) trc("CaveGuideFeature", "Reached") else tr("Not reached")
 
     /** What a screen reader reads for the whole row: the floor, every feature, the resources, the monsters. */
     val accessibilityLabel: String
         get() {
             val parts = mutableListOf(title)
             parts += features.map(CaveAreasText::featureName)
-            if (resources.isNotEmpty()) parts += "Resources: ${resources.joinToString(", ") { it.name }}"
+            if (resources.isNotEmpty()) parts += tr("Resources: %@", resources.joinToString(", ") { it.name })
             monstersText?.let { parts += it }
             return parts.joinToString(", ")
         }
@@ -72,9 +74,9 @@ data class VolcanoFloorRow(
     /** The row's custom actions in drawn order: the feature chips, one per resource, then (when they open) one per monster. */
     val actions: List<CaveAreaAction>
         get() = chipFeatures.map(::action) +
-            resources.map { CaveAreaAction("Open ${it.name}", CaveAreaAction.Target.Item(it.itemId)) } +
+            resources.map { CaveAreaAction(tr("Open %@", it.name), CaveAreaAction.Target.Item(it.itemId)) } +
             if (monstersOpen) {
-                monsters.map { CaveAreaAction("Show ${it.name}", CaveAreaAction.Target.Monster(it.id)) }
+                monsters.map { CaveAreaAction(trc("CaveGuideFeature", "Show %@", it.name), CaveAreaAction.Target.Monster(it.id)) }
             } else {
                 emptyList()
             }
@@ -85,9 +87,9 @@ data class VolcanoFloorRow(
 
         /** A feature chip's tap: "Open Forge", "Show Dwarf shop". */
         fun action(feature: VolcanoFeature): CaveAreaAction = if (feature == VolcanoFeature.FORGE) {
-            CaveAreaAction("Open Forge", CaveAreaAction.Target.Forge)
+            CaveAreaAction(tr("Open Forge"), CaveAreaAction.Target.Forge)
         } else {
-            CaveAreaAction("Show ${CaveAreasText.featureName(feature)}", CaveAreaAction.Target.DwarfShop)
+            CaveAreaAction(trc("CaveGuideFeature", "Show %@", CaveAreasText.featureName(feature)), CaveAreaAction.Target.DwarfShop)
         }
     }
 }
@@ -189,8 +191,6 @@ class VolcanoModel(
         .map { farms -> (farms.firstOrNull { it.id == farmId }?.context ?: FarmContext.NEW_FARM_DEFAULT).gingerIslandUnlocked }
         .distinctUntilChanged()
 
-    /** The dwarf's stock never changes with progress: built once. */
-    private val shopRows: List<VolcanoShopRow> = progress.dwarfShop.map(::shopRow)
 
     val state: StateFlow<VolcanoState> = combine(
         progress.reachedIds(),
@@ -221,10 +221,10 @@ class VolcanoModel(
             isLoaded = true,
             lockedBanner = if (unlocked) null else LOCKED_BANNER_TEXT,
             forgeText = progress.forgeFloor?.let { floor ->
-                if (progress.forgeReached(reached)) FORGE_REACHED_TEXT else "Forge: not reached yet (floor ${floor.floor})"
+                if (progress.forgeReached(reached)) FORGE_REACHED_TEXT else tr("Forge: not reached yet (floor %@)", floor.floor)
             },
             rows = rows,
-            shopRows = shopRows,
+            shopRows = progress.dwarfShop.map(::shopRow),
             emptyState = if (rows.isEmpty()) {
                 ListEmptyState.resolve(
                     hidingCompleted = !options.showCompleted,
@@ -259,15 +259,15 @@ class VolcanoModel(
             ?: "${CaveAreasText.number(item.price)}g"
         val parts = mutableListOf(price)
         parts += when (item.availability) {
-            VolcanoShopItem.Availability.ALWAYS -> "Always in stock"
-            VolcanoShopItem.Availability.DAILY_CHANCE -> item.chancePercent?.let { "$it% chance each day" } ?: "Some days"
-            VolcanoShopItem.Availability.UNTIL_PURCHASED -> "Until bought"
+            VolcanoShopItem.Availability.ALWAYS -> tr("Always in stock")
+            VolcanoShopItem.Availability.DAILY_CHANCE -> item.chancePercent?.let { tr("%@%% chance each day", it) } ?: tr("Some days")
+            VolcanoShopItem.Availability.UNTIL_PURCHASED -> tr("Until bought")
         }
-        item.limit?.let { parts += "Limit $it" }
+        item.limit?.let { parts += tr("Limit %@", it) }
         return VolcanoShopRow(
             id = item.id,
             itemId = item.itemId,
-            title = if (item.kind == VolcanoShopItem.Kind.RECIPE) "$name recipe" else name,
+            title = if (item.kind == VolcanoShopItem.Kind.RECIPE) tr("%@ recipe", name) else name,
             priceText = price,
             subtitle = parts.joinToString(" · "),
         )
@@ -315,13 +315,13 @@ class VolcanoModel(
     companion object {
         /** The saved list id. Persisted: never change it (iOS R4). */
         const val LIST_ID = "caveGuide.volcano"
-        const val PLACEHOLDER = "Search floors"
-        const val SCREEN_NAME = "Volcano Dungeon"
-        const val LOCKED_BANNER_TEXT =
-            "The Volcano Dungeon is on Ginger Island, which this farm has not unlocked yet (Farm Settings)"
-        const val FORGE_REACHED_TEXT = "Forge reached"
-        const val FLOORS_TITLE = "Floors"
-        const val DWARF_SHOP_TITLE = "Dwarf shop"
+        val PLACEHOLDER: String get() = tr("Search floors")
+        val SCREEN_NAME: String get() = tr("Volcano Dungeon")
+        val LOCKED_BANNER_TEXT: String
+            get() = tr("The Volcano Dungeon is on Ginger Island, which this farm has not unlocked yet (Farm Settings)")
+        val FORGE_REACHED_TEXT: String get() = tr("Forge reached")
+        val FLOORS_TITLE: String get() = tr("Floors")
+        val DWARF_SHOP_TITLE: String get() = tr("Dwarf shop")
 
         /** The id the Dwarf shop section scrolls to. */
         const val DWARF_SHOP_ANCHOR = "caveGuide.volcano.dwarfShop"

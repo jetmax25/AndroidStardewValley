@@ -6,6 +6,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerSlots
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trn
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -32,27 +34,26 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.withLock
 
-/** Today's chores' words (iOS `AnimalChoresViewModel.swift:48-98` at `034ccf35`). English until S9 (D9). */
+/** Today's chores' words (iOS `AnimalChoresViewModel.swift:48-98` at `034ccf35`). */
 object AnimalChoresText {
-    const val PLACEHOLDER = "Search chores"
-    const val ROSTER_TITLE = "My animals"
-    const val MARK_ALL_PETTED = "Mark all petted"
-    const val KEPT_INSIDE = "Animals kept inside"
-    const val NONE_YET = "No animals yet. Add them under My animals."
+    val PLACEHOLDER: String get() = tr("Search chores")
+    val ROSTER_TITLE: String get() = tr("My animals")
+    val MARK_ALL_PETTED: String get() = tr("Mark all petted")
+    val KEPT_INSIDE: String get() = tr("Animals kept inside")
+    val NONE_YET: String get() = tr("No animals yet. Add them under My animals.")
 
     /** "All chores done today", "1 chore left today", "3 chores left today" (the catalog's plural variation). */
     fun left(count: Int): String = when (count) {
-        0 -> "All chores done today"
-        1 -> "1 chore left today"
-        else -> "$count chores left today"
+        0 -> tr("All chores done today")
+        else -> trn(count, "1 chore left today", "%lld chores left today")
     }
 
     /** "1 animal", "3 animals" under "My animals" (iOS `AnimalsText.animalCount`). */
-    fun animalCount(count: Int): String = if (count == 1) "1 animal" else "$count animals"
+    fun animalCount(count: Int): String = trn(count, "%lld animal", "%lld animals")
 
-    fun pet(name: String) = "Pet $name"
-    fun feed(name: String) = "Feed $name"
-    fun collect(item: String, name: String) = "Collect $item from $name"
+    fun pet(name: String) = tr("Pet %@", name)
+    fun feed(name: String) = tr("Feed %@", name)
+    fun collect(item: String, name: String) = tr("Collect %@ from %@", item, name)
 }
 
 /** One of today's chores, as drawn (iOS `AnimalChoreRow`). */

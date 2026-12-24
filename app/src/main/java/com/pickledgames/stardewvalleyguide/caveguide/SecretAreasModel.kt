@@ -2,6 +2,8 @@ package com.pickledgames.stardewvalleyguide.caveguide
 
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -33,18 +35,18 @@ data class SecretAreaRow(
     data class Item(val itemId: String, val name: String)
 
     /** "Done" or "Not done", as every checklist row says. */
-    val stateText: String get() = if (isOpened) "Done" else "Not done"
+    val stateText: String get() = if (isOpened) trc("CaveGuideFeature", "Done") else tr("Not done")
 
     /** What a screen reader reads for the whole row: the name, how it opens, the items it needs. */
     val accessibilityLabel: String
         get() = (
             listOf(name, unlockText) +
-                if (unlockItems.isEmpty()) emptyList() else listOf("Needs: ${unlockItems.joinToString(", ") { it.name }}")
+                if (unlockItems.isEmpty()) emptyList() else listOf(tr("Needs: %@", unlockItems.joinToString(", ") { it.name }))
             ).joinToString(", ")
 
     /** One "Open <item>" per unlock-item chip. */
     val actions: List<CaveAreaAction>
-        get() = unlockItems.map { CaveAreaAction("Open ${it.name}", CaveAreaAction.Target.Item(it.itemId)) }
+        get() = unlockItems.map { CaveAreaAction(tr("Open %@", it.name), CaveAreaAction.Target.Item(it.itemId)) }
 }
 
 /** One snapshot of the secret-areas screen: iOS `SecretAreasViewModel`'s published values after `reload()`. */
@@ -170,7 +172,7 @@ class SecretAreasModel(
     companion object {
         /** The saved list id. Persisted: never change it (iOS R4). */
         const val LIST_ID = "caveGuide.secretAreas"
-        const val PLACEHOLDER = "Search areas"
-        const val SCREEN_NAME = "Secret areas"
+        val PLACEHOLDER: String get() = tr("Search areas")
+        val SCREEN_NAME: String get() = tr("Secret areas")
     }
 }

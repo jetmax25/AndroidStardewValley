@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.farm
 
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.guidedata.ContentPack
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -299,19 +300,21 @@ class FarmSettingsModel(
             val imported = players.filter { !it.isHost && !it.isHandAdded }.map { it.displayName.lowercase() }.toSet()
             val names = players.filter { it.isHandAdded && it.displayName.lowercase() in imported }.map { it.displayName }
             if (names.isEmpty()) return null
-            return "${names.joinToString(", ")} is listed twice: once added here and once from a save import. " +
-                "Players added here are never matched to a save, so keep the one from the save and remove the other."
+            return tr(
+                "%@ is listed twice: once added here and once from a save import. Players added here are never matched to a save, so keep the one from the save and remove the other.",
+                names.joinToString(", "),
+            )
         }
 
         /** iOS `message(for:)`: the error alert's text for a refused roster write. */
         fun message(error: CoopRoster.WriteError): String = when (error) {
-            CoopRoster.WriteError.FULL -> "This farm can't take another player."
-            CoopRoster.WriteError.REMOVING_HOST -> "The host can't be removed."
-            CoopRoster.WriteError.UNKNOWN_ID -> "That player is no longer on this farm."
+            CoopRoster.WriteError.FULL -> tr("This farm can't take another player.")
+            CoopRoster.WriteError.REMOVING_HOST -> tr("The host can't be removed.")
+            CoopRoster.WriteError.UNKNOWN_ID -> tr("That player is no longer on this farm.")
             else -> UNSAVED_MESSAGE
         }
 
         /** iOS `message(for:)`'s default: a roster write that failed for any other reason. */
-        const val UNSAVED_MESSAGE: String = "That change couldn't be saved."
+        val UNSAVED_MESSAGE: String get() = tr("That change couldn't be saved.")
     }
 }
