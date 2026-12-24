@@ -204,11 +204,8 @@ private fun LayoutList(state: FarmLayoutState, actions: FarmLayoutActions, modif
     var row by rememberSaveable(farmId) { mutableIntStateOf(1) }
     val tiles = remember(state.watered, state.protected, state.placements) { gridTiles(state) }
     val rows = remember(state.placements, state.rows, state.isCounting) { itemRows(state) }
-    val openPlace = {
-        column = 1
-        row = 1
-        placing = true
-    }
+    // The dialog reopens on the last column and row used.
+    val openPlace = { placing = true }
     val controls = Modifier.padding(horizontal = StardewSpace.m, vertical = StardewSpace.xs)
     LazyColumn(modifier.testTag(FarmLayoutTags.LIST), contentPadding = PaddingValues(bottom = StardewSpace.m)) {
         item(key = "tool") { ToolMenu(state.tool, actions.selectTool, controls) }
@@ -235,7 +232,8 @@ private fun LayoutList(state: FarmLayoutState, actions: FarmLayoutActions, modif
                 tiles = tiles,
                 label = LayoutText.GRID_LABEL,
                 value = state.sizeText,
-                onClickLabel = LayoutText.HINT,
+                // What the click does: it opens the dialog, which only places. Removing is each item row's action.
+                onClickLabel = FarmLayoutStrings.PLACE_ON_TILE,
                 onAccessibilityClick = openPlace,
                 onTap = actions.tap,
                 modifier = controls.testTag(FarmLayoutTags.GRID),

@@ -114,6 +114,24 @@ class StardewPlanGridTest {
         assertEquals("30 by 30", all.single().config[SemanticsProperties.StateDescription])
     }
 
+    /** 30 wide on a 360 dp phone (336 dp of grid): the C and D letters stay clear of their outline. */
+    @Test
+    fun aScarecrowLetterStaysClearOfItsOutlineOnSmallTiles() {
+        for (dp in listOf(1f, 2f, 3f)) {
+            for (gridWidth in listOf(328f, 336f, 386f, 600f)) {
+                for (columns in listOf(5, 15, 30)) {
+                    val side = gridWidth / columns * dp
+                    val mark = planOutlinedMark(side, dp)
+                    val inner = side - 2 * dp
+                    val gap = (inner - 2 * mark.margin - 2 * mark.line - mark.letterHeight) / 2
+                    val case = "$columns wide in $gridWidth dp at $dp: $mark"
+                    assertTrue(case, gap >= dp - 0.01f)
+                    assertTrue(case, mark.letterHeight >= 4.5f * dp)
+                }
+            }
+        }
+    }
+
     /** iOS `StardewContrastTests`: the grid's states are graphics, 3:1 on the ground and on a watered fill. */
     @Test
     fun planColoursContrast() {

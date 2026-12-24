@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -22,6 +23,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavHostController
@@ -152,6 +155,57 @@ class FarmLayoutScreenTest {
         assertNull(runBlocking { grid.load(farmId) })
     }
 
+    /** A swipe across the grid never scrolls the page, so it must not end as a tap where the finger lifts. */
+    @Test
+    fun aSidewaysSwipePlacesNothing() {
+        // The tool sits where the leftward swipe lifts; the rightward one lifts on an empty tile.
+        val seeded = CropGridRecord(15, 15, listOf(item(CoverageTool.SPRINKLER, 2, 7)))
+        seed(seeded)
+        show()
+        waitFor(hasTestTag(FarmLayoutTags.item(GridPoint(2, 7))))
+        compose.onNodeWithTag(FarmLayoutTags.GRID).performTouchInput {
+            swipeRight(startX = width * 0.2f, endX = width * 0.8f)
+        }
+        compose.onNodeWithTag(FarmLayoutTags.GRID).performTouchInput {
+            swipeLeft(startX = width * 0.8f, endX = width * 2.5f / 15)
+        }
+        compose.waitForIdle()
+        settle()
+        assertEquals(seeded, stored())
+    }
+
+    @Test
+    fun aTwoFingerGesturePlacesNothing() {
+        show()
+        waitFor(hasTestTag(FarmLayoutTags.GRID))
+        // Neither finger moves: the second one alone drops the gesture, whichever lifts first.
+        for (firstUp in listOf(0, 1)) {
+            compose.onNodeWithTag(FarmLayoutTags.GRID).performTouchInput {
+                down(0, Offset(width * 0.3f, height * 0.3f))
+                down(1, Offset(width * 0.7f, height * 0.7f))
+                up(firstUp)
+                up(1 - firstUp)
+            }
+        }
+        compose.waitForIdle()
+        settle()
+        assertNull(runBlocking { grid.load(farmId) })
+    }
+
+    /** A finger is never quite still: a move within the touch slop is still a tap. */
+    @Test
+    fun aTapThatWobblesStillPlaces() {
+        show()
+        waitFor(hasTestTag(FarmLayoutTags.GRID))
+        compose.onNodeWithTag(FarmLayoutTags.GRID).performTouchInput {
+            down(Offset(width * 0.5f, height * 0.5f))
+            moveBy(Offset(viewConfiguration.touchSlop / 2, 0f))
+            up()
+        }
+        waitFor(hasTestTag(FarmLayoutTags.item(GridPoint(7, 7))))
+        assertEquals(listOf(GridPoint(7, 7)), placed())
+    }
+
     @Test
     fun oneGridNodePlusOneRowPerItem() {
         seed(CropGridRecord(15, 15, listOf(item(CoverageTool.IRIDIUM_SPRINKLER, 2, 2), item(CoverageTool.SCARECROW, 9, 9))))
@@ -162,7 +216,7 @@ class FarmLayoutScreenTest {
         val gridNode = compose.onNodeWithTag(FarmLayoutTags.GRID).fetchSemanticsNode()
         assertEquals(0, gridNode.children.size)
         assertEquals("15 by 15", gridNode.config[SemanticsProperties.StateDescription])
-        assertEquals(LayoutText.HINT, gridNode.config[SemanticsActions.OnClick].label)
+        assertEquals(FarmLayoutStrings.PLACE_ON_TILE, gridNode.config[SemanticsActions.OnClick].label)
         val nodes = count(compose.onRoot().fetchSemanticsNode())
         assertTrue("$nodes nodes", nodes < 40)
     }
@@ -180,6 +234,13 @@ class FarmLayoutScreenTest {
         waitFor(hasTestTag(FarmLayoutTags.item(point)))
         compose.onNodeWithTag(FarmLayoutTags.PROMPT).assertDoesNotExist()
         assertEquals(listOf(point), placed())
+
+        // Reopened, the dialog is still on that column and row.
+        custom(hasTestTag(FarmLayoutTags.GRID), FarmLayoutStrings.PLACE_ON_TILE)
+        for ((tag, value) in listOf(FarmLayoutTags.COLUMN to "3", FarmLayoutTags.ROW to "2")) {
+            compose.onNodeWithTag(tag).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, value))
+        }
+        compose.onNodeWithText(FarmLayoutStrings.CANCEL).performClick()
 
         custom(hasTestTag(FarmLayoutTags.item(point)), LayoutText.REMOVE_TITLE)
         waitFor(hasTestTag(FarmLayoutTags.EMPTY))

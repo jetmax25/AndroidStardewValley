@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.design
 
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -100,9 +103,10 @@ fun StardewPlanGrid(
                 customActions = actions
             }
             .pointerInput(width, height) {
-                detectTapGestures { position ->
+                awaitEachGesture {
+                    val position = awaitStillTap() ?: return@awaitEachGesture
                     val side = size.width.toFloat() / width
-                    if (side <= 0f) return@detectTapGestures
+                    if (side <= 0f) return@awaitEachGesture
                     val x = floor(position.x / side).toInt()
                     val y = floor(position.y / side).toInt()
                     if (x in 0 until width && y in 0 until height) currentOnTap(x, y)
@@ -123,6 +127,11 @@ fun StardewPlanGrid(
                     i++
                 }
                 val line = 1.dp.toPx()
+                // Every dashed outline in one path: hundreds of dashed draws a frame are slow.
+                val outlines = Path()
+                for ((point, cell) in tiles) {
+                    if (cell.protected) painter.addOutline(outlines, point.x * side, point.y * side)
+                }
                 onDrawBehind {
                     drawRect(colors.surfaceOnArt)
                     for (x in 0..width) {
@@ -132,9 +141,29 @@ fun StardewPlanGrid(
                         drawLine(colors.separator, Offset(0f, y * side), Offset(width * side, y * side), line)
                     }
                     for (n in xs.indices) painter.draw(this, checkNotNull(glyphs[n]), xs[n], ys[n])
+                    painter.drawOutlines(this, outlines)
                 }
             },
     )
+}
+
+/**
+ * Where one finger lifted after staying put, or null for anything else: a move past the touch slop in any direction, a
+ * second finger, or another handler (the page's scroll) taking the gesture. `detectTapGestures` has no movement limit,
+ * so a sideways swipe would end as a tap under the finger.
+ */
+private suspend fun AwaitPointerEventScope.awaitStillTap(): Offset? {
+    val down = awaitFirstDown()
+    while (true) {
+        val event = awaitPointerEvent()
+        if (event.changes.any { it.id != down.id }) return null
+        val change = event.changes.firstOrNull { it.id == down.id } ?: return null
+        if (change.isConsumed || (change.position - down.position).getDistance() > viewConfiguration.touchSlop) return null
+        if (change.changedToUp()) {
+            change.consume()
+            return change.position
+        }
+    }
 }
 
 /** One tile drawn as the grid draws it, for a legend: decorative (TalkBack skips it; the legend's text says it). */
@@ -148,24 +177,55 @@ fun StardewPlanGridSample(cell: PlanGridCell, modifier: Modifier = Modifier) {
             .drawWithCache {
                 val painter = PlanCellPainter(size.width, colors, this)
                 val glyphs = planGridGlyphs(cell)
+                val outlines = Path()
+                if (cell.protected) painter.addOutline(outlines, 0f, 0f)
                 onDrawBehind {
                     drawRect(colors.surfaceOnArt)
                     painter.draw(this, glyphs, 0f, 0f)
+                    painter.drawOutlines(this, outlines)
                 }
             },
     )
 }
 
+private const val OUTLINE = 0.08f
+private const val MARK_INSET = 0.12f
+
+/** A letter's height, as a share of its square's side. */
+private const val LETTER_HEIGHT = 0.7f
+
+/** Under this tile side, in dp, a scarecrow's outlined square takes the whole tile. */
+private const val COMPACT_SIDE_DP = 16f
+
+/** An outlined (scarecrow) mark's sizes in pixels, inside a tile's inner square. */
+internal data class OutlinedMark(val margin: Float, val line: Float, val letterHeight: Float)
+
+/**
+ * The outlined mark of a tile [side] pixels wide, [dp] pixels to the dp. The letter keeps at least 1 dp clear of its
+ * outline; on small tiles (30 wide on a phone) the outline moves out to the tile's edge and thins, so the letter has
+ * room.
+ */
+internal fun planOutlinedMark(side: Float, dp: Float): OutlinedMark {
+    val inner = max(0f, side - 2 * dp)
+    val compact = side < COMPACT_SIDE_DP * dp
+    val margin = if (compact) 0f else inner * MARK_INSET
+    val line = if (compact) dp else max(dp, side * OUTLINE)
+    val square = inner - 2 * margin
+    val height = max(0f, minOf(square * LETTER_HEIGHT, square - 2 * line - 2 * dp))
+    return OutlinedMark(margin, line, height)
+}
+
 /** Draws a tile of [side] pixels; its paths and strokes are made once, for that size. */
 private class PlanCellPainter(side: Float, private val colors: StardewColors, density: Density) {
     private val inset = with(density) { 1.dp.toPx() }
+    private val outlined = planOutlinedMark(side, inset)
     private val inner = max(0f, side - 2 * inset)
     private val innerSize = Size(inner, inner)
 
-    /** The protected outline's width, and the white mark outline's. */
+    /** The protected outline's width. */
     private val outline = max(inset, side * OUTLINE)
     private val dashed = Stroke(outline, pathEffect = PathEffect.dashPathEffect(floatArrayOf(outline * 2, outline)))
-    private val solid = Stroke(outline)
+    private val solid = Stroke(outlined.line)
 
     private val tick = Path().apply {
         val length = inner * TICK
@@ -191,7 +251,10 @@ private class PlanCellPainter(side: Float, private val colors: StardewColors, de
 
     /** [letter]'s 5 × 7 pixels, centred in the tile. */
     private fun letterPath(letter: Char): Path = letters.getOrPut(letter) {
-        val pixel = inner * (1 - 2 * MARK_INSET) * LETTER_HEIGHT / 7
+        val height = if (letter == 'C' || letter == 'D') outlined.letterHeight else {
+            inner * (1 - 2 * MARK_INSET) * LETTER_HEIGHT
+        }
+        val pixel = height / 7
         val left = (inner - 5 * pixel) / 2
         val top = (inner - 7 * pixel) / 2
         Path().apply {
@@ -211,12 +274,8 @@ private class PlanCellPainter(side: Float, private val colors: StardewColors, de
                 when (val glyph = glyphs[n]) {
                     PlanGridGlyph.WateredFill -> drawRect(colors.planWatered, size = innerSize)
                     PlanGridGlyph.DropMark -> drawPath(drop, colors.textPrimary)
-                    PlanGridGlyph.ProtectedOutline -> drawRect(
-                        colors.planProtected,
-                        topLeft = Offset(outline / 2, outline / 2),
-                        size = Size(inner - outline, inner - outline),
-                        style = dashed,
-                    )
+                    // Drawn for all tiles at once, by [drawOutlines].
+                    PlanGridGlyph.ProtectedOutline -> Unit
                     PlanGridGlyph.ProtectedTick -> drawPath(tick, colors.planProtected)
                     is PlanGridGlyph.Mark -> mark(glyph.mark)
                 }
@@ -224,8 +283,18 @@ private class PlanCellPainter(side: Float, private val colors: StardewColors, de
         }
     }
 
+    /** Adds the protected outline of the tile at [left], [top] to [path]. */
+    fun addOutline(path: Path, left: Float, top: Float) {
+        val x = left + inset + outline / 2
+        val y = top + inset + outline / 2
+        val length = inner - outline
+        path.addRect(Rect(x, y, x + length, y + length))
+    }
+
+    fun drawOutlines(scope: DrawScope, path: Path) = scope.drawPath(path, colors.planProtected, style = dashed)
+
     private fun DrawScope.mark(mark: ToolMark) {
-        val margin = inner * MARK_INSET
+        val margin = if (mark.filled) inner * MARK_INSET else outlined.margin
         val side = inner - 2 * margin
         if (mark.filled) {
             drawRect(colors.textPrimary, Offset(margin, margin), Size(side, side))
@@ -233,8 +302,8 @@ private class PlanCellPainter(side: Float, private val colors: StardewColors, de
         } else {
             drawRect(
                 colors.textPrimary,
-                Offset(margin + outline / 2, margin + outline / 2),
-                Size(side - outline, side - outline),
+                Offset(margin + outlined.line / 2, margin + outlined.line / 2),
+                Size(side - outlined.line, side - outlined.line),
                 style = solid,
             )
             drawPath(letterPath(mark.letter), colors.textPrimary)
@@ -242,14 +311,8 @@ private class PlanCellPainter(side: Float, private val colors: StardewColors, de
     }
 
     private companion object {
-        const val OUTLINE = 0.08f
         const val TICK = 0.35f
         const val DROP_INSET = 0.3f
-        const val MARK_INSET = 0.12f
-
-        /** The letter's height, as a share of its square's side. */
-        const val LETTER_HEIGHT = 0.7f
-
         val LETTERS: Map<Char, List<String>> = mapOf(
             'S' to listOf(".####", "#....", "#....", ".###.", "....#", "....#", "####."),
             'Q' to listOf(".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"),

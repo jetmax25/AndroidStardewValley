@@ -1,12 +1,15 @@
 package com.pickledgames.stardewvalleyguide.ui.planner
 
 import android.app.Application
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.pickledgames.stardewvalleyguide.planner.CoverageTool
 import com.pickledgames.stardewvalleyguide.planner.FarmCoverage
@@ -17,7 +20,9 @@ import com.pickledgames.stardewvalleyguide.planner.GridPoint
 import com.pickledgames.stardewvalleyguide.planner.GridSize
 import com.pickledgames.stardewvalleyguide.planner.LayoutText
 import com.pickledgames.stardewvalleyguide.planner.Placement
+import com.pickledgames.stardewvalleyguide.ui.design.PlanGridCell
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
+import com.pickledgames.stardewvalleyguide.ui.design.StardewPlanGrid
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import org.junit.Rule
 import org.junit.Test
@@ -58,6 +63,21 @@ class FarmLayoutScreenshotTest {
     @Test fun locked() = capture("farm_layout_locked", state(15, 15, emptyMap()), isPro = false)
 
     @Test @Config(qualifiers = "w410dp-h2600dp-xhdpi") fun font200() = capture("farm_layout_font200", mixedState(), fontScale = 2f)
+
+    /** 30 wide on a 360 dp phone: the grid alone, each tool's mark on its smallest tiles. */
+    @Test
+    @Config(qualifiers = "w360dp-h200dp-xxhdpi")
+    fun smallMarks() {
+        val tiles = CoverageTool.values().withIndex().associate { (n, tool) ->
+            GridPoint(2 + 6 * n, 2) to PlanGridCell(mark = LayoutText.mark(tool))
+        }
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                StardewPlanGrid(30, 5, tiles, "Layout grid", "30 by 5", "", {}, { _, _ -> }, Modifier.width(336.dp))
+            }
+        }
+        compose.onRoot().captureRoboImage("src/test/screenshots/farm_layout_marks_360dp.png")
+    }
 
     private fun mixedState() = state(
         30, 15,
