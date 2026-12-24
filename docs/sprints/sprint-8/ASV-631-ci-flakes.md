@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | infra | — |
+| done (#389) | infra | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → none (test health)
 **iOS reference (at `034ccf35`):** none
@@ -27,7 +27,7 @@
 - [x] 15.20: the leak is reproduced by a recorded command or a temporary gate (the leaking test named in Close-out), and the same reproduction passes after the fix. If it cannot be reproduced, close-out says so, the PROCESS row stays, and the box is not ticked.
 - [x] `CoopPlayersTest` passes 20 runs in a row; with the roster publish removed from `CoopPlayers.addPlayer` the named case fails (recorded, then reverted).
 - [x] `ShowOnMapWiringTest` passes 20 runs in a row; a wrong expected route fails with both routes printed (recorded, then reverted).
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51410597195 passed on `45d2f461`, the head merged as #389 (ticked at the sprint close).
 
 ## Decisions taken by agents
 

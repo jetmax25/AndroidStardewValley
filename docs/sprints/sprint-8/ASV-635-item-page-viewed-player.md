@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done (#396) | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Universal item detail + Report incorrect info; Co-op players, per-player/shared progress
 **iOS reference (at `034ccf35`):** `AppShellCoordinator.swift:2485-2520` (`itemStatus`); `SDFarmProgressService.swift:45-75` (`toggleFish` writes the viewed farmhand's row), `:104-113` (`toggleDish`, the same); `SDTrackerProgressService.swift:174-193` (`farmhandID()`; DECISIONS A20)

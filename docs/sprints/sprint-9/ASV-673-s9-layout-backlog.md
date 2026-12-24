@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-669, ASV-671 (`ui/shell/StardewShell.kt`: edited there first), ASV-672 |
+| todo | ui | ASV-669, ASV-671 (`ui/shell/StardewShell.kt`: edited there first), ASV-672, ASV-693 (`ui/design/StardewFactCard.kt`: edited there first) |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** `FestivalViews.swift:227-240` (`Packages/CalendarFeature`); `CalendarIconFlow`; `ProfessionCard` sizing in `Packages/SkillsFeature`; `Packages/CoreUI/Sources/CoreUI/Components` detail header `nameAbove`; `Packages/SaveImportFeature` help text

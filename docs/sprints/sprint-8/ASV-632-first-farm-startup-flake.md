@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | infra | ASV-604 (last of the `ShellActivity.kt` chain 622 → 625 → 604), ASV-631 (`docs/parity/PROCESS.md`) |
+| done (#402) | infra | ASV-604 (last of the `ShellActivity.kt` chain 622 → 625 → 604), ASV-631 (`docs/parity/PROCESS.md`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → none (test health)
 **iOS reference (at `034ccf35`):** none
@@ -29,7 +29,7 @@ Added by the orchestrator (test clean-up from CI and earlier reviews):
 
 - [x] With a temporary 2 s delay in the first-farm step, the named test passes with the seam set and fails without it (recorded, then reverted).
 - [x] `ShellActivityTest` passes; the default is 1 000 ms.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51476596258 passed on `b5b06527`, the head merged as #402 (ticked at the sprint close).
 
 ## Decisions taken by agents
 

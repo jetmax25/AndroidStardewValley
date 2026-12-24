@@ -18,6 +18,8 @@
 
 **Files:** `app/src/main/AndroidManifest.xml`, `app/src/main/java/com/pickledgames/stardewvalleyguide/StardewApp.kt`, the Sprint 8 source files found by the first step (none of them in a package owned by ASV-661 to 667), `app/src/main/res/values*/strings_l10n.xml`, new `app/src/main/assets/i18n/android/pro.json`, `app/src/test/resources/i18n/{migrated,allow}/pro.txt`, `app/src/test/java/com/pickledgames/stardewvalleyguide/l10n/{ProL10nTest,ResourceTranslationTest}.kt`.
 
+From Sprint 8 (pointers, no change of scope): the iOS-keys note in [ASV-624](../sprint-8/ASV-624-widget-snapshot-writer-and-refresh.md) (the snapshot still stores the rendered `dateLabel`, `timeLabel` and "Not out yet" for iOS key parity; translate `WidgetText.render`, not the stored strings), and "Year" in `WidgetText.dateLabel`, outside `WidgetStrings` ([ASV-625](../sprint-8/ASV-625-glance-widgets-and-widget-taps.md) close-out).
+
 ## Out of scope
 
 - Play listing text; AdMob's own ad and consent form text (from the consoles).

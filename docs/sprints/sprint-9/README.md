@@ -33,11 +33,11 @@ The parity effort is finished (D2): six more languages, the two-pane layout on t
 | [ASV-670](ASV-670-split-shell-sidebar.md) | Port the split shell: a sidebar on wide windows, the tab strip on narrow ones | ui | ASV-661; every Sprint 8 ticket merged | todo | |
 | [ASV-671](ASV-671-split-detail-column.md) | Open villager, item and bundle pages beside the list on wide windows | ui | ASV-670, ASV-662, ASV-663 | todo | |
 | [ASV-672](ASV-672-wide-list-columns.md) | Lay rows out in columns on wide windows | ui | ASV-670, ASV-661, ASV-662, ASV-663, ASV-664, ASV-665, ASV-666 | todo | |
-| [ASV-673](ASV-673-s9-layout-backlog.md) | Fix the layout and copy rows tagged S9 that longer text and wide screens expose | ui | ASV-669, ASV-671 (`ui/shell/StardewShell.kt`: edited there first), ASV-672 | todo | |
+| [ASV-673](ASV-673-s9-layout-backlog.md) | Fix the layout and copy rows tagged S9 that longer text and wide screens expose | ui | ASV-669, ASV-671 (`ui/shell/StardewShell.kt`: edited there first), ASV-672, ASV-693 (`ui/design/StardewFactCard.kt`: edited there first) | todo | |
 | [ASV-680](ASV-680.md) | Bundle the iOS guide knowledge and search it | data | ASV-660 | todo | |
 | [ASV-681](ASV-681.md) | Answer assistant questions offline | logic | ASV-680 (and through it ASV-660) | todo | |
 | [ASV-682](ASV-682.md) | Build the Guide Assistant screen and the Ask bubble | ui | ASV-681, ASV-625, ASV-673 (last Sprint 9 writer of `StardewShell.kt`) | todo | |
-| [ASV-683](ASV-683.md) | Make the new shell the app's launcher in every build | infra | ASV-682, every Sprint 8 ticket (`../sprint-8/`), ASV-660 to ASV-673 | todo | |
+| [ASV-683](ASV-683.md) | Make the new shell the app's launcher in every build | infra | ASV-682, every Sprint 8 ticket (`../sprint-8/`), ASV-660 to ASV-673, ASV-693 | todo | |
 | [ASV-684](ASV-684.md) | Delete the old View screens | ui | ASV-683 | todo | |
 | [ASV-685](ASV-685.md) | Delete the old data layer and unused managers | data | ASV-684 | todo | |
 | [ASV-686](ASV-686.md) | Delete old resources and unused libraries | infra | ASV-685 | todo | |
@@ -46,6 +46,7 @@ The parity effort is finished (D2): six more languages, the two-pane layout on t
 | [ASV-689](ASV-689.md) | Fix row swipes, the birthday row and the farm-type menu | ui | ASV-686 (ASV-673 merged before it) | todo | |
 | [ASV-690](ASV-690.md) | Fix the Cave Guide differences from iOS | ui | ASV-686, ASV-687 (shared prep-checklist tests and goldens) | todo | |
 | [ASV-692](ASV-692.md) | Catch up with iOS master after the pin | infra | ASV-686 | todo | |
+| [ASV-693](ASV-693.md) | Fix the small follow-ups from the Sprint 8 reviews | ui | ASV-661, ASV-662, ASV-663, ASV-664, ASV-666, ASV-667, ASV-668 | todo | |
 | [ASV-699](ASV-699.md) | Audit the finished app against iOS | infra | every other Sprint 8 and Sprint 9 ticket | todo | |
 
 [BACKLOG-TRIAGE.md](BACKLOG-TRIAGE.md) sorts every backlog row tagged S9.
@@ -56,7 +57,7 @@ The parity effort is finished (D2): six more languages, the two-pane layout on t
 |---|---|
 | 1 | ASV-660 |
 | 2 | ASV-661, ASV-662, ASV-663, ASV-664, ASV-665, ASV-666, ASV-667, ASV-668, ASV-680 |
-| 3 | ASV-669, ASV-670, ASV-681 |
+| 3 | ASV-669, ASV-670, ASV-681, ASV-693 |
 | 4 | ASV-671, ASV-672 |
 | 5 | ASV-673 |
 | 6 | ASV-682 |
@@ -81,3 +82,4 @@ The parity effort is finished (D2): six more languages, the two-pane layout on t
 
 - Signing key, Play upload and staged rollout; the Play Data safety form checked against the SDKs that ship.
 - Optional: native speakers review the translations, which ship as `needs_review` as on iOS.
+- Carried from [sprint 8](../sprint-8/README.md) "Owner steps": the AdMob GDPR and US-states consent messages; Play product `pro_update` active and licence testers; buy, restore and a pending purchase on a signed test-track build; Play's review dialog on an internal-testing build.

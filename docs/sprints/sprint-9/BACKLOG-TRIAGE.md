@@ -86,6 +86,16 @@ Every `docs/sprints/BACKLOG.md` row tagged S9 (74 rows).
 | 16.3.9 | Leave | test polish |
 | 16.3.10 | Leave | test polish |
 
+## Added at the sprint-8 close (not in the 74 above)
+
+| Rows | Bucket | Ticket or reason |
+|---|---|---|
+| 18.1.1, 18.1.3, 18.1.5 to 18.1.11, 18.2.1 to 18.2.11, 18.3.1 to 18.3.3 (23) | Fix now | ASV-693 |
+| 18.1.2 | Fix now | ASV-682 (crop links) |
+| 18.1.4 | Dies at cut-over | `managers/AdsManager.kt` deleted (ASV-685) |
+| 18.1.12 | Later | Tall Locator widget: polish; iOS has one fixed size |
+| 17.1 | Dies at cut-over | the old banner goes with the old screens (ASV-684); the new shell has its own (ASV-605) |
+
 ## Not tagged S9, but settled by the cut-over
 
 | Row | Why |

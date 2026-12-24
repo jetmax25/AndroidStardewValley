@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-610, ASV-603 (`farm/FarmStore.kt`: `completedMilestone`) |
+| done (#393) | logic | ASV-610, ASV-603 (`farm/FarmStore.kt`: `completedMilestone`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Goal planner
 

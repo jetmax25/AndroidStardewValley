@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ads-iap | ASV-600 (`pro/ProEntitlement.kt`: the flag this writes) |
+| done (#386) | ads-iap | ASV-600 (`pro/ProEntitlement.kt`: the flag this writes) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Paywall + Pro benefits, grandfathering
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/PurchaseManager.swift`; tests `StardewValleyGuide/StardewValleyGuideTests/PurchaseEntitlementTests.swift`.
@@ -38,7 +38,7 @@ Rules:
 - [x] `PurchaseEntitlementTest` ports the iOS cases: verified grant; a revoked purchase does not grant; unverified, unknown product, pending and cancelled do not grant; restore outcomes (owned → Restored, none or unknown product → NothingToRestore, error → RestoreFailed, cancel is not a failure, owned wins over error); `aFlagWrittenByThePreProBuildReadsAsProWithNoMigration`; grant once; approval of a pending purchase grants through the update listener; buy and restore flip a live `ProEntitlement`; the price is the store's string or nothing. Trial cases (`testAnActiveTrialAloneIsAdFreeButNotPro`) are not applicable (no trial is ported, see ASV-606). Each omitted case is listed with its reason in Close-out.
 - [x] `PurchasesManagerTest`: `bothSkusCountAsPro`, `noQueryResultEverClearsPro` (OK and empty, failed, offline, another account), `aPendingPurchaseNeverGrants`, `anUnacknowledgedPurchaseGrantsAndIsAcknowledgedAgain`. Fails if a paying user loses Pro.
 - [x] `./gradlew compileReleaseKotlin` passes and `grep -r FakeBillingGateway app/src/main app/src/release` finds nothing.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51397990086 passed on `6b031339`, the head merged as #386 (ticked at the sprint close).
 
 ## Decisions taken by agents
 

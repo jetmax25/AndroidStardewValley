@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done (#382) | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Goal planner
 

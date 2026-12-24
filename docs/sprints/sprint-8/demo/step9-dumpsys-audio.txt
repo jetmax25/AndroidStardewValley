@@ -1,0 +1,12 @@
+Step 9, from `adb shell dumpsys audio` (transcribed from the run's terminal output; app pid 7066, SoundPool piid 95).
+
+00:42:48.893  new player piid:95 uid/pid:10212/7066 type:android.media.SoundPool usage=USAGE_ASSISTANCE_SONIFICATION
+
+"player piid:95 event:started" lines, and the tap that preceded each:
+00:57:35.930  Today, "Goal: today", tick Earth Crystal          (Sound effects on, ringer normal)
+01:01:21.451  Museum, tick Emerald                              (Sound effects on, ringer normal)
+01:01:24.592  Museum, untick Emerald                            (Sound effects on, ringer normal)
+
+No new "event:started" line after:
+  Museum tick and untick of Emerald with More > Sound effects off
+  Museum tick of Emerald with Sound effects on and `cmd audio set-ringer-mode SILENT` (the header then read "Minerals, 1 of 53")

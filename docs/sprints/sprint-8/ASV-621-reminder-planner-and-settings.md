@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done (#381) | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Reminders (notifications)
 **iOS reference (at `034ccf35`):** `Packages/TodayFeature/Sources/TodayFeature/ReminderPlanner.swift` (whole file, 169 lines); plural forms in `Packages/TodayFeature/Sources/TodayFeature/Resources/Localizable.xcstrings`; tests `Packages/TodayFeature/Tests/TodayFeatureTests/ReminderPlannerTests.swift`.
