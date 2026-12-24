@@ -87,6 +87,21 @@ import com.pickledgames.stardewvalleyguide.pro.ProAlert
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isRoot
+import android.content.res.Configuration
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
+import com.pickledgames.stardewvalleyguide.planner.CoverageTool
+import com.pickledgames.stardewvalleyguide.planner.CropGridItem
+import com.pickledgames.stardewvalleyguide.planner.CropGridRecord
+import com.pickledgames.stardewvalleyguide.planner.CropGridStore
+import java.util.Locale
+import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
+import com.pickledgames.stardewvalleyguide.today.TodayViewModel
+import com.pickledgames.stardewvalleyguide.widgets.WidgetText
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -372,6 +387,47 @@ class ProL10nTest {
         }
     }
 
+    /** The models outlive the screen's redraw: their rows are made again in the new language. */
+    @Test
+    fun plannerRowsFollowALanguageChange() {
+        runBlocking {
+            CropGridStore(store).save(
+                farmId, CropGridRecord(15, 15, listOf(CropGridItem(CoverageTool.IRIDIUM_SPRINKLER.kind, 3, 3))),
+            )
+        }
+        val english = context.resources.configuration
+        var configuration by mutableStateOf(english)
+        var route by mutableStateOf(PlannerRoutes.layout(ShellTab.Farm))
+        compose.setContent {
+            CompositionLocalProvider(LocalConfiguration provides configuration) {
+                key(route) { Planner(route) }
+            }
+        }
+
+        fun says(words: String) = compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(hasContentDescription(words, substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        fun switch(language: String) {
+            if (language == "de") L10nTestAssets.use("de") else L10n.use("en", null)
+            compose.runOnUiThread {
+                configuration = Configuration(english).apply { setLocale(Locale.forLanguageTag(language)) }
+            }
+        }
+
+        says("Iridium Sprinkler, waters")
+        switch("de")
+        says("Iridium Sprinkler, bewässert")
+
+        switch("en")
+        compose.runOnUiThread { route = PlannerRoutes.seasonPlan(ShellTab.Farm) }
+        click(SeasonPlanTags.ADD_PLANTING)
+        click(SeasonPlanTags.ADD)
+        says("Planted Spring 1")
+        switch("de")
+        says("Gepflanzt")
+    }
+
     // Widgets
 
     @Test
@@ -441,6 +497,32 @@ class ProL10nTest {
         is TextView -> listOf(view.text.toString()).filter { it.isNotEmpty() }
         is ViewGroup -> (0 until view.childCount).flatMap { texts(view.getChildAt(it)) }
         else -> emptyList()
+    }
+
+    /** The snapshot keeps facts and iOS's English; the words are made when a widget draws it. */
+    @Test
+    fun theSnapshotWrittenInGermanStoresEnglishAndDrawsGerman() = runBlocking {
+        check(farmId > 0)
+        preferences.edit().putInt(TodayViewModel.SLIDER_TIME_KEY, 600).commit()
+        L10nTestAssets.use("de")
+        val snapshots = WidgetSnapshotStore.create(context)
+        WidgetRefresher(
+            store = store,
+            guideData = guide,
+            coop = CoopPlayers(store, ActivePlayerPreference(preferences), scope),
+            sliderPreferences = { preferences },
+            isPro = { true },
+            snapshots = snapshots,
+            isPlaced = { true },
+            redraw = {},
+        ).refresh()
+
+        val stored = checkNotNull(snapshots.read())
+        assertEquals("Spring 1, Year 1", stored.dateLabel)
+        assertTrue(stored.locator.villagers.any { it.location == "Not out yet" })
+        val drawn = WidgetText.render(stored)
+        assertEquals("Spring 1, Jahr 1", drawn.dateLabel)
+        assertTrue(drawn.locator.villagers.any { it.location == "Noch nicht da" })
     }
 
     // Reminders
