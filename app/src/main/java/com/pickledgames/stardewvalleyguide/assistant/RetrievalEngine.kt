@@ -107,7 +107,7 @@ internal object LostTopics {
         fun any(vararg options: String) = options.any { it in words }
         if (any("book", "books")) return false
 
-        val money = "money" in words && any("make", "makes", "making", "earn", "early") && !namesItem(words, isItem)
+        val money = "money" in words && any("make", "makes", "making", "earn", "earns", "earning", "early") && !namesItem(words, isItem)
         val house = any("house", "farmhouse") && any("upgrade", "upgrades") && any("cost", "price", "much") &&
             "after" !in words
         return money ||

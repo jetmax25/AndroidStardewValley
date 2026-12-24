@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.ui.assistant
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -11,6 +12,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -69,7 +71,12 @@ fun AskBubble(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 )
                 .shadow(6.dp, StardewRadius.capsuleShape)
                 .background(colors.assistant, StardewRadius.capsuleShape)
-                .clickable(role = Role.Button, onClick = onClick)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
                 // The clickable above gives the node its role and click; this names it.
                 .clearAndSetSemantics { contentDescription = label }
                 .padding(horizontal = StardewSpace.m),

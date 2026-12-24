@@ -240,6 +240,12 @@ class RetrievalEngineTest {
     }
 
     @Test
+    fun moneyThatSomethingEarns_isRefused() = assertRefused("what earns the most money")
+
+    @Test
+    fun earningMoney_isRefused() = assertRefused("money earning tips")
+
+    @Test
     fun aStructuredAnswerIsNotRefused() {
         assertTrue(ask("When is the flower dance, and what gift does Abigail love?").answer.startsWith("Abigail loves: "))
     }
