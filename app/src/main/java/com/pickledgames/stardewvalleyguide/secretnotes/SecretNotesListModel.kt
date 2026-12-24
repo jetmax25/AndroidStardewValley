@@ -83,7 +83,7 @@ data class SecretNotesCatalog(
         get() = notes.sortedBy { it.number }.map { note ->
             SecretNoteListRow(
                 id = note.id,
-                title = note.title,
+                title = note.drawnTitle,
                 subtitle = note.hint,
                 isCompleted = isFound(note.id),
                 inGameOrder = note.number,

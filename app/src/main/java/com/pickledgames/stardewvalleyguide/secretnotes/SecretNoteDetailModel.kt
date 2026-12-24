@@ -135,7 +135,7 @@ class SecretNoteDetailModel private constructor(
             val names = note.villagerIds.mapNotNull { source.villagerNames[it] }
             return SecretNoteDetailModel(
                 noteId = note.id,
-                title = note.title,
+                title = note.drawnTitle,
                 hint = note.hint,
                 solution = note.solution,
                 allRewards = note.rewardItemIds.map { SecretNoteRewardRow(it, source.itemName(it)) },

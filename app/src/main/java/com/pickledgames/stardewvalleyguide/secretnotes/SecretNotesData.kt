@@ -23,10 +23,13 @@ data class SecretNoteRow(
     val villagerIds: List<String>,
 ) {
     /**
-     * "Secret Note #3" in the app's language, as iOS `GDSecretNote.title`. In English it is the same as
-     * [SecretNoteSearchRow.title], which the search index keeps.
+     * "Secret Note #3" in English, the same as [SecretNoteSearchRow.title]: the save import keeps this value in its
+     * process-wide farms (`saveimport/SaveImportMapping.kt:255`), so it never follows the app's language.
      */
-    val title: String get() = tr("Secret Note #%@", number)
+    val title: String get() = SecretNoteSearchRow(id, number, hint).title
+
+    /** [title] in the app's language, for a screen to draw (iOS `GDSecretNote.title`). */
+    val drawnTitle: String get() = tr("Secret Note #%@", number)
 }
 
 /** Every note, by number: the same rows and order as `secretNoteSearchRows()` (iOS `cachedSecretNotes`). */

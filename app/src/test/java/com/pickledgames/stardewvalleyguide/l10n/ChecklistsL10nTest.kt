@@ -14,6 +14,8 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -23,29 +25,42 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.ShoppingSourceGroup
+import com.pickledgames.stardewvalleyguide.checklists.fishing.FishLocationFilter
+import com.pickledgames.stardewvalleyguide.checklists.fishing.FishingModel
+import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumCategory
+import com.pickledgames.stardewvalleyguide.crafting.CraftingStrings
+import com.pickledgames.stardewvalleyguide.crafting.CraftingUnlockKind
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.extras.ExtrasProgress
+import com.pickledgames.stardewvalleyguide.extras.ExtrasStrings
 import com.pickledgames.stardewvalleyguide.extras.FishPondsRootModel
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmRoute
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
 import com.pickledgames.stardewvalleyguide.quests.QuestsStrings
 import com.pickledgames.stardewvalleyguide.quests.SpecialOrderBoard
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
+import com.pickledgames.stardewvalleyguide.saveimport.SaveImportMappingBuilder
+import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesListModel
+import com.pickledgames.stardewvalleyguide.secretnotes.secretNoteRows
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
 import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.BundleScreen
 import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.CommunityCenterScreen
+import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.CommunityCenterStrings
 import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.ShoppingListScreen
 import com.pickledgames.stardewvalleyguide.ui.checklists.cooking.CookingDetailScreen
 import com.pickledgames.stardewvalleyguide.ui.checklists.cooking.CookingScreen
 import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.FishDetailScreen
 import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.FishingScreen
+import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.FishingStrings
 import com.pickledgames.stardewvalleyguide.ui.checklists.museum.MuseumDetailScreen
 import com.pickledgames.stardewvalleyguide.ui.checklists.museum.MuseumScreen
 import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
@@ -54,24 +69,27 @@ import com.pickledgames.stardewvalleyguide.ui.crafting.CraftingListScreen
 import com.pickledgames.stardewvalleyguide.ui.crafting.MaterialsPickerScreen
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
+import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.extras.BookDetailScreen
 import com.pickledgames.stardewvalleyguide.ui.extras.BookDetailTags
 import com.pickledgames.stardewvalleyguide.ui.extras.BooksListScreen
 import com.pickledgames.stardewvalleyguide.ui.extras.FishPondScreen
-import com.pickledgames.stardewvalleyguide.ui.extras.FishPondsRoutes
 import com.pickledgames.stardewvalleyguide.ui.extras.FishPondsRootScreen
+import com.pickledgames.stardewvalleyguide.ui.extras.FishPondsRoutes
 import com.pickledgames.stardewvalleyguide.ui.extras.PondListScreen
 import com.pickledgames.stardewvalleyguide.ui.extras.RaccoonListScreen
 import com.pickledgames.stardewvalleyguide.ui.extras.RaccoonRequestScreen
 import com.pickledgames.stardewvalleyguide.ui.quests.QuestDetailMetric
 import com.pickledgames.stardewvalleyguide.ui.quests.QuestDetailScreen
 import com.pickledgames.stardewvalleyguide.ui.quests.QuestsListScreen
+import com.pickledgames.stardewvalleyguide.ui.quests.QuestsRoutes
 import com.pickledgames.stardewvalleyguide.ui.quests.SpecialOrdersListScreen
 import com.pickledgames.stardewvalleyguide.ui.secretnotes.SecretNoteDetailMetric
 import com.pickledgames.stardewvalleyguide.ui.secretnotes.SecretNoteDetailScreen
 import com.pickledgames.stardewvalleyguide.ui.secretnotes.SecretNotesListScreen
+import com.pickledgames.stardewvalleyguide.ui.shell.COMING_SOON_TAG
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -124,9 +142,16 @@ class ChecklistsL10nTest {
     private var farmId: Long = 0
 
     /** "Test" is the test's farm name. */
-    private val sweep by lazy {
-        L10nSweep(compose, "checklists", "component", seeded = listOf("Test Farm", "Test") + guideNames())
-    }
+    private val sweep by lazy { sweepSeeding() }
+
+    /**
+     * The Community Center and Fishing pages draw the season's raw name, as iOS does (`FishingViewModel.swift:49`,
+     * `CommunityCenterViewModel.swift:193`). Only their sweeps excuse the four words.
+     */
+    private val seasonSweep by lazy { sweepSeeding("Spring", "Summer", "Fall", "Winter") }
+
+    private fun sweepSeeding(vararg more: String) =
+        L10nSweep(compose, "checklists", "component", seeded = listOf("Test Farm", "Test") + guideNames() + more)
 
     /**
      * The guide data's words the screens draw as read, as iOS does (`CraftingViewModels.swift:124` category and unlock
@@ -170,29 +195,74 @@ class ChecklistsL10nTest {
      * Draws [content], waits for [data] and checks all three passes. [data] is a guide-data word (the same in every
      * language) that only the loaded page draws: a detail page's bar title is drawn before its body loads.
      */
-    private fun screen(data: String, open: () -> Unit = {}, content: @Composable () -> Unit) {
-        sweep.screen(
+    private fun screen(
+        data: String,
+        open: () -> Unit = {},
+        with: L10nSweep = sweep,
+        content: @Composable () -> Unit,
+    ) {
+        with.screen(
             open = {
-                try {
-                    compose.waitUntil(TIMEOUT) { sweep.texts().any { it.contains(data, ignoreCase = true) } }
-                } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
-                    throw AssertionError("'$data' never drawn: ${sweep.texts().take(40)}", e)
-                }
                 open()
+                waitForText(data)
             },
         ) { Host(content) }
     }
 
+    private fun waitForText(data: String) {
+        try {
+            compose.waitUntil(TIMEOUT) { sweep.texts().any { it.contains(data, ignoreCase = true) } }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("'$data' never drawn: ${sweep.texts().take(40)}", e)
+        }
+    }
+
+    /** Waits for the header's button (it is drawn with the list), opens the sheet and proves it is up. */
     private fun openFilterSheet() {
-        compose.onNodeWithContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true).performClick()
+        val button = hasContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true)
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(button)[0].performClick()
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(hasTestTag(StardewFilterSheetMetric.TEST_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    /**
+     * The special orders' default filters leave the list empty on a new farm, and its own row clears them. The choice
+     * is saved, so only the first pass finds the row.
+     */
+    private fun clearFilters(data: String) {
+        val row = hasText(StardewComponentStrings.NO_MATCHES)
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(row).fetchSemanticsNodes().isNotEmpty() || sweep.texts().any { it.contains(data) }
+        }
+        if (compose.onAllNodes(row).fetchSemanticsNodes().isNotEmpty()) compose.onAllNodes(row)[0].performClick()
+    }
+
+    /** Opens the first remixed slot's "Change" menu and proves it is up. */
+    private fun openChangeMenu() {
+        val words = CommunityCenterStrings.CHANGE
+        val button = hasClickAction() and (hasText(words, substring = true) or hasContentDescription(words, substring = true))
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(button).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(button)[0].performClick()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(isPopup()).fetchSemanticsNodes().isNotEmpty() }
     }
 
     // The sweeps
 
     @Test
-    fun communityCenter_bundlesAndShoppingList() {
-        screen("Prismatic Shard") { CommunityCenterScreen(deps, ShellTab.Checklists) }
-        screen("Parsnip") { BundleScreen(deps, ShellTab.Checklists, "Spring Crops Bundle") }
+    fun communityCenter_listAndBundle() {
+        val list = @Composable { CommunityCenterScreen(deps, ShellTab.Checklists) }
+        val bundle = @Composable { BundleScreen(deps, ShellTab.Checklists, "Spring Crops Bundle") }
+        screen("Prismatic Shard", with = seasonSweep, content = list)
+        screen("Prismatic Shard", ::openFilterSheet, seasonSweep, list)
+        screen("Parsnip", with = seasonSweep, content = bundle)
+        screen("Parsnip", ::openFilterSheet, seasonSweep, bundle)
+    }
+
+    /** Its own test: the shopping list translates its season words, so its sweep excuses none. */
+    @Test
+    fun communityCenter_shoppingList() {
         screen("Parsnip") { ShoppingListScreen(deps) }
         screen("Parsnip", ::openFilterSheet) { ShoppingListScreen(deps) }
     }
@@ -200,13 +270,16 @@ class ChecklistsL10nTest {
     @Test
     fun communityCenter_remixed() {
         runBlocking { store.updateContext(farmId) { it.copy(remixedBundles = true) } }
-        screen("Prismatic Shard") { CommunityCenterScreen(deps, ShellTab.Checklists) }
+        val list = @Composable { CommunityCenterScreen(deps, ShellTab.Checklists) }
+        screen("Prismatic Shard", with = seasonSweep, content = list)
+        screen("Prismatic Shard", ::openChangeMenu, seasonSweep, list)
     }
 
     @Test
     fun communityCenter_joja() {
         runBlocking { store.updateContext(farmId) { it.copy(route = FarmRoute.JOJA) } }
         screen("Greenhouse") { CommunityCenterScreen(deps, ShellTab.Checklists) }
+        screen("Greenhouse", ::openFilterSheet) { CommunityCenterScreen(deps, ShellTab.Checklists) }
     }
 
     @Test
@@ -219,9 +292,9 @@ class ChecklistsL10nTest {
 
     @Test
     fun fishing_listAndDetail() {
-        screen("Anchovy") { FishingScreen(deps, ShellTab.Checklists) }
-        screen("Anchovy", ::openFilterSheet) { FishingScreen(deps, ShellTab.Checklists) }
-        screen("Inflates when threatened") { FishDetailScreen(deps, ShellTab.Checklists, "(O)128") }
+        screen("Anchovy", with = seasonSweep) { FishingScreen(deps, ShellTab.Checklists) }
+        screen("Anchovy", ::openFilterSheet, seasonSweep) { FishingScreen(deps, ShellTab.Checklists) }
+        screen("Inflates when threatened", with = seasonSweep) { FishDetailScreen(deps, ShellTab.Checklists, "(O)128") }
     }
 
     @Test
@@ -241,24 +314,40 @@ class ChecklistsL10nTest {
 
     @Test
     fun quests_listBoardsAndDetail() {
-        screen("Introductions") { QuestsListScreen(deps, ShellTab.Checklists) }
-        screen("18") { SpecialOrdersListScreen(deps, ShellTab.Checklists, SpecialOrderBoard.TOWN) }
-        screen("Qi") { SpecialOrdersListScreen(deps, ShellTab.Checklists, SpecialOrderBoard.QI) }
+        val quests = @Composable { QuestsListScreen(deps, ShellTab.Checklists) }
+        val town = @Composable { SpecialOrdersListScreen(deps, ShellTab.Checklists, SpecialOrderBoard.TOWN) }
+        val qi = @Composable { SpecialOrdersListScreen(deps, ShellTab.Checklists, SpecialOrderBoard.QI) }
+        screen("Introductions", content = quests)
+        screen("Introductions", ::openFilterSheet, content = quests)
+        screen("18", content = town)
+        screen("18", ::openFilterSheet, content = town)
+        screen("Curious Substance", { clearFilters("Curious Substance") }, content = town)
+        screen("10", content = qi)
+        screen("10", ::openFilterSheet, content = qi)
+        screen("Danger In The Deep", { clearFilters("Danger In The Deep") }, content = qi)
         screen("void essence") { QuestDetailScreen(deps, ShellTab.Checklists, "a-dark-reagent") }
         screen("ectoplasm") { QuestDetailScreen(deps, ShellTab.Checklists, "a-curious-substance") }
     }
 
     @Test
     fun secretNotes_listAndDetail() {
-        screen("villager's favourite things") { SecretNotesListScreen(deps, ShellTab.Checklists) }
+        val notes = @Composable { SecretNotesListScreen(deps, ShellTab.Checklists) }
+        screen("villager's favourite things", content = notes)
+        screen("villager's favourite things", ::openFilterSheet, content = notes)
         screen("diary page") { SecretNoteDetailScreen(deps, ShellTab.Checklists, "note-1") }
     }
 
     @Test
     fun raccoonAndBooks() {
+        val raccoon = @Composable { RaccoonListScreen(deps) }
+        val books = @Composable { BooksListScreen(deps) }
+        screen("5", content = raccoon)
         screen("Seeds for the season") { RaccoonRequestScreen(deps, "1") }
-        screen("5") { RaccoonListScreen(deps) }
-        screen("Animal Catalogue") { BooksListScreen(deps) }
+        finishTheStumpQuest()
+        screen("Smoked fish", content = raccoon)
+        screen("Smoked fish", ::openFilterSheet, content = raccoon)
+        screen("Animal Catalogue", content = books)
+        screen("Animal Catalogue", ::openFilterSheet, content = books)
         screen("Marnie") { BookDetailScreen(deps, "animal-catalogue") }
     }
 
@@ -267,9 +356,68 @@ class ChecklistsL10nTest {
         runBlocking { ExtrasProgress(store, farmId).setCapacity("goby", 3) }
         screen("73") { FishPondsRootScreen(deps, ShellTab.Checklists) }
         screen("Lionfish") { PondListScreen(deps, ShellTab.Checklists, FishPondsRoutes.FISH_KIND) }
+        screen("Lionfish", ::openFilterSheet) { PondListScreen(deps, ShellTab.Checklists, FishPondsRoutes.FISH_KIND) }
         screen("Goby") { PondListScreen(deps, ShellTab.Checklists, FishPondsRoutes.MY_PONDS_KIND) }
+        screen("Goby", ::openFilterSheet) { PondListScreen(deps, ShellTab.Checklists, FishPondsRoutes.MY_PONDS_KIND) }
         screen("Roe") { FishPondScreen(deps, ShellTab.Checklists, "goby") }
         screen("Roe") { FishPondScreen(deps, ShellTab.Checklists, "pufferfish") }
+    }
+
+    // What a sweep cannot see: a guide name or an id in the allow list reads the same as these words
+
+    @Test
+    fun german_wordsTheSweepCannotSee() {
+        L10nTestAssets.use("de")
+        val note = runBlocking { guideData.secretNoteRows() }.first()
+        assertEquals(
+            listOf(
+                "Fische", "Fische", "Meer", "Angeln", "Angelstufe", "Von Anfang an bekannt",
+                "Verlorenes Buch", "Verlorene Bücher", "Verlorene Bücher", "Geheime Notiz #1",
+                "Frühling", "Sommer", "Herbst", "Winter",
+            ),
+            listOf(
+                FishPondsRootModel.FISH_TITLE,
+                ShoppingSourceGroup.FISH.title,
+                FishLocationFilter.OCEAN.title,
+                FishingStrings.TITLE,
+                FishingModel.FISHING_LEVEL_TITLE,
+                CraftingStrings.title(CraftingUnlockKind.DEFAULT),
+                MuseumCategory.LOST_BOOK.displayName,
+                MuseumCategory.LOST_BOOK.sectionTitle,
+                SecretNotesListModel.LOST_BOOKS_TITLE,
+                note.drawnTitle,
+            ) + Season.entries.map { ExtrasStrings.season(it) },
+        )
+        assertEquals(listOf("Frühling", "Sommer", "Herbst", "Winter"), Season.entries.map { QuestsStrings.season(it) })
+    }
+
+    @Test
+    fun inGerman_theSaveImportIsHandedEnglishNoteTitles() {
+        L10nTestAssets.use("de")
+        val farm = runBlocking { SaveImportMappingBuilder.buildEmptyFarm(guideData) }
+        assertEquals("Secret Note #1", farm.secretNotes.known["note-1"])
+    }
+
+    /** "Quests" is the same word in German, so Spanish shows a title translated twice. */
+    @Test
+    fun inSpanish_anUnknownOrdersBoardIsComingSoonWithItsTitleTranslatedOnce() {
+        L10nTestAssets.use("es")
+        L10n.clearMisses()
+        lateinit var nav: NavHostController
+        compose.setContent {
+            nav = rememberNavController()
+            StardewTheme(darkTheme = false, language = "en") {
+                CompositionLocalProvider(LocalShellEnvironment provides rememberTestShellEnvironment(store, guideData)) {
+                    StardewShell(farmName = null, navController = nav)
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Checklists.key)).performClick()
+        compose.runOnUiThread { ShellNavigator(nav).push(QuestsRoutes.orders("bogus")) }
+        compose.waitForIdle()
+        compose.onNodeWithTag(COMING_SOON_TAG).assertExists()
+        assertEquals(emptyList<String>(), L10n.misses.toList())
     }
 
     // German: plurals and positional arguments
@@ -401,7 +549,7 @@ class ChecklistsL10nTest {
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Checklists.key)).performClick()
         for (row in ChecklistsHubRoute.entries) {
             compose.onNode(
-                hasContentDescription(row.title) and hasClickAction() and
+                hasContentDescription(trc("AppShell", row.title)) and hasClickAction() and
                     hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Checklists))),
             ).performScrollTo().performClick()
             compose.waitForIdle()

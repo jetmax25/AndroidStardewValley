@@ -16,6 +16,7 @@ import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.L
 import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.quests.QuestsSource
 import com.pickledgames.stardewvalleyguide.quests.SpecialOrderBoard
@@ -99,7 +100,8 @@ fun NavGraphBuilder.questsTabDestinations(deps: ChecklistsDependenciesProvider) 
 private fun SpecialOrdersBoard(deps: ChecklistsDependenciesProvider, tab: ShellTab, raw: String?) {
     val board = raw?.let(SpecialOrderBoard::fromRaw)
     if (board == null) {
-        ComingSoonScreen(feature = QuestsScreenStrings.TITLE)
+        // ComingSoonScreen translates the English it is handed.
+        ComingSoonScreen(feature = L("Quests"))
     } else {
         SpecialOrdersListScreen(deps(tab), tab, board)
     }
