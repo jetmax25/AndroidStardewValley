@@ -82,7 +82,7 @@ object IslandRootTags {
     }
 }
 
-/** The words the root says beyond its model's. English only until the languages ticket (S9, D9). */
+/** The words the root says beyond its model's. */
 object IslandRootStrings {
     /** The row drawn under the bar when the island tables failed to load (Android only; ASV-537, 13.4.3). */
     val LOAD_FAILED: String get() = tr("Ginger Island could not be loaded.")

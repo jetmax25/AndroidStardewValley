@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -46,6 +47,7 @@ import com.pickledgames.stardewvalleyguide.ui.caveguide.FloorBrowserTags
 import com.pickledgames.stardewvalleyguide.ui.caveguide.ForgeScreen
 import com.pickledgames.stardewvalleyguide.ui.caveguide.ForgeTags
 import com.pickledgames.stardewvalleyguide.ui.caveguide.MinesHomeScreen
+import com.pickledgames.stardewvalleyguide.ui.caveguide.MinesHomeStrings
 import com.pickledgames.stardewvalleyguide.ui.caveguide.MinesHomeTags
 import com.pickledgames.stardewvalleyguide.ui.caveguide.PrepChecklistScreen
 import com.pickledgames.stardewvalleyguide.ui.caveguide.PrepChecklistTags
@@ -121,8 +123,11 @@ class ExploreL10nTest {
     }
 
     /** "Pelican Farm" is the farm's drawn name and "Torch" the custom prep line. */
-    private fun sweep(vararg seeded: String) =
-        L10nSweep(compose, "explore", "component", seeded = listOf("Pelican Farm", "Torch") + seeded)
+    private fun sweep(vararg seeded: String, english: Boolean = false) = L10nSweep(
+        compose,
+        *(if (english) arrayOf("explore", "explore-english", "component") else arrayOf("explore", "component")),
+        seeded = listOf("Pelican Farm", "Torch") + seeded,
+    )
 
     private val deps by lazy {
         ExploreDependencies(
@@ -154,6 +159,23 @@ class ExploreL10nTest {
         compose.waitForIdle()
     }
 
+    /** Draws [content], waits for [ready], then opens the "Sort & filter" sheet. */
+    private fun L10nSweep.sheet(ready: String, content: @Composable () -> Unit) = screen(
+        open = {
+            waitFor(ready)
+            openSheet()
+        },
+    ) { Themed(content) }
+
+    /** As [sheet], but opens the menu button named [title]. */
+    private fun L10nSweep.menu(ready: String, title: () -> String, content: @Composable () -> Unit) = screen(
+        open = {
+            waitFor(ready)
+            compose.onNode(hasContentDescription(title()) and hasClickAction()).performClick()
+            compose.waitForIdle()
+        },
+    ) { Themed(content) }
+
     private fun openSheet() {
         compose.onNode(hasContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true)).performClick()
         compose.waitForIdle()
@@ -175,6 +197,7 @@ class ExploreL10nTest {
         val sweep = sweep("Spring", "Geode", "Slingshot")
         val prep = MinesHomeTags.NEXT_ELEVATOR
         sweep.ready(prep) { MinesHomeScreen(deps, ShellTab.Explore) }
+        sweep.menu(prep, { MinesHomeStrings.JUMP_TO_ELEVATOR }) { MinesHomeScreen(deps, ShellTab.Explore) }
         // Past a new area, then at the bottom with nothing left to unlock.
         runBlocking { MinesProgress(store, farm).setDeepestFloor(37) }
         sweep.ready(prep) { MinesHomeScreen(deps, ShellTab.Explore) }
@@ -186,8 +209,10 @@ class ExploreL10nTest {
     fun floorBrowserAndTreasure() {
         val sweep = sweep("Geode", "Slingshot")
         sweep.ready(FloorBrowserTags.row(1)) { FloorBrowserScreen(deps, ShellTab.Explore) }
+        sweep.sheet(FloorBrowserTags.row(1)) { FloorBrowserScreen(deps, ShellTab.Explore) }
         sweep.ready(FloorBrowserTags.row(5)) { FloorBrowserScreen(deps, ShellTab.Explore, focusFloor = 5) }
         sweep.ready(TreasureTags.row(10)) { TreasureScreen(deps, ShellTab.Explore) }
+        sweep.sheet(TreasureTags.row(10)) { TreasureScreen(deps, ShellTab.Explore) }
     }
 
     @Test
@@ -222,6 +247,12 @@ class ExploreL10nTest {
                 waitFor(PrepChecklistTags.PROMPT)
             },
         ) { Themed { PrepChecklistScreen(deps) } }
+        sweep.screen(
+            open = {
+                waitFor(torch)
+                openSheet()
+            },
+        ) { Themed { PrepChecklistScreen(deps) } }
     }
 
     @Test
@@ -239,6 +270,8 @@ class ExploreL10nTest {
                 waitFor(SkullCavernTags.DISCLOSURE_TEXT)
             },
         ) { Themed { SkullCavernScreen(deps) } }
+        sweep.sheet(SkullCavernTags.ESTIMATE) { SkullCavernScreen(deps) }
+        sweep.menu(SkullCavernTags.ESTIMATE, { SkullCavernModel.LUCK_TITLE }) { SkullCavernScreen(deps) }
     }
 
     /**
@@ -254,10 +287,11 @@ class ExploreL10nTest {
     )
 
     @Test
-    fun volcanoForgeAndSecretAreas() {
-        // The dwarf shop's prices (iOS leaves the "g" as it is) and a secret area's name from the guide data.
-        val sweep = sweep("450g", "1,000g", "1,200g", "1,600g", "10,000g", "Skull Cavern")
+    fun volcanoAndForge() {
+        // The dwarf shop's prices: iOS leaves the "g" as it is.
+        val sweep = sweep("450g", "1,000g", "1,200g", "1,600g", "10,000g")
         sweep.ready(VolcanoTags.floor(3)) { VolcanoScreen(deps, ShellTab.Explore) }
+        sweep.sheet(VolcanoTags.floor(3)) { VolcanoScreen(deps, ShellTab.Explore) }
         sweep.ready(ForgeTags.row("artful")) { ForgeScreen(deps) }
         sweep.screen(
             open = {
@@ -265,8 +299,15 @@ class ExploreL10nTest {
                 openSheet()
             },
         ) { Themed { ForgeScreen(deps) } }
+    }
+
+    @Test
+    fun secretAreas() {
+        // Two areas' names, guide data that is also catalog keys. Seeded only here: both are screen titles elsewhere.
+        val sweep = sweep("Skull Cavern", "Volcano Dungeon")
         runBlocking { store.setCompleted(farm, CaveGuideDomains.CAVE_AREAS, "quarry-mine", true) }
         sweep.ready(SecretAreasTags.row("quarry-mine")) { SecretAreasScreen(deps) }
+        sweep.sheet(SecretAreasTags.row("quarry-mine")) { SecretAreasScreen(deps) }
     }
 
     // Ginger Island
@@ -274,7 +315,7 @@ class ExploreL10nTest {
     @Test
     fun islandRoot() {
         // "Slingshot" is an item's name.
-        val sweep = sweep("Slingshot")
+        val sweep = sweep("Slingshot", english = true)
         sweep.ready(walnutRowTag(FIRST_WALNUT)) { IslandRootScreen(deps, ShellTab.Explore) }
         sweep.screen(
             open = {
@@ -291,22 +332,34 @@ class ExploreL10nTest {
             ListDisplayOptions(extras = mapOf(GROUP_METHOD_EXTRA, SHOW_ALL_EXTRA)),
             WalnutTrackerModel.LIST_ID,
         )
-        sweep("Slingshot").ready(walnutRowTag(FIRST_WALNUT)) { IslandRootScreen(deps, ShellTab.Explore) }
+        sweep("Slingshot", english = true).ready(walnutRowTag(FIRST_WALNUT)) { IslandRootScreen(deps, ShellTab.Explore) }
     }
 
     @Test
     fun islandChecklists() {
         // "Island Trader" is a parrot unlock's name and also a catalog key.
-        val sweep = sweep("Island Trader")
+        val sweep = sweep("Island Trader", english = true)
         // A row each: the bar title and the list are up before the farm's rows are read.
         sweep.ready(parrotUnlockTag("islandNorth")) { ParrotUnlocksScreen(deps, ShellTab.Explore) }
+        sweep.sheet(parrotUnlockTag("islandNorth")) { ParrotUnlocksScreen(deps, ShellTab.Explore) }
         sweep.ready(fieldOfficeSlotTag("large-animal.(O)823")) { FieldOfficeScreen(deps, ShellTab.Explore) }
+        sweep.sheet(fieldOfficeSlotTag("large-animal.(O)823")) { FieldOfficeScreen(deps, ShellTab.Explore) }
         sweep.ready(journalScrapTag("scrap-1")) { JournalScrapsScreen(deps, ShellTab.Explore) }
+        sweep.sheet(journalScrapTag("scrap-1")) { JournalScrapsScreen(deps, ShellTab.Explore) }
     }
 
     @Test
     fun islandTrader() {
-        sweep().ready(IslandTraderTags.TRADE) { IslandTraderScreen(deps, ShellTab.Explore) }
+        val sweep = sweep()
+        sweep.ready(IslandTraderTags.TRADE) { IslandTraderScreen(deps, ShellTab.Explore) }
+        for (picker in listOf(IslandTraderTags.TRADE, IslandTraderTags.ITEM)) {
+            sweep.screen(
+                open = {
+                    waitFor(picker)
+                    click(picker)
+                },
+            ) { Themed { IslandTraderScreen(deps, ShellTab.Explore) } }
+        }
     }
 
     // German
@@ -329,8 +382,6 @@ class ExploreL10nTest {
         assertEquals("2 Tausche", IslandText.trades(2))
         assertEquals("Ausgegeben 2 · Verfügbar 1", IslandCounter(found = 3, spent = 2, total = 130).balanceText)
         assertEquals("3 von 130 Walnüssen gefunden", IslandCounter(found = 3, spent = 2, total = 130).foundText)
-        assertEquals("Pack mindestens 1 Portion Essen für diese Tiefe ein", packFood(1))
-        assertEquals("Pack mindestens 5 Portionen Essen für diese Tiefe ein", packFood(5))
         assertTrue(L10n.misses.isEmpty())
     }
 
@@ -364,7 +415,8 @@ class ExploreL10nTest {
         }
     }
 
-    private fun breakdownIn(language: String): List<String> {
+    private fun estimateIn(language: String, kit: RunKit): SkullCavernModel.EstimateCard {
+        runBlocking { SkullCavernProgress(store, farm).setLastKit(kit) }
         install(language)
         val model = SkullCavernModel(
             tables = runBlocking { CaveGuideTables.of(guide) },
@@ -374,18 +426,25 @@ class ExploreL10nTest {
             scope = scope(),
             openItem = {},
         )
-        return loaded(model.state) { it.isLoaded && it.kit == KIT }.estimate!!.breakdown
+        return loaded(model.state) { it.isLoaded && it.kit == kit }.estimate!!
     }
 
+    /** The lines are the planner's, English as on iOS; the luck label inside one is guide data, so it is too. */
     @Test
     fun theSkullCavernBreakdownHasTheSameLinesInGerman() {
-        runBlocking { SkullCavernProgress(store, farm).setLastKit(KIT) }
-        val english = breakdownIn("en")
-        val german = breakdownIn("de")
+        val english = estimateIn("en", KIT).breakdown
         assertEquals(5, english.size)
-        // The same lines; only the luck tier's label inside the division differs.
-        val label = Regex("per floor \\([^)]*\\)")
-        assertEquals(english.map { it.replace(label, "") }, german.map { it.replace(label, "") })
+        assertEquals(english, estimateIn("de", KIT).breakdown)
+    }
+
+    /** What the card draws under the estimate, counted in German; [KIT] reaches floor 14, the other floor 5. */
+    @Test
+    fun theFoodWarningIsCountedInGerman() {
+        assertEquals("Pack mindestens 2 Portionen Essen für diese Tiefe ein", estimateIn("de", KIT).foodWarning)
+        assertEquals(
+            "Pack mindestens 1 Portion Essen für diese Tiefe ein",
+            estimateIn("de", RunKit(luck = LuckTier.NEUTRAL, staircases = 5)).foodWarning,
+        )
     }
 
     /** One check-off of every tracker on both features, by the ids its screen shows in [language]. */
@@ -428,10 +487,4 @@ class ExploreL10nTest {
         val GROUP_METHOD_EXTRA = WalnutTrackerModel.GROUP_KEY to WalnutTrackerModel.GROUP_METHOD
         val SHOW_ALL_EXTRA = WalnutTrackerModel.SHOW_ALL_EXTRA to WalnutTrackerModel.SHOW_ALL_ON
     }
-
-    private fun packFood(servings: Int): String = trn(
-        servings,
-        "Pack at least %lld servings of food for this depth",
-        "Pack at least %lld servings of food for this depth",
-    )
 }

@@ -28,7 +28,7 @@ object IslandText {
         IslandArea.ISLAND_SOUTH -> "Island South"
         IslandArea.ISLAND_SOUTH_EAST -> "Island Southeast"
         IslandArea.PIRATE_COVE -> "Pirate Cove"
-        IslandArea.VOLCANO -> "Volcano Dungeon"
+        IslandArea.VOLCANO -> L("Volcano Dungeon")
         IslandArea.FIELD_OFFICE -> L("Field Office")
     }
 

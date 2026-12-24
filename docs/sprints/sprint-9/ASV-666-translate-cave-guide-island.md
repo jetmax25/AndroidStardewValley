@@ -39,7 +39,7 @@ Packages owned (all files, listed in `i18n/migrated`): `caveguide`, `ui/caveguid
 |---|---|
 | This package set is one lane | Files are disjoint from every other migration ticket, so up to 5 run at once. |
 | Island area names except "Anywhere" and "Field Office" stay English | iOS `IslandText.swift:12-18`; they are in `allow/explore.txt`. |
-| The Skull Cavern breakdown lines stay English; only the luck label inside one follows the language | iOS `SkullCavernRunPlanner.swift:113-117`, `SkullCavernViewModel.swift:287-292`; the match stays on the English line. |
+| The Skull Cavern breakdown lines stay English, the luck label inside one included (guide data with no lookup) | iOS `SkullCavernRunPlanner.swift:113-117`, `SkullCavernViewModel.swift:287-292`; the match stays on the English line. |
 | Walnut sections are grouped and identified by the English area or method name; the title is translated at build | `WalnutSection.id` must not follow the language. |
 | Season in the Mines date stays English | iOS `MinesViewModel.swift:133` (`season.rawValue.capitalized`). |
 | The food warning is counted with `trn`, English "servings" in both forms | English output unchanged; other languages get their own singular. |
@@ -48,7 +48,7 @@ Packages owned (all files, listed in `i18n/migrated`): `caveguide`, `ui/caveguid
 
 ## Close-out
 
-**Added:** `l10n/ExploreL10nTest.kt` (15 tests), `i18n/android/explore.json`, `i18n/{migrated,allow}/explore.txt`.
+**Added:** `l10n/ExploreL10nTest.kt` (17 tests), `i18n/android/explore.json`, `i18n/{migrated,allow}/explore.txt`, `i18n/allow/explore-english.txt`.
 
 **Run (local):**
 
@@ -61,7 +61,7 @@ Packages owned (all files, listed in `i18n/migrated`): `caveguide`, `ui/caveguid
 
 The full validate command was not run locally; CI runs it.
 
-**Proven to fail** (all 15 tests, one run with these mutations, then reverted: `15 tests completed, 15 failed`):
+**Proven to fail** (all 15 tests of the first round, one run with these mutations, then reverted: `15 tests completed, 15 failed`):
 
 | Mutation | Fails |
 |---|---|
@@ -77,5 +77,10 @@ The full validate command was not run locally; CI runs it.
 | walnut sections identified by the drawn title | `walnutGroupIdsAreTheSameInGerman` |
 | a breakdown line dropped outside English | `theSkullCavernBreakdownHasTheSameLinesInGerman` |
 | a language suffix on the parrot unlock's stored id | `checkOffsMadeInGermanWriteTheSameRowsAsInEnglish` |
+
+**Review round 1** (the sweeps now also open the "Sort & filter" sheets, the elevator and luck menus and both trader pickers):
+
+- "Volcano Dungeon" moved from `allow/explore.txt` to the sweep-only `allow/explore-english.txt`, named by the island root and checklist sweeps only. The secret areas have their own sweep, the one that excuses that area's name.
+- Mutations, then reverted (`17 tests completed, 4 failed`): `tr(` removed from the Volcano's title fails `caveGuideRoot` and `volcanoAndForge`; the food warning's key changed fails `skullCavern` and `theFoodWarningIsCountedInGerman`.
 
 **Left:** German layouts were not looked at on a screen (ASV-673); the overlay entries need a native review.
