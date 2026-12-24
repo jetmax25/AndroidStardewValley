@@ -1,0 +1,11 @@
+# Directories whose every drawn or spoken string goes through l10n/L10n.kt (L10nSourceTest).
+checklists
+ui/checklists
+quests
+ui/quests
+secretnotes
+ui/secretnotes
+extras
+ui/extras
+crafting
+ui/crafting

@@ -7,6 +7,8 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.BooksellerVisitRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -103,17 +105,17 @@ class BooksCatalog(
     }
 
     companion object {
-        const val POWER_SECTION: String = "Power books"
-        const val SKILL_SECTION: String = "Skill books"
+        val POWER_SECTION: String get() = tr("Power books")
+        val SKILL_SECTION: String get() = tr("Skill books")
 
         fun section(kind: BookKind): String = if (kind == BookKind.POWER) POWER_SECTION else SKILL_SECTION
 
         /** Whole sentences (iOS SVG-538: never concatenated); iOS interpolates `String(visits)`: no grouping. */
         fun booksellerSentence(season: String, days: String, visits: Int, datesVaryByYear: Boolean): String =
             if (datesVaryByYear) {
-                "Bookseller in $season: possible days $days. He comes on $visits of them; the days change each year."
+                tr("Bookseller in %@: possible days %@. He comes on %@ of them; the days change each year.", season, days, visits)
             } else {
-                "Bookseller in $season: possible days $days. He comes on $visits of them."
+                tr("Bookseller in %@: possible days %@. He comes on %@ of them.", season, days, visits)
             }
     }
 }
@@ -294,17 +296,17 @@ class BooksListModel(
         /** The saved list id. Persisted: never change it (iOS R24). */
         const val LIST_ID: String = "extras.books"
 
-        const val PLACEHOLDER: String = "Search books"
+        val PLACEHOLDER: String get() = tr("Search books")
 
         /** The progress plank: "Books, 0 of 26". */
-        const val PROGRESS_TITLE: String = "Books"
+        val PROGRESS_TITLE: String get() = tr("Books")
 
         /** The Kind section's stable pill key: never localized (iOS SVG-538, R51). */
         const val KIND_SECTION_KEY: String = "Kind"
-        const val KIND_TITLE: String = "Kind"
-        const val ALL_KINDS_TITLE: String = "All"
-        const val POWER_TITLE: String = "Power"
-        const val SKILL_TITLE: String = "Skill"
+        val KIND_TITLE: String get() = tr("Kind")
+        val ALL_KINDS_TITLE: String get() = trc("ExtrasFeature", "All")
+        val POWER_TITLE: String get() = tr("Power")
+        val SKILL_TITLE: String get() = tr("Skill")
 
         /** The pill rows the list header shows (iOS `BooksListView.pills`). */
         val PILL_KEYS: List<String> = listOf(KIND_SECTION_KEY)
@@ -330,7 +332,7 @@ class BooksListModel(
             kind: BookKind?,
         ): BooksListState {
             val rows = catalog.rows()
-            val kindRows = if (kind == null) rows else rows.filter { it.sectionTitle == BooksCatalog.section(kind) }
+            val kindRows = if (kind == null) rows else rows.filter { catalog.book(it.id)?.kind == kind }
             val rules = TrackerListRules(options)
             return BooksListState(
                 isLoaded = true,
@@ -396,12 +398,12 @@ class BookDetailModel private constructor(
     }
 
     companion object {
-        const val READ_TITLE: String = "Read"
-        const val EFFECT_TITLE: String = "What it does"
-        const val SOURCES_TITLE: String = "Where to find"
-        const val BOOKSELLER_TITLE: String = "Bookseller"
-        const val POWER_BOOK: String = "Power book"
-        const val SKILL_BOOK: String = "Skill book"
+        val READ_TITLE: String get() = tr("Read")
+        val EFFECT_TITLE: String get() = tr("What it does")
+        val SOURCES_TITLE: String get() = tr("Where to find")
+        val BOOKSELLER_TITLE: String get() = tr("Bookseller")
+        val POWER_BOOK: String get() = tr("Power book")
+        val SKILL_BOOK: String get() = tr("Skill book")
 
         /** The page for [bookId] over [source]; null when the table lacks it. */
         fun of(bookId: String, source: BooksSource, scope: CoroutineScope): BookDetailModel? {

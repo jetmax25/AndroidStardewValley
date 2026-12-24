@@ -1,0 +1,6 @@
+# Sweep-only (no migrated/ partner, so the source scan never reads it): the season words the Community Center and
+# Fishing pages draw raw. Named only by those screens' sweeps.
+Spring	iOS draws the season's raw name here: FishingFeature/FishingViewModel.swift:49, CommunityCenterViewModel.swift:193
+Summer	iOS draws the season's raw name here: FishingFeature/FishingViewModel.swift:49, CommunityCenterViewModel.swift:193
+Fall	iOS draws the season's raw name here: FishingFeature/FishingViewModel.swift:49, CommunityCenterViewModel.swift:193
+Winter	iOS draws the season's raw name here: FishingFeature/FishingViewModel.swift:49, CommunityCenterViewModel.swift:193

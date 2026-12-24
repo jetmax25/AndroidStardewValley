@@ -5,6 +5,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -14,6 +16,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.TrackerListRules
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerRow
 import com.pickledgames.stardewvalleyguide.ui.design.trackerMenu
 import com.pickledgames.stardewvalleyguide.ui.design.trackerResolve
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -31,7 +34,6 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.concurrent.ConcurrentHashMap
 
 /*
  * The notes models (ASV-254): iOS `SecretNotesListViewModel` and `SecretNoteDetailViewModel`
@@ -81,7 +83,7 @@ data class SecretNotesCatalog(
         get() = notes.sortedBy { it.number }.map { note ->
             SecretNoteListRow(
                 id = note.id,
-                title = note.title,
+                title = note.drawnTitle,
                 subtitle = note.hint,
                 isCompleted = isFound(note.id),
                 inGameOrder = note.number,
@@ -303,28 +305,28 @@ class SecretNotesListModel(
         /** The saved list id. Persisted: never change it (iOS R17). */
         const val LIST_ID: String = "secretNotes"
 
-        const val PLACEHOLDER: String = "Search notes"
+        val PLACEHOLDER: String get() = tr("Search notes")
 
         /** The "Show solutions" extra. Persisted: the same key and value as Island's walnuts (iOS gate G1). */
         const val SHOW_ALL_EXTRA: String = "spoilers.showAll"
         const val SHOW_ALL_ON: String = "on"
 
         /** The progress plank: "Found, 3 of 27". */
-        const val PROGRESS_TITLE: String = "Found"
+        val PROGRESS_TITLE: String get() = trc("SecretNotesFeature", "Found")
 
         /** The row's badge once solved. */
-        const val SOLVED_BADGE: String = "Solved"
+        val SOLVED_BADGE: String get() = tr("Solved")
 
         /** The Solutions section's stable key (never localized) and its words. */
         const val SOLUTIONS_KEY: String = "Solutions"
-        const val SOLUTIONS_TITLE: String = "Solutions"
-        const val HIDE_SOLUTIONS_TITLE: String = "Hide solutions"
-        const val SHOW_SOLUTIONS_TITLE: String = "Show solutions"
+        val SOLUTIONS_TITLE: String get() = tr("Solutions")
+        val HIDE_SOLUTIONS_TITLE: String get() = tr("Hide solutions")
+        val SHOW_SOLUTIONS_TITLE: String get() = tr("Show solutions")
 
         /** The Lost Books plank: "Lost Books, 4 of 21". */
-        const val LOST_BOOKS_TITLE: String = "Lost Books"
-        const val MUSEUM_ROW_TITLE: String = "Museum"
-        const val MUSEUM_ROW_SUBTITLE: String = "Lost Books are ticked in the Museum"
+        val LOST_BOOKS_TITLE: String get() = tr("Lost Books")
+        val MUSEUM_ROW_TITLE: String get() = tr("Museum")
+        val MUSEUM_ROW_SUBTITLE: String get() = tr("Lost Books are ticked in the Museum")
 
         /** Whether [options] turn the spoiler guard off for every note. */
         fun showsAllSolutions(options: ListDisplayOptions): Boolean = options.extras[SHOW_ALL_EXTRA] == SHOW_ALL_ON

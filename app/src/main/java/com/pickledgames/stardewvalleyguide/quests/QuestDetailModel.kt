@@ -1,6 +1,8 @@
 package com.pickledgames.stardewvalleyguide.quests
 
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.notes.TodoLink
 import com.pickledgames.stardewvalleyguide.search.providers.QuestsSearchProvider
 import kotlinx.coroutines.CancellationException
@@ -235,29 +237,29 @@ class QuestDetailModel private constructor(
     }
 
     companion object {
-        const val DONE_TITLE: String = "Completed"
-        const val START_TITLE: String = "Start"
-        const val COMPLETE_TITLE: String = "Complete"
-        const val REMOVE_TITLE: String = "Remove"
-        const val ABOUT_TITLE: String = "About"
-        const val REQUIREMENTS_TITLE: String = "Requirements"
-        const val REWARDS_TITLE: String = "Rewards"
+        val DONE_TITLE: String get() = trc("QuestsFeature", "Completed")
+        val START_TITLE: String get() = tr("Start")
+        val COMPLETE_TITLE: String get() = tr("Complete")
+        val REMOVE_TITLE: String get() = tr("Remove")
+        val ABOUT_TITLE: String get() = trc("QuestsFeature", "About")
+        val REQUIREMENTS_TITLE: String get() = tr("Requirements")
+        val REWARDS_TITLE: String get() = tr("Rewards")
 
-        const val ANY_REQUIREMENT: String = "Any one requirement is enough."
-        const val NOT_POSTED_YET: String = "Not posted yet on this farm."
-        const val NOT_POSTED_THIS_SEASON: String = "Not posted this season."
+        val ANY_REQUIREMENT: String get() = tr("Any one requirement is enough.")
+        val NOT_POSTED_YET: String get() = tr("Not posted yet on this farm.")
+        val NOT_POSTED_THIS_SEASON: String get() = tr("Not posted this season.")
 
         /** "From: Robin". */
-        fun from(name: String): String = "From: $name"
+        fun from(name: String): String = tr("From: %@", name)
 
         /** "Starts: …". */
-        fun starts(text: String): String = "Starts: $text"
+        fun starts(text: String): String = tr("Starts: %@", text)
 
         /** "Time: 7 days". */
-        fun time(duration: String): String = "Time: $duration"
+        fun time(duration: String): String = trc("QuestsFeature", "Time: %@", duration)
 
         /** "Offered: …". */
-        fun offered(text: String): String = "Offered: $text"
+        fun offered(text: String): String = tr("Offered: %@", text)
 
         /** The to-do link of the quest or order [id]: `quest:<id>`, its search id (iOS `todoEntityID`). */
         fun todoEntityId(id: String): String = QuestsSearchProvider.ID_PREFIX + id

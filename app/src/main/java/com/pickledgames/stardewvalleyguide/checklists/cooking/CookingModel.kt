@@ -8,6 +8,7 @@ import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.RecipeRow
 import com.pickledgames.stardewvalleyguide.guidedata.sortedInGameOrder
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -273,10 +274,10 @@ class CookingModel(
         const val COOKING_KIND = "cooking"
 
         // Words the list and the detail draw. English until the languages ticket (S9, D9).
-        const val PRICE_TITLE = "Price"
-        const val ENERGY_TITLE = "Energy"
-        const val HEALTH_TITLE = "Health"
-        const val PLACEHOLDER = "Search dishes"
+        val PRICE_TITLE: String get() = tr("Price")
+        val ENERGY_TITLE: String get() = tr("Energy")
+        val HEALTH_TITLE: String get() = tr("Health")
+        val PLACEHOLDER: String get() = tr("Search dishes")
 
         /** The one "How To Get" row of a dish with no source. iOS `CookingDetailViewController` ("—"). */
         const val NO_SOURCE = "—"
@@ -285,7 +286,7 @@ class CookingModel(
         val PILL_SECTIONS: List<String> = listOf(ListDisplayOptionsMenu.COMPLETED_SECTION_KEY)
 
         /** Price, Energy and Health after In-game order and A–Z, keyed by [CookingSort.raw]. */
-        val CUSTOM_SORTS: List<ListDisplayOptionsMenu.CustomSort> = listOf(
+        val CUSTOM_SORTS: List<ListDisplayOptionsMenu.CustomSort> get() = listOf(
             ListDisplayOptionsMenu.CustomSort(CookingSort.PRICE.raw, PRICE_TITLE),
             ListDisplayOptionsMenu.CustomSort(CookingSort.ENERGY.raw, ENERGY_TITLE),
             ListDisplayOptionsMenu.CustomSort(CookingSort.HEALTH.raw, HEALTH_TITLE),

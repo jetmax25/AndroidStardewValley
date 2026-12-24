@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.secretnotes
 
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.search.providers.SecretNoteSearchRow
 
 /**
@@ -21,8 +22,14 @@ data class SecretNoteRow(
     /** `Villagers.json` ids. */
     val villagerIds: List<String>,
 ) {
-    /** "Secret Note #3": the same rule as [SecretNoteSearchRow.title] (iOS `GDSecretNote.title`). */
+    /**
+     * "Secret Note #3" in English, the same as [SecretNoteSearchRow.title]: the name search matches. It never follows
+     * the app's language; a screen draws [drawnTitle].
+     */
     val title: String get() = SecretNoteSearchRow(id, number, hint).title
+
+    /** [title] in the app's language, for a screen to draw (iOS `GDSecretNote.title`). */
+    val drawnTitle: String get() = tr("Secret Note #%@", number)
 }
 
 /** Every note, by number: the same rows and order as `secretNoteSearchRows()` (iOS `cachedSecretNotes`). */

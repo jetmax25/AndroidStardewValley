@@ -5,6 +5,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.quests.QuestsDomains
 import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
@@ -16,6 +18,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.TrackerListRules
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerRow
 import com.pickledgames.stardewvalleyguide.ui.design.trackerMenu
 import com.pickledgames.stardewvalleyguide.ui.design.trackerResolve
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -33,7 +36,6 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.concurrent.ConcurrentHashMap
 
 /*
  * The raccoon request models (ASV-257): iOS `RaccoonRow`, `RaccoonCatalog` (`Packages/ExtrasFeature/Sources/
@@ -128,11 +130,11 @@ class RaccoonCatalog(
     fun itemName(id: String): String = items?.item(id)?.name ?: id
 
     companion object {
-        const val STUMP_BADGE: String = "After The Giant Stump"
-        const val REPEAT_TITLE: String = "After request 5"
+        val STUMP_BADGE: String get() = tr("After The Giant Stump")
+        val REPEAT_TITLE: String get() = tr("After request 5")
 
         /** "Request 3" (iOS interpolates `String(n)`). */
-        fun requestTitle(number: Int): String = "Request $number"
+        fun requestTitle(number: Int): String = tr("Request %@", number)
     }
 }
 
@@ -310,13 +312,13 @@ class RaccoonListModel(
         /** The saved list id. Persisted: never change it (iOS R24). */
         const val LIST_ID: String = "extras.raccoon"
 
-        const val PLACEHOLDER: String = "Search requests"
+        val PLACEHOLDER: String get() = tr("Search requests")
 
         /** The progress plank: "Raccoon Requests, 0 of 5". */
-        const val PROGRESS_TITLE: String = "Raccoon Requests"
+        val PROGRESS_TITLE: String get() = tr("Raccoon Requests")
 
-        const val STUMP_NOTE: String =
-            "The raccoon's requests start once The Giant Stump quest is done (Checklists → Quests)."
+        val STUMP_NOTE: String get() = tr(
+            "The raccoon's requests start once The Giant Stump quest is done (Checklists → Quests).")
 
         /** The list as [catalog], [options] and [searchText] leave it: iOS `reload()` plus `visibleRows`. */
         fun state(catalog: RaccoonCatalog, options: ListDisplayOptions, searchText: String): RaccoonListState {
@@ -430,10 +432,10 @@ class RaccoonRequestDetailModel private constructor(
     }
 
     companion object {
-        const val DONE_TITLE: String = "Done"
-        const val REWARDS_TITLE: String = "Reward: one of"
-        const val ONE_OF: String = "one of"
-        const val EARLIER_FIRST: String = "Finish the earlier requests first."
+        val DONE_TITLE: String get() = trc("ExtrasFeature", "Done")
+        val REWARDS_TITLE: String get() = tr("Reward: one of")
+        val ONE_OF: String get() = tr("one of")
+        val EARLIER_FIRST: String get() = tr("Finish the earlier requests first.")
 
         /** The page for [requestId] over [source]; null when the table lacks it. */
         fun of(requestId: String, source: RaccoonSource, scope: CoroutineScope): RaccoonRequestDetailModel? {

@@ -4,6 +4,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trn
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -12,6 +14,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.TrackerListRules
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerRow
 import com.pickledgames.stardewvalleyguide.ui.design.trackerMenu
 import com.pickledgames.stardewvalleyguide.ui.design.trackerResolve
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -29,7 +32,6 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.concurrent.ConcurrentHashMap
 
 /*
  * The fish pond models (ASV-258): iOS `FishPondRow`, `MyPondRow`, `FishPondCatalog`
@@ -97,7 +99,7 @@ class FishPondCatalog(
     fun optionsList(gate: FishPondGate): String = gate.options.joinToString(", ") { optionText(it) }
 
     /** "One of: Coral ×3, Sea Urchin, …". */
-    fun oneOfLine(gate: FishPondGate): String = "One of: ${optionsList(gate)}"
+    fun oneOfLine(gate: FishPondGate): String = tr("One of: %@", optionsList(gate))
 
     /** Every fish, in the table's order (iOS `fishRows`). */
     fun fishRows(): List<FishPondFishRow> = ponds.map { pond ->
@@ -118,7 +120,7 @@ class FishPondCatalog(
     fun myPondRows(): List<MyPondRow> = ponds.mapNotNull { pond ->
         val capacity = capacity(pond.id) ?: return@mapNotNull null
         val gate = nextGate(pond, capacity)
-        val quest = gate?.let { "Quest, one of: ${optionsList(it)}" } ?: NO_QUEST_OPEN
+        val quest = gate?.let { tr("Quest, one of: %@", optionsList(it)) } ?: NO_QUEST_OPEN
         MyPondRow(pond.id, name(pond), "${capacityText(capacity)} · $quest", pond.inGameOrder, relevantNow = gate != null)
     }
 
@@ -126,9 +128,9 @@ class FishPondCatalog(
     val myPondCount: Int get() = ponds.count { capacity(it.id) != null }
 
     companion object {
-        const val LEGENDARY_BADGE: String = "Legendary"
-        const val OWNED_BADGE: String = "In my ponds"
-        const val NO_QUEST_OPEN: String = "No quest open"
+        val LEGENDARY_BADGE: String get() = tr("Legendary")
+        val OWNED_BADGE: String get() = tr("In my ponds")
+        val NO_QUEST_OPEN: String get() = tr("No quest open")
 
         /**
          * The capacities a pond of this fish can have: 1, each gate population and the max, ascending, once each.
@@ -150,14 +152,14 @@ class FishPondCatalog(
         fun gatesLine(pond: FishPondRow): String {
             val populations = pond.gates.map { it.population.toString() }
             return when (populations.size) {
-                0 -> "No quests"
-                1 -> "Quest at ${populations[0]}"
-                else -> "Quests at ${ExtrasStrings.and(populations)}"
+                0 -> tr("No quests")
+                1 -> tr("Quest at %@", populations[0])
+                else -> tr("Quests at %@", ExtrasStrings.and(populations))
             }
         }
 
         /** "Capacity 5" (iOS interpolates `String(n)`: no grouping). */
-        fun capacityText(capacity: Int): String = "Capacity $capacity"
+        fun capacityText(capacity: Int): String = tr("Capacity %@", capacity)
     }
 }
 
@@ -269,18 +271,17 @@ class FishPondsRootModel(private val source: FishPondSource, scope: CoroutineSco
     }
 
     companion object {
-        const val MY_PONDS_TITLE: String = "My ponds"
-        const val FISH_TITLE: String = "Fish"
+        val MY_PONDS_TITLE: String get() = tr("My ponds")
+        val FISH_TITLE: String get() = tr("Fish")
 
         /** "No ponds yet", "1 pond", "3 ponds". */
         fun pondCount(count: Int): String = when (count) {
-            0 -> "No ponds yet"
-            1 -> "1 pond"
-            else -> "$count ponds"
+            0 -> tr("No ponds yet")
+            else -> trn(count, "%lld pond", "%lld ponds")
         }
 
         /** "73 fish". */
-        fun fishCount(count: Int): String = "$count fish"
+        fun fishCount(count: Int): String = tr("%@ fish", count)
 
         fun rows(catalog: FishPondCatalog): List<FishPondsRootRow> = listOf(
             FishPondsRootRow(PondDestination.MY_PONDS, "My ponds", MY_PONDS_TITLE, pondCount(catalog.myPondCount)),
@@ -384,10 +385,10 @@ class PondListModel(
         const val FISH_LIST_ID: String = "extras.fishPonds"
         const val MY_PONDS_LIST_ID: String = "extras.myPonds"
 
-        const val FISH_PLACEHOLDER: String = "Search fish"
-        const val MY_PONDS_PLACEHOLDER: String = "Search ponds"
+        val FISH_PLACEHOLDER: String get() = tr("Search fish")
+        val MY_PONDS_PLACEHOLDER: String get() = tr("Search ponds")
 
-        const val NO_PONDS_NOTE: String = "No ponds yet. Open a fish under Fish and tap \"Add to my ponds\"."
+        val NO_PONDS_NOTE: String get() = tr("No ponds yet. Open a fish under Fish and tap \"Add to my ponds\".")
     }
 }
 
@@ -477,24 +478,24 @@ class FishPondDetailModel private constructor(
     )
 
     companion object {
-        const val ADD_TITLE: String = "Add to my ponds"
-        const val REMOVE_TITLE: String = "Remove from my ponds"
-        const val CAPACITY_NAME: String = "Pond capacity"
-        const val QUESTS_TITLE: String = "Quests"
-        const val PRODUCE_TITLE: String = "Produce"
-        const val OPEN_QUEST_TITLE: String = "Quest at this capacity: one of"
-        const val NO_QUEST_NOTE: String = "No quest is open at this capacity."
-        const val ONE_POND_NOTE: String = "One pond per fish is tracked."
+        val ADD_TITLE: String get() = tr("Add to my ponds")
+        val REMOVE_TITLE: String get() = tr("Remove from my ponds")
+        val CAPACITY_NAME: String get() = tr("Pond capacity")
+        val QUESTS_TITLE: String get() = tr("Quests")
+        val PRODUCE_TITLE: String get() = tr("Produce")
+        val OPEN_QUEST_TITLE: String get() = tr("Quest at this capacity: one of")
+        val NO_QUEST_NOTE: String get() = tr("No quest is open at this capacity.")
+        val ONE_POND_NOTE: String get() = tr("One pond per fish is tracked.")
 
         /** "At 3 fish: one of". */
-        fun gateTitle(population: Int): String = "At $population fish: one of"
+        fun gateTitle(population: Int): String = tr("At %@ fish: one of", population)
 
         /** "From 1 fish", or "From 1 fish, when the first roll fails" for a legendary pond's second roll. */
         fun produceNote(produce: FishPondProduce): String =
             if (produce.fallback) {
-                "From ${produce.minPopulation} fish, when the first roll fails"
+                tr("From %@ fish, when the first roll fails", produce.minPopulation)
             } else {
-                "From ${produce.minPopulation} fish"
+                tr("From %@ fish", produce.minPopulation)
             }
 
         internal fun group(gate: FishPondGate, title: String, names: FishPondCatalog): ExtrasItemGroup =

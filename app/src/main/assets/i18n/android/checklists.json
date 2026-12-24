@@ -1,0 +1,50 @@
+{
+ "%@ days left": {
+  "es": {
+   "plural": {
+    "one": "Queda %@ día",
+    "other": "Quedan %@ días"
+   }
+  },
+  "pt-BR": {
+   "plural": {
+    "one": "Falta %@ dia",
+    "other": "Faltam %@ dias"
+   }
+  },
+  "de": {
+   "plural": {
+    "one": "Noch %@ Tag",
+    "other": "Noch %@ Tage"
+   }
+  },
+  "fr": {
+   "plural": {
+    "one": "%@ jour restant",
+    "other": "%@ jours restants"
+   }
+  },
+  "zh-Hans": {
+   "plural": {
+    "one": "剩余 %@ 天",
+    "other": "剩余 %@ 天"
+   }
+  },
+  "ja": {
+   "plural": {
+    "one": "残り%@日",
+    "other": "残り%@日"
+   }
+  },
+  "state": "needs_review"
+ },
+ "Not donated": {
+  "es": "No donado",
+  "pt-BR": "Não doado",
+  "de": "Nicht gespendet",
+  "fr": "Non donné",
+  "zh-Hans": "未捐赠",
+  "ja": "未寄贈",
+  "state": "needs_review"
+ }
+}
