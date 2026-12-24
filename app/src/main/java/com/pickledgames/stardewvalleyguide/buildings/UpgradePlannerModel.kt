@@ -3,6 +3,8 @@ package com.pickledgames.stardewvalleyguide.buildings
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -75,20 +77,21 @@ class UpgradePlannerModel(
     }
 
     companion object {
-        const val SCREEN_TITLE: String = "Upgrade planner"
-        const val TARGETS_TITLE: String = "Targets"
-        const val CLINT_TITLE: String = "Clint's Blacksmith"
-        const val SHOPPING_TITLE: String = "Shopping list"
-        const val EMPTY_TEXT: String =
-            "No targets yet. Open a building, tool upgrade or renovation and tick \"In upgrade plan\"."
-        const val NO_TARGETS: String = "No targets yet"
-        const val DONE_SUFFIX: String = " · Done"
+        val SCREEN_TITLE: String get() = tr("Upgrade planner")
+        val TARGETS_TITLE: String get() = tr("Targets")
+        val CLINT_TITLE: String get() = tr("Clint's Blacksmith")
+        val SHOPPING_TITLE: String get() = tr("Shopping list")
+        val EMPTY_TEXT: String get() = tr("No targets yet. Open a building, tool upgrade or renovation and tick \"In upgrade plan\".")
+        val NO_TARGETS: String get() = tr("No targets yet")
+        val DONE_SUFFIX: String get() = tr(" · Done")
 
         /** The list's pinned row: "No targets yet", "1 target · Free", "2 targets · 14,000g". */
         fun summary(targets: List<UpgradeCost>): String {
             if (targets.isEmpty()) return NO_TARGETS
-            val count = if (targets.size == 1) "1 target" else "${targets.size} targets"
-            return "$count · ${BuildingsText.gold(ShoppingList.of(targets).gold)}"
+            return trn(
+                targets.size, "%lld target · %@", "%lld targets · %@",
+                targets.size, BuildingsText.gold(ShoppingList.of(targets).gold),
+            )
         }
 
         /** The planner [read] gives (iOS `reload()`). */
@@ -115,6 +118,6 @@ class UpgradePlannerModel(
         }
 
         /** "Gold: 14,000g" ("Gold: Free" for none, as iOS). */
-        fun goldText(gold: Int): String = "Gold: ${BuildingsText.gold(gold)}"
+        fun goldText(gold: Int): String = tr("Gold: %@", BuildingsText.gold(gold))
     }
 }

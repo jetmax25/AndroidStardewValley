@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.machines.ArtisanText
 import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -95,20 +96,21 @@ enum class MachinesDestination {
     }
 }
 
-/** The root's words and tags. English until the languages ticket (S9, D9). */
+/** The root's words and tags. */
 object MachinesRootMetric {
     /** The root's bar title, the Farm hub row's title (iOS `ArtisanFeatureFactory.title`). */
-    val TITLE: String = FarmHubRoute.Machines.title
+    val TITLE: String get() = tr("Machines")
 
     /** The second row and the calculator's bar title (iOS `ChainCalculatorViewModel.screenName`). */
-    const val CALCULATOR_TITLE: String = "Chain calculator"
+    val CALCULATOR_TITLE: String get() = tr("Chain calculator")
 
     /** The rows' column. */
     const val SCREEN_TAG: String = "artisan.root"
 
     /** The rows in order: each title and where it opens (iOS `ArtisanFeatureFactory.rootRows`). */
-    val rows: List<Pair<String, MachinesDestination>> = listOf(
-        ArtisanText.LIST_SCREEN_NAME to MachinesDestination.LIST,
-        CALCULATOR_TITLE to MachinesDestination.CALCULATOR,
-    )
+    val rows: List<Pair<String, MachinesDestination>>
+        get() = listOf(
+            ArtisanText.LIST_SCREEN_NAME to MachinesDestination.LIST,
+            CALCULATOR_TITLE to MachinesDestination.CALCULATOR,
+        )
 }

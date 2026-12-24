@@ -22,6 +22,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -36,6 +37,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.CropRow
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.guidedata.QualityStats
 import com.pickledgames.stardewvalleyguide.guidedata.StatRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtImage
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -119,8 +121,9 @@ private class CropPageTables(val crops: List<CropRow>, val graph: ItemGraph)
 @Composable
 internal fun CropPage(crop: CropRow, sprite: String?, onCalculator: () -> Unit, modifier: Modifier = Modifier) {
     val stats = remember(crop) { CropPageFacts.statRows(crop.stats) }
-    val figures = remember(crop) { CropPageFacts.figureLines(crop) }
-    val growth = remember(crop) { CropPageFacts.growth(crop) }
+    val configuration = LocalConfiguration.current
+    val figures = remember(crop, configuration) { CropPageFacts.figureLines(crop) }
+    val growth = remember(crop, configuration) { CropPageFacts.growth(crop) }
     Column(
         verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
         modifier = modifier
@@ -207,7 +210,7 @@ object CropPageFacts {
     fun seasonLine(crop: CropRow): String? = crop.knownSeasons.takeIf { it.isNotEmpty() }?.let(CropsText::seasons)
 
     /** The header's line icon: the season's art ("Spring") for a crop of one season, else none (iOS `seasonIcon`). */
-    fun seasonIcon(crop: CropRow): String? = crop.knownSeasons.singleOrNull()?.let(CropsText::seasonTitle)
+    fun seasonIcon(crop: CropRow): String? = crop.knownSeasons.singleOrNull()?.displayName
 
     /** "3.75 Gold/Day" beside gold, then "Seeds: 20g" beside the seed's art; a figure the crop has none of is left out. */
     fun figureLines(crop: CropRow): List<StardewRowStat> = listOfNotNull(
@@ -247,7 +250,7 @@ object CropPageFacts {
     private fun phaseAsset(crop: CropRow, stage: Int): String = "${crop.name}_Phase_$stage"
 }
 
-/** The crop page's words, sizes and test tags. English until the languages ticket (S9, D9). */
+/** The crop page's words, sizes and test tags. */
 object CropPageMetric {
     const val SCREEN_TAG: String = "crop_page"
     const val STATS_TAG: String = "crop_page_stats"
@@ -258,9 +261,9 @@ object CropPageMetric {
     const val CALCULATOR_TAG: String = "crop_page_calculator"
 
     /** The calculator row's title (iOS `CalculatorEntryRow.title`). */
-    const val HARVEST_CALCULATOR_TITLE: String = "Harvest calculator"
+    val HARVEST_CALCULATOR_TITLE: String get() = tr("Harvest calculator")
 
-    const val PLANTING: String = "Planting"
+    val PLANTING: String get() = tr("Planting")
 
     /** A figure line's icon (iOS `StatsMetric.lineIcon`). */
     val lineIcon: Dp = StardewNamedSize.Stats.lineIcon
@@ -268,17 +271,17 @@ object CropPageMetric {
     /** iOS `ReportableScreen.reportContext`: "Crop: Parsnip". */
     fun reportContext(name: String): String = "Crop: $name"
 
-    fun day(day: Int): String = "Day: $day"
+    fun day(day: Int): String = tr("Day: %@", day)
 
-    fun harvest(days: Int): String = "Harvest: $days Days"
+    fun harvest(days: Int): String = tr("Harvest: %@ Days", days)
 
-    fun regrowth(days: Int): String = "Regrowth: $days Days"
+    fun regrowth(days: Int): String = tr("Regrowth: %@ Days", days)
 
-    fun goldPerDay(perDay: String): String = "$perDay Gold/Day"
+    fun goldPerDay(perDay: String): String = tr("%@ Gold/Day", perDay)
 
-    fun goldPerDayLabel(perDay: String): String = "$perDay gold a day"
+    fun goldPerDayLabel(perDay: String): String = tr("%@ gold a day", perDay)
 
-    fun seeds(price: Int): String = "Seeds: ${price}g"
+    fun seeds(price: Int): String = tr("Seeds: %@g", price)
 
-    fun seedsLabel(price: Int): String = "Seeds: $price gold"
+    fun seedsLabel(price: Int): String = tr("Seeds: %@ gold", price)
 }

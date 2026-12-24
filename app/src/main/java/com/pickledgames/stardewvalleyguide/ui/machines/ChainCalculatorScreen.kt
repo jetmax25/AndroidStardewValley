@@ -239,7 +239,7 @@ private fun Calculator(input: ItemRow, state: ChainCalculatorState, actions: Cha
     }
 }
 
-/** The calculator's tags and its menu's words. English until the languages ticket (S9, D9). */
+/** The calculator's tags and its menu's words. */
 object ChainCalculatorMetric {
     const val SCREEN_TAG: String = "artisan.calculator"
 

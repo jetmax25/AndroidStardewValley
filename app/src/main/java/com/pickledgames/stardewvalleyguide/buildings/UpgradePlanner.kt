@@ -1,6 +1,8 @@
 package com.pickledgames.stardewvalleyguide.buildings
 
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trn
 
 // ASV-470: the planner's pure parts, iOS `UpgradePlanner.swift` (`Packages/BuildingsFeature/Sources/BuildingsFeature/`
 // at `034ccf35`): what a row costs, the shopping list, and Clint's reminder.
@@ -48,11 +50,17 @@ object ClintReminder {
     fun readyDate(days: Int, today: FarmDate): FarmDate = today.adding(days)
 
     fun text(days: Int, today: FarmDate): String =
-        "Clint keeps the tool for ${BuildingsText.days(days)} — ready on ${dateText(readyDate(days, today), today)}"
+        trn(
+            days,
+            "Clint keeps the tool for %lld day — ready on %@",
+            "Clint keeps the tool for %lld days — ready on %@",
+            days,
+            dateText(readyDate(days, today), today),
+        )
 
     /** "Summer 1", with ", year 2" when the year is not today's. */
     fun dateText(date: FarmDate, today: FarmDate): String {
-        val day = "${date.season.displayName} ${date.day}"
-        return if (date.year == today.year) day else "$day, year ${date.year}"
+        val season = date.season.displayName // English, as iOS (`UpgradePlanner.swift:64`)
+        return if (date.year == today.year) "$season ${date.day}" else tr("%@ %@, year %@", season, date.day, date.year)
     }
 }

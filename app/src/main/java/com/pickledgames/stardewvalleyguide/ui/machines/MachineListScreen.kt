@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
@@ -163,7 +164,7 @@ internal fun MachineList(
 private fun rememberLayout(menu: ListDisplayOptionsMenu): ListDisplayOptionsMenu.Layout {
     val options by menu.options.collectAsState()
     val revision by menu.revision.collectAsState()
-    return remember(menu, options, revision) { menu.layout() }
+    return remember(menu, options, revision, LocalConfiguration.current) { menu.layout() }
 }
 
 /** The list's tags. */

@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.crops.CropsText
 import com.pickledgames.stardewvalleyguide.crops.FruitTreeRow
@@ -25,6 +26,7 @@ import com.pickledgames.stardewvalleyguide.crops.fruitTrees
 import com.pickledgames.stardewvalleyguide.crops.known
 import com.pickledgames.stardewvalleyguide.crops.knownSeasons
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
@@ -64,7 +66,8 @@ fun FruitTreePageScreen(deps: FarmDependencies, tab: ShellTab, id: String, modif
         Box(modifier.fillMaxSize().stardewBackground())
         return
     }
-    val facts = remember(loaded, id) {
+    val configuration = LocalConfiguration.current
+    val facts = remember(loaded, id, configuration) {
         // A tree with an unknown season name is an unknown id: iOS's loader drops it (`FruitTreeRow.dto` nil).
         loaded.trees.known(id)?.let { FruitTreeFacts.of(it, loaded.graph) }
     }
@@ -152,7 +155,7 @@ data class FruitTreeFacts(val tree: FruitTreeRow, val fruitName: String, val sap
     }
 }
 
-/** The fruit tree page's words and test tags. English until the languages ticket (S9, D9). */
+/** The fruit tree page's words and test tags. */
 object FruitTreePageMetric {
     const val SCREEN_TAG: String = "fruit_tree_page"
     const val FACTS_TAG: String = "fruit_tree_page_facts"
@@ -160,13 +163,13 @@ object FruitTreePageMetric {
     /** Each "Open …" chip's test tag. */
     const val CHIP_TAG: String = "fruit_tree_page_chip"
 
-    const val NO_SEASON: String = "Fruits in no season"
+    val NO_SEASON: String get() = tr("Fruits in no season")
 
-    fun fruitsIn(seasons: String): String = "Fruits in $seasons"
+    fun fruitsIn(seasons: String): String = tr("Fruits in %@", seasons)
 
-    fun daysToMature(days: Int): String = "$days days to mature"
+    fun daysToMature(days: Int): String = tr("%@ days to mature", days)
 
-    fun saplingPrice(price: Int): String = "Sapling: ${price}g"
+    fun saplingPrice(price: Int): String = tr("Sapling: %@g", price)
 
     /** iOS's sapling name when the catalog has none: "Apple Tree sapling". */
     fun saplingName(treeName: String): String = "$treeName sapling"

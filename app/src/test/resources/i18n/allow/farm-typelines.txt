@@ -1,0 +1,9 @@
+# Sweep-only (no migrated/ partner): named only by the FarmL10nTest sweeps that draw these.
+Standard Farm	iOS leaves the farm row's type line English (FarmCreationFeature/FarmCreationListViewController.swift:71)
+Riverland Farm	iOS leaves the farm row's type line English (FarmCreationFeature/FarmCreationListViewController.swift:71)
+Forest Farm	iOS leaves the farm row's type line English (FarmCreationFeature/FarmCreationListViewController.swift:71)
+Hilltop Farm	iOS leaves the farm row's type line English (FarmCreationFeature/FarmCreationListViewController.swift:71)
+Wilderness Farm	iOS leaves the farm row's type line English (FarmCreationFeature/FarmCreationListViewController.swift:71)
+Four Corners Farm	iOS leaves the farm row's type line English (FarmCreationFeature/FarmCreationListViewController.swift:71)
+Beach Farm	iOS leaves the farm row's type line English (FarmCreationFeature/FarmCreationListViewController.swift:71)
+Meadowlands Farm	iOS leaves the farm row's type line English (FarmCreationFeature/FarmCreationListViewController.swift:71)

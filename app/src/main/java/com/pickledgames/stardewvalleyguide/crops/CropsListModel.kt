@@ -361,7 +361,8 @@ class CropsListModel(
         val PILL_SECTIONS: List<String> = listOf(SEASON_SECTION_KEY)
 
         /** Price, Time and Gold/Day after In-game order and A–Z, keyed by [CropSort.raw]. */
-        val CUSTOM_SORTS: List<ListDisplayOptionsMenu.CustomSort> = listOf(
+        val CUSTOM_SORTS: List<ListDisplayOptionsMenu.CustomSort>
+            get() = listOf(
             ListDisplayOptionsMenu.CustomSort(CropSort.PRICE.raw, CropsText.PRICE_TITLE),
             ListDisplayOptionsMenu.CustomSort(CropSort.GROWTH.raw, CropsText.TIME_TITLE),
             ListDisplayOptionsMenu.CustomSort(CropSort.GOLD_PER_DAY.raw, CropsText.GOLD_PER_DAY_TITLE),

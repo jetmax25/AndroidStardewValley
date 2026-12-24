@@ -2,6 +2,9 @@ package com.pickledgames.stardewvalleyguide.machines
 
 import com.pickledgames.stardewvalleyguide.farmcalc.CropQuality
 import com.pickledgames.stardewvalleyguide.farmcalc.ProcessingTime
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
+import com.pickledgames.stardewvalleyguide.l10n.trn
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.floor
@@ -11,20 +14,20 @@ import kotlin.math.sign
  * The Machines screens' words for FarmCalc's figures: iOS `ArtisanText`
  * (`Packages/ArtisanFeature/Sources/ArtisanFeature/ArtisanText.swift` at `034ccf35`), with the English plural variants
  * of its string catalog (`%lld hours`, `%lld minutes`, `%lld recipes`). Wording only: every number is FarmCalc's or the
- * table's. English until S9 (D9).
+ * table's.
  */
 object ArtisanText {
     /** The machine list's search field (iOS `MachineListViewModel.placeholder`). */
-    const val PLACEHOLDER = "Search machines"
+    val PLACEHOLDER: String get() = tr("Search machines")
 
     /** The machine list's bar title and the Machines root's first row (iOS `MachineListViewModel.screenName`). */
-    const val LIST_SCREEN_NAME = "Machine list"
+    val LIST_SCREEN_NAME: String get() = tr("Machine list")
 
     /** The machine page's box (iOS `MachineDetailViewModel.ownedTitle`). */
-    const val OWNED_TITLE = "Owned"
+    val OWNED_TITLE: String get() = trc("ArtisanFeature", "Owned")
 
     /** The machine page's recipes plank (iOS `MachineDetailViewModel.recipesTitle`). */
-    const val RECIPES_TITLE = "Recipes"
+    val RECIPES_TITLE: String get() = trc("ArtisanFeature", "Recipes")
 
     /**
      * "1650", "12.5": rounded half away from zero to one decimal, none when whole (iOS `number`: Swift's `rounded()` is
@@ -56,7 +59,7 @@ object ArtisanText {
             return duration(roundHalfAwayFromZero(days * ProcessingTime.MINUTES_PER_DAY).toInt())
         }
         val text = number(days)
-        return if (text == "1") "1 day" else "$text days"
+        return if (text == "1") tr("1 day") else tr("%@ days", text)
     }
 
     /** As the wiki prints it: hours and minutes under a day, else days (iOS `time`). */
@@ -70,38 +73,38 @@ object ArtisanText {
         val hours = minutes / 60
         val rest = minutes % 60
         val parts = buildList {
-            if (hours > 0) add(if (hours == 1) "1 hour" else "$hours hours")
-            if (rest > 0 || hours == 0) add(if (rest == 1) "1 minute" else "$rest minutes")
+            if (hours > 0) add(trn(hours, "%lld hour", "%lld hours"))
+            if (rest > 0 || hours == 0) add(trn(rest, "%lld minute", "%lld minutes"))
         }
         return parts.joinToString(" ")
     }
 
     /** "1 recipe", "6 recipes" (the catalog's `%lld recipes` plural). */
-    fun recipes(count: Int): String = if (count == 1) "1 recipe" else "$count recipes"
+    fun recipes(count: Int): String = trn(count, "%lld recipe", "%lld recipes")
 
     /** "Any Fruit": a recipe that takes any item of a category. */
-    fun anyOf(category: String): String = "Any $category"
+    fun anyOf(category: String): String = tr("Any %@", category)
 
     /** "Open Keg": the machine page's row to the machine's own item page. */
-    fun open(machineName: String): String = "Open $machineName"
+    fun open(machineName: String): String = tr("Open %@", machineName)
 
     /** "550g each". */
-    fun each(price: Int): String = "${price}g each"
+    fun each(price: Int): String = tr("%@g each", price)
 
     /** "3 × the input's price", "2 × the input's price + 50g". */
     fun formula(multiplier: Double, addend: Int): String =
-        if (addend == 0) "${multiplier(multiplier)} × the input's price"
-        else "${multiplier(multiplier)} × the input's price + ${addend}g"
+        if (addend == 0) tr("%@ × the input's price", multiplier(multiplier))
+        else tr("%@ × the input's price + %@g", multiplier(multiplier), addend)
 
     /** "uses 1 Coal". */
-    fun uses(quantity: Int, fuelName: String): String = "uses $quantity $fuelName"
+    fun uses(quantity: Int, fuelName: String): String = tr("uses %@ %@", quantity, fuelName)
 
     /** A quality's name (iOS `title(of:)`). */
     fun title(quality: CropQuality): String = when (quality) {
-        CropQuality.NORMAL -> "Normal"
-        CropQuality.SILVER -> "Silver"
-        CropQuality.GOLD -> "Gold"
-        CropQuality.IRIDIUM -> "Iridium"
+        CropQuality.NORMAL -> tr("Normal")
+        CropQuality.SILVER -> tr("Silver")
+        CropQuality.GOLD -> tr("Gold")
+        CropQuality.IRIDIUM -> tr("Iridium")
     }
 
     /** Swift's `rounded()`: to the nearest whole number, a half away from zero. */

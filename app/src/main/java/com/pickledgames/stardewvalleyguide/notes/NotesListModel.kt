@@ -93,7 +93,7 @@ class NotesListModel(
         /** The saved list id. Persisted: never change it (iOS R34). */
         const val LIST_ID: String = "notes.notes"
 
-        const val PLACEHOLDER: String = NotesText.NOTES_PLACEHOLDER
+        val PLACEHOLDER: String get() = NotesText.NOTES_PLACEHOLDER
 
         /** The list as [notes] (index order, oldest first), [options] and [searchText] leave it. */
         fun state(

@@ -1,13 +1,15 @@
 package com.pickledgames.stardewvalleyguide.animals
 
 import com.pickledgames.stardewvalleyguide.farmcalc.CropQuality
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trn
 import com.pickledgames.stardewvalleyguide.machines.ArtisanText
 
 /**
  * The My animals, animal editor and animal page words (ASV-466): iOS `AnimalsText` (`AnimalsText.swift:7-66` at
  * `034ccf35`) and the strings of `AnimalRosterViewModel.swift` and `AnimalDetailViewModels.swift`, with the English
  * plural variants of the feature's string catalog (`Every %lld days`, `%lld hours`, `%lld minutes`, `%lld animals`).
- * Wording only: every number is FarmCalc's or the table's. English until S9 (D9).
+ * Wording only: every number is FarmCalc's or the table's.
  *
  * The number, gold, days and duration rules are [ArtisanText]'s: iOS copies them into `AnimalsText` because a Swift
  * feature cannot import another; Android calls the one copy (half away from zero, one decimal, none when whole).
@@ -16,57 +18,57 @@ object AnimalsText {
     // My animals (iOS `AnimalRosterViewModel`).
 
     /** The roster's search field. */
-    const val ROSTER_PLACEHOLDER = "Search animals"
+    val ROSTER_PLACEHOLDER: String get() = tr("Search animals")
 
     /** The roster's bar title and the chores' first row. */
-    const val ROSTER_SCREEN_NAME = "My animals"
+    val ROSTER_SCREEN_NAME: String get() = tr("My animals")
 
     /** The roster's "Add animal" row and the add form's title. */
-    const val ADD_ANIMAL = "Add animal"
+    val ADD_ANIMAL: String get() = tr("Add animal")
 
     /** The roster's message row when the farm has no animal or pet. */
-    const val ROSTER_NONE_YET = "No animals yet. Add your animals and pets with Add animal."
+    val ROSTER_NONE_YET: String get() = tr("No animals yet. Add your animals and pets with Add animal.")
 
     /** The roster row's remove action and the page's remove button. */
-    const val REMOVE_ANIMAL = "Remove animal"
+    val REMOVE_ANIMAL: String get() = tr("Remove animal")
 
     /** A pet's place in a roster subtitle. */
-    const val PET = "Pet"
+    val PET: String get() = tr("Pet")
 
     // The editor (iOS `AnimalEditorModel`).
 
-    const val EDIT_ANIMAL = "Edit animal"
-    const val SAVE_ADD = "Add"
-    const val SAVE_EDIT = "Save"
-    const val TYPE = "Type"
-    const val NAME_OPTIONAL = "Name (optional)"
+    val EDIT_ANIMAL: String get() = tr("Edit animal")
+    val SAVE_ADD: String get() = tr("Add")
+    val SAVE_EDIT: String get() = tr("Save")
+    val TYPE: String get() = tr("Type")
+    val NAME_OPTIONAL: String get() = tr("Name (optional)")
 
     // The animal page (iOS `AnimalDetailViewModel`).
 
-    const val ARTISAN = "Artisan"
-    const val EDIT = "Edit"
-    const val PRODUCTS = "Products"
-    const val RANCHER_NOTE = "Raw prices are before the Rancher profession."
-    const val BORN_GROWN = "Born grown"
-    const val NO_RAW_PRICE = "no raw price"
+    val ARTISAN: String get() = tr("Artisan")
+    val EDIT: String get() = tr("Edit")
+    val PRODUCTS: String get() = tr("Products")
+    val RANCHER_NOTE: String get() = tr("Raw prices are before the Rancher profession.")
+    val BORN_GROWN: String get() = tr("Born grown")
+    val NO_RAW_PRICE: String get() = tr("no raw price")
 
     /** "How many: 3": the editor's stepper (iOS `AnimalsViews.swift`, `How many: %@`). */
-    fun howMany(count: Int): String = "How many: $count"
+    fun howMany(count: Int): String = tr("How many: %@", count)
 
     /** "Lives in: Coop". */
-    fun livesIn(building: String): String = "Lives in: $building"
+    fun livesIn(building: String): String = tr("Lives in: %@", building)
 
     /** "Grown in 4 days" (iOS `Grown in %@ days`: a formatted figure, no plural variant). */
-    fun grownIn(days: Int): String = "Grown in $days days"
+    fun grownIn(days: Int): String = tr("Grown in %@ days", days)
 
     /** "Marnie sells it for 8000g". */
-    fun marnieSells(price: Int): String = "Marnie sells it for ${price}g"
+    fun marnieSells(price: Int): String = tr("Marnie sells it for %@g", price)
 
     /** "raw 50g". */
-    fun raw(price: Int): String = "raw ${price}g"
+    fun raw(price: Int): String = tr("raw %@g", price)
 
     /** "Open Egg": a product row's action. */
-    fun open(name: String): String = "Open $name"
+    fun open(name: String): String = tr("Open %@", name)
 
     /** "White Chicken · Coop": a named entry's roster subtitle. */
     fun subtitle(typeName: String, place: String): String = "$typeName · $place"
@@ -89,7 +91,7 @@ object AnimalsText {
     fun title(quality: CropQuality): String = ArtisanText.title(quality)
 
     /** "Every day", "Every 3 days" (the catalog's `Every %lld days` plural: one is "Every day"). */
-    fun every(days: Int): String = if (days == 1) "Every day" else "Every $days days"
+    fun every(days: Int): String = trn(days, "Every day", "Every %lld days")
 
     /** What a product is collected with, in the game's words; null when it is picked up. */
     fun tool(tool: AnimalTool): String? = when (tool) {

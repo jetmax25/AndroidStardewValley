@@ -7,6 +7,7 @@ import com.pickledgames.stardewvalleyguide.farmcalc.MachineChainCalculator
 import com.pickledgames.stardewvalleyguide.farmcalc.MachineOption
 import com.pickledgames.stardewvalleyguide.farmcalc.ProfitCalculator
 import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.skills.ProfessionToggle
 import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
@@ -175,34 +176,34 @@ class ChainCalculatorModel(
 
     companion object {
         /** The bar title and the Machines root's second row (iOS `screenName`). */
-        const val SCREEN_NAME = "Chain calculator"
+        val SCREEN_NAME: String get() = tr("Chain calculator")
 
         /** The input search's field (iOS `placeholder`). */
-        const val PLACEHOLDER = "Item to process…"
+        val PLACEHOLDER: String get() = tr("Item to process…")
 
         /** What the screen says when the input gives no row (iOS `noRowsText`). */
-        const val NO_ROWS_TEXT = "No machine makes anything from this item"
+        val NO_ROWS_TEXT: String get() = tr("No machine makes anything from this item")
 
         /** The row shown with no input and no search (iOS `ChainCalculatorContent`, `ArtisanViews.swift`). */
-        const val NO_INPUT_TEXT = "Search for an item to see what the machines make from it"
+        val NO_INPUT_TEXT: String get() = tr("Search for an item to see what the machines make from it")
 
         /** The quality menu's title (iOS `ChainCalculatorContent`). */
-        const val QUALITY_TITLE = "Quality"
+        val QUALITY_TITLE: String get() = tr("Quality")
 
         /** The Artisan switch's title (iOS `ChainCalculatorContent`). */
-        const val ARTISAN_TITLE = "Artisan"
+        val ARTISAN_TITLE: String get() = tr("Artisan")
 
         /** "Sell raw: 550g each". */
-        fun sellRaw(price: Int): String = "Sell raw: ${ArtisanText.gold(price.toDouble())} each"
+        fun sellRaw(price: Int): String = tr("Sell raw: %@ each", ArtisanText.gold(price.toDouble()))
 
         /** "1650g each" (a FarmCalc value, rounded as [ArtisanText.gold]). */
-        fun each(value: Double): String = "${ArtisanText.gold(value)} each"
+        fun each(value: Double): String = tr("%@ each", ArtisanText.gold(value))
 
         /** "+125g a run": a run under a day says its gain per run. */
-        fun aRun(gain: Double): String = "+${ArtisanText.gold(gain)} a run"
+        fun aRun(gain: Double): String = tr("+%@ a run", ArtisanText.gold(gain))
 
         /** "175.7g a day". */
-        fun aDay(perDay: Double): String = "${ArtisanText.gold(perDay)} a day"
+        fun aDay(perDay: Double): String = tr("%@ a day", ArtisanText.gold(perDay))
 
         /** Items some machine takes at normal quality without Artisan, A–Z by (name, id) (iOS `candidates`). */
         fun candidates(tables: ArtisanTables): List<ItemRow> = tables.catalog.items.values
