@@ -4,7 +4,7 @@
   "pt-BR": "Não foi possível carregar as conquistas.",
   "de": "Erfolge konnten nicht geladen werden.",
   "fr": "Impossible de charger les succès.",
-  "zh-Hans": "无法加载成就。",
+  "zh-Hans": "无法载入成就。",
   "ja": "実績を読み込めませんでした。",
   "state": "needs_review"
  },
@@ -13,7 +13,7 @@
   "pt-BR": "Não foi possível carregar o equipamento.",
   "de": "Ausrüstung konnte nicht geladen werden.",
   "fr": "Impossible de charger l’équipement.",
-  "zh-Hans": "无法加载装备。",
+  "zh-Hans": "无法载入装备。",
   "ja": "装備を読み込めませんでした。",
   "state": "needs_review"
  },
@@ -22,7 +22,7 @@
   "pt-BR": "Não foi possível carregar os monstros.",
   "de": "Monster konnten nicht geladen werden.",
   "fr": "Impossible de charger les monstres.",
-  "zh-Hans": "无法加载怪物。",
+  "zh-Hans": "无法载入怪物。",
   "ja": "モンスターを読み込めませんでした。",
   "state": "needs_review"
  },
@@ -31,7 +31,7 @@
   "pt-BR": "Não foi possível carregar a Perfeição.",
   "de": "Perfektion konnte nicht geladen werden.",
   "fr": "Impossible de charger la Perfection.",
-  "zh-Hans": "无法加载完美度。",
+  "zh-Hans": "无法载入完美度。",
   "ja": "パーフェクションを読み込めませんでした。",
   "state": "needs_review"
  },
@@ -40,7 +40,7 @@
   "pt-BR": "Não foi possível carregar as habilidades.",
   "de": "Fähigkeiten konnten nicht geladen werden.",
   "fr": "Impossible de charger les compétences.",
-  "zh-Hans": "无法加载技能。",
+  "zh-Hans": "无法载入技能。",
   "ja": "スキルを読み込めませんでした。",
   "state": "needs_review"
  },

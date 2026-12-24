@@ -23,9 +23,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumCategory
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.equipment.EquipmentCollection
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
@@ -44,6 +46,8 @@ import com.pickledgames.stardewvalleyguide.perfection.ShippingListModel
 import com.pickledgames.stardewvalleyguide.perfection.StardropsListModel
 import com.pickledgames.stardewvalleyguide.settings.AppSettings
 import com.pickledgames.stardewvalleyguide.skills.MasteryListModel
+import com.pickledgames.stardewvalleyguide.skills.SkillsData
+import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.achievements.AchievementDetailScreen
 import com.pickledgames.stardewvalleyguide.ui.achievements.AchievementsListScreen
@@ -81,7 +85,6 @@ import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -116,8 +119,13 @@ class ProgressL10nTest {
     }
     private val guideData = GuideDataTestFiles.guideData()
 
+    /** The allow files of this test's sweeps: a test adds a sweep-only one before its first screen. */
+    private val allowFiles = mutableListOf("progress", "component")
+
     /** "Test" is the farm, "T" its initial. */
-    private val sweep by lazy { L10nSweep(compose, "progress", "component", seeded = listOf("Test", "Test Farm", "Test-Farm", "T")) }
+    private val sweep by lazy {
+        L10nSweep(compose, *allowFiles.toTypedArray(), seeded = listOf("Test", "Test Farm", "Test-Farm", "T"))
+    }
 
     @Before
     fun setUp() {
@@ -144,6 +152,16 @@ class ProgressL10nTest {
         screen(deps, waitFor = { hasTextNow("Farming") }) { SkillsRootScreen(deps) }
         screen(deps, waitFor = { hasTag(SkillPageTags.LEVEL) }) { SkillPageScreen(deps, ShellTab.Checklists, "farming") }
         screen(deps, waitFor = { hasTextNow("Combat Mastery") }) { MasteryListScreen(deps) }
+
+        // At level 10 with a level 5 profession: both headings, the cards' words and the respec line.
+        runBlocking {
+            val progress = SkillsProgress(farmStore, farmId(), SkillsData.load(guideData).professions)
+            progress.setLevel("farming", SkillsProgress.MAX_LEVEL)
+            progress.choose("tiller")
+        }
+        screen(deps, waitFor = { hasTextNow(tr("Level 10 profession")) && hasTextNow(tr("Chosen")) }) {
+            SkillPageScreen(deps, ShellTab.Checklists, "farming")
+        }
     }
 
     @Test
@@ -156,6 +174,7 @@ class ProgressL10nTest {
 
     @Test
     fun achievements() {
+        allowFiles += "progress-names"
         val deps = deps()
         screen(deps, waitFor = { hasTextNow("Greenhorn") }) { AchievementsListScreen(deps, ShellTab.Checklists) }
         screen(deps, waitFor = { hasTextNow(tr("Requirement")) }) {
@@ -163,10 +182,25 @@ class ProgressL10nTest {
         }
     }
 
+    @Test
+    fun aComputedAchievement() {
+        runBlocking {
+            guideData.museum().rows
+                .filter { row -> MuseumCategory.fromRaw(row.kind).let { it != null && it != MuseumCategory.LOST_BOOK } }
+                .take(40)
+                .forEach { farmStore.setCompleted(farmId(), TrackerDomains.MUSEUM, it.id, true) }
+        }
+        val deps = deps()
+        screen(deps, waitFor = { hasTextNow(tr("Computed from your checklists")) }) {
+            AchievementDetailScreen(deps, ShellTab.Checklists, "treasure-trove")
+        }
+    }
+
     // Equipment
 
     @Test
     fun equipmentRootAndLists() {
+        allowFiles += listOf("progress-names", "progress-island")
         val deps = deps()
         screen(deps, waitFor = { hasTextNow(tr("Weapons")) }) { EquipmentRootScreen(deps) }
         for (collection in EquipmentCollection.entries) {
@@ -187,6 +221,7 @@ class ProgressL10nTest {
 
     @Test
     fun compareWeapons() {
+        allowFiles += listOf("progress-names", "progress-island")
         val deps = deps()
         screen(deps, waitFor = { hasTextNow("Rusty Sword") }) { CompareWeaponsScreen(deps) }
         screen(
@@ -200,6 +235,18 @@ class ProgressL10nTest {
                 compose.waitUntil(TIMEOUT) { hasTextNow(tr("Comparing")) }
             },
         ) { CompareWeaponsScreen(deps) }
+    }
+
+    /** Without `progress-names`: the slingshot's summary is the translated kind, which only this sweep can catch. */
+    @Test
+    fun aSlingshotPage_andAnIslandOnlyPage() {
+        val deps = deps()
+        screen(deps, waitFor = { hasTextNow(tr("Where to find")) }) {
+            EquipmentPageScreen(deps, ShellTab.Checklists, EquipmentPageTarget.Row("master-slingshot"))
+        }
+        screen(deps, waitFor = { hasTextNow(tr("Can be had once Ginger Island is unlocked.")) }) {
+            EquipmentPageScreen(deps, ShellTab.Checklists, EquipmentPageTarget.Row("dragontooth-club"))
+        }
     }
 
     // Monsters
@@ -248,6 +295,19 @@ class ProgressL10nTest {
     }
 
     @Test
+    fun theAlertForAReportedItem_hasItsSubjectLine() {
+        val feedback = composer()
+        screen(
+            deps(),
+            waitFor = { hasTextNow(tr("Send Feedback")) },
+            then = {
+                compose.runOnUiThread { feedback.present(FeedbackKind.DATA_ISSUE, "Parsnip") }
+                compose.waitUntil(TIMEOUT) { hasTextNow("Incorrect info — Parsnip") }
+            },
+        ) { MoreScreen(more(feedback), feedback) }
+    }
+
+    @Test
     fun loadFailedRows() {
         val screens: List<Triple<String, () -> String, @Composable (ChecklistsDependencies) -> Unit>> = listOf(
             Triple("Skills", { tr("Skills could not be loaded.") }, { SkillsRootScreen(it) }),
@@ -273,10 +333,10 @@ class ProgressL10nTest {
         File(GuideDataTestFiles.assetsDir, path).inputStream()
     })
 
-    // German: positional arguments, and writes
+    // Positional arguments, French More, and writes
 
     @Test
-    fun germanKillGoal_readsItsArgumentsInPlace_andFrenchMoreKeepsTheAddress() {
+    fun germanKillGoal_readsItsArgumentsInPlace() {
         runBlocking { EradicationProgress(farmStore, farmId()).setKills("slimes", 120) }
         val deps = deps()
         L10nTestAssets.use("de")
@@ -285,18 +345,38 @@ class ProgressL10nTest {
         assertTrue(spoken().none { "kills, Reward" in it })
         assertTrue(spoken().any { it.startsWith("Monster: ") || ", Monster: " in it })
         assertEquals("Noch 3 für +10 %", tr("%@ left for +%@%%", 3, 10))
+    }
 
+    /** No German sentence of this group reorders its arguments; Japanese "%@ of %@ claimed" does. */
+    @Test
+    fun japaneseMasteryRow_putsTheTotalFirst() {
+        val deps = deps()
+        L10nTestAssets.use("ja")
+        draw(deps) { SkillsRootScreen(deps) }
+        compose.waitUntil(TIMEOUT) { hasTextNow("5中0受け取り済み") }
+    }
+
+    @Test
+    fun frenchMoreIsTranslated_andTheSupportAddressIsUnchanged() {
+        val feedback = composer()
         L10nTestAssets.use("fr")
-        val footer = tr(
-            "Emails go to %@. Your app version, Android version, and device model are included to help us fix problems faster.",
-            FeedbackMessage.SUPPORT_ADDRESS,
+        draw(deps()) { MoreScreen(more(feedback), feedback) }
+        compose.waitUntil(TIMEOUT) { hasTextNow("Envoyer un avis") }
+
+        val drawn = sweep.texts()
+        for (french in listOf("Contacter le développeur", "Confidentialité", "Effets sonores", "Envoyer un avis")) {
+            assertTrue("$french in $drawn", drawn.any { french in it })
+        }
+        for (english in listOf("Contact the Developer", "Sound effects", "Send Feedback", "Emails go to")) {
+            assertTrue("$english in $drawn", drawn.none { english in it })
+        }
+        assertTrue(
+            "$drawn",
+            drawn.any { it.startsWith("Les e-mails sont envoyés à pickledgamesinc@gmail.com. ") },
         )
-        assertTrue(footer, FeedbackMessage.SUPPORT_ADDRESS in footer)
-        assertNotEquals("Send Feedback", MoreModel.SUPPORT_FOOTER)
-        assertEquals(footer, MoreModel.SUPPORT_FOOTER)
-        assertEquals("Envoyer un avis", tr("Send Feedback"))
 
         val message = FeedbackMessage(FeedbackKind.GENERAL, FeedbackDiagnostics("1", "15", "Pixel"))
+        assertEquals("pickledgamesinc@gmail.com", message.recipient)
         assertEquals("Stardew Guide Feedback", message.subject)
         assertTrue(message.body, "App Version: 1\nAndroid Version: 15\nDevice: Pixel" in message.body)
         assertTrue(message.body, "Tell us" !in message.body)

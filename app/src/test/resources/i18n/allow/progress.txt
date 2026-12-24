@@ -34,7 +34,7 @@ Pirate Cove	id: guide-data name matched in code
 Lionfish	id: guide-data name matched in code
 Quarry Mine	iOS leaves it English (MonsterText.swift:16)
 Mutant Bug Lair	iOS leaves it English (MonsterText.swift:17)
-Ginger Island	iOS leaves it English for equipment (EquipmentRows.swift:91); also the id matched in PerfectionTrackers
+Ginger Island	id: equipment's island badge, English as iOS (EquipmentRows.swift:91), and the place matched in PerfectionTrackers; only the equipment sweeps allow it (progress-island)
 Stardew Guide Feedback	iOS leaves it English (FeedbackComposer.swift subject)
 Stardew Guide: Missing/Incorrect Info	iOS leaves it English (FeedbackComposer.swift subject)
 Stardew Guide: Incorrect info — 	iOS leaves it English (FeedbackComposer.swift)
@@ -48,15 +48,15 @@ Farming	guide-data name that is also a catalog key (D9)
 Fishing	guide-data name that is also a catalog key (D9)
 Combat	guide-data name that is also a catalog key (D9)
 Artisan	guide-data name that is also a catalog key (D9)
-Perfection	guide-data name that is also a catalog key (D9)
-Slingshot	guide-data name that is also a catalog key (D9)
 Rusty Sword	guide-data name that is also a catalog key (D9)
 pickledgamesinc@gmail.com	support address, as iOS
 stardewvalleywiki.com	host name
-Spring	shipping season names stay English, as iOS (PerfectionRows.swift:120)
-Summer	shipping season names stay English, as iOS (PerfectionRows.swift:120)
-Fall	shipping season names stay English, as iOS (PerfectionRows.swift:120)
-Winter	shipping season names stay English, as iOS (PerfectionRows.swift:120)
+Spring	shipping season names stay English, as iOS (PerfectionLists.swift:120)
+Summer	shipping season names stay English, as iOS (PerfectionLists.swift:120)
+Fall	shipping season names stay English, as iOS (PerfectionLists.swift:120)
+Winter	shipping season names stay English, as iOS (PerfectionLists.swift:120)
 The Sewers	guide-data place name
 10,000g	gold figure, format as iOS
 Monster drops	guide-data source text that is also a catalog key (D9)
+Tiller	guide-data name that is also a catalog key (D9)
+Agriculturist	guide-data name that is also a catalog key (D9)
