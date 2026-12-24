@@ -114,6 +114,10 @@ Files outside the Files line, beyond those in the Decisions table: `ui/today/Tod
 `TodayChangesTest`, `TodayViewModelTest`, `TodayRouteTest` and `ScheduleScreenTest`. ASV-672's columns: a detail opening
 beside a two-column list narrows it to one and the top row stays (`aDetailBesideATwoColumnListKeepsItsTopRow`).
 
+Broken once, each failed its test: the scroll on a column recount (`StardewColumns.kt`) failed the top-row test;
+`choices?.restore(loaded)` in the schedule's re-read failed `heartsStoredWhileTheScheduleIsShown_pickTheHeartsVariant`.
+The second write after stop and resume in `TodayChangesTest` was not broken separately.
+
 ### Review round 1
 
 Stale lists beside a detail: Today, the goal planner and the schedule read once; every other list reads Room flows. All
