@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.review
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.ads.AdFrequencyPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -123,9 +124,17 @@ class ReviewPromptPolicyTest {
 
     @Test
     fun interstitialSuppressedAfterReviewRequest() {
-        val harness = ReviewHarness()
-        harness.checkOn(milestone = true)
-        assertEquals("when asked, and again at the launch", listOf(60_000L, 60_000L), harness.ads.suppressions)
+        val suppressedUntil = now + ReviewPromptPolicy.AD_SUPPRESSION_AFTER_REQUEST_MS
+        fun allows(at: Long) = AdFrequencyPolicy.allowsFullScreenAd(
+            isAdFree = false,
+            launchCount = AdFrequencyPolicy.INTERSTITIAL_FREE_SESSIONS + 1,
+            shownThisSession = 0,
+            lastShownAt = null,
+            now = at,
+            suppressedUntil = suppressedUntil,
+        )
+        assertFalse(allows(now))
+        assertTrue(allows(suppressedUntil))
     }
 
     @Test

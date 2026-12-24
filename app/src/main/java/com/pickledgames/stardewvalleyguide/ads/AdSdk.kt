@@ -5,11 +5,16 @@ import android.content.Context
 import android.os.Build
 import android.view.View
 import androidx.annotation.VisibleForTesting
+import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.FullScreenContentCallback
+import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.interstitial.InterstitialAd
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.google.android.ump.ConsentDebugSettings
 import com.google.android.ump.ConsentInformation
 import com.google.android.ump.ConsentRequestParameters
@@ -40,6 +45,15 @@ interface AdSdk {
 
     /** An anchored adaptive banner over [activity], [widthDp] wide, not yet loaded. */
     fun banner(activity: Activity, unitId: String, widthDp: Int): AdBanner
+
+    /** Asks for an interstitial; [onResult] gets it, or null when none came. */
+    fun loadInterstitial(unitId: String, onResult: (Interstitial?) -> Unit)
+}
+
+/** One loaded interstitial, to show once. It holds no Activity. */
+interface Interstitial {
+    /** Shows it over [activity]. [onShown] once it is on screen; [onClosed] once it is gone, or could not show. */
+    fun show(activity: Activity, onShown: () -> Unit, onClosed: () -> Unit)
 }
 
 /** One banner. Its [view] belongs to the activity it was built over, and dies with it. */
@@ -101,6 +115,8 @@ object NoAdSdk : AdSdk {
     override fun showPrivacyOptionsForm(activity: Activity, completion: (Throwable?) -> Unit) = completion(null)
 
     override suspend fun initialize() = Unit
+
+    override fun loadInterstitial(unitId: String, onResult: (Interstitial?) -> Unit) = onResult(null)
 
     override fun banner(activity: Activity, unitId: String, widthDp: Int): AdBanner = object : AdBanner {
         override val view = View(activity)
@@ -173,6 +189,32 @@ class GmsAdSdk(context: Context) : AdSdk {
 
     override fun banner(activity: Activity, unitId: String, widthDp: Int): AdBanner =
         GmsAdBanner(activity, unitId, widthDp)
+
+    override fun loadInterstitial(unitId: String, onResult: (Interstitial?) -> Unit) {
+        InterstitialAd.load(
+            application,
+            unitId,
+            AdRequest.Builder().build(),
+            object : InterstitialAdLoadCallback() {
+                override fun onAdLoaded(ad: InterstitialAd) = onResult(GmsInterstitial(ad))
+
+                override fun onAdFailedToLoad(error: LoadAdError) = onResult(null)
+            },
+        )
+    }
+}
+
+private class GmsInterstitial(private val ad: InterstitialAd) : Interstitial {
+    override fun show(activity: Activity, onShown: () -> Unit, onClosed: () -> Unit) {
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdShowedFullScreenContent() = onShown()
+
+            override fun onAdDismissedFullScreenContent() = onClosed()
+
+            override fun onAdFailedToShowFullScreenContent(error: AdError) = onClosed()
+        }
+        ad.show(activity)
+    }
 }
 
 private class GmsAdBanner(activity: Activity, unitId: String, widthDp: Int) : AdBanner {

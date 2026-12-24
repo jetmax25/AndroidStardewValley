@@ -187,22 +187,25 @@ class ReminderSchedulerTest {
             ReminderScheduler(context, { due }, { zone }).deliver {
                 posted += it
                 posting.countDown()
-                release.await()
+                check(release.await(10, TimeUnit.SECONDS)) { "never released" }
             }
         }
-        alarm.start()
-        assertTrue(posting.await(10, TimeUnit.SECONDS))
         val refresh = Thread {
             ReminderScheduler(context, { clock.get() }, { zone })
                     .deliverThenReplace({ posted += it }, everyFact.take(1), 19 * 60)
         }
-        refresh.start()
-        val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (refresh.state != Thread.State.BLOCKED && System.nanoTime() < limit) Thread.sleep(1)
-        assertEquals(Thread.State.BLOCKED, refresh.state)
+        try {
+            alarm.start()
+            assertTrue(posting.await(10, TimeUnit.SECONDS))
+            refresh.start()
+            val limit = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+            while (refresh.state != Thread.State.BLOCKED && System.nanoTime() < limit) Thread.sleep(1)
+            assertEquals(Thread.State.BLOCKED, refresh.state)
 
-        clock.set(due)
-        release.countDown()
+            clock.set(due)
+        } finally {
+            release.countDown()
+        }
         alarm.join(10_000)
         refresh.join(10_000)
 

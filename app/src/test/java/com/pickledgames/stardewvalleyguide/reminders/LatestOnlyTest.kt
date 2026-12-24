@@ -7,6 +7,7 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The screen's refreshes: one at a time, overtaken ones skipped, the last setting wins. */
@@ -30,6 +31,8 @@ class LatestOnlyTest {
             setting = value
             latest.run { seen += setting }
         }
+        assertEquals("nothing runs beside the first", listOf("on"), seen.toList())
+        assertTrue("the newest still waits its turn", later.last().isActive)
         held.complete(Unit)
         withTimeout(10_000) { (later + first).joinAll() }
 

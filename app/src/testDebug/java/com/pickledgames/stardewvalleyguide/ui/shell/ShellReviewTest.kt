@@ -13,9 +13,14 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.ads.AdFrequencyPolicy
 import com.pickledgames.stardewvalleyguide.ads.AdSdk
 import com.pickledgames.stardewvalleyguide.ads.ConsentForms
+import com.pickledgames.stardewvalleyguide.ads.InterstitialAds
 import com.pickledgames.stardewvalleyguide.ads.NoAdSdk
+import com.pickledgames.stardewvalleyguide.checkoff.CheckSound
+import com.pickledgames.stardewvalleyguide.checkoff.CheckSoundPlayer
+import com.pickledgames.stardewvalleyguide.checkoff.CheckSounds
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.models.Farm
@@ -28,12 +33,16 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.pro.ProRoutes
 import com.pickledgames.stardewvalleyguide.ui.saveimport.SaveImportRoutes
 import java.time.Duration
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -259,5 +268,31 @@ class ShellReviewTest {
             checkOn()
             assertEquals(1, app.play.launches.size)
         }
+    }
+
+    /** ASV-606: the quiet period opens even while the check-off sound is still waiting on the sound setting. */
+    @Test
+    fun aWaitingSoundNeverDelaysTheAdsQuietPeriod() {
+        val frequency = AdFrequencyPolicy { 1_000_000L }
+        val stuck = CheckSoundPlayer(
+            flow { awaitCancellation() },
+            { true },
+            object : CheckSounds {
+                override fun play(sound: CheckSound) = Unit
+
+                override fun release() = Unit
+            },
+        )
+        val interstitials = InterstitialAds(frequency)
+        HostActivity.build = { activity ->
+            ShellServices(activity, store, stuck, LaunchCounter(), ads = null, interstitials = interstitials)
+        }
+        val controller = host().setup()
+        assertTrue(frequency.allows(isPro = false, launch = 10))
+
+        checkOn()
+
+        assertFalse(frequency.allows(isPro = false, launch = 10))
+        controller.pause().stop().destroy()
     }
 }

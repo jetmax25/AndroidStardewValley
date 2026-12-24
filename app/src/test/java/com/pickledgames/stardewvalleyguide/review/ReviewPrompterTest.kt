@@ -4,11 +4,15 @@ import android.app.Activity
 import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.ads.AdFrequencyPolicy
 import com.pickledgames.stardewvalleyguide.ads.AdStartup
+import com.pickledgames.stardewvalleyguide.ads.DetailKind
+import com.pickledgames.stardewvalleyguide.ads.InterstitialAds
 import com.pickledgames.stardewvalleyguide.ads.ConsentForms
 import com.pickledgames.stardewvalleyguide.ads.FakeAdSdk
 import com.pickledgames.stardewvalleyguide.ads.UmpPrivacyOptions
 import com.pickledgames.stardewvalleyguide.farm.FarmWrite
+import kotlin.random.Random
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -386,5 +390,65 @@ class ReviewPrompterTest {
             PlayReviewRequester(ApplicationProvider.getApplicationContext())
         }
         assertTrue(refused.message!!.contains("StardewApp.reviewRequester()"))
+    }
+
+    // ASV-606's interstitials as the prompt reads them.
+
+    private fun interstitials(random: Random = Random.Default): Pair<InterstitialAds, AdFrequencyPolicy> {
+        val frequency = AdFrequencyPolicy { clock.now }
+        return InterstitialAds(frequency, random, debug = true) to frequency
+    }
+
+    /** `InterstitialAds.suppress` takes seconds. */
+    @Test
+    fun theAdsAreHeldBackForSixtySecondsNotSixtyThousand() {
+        val (ads, frequency) = interstitials()
+        InterstitialFullScreenAds(ads).suppress(ReviewPromptPolicy.AD_SUPPRESSION_AFTER_REQUEST_MS)
+        clock.advance(59)
+        assertFalse(frequency.allows(isPro = false, launch = 10))
+        clock.advance(1)
+        assertTrue(frequency.allows(isPro = false, launch = 10))
+    }
+
+    @Test
+    fun anInterstitialOnScreenAndItsCooldownHoldThePrompt() {
+        val (ads, _) = interstitials(
+            object : Random() {
+                // The first roll chooses the placement, the second passes the upsell over.
+                private var rolls = 0
+                override fun nextBits(bitCount: Int) = 0
+                override fun nextInt(until: Int) = if (rolls++ == 0) 0 else 1
+            },
+        )
+        val sdk = FakeAdSdk().apply { fillsInterstitials = true }
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val prompter = ReviewPrompter(
+            policy, harness.milestones, { harness.play }, InterstitialFullScreenAds(ads), { false }, suppression,
+            CoroutineScope(Dispatchers.Unconfined),
+        )
+        prompter.session = 2
+        prompter.resumed(this)
+
+        ads.preload(sdk, MutableStateFlow(false))
+        ads.onDetailLeft(DetailKind.VillagerPage, 7_000, 4, activity) {}
+        val shown = sdk.interstitials.single { it.shows == 1 }
+        prompter.onWrite(checkOff(milestone = true))
+        assertEquals("on screen", 0, harness.play.prepared)
+
+        shown.appear()
+        clock.advance(300)
+        shown.close()
+        clock.advance(59)
+        prompter.onWrite(checkOff(milestone = true))
+        assertEquals("closed 59 s ago", 0, harness.play.prepared)
+        clock.advance(1)
+        prompter.onWrite(checkOff(milestone = true))
+        assertEquals(1, harness.play.prepared)
+    }
+
+    @Test
+    fun theProcessPrompterReadsTheProcessInterstitials() {
+        val ads = ReviewPrompter.get(ApplicationProvider.getApplicationContext()).ads
+        assertSame(InterstitialAds.process, (ads as InterstitialFullScreenAds).interstitials)
     }
 }

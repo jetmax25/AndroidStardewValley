@@ -7,6 +7,7 @@ import android.util.Log
 import com.pickledgames.stardewvalleyguide.BuildConfig
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.ads.ConsentForms
+import com.pickledgames.stardewvalleyguide.ads.InterstitialAds
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.FarmWrite
 import kotlinx.coroutines.CoroutineScope
@@ -32,11 +33,17 @@ interface FullScreenAds {
     fun suppress(millis: Long)
 }
 
-/** No full-screen ads: nothing is ever showing. */
-object NoFullScreenAds : FullScreenAds {
-    override val isShowing = false
-    override val lastActivityAt: Long? = null
-    override fun suppress(millis: Long) = Unit
+/**
+ * The shell's interstitials as the prompt reads them (ASV-606). Their clock is the prompt's, `elapsedRealtime`. The Pro
+ * page shown in an ad's place never reads as showing; it only sets [lastActivityAt].
+ */
+class InterstitialFullScreenAds(val interstitials: InterstitialAds) : FullScreenAds {
+    override val isShowing: Boolean get() = interstitials.isShowingFullScreenAd.value
+
+    override val lastActivityAt: Long? get() = interstitials.lastFullScreenAdAt
+
+    /** The interstitials count in seconds. */
+    override fun suppress(millis: Long) = interstitials.suppress(millis / 1_000)
 }
 
 /**
@@ -92,7 +99,7 @@ class ReviewPrompter(
     private val policy: ReviewPromptPolicy,
     val milestones: PerfectionMilestones,
     private val requester: () -> ReviewRequester?,
-    private val ads: FullScreenAds,
+    internal val ads: FullScreenAds,
     /** A consent or privacy form is on screen. */
     private val isFormShowing: () -> Boolean,
     val suppression: ReviewSuppression,
@@ -244,7 +251,7 @@ class ReviewPrompter(
                 ReviewPromptPolicy(preferences, BuildConfig.VERSION_NAME, clock),
                 PerfectionMilestones(preferences),
                 requester = { (application as? StardewApp)?.reviewRequester() },
-                ads = NoFullScreenAds,
+                ads = InterstitialFullScreenAds(InterstitialAds.process),
                 isFormShowing = { ConsentForms.isShowing },
                 ReviewSuppression(clock),
                 CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),

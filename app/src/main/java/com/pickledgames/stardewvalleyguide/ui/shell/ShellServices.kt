@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -15,13 +16,17 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.ads.AdHost
+import com.pickledgames.stardewvalleyguide.ads.DetailDwellTracker
+import com.pickledgames.stardewvalleyguide.ads.InterstitialAds
 import com.pickledgames.stardewvalleyguide.checkoff.CheckSoundPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.pro.LaunchCounter
 import com.pickledgames.stardewvalleyguide.review.ReviewPrompter
 import com.pickledgames.stardewvalleyguide.ui.pro.ProRoutes
+import com.pickledgames.stardewvalleyguide.ui.pro.openPro
 import com.pickledgames.stardewvalleyguide.ui.saveimport.SaveImportRoutes
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -32,19 +37,23 @@ import kotlinx.coroutines.launch
  * - The first one in a process counts the launch ([session]).
  * - [FarmStore.writes] is collected while the activity is at least `STARTED`. It has no replay, so a write reported
  *   while the activity is stopped, or before it starts, is not seen; a collector added here must return quickly, or
- *   the flow drops the oldest reports. The one exception is the review prompt ([ReviewPrompter]), which the process
- *   keeps and which holds no Activity: an import that finishes in the background must still reach it (ASV-607).
- * - Nothing else outlives the activity: work runs in its `lifecycleScope` and resources are freed on `ON_DESTROY`.
- *   Services added here must hold no `Activity` or navigator past that (DECISIONS A22); what [Provide] is given is
- *   used only while it is composed.
+ *   the flow drops the oldest reports.
+ * - Work runs in the activity's `lifecycleScope` and resources are freed on `ON_DESTROY`. What outlives the activity is
+ *   process-wide and holds no `Activity` or navigator (DECISIONS A22): the interstitials ([InterstitialAds], what they
+ *   loaded and showed) and the review prompt ([ReviewPrompter]), which keeps hearing the store, so that an import
+ *   finishing in the background still reaches it (ASV-607).
+ * - Services added here must hold no `Activity` or navigator past that; what [Provide] is given is used only while it
+ *   is composed.
  */
 class ShellServices(
-    activity: ComponentActivity,
+    private val activity: ComponentActivity,
     store: FarmStore,
     checkSound: CheckSoundPlayer = CheckSoundPlayer.create(activity),
     launches: LaunchCounter = LaunchCounter.process,
     /** The activity's ads; null where the application has none. */
     val ads: AdHost? = AdHost.create(activity),
+    /** The process's interstitials (ASV-606): what they loaded and showed outlives the activity. */
+    val interstitials: InterstitialAds = InterstitialAds.process,
     /** The process's review prompt (ASV-607). */
     private val review: ReviewPrompter = ReviewPrompter.get(activity),
     /** A purchase or restore is in flight; null where the application has no billing. */
@@ -58,12 +67,26 @@ class ShellServices(
     init {
         activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                store.writes.collect { checkSound.onWrite(it) }
+                store.writes.collect {
+                    // First: the sound suspends, and leaving meanwhile must not lose the quiet period.
+                    interstitials.onWrite(it)
+                    checkSound.onWrite(it)
+                }
             }
         }
         activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) = checkSound.release()
         })
+        ads?.let { host ->
+            // The signal comes again with every activity, and preloading loads only what is missing.
+            activity.lifecycleScope.launch {
+                host.mayRequestAds.collect { if (it) interstitials.preload(host.sdk, host.isPro) }
+            }
+            activity.lifecycleScope.launch {
+                host.isPro.first { it }
+                interstitials.discard()
+            }
+        }
         startReview(activity, store, purchasing)
     }
 
@@ -91,6 +114,16 @@ class ShellServices(
     @Composable
     fun Provide(navController: NavHostController, content: @Composable () -> Unit) {
         ReviewRoute(navController)
+        if (ads != null) {
+            // Attached and detached with the shell, so nothing process-wide keeps the activity or navigator (A22).
+            DisposableEffect(navController) {
+                val dwell = DetailDwellTracker(navController) { kind, millis ->
+                    interstitials.onDetailLeft(kind, millis, session, activity, navController::openPro)
+                }
+                dwell.attach()
+                onDispose { dwell.detach() }
+            }
+        }
         CompositionLocalProvider(LocalShellBanner provides banner, content = content)
     }
 
