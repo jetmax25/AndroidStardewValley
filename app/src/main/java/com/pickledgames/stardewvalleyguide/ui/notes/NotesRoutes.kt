@@ -1,7 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.notes
 
 import android.net.Uri
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
@@ -16,6 +15,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
+import com.pickledgames.stardewvalleyguide.ui.design.rememberPageBack
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.notes.NotesSource
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
@@ -80,7 +80,7 @@ fun NavGraphBuilder.notesDestinations(tab: ShellTab, deps: FarmDependenciesProvi
             source = rememberEditorNotesSource(deps(tab)),
             taskId = NotesRoutes.idOf(entry.arguments?.getString(NotesRoutes.ID)),
             farmName = rememberShellFarmName(),
-            onBack = rememberGoBack(),
+            onBack = rememberPageBack(),
         )
     }
     composable(NotesRoutes.notePattern(tab), arguments = id) { entry ->
@@ -88,16 +88,9 @@ fun NavGraphBuilder.notesDestinations(tab: ShellTab, deps: FarmDependenciesProvi
             source = rememberEditorNotesSource(deps(tab)),
             noteId = NotesRoutes.idOf(entry.arguments?.getString(NotesRoutes.ID)),
             farmName = rememberShellFarmName(),
-            onBack = rememberGoBack(),
+            onBack = rememberPageBack(),
         )
     }
-}
-
-/** Pops the screen (iOS `popViewController`), through the activity's Back, as every detail page goes back. */
-@Composable
-private fun rememberGoBack(): () -> Unit {
-    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    return remember(dispatcher) { { dispatcher?.onBackPressed() } }
 }
 
 /**

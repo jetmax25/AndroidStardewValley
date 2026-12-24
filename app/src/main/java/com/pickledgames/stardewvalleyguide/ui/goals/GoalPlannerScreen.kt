@@ -1,5 +1,8 @@
 package com.pickledgames.stardewvalleyguide.ui.goals
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.l10n.trc
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -83,7 +87,7 @@ internal class GoalPlannerScreenHolder : ViewModel() {
  * [GoalPlannerModel]: the bar "Goal Planner" with the farm line, then, behind [StardewProGate], the "Goal" menu, the
  * shown goal's deadline and its "Plan it" or "Remove goal", and its plan's planks. A row's box is the goal planner's one
  * check-off; a row that is an item opens it. Every edit runs with [launchEdit] (A13). The model does not watch the
- * trackers, so it reloads each time the screen is shown.
+ * trackers, so it reloads each time the screen is shown and after each write to them while it is.
  */
 @Composable
 fun GoalPlannerScreen(deps: FarmDependencies, modifier: Modifier = Modifier) {
@@ -132,6 +136,13 @@ fun GoalPlannerScreen(deps: FarmDependencies, modifier: Modifier = Modifier) {
     LifecycleResumeEffect(model) {
         model.reload()
         onPauseOrDispose { }
+    }
+    // ASV-671: a detail page beside the plan writes while this screen stays resumed.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(model, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            environment.farmStore.currentFarmChanges().collect { model.reload() }
+        }
     }
     val state by model.state.collectAsState()
     val scope = rememberCoroutineScope()

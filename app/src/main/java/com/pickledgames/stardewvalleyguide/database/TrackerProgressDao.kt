@@ -34,6 +34,10 @@ abstract class TrackerProgressDao {
     @Query("SELECT * FROM tracker_progress WHERE farmId = :farmId AND domain IN (:domains) AND playerId IN (:playerIds) ORDER BY domain, entityId")
     abstract fun observeDomains(farmId: Long, domains: List<String>, playerIds: List<String>): Flow<List<TrackerProgressEntry>>
 
+    /** Farm [farmId]'s row count, again after every write to the table (`FarmStore.currentFarmChanges`). */
+    @Query("SELECT COUNT(*) FROM tracker_progress WHERE farmId = :farmId")
+    abstract fun observeRowCount(farmId: Long): Flow<Int>
+
     @Query("SELECT * FROM tracker_progress WHERE farmId = :farmId ORDER BY domain, entityId, playerId")
     abstract fun allRows(farmId: Long): List<TrackerProgressEntry>
 

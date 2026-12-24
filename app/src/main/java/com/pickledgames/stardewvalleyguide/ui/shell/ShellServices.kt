@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -111,21 +112,44 @@ class ShellServices(
         }
     }
 
-    /** Draws [content], the shell that [navController] drives. A service that draws or reads the route wraps it here. */
+    /** [Provide] for a shell with no detail columns. */
     @Composable
-    fun Provide(navController: NavHostController, content: @Composable () -> Unit) {
+    fun Provide(navController: NavHostController, content: @Composable () -> Unit) = Provide(navController, null, content)
+
+    /**
+     * Draws [content], the shell that [navController] drives, with its detail [columns]. A service that draws or reads
+     * the route wraps it here.
+     */
+    @Composable
+    fun Provide(navController: NavHostController, columns: DetailColumns?, content: @Composable () -> Unit) {
         ReviewRoute(navController)
+        val openPro: () -> Unit = { if (columns != null) columns.openPro() else navController.openPro() }
         if (ads != null) {
             // Attached and detached with the shell, so nothing process-wide keeps the activity or navigator (A22).
             DisposableEffect(navController) {
                 val dwell = DetailDwellTracker(navController) { kind, millis ->
-                    interstitials.onDetailLeft(kind, millis, session, activity, navController::openPro)
+                    interstitials.onDetailLeft(kind, millis, session, activity, openPro)
                 }
                 dwell.attach()
                 onDispose { dwell.detach() }
             }
         }
-        CompositionLocalProvider(LocalShellBanner provides banner, LocalSaveImportHold provides saveImportHold, content = content)
+        // ASV-671: the same timing for the pages in the detail columns, over the content column's top screen.
+        val columnDwell: DetailDwellFactory? = remember(navController) {
+            ads?.let {
+                { controller, under ->
+                    DetailDwellTracker(controller, under = under) { kind, millis ->
+                        interstitials.onDetailLeft(kind, millis, session, activity, openPro)
+                    }
+                }
+            }
+        }
+        CompositionLocalProvider(
+            LocalShellBanner provides banner,
+            LocalShellDwell provides columnDwell,
+            LocalSaveImportHold provides saveImportHold,
+            content = content,
+        )
     }
 
     /** ASV-607: the review prompt keeps away from the Pro page and Import from Save on screen. Its own scope recomposes. */

@@ -81,9 +81,15 @@ fun ScheduleScreen(name: String, deps: VillagersDependencies, modifier: Modifier
     var choices by rememberSaveable(name, stateSaver = ScheduleChoices.Saver) { mutableStateOf<ScheduleChoices?>(null) }
     val model by produceState<ScheduleScreenModel?>(null, deps.guideData, deps.farmStore, name, viewed) {
         if (viewed == null) return@produceState
-        val loaded = loadScheduleModel(name, deps.guideData, deps.farmStore, viewed)
-        choices?.restore(loaded)
-        value = loaded
+        suspend fun read() {
+            val loaded = loadScheduleModel(name, deps.guideData, deps.farmStore, viewed)
+            choices?.restore(loaded)
+            value = loaded
+        }
+        read()
+        // ASV-671: a villager's page beside the schedule writes hearts and events seen, which pick the variants. The
+        // filters, "Married to" included, stay as chosen.
+        deps.farmStore.currentFarmChanges().collect { read() }
     }
     // Every change is kept, so the saved state is the screen's own when it leaves the composition.
     model?.let { loaded -> LaunchedEffect(loaded) { loaded.state.collect { choices = ScheduleChoices.of(it) } } }
@@ -93,7 +99,7 @@ fun ScheduleScreen(name: String, deps: VillagersDependencies, modifier: Modifier
 }
 
 /**
- * The model for villager [name] (the `Villagers.json` row `name`) on the current farm, its facts read once (iOS
+ * The model for villager [name] (the `Villagers.json` row `name`) on the current farm, its facts read once per call (iOS
  * `scheduleDeps(villagerID:villagerName:)` and `scheduleProgress()`). With no farm: the new-farm day (Spring 1), nothing
  * stored, no spouse. The per-player facts (hearts, events seen, the spouse) are [playerId]'s (ASV-411: the viewed player).
  */

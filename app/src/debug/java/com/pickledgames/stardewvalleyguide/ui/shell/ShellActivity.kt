@@ -71,6 +71,11 @@ class ShellActivity : ComponentActivity() {
     var navigator: ShellNavigator? = null
         private set
 
+    /** The shell's detail columns, once the content is set (ASV-671). For tests: their routes. */
+    @VisibleForTesting
+    var detailColumns: DetailColumns? = null
+        private set
+
     /** The shell's farm name as [ShellEnvironment.farmName] carries it, set in `onCreate` before `setContent`. For tests. */
     @VisibleForTesting
     var shellFarmName: StateFlow<String?>? = null
@@ -141,17 +146,21 @@ class ShellActivity : ComponentActivity() {
                 ShellEnvironment(guideData, store, feedback, farmNames, coop, viewedPlayer)
             }
             val navController = rememberNavController()
-            val shellNavigator = remember(navController) { ShellNavigator(navController) }
-            SideEffect { navigator = shellNavigator }
+            val columns = rememberDetailColumns(navController)
+            val shellNavigator = remember(navController, columns) { ShellNavigator(navController, columns) }
+            SideEffect {
+                navigator = shellNavigator
+                detailColumns = columns
+            }
             ShellTheme(settings) {
                 themeProbe?.invoke()
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {
-                    services.Provide(navController) {
-                        StardewShell(farmName = farmName, navController = navController)
+                    services.Provide(navController, columns) {
+                        StardewShell(farmName = farmName, navController = navController, detailColumns = columns)
                         // After the shell, which sets the graph.
                         LaunchedEffect(pendingLink) {
                             pendingLink?.let {
-                                navController.openDeepLink(it)
+                                navController.openDeepLink(it, columns)
                                 pendingLink = null
                             }
                         }
