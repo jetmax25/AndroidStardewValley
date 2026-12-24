@@ -20,6 +20,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -151,7 +152,9 @@ private fun Forge(
     }
     // LANES rule 6: while the tables load, the header alone, its pills already in place (the saved pick on; a press does nothing).
     val pills = layout?.pillSections()
-        ?: remember(deps.listDisplayOptions) { loadingPills(deps.listDisplayOptions.options(ForgeModel.LIST_ID).extras[ForgeModel.APPLIES_TO_EXTRA]) }
+        ?: remember(deps.listDisplayOptions, LocalConfiguration.current) {
+            loadingPills(deps.listDisplayOptions.options(ForgeModel.LIST_ID).extras[ForgeModel.APPLIES_TO_EXTRA])
+        }
     StardewListScreen(
         placeholder = ForgeModel.PLACEHOLDER,
         search = search,

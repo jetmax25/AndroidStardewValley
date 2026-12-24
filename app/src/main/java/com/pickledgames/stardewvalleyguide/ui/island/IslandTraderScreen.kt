@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -143,7 +144,7 @@ private fun IslandTrader(source: IslandSource, deps: ExploreDependencies, onMode
     }
     val context = source.snapshots.collectAsState().value?.context ?: return
     var picks by rememberSaveable(stateSaver = PicksSaver) { mutableStateOf(model.initialPicks) }
-    val state = remember(model, picks, context) { model.state(picks, context) }
+    val state = remember(model, picks, context, LocalConfiguration.current) { model.state(picks, context) }
     TraderRows(model, state, onPicks = { picks = it }, modifier)
 }
 

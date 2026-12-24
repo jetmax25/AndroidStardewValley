@@ -2,6 +2,8 @@ package com.pickledgames.stardewvalleyguide.caveguide
 
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -67,7 +69,7 @@ class TreasureListModel(
         val id: Int get() = floor
 
         /** "Floor 10", or "Floor 110 · Not reached yet". */
-        val subtitle: String get() = if (isReached) floorTitle(floor) else "${floorTitle(floor)} · $NOT_REACHED"
+        val subtitle: String get() = if (isReached) floorTitle(floor) else tr("Floor %@ · %@", floor, NOT_REACHED)
     }
 
     private val progress = MinesProgress(store, farmId, player)
@@ -142,14 +144,14 @@ class TreasureListModel(
         /** The saved list id. Persisted: never change it (iOS `listID`, R4). */
         const val LIST_ID: String = "caveGuide.treasure"
 
-        const val PLACEHOLDER: String = "Search treasure"
+        val PLACEHOLDER: String get() = tr("Search treasure")
 
-        const val SCREEN_NAME: String = "Treasure"
+        val SCREEN_NAME: String get() = tr("Treasure")
 
         /** iOS `notReached`. */
-        const val NOT_REACHED: String = "Not reached yet"
+        val NOT_REACHED: String get() = trc("CaveGuideFeature", "Not reached yet")
 
         /** "Floor 10" (iOS `"Floor \(String(floor))"`). */
-        fun floorTitle(floor: Int): String = "Floor $floor"
+        fun floorTitle(floor: Int): String = tr("Floor %@", floor)
     }
 }
