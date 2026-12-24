@@ -29,8 +29,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 
 /*
  * "Where are my saves?" (ASV-486): iOS `SaveImportHelpView` (`SaveImportViews.swift` 256-316 at `034ccf35`), shown
- * as a sheet from the intro's help button (33-34). The words are ASV-479's `SaveImportHelp`, iOS's verbatim (the
- * iPhone words included: an Android wording is a later copy edit, the alpha fence).
+ * as a sheet from the intro's help button (33-34). The words are ASV-479's `SaveImportHelp`, iOS's verbatim in English; the
+ * translations say Android's words where iOS says iPhone.
  */
 
 /** The help as a full-height sheet over the screen; [onDone] closes it (its own Done button, or a swipe down). */

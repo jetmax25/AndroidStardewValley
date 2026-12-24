@@ -1,8 +1,10 @@
 package com.pickledgames.stardewvalleyguide.saveimport
 
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
-import com.pickledgames.stardewvalleyguide.farm.displayName
+import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,10 +33,13 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** The farm an import diffs against: its name and its state as the import sees it. */
 data class SaveImportCurrentFarm(
-    /** The farm's display name ("Elm Farm" for a farm stored as "Elm"), for "Apply to …". iOS `displayName`. */
-    val name: String,
+    /** The farm's name as stored ("Elm"). */
+    val storedName: String,
     val state: CurrentFarmState,
-)
+) {
+    /** The farm's display name ("Elm Farm"), for "Apply to …", in the language now installed. iOS `displayName`. */
+    val name: String get() = farmDisplayName(storedName)
+}
 
 /**
  * What the import screen reads and where its writes go. iOS `SaveImportFeatureDependencies` (`SaveImportFeature.swift`
@@ -105,7 +110,7 @@ data class SaveImportDependencies(
             return SaveImportDependencies(
                 currentFarm = {
                     // iOS `currentFarmName`: `farmService.currentFarm.displayName` (`AppShellCoordinator.swift:1456`).
-                    val name = store.farms().first().firstOrNull { it.id == farmId }?.displayName
+                    val name = store.farms().first().firstOrNull { it.id == farmId }?.name
                     val state = farmState.currentState(farmId)
                     if (name == null || state == null) null else SaveImportCurrentFarm(name, state)
                 },
@@ -149,33 +154,58 @@ sealed interface SaveImportPhase {
     /** The picked save is being read and diffed, off the main thread. */
     data object Reading : SaveImportPhase
 
-    /** A save that could not be read: a title ("Unsupported game version") and what to do. */
-    data class Failed(
-        val title: String,
-        val message: String,
-    ) : SaveImportPhase
+    /**
+     * A save that could not be read: a title ("Unsupported game version") and what to do. It keeps what makes the
+     * words, so they are read in the language installed when they are drawn. Equal when they read equal.
+     */
+    class Failed(
+        private val titleWords: () -> String,
+        private val messageWords: () -> String,
+    ) : SaveImportPhase {
+        /** Fixed words. */
+        constructor(title: String, message: String) : this({ title }, { message })
+
+        val title: String get() = titleWords()
+        val message: String get() = messageWords()
+
+        override fun equals(other: Any?): Boolean = other is Failed && other.title == title && other.message == message
+
+        override fun hashCode(): Int = 31 * title.hashCode() + message.hashCode()
+
+        override fun toString(): String = "Failed($title, $message)"
+    }
 
     data object Preview : SaveImportPhase
 
     /** The save changes nothing on the current farm. */
     data object UpToDate : SaveImportPhase
 
-    /** After an apply or a new farm: the summary lines. */
-    data class Applied(
-        val title: String,
-        val lines: List<String>,
-    ) : SaveImportPhase
+    /** After an apply or a new farm: the summary lines, read as [Failed]'s words are. */
+    class Applied(
+        private val titleWords: () -> String,
+        private val lineWords: () -> List<String>,
+    ) : SaveImportPhase {
+        /** Fixed words. */
+        constructor(title: String, lines: List<String>) : this({ title }, { lines })
+
+        val title: String get() = titleWords()
+        val lines: List<String> get() = lineWords()
+
+        override fun equals(other: Any?): Boolean = other is Applied && other.title == title && other.lines == lines
+
+        override fun hashCode(): Int = 31 * title.hashCode() + lines.hashCode()
+
+        override fun toString(): String = "Applied($title, $lines)"
+    }
 }
 
 /** What the screen draws. One value, so a phase and its preview never show apart (LANES rule 6: no empty flash). */
 data class SaveImportUiState(
     val phase: SaveImportPhase = SaveImportPhase.Intro,
-    val preview: SaveImportPreview? = null,
-    /**
-     * The current farm's display name as the last read found it ("Apply to …", "… already matches this save."); empty
-     * until the first read (the bar's farm line is the screen's, not this).
-     */
-    val farmName: String = "",
+    /** What [preview] is made from. */
+    val previewSource: SaveImportPreviewSource? = null,
+    /** The current farm's name as stored, as the last read found it; null until the first read. */
+    val storedFarmName: String? = null,
     /** Categories turned off. Everything else is written. iOS `turnedOff`. */
     val turnedOff: Set<ImportCategory> = emptySet(),
     /** Categories whose item names are shown. iOS `expanded`. */
@@ -190,7 +220,16 @@ data class SaveImportUiState(
      * while it is true; the model ignores them too. Android only: iOS writes synchronously on the main actor.
      */
     val applying: Boolean = false,
-)
+) {
+    /** The preview, in the language now installed. */
+    val preview: SaveImportPreview? get() = previewSource?.preview
+
+    /**
+     * The current farm's display name ("Apply to …", "… already matches this save."); empty until the first read (the
+     * bar's farm line is the screen's, not this).
+     */
+    val farmName: String get() = storedFarmName?.let(::farmDisplayName).orEmpty()
+}
 
 /** One-off requests to the screen, which owns the pickers (ASV-486). */
 sealed interface SaveImportEvent {
@@ -205,12 +244,15 @@ data class SaveImportRead(
     val diff: FarmImportDiff,
     /** The same save diffed against an empty farm, for "Create New Farm from Save" (iOS `freshDiff`). */
     val freshDiff: FarmImportDiff,
-    val preview: SaveImportPreview,
+    val previewSource: SaveImportPreviewSource,
     /** The save's farmhands against the farm's co-op players (iOS `farmhands`); empty for a single-player save. */
     val farmhands: List<FarmhandImport> = emptyList(),
     /** The same farmhands against an empty farm that knows no players, for a new farm (iOS `freshFarmhands`). */
     val freshFarmhands: List<FarmhandImport> = emptyList(),
-)
+) {
+    /** The preview, in the language now installed. */
+    val preview: SaveImportPreview get() = previewSource.preview
+}
 
 /**
  * The process-wide bound on save reads running at once (ASV-498 "Note for ASV-491"): Android's XML parser keeps each
@@ -361,14 +403,17 @@ class SaveImportModel(
                 generation.incrementAndGet()
                 read = null
                 mutableState.update {
-                    SaveImportUiState(phase = SaveImportPhase.Failed(COULDNT_OPEN_TITLE, COULDNT_OPEN_MESSAGE), farmName = it.farmName)
+                    SaveImportUiState(
+                        phase = SaveImportPhase.Failed({ COULDNT_OPEN_TITLE }, { COULDNT_OPEN_MESSAGE }),
+                        storedFarmName = it.storedFarmName,
+                    )
                 }
                 return null
             }
         if (items.isEmpty()) return null
         val ticket = generation.incrementAndGet()
         read = null
-        mutableState.update { SaveImportUiState(phase = SaveImportPhase.Reading, farmName = it.farmName) }
+        mutableState.update { SaveImportUiState(phase = SaveImportPhase.Reading, storedFarmName = it.storedFarmName) }
         val job =
             scope.launch {
                 val outcome = withContext(ioDispatcher) { readAndDiff(items, ticket) } ?: return@launch
@@ -382,7 +427,7 @@ class SaveImportModel(
     private sealed interface Outcome {
         data class Read(val read: SaveImportRead) : Outcome
 
-        data class Failed(val title: String, val message: String) : Outcome
+        data class Failed(val phase: SaveImportPhase.Failed) : Outcome
     }
 
     private fun stale(ticket: Int): Boolean = ticket != generation.get()
@@ -402,7 +447,8 @@ class SaveImportModel(
             val snapshot =
                 readLimit.withPermit { if (stale(ticket)) null else dependencies.read(items) } ?: return null
             if (stale(ticket)) return null
-            val farm = dependencies.currentFarm() ?: return Outcome.Failed(FARM_GONE_TITLE, FARM_GONE_MESSAGE)
+            val farm = dependencies.currentFarm()
+                ?: return Outcome.Failed(SaveImportPhase.Failed({ FARM_GONE_TITLE }, { FARM_GONE_MESSAGE }))
             val ids = snapshot.farmhands.map { it.uniqueMultiplayerId }.toSet()
             val known = if (ids.isEmpty()) KnownCoopPlayers() else dependencies.knownPlayers(ids)
             val mapping = dependencies.mapping()
@@ -411,20 +457,22 @@ class SaveImportModel(
             val fresh = FarmImportDiff.make(empty, snapshot, mapping)
             val farmhands = FarmhandImport.make(snapshot.farmhands, known, empty, mapping)
             val freshFarmhands = FarmhandImport.make(snapshot.farmhands, KnownCoopPlayers(), empty, mapping)
-            val preview = SaveImportPreview.make(snapshot, diff, farm.state, dependencies.itemNames(), farmhands)
+            val preview = SaveImportPreviewSource(snapshot, diff, farm.state, dependencies.itemNames(), farmhands)
+            preview.preview // Made here, off the main thread, and so that a throw shows as a failed read.
             Outcome.Read(SaveImportRead(snapshot, farm, diff, fresh, preview, farmhands, freshFarmhands))
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            val (title, text) = message(error)
-            Outcome.Failed(title, text)
+            Outcome.Failed(failed(error))
         } catch (error: OutOfMemoryError) {
             // Android only (ASV-548): the read's own allocations are unreachable once it has thrown, so the app
             // carries on and says the save is too large, instead of crashing.
-            val (title, text) = message(SaveParseError.TooLarge)
-            Outcome.Failed(title, text)
+            Outcome.Failed(failed(SaveParseError.TooLarge))
         }
     }
+
+    private fun failed(error: Throwable): SaveImportPhase.Failed =
+        SaveImportPhase.Failed({ message(error).first }, { message(error).second })
 
     /**
      * iOS `show` (211-226), on the main thread: "Already up to date" only when neither the host's diff nor any
@@ -435,7 +483,7 @@ class SaveImportModel(
             is Outcome.Failed -> {
                 read = null
                 mutableState.value =
-                    SaveImportUiState(phase = SaveImportPhase.Failed(outcome.title, outcome.message), farmName = state.value.farmName)
+                    SaveImportUiState(phase = outcome.phase, storedFarmName = state.value.storedFarmName)
             }
             is Outcome.Read -> {
                 read = outcome.read
@@ -443,8 +491,8 @@ class SaveImportModel(
                 mutableState.value =
                     SaveImportUiState(
                         phase = if (upToDate) SaveImportPhase.UpToDate else SaveImportPhase.Preview,
-                        preview = outcome.read.preview,
-                        farmName = outcome.read.farm.name,
+                        previewSource = outcome.read.previewSource,
+                        storedFarmName = outcome.read.farm.storedName,
                     )
             }
         }
@@ -476,10 +524,10 @@ class SaveImportModel(
         // iOS 254: the farmhands left on, whatever the category switches say.
         val farmhands = selectedFarmhands(read.farmhands)
         return write(
-            failure = SaveImportPhase.Failed(NOTHING_IMPORTED_TITLE, APPLY_FAILED_MESSAGE),
+            failure = SaveImportPhase.Failed({ NOTHING_IMPORTED_TITLE }, { APPLY_FAILED_MESSAGE }),
         ) {
             dependencies.applyToCurrent(read.diff, categories, read.snapshot.header.uniqueMultiplayerId, farmhands)
-            SaveImportPhase.Applied(importedTitle(read.farm.name), appliedLines(read.preview, categories, farmhands))
+            SaveImportPhase.Applied({ importedTitle(read.farm.name) }, { appliedLines(read.preview, categories, farmhands) })
         }
     }
 
@@ -500,13 +548,17 @@ class SaveImportModel(
         // iOS 270: the farmhands left on, diffed against a farm that knows no players.
         val farmhands = selectedFarmhands(read.freshFarmhands)
         return write(
-            failure = SaveImportPhase.Failed(NOTHING_IMPORTED_TITLE, CREATE_FAILED_MESSAGE),
+            failure = SaveImportPhase.Failed({ NOTHING_IMPORTED_TITLE }, { CREATE_FAILED_MESSAGE }),
         ) {
             // iOS 277-279: the rows of a second preview, over the fresh diff and the empty farm. Made before the write,
             // so a throw here is a write that never started, never a farm made and reported as "Nothing was imported".
-            val fresh = SaveImportPreview.make(read.snapshot, read.freshDiff, dependencies.emptyFarm(), dependencies.itemNames())
+            val fresh = SaveImportPreviewSource(read.snapshot, read.freshDiff, dependencies.emptyFarm(), dependencies.itemNames())
+            fresh.preview
             dependencies.createFarm(read.snapshot.header, read.freshDiff, categories, farmhands)
-            SaveImportPhase.Applied(createdTitle(read.snapshot.header.farmName), appliedLines(fresh, categories, farmhands))
+            SaveImportPhase.Applied(
+                { createdTitle(read.snapshot.header.farmName) },
+                { appliedLines(fresh.preview, categories, farmhands) },
+            )
         }
     }
 
@@ -560,35 +612,35 @@ class SaveImportModel(
         /** At most two save reads at once, process-wide (ASV-498: two runs fit ART's JNI global table with room). */
         val READ_LIMIT: SaveReadLimit = SaveReadLimit(2)
 
-        const val UP_TO_DATE_TITLE: String = "Already up to date"
-        const val READING_TITLE: String = "Reading your save…"
-        const val INTRO_TEXT: String =
-            "Bring your progress in from a Stardew Valley save: the date and farm type, Community Center bundles, " +
-                "museum donations, fish caught, dishes cooked, friendship, crafting, shipped items, secret notes, " +
-                "monster goals and mastery. You'll see every change before anything is written."
-        const val CHOOSE_TITLE: String = "Choose Save Folder"
-        const val CREATE_TITLE: String = "Create New Farm from Save"
-        const val CANCEL_TITLE: String = "Cancel"
-        const val DONE_TITLE: String = "Done"
+        val UP_TO_DATE_TITLE: String get() = tr("Already up to date")
+        val READING_TITLE: String get() = tr("Reading your save…")
+        val INTRO_TEXT: String
+            get() = tr(
+            "Bring your progress in from a Stardew Valley save: the date and farm type, Community Center bundles, museum donations, fish caught, dishes cooked, friendship, crafting, shipped items, secret notes, monster goals and mastery. You'll see every change before anything is written.",
+            )
+        val CHOOSE_TITLE: String get() = tr("Choose Save Folder")
+        val CREATE_TITLE: String get() = tr("Create New Farm from Save")
+        val CANCEL_TITLE: String get() = tr("Cancel")
+        val DONE_TITLE: String get() = trc("SaveImportFeature", "Done")
 
-        const val COULDNT_OPEN_TITLE: String = "Couldn't open that"
-        const val COULDNT_OPEN_MESSAGE: String = "The picked items couldn't be opened. Try again."
+        val COULDNT_OPEN_TITLE: String get() = tr("Couldn't open that")
+        val COULDNT_OPEN_MESSAGE: String get() = tr("The picked items couldn't be opened. Try again.")
 
         /** Android only: the farm the screen imports into was deleted while the save was read. */
-        const val FARM_GONE_TITLE: String = "Farm not found"
-        const val FARM_GONE_MESSAGE: String = "The farm to import into no longer exists. Go back, choose a farm and try again."
+        val FARM_GONE_TITLE: String get() = tr("Farm not found")
+        val FARM_GONE_MESSAGE: String get() = tr("The farm to import into no longer exists. Go back, choose a farm and try again.")
 
-        const val NOTHING_IMPORTED_TITLE: String = "Nothing was imported"
-        const val APPLY_FAILED_MESSAGE: String = "Your farm couldn't be saved. Try again."
-        const val CREATE_FAILED_MESSAGE: String = "The new farm couldn't be saved. Try again."
+        val NOTHING_IMPORTED_TITLE: String get() = tr("Nothing was imported")
+        val APPLY_FAILED_MESSAGE: String get() = tr("Your farm couldn't be saved. Try again.")
+        val CREATE_FAILED_MESSAGE: String get() = tr("The new farm couldn't be saved. Try again.")
 
-        fun applyTitle(farmName: String): String = "Apply to “$farmName”"
+        fun applyTitle(farmName: String): String = tr("Apply to “%@”", farmName)
 
         /** After an apply; [farmName] is the farm's display name, as "Apply to …". iOS 263. */
-        fun importedTitle(farmName: String): String = "Imported into “$farmName”"
+        fun importedTitle(farmName: String): String = tr("Imported into “%@”", farmName)
 
         /** After a new farm; [farmName] is the save's farm name as written ([SaveHeader.farmName]). iOS 281. */
-        fun createdTitle(farmName: String): String = "Created “$farmName”"
+        fun createdTitle(farmName: String): String = tr("Created “%@”", farmName)
 
         /**
          * The applied rows: the titles of [preview]'s rows for [categories], in row order, then the players line for
@@ -601,30 +653,33 @@ class SaveImportModel(
         ): List<String> =
             preview.categories.filter { it.id in categories }.map { it.title } + SaveImportPreview.playersSummary(farmhands)
 
-        fun upToDateMessage(farmName: String): String = "“$farmName” already matches this save. Nothing to import."
+        fun upToDateMessage(farmName: String): String = tr("“%@” already matches this save. Nothing to import.", farmName)
 
         /** The title and text for a save that can't be read. iOS `message(for:)` (228-246). */
         fun message(error: Throwable): Pair<String, String> {
-            val versions = "The app reads saves from version 1.5 and 1.6."
+            val versions = tr("The app reads saves from version 1.5 and 1.6.")
             return when (error) {
                 is SaveParseError.UnsupportedVersion -> {
                     val found = error.found
-                    "Unsupported game version" to
+                    tr("Unsupported game version") to
                         if (found != null) {
-                            "This save is from game version $found. $versions"
+                            tr("This save is from game version %@. %@", found, versions)
                         } else {
-                            "This save has no game version, so it's older than 1.5. $versions"
+                            tr("This save has no game version, so it's older than 1.5. %@", versions)
                         }
                 }
                 SaveParseError.NotASaveFolder ->
-                    "Not a save" to
-                        "That isn't a Stardew Valley save. Choose the save's folder (named like Farmer_123456789), or " +
-                        "its farm file and SaveGameInfo."
+                    tr("Not a save") to
+                        tr(
+                            "That isn't a Stardew Valley save. Choose the save's folder (named like Farmer_123456789), or its farm file and SaveGameInfo.",
+                        )
                 is SaveParseError.MalformedXml ->
-                    "Damaged save" to "This save file is damaged near line ${error.line}, so it can't be read."
-                // Android only (ASV-548): English, D9's translations come in S9.
-                SaveParseError.TooLarge -> "Save too large" to "This save is too large for the app to read."
-                else -> "Couldn't read the save" to "Those files couldn't be read. Try choosing the save folder again."
+                    tr("Damaged save") to tr("This save file is damaged near line %@, so it can't be read.", error.line)
+                // Android only (ASV-548).
+                SaveParseError.TooLarge -> tr("Save too large") to tr("This save is too large for the app to read.")
+                else ->
+                    tr("Couldn't read the save") to
+                        tr("Those files couldn't be read. Try choosing the save folder again.")
             }
         }
     }
