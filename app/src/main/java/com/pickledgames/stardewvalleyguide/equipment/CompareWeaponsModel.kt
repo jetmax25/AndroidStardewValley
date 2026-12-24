@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.equipment
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
@@ -8,7 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 // ASV-314: iOS `WeaponComparisonViewModel` (`Packages/EquipmentFeature/Sources/EquipmentFeature/EquipmentViewModels.swift`
-// lines 128-153 and 217-266 at `034ccf35`). English constants for now: S9 moves the words to string resources (D9).
+// lines 128-153 and 217-266 at `034ccf35`). The words are read through the catalog (ASV-665).
 
 /**
  * What the comparison screen keeps for the session and restores through `rememberSaveable` (as Crafting's filters): the
@@ -170,22 +172,22 @@ class CompareWeaponsModel(private val catalog: EquipmentCatalog) {
 
     companion object {
         /** The bar title and the root row's title. */
-        const val TITLE: String = "Compare weapons"
+        val TITLE: String get() = tr("Compare weapons")
 
         /** The root row's stable key (`equipment.root.Compare weapons`): never localized (iOS SVG-538, R51). */
         const val KEY: String = "Compare weapons"
 
         /** The picker's search: the weapons list's placeholder, frozen once shipped (R24). */
-        val PLACEHOLDER: String = EquipmentCollection.WEAPONS.placeholder
+        val PLACEHOLDER: String get() = EquipmentCollection.WEAPONS.placeholder
 
         /** The Type section's stable key: never localized (iOS SVG-538, R51). */
         const val TYPE_SECTION_KEY: String = "Type"
-        const val TYPE_TITLE: String = "Type"
-        const val ALL_TYPES_TITLE: String = "All"
-        const val PICKED_TITLE: String = "Comparing"
-        const val BEST_TITLE: String = "Best"
-        const val WEAPONS_PLANK_TITLE: String = "Weapons"
-        const val PROMPT: String = "Pick two or three weapons to compare them side by side."
+        val TYPE_TITLE: String get() = tr("Type")
+        val ALL_TYPES_TITLE: String get() = trc("EquipmentFeature", "All")
+        val PICKED_TITLE: String get() = tr("Comparing")
+        val BEST_TITLE: String get() = tr("Best")
+        val WEAPONS_PLANK_TITLE: String get() = tr("Weapons")
+        val PROMPT: String get() = tr("Pick two or three weapons to compare them side by side.")
         const val MAX_PICKS: Int = 3
 
         /** One line per stat, each picked weapon's cell, the best highlighted; empty until two are picked. */

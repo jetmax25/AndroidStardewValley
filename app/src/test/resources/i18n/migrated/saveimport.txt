@@ -1,0 +1,3 @@
+# Packages ASV-667 translated (L10nSourceTest).
+saveimport
+ui/saveimport

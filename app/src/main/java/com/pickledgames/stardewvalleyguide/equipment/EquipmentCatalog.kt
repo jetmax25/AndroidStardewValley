@@ -2,33 +2,39 @@ package com.pickledgames.stardewvalleyguide.equipment
 
 import com.pickledgames.stardewvalleyguide.achievements.AchievementsTables
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerRow
 
 // ASV-312: iOS `EquipmentRows.swift` (`Packages/EquipmentFeature/Sources/EquipmentFeature/EquipmentRows.swift` at
-// `034ccf35`) and `EquipmentFeature.rowID(forItem:)` (`EquipmentFeature.swift:127-134`). English constants for now: S9
-// moves the words to string resources (decision D9).
+// `034ccf35`) and `EquipmentFeature.rowID(forItem:)` (`EquipmentFeature.swift:127-134`).
+// Words are read through the catalog (ASV-665).
 
 /** The five collections, each a tracker list with a frozen list id and placeholder (iOS `EquipmentCollection`, R24). */
 enum class EquipmentCollection(
     /** The list id's last part (`"weapons"`); never persisted on its own. */
     val raw: String,
     /** The list's bar title, its root row's title and its plank's. */
-    val title: String,
+    private val titleKey: String,
     /** Frozen once shipped (R24). */
-    val placeholder: String,
+    private val placeholderKey: String,
 ) {
-    WEAPONS("weapons", "Weapons", "Search weapons"),
-    RINGS("rings", "Rings", "Search rings"),
-    BOOTS("boots", "Boots", "Search boots"),
-    HATS("hats", "Hats", "Search hats"),
-    TRINKETS("trinkets", "Trinkets", "Search trinkets");
+    WEAPONS("weapons", L("Weapons"), L("Search weapons")),
+    RINGS("rings", L("Rings"), L("Search rings")),
+    BOOTS("boots", L("Boots"), L("Search boots")),
+    HATS("hats", L("Hats"), L("Search hats")),
+    TRINKETS("trinkets", L("Trinkets"), L("Search trinkets"));
+
+    val title: String get() = tr(titleKey)
+
+    val placeholder: String get() = tr(placeholderKey)
 
     /** Frozen once shipped (R24): `equipment.<raw>`. */
     val listId: String get() = "equipment.$raw"
 
     /**
      * The stable English name a root row's test tag is built from (iOS `key`, `EquipmentRows.swift:26-36`): its own
-     * literals, never [title], so it stays English when S9 translates the titles (SVG-538, R51).
+     * literals, never [title], so it stays English while the title is translated (SVG-538, R51).
      */
     val key: String
         get() = when (this) {
@@ -152,7 +158,7 @@ class EquipmentCatalog(
         }
         EquipmentCollection.RINGS -> rings.map { entry(it, collection, it.effect, ring = it) }
         EquipmentCollection.BOOTS -> boots.map {
-            entry(it, collection, "Defense ${it.defense} · Immunity ${it.immunity}", boots = it)
+            entry(it, collection, tr("Defense %@ · Immunity %@", it.defense, it.immunity), boots = it)
         }
         EquipmentCollection.HATS -> hats.map { hat ->
             val names = rewards(hat.itemId).map(HatReward::name)
@@ -224,7 +230,7 @@ class EquipmentCatalog(
     /** "3 / 62 owned". */
     fun ownedLine(collection: EquipmentCollection, owned: Set<String>): String {
         val all = entries(collection)
-        return "${all.count { it.id in owned }} / ${all.size} owned"
+        return tr("%@ / %@ owned", all.count { it.id in owned }, all.size)
     }
 
     // Hats → achievements (gate G1)
@@ -247,30 +253,30 @@ class EquipmentCatalog(
     companion object {
         /** A game place name: stays English (iOS SVG-462 Q8). */
         const val ISLAND_BADGE = "Ginger Island"
-        const val MASTERY_BADGE = "After Combat Mastery"
+        val MASTERY_BADGE: String get() = tr("After Combat Mastery")
 
         /** "Reward for: Ol' Mariner, …". */
-        fun rewardText(names: List<String>): String = "Reward for: ${names.joinToString(", ")}"
+        fun rewardText(names: List<String>): String = tr("Reward for: %@", names.joinToString(", "))
 
         fun sectionTitle(kind: WeaponKind): String = when (kind) {
-            WeaponKind.SWORD -> "Swords"
-            WeaponKind.DAGGER -> "Daggers"
-            WeaponKind.CLUB -> "Clubs"
-            WeaponKind.SLINGSHOT -> "Slingshots"
+            WeaponKind.SWORD -> tr("Swords")
+            WeaponKind.DAGGER -> tr("Daggers")
+            WeaponKind.CLUB -> tr("Clubs")
+            WeaponKind.SLINGSHOT -> tr("Slingshots")
         }
 
         fun title(kind: WeaponKind): String = when (kind) {
-            WeaponKind.SWORD -> "Sword"
-            WeaponKind.DAGGER -> "Dagger"
-            WeaponKind.CLUB -> "Club"
-            WeaponKind.SLINGSHOT -> "Slingshot"
+            WeaponKind.SWORD -> tr("Sword")
+            WeaponKind.DAGGER -> tr("Dagger")
+            WeaponKind.CLUB -> tr("Club")
+            WeaponKind.SLINGSHOT -> tr("Slingshot")
         }
 
         /** "Sword · Level 13 · 60–80 damage"; a slingshot says only its kind. */
         fun summary(weapon: WeaponRow): String {
             val parts = mutableListOf(title(weapon.kind))
-            weapon.level?.let { parts += "Level $it" }
-            if (weapon.damageMin != null) parts += "${WeaponComparison.text(WeaponComparison.Stat.DAMAGE, weapon)} damage"
+            weapon.level?.let { parts += tr("Level %@", it) }
+            if (weapon.damageMin != null) parts += tr("%@ damage", WeaponComparison.text(WeaponComparison.Stat.DAMAGE, weapon))
             return parts.joinToString(" · ")
         }
 

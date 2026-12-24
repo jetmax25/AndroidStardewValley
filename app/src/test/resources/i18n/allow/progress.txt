@@ -1,0 +1,62 @@
+# literal<TAB>reason. "id:" = identity literal in the source only.
+Achievements	id: guide-data table name or stored id
+EradicationGoals	id: guide-data table name or stored id
+Monsters	id: guide-data table name or stored id
+PerfectionCategories	id: guide-data table name or stored id
+Stardrops	id: guide-data table name or stored id
+ShippingCollection	id: guide-data table name or stored id
+PerfectionFriendship	id: guide-data table name or stored id
+Skills	id: guide-data table name or stored id
+Professions	id: guide-data table name or stored id
+Mastery	id: guide-data table name or stored id
+SkillRules	id: guide-data table name or stored id
+ProfessionModifiers	id: guide-data table name or stored id
+GrowthModifiers	id: guide-data table name or stored id
+Weapons	id: table name or the collection key in test tags
+Rings	id: table name or the collection key in test tags
+Boots	id: table name or the collection key in test tags
+Hats	id: table name or the collection key in test tags
+Trinkets	id: table name or the collection key in test tags
+Compare weapons	id: saved section key or test tag
+Type	id: saved section key or test tag
+Damage	id: stat key in test tags
+Speed	id: stat key in test tags
+Crit. chance	id: stat key in test tags
+Crit. power	id: stat key in test tags
+Defense	id: stat key in test tags
+Precision	id: stat key in test tags
+Son of Crimsonfish	id: guide-data name matched in code
+Ms. Angler	id: guide-data name matched in code
+Legend II	id: guide-data name matched in code
+Radioactive Carp	id: guide-data name matched in code
+Glacierfish Jr.	id: guide-data name matched in code
+Pirate Cove	id: guide-data name matched in code
+Lionfish	id: guide-data name matched in code
+Quarry Mine	iOS leaves it English (MonsterText.swift:16)
+Mutant Bug Lair	iOS leaves it English (MonsterText.swift:17)
+Ginger Island	id: equipment's island badge, English as iOS (EquipmentRows.swift:91), and the place matched in PerfectionTrackers; only the equipment sweeps allow it (progress-island)
+Stardew Guide Feedback	iOS leaves it English (FeedbackComposer.swift subject)
+Stardew Guide: Missing/Incorrect Info	iOS leaves it English (FeedbackComposer.swift subject)
+Stardew Guide: Incorrect info — 	iOS leaves it English (FeedbackComposer.swift)
+Screen and item: 	iOS leaves it English (FeedbackComposer.swift body)
+Device: ${}	iOS leaves it English (FeedbackComposer.swift diagnostics)
+FeedbackMessage(recipient=${}, subject=${})	id: toString for test failure messages
+App Version: ${}	iOS leaves it English (FeedbackComposer.swift diagnostics)
+Android Version: ${}	iOS leaves it English (FeedbackComposer.swift diagnostics)
+ or 	iOS joins the professions with an English "or"
+Farming	guide-data name that is also a catalog key (D9)
+Fishing	guide-data name that is also a catalog key (D9)
+Combat	guide-data name that is also a catalog key (D9)
+Artisan	guide-data name that is also a catalog key (D9)
+Rusty Sword	guide-data name that is also a catalog key (D9)
+pickledgamesinc@gmail.com	support address, as iOS
+stardewvalleywiki.com	host name
+Spring	shipping season names stay English, as iOS (PerfectionLists.swift:120)
+Summer	shipping season names stay English, as iOS (PerfectionLists.swift:120)
+Fall	shipping season names stay English, as iOS (PerfectionLists.swift:120)
+Winter	shipping season names stay English, as iOS (PerfectionLists.swift:120)
+The Sewers	guide-data place name
+10,000g	gold figure, format as iOS
+Monster drops	guide-data source text that is also a catalog key (D9)
+Tiller	guide-data name that is also a catalog key (D9)
+Agriculturist	guide-data name that is also a catalog key (D9)

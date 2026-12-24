@@ -7,13 +7,14 @@ import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.FestivalRow
 import com.pickledgames.stardewvalleyguide.guidedata.FishRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
+import java.util.Locale
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import java.util.Locale
 
 // ASV-353: the Perfection screen's "Next best step", a port of iOS `NextBestStep`
 // (`Packages/PerfectionFeature/Sources/PerfectionFeature/NextBestStep.swift:1-80`) and the production candidates
@@ -113,7 +114,7 @@ object NextBestStep {
         val suffix = if (best.gain > 0) {
             "+${String.format(Locale.ROOT, "%.2f", best.gain)}%"
         } else {
-            "${best.count.total - best.count.completed} left for +${best.category.weight}%"
+            tr("%@ left for +%@%%", best.count.total - best.count.completed, best.category.weight)
         }
         return NextBestStepSuggestion(best.candidate.kind, best.candidate.target, best.gain, "${best.candidate.label} ($suffix)")
     }
@@ -144,27 +145,27 @@ object NextBestStep {
                 PerfectionCategoryKind.STARDROPS ->
                     data.stardrops.sortedBy { it.inGameOrder }
                         .firstOrNull { state.stardrops[it.id]?.done != true && doable.isDoable(it) }
-                        ?.let { NextBestStepCandidate(kind, "Get the ${it.name} stardrop", NextBestStepTarget.Stardrop(it.id)) }
+                        ?.let { NextBestStepCandidate(kind, tr("Get the %@ stardrop", it.name), NextBestStepTarget.Stardrop(it.id)) }
                 PerfectionCategoryKind.PRODUCE_SHIPPED ->
                     data.shipping.sortedBy { it.inGameOrder }
                         .firstOrNull { it.id !in state.shipped && doable.isDoable(it) }
-                        ?.let { NextBestStepCandidate(kind, "Ship ${it.name}", NextBestStepTarget.Shipped(it.id, it.itemId)) }
+                        ?.let { NextBestStepCandidate(kind, tr("Ship %@", it.name), NextBestStepTarget.Shipped(it.id, it.itemId)) }
                 PerfectionCategoryKind.FISH_CAUGHT ->
                     state.fish.firstOrNull {
                         it.name !in PerfectionCounting.FISH_EXCLUDED_FROM_PERFECTION &&
                             it.id !in state.caughtFish && doable.isDoable(it)
                     }?.let {
-                        NextBestStepCandidate(kind, "Catch a ${it.name}", NextBestStepTarget.Fish(it.name, it.itemId.ifBlank { null }))
+                        NextBestStepCandidate(kind, tr("Catch a %@", it.name), NextBestStepTarget.Fish(it.name, it.itemId.ifBlank { null }))
                     }
                 PerfectionCategoryKind.GOLDEN_WALNUTS ->
-                    if (doable.walnutsDoable) category(kind, "Find a Golden Walnut") else null
-                PerfectionCategoryKind.OBELISKS -> category(kind, "Build an obelisk")
-                PerfectionCategoryKind.GOLDEN_CLOCK -> category(kind, "Build the Gold Clock")
-                PerfectionCategoryKind.MONSTER_SLAYER -> category(kind, "Finish a Monster Eradication Goal")
-                PerfectionCategoryKind.GREAT_FRIENDS -> category(kind, "Befriend another villager")
-                PerfectionCategoryKind.FARMER_LEVEL -> category(kind, "Gain a skill level")
-                PerfectionCategoryKind.COOKING_RECIPES -> category(kind, "Cook a new recipe")
-                PerfectionCategoryKind.CRAFTING_RECIPES -> category(kind, "Craft a new recipe")
+                    if (doable.walnutsDoable) category(kind, tr("Find a Golden Walnut")) else null
+                PerfectionCategoryKind.OBELISKS -> category(kind, tr("Build an obelisk"))
+                PerfectionCategoryKind.GOLDEN_CLOCK -> category(kind, tr("Build the Gold Clock"))
+                PerfectionCategoryKind.MONSTER_SLAYER -> category(kind, tr("Finish a Monster Eradication Goal"))
+                PerfectionCategoryKind.GREAT_FRIENDS -> category(kind, tr("Befriend another villager"))
+                PerfectionCategoryKind.FARMER_LEVEL -> category(kind, tr("Gain a skill level"))
+                PerfectionCategoryKind.COOKING_RECIPES -> category(kind, tr("Cook a new recipe"))
+                PerfectionCategoryKind.CRAFTING_RECIPES -> category(kind, tr("Craft a new recipe"))
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.equipment
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,12 +81,12 @@ class EquipmentPageModel private constructor(
     }
 
     companion object {
-        const val OWNED_TITLE: String = "Owned"
-        const val STATS_TITLE: String = "Stats"
-        const val SOURCES_TITLE: String = "Where to find"
-        const val REWARDS_TITLE: String = "Achievement"
-        const val ISLAND_NOTE: String = "Can be had once Ginger Island is unlocked."
-        const val MASTERY_NOTE: String = "Trinkets drop once the Combat Mastery perk is claimed."
+        val OWNED_TITLE: String get() = trc("EquipmentFeature", "Owned")
+        val STATS_TITLE: String get() = tr("Stats")
+        val SOURCES_TITLE: String get() = tr("Where to find")
+        val REWARDS_TITLE: String get() = tr("Achievement")
+        val ISLAND_NOTE: String get() = tr("Can be had once Ginger Island is unlocked.")
+        val MASTERY_NOTE: String get() = tr("Trinkets drop once the Combat Mastery perk is claimed.")
 
         /** The card in place of the box: trinkets wait for Combat Mastery, every other gated row for the island. */
         fun waitNote(collection: EquipmentCollection): String =
@@ -125,16 +127,16 @@ class EquipmentPageModel private constructor(
             entry.weapon?.let { weapon ->
                 val lines = mutableListOf(EquipmentCatalog.summary(weapon))
                 for (stat in WeaponComparison.Stat.entries) lines += "${stat.title}: ${WeaponComparison.text(stat, weapon)}"
-                if (weapon.knockback != 0) lines += "Knockback: ${WeaponComparison.signed(weapon.knockback)}"
+                if (weapon.knockback != 0) lines += tr("Knockback: %@", WeaponComparison.signed(weapon.knockback))
                 weapon.special?.let { lines += it }
                 return lines
             }
             entry.ring?.let { return listOf(it.effect) }
-            entry.boots?.let { return listOf("Defense: ${it.defense}", "Immunity: ${it.immunity}") }
+            entry.boots?.let { return listOf(tr("Defense: %@", it.defense), tr("Immunity: %@", it.immunity)) }
             entry.trinket?.let { trinket ->
                 return listOfNotNull(
-                    trinket.reforgeStat?.let { "Re-forging changes: $it" },
-                    trinket.maxStat?.let { "Best: $it" },
+                    trinket.reforgeStat?.let { tr("Re-forging changes: %@", it) },
+                    trinket.maxStat?.let { tr("Best: %@", it) },
                 )
             }
             return emptyList()
