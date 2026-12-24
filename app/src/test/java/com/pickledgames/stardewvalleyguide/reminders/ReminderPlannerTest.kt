@@ -18,6 +18,7 @@ import com.pickledgames.stardewvalleyguide.today.TodayTodo
 import com.pickledgames.stardewvalleyguide.today.TodayVillager
 import com.pickledgames.stardewvalleyguide.today.TodayVillagerLocation
 import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -224,10 +225,13 @@ class ReminderPlannerTest {
     fun deliveryIsTheNextOccurrenceOfTheChosenTime() {
         fun at(day: Int, hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 11, day, hour, minute)
         val seven = 19 * 60
-        assertEquals(at(17, 19), ReminderPlanner.deliveryTime(at(16, 20), seven))
-        assertEquals(at(16, 19), ReminderPlanner.deliveryTime(at(16, 18), seven))
-        assertEquals("exactly 19:00 → tomorrow", at(17, 19), ReminderPlanner.deliveryTime(at(16, 19), seven))
-        assertEquals(at(16, 9, 15), ReminderPlanner.deliveryTime(at(16, 9, 14), 9 * 60 + 15))
-        assertTrue(ReminderPlanner.deliveryTime(at(16, 19).plusSeconds(1), seven) == at(17, 19))
+        val zone = ZoneId.of("America/New_York")
+        fun next(now: LocalDateTime, minutes: Int) =
+                ReminderPlanner.deliveryTime(now.atZone(zone).toInstant(), zone, minutes)
+        assertEquals(at(17, 19), next(at(16, 20), seven))
+        assertEquals(at(16, 19), next(at(16, 18), seven))
+        assertEquals("exactly 19:00 → tomorrow", at(17, 19), next(at(16, 19), seven))
+        assertEquals(at(16, 9, 15), next(at(16, 9, 14), 9 * 60 + 15))
+        assertEquals(at(17, 19), next(at(16, 19).plusSeconds(1), seven))
     }
 }

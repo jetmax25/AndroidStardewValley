@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraphBuilder
@@ -25,6 +26,7 @@ import com.pickledgames.stardewvalleyguide.more.SoundEffectsSetting
 import com.pickledgames.stardewvalleyguide.more.packAttributions
 import com.pickledgames.stardewvalleyguide.settings.AppSettings
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependenciesProvider
+import com.pickledgames.stardewvalleyguide.ui.reminders.ProSettingsRoute
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 
 /*
@@ -37,6 +39,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 object MoreRoutes {
     /** The More screen, on [tab]. */
     fun more(tab: ShellTab): String = "${tab.route}/more"
+
+    /** The Pro settings screen, on [tab] (ASV-623). */
+    fun proSettings(tab: ShellTab): String = "${tab.route}/proSettings"
 }
 
 /**
@@ -44,7 +49,7 @@ object MoreRoutes {
  * and font settings ([AppSettings], the file the shell's theme follows, so a font picked here redraws the shell at
  * once), the installed packs' attributions, the shell's feedback composer (this screen's own over its context when the
  * host has none, so the Contact rows still mail or show "Email Not Available"), the wiki and licence opened outside the
- * app, no Pro settings until S8, and [privacyOptions]' presenter, none until S8 (so no device lists Privacy; iOS
+ * app, the Pro settings row (which pushes `proSettings` on the same tab, registered here too), and [privacyOptions]' presenter, none until S8 (so no device lists Privacy; iOS
  * `MoreFeature.swift:46-47, 94`).
  *
  * The bar draws at once; the list waits for the attributions. A tab switch disposes this composition (the shell's
@@ -69,7 +74,13 @@ fun NavGraphBuilder.moreDestinations(
         val presenter = remember(context) { privacyOptions(context) }
         val privacyRequired = rememberSaveable { presenter?.isRequired == true }
         val privacy = remember(presenter, privacyRequired) { presenter?.let { SnapshotPrivacyOptions(it, privacyRequired) } }
-        MoreScreen(rememberMoreModel(context, dependencies.guideData, attributions, feedback, privacy), feedback)
+        val openProSettings by rememberUpdatedState { dependencies.push(MoreRoutes.proSettings(tab)) }
+        val model = rememberMoreModel(context, dependencies.guideData, attributions, feedback, privacy) { openProSettings() }
+        MoreScreen(model, feedback)
+    }
+    composable(MoreRoutes.proSettings(tab)) {
+        val dependencies = deps(tab)
+        ProSettingsRoute(dependencies.farmStore, onShowPaywall = dependencies.openPro)
     }
 }
 
@@ -91,14 +102,14 @@ private fun rememberMoreModel(
     attributions: List<AboutAttribution>?,
     feedback: FeedbackComposer,
     privacyOptions: PrivacyOptionsPresenting?,
+    openProSettings: () -> Unit,
 ): MoreModel? = remember(context, guideData, attributions, feedback, privacyOptions) {
     if (attributions == null) return@remember null
     val settings = AppSettings.create(context)
     MoreModel(
         soundEffects = SoundEffectsSetting(settings.isMuted, settings::setMuted),
         fontStyle = FontStyleSetting(settings.fontStyle, settings::setFontStyle),
-        // S8 supplies the Pro settings screen; until then the Pro section is absent.
-        proSettings = null,
+        proSettings = openProSettings,
         attributions = attributions,
         diagnostics = FeedbackDiagnostics::current,
         openUrl = { url -> openOutside(context, url) },

@@ -72,6 +72,8 @@ class ExploreDependencies(
     val listDisplayOptions: ListDisplayOptionsStore,
     val sprite: (iosName: String?) -> Int,
     val backStackEntry: (route: String) -> ViewModelStoreOwner? = { null },
+    /** The app's one paywall opener (`ShellNavigator.openPro()`, ASV-602); nothing outside the shell. */
+    val openPro: () -> Unit = {},
 )
 
 /**
@@ -95,6 +97,7 @@ fun rememberExploreDependencies(tab: ShellTab, navigator: ShellNavigator): Explo
             listDisplayOptions = ListDisplayOptionsStore.create(context),
             sprite = exploreSpriteLookup(context),
             backStackEntry = navigator::backStackEntry,
+            openPro = navigator::openPro,
         )
     }
 }
