@@ -88,6 +88,12 @@ Compared with generated `strings.xml` + `R.string` (rejected):
 | `zh` with region TW, HK or MO is English even with script Hans. | The ticket's rule read literally. |
 | The key check and the stored-translation check run over all of `src/main`; the unwrapped-literal check only over listed paths. A listed path that does not exist fails. | A bad key or a cached translation is wrong anywhere. |
 | Extra test file `l10n/L10nReset.kt` (the rule, the asset and in-memory sources, the allow-file reader); the application's install is tested in `L10nShellActivityTest`. | Shared by the nine tickets' tests; `StardewApp` had no test for the new calls. |
+| Added `trnc(table, count, one, other, …)` to the API. | A counted string whose key differs between tables (`%@: %lld hearts`; ASV-661, 667) could not be written. |
+| `ShellActivity` saves the language it drew, and on a change restores from a parcel copy of the saved state. | Saving `L10n.language` misses a change the application installed first; clearing the models emptied the maps the new screens restored from, losing typed text. |
+| `pseudo` wraps the translation's own text, never its arguments (replaces "wraps every result"). | An English argument inside a translated string was invisible to the sweep. |
+| The sweep excuses no guide string that is also a catalog key and skips metadata fields; it excuses Material 3's own dialog, sheet and tooltip words. | English titles such as `Quests` passed. A real exception goes in an allow file. |
+| `.github/workflows/android.yml` (outside the Files line) runs `sync_ios_strings.py --check`. | CI does not run the validate command; it lists its checks. |
+| The source test does not follow copies of getters (`A(Words.DONE)`, `val ROWS = build()`). | It would need the call graph across files; the worked example says to use a getter. |
 | Out-of-list test edit: `crops/CropsListModelTest.kt`, two `private const val` to `private val`. | Compile fix for `const` to getter; no assertion changed. |
 
 ## Close-out
@@ -97,7 +103,7 @@ Compared with generated `strings.xml` + `R.string` (rejected):
 | Command | Result |
 |---|---|
 | `verifyRoborazziDebug --tests '*.ui.design.*' '*.ui.shell.*' '*.farm.*' '*.ui.farm.*' '*.crops.*' '*.widgets.*' '*.l10n.*'` | BUILD SUCCESSFUL; no golden changed |
-| `testDebugUnitTest --tests '*.l10n.*'` | 42 tests, BUILD SUCCESSFUL |
+| `testDebugUnitTest --tests '*.l10n.*'` | 52 tests, BUILD SUCCESSFUL |
 | `assembleDebug lintDebug processReleaseMainManifest` | BUILD SUCCESSFUL |
 | `check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check`, `sync_ios_strings.py --check` | all pass |
 | `sync_ios_strings.py --check` after appending one space to `ios/de.json` | `edited by hand: de.json`, exit 1; restored: exit 0 |
@@ -119,7 +125,7 @@ Nothing changes: they draw from `res/values/strings.xml` and never call `tr`. Th
 
 ### Tests proven to fail
 
-Each of the 42 tests in the eight `l10n` classes failed with its behaviour removed, then passed restored:
+Each of the first 42 tests in the eight `l10n` classes failed with its behaviour removed, then passed restored:
 
 | Removed or broken | Failed |
 |---|---|
@@ -131,6 +137,21 @@ Each of the 42 tests in the eight `l10n` classes failed with its behaviour remov
 | `viewModelStore.clear()`, debug `localeConfig`, `install` in `onCreate`, `install` in `onConfigurationChanged` | all 3 `L10nShellActivityTest` |
 | Unwrapped badge, switcher, farm line, sort-menu and empty-state words; `trc` table ignored | all 5 `ComponentL10nTest` |
 
+After the review of `ba3e407d`, each new guard was broken once and failed, then passed restored:
+
+| Removed or broken | Failed |
+|---|---|
+| The parcel copy of the saved state | `aNoteBeingTyped_survivesTheChange` |
+| Saving the drawn language | `theApplicationInstallingFirst_stillGivesNewModels` |
+| `resources.configuration` in `onConfigurationChanged` | `theApplicationInstallsItsLanguage_andFollowsAChange` |
+| `trnc`'s table | `trncReadsACountedStringFromItsTable` |
+| The early return while a language loads | `aLanguageStillLoadingIsNotReadAgain` |
+| `trnc` in the scan | `aCountedStringNamesItsTableThroughTrnc` |
+| The tag exemption's limit | `aTagOrRouteNameExcusesOnlyItsOwnString` |
+| Metadata skip, catalog-key rule, library words, arguments left unmarked | the four new `L10nSweepTest` cases (and `pseudoWrapsEveryResultOnce`) |
+
+The two activity tests also failed on the code of `ba3e407d` before the fix.
+
 ### Worked example for ASV-661 to 668
 
 No shared file needs an edit: each ticket adds its own four files.
@@ -140,6 +161,7 @@ No shared file needs an edit: each ticket adds its own four files.
 val TITLE: String get() = tr("Shops")                        // was const val
 Text(trc("CoreUI", "Done"))                                  // differs between iOS tables
 Text(trn(count, "%lld animal", "%lld animals"))              // no "s" built by hand
+trnc("SaveImportFeature", hearts, "%@: %lld heart", "%@: %lld hearts", name, hearts)  // counted and differs
 enum class Tab(val title: String) { TODAY(L("Today")) }      // draw with tr(tab.title) or trc(table, tab.title)
 ```
 
@@ -174,9 +196,18 @@ class ShopsL10nTest {
 
 - `python3 tools/sync_ios_strings.py --find "<English>"` gives the iOS key and tables.
 - `ListDisplayOptionsMenu.Section(title, choices)` uses the title as its saved key: with a translated title, use `Section(key, title, choices)` and keep the English key.
-- The source test cannot see a `val` that copies another object's getter (`val X = StardewComponentStrings.DONE`): write `get()`.
+- The source test cannot see a stored copy of a translating getter (`val X = StardewComponentStrings.DONE`, `A(Words.DONE)` in an enum entry, `val ROWS = build()`): write `get()`.
+- The sweep no longer excuses a guide-data string that is also a catalog key (`Summer`, `Fishing`, `Community Center`). Where the screen really draws guide data, add it to the group's allow file with the reason.
+- A value passed into `tr` must itself be translated, or be a seeded name, guide data or a number: the sweep sees it.
 - It scans `src/main` only, not `src/debug` (`ShellActivity`).
-- Not translated values passed into `tr` are inside its `⟦…⟧` span, so a sweep does not see them.
+
+### For ASV-668: widgets and notifications get no sweep
+
+`L10nSweep` walks Compose semantics, so it reaches neither. Test them like this, with `L10nReset`:
+
+- Widgets (`runGlanceAppWidgetUnitTest`, as `WidgetContentTest`): `L10n.pseudo = true`, then assert each line with `onNode(hasTextEqualTo(tr("…")))`: an unwrapped literal does not match.
+- Notifications (as `ReminderReceiversTest`): with `pseudo` on, take `EXTRA_TITLE` and `EXTRA_TEXT`, remove the `⟦…⟧` spans and seeded names, and assert no letter is left.
+- Both: run again after `L10nTestAssets.use("de")` and assert `L10n.misses` is empty.
 
 ### Left over
 
