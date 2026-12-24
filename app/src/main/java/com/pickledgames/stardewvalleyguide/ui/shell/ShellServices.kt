@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -124,7 +125,17 @@ class ShellServices(
                 onDispose { dwell.detach() }
             }
         }
-        CompositionLocalProvider(LocalShellBanner provides banner, content = content)
+        // ASV-671: the same timing for the pages in the detail columns, over the content column's top screen.
+        val columnDwell: DetailDwellFactory? = remember(navController) {
+            ads?.let {
+                { controller, under ->
+                    DetailDwellTracker(controller, under = under) { kind, millis ->
+                        interstitials.onDetailLeft(kind, millis, session, activity, navController::openPro)
+                    }
+                }
+            }
+        }
+        CompositionLocalProvider(LocalShellBanner provides banner, LocalShellDwell provides columnDwell, content = content)
     }
 
     /** ASV-607: the review prompt keeps away from the Pro page and Import from Save. Its own scope recomposes. */

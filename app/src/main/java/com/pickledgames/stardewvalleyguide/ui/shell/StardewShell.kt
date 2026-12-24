@@ -31,6 +31,16 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.navigation.NavGraph
+import androidx.navigation.createGraph
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import androidx.navigationevent.compose.rememberNavigationEventDispatcherOwner
+import com.pickledgames.stardewvalleyguide.ui.design.LocalPageBack
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -148,7 +158,8 @@ object ShellStrings {
 }
 
 /**
- * The new app's root (ASV-007, iOS `AppShellCoordinator.makeRootTabBarController`): the five
+ * The new app's root (ASV-671: [detailColumns] hold a page beside the list in a wide window, [DetailColumns];
+ * ASV-007, iOS `AppShellCoordinator.makeRootTabBarController`): the five
  * tabs' screens over the wooden tab strip, or, in a wide and tall enough window (ASV-670, [ShellLayoutChooser]),
  * beside a sidebar of the same five ([StardewSidebar]) with no strip. The `NavHost` stands at the same composition
  * path in both layouts, so a rotation or a fold keeps every screen's saved state: never move it into an `if`. A tap on
@@ -204,21 +215,15 @@ fun StardewShell(
     startTab: ShellTab = ShellTab.Today,
     navController: NavHostController = rememberNavController(),
     todayRoot: (@Composable (ShellNavigator) -> Unit)? = null,
+    detailColumns: DetailColumns = rememberDetailColumns(navController),
 ) {
-    val navigator = remember(navController) { ShellNavigator(navController) }
+    val navigator = remember(navController, detailColumns) { ShellNavigator(navController, detailColumns) }
     // Read only inside a villager destination once it is opened, so a shell drawn without a
     // ShellEnvironment (the hub screenshots) never builds one.
     // ASV-402: each provider also hands the farm-switch watch the environment (the first one opened starts it); ASV-407:
     // so does Today's own root.
     val farmSwitch = remember { ProgressKeyWatch() }
-    val villagersDependencies: VillagersDependenciesProvider =
-        remember(navigator) { { tab -> farmSwitch.Attach(); rememberVillagersDependencies(tab, navigator) } }
-    val checklistsDependencies: ChecklistsDependenciesProvider =
-        remember(navigator) { { tab -> farmSwitch.Attach(); rememberChecklistsDependencies(tab, navigator) } }
-    val farmDependencies: FarmDependenciesProvider =
-        remember(navigator) { { tab -> farmSwitch.Attach(); rememberFarmDependencies(tab, navigator) } }
-    val exploreDependencies: ExploreDependenciesProvider =
-        remember(navigator) { { tab -> farmSwitch.Attach(); rememberExploreDependencies(tab, navigator) } }
+    val providers = rememberTabProviders(navigator, farmSwitch)
     val entry by navController.currentBackStackEntryAsState()
     val selected = entry?.destination?.hierarchy
         ?.firstNotNullOfOrNull { destination -> ShellTab.entries.firstOrNull { it.route == destination.route } }
@@ -233,6 +238,8 @@ fun StardewShell(
             // day change or a rename).
             progressKeys(source.store, source.coop).drop(1).collect {
                 staleTabs = (staleTabs + ShellTab.entries.filter { it != selectedNow }.map { it.key }).distinct()
+                // ASV-671: a detail beside any list, the shown one's too, showed the old farm or player.
+                detailColumns.closeAll()
             }
         }
     }
@@ -268,7 +275,30 @@ fun StardewShell(
     val window = LocalWindowInfo.current.containerSize
     val density = LocalDensity.current.density
     val widthDp = (window.width / density).roundToInt()
-    val split = ShellLayoutChooser.layout(widthDp, (window.height / density).roundToInt()) == ShellLayout.SPLIT
+    val layout = ShellLayoutChooser.layout(widthDp, (window.height / density).roundToInt())
+    val split = layout == ShellLayout.SPLIT
+    // ASV-671: the detail columns, one per section.
+    val sideBySide = split && DetailRouter.columnAvailable(widthDp)
+    detailColumns.layout = layout
+    detailColumns.columnAvailable = sideBySide
+    val graphs = rememberColumnGraphs(detailColumns, farmSwitch)
+    val detailEntry by detailColumns.controller(selected).currentBackStackEntryAsState()
+    val detailOpen = detailEntry != null && detailEntry?.destination?.route != DetailColumns.EMPTY
+    val dwell = LocalShellDwell.current
+    ShellTab.entries.forEach { tab ->
+        DisposableEffect(detailColumns, dwell) {
+            val tracker = dwell?.invoke(detailColumns.controller(tab)) { navController.currentBackStackEntry }
+            tracker?.attach()
+            detailColumns.setTracker(tab, tracker)
+            onDispose {
+                tracker?.detach()
+                detailColumns.setTracker(tab, null)
+            }
+        }
+    }
+    LaunchedEffect(selected) { detailColumns.shown(selected) }
+    LaunchedEffect(detailColumns) { navController.currentBackStack.collect(detailColumns::contentChanged) }
+    val columnState = rememberSaveableStateHolder()
     // The tab whose hub search Ctrl+F asked for, until that hub has focused it.
     var searchRequest by remember { mutableStateOf<ShellTab?>(null) }
     var bannerHeight by remember { mutableIntStateOf(0) }
@@ -296,7 +326,13 @@ fun StardewShell(
     // A tap on a strip button or a sidebar row: the chosen one returns to its root.
     val tap: (Int) -> Unit = { index ->
         val tab = ShellTab.entries[index]
-        if (tab == selected) navController.popBackStack(tab.rootRoute, inclusive = false) else show(tab)
+        if (tab == selected) {
+            navController.popBackStack(tab.rootRoute, inclusive = false)
+            // ASV-671: the chosen section's detail goes too, one opened on the hub included.
+            detailColumns.close(tab, userLeft = true)
+        } else {
+            show(tab)
+        }
     }
 
     if (split) {
@@ -306,6 +342,8 @@ fun StardewShell(
                 // Today has no hub search.
                 if (selected != ShellTab.Today) {
                     navController.popBackStack(selected.rootRoute, inclusive = false)
+                    // A detail covering the hub would hide the search it asks for.
+                    if (!sideBySide) detailColumns.close(selected, userLeft = true)
                     searchRequest = selected
                 }
             },
@@ -342,11 +380,9 @@ fun StardewShell(
                     },
                 ),
         ) {
-            NavHost(
-                navController = navController,
-                startDestination = startTab.route,
-                // No status-bar padding here: each destination insets its own content, so a backdrop
-                // (the item screen's) can draw under the status bar, as iOS's ignores the safe area.
+            DetailArea(
+                open = detailOpen,
+                sideBySide = sideBySide,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
@@ -361,50 +397,130 @@ fun StardewShell(
                             Modifier
                         },
                     ),
-            ) {
-                ShellTab.entries.forEach { tab ->
-                    navigation(route = tab.route, startDestination = tab.rootRoute) {
-                        composable(tab.rootRoute) {
-                            if (tab == ShellTab.Today) {
-                                if (todayRoot != null) {
-                                    todayRoot(navigator)
-                                } else {
-                                    farmSwitch.Attach()
-                                    TodayRoute(navigator)
+                content = {
+                    // ASV-671: while a detail is open, Back is the detail's alone (column first, then content), so
+                    // every handler under the content column stands down, and a content page's own "go back" pops
+                    // the content stack rather than asking the activity, which would answer with the detail.
+                    val back = rememberNavigationEventDispatcherOwner(enabled = !detailOpen)
+                    val pageBack: (() -> Unit)? = remember(detailOpen) {
+                        if (detailOpen) ({ navController.popBackStack(); Unit }) else null
+                    }
+                    CompositionLocalProvider(
+                        LocalNavigationEventDispatcherOwner provides back,
+                        LocalPageBack provides pageBack,
+                    ) {
+                        NavHost(
+                            navController = navController,
+                            startDestination = startTab.route,
+                            // No status-bar padding here: each destination insets its own content, so a backdrop
+                            // (the item screen's) can draw under the status bar, as iOS's ignores the safe area.
+                        ) {
+                            ShellTab.entries.forEach { tab ->
+                                navigation(route = tab.route, startDestination = tab.rootRoute) {
+                                    tabDestinations(tab, navigator, providers) {
+                                        if (tab == ShellTab.Today) {
+                                            if (todayRoot != null) {
+                                                todayRoot(navigator)
+                                            } else {
+                                                farmSwitch.Attach()
+                                                TodayRoute(navigator)
+                                            }
+                                        } else {
+                                            ShellTabRoot(
+                                                tab,
+                                                farmName,
+                                                navigator,
+                                                focusSearch = searchRequest == tab,
+                                                onSearchFocused = { searchRequest = null },
+                                            ) { row -> navController.navigate(tab.hubRowRoute(row)) }
+                                        }
+                                    }
                                 }
-                            } else {
-                                ShellTabRoot(
-                                    tab,
-                                    farmName,
-                                    navigator,
-                                    focusSearch = searchRequest == tab,
-                                    onSearchFocused = { searchRequest = null },
-                                ) { row -> navController.navigate(tab.hubRowRoute(row)) }
                             }
                         }
-                        composable(
-                            tab.comingSoonPattern,
-                            arguments = listOf(navArgument(ShellTab.ROW_ARGUMENT) { type = NavType.IntType }),
-                        ) { backStackEntry ->
-                            val row = backStackEntry.arguments?.getInt(ShellTab.ROW_ARGUMENT) ?: 0
-                            ComingSoonScreen(feature = tab.hubRows.getOrNull(row)?.title ?: tab.title)
-                        }
-                        if (tab == ShellTab.Villagers) villagersTabDestinations(navigator, villagersDependencies)
-                        villagerDestinations(tab, navigator, villagersDependencies)
-                        if (tab == ShellTab.Checklists) checklistsTabDestinations(checklistsDependencies)
-                        checklistDestinations(tab, checklistsDependencies)
-                        farmDestinations(tab, farmDependencies)
-                        exploreDestinations(tab, exploreDependencies)
-                        sharedTabDestinations(tab, navigator)
                     }
-                }
-            }
+                },
+                column = {
+                    key(selected) { DetailColumnHost(detailColumns, selected, graphs[selected.ordinal], columnState) }
+                },
+            )
             Box(Modifier.onSizeChanged { bannerHeight = it.height }) { LocalShellBanner.current?.invoke() }
             if (!split) {
                 StardewWoodTabStrip(tabs = tabs, selectedIndex = selected.ordinal, onSelect = tap)
             }
         }
     }
+}
+
+/** How each feature's screens get their dependencies, pushing through one navigator. */
+private class TabProviders(
+    val villagers: VillagersDependenciesProvider,
+    val checklists: ChecklistsDependenciesProvider,
+    val farm: FarmDependenciesProvider,
+    val explore: ExploreDependenciesProvider,
+)
+
+private fun tabProviders(navigator: ShellNavigator, farmSwitch: ProgressKeyWatch) = TabProviders(
+    { tab -> farmSwitch.Attach(); rememberVillagersDependencies(tab, navigator) },
+    { tab -> farmSwitch.Attach(); rememberChecklistsDependencies(tab, navigator) },
+    { tab -> farmSwitch.Attach(); rememberFarmDependencies(tab, navigator) },
+    { tab -> farmSwitch.Attach(); rememberExploreDependencies(tab, navigator) },
+)
+
+@Composable
+private fun rememberTabProviders(navigator: ShellNavigator, farmSwitch: ProgressKeyWatch): TabProviders =
+    remember(navigator) { tabProviders(navigator, farmSwitch) }
+
+/**
+ * Each section's column graph, set on its controller at once: a column that is not shown is not composed, and a
+ * controller with no graph would drop its saved screens at the next save.
+ */
+@Composable
+private fun rememberColumnGraphs(columns: DetailColumns, farmSwitch: ProgressKeyWatch): List<NavGraph> {
+    val store = checkNotNull(LocalViewModelStoreOwner.current).viewModelStore
+    val lifecycle = LocalLifecycleOwner.current
+    return remember(columns, store, lifecycle) {
+        ShellTab.entries.map { tab ->
+            val controller = columns.controller(tab)
+            val navigator = ShellNavigator(controller, columns, tab)
+            val providers = tabProviders(navigator, farmSwitch)
+            val graph = controller.createGraph(startDestination = DetailColumns.EMPTY) {
+                composable(DetailColumns.EMPTY) {}
+                navigation(route = tab.route, startDestination = tab.rootRoute) {
+                    // A hub is never opened in a column.
+                    tabDestinations(tab, navigator, providers) {}
+                }
+            }
+            controller.setLifecycleOwner(lifecycle)
+            controller.setViewModelStore(store)
+            controller.graph = graph
+            graph
+        }
+    }
+}
+
+/** What [tab]'s graph holds, in the content column and in its detail column alike; [root] is the tab's first screen. */
+private fun NavGraphBuilder.tabDestinations(
+    tab: ShellTab,
+    navigator: ShellNavigator,
+    providers: TabProviders,
+    root: @Composable () -> Unit,
+) {
+    composable(tab.rootRoute) { root() }
+    composable(
+        tab.comingSoonPattern,
+        arguments = listOf(navArgument(ShellTab.ROW_ARGUMENT) { type = NavType.IntType }),
+    ) { backStackEntry ->
+        val row = backStackEntry.arguments?.getInt(ShellTab.ROW_ARGUMENT) ?: 0
+        ComingSoonScreen(feature = tab.hubRows.getOrNull(row)?.title ?: tab.title)
+    }
+    if (tab == ShellTab.Villagers) villagersTabDestinations(navigator, providers.villagers)
+    villagerDestinations(tab, navigator, providers.villagers)
+    if (tab == ShellTab.Checklists) checklistsTabDestinations(providers.checklists)
+    checklistDestinations(tab, providers.checklists)
+    farmDestinations(tab, providers.farm)
+    exploreDestinations(tab, providers.explore)
+    sharedTabDestinations(tab, navigator)
 }
 
 /**
@@ -759,42 +875,61 @@ object ShellRoutes {
 }
 
 /**
- * Pushes the shared destinations on a tab's back stack (iOS `AppShellCoordinator.openItem(_:on:)`
+ * Opens the shared destinations (ASV-671: a villager, item or bundle page opened from the content column of a wide
+ * window stands beside it) on a tab's back stack (iOS `AppShellCoordinator.openItem(_:on:)`
  * and friends). Screens get these as callbacks bound to their own tab; nothing here picks a tab.
  */
 @Stable
-class ShellNavigator(private val navController: NavHostController) {
+class ShellNavigator(
+    private val navController: NavHostController,
+    /** The shell's detail columns; null only in a host that only pushes (tests). */
+    private val columns: DetailColumns? = null,
+    /** The section whose detail column [navController] drives; null for the content column. */
+    private val column: ShellTab? = null,
+) {
+    /**
+     * ASV-671: the one place a screen goes. From the content column a detail may stand beside it ([DetailColumns.show]);
+     * from a detail column everything stays in it, but for a route of another tab's graph, which only the content holds.
+     */
+    private fun open(route: String) {
+        val detail = columns
+        when {
+            detail == null -> navController.navigate(route)
+            column == null -> if (!detail.show(route)) navController.navigate(route)
+            DetailRouter.tabOf(route) == column -> navController.navigate(route)
+            else -> detail.content.navigate(route)
+        }
+    }
+
     /** The universal item detail for [id], pushed on [tab]. */
-    fun openItem(tab: ShellTab, id: String) = navController.navigate(ShellRoutes.item(tab, id))
+    fun openItem(tab: ShellTab, id: String) = open(ShellRoutes.item(tab, id))
 
     /** The villager detail for the `Villagers.json` row [name], pushed on [tab]. */
-    fun openVillager(tab: ShellTab, name: String) = navController.navigate(ShellRoutes.villager(tab, name))
+    fun openVillager(tab: ShellTab, name: String) = open(ShellRoutes.villager(tab, name))
 
     /** [name]'s schedule, pushed on [tab]. */
-    fun openVillagerSchedule(tab: ShellTab, name: String) =
-        navController.navigate(ShellRoutes.villagerSchedule(tab, name))
+    fun openVillagerSchedule(tab: ShellTab, name: String) = open(ShellRoutes.villagerSchedule(tab, name))
 
     /** [name]'s heart events, pushed on [tab] (ASV-167). */
-    fun openVillagerEvents(tab: ShellTab, name: String) =
-        navController.navigate(ShellRoutes.villagerEvents(tab, name))
+    fun openVillagerEvents(tab: ShellTab, name: String) = open(ShellRoutes.villagerEvents(tab, name))
 
     /** The heart event [id] (`Events.json`), pushed on [tab] (ASV-167). */
-    fun openEvent(tab: ShellTab, id: String) = navController.navigate(ShellRoutes.event(tab, id))
+    fun openEvent(tab: ShellTab, id: String) = open(ShellRoutes.event(tab, id))
 
     /** The children page (`Children.json`), pushed on [tab] (ASV-167). */
-    fun openChildren(tab: ShellTab) = navController.navigate(ShellRoutes.children(tab))
+    fun openChildren(tab: ShellTab) = open(ShellRoutes.children(tab))
 
     /**
      * [name]'s friendship editor, pushed on the Villagers tab, the only graph that holds it: it is
      * opened from the Friendship list, a Villagers hub row (ASV-167).
      */
-    fun openFriendship(name: String) = navController.navigate(ShellRoutes.friendship(ShellTab.Villagers, name))
+    fun openFriendship(name: String) = open(ShellRoutes.friendship(ShellTab.Villagers, name))
 
     /**
      * Any [route] built by a feature's route file (ASV-200: `ChecklistsRoutes`, the Checklists route
      * files), so a feature adds destinations without another method here. The route names its tab.
      */
-    fun push(route: String) = navController.navigate(route)
+    fun push(route: String) = open(route)
 
     /**
      * The entry of [route] on the back stack (a destination or a nested graph, ASV-252), or null when it is not on
@@ -805,7 +940,7 @@ class ShellNavigator(private val navController: NavHostController) {
         runCatching { navController.getBackStackEntry(route) }.getOrNull()
 
     /** Coming soon naming [feature], pushed on [tab]. */
-    fun openComingSoon(tab: ShellTab, feature: String) = navController.navigate(ShellRoutes.comingSoon(tab, feature))
+    fun openComingSoon(tab: ShellTab, feature: String) = open(ShellRoutes.comingSoon(tab, feature))
 
     /**
      * The one paywall opener for the whole app: every locked feature, ad upsell and widget tap that sells Pro calls
@@ -822,7 +957,7 @@ class ShellNavigator(private val navController: NavHostController) {
      * held, and after a farm switch the old farm's screen can come back. Today needs no mark of its own: the shell drops
      * its held screens whenever its root is shown ([StardewShell]).
      */
-    fun openPro() = navController.openPro()
+    fun openPro() = (columns?.content ?: navController).openPro()
 
     /**
      * For tests: the screen on top, as its route pattern with each argument filled in, decoded

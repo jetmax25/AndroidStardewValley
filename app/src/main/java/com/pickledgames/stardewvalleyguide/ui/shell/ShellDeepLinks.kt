@@ -22,7 +22,14 @@ fun deepLinkOf(intent: Intent?): WidgetDeepLink.Host? {
  * Opens [link] in the shell (iOS `AppShellCoordinator.open(_:)`): Today at its root, Perfection over the Checklists
  * hub, or the Pro page ([openPro]). Call it on the main thread, once the shell's graph is set.
  */
-fun NavHostController.openDeepLink(link: WidgetDeepLink.Host) {
+fun NavHostController.openDeepLink(link: WidgetDeepLink.Host, columns: DetailColumns? = null) {
+    // ASV-671: a link replaces its section's detail (iOS `show(on:)`, `AppShellCoordinator.swift:370-381`), and is not
+    // the player leaving it, so it closes before the stack moves. The Pro page keeps it, as iOS `openPurchases` does.
+    when (link) {
+        WidgetDeepLink.Host.TODAY -> columns?.close(ShellTab.Today, userLeft = false)
+        WidgetDeepLink.Host.PERFECTION -> columns?.close(ShellTab.Checklists, userLeft = false)
+        WidgetDeepLink.Host.PAYWALL -> Unit
+    }
     when (link) {
         WidgetDeepLink.Host.TODAY -> openTabRoot(ShellTab.Today)
         WidgetDeepLink.Host.PERFECTION -> {

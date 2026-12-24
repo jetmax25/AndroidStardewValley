@@ -1,6 +1,8 @@
 package com.pickledgames.stardewvalleyguide.ui.design
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -10,6 +12,20 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/**
+ * How a page's own "go back" pops the stack it stands on, where asking the activity would answer for another one: the
+ * shell sets it for the content column while a detail column is open (ASV-671). Null everywhere else.
+ */
+val LocalPageBack = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** A page's own "go back": [LocalPageBack] where set, else the activity's back dispatcher (the shell's NavHost). */
+@Composable
+fun rememberPageBack(): () -> Unit {
+    val page = LocalPageBack.current
+    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    return remember(page, dispatcher) { page ?: { dispatcher?.onBackPressed(); Unit } }
+}
 
 /**
  * Runs [edit] so that leaving the page cannot cancel it half-way: it starts at once (undispatched, so a Back press
