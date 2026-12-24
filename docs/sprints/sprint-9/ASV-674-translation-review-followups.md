@@ -73,7 +73,7 @@ The non-blocking findings of the reviews of ASV-660 to 668. Each claim was confi
 - [x] 22: `ProL10nTest.aLayoutIsCountedAgainOnlyForAnotherLanguage`.
 - [x] 23: `ResourceTranslationTest` fails when a language folder holds `app_name`.
 - [x] 24, 25: comments and documents only.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51626308953 on `bd66ad62`.
 
 ## Decisions taken by agents
 
