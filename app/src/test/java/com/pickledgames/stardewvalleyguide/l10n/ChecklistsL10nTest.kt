@@ -136,15 +136,16 @@ class ChecklistsL10nTest {
     private fun guideNames(): List<String> {
         val json = com.squareup.moshi.Moshi.Builder().build().adapter(Any::class.java)
         val out = LinkedHashSet<String>()
-        fun walk(field: Any?, node: Any?) {
+        fun walk(fields: Set<String>, field: Any?, node: Any?) {
             when (node) {
-                is Map<*, *> -> node.forEach { (key, value) -> walk(key, value) }
-                is List<*> -> node.forEach { walk(field, it) }
-                is String -> if (field in DRAWN_FIELDS) out += node
+                is Map<*, *> -> node.forEach { (key, value) -> walk(fields, key, value) }
+                is List<*> -> node.forEach { walk(fields, field, it) }
+                is String -> if (field in fields) out += node
             }
         }
-        java.io.File("src/main/assets/guidedata").walk().filter { it.extension == "json" }
-            .forEach { walk(null, json.fromJson(it.readText())) }
+        for ((table, fields) in DRAWN) {
+            walk(fields, null, json.fromJson(java.io.File("src/main/assets/guidedata/$table.json").readText()))
+        }
         return out.toList()
     }
 
@@ -411,7 +412,18 @@ class ChecklistsL10nTest {
     private companion object {
         const val TIMEOUT = 10_000L
         const val TRACKERS = 10
-        val DRAWN_FIELDS = setOf("name", "text", "category", "label", "locations", "giverName", "requesterName", "behavior")
+        /** The guide tables these screens draw, each with its drawn fields. */
+        val DRAWN = mapOf(
+            "Items" to setOf("name"),
+            "Bundles" to setOf("name", "text"),
+            "CraftingRecipes" to setOf("name", "category", "text"),
+            "Fish" to setOf("name", "locations", "behavior"),
+            "JojaProjects" to setOf("name", "text"),
+            "Quests" to setOf("name", "text", "giverName"),
+            "SpecialOrders" to setOf("name", "text", "requesterName"),
+            "RaccoonRequests" to setOf("label"),
+            "Books" to setOf("name"),
+        )
         val YEAR_TWO_SPRING_FIVE = FarmDate(112 + 4)
     }
 }
