@@ -2,12 +2,16 @@ package com.pickledgames.stardewvalleyguide.ui.shell
 
 import android.app.Application
 import android.content.Context
+import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
@@ -29,9 +33,14 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.testing.WideWindows
+import com.pickledgames.stardewvalleyguide.testing.enableTalkBack
+import com.pickledgames.stardewvalleyguide.testing.talkBackOrder
+import com.pickledgames.stardewvalleyguide.today.TodaySectionKind
+import com.pickledgames.stardewvalleyguide.today.TodayStrings
 import com.pickledgames.stardewvalleyguide.today.TodayUiState
 import com.pickledgames.stardewvalleyguide.today.TodayViewModel
 import com.pickledgames.stardewvalleyguide.ui.achievements.AchievementsListScreen
@@ -41,17 +50,18 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.FishingListMetr
 import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.FishingScreen
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
+import com.pickledgames.stardewvalleyguide.ui.design.StardewColumnsGrid
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTab
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import com.pickledgames.stardewvalleyguide.ui.today.TodayBirthdays
 import com.pickledgames.stardewvalleyguide.ui.today.TodayContent
+import com.pickledgames.stardewvalleyguide.ui.today.TodayInSeason
 import com.pickledgames.stardewvalleyguide.ui.today.TodaySectionActions
 import com.pickledgames.stardewvalleyguide.ui.today.TodaySections
 import com.pickledgames.stardewvalleyguide.ui.today.TodaySprite
-import com.pickledgames.stardewvalleyguide.today.TodayStrings
 import com.pickledgames.stardewvalleyguide.ui.today.todayDependencies
 import com.pickledgames.stardewvalleyguide.ui.today.todayItemSprite
-import com.pickledgames.stardewvalleyguide.l10n.trc
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -70,8 +80,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * ASV-672: the lists in columns on a tablet, beside the sidebar as the split shell draws them. Three goldens (Today's
- * two columns, the Fishing and Achievements lists) and a tick in a two-column list.
+ * ASV-672: the lists in columns on a tablet, beside the sidebar as the split shell draws them. Two goldens (the
+ * Fishing and Achievements lists; Today's two columns are `SplitShellScreenshotTest`'s `split_today_tablet`) and a tick in a two-column list.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -87,7 +97,7 @@ class WideColumnsScreenshotTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    @Test fun today_tablet() {
+    @Test fun todayStandsInTwoColumns() {
         val (state, sprite) = settledToday()
         compose.registerIdlingResource(artIdle)
         compose.setContent {
@@ -100,7 +110,6 @@ class WideColumnsScreenshotTest {
         val inSeason = plank(TodayStrings.IN_SEASON_NOW)
         assertEquals("the first two cards stand side by side", birthdays.top, inSeason.top)
         assertTrue(inSeason.left > birthdays.right - 24.dp)
-        compose.onRoot().captureRoboImage("src/test/screenshots/wide_today_tablet.png")
     }
 
     /** Content wide enough for three columns: Today still has two (iOS), so a card is wider than a third of it. */
@@ -116,6 +125,57 @@ class WideColumnsScreenshotTest {
         compose.waitForIdle()
         val card = plank(TodayStrings.BIRTHDAYS_TODAY)
         assertTrue("the card is ${card.right - card.left} wide", card.right - card.left > 600.dp)
+    }
+
+    /** Cards side by side are each read whole: the first line's two, then the second line's two sections. */
+    @Test
+    @Config(qualifiers = "w1194dp-h2000dp-xhdpi")
+    fun talkBackReadsEachTodayCardWhole() {
+        enableTalkBack()
+        val (state, sprite) = settledToday()
+        lateinit var host: View
+        compose.setContent {
+            host = LocalView.current
+            StardewTheme(darkTheme = false, language = "en") {
+                Box(Modifier.width(874.dp).fillMaxHeight()) { SettledToday(state, sprite) }
+            }
+        }
+        compose.waitForIdle()
+        val order = compose.talkBackOrder(host)
+        fun at(label: String) = order.indexOfFirst { it.startsWith(label) }.also { assertTrue("$label in $order", it >= 0) }
+        val birthdays = at(TodayStrings.BIRTHDAYS_TODAY)
+        val lastGift = at("Stardrop Tea")
+        val inSeason = at(TodayStrings.IN_SEASON_NOW)
+        assertTrue("$order", birthdays < lastGift && lastGift < inSeason)
+        val closures = at(TodayStrings.title(TodaySectionKind.SHOP_CLOSURES))
+        val closed = at("Harvey")
+        val everyone = at(TodayStrings.title(TodaySectionKind.WHERE_IS_EVERYONE))
+        assertTrue("$order", inSeason < closures && closures < closed && closed < everyone)
+    }
+
+    /** "In season now" is one group too: in the first column it is read whole before the card beside it. */
+    @Test
+    fun talkBackReadsInSeasonWholeBeforeACardBesideIt() {
+        enableTalkBack()
+        val (state, sprite) = settledToday()
+        lateinit var host: View
+        compose.setContent {
+            host = LocalView.current
+            StardewTheme(darkTheme = false, language = "en") {
+                Box(Modifier.width(874.dp).fillMaxHeight()) {
+                    StardewColumnsGrid(inset = 0.dp, maximum = 2) {
+                        TodayInSeason(state, {}, {}, {}, {}, {}, sprite)
+                        TodayBirthdays(state, {}, {}, sprite)
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val order = compose.talkBackOrder(host)
+        val inSeason = order.indexOf(TodayStrings.IN_SEASON_NOW)
+        val forage = order.indexOfFirst { it.startsWith(TodayStrings.FORAGE) }
+        val birthdays = order.indexOf(TodayStrings.BIRTHDAYS_TODAY)
+        assertTrue("$order", inSeason in 0 until forage && forage < birthdays)
     }
 
     private fun plank(title: String) =

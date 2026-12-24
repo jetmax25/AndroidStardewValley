@@ -25,7 +25,7 @@
 - [x] `StardewColumnsTest` ports `StardewListColumnsTests`: 390 compact → 1; 1024 regular → 3; 874 → 2; 514 → 1; 0 and infinity → 1; maximum 2; no column under 320.
 - [x] A test shows one column draws pixel-identically to the old list, so no existing golden changes.
 - [x] A test ticks a row in a two-column list: it persists and does not change column unless hide-completed is on.
-- [x] Three wide goldens show >= 2 columns (Today exactly 2); the close-out lists every adopted screen with the grep used.
+- [x] Wide goldens show >= 2 columns (Today exactly 2: the split shell's `split_today_tablet.png`); the close-out lists every adopted screen with the grep used.
 - [ ] Validate command green (`.claude/sprint-config.json`). Not run locally (CI runs it); see Close-out.
 
 ## Decisions taken by agents
@@ -36,10 +36,14 @@
 | A grid line is one lazy item keyed by its list's group and line number | The key stays when a row is ticked, filtered or added, and never repeats. |
 | A saved scroll position also holds the item's place in the one-column list | It carries across a rotation, a fold or a detail column; a width change on screen scrolls back to the same rows. |
 | Cells keep their natural height, top-aligned; nothing is stretched | iOS `StardewListColumns` does the same. |
+| Each grid cell is a TalkBack traversal group; Today's cards mark themselves | Without it the cells beside each other are read between each other's stops. |
+| No one-frame wait before scrolling to a saved place (removed in review) | Applying the rows' change makes Compose recompute the list's item intervals, and so the count, before the restore resumes; a resumption before any measure reads current counts, so no test could need the wait. |
+| A list whose top item is the same item at the new width is not scrolled | Tile lists keep their offset. |
+| In columns, a row's swiped-open state is held by the list | A row that changes line is composed anew. It is not saved across a rotation in columns. |
 | A short last line, or a section of one row, keeps the column width | The ticket says so; iOS's UIKit adapter gives a lone row the full width. |
 | The split test is `ShellLayoutChooser` on the window size, imported into `ui/design` | No composition local exists and `ui/shell` belongs to ASV-671. |
 | Perfection, Skull Cavern and Today use a non-lazy grid (`StardewColumnsGrid`) | Those rows are not lazy items. |
-| Files outside the ticket's list: PrepChecklist, FestivalsList, CommunityCenter, Joja, ShoppingList, Cooking, Fishing, Museum, Crops, HeartEvents, Birthdays screens; `VolcanoScreenTest`; golden `split_today_tablet.png` | iOS gives these lists columns (FestivalRows is the list, not the detail page; MinesFinderViews is the prep checklist). Today's split golden now shows two columns. |
+| Files outside the ticket's list: PrepChecklist, FestivalsList, CommunityCenter, Joja, ShoppingList, Cooking, Fishing, Museum, Crops, HeartEvents, Birthdays screens; `VolcanoScreenTest`; golden `split_today_tablet.png`; `testing/TalkBackOrder`, Skull Cavern, Perfection and Schedule screen tests; `StardewRowMenus`, TodayBirthdays, TodayInSeason, TodaySections | iOS gives these lists columns (FestivalRows is the list, not the detail page; MinesFinderViews is the prep checklist). Today's split golden now shows two columns. |
 | Listed but not edited: FestivalDetail, ResourceFinder, IslandRoutes, AchievementsList, EquipmentList | iOS does not give the first two columns; IslandRoutes draws only a header and check row; the last two draw through `StardewTrackerList`. |
 
 ## Close-out
@@ -56,7 +60,7 @@
 **Checks.**
 
 - `verifyRoborazziDebug --tests 'com.pickledgames.stardewvalleyguide.ui.*'` with `assembleDebug lintDebug`: BUILD SUCCESSFUL.
-- `StardewColumnsTest` (19), `WideColumnsScreenshotTest`, `VolcanoScreenTest.showDwarfShopScrollsToTheShopInColumns`: pass.
+- `StardewColumnsTest` (23), `WideColumnsScreenshotTest`, the Skull Cavern, Perfection, Schedule and Volcano screen tests: pass.
 - The five Python checks of the validate command: exit 0.
 - Full `validate` (all unit tests, `performanceTest`) not run locally: CI runs it.
 
@@ -74,13 +78,15 @@
 | Units per line | the restore, width-change and counting tests |
 | Scroll kept on a live width change | narrowed, widened, and detail opening/closing (874 and 514 dp) |
 | Saved one-column place; rescroll after restore; mapped index | the restore tests |
-| Today's two-column maximum; non-lazy grid | `todayNeverHasAThirdColumn`; `today_tablet` |
+| Today's two-column maximum; non-lazy grid | `todayNeverHasAThirdColumn` (and the grid-maximum test) |
 | Tracker list adoption | `achievements_tablet` |
 | Volcano shop index | `showDwarfShopScrollsToTheShopInColumns` |
+| Cell traversal group; each Today card's group | `talkBackReadsACellBeforeTheOneBesideIt`; `talkBackReadsEachTodayCardWhole`, `talkBackReadsInSeasonWholeBeforeACardBesideIt` |
+| No scroll when the top item is unchanged | `aListWithNoColumnRowsKeepsItsOffsetWhenItsWidthChanges` |
+| Swiped-open state held by the list | `aSwipedOpenRowStaysOpenWhenItChangesLine` |
+| Schedule, Skull Cavern (counts, Qi), Perfection columns | the `onAWideWindow…` test of each screen |
 
-Not proven: the one-frame wait in `restoreOnceReady` (removing it fails no test, the test clock measures before the restore resumes). It is kept for a device, where the rows' arrival can reach the restore before the list is measured.
+**Screenshots.** `split_today_tablet.png` (Today, two columns, re-recorded), `wide_fishing_tablet.png`, `wide_achievements_tablet.png`. All were looked at.
 
-**Screenshots.** `wide_today_tablet.png` (two columns), `wide_fishing_tablet.png`, `wide_achievements_tablet.png`; `split_today_tablet.png` re-recorded. All were looked at.
-
-**Left.** No check on a device. Today, Perfection and Skull Cavern are not lazy lists: they keep their pixel offset on a width change. Schedule cards, Skull Cavern and Perfection have no column test of their own (the shared helper and grid are tested).
+**Left.** No check on a device. Today, Perfection and Skull Cavern are not lazy lists: they keep their pixel offset on a width change.
 

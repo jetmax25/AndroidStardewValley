@@ -1,10 +1,13 @@
 package com.pickledgames.stardewvalleyguide.ui.design
 
 import android.app.Application
+import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,9 +18,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -25,12 +31,20 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import com.pickledgames.stardewvalleyguide.testing.WideWindows
+import com.pickledgames.stardewvalleyguide.testing.enableTalkBack
+import com.pickledgames.stardewvalleyguide.testing.talkBackOrder
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -60,6 +74,7 @@ class StardewColumnsTest {
     private var onPage by mutableStateOf(false)
     /** Which of the two restores the list runs (ASV-693's waits for every row). */
     private var onceReady = false
+    private var beforeMeasure = false
     private lateinit var scroll: StardewListScrollState
 
     // The rule.
@@ -107,7 +122,13 @@ class StardewColumnsTest {
         val state = rememberSaveable(saver = StardewListScrollState.Saver) { StardewListScrollState() }
         scroll = state
         LaunchedEffect(state) {
-            if (onceReady) state.restoreOnceReady { rows.isNotEmpty() } else state.restoreWhenRowsArrive()
+            when {
+                // Unconfined: the restore resumes as the rows' change is applied, before the list is measured again.
+                onceReady -> withContext(if (beforeMeasure) Dispatchers.Unconfined else EmptyCoroutineContext) {
+                    state.restoreOnceReady { rows.isNotEmpty() }
+                }
+                else -> state.restoreWhenRowsArrive()
+            }
         }
         Box(Modifier.width(listWidth.dp).fillMaxHeight()) {
             StardewColumnsLazyColumn(state, Modifier.fillMaxSize().testTag(LIST)) {
@@ -277,7 +298,13 @@ class StardewColumnsTest {
             onPage = false
         }
         compose.waitForIdle()
-        if (late) compose.runOnIdle { rows = (0 until 200).toList() }
+        if (late) {
+            compose.runOnIdle {
+                rows = (0 until 200).toList()
+                // Applied here, so an unconfined restore resumes now, before a frame measures the list.
+                Snapshot.sendApplyNotifications()
+            }
+        }
         compose.waitForIdle()
         assertRow60AtTheTop("restored from $from into $to")
     }
@@ -301,6 +328,85 @@ class StardewColumnsTest {
     fun aPageThatWaitsForEveryRowAndHasThemAtOnceRestoresIntoColumns() {
         onceReady = true
         aRestoreAcrossLayoutsKeepsTheRows(400, 1000)
+    }
+
+    /** The restore resumes before any frame measures the rows that just arrived, and still counts them. */
+    @Test
+    fun aRestoreThatRunsBeforeTheListIsMeasuredStillFindsItsRow() {
+        onceReady = true
+        beforeMeasure = true
+        aRestoreAcrossLayoutsKeepsTheRows(400, 1000, late = true)
+    }
+
+    /** A list with no rows in columns (tiles) keeps its offset when its width changes the column count. */
+    @Test
+    fun aListWithNoColumnRowsKeepsItsOffsetWhenItsWidthChanges() {
+        show {
+            val state = rememberSaveable(saver = StardewListScrollState.Saver) { StardewListScrollState() }
+            scroll = state
+            Box(Modifier.width(listWidth.dp).fillMaxHeight()) {
+                StardewColumnsLazyColumn(state, Modifier.fillMaxSize()) {
+                    items(50) { Box(Modifier.height(100.dp).fillMaxWidth()) }
+                }
+            }
+        }
+        compose.runOnIdle { runBlocking { scroll.list.scrollToItem(6, 88) } }
+        compose.waitForIdle()
+        compose.runOnIdle { listWidth = 514 }
+        compose.waitForIdle()
+        assertEquals(6 to 88, compose.runOnIdle { scroll.list.firstVisibleItemIndex to scroll.list.firstVisibleItemScrollOffset })
+    }
+
+    /** Removing a row above moves a swiped-open row to another line, where its Delete is still shown. */
+    @Test
+    fun aSwipedOpenRowStaysOpenWhenItChangesLine() {
+        listWidth = 874
+        show {
+            val state = rememberSaveable(saver = StardewListScrollState.Saver) { StardewListScrollState() }
+            Box(Modifier.width(listWidth.dp).fillMaxHeight()) {
+                StardewColumnsLazyColumn(state, Modifier.fillMaxSize()) {
+                    stardewColumnItems(rows, "n", key = { "n.$it" }) { id, _ ->
+                        StardewRemovableRow(
+                            "Delete",
+                            onRemove = {},
+                            modifier = Modifier.testTag("row.$id"),
+                            swipe = true,
+                            swipeTag = "delete.$id",
+                        ) { actions -> StardewRow("Note $id", actions = actions) }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithTag("row.2").performTouchInput { swipe(Offset(centerX + 80f, centerY), Offset(8f, centerY), 200) }
+        compose.onNodeWithTag("delete.2").assertExists()
+        compose.runOnIdle { rows = rows - 0 }
+        compose.waitForIdle()
+        compose.onNodeWithTag("delete.2").assertExists()
+    }
+
+    /** A cell of two stops is read whole, then the cell beside it. */
+    @Test
+    fun talkBackReadsACellBeforeTheOneBesideIt() {
+        enableTalkBack()
+        lateinit var host: View
+        show {
+            host = LocalView.current
+            val state = rememberSaveable(saver = StardewListScrollState.Saver) { StardewListScrollState() }
+            Box(Modifier.width(874.dp).fillMaxHeight()) {
+                StardewColumnsLazyColumn(state, Modifier.fillMaxSize()) {
+                    stardewColumnItems(listOf(0, 1, 2), "g", key = { "cell.$it" }) { id, _ ->
+                        Column {
+                            StardewRow("Top $id", Modifier.stardewRowInset())
+                            StardewRow("Bottom $id", Modifier.stardewRowInset())
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(
+            listOf("Top 0", "Bottom 0", "Top 1", "Bottom 1", "Top 2", "Bottom 2"),
+            compose.talkBackOrder(host).filter { it.startsWith("Top") || it.startsWith("Bottom") },
+        )
     }
 
     @Test

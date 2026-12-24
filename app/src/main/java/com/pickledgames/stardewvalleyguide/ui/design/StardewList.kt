@@ -36,7 +36,6 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -513,11 +512,8 @@ internal class StardewListScrollState(index: Int = 0, offset: Int = 0, unit: Int
     suspend fun restoreOnceReady(ready: () -> Boolean) {
         val target = pending ?: return
         val (scrolling, _) = snapshotFlow { list.isScrollInProgress to ready() }.first { (scrolling, done) -> scrolling || done }
-        if (!scrolling) {
-            // In columns the items are counted by the list's content, which may not have run with these rows yet.
-            if (columns.regular) withFrameNanos {}
-            scrollTo(target)
-        }
+        // No wait for a frame: applying the rows' change recounts the list's items before this resumes.
+        if (!scrolling) scrollTo(target)
         pending = null
     }
 

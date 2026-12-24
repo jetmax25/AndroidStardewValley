@@ -7,8 +7,11 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -16,7 +19,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
@@ -25,6 +27,8 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -89,6 +93,11 @@ internal class StardewColumnsState {
     /** The unit the list was at when its column count changed, until the list has scrolled back to it. */
     var anchor by mutableStateOf<Int?>(null)
 
+    private val reveals = HashMap<Any, MutableState<Boolean>>()
+
+    /** Whether the row keyed [key] is swiped open, held here because a row that changes line is composed anew. */
+    fun revealFor(key: Any): MutableState<Boolean> = reveals.getOrPut(key) { mutableStateOf(false) }
+
     /** The columns for rows inset [inset] from each side of the list, at most [maximum]. */
     fun count(inset: Dp, maximum: Int): Int {
         this.inset = inset
@@ -132,10 +141,10 @@ internal class StardewColumnsState {
 internal fun KeepRowsAcrossColumns(columns: StardewColumnsState, list: LazyListState) {
     LaunchedEffect(columns, list) {
         snapshotFlow { columns.anchor }.filterNotNull().collect { unit ->
-            // The list's content must have run at the new width before its items can be counted.
-            withFrameNanos {}
             columns.anchor = null
-            if (unit > 0) list.scrollToItem(columns.lazyIndexOf(unit))
+            val index = columns.lazyIndexOf(unit)
+            // The same item at the top (a list of tiles, or of headers) keeps its offset.
+            if (unit > 0 && index != list.firstVisibleItemIndex) list.scrollToItem(index)
         }
     }
 }
@@ -203,6 +212,9 @@ internal class StardewColumnsScope(
     }
 }
 
+/** In a grid cell, where its row's swiped-open state is held; null elsewhere (the row saves its own). */
+internal val LocalStardewRowReveal = compositionLocalOf<MutableState<Boolean>?> { null }
+
 private const val COLUMNS_CONTENT_TYPE = "stardew.columns"
 
 /**
@@ -234,7 +246,14 @@ internal fun <T> LazyListScope.stardewColumnItems(
         scope.line(line.sumOf(units), "stardew.columns.$group.$index") {
             Layout(
                 content = {
-                    line.forEach { item -> key(key(item)) { Column { cell(item, index == lines.lastIndex) } } }
+                    line.forEach { item ->
+                        key(key(item)) {
+                            CompositionLocalProvider(LocalStardewRowReveal provides scope.columns.revealFor(key(item))) {
+                                // One TalkBack group: a cell of several stops is read whole before the cell beside it.
+                                Column(Modifier.semantics { isTraversalGroup = true }) { cell(item, index == lines.lastIndex) }
+                            }
+                        }
+                    }
                 },
             ) { measurables, constraints -> columnsLine(measurables, constraints, count, inset) }
         }
@@ -247,7 +266,8 @@ internal fun LazyListScope.stardewColumnCount(inset: Dp = StardewRowMetric.glass
 
 /**
  * [content]'s children as cells of a grid, for rows that are not lazy (Today's cards, a page's own column). Each child
- * is one cell. Out of the split layout this is [content] alone, in the caller's column.
+ * is one cell; a cell with more than one TalkBack stop marks itself a traversal group (`isTraversalGroup`), or the
+ * cells beside it are read between its stops. Out of the split layout this is [content] alone, in the caller's column.
  */
 @Composable
 internal fun StardewColumnsGrid(

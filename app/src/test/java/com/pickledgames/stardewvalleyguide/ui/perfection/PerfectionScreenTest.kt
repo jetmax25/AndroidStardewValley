@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -61,6 +62,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
+import com.pickledgames.stardewvalleyguide.ui.shell.StardewSidebarMetric
 import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.buildTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
@@ -142,7 +144,11 @@ class PerfectionScreenTest {
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Checklists.key)).performClick()
+        // The tab is in the strip, or in the sidebar on a wide window.
+        compose.onNode(
+            hasTestTag(StardewWoodTabStripMetric.testTag(ShellTab.Checklists.key)) or
+                hasTestTag(StardewSidebarMetric.rowTag(ShellTab.Checklists.key)),
+        ).performClick()
         compose.onNode(
             hasContentDescription(PerfectionStrings.TITLE) and hasClickAction() and
                 hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Checklists))),
@@ -205,6 +211,18 @@ class PerfectionScreenTest {
      * Checklists stack (iOS `AppShellCoordinator.swift:1191`); ASV-473: Obelisks and the Golden Clock read their
      * `building` counts and each opens the Buildings list on the Checklists stack (iOS `AppShellCoordinator.swift:1183-1184`).
      */
+    /** ASV-672: on a wide window the categories stand three to a line. */
+    @Test
+    @Config(qualifiers = "w1194dp-h4000dp")
+    fun onAWideWindowTheCategoriesStandInColumns() {
+        openTheScreen()
+        val (first, second) = PerfectionCategoryKind.entries
+            .map { compose.onNodeWithTag(PerfectionTags.category(it)).getUnclippedBoundsInRoot() }
+            .sortedWith(compareBy({ it.top }, { it.left }))
+        assertEquals("the first two share a line", first.top, second.top)
+        assertTrue(second.left >= first.right)
+    }
+
     @Test
     fun walnutsObelisksAndClockOpenTheirScreens() {
         openTheScreen()

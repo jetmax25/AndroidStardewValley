@@ -19,7 +19,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -219,8 +218,6 @@ private fun Volcano(
     LaunchedEffect(model, target, loaded) {
         if (model != null && state != null && target != null && loaded) {
             if (target == VolcanoModel.DWARF_SHOP_ANCHOR) {
-                // In columns the plank's place is known once the list's content has run with these rows.
-                if (scroll.columns.regular) withFrameNanos {}
                 shopPlankIndex(state)?.let { scroll.list.scrollToItem(scroll.columns.lazyIndexOf(it)) }
             }
             model.clearScrollTarget()

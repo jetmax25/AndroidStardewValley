@@ -15,6 +15,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -292,6 +293,23 @@ class ScheduleScreenTest {
         assertEquals("Abigail — Schedule", ScheduleStrings.title("Abigail"))
         show("Abigail", "Abigail — Schedule, Unnamed Farm", ANY_OTHER_DAY)
         assertEquals(listOf(ANY_OTHER_DAY), cards())
+    }
+
+    /** ASV-672: on a wide window a card and its "or (game picks)" line are one cell, beside the card before it. */
+    @Test
+    @Config(qualifiers = "w874dp-h2000dp-xhdpi")
+    fun onAWideWindowTheAlternativeStandsBesideTheFirstCard() {
+        farm(FarmContext(season = Season.SUMMER, day = 3))
+        show("Abigail", "Abigail — Schedule, Test Farm", WEDNESDAYS)
+        openSheet()
+        sheetPills(ScheduleScreenModel.RAIN_TITLE).onFirst().performClick()
+        waitForCards { it == listOf(RAIN_1, RAIN_2) }
+        val first = compose.onNodeWithTag(CARD_PREFIX + RAIN_1).getUnclippedBoundsInRoot()
+        val second = compose.onNodeWithTag(CARD_PREFIX + RAIN_2).getUnclippedBoundsInRoot()
+        val line = compose.onNodeWithTag(ScheduleMetric.ALTERNATIVE_TAG).getUnclippedBoundsInRoot()
+        assertTrue("the second card is beside the first", second.left >= first.right)
+        assertEquals("the line heads the second cell", first.top, line.top)
+        assertTrue(line.left == second.left && line.bottom <= second.top)
     }
 
     // The ticket's cases
