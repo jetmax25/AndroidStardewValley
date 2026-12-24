@@ -83,7 +83,7 @@ Review round:
 | Removed | Test that failed |
 |---|---|
 | `tr(` of the "Keg" processing title | `germanCountsAndPlacedArguments` (the calculator's sweep excuses the machine named Keg) |
-| `tr(` of "Spring" (notes) with the "Keg" break above | run e's only failures were the two Keg tests; see below |
+| `tr(` of "Spring" (Notes) | `todosNotesAndEditors` (after adding the dated to-do's editor: no Notes sweep had drawn a season before) |
 | `tr(` of "%@ Farm" (`farmDisplayName`) | all eight sweeps |
 
 No test covers the configuration keys (the sweep draws each pass from scratch).
