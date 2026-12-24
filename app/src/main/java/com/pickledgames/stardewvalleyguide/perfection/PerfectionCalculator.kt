@@ -15,6 +15,8 @@ import com.pickledgames.stardewvalleyguide.island.IslandCounter
 import com.pickledgames.stardewvalleyguide.island.IslandDomains
 import com.pickledgames.stardewvalleyguide.island.IslandTables
 import com.pickledgames.stardewvalleyguide.island.IslandWalnut
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.monsters.EradicationGoalRow
 import com.pickledgames.stardewvalleyguide.monsters.EradicationProgress
 import com.pickledgames.stardewvalleyguide.monsters.MonstersTables
@@ -133,18 +135,18 @@ data class PerfectionSummary(
 
 /** The Perfection screen's app-written words, English (iOS `Localizable.xcstrings` of PerfectionFeature). */
 object PerfectionText {
-    const val UNAVAILABLE = "Unavailable"
-    const val COMMUNITY_CENTER_BUNDLES = "Community Center Bundles"
-    const val MUSEUM_DONATIONS = "Museum Donations"
-    const val LOST_BOOKS = "Lost Books"
+    val UNAVAILABLE: String get() = tr("Unavailable")
+    val COMMUNITY_CENTER_BUNDLES: String = L("Community Center Bundles")
+    val MUSEUM_DONATIONS: String = L("Museum Donations")
+    val LOST_BOOKS: String = L("Lost Books")
 
     /** "3 / 7 · 42%", or [UNAVAILABLE] for no count. */
     fun count(count: ProgressCount?): String =
         count?.let { "${it.completed} / ${it.total} · ${it.wholePercent}%" } ?: UNAVAILABLE
 
-    fun weight(weight: Int): String = "$weight% of Perfection"
+    fun weight(weight: Int): String = tr("%@%% of Perfection", weight)
 
-    fun tracked(tracked: Int, categories: Int): String = "$tracked of $categories categories tracked in this app"
+    fun tracked(tracked: Int, categories: Int): String = tr("%@ of %@ categories tracked in this app", tracked, categories)
 }
 
 /** The tables the calculator counts over, read once (iOS `PerfectionFeatureDependencies` and the host's tables). */

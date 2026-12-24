@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.monsters.MonsterDetailModel
 import com.pickledgames.stardewvalleyguide.monsters.MonsterDetailState
 import com.pickledgames.stardewvalleyguide.monsters.MonsterDropChip
@@ -74,7 +75,7 @@ object MonsterDetailTags {
 
     /** What TalkBack reads for the drops' row (iOS `MonsterDropsRowView.label`). */
     fun dropsLabel(chips: List<MonsterDropChip>): String =
-        "Drops: " + chips.joinToString(", ") { chip -> chip.note?.let { "${chip.title} ($it)" } ?: chip.title }
+        tr("Drops: %@", chips.joinToString(", ") { chip -> chip.note?.let { "${chip.title} ($it)" } ?: chip.title })
 }
 
 /**

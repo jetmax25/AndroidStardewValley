@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.skills
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import java.util.Locale
 
 /**
@@ -20,39 +21,42 @@ object SkillsText {
         when {
             profession.percent != null -> parts += "+${profession.percent}%"
             modifier != null -> parts += "+${modifier.percent}%"
-            speed != null -> parts += "$speed% faster"
+            speed != null -> parts += tr("%@%% faster", speed)
         }
-        profession.maxHealthBonus?.let { parts += "+$it max health" }
+        profession.maxHealthBonus?.let { parts += tr("+%@ max health", it) }
         return parts.takeIf { it.isNotEmpty() }?.joinToString(", ")
     }
 
     /** A level-5 card's relation: "Leads to Artisan or Agriculturist"; null with no children. */
     fun leadsTo(names: List<String>): String? =
-        if (names.isEmpty()) null else "Leads to ${names.joinToString(" or ")}"
+        if (names.isEmpty()) null else tr("Leads to %@", names.joinToString(" or "))
 
     /** A level-10 card's relation while its parent is not chosen: "Needs Tiller". */
-    fun needs(parentName: String): String = "Needs $parentName"
+    fun needs(parentName: String): String = tr("Needs %@", parentName)
 
     /** The Statue of Uncertainty line, cost and place from [rules]. */
     fun respec(rules: SkillRulesRow): String =
-        "The Statue of Uncertainty (${rules.respecSourcePage}) changes this skill's professions for " +
-            "${gold(rules.respecCostGold)}. The change applies overnight."
+        tr(
+            "The Statue of Uncertainty (%@) changes this skill's professions for %@. The change applies overnight.",
+            rules.respecSourcePage,
+            gold(rules.respecCostGold),
+        )
 
     /** "Farming level 5". */
-    fun level(skillName: String, level: Int): String = "$skillName level $level"
+    fun level(skillName: String, level: Int): String = tr("%@ level %@", skillName, level)
 
     /** The root row's second line: "Level 10 · Tiller, Artisan" / "Level 3 · No profession yet". */
     fun summary(level: Int, chosen: List<String>): String =
-        "Level $level · ${if (chosen.isEmpty()) "No profession yet" else chosen.joinToString(", ")}"
+        tr("Level %@ · %@", level, if (chosen.isEmpty()) tr("No profession yet") else chosen.joinToString(", "))
 
     /** Locked level-5 tier: "Reach level 5 to choose a profession." */
-    fun reachLevel(level: Int): String = "Reach level $level to choose a profession."
+    fun reachLevel(level: Int): String = tr("Reach level %@ to choose a profession.", level)
 
     /** Locked level-10 tier: "At level 10, choose what Tiller leads to." (no parent chosen: a level-10 profession). */
     fun reachLevel10(parentName: String?): String =
         if (parentName != null) {
-            "At level 10, choose what $parentName leads to."
+            tr("At level 10, choose what %@ leads to.", parentName)
         } else {
-            "At level 10, choose a level-10 profession."
+            tr("At level 10, choose a level-10 profession.")
         }
 }

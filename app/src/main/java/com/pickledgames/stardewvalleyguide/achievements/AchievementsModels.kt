@@ -5,6 +5,8 @@ import com.pickledgames.stardewvalleyguide.checklists.currentWhileActive
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -300,13 +302,13 @@ class AchievementsListModel(
         /** The saved list id. Persisted: never change it (iOS R17). */
         const val LIST_ID: String = "achievements"
 
-        const val PLACEHOLDER: String = "Search achievements"
+        val PLACEHOLDER: String get() = tr("Search achievements")
 
         /** The progress plank: "Achievements, 3 of 39". */
-        const val PROGRESS_TITLE: String = "Achievements"
+        val PROGRESS_TITLE: String get() = tr("Achievements")
 
         /** The row's and the page's word once the count reached the threshold (iOS `computedBadge`). */
-        const val COMPUTED_BADGE: String = "Computed"
+        val COMPUTED_BADGE: String get() = tr("Computed")
 
         /** iOS `AchievementsCatalog.rows`: in the in-game order. */
         fun rows(achievements: List<AchievementRow>, snapshot: AchievementsSnapshot): List<AchievementTrackerRow> =
@@ -366,7 +368,7 @@ data class AchievementPageState(
             .takeIf { it.isNotEmpty() }?.joinToString(" · ")
 
     /** "Progress: 24 / 30", or null when the goal is not counted (iOS `progressLine`). */
-    val progressLine: String? get() = status.progressText?.let { "${AchievementPageModel.PROGRESS_TITLE}: $it" }
+    val progressLine: String? get() = status.progressText?.let { tr("Progress: %@", it) }
 
     /**
      * The progress card's text: [progressLine], then ". Computed from your checklists." once the count reached the
@@ -425,11 +427,11 @@ class AchievementPageModel private constructor(
     }
 
     companion object {
-        const val REQUIREMENT_TITLE: String = "Requirement"
-        const val PROGRESS_TITLE: String = "Progress"
-        const val DONE_TITLE: String = "Done"
-        const val COMPUTED_NOTE: String = "Computed from your checklists"
-        const val REWARDS_TITLE: String = "Reward"
+        val REQUIREMENT_TITLE: String get() = tr("Requirement")
+        val PROGRESS_TITLE: String get() = tr("Progress")
+        val DONE_TITLE: String get() = trc("AchievementsFeature", "Done")
+        val COMPUTED_NOTE: String get() = tr("Computed from your checklists")
+        val REWARDS_TITLE: String get() = tr("Reward")
 
         /** The page for [id] over [source]; null for an id the table does not hold. */
         fun of(id: String, source: AchievementsSource, scope: CoroutineScope): AchievementPageModel? =

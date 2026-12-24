@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.monsters
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -9,32 +11,33 @@ import java.util.Locale
  * The words the Monsters screens show: iOS `MonsterText`
  * (`Packages/MonstersFeature/Sources/MonstersFeature/MonsterText.swift:4-53` at `034ccf35`). No raw value reaches the
  * screen. Global search does not read these: `search.providers.MonsterSearchProvider` keeps its own area names
- * (`MonsterSearchProvider.AREAS`). English constants for now: S9 moves them to string resources (decision D9).
+ * (`MonsterSearchProvider.AREAS`). Each word is read through the catalog (ASV-665); "Quarry Mine" and
+ * "Mutant Bug Lair" stay English, as iOS `MonsterText.areaName` leaves them.
  */
 object MonsterText {
 
-    const val NOT_REACHED = "Not reached yet"
+    val NOT_REACHED: String get() = trc("MonstersFeature", "Not reached yet")
 
     /** An area's name; the three caves match the Cave Guide's screen names. `other` reads "Elsewhere" (iOS SVG-217). */
     fun areaName(area: MonsterArea): String = when (area) {
-        MonsterArea.MINES -> "The Mines"
-        MonsterArea.SKULL_CAVERN -> "Skull Cavern"
-        MonsterArea.VOLCANO -> "Volcano Dungeon"
+        MonsterArea.MINES -> tr("The Mines")
+        MonsterArea.SKULL_CAVERN -> tr("Skull Cavern")
+        MonsterArea.VOLCANO -> tr("Volcano Dungeon")
         MonsterArea.QUARRY_MINE -> "Quarry Mine"
         MonsterArea.BUG_LAIR -> "Mutant Bug Lair"
-        MonsterArea.OTHER -> "Elsewhere"
+        MonsterArea.OTHER -> tr("Elsewhere")
     }
 
     /** "Floors 31–39", "Floor 5"; null where the location has no floors. */
     fun floors(location: MonsterLocation): String? {
         val low = location.floorMin ?: return null
         val high = location.floorMax ?: low
-        return if (high == low) "Floor $low" else "Floors $low–$high"
+        return if (high == low) tr("Floor %@", low) else tr("Floors %@–%@", low, high)
     }
 
     /** What a location adds to its area: its floors, then "Dangerous" for a Dangerous-only location. */
     fun detail(location: MonsterLocation): String? =
-        listOfNotNull(floors(location), if (location.dangerousOnly) "Dangerous" else null)
+        listOfNotNull(floors(location), if (location.dangerousOnly) tr("Dangerous") else null)
             .takeIf { it.isNotEmpty() }?.joinToString(SEPARATOR)
 
     /** A spawn row: "The Mines · Floors 31–39 · Dangerous", "Volcano Dungeon". */

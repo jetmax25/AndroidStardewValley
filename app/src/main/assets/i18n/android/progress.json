@@ -1,0 +1,56 @@
+{
+ "Achievements could not be loaded.": {
+  "es": "No se han podido cargar los logros.",
+  "pt-BR": "Não foi possível carregar as conquistas.",
+  "de": "Erfolge konnten nicht geladen werden.",
+  "fr": "Impossible de charger les succès.",
+  "zh-Hans": "无法加载成就。",
+  "ja": "実績を読み込めませんでした。",
+  "state": "needs_review"
+ },
+ "Equipment could not be loaded.": {
+  "es": "No se ha podido cargar el equipo.",
+  "pt-BR": "Não foi possível carregar o equipamento.",
+  "de": "Ausrüstung konnte nicht geladen werden.",
+  "fr": "Impossible de charger l’équipement.",
+  "zh-Hans": "无法加载装备。",
+  "ja": "装備を読み込めませんでした。",
+  "state": "needs_review"
+ },
+ "Monsters could not be loaded.": {
+  "es": "No se han podido cargar los monstruos.",
+  "pt-BR": "Não foi possível carregar os monstros.",
+  "de": "Monster konnten nicht geladen werden.",
+  "fr": "Impossible de charger les monstres.",
+  "zh-Hans": "无法加载怪物。",
+  "ja": "モンスターを読み込めませんでした。",
+  "state": "needs_review"
+ },
+ "Perfection could not be loaded.": {
+  "es": "No se ha podido cargar la Perfección.",
+  "pt-BR": "Não foi possível carregar a Perfeição.",
+  "de": "Perfektion konnte nicht geladen werden.",
+  "fr": "Impossible de charger la Perfection.",
+  "zh-Hans": "无法加载完美度。",
+  "ja": "パーフェクションを読み込めませんでした。",
+  "state": "needs_review"
+ },
+ "Skills could not be loaded.": {
+  "es": "No se han podido cargar las habilidades.",
+  "pt-BR": "Não foi possível carregar as habilidades.",
+  "de": "Fähigkeiten konnten nicht geladen werden.",
+  "fr": "Impossible de charger les compétences.",
+  "zh-Hans": "无法加载技能。",
+  "ja": "スキルを読み込めませんでした。",
+  "state": "needs_review"
+ },
+ "Emails go to %@. Your app version, Android version, and device model are included to help us fix problems faster.": {
+  "es": "Los correos van a %@. Se incluyen la versión de la app, la versión de Android y el modelo del dispositivo para ayudarnos a resolver problemas más rápido.",
+  "pt-BR": "Os e-mails vão para %@. A versão do app, a versão do Android e o modelo do aparelho são incluídos para corrigirmos problemas mais rápido.",
+  "de": "E-Mails gehen an %@. App-Version, Android-Version und Gerätemodell werden mitgeschickt, damit wir Probleme schneller beheben können.",
+  "fr": "Les e-mails sont envoyés à %@. La version de l’app, la version d’Android et le modèle de l’appareil sont inclus pour nous aider à corriger les problèmes plus vite.",
+  "zh-Hans": "邮件将发送至 %@。邮件会附上你的 App 版本、Android 版本和设备型号，帮助我们更快地修复问题。",
+  "ja": "メールは%@に送信されます。問題をより早く解決できるよう、アプリのバージョン、Androidのバージョン、デバイスのモデルが含まれます。",
+  "state": "needs_review"
+ }
+}
