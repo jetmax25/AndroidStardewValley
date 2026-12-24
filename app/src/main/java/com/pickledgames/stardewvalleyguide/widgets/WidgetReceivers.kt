@@ -5,14 +5,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import androidx.compose.runtime.Composable
-import androidx.glance.GlanceId
-import androidx.glance.LocalContext
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.provideContent
-import androidx.glance.text.Text
-import com.pickledgames.stardewvalleyguide.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,8 +14,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-// The three home-screen widgets (ASV-620 declares them; ASV-624 and ASV-625 fill them in). Each needs its own
-// GlanceAppWidget class: Glance tells a placed widget's kind apart by it.
+// The three widgets' receivers (ASV-620 declares them in the manifest; ASV-624 writes the snapshot they draw). The
+// widgets themselves are in StardewWidgets.kt.
 
 /**
  * A widget receiver that also refreshes the snapshot on an update (a widget added, a reboot, an app update).
@@ -77,21 +71,4 @@ class LocatorWidgetReceiver : SnapshotWidgetReceiver() {
 
 class PerfectionWidgetReceiver : SnapshotWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = PerfectionWidget()
-}
-
-class BirthdaysWidget : PlaceholderWidget()
-
-class LocatorWidget : PlaceholderWidget()
-
-class PerfectionWidget : PlaceholderWidget()
-
-abstract class PlaceholderWidget : GlanceAppWidget() {
-    override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideContent { PlaceholderContent() }
-    }
-}
-
-@Composable
-internal fun PlaceholderContent() {
-    Text(LocalContext.current.getString(R.string.widget_needs_app))
 }

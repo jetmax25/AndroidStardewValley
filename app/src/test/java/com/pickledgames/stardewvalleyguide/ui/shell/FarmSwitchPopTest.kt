@@ -199,11 +199,45 @@ class FarmSwitchPopTest {
         assertEquals(ShellTab.Today.rootRoute, route())
     }
 
+    /** ASV-625: the page opened since the switch is the one that stays; the old farm's is gone for good. */
     @Test
-    fun aPageOpenedOnABackReachedTodayRoot_doesNotBringTheOldFarmsPageBack() {
+    fun aPageOpenedOnABackReachedTodayRoot_staysAndTheOldFarmsPageIsGone() {
         backToAMarkedTodayRoot()
         push(ShellRoutes.villager(ShellTab.Today, "Leah"))
         select(ShellTab.Explore)
+        select(ShellTab.Today)
+        assertEquals("tab/Today/villager/Leah", route())
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertEquals(ShellTab.Today.rootRoute, route())
+    }
+
+    /** ASV-625: the same with no switch at all, the earlier page does not take the newer one's place. */
+    @Test
+    fun aPageOpenedOnABackReachedTodayRoot_isTheOneThatComesBack() {
+        showShell()
+        push(ShellRoutes.villager(ShellTab.Today, "Abigail"))
+        select(ShellTab.Farm)
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        push(ShellRoutes.villager(ShellTab.Today, "Leah"))
+        select(ShellTab.Explore)
+        select(ShellTab.Today)
+        assertEquals("tab/Today/villager/Leah", route())
+    }
+
+    /** ASV-625: a switch made on a Today root reached by Back drops the page held from before it. */
+    @Test
+    fun aSwitchOnABackReachedTodayRoot_doesNotBringTheOldFarmsPageBack() {
+        ShellProgressKeys.onRead = { keys += it }
+        showShell()
+        push(ShellRoutes.villager(ShellTab.Today, "Abigail"))
+        select(ShellTab.Farm)
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, beach).commit()
+        idleUntil { keys.lastOrNull()?.farmId == beach }
+        select(ShellTab.Farm)
         select(ShellTab.Today)
         assertEquals(ShellTab.Today.rootRoute, route())
     }
