@@ -256,6 +256,7 @@ dependencies {
     testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0"
     implementation "com.google.android.gms:play-services-ads:25.5.0"
     implementation "com.android.billingclient:billing:9.1.0"
+    implementation libs.play.review.ktx
     implementation "com.google.firebase:firebase-core:21.1.1"
     implementation "com.jakewharton.threetenabp:threetenabp:1.4.9"
     implementation "com.github.Jay-Goo:RangeSeekBar:v2.0.4"
