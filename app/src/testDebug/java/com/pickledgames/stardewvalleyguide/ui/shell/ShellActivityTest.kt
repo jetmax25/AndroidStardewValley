@@ -54,6 +54,7 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.pro.ProStrings
 import com.pickledgames.stardewvalleyguide.pro.PurchasesManagerTest
+import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
@@ -187,14 +188,26 @@ class ShellActivityTest {
 
     @Test
     fun hubRow_opensComingSoonNamingTheFeature_andBackReturnsToTheHub() {
-        // ASV-400: the Farm hub's "Goal Planner", still Coming soon after sprint 6 (S8; Notes & To-dos gets its route).
+        // ASV-612: the Farm hub's "Crop Planner", Coming soon until ASV-616 (the Goal Planner has its screen).
         tab(ShellTab.Farm).performClick()
         compose.onNodeWithTag(hubTestTag(ShellTab.Farm)).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Goal Planner").performScrollTo().performClick()
-        compose.onNodeWithText(ShellStrings.comingSoon("Goal Planner")).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Goal Planner").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Crop Planner").performScrollTo().performClick()
+        compose.onNodeWithText(ShellStrings.comingSoon("Crop Planner")).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Crop Planner").assertIsDisplayed()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithTag(hubTestTag(ShellTab.Farm)).assertIsDisplayed()
+    }
+
+    /** ASV-612: the real app's wiring: a player without Pro sees the planner locked, and its button opens the Pro page. */
+    @Test
+    @Config(application = PurchasesManagerTest.NoAdsSdkApp::class)
+    fun goalPlannerRow_opensTheLockedPlanner_andUnlockProOpensTheProPage() {
+        tab(ShellTab.Farm).performClick()
+        compose.onNodeWithContentDescription("Goal Planner").performScrollTo().performClick()
+        compose.onNodeWithContentDescription(StardewComponentStrings.UNLOCK_PRO, substring = true).performClick()
+        compose.waitForIdle()
+        tab(ShellTab.Explore).assertIsSelected()
+        compose.runOnUiThread { assertEquals("tab/Explore/pro", navigator().currentRoute()) }
     }
 
     /** On the real app class: the Pro page reads the billing manager from its component (debug: the fake store). */
