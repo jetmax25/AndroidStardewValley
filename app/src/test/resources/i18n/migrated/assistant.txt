@@ -1,0 +1,3 @@
+# Directories and files whose every drawn or spoken string goes through l10n/L10n.kt (L10nSourceTest).
+# Paths are relative to app/src/main/java/com/pickledgames/stardewvalleyguide/.
+assistant
