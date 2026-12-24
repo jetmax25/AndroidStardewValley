@@ -293,7 +293,7 @@ private fun LazyListScope.farmSection(state: FarmSettingsState, onChange: (FarmS
             FarmSettingsRow.FARM_TYPE -> SettingsMenuRow(
                 title = FarmSettingsStrings.FARM_TYPE,
                 chosen = context.farmType,
-                choices = FarmType.entries.map { it to tr(it.displayName) },
+                choices = FarmType.entries.map { it to it.displayName }, // Game names, English as iOS (`Farm.swift:28-38`)
                 tag = FarmSettingsMetric.FARM_TYPE_TAG,
             ) { type -> onChange(FarmSettingsChange.FarmTypeChange(type)) }
             FarmSettingsRow.ROUTE -> SettingsMenuRow(

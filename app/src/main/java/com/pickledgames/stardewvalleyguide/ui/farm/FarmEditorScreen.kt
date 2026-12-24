@@ -40,7 +40,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmsListRow
 import com.pickledgames.stardewvalleyguide.farm.displayName
-import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewMenuButton
@@ -179,11 +178,11 @@ internal fun FarmEditorContent(
                     )
                     Text(FarmsStrings.FARM_TYPE, style = sectionStyle, modifier = Modifier.semantics { heading() })
                     StardewMenuButton(
-                        title = FarmsStrings.farmType(tr(type.displayName)),
+                        title = FarmsStrings.farmType(type.displayName),
                         options = FarmType.entries.map { option ->
-                            StardewMenuOption(option.name, tr(option.displayName), isChosen = option == type)
+                            StardewMenuOption(option.name, option.displayName, isChosen = option == type)
                         },
-                        value = tr(type.displayName),
+                        value = type.displayName,
                         onChoose = { chosen -> typeName = chosen },
                         modifier = Modifier.fillMaxWidth().testTag(FarmEditorMetric.TYPE_TAG),
                     )

@@ -1,5 +1,13 @@
 package com.pickledgames.stardewvalleyguide.l10n
 
+import androidx.compose.ui.test.assertCountEquals
+import com.pickledgames.stardewvalleyguide.ui.villagers.VillagerDetailGifts
+import com.pickledgames.stardewvalleyguide.villagers.Reaction
+import com.pickledgames.stardewvalleyguide.shops.ShopStatus
+import com.pickledgames.stardewvalleyguide.farm.FarmDate
+import com.pickledgames.stardewvalleyguide.calendar.CalendarTodosDue
+import com.pickledgames.stardewvalleyguide.calendar.CalendarTodoSource
+import com.pickledgames.stardewvalleyguide.calendar.CalendarTodo
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -163,10 +171,11 @@ class VillagersL10nTest {
     /** One sweep a test: [L10nSweep] sets the content of the rule once. */
     private var sweeper: L10nSweep? = null
 
-    private fun sweep(english: Boolean = false): L10nSweep = sweeper ?: L10nSweep(
+    private fun sweep(english: Boolean = false, vararg also: String): L10nSweep = sweeper ?: L10nSweep(
         compose,
-        *(if (english) arrayOf("villagers", "villagers-english", "component") else arrayOf("villagers", "component")),
-        seeded = listOf(FARM, "Test", "Nobody"),
+        *(if (english) arrayOf("villagers", "villagers-english", "villagers-dates", "component") else arrayOf("villagers", "component")),
+        *also,
+        seeded = listOf(FARM, "Test", "Nobody", TODO_TITLE),
     ).also { sweeper = it }
 
     /** Spring 5, Year 1 (the cart is in town), Haley the spouse and Abigail at 8 hearts. */
@@ -279,8 +288,8 @@ class VillagersL10nTest {
 
     @Test
     fun gifts() {
-        sweep(english = true).screen(open = { waitForTag(GiftsListMetric.LIST_TAG) }) { Page { GiftsListScreen(deps()) } }
-        sweep(english = true).screen(open = { waitForTag(GiftsListMetric.LIST_TAG); openSheet() }) { Page { GiftsListScreen(deps()) } }
+        sweep(english = true, "villagers-names").screen(open = { waitForTag(GiftsListMetric.LIST_TAG) }) { Page { GiftsListScreen(deps()) } }
+        sweep(english = true, "villagers-names").screen(open = { waitForTag(GiftsListMetric.LIST_TAG); openSheet() }) { Page { GiftsListScreen(deps()) } }
     }
 
     @Test
@@ -366,7 +375,7 @@ class VillagersL10nTest {
 
     // The Calendar
 
-    private fun calendarModel(): CalendarModel = runBlocking {
+    private fun calendarModel(todos: CalendarTodosDue? = null): CalendarModel = runBlocking {
         val tables = CalendarTables(guideData)
         val items = guideData.itemGraph()
         CalendarModel(
@@ -375,9 +384,10 @@ class VillagersL10nTest {
             shopClosures = tables.shopClosures(),
             recurringEvents = tables.recurringEvents(),
             itemName = { id -> items.item(id)?.name },
-            farm = flowOf(null),
+            farm = if (todos == null) flowOf(null) else store.currentFarm(),
             displayOptions = listOptions,
             scope = room.scope(),
+            todos = { todos?.let { CalendarTodoSource(flowOf(it)) } },
         )
     }
 
@@ -514,8 +524,8 @@ class VillagersL10nTest {
                 ShopsListScreen(model, farmName = FARM, search = "", onSearchChange = {})
             }
         }
-        sweep(english = true).screen(open = { waitForTag(ShopsListMetric.CART_ITEMS_TAG) }, content = list)
-        sweep(english = true).screen(open = { waitForTag(ShopsListMetric.CART_ITEMS_TAG); openSheet() }, content = list)
+        sweep(english = true, "villagers-names").screen(open = { waitForTag(ShopsListMetric.CART_ITEMS_TAG) }, content = list)
+        sweep(english = true, "villagers-names").screen(open = { waitForTag(ShopsListMetric.CART_ITEMS_TAG); openSheet() }, content = list)
     }
 
     @Test
@@ -542,7 +552,7 @@ class VillagersL10nTest {
                     if (model != null) ShopStockScreen(model, farmName = FARM)
                 }
             }
-            sweep(english = true).screen(open = { waitForTag(ShopStockMetric.FACTS_TAG) }, content = shop)
+            sweep(english = true, "villagers-names").screen(open = { waitForTag(ShopStockMetric.FACTS_TAG) }, content = shop)
         }
     }
 
@@ -555,6 +565,104 @@ class VillagersL10nTest {
                 val model = remember { CartItemsModel.of({ graph.itemNamed(it)?.id }, store, center(), room.scope()) }
                 val state by model.state.collectAsState()
                 if (state.isLoaded) CartItemsScreen(state, graph, onOpen = {})
+            }
+        }
+    }
+
+    // Words only a state of the farm or a tap shows
+
+    /** The pill's words are what says which reaction was tapped: a German tap keeps that reaction's gifts only. */
+    @Test
+    fun aGermanPillTapKeepsThatReactionsGifts() {
+        farm()
+        L10nTestAssets.use("de")
+        compose.setContent { Page { VillagerDetailScreen("Abigail", deps(), {}, {}, {}) } }
+        waitForWords(Reaction.LOVE.plankTitle)
+
+        click(hasContentDescription(VillagerDetailGifts.pillTitle(Reaction.LIKE)))
+
+        waitForWords(Reaction.LIKE.plankTitle)
+        compose.onAllNodes(hasText(Reaction.LOVE.plankTitle), useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    /** One farm day for each reason a shop can be closed: the status line says it in the app's language. */
+    @Test
+    fun everyReasonAShopIsClosed() {
+        farm()
+        val tables = runBlocking { ShopsTables.load(guideData) }
+        val cases = LinkedHashMap<String, ClosedCase>()
+        for (cc in listOf(false, true)) for (shop in tables.shops) for (season in Season.entries) for (day in 1..28) {
+            for (time in listOf(900, 2500)) {
+                val date = FarmDate(day, season, 1)
+                val kind = tables.hours.status(shop, tables.closures, date.weekday, time, date, cc).kind
+                if (kind is ShopStatus.Kind.Closed) {
+                    cases.getOrPut(kind.reason.javaClass.simpleName) {
+                        ClosedCase(shop.id, FarmContext(season = season, day = day), time, cc)
+                    }
+                }
+            }
+        }
+        assertEquals(
+            setOf("DayOff", "Festival", "Dated", "AfterHours", "OutOfSeason", "ClosedForGood"),
+            cases.keys,
+        )
+        val stored = runBlocking { checkNotNull(store.currentFarm().first()) }
+        for (case in cases.values) {
+            sweep(english = true, "villagers-names").screen(open = { waitForTag(ShopStockMetric.FACTS_TAG) }) {
+                Page {
+                    val model = remember {
+                        val graph = runBlocking { guideData.itemGraph() }
+                        checkNotNull(
+                            ShopStockModel.of(
+                                shopId = case.shopId,
+                                time = case.time,
+                                tables = tables,
+                                itemName = { graph.item(it)?.name },
+                                farm = flowOf(stored.copy(context = case.context)),
+                                ccRestored = { flowOf(case.ccRestored) },
+                                displayOptions = listOptions,
+                                scope = room.scope(),
+                            ),
+                        )
+                    }
+                    ShopStockScreen(model, farmName = FARM)
+                }
+            }
+        }
+    }
+
+    /** "Open" heads the hours line as an adjective, not as iOS's verb of the same spelling (German "öffnen"). */
+    @Test
+    fun theHoursLineIsNotTheVerb() {
+        val tables = runBlocking { ShopsTables.load(guideData) }
+        val shop = checkNotNull(tables.shop("pierres-general-store"))
+        val date = FarmDate(5, Season.SPRING, 1)
+        L10nTestAssets.use("de")
+
+        val status = tables.hours.status(shop, tables.closures, date.weekday, 900, date, false)
+        val facts = ShopStockModel.facts(shop, tables, 900, status)
+
+        assertTrue(facts, "Geöffnet: " in facts)
+        assertTrue(facts, "öffnen" !in facts)
+    }
+
+    private class ClosedCase(val shopId: String, val context: FarmContext, val time: Int, val ccRestored: Boolean)
+
+    /** A to-do due on the day, in the day sheet. */
+    @Test
+    fun aToDoInTheCalendar() {
+        farm()
+        sweep().screen(
+            open = {
+                waitForTag(CalendarScreenMetric.GRID_TAG)
+                waitForWords(tr("To-do: %@", TODO_TITLE))
+            },
+        ) {
+            Page {
+                val model = remember {
+                    calendarModel(todos = { _, _, _ -> listOf(CalendarTodo("1", TODO_TITLE)) }).also { it.select(5) }
+                }
+                CalendarScreen(model, farmName = FARM, coop = null)
             }
         }
     }
@@ -628,6 +736,7 @@ class VillagersL10nTest {
 
     private companion object {
         const val FARM = "Test Farm"
+        const val TODO_TITLE = "Water the crops"
         const val TIMEOUT = 10_000L
     }
 }

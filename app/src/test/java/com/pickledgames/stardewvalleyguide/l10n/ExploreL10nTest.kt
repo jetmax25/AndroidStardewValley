@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.l10n
 import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -172,13 +173,18 @@ class ExploreL10nTest {
         open = {
             waitFor(ready)
             compose.onNode(hasContentDescription(title()) and hasClickAction()).performClick()
-            compose.waitForIdle()
+            waitForSheet()
         },
     ) { Themed(content) }
 
     private fun openSheet() {
         compose.onNode(hasContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true)).performClick()
-        compose.waitForIdle()
+        waitForSheet()
+    }
+
+    /** A sheet, a menu or a picker is a root of its own: without it the sweep would read the screen alone. */
+    private fun waitForSheet() = compose.waitUntil(TIMEOUT) {
+        compose.onAllNodes(isRoot()).fetchSemanticsNodes().size > 1
     }
 
     private fun L10nSweep.ready(ready: String, content: @Composable () -> Unit) =
@@ -357,6 +363,7 @@ class ExploreL10nTest {
                 open = {
                     waitFor(picker)
                     click(picker)
+                    waitForSheet()
                 },
             ) { Themed { IslandTraderScreen(deps, ShellTab.Explore) } }
         }

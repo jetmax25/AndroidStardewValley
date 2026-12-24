@@ -181,6 +181,37 @@ class L10nTest {
         assertEquals(1, reads.get())
     }
 
+    /** German is still being read when French is installed: French is what stays, also once German's read ends. */
+    @Test
+    fun theSecondOfTwoLanguageChangesDuringALoadWins() {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val germanRead = CountDownLatch(1)
+        fun source(word: String, hold: Boolean) = object : L10n.Source {
+            override fun read(path: String): String? {
+                if (hold) {
+                    started.countDown()
+                    release.await(10, TimeUnit.SECONDS)
+                }
+                return if (path.startsWith("i18n/ios/")) """{"strings": {"Done": "$word"}}""" else null
+            }
+
+            override fun overlays(): List<String> = emptyList<String>().also { if (hold) germanRead.countDown() }
+        }
+        try {
+            L10n.install("de", source("Fertig", hold = true))
+            assertTrue(started.await(10, TimeUnit.SECONDS))
+            L10n.install("fr", source("Terminé", hold = false))
+            assertEquals("Terminé", tr("Done"))
+        } finally {
+            release.countDown()
+        }
+        assertTrue(germanRead.await(10, TimeUnit.SECONDS))
+
+        assertEquals("fr", L10n.language)
+        assertEquals("Terminé", tr("Done"))
+    }
+
     @Test
     fun locales() {
         val cases = mapOf(

@@ -98,4 +98,4 @@ Packages owned (all files, listed in `i18n/migrated`): `villagers`, `ui/villager
 **Left open**
 
 - "Add to to-do" / "Added" on the item page is `notes/TodoLink.kt:32,35`, another ticket's package.
-- A screen model that already holds translated text keeps it until its next emission if the language changes while the app runs.
+- Corrected by ASV-674: no screen model keeps old-language text after a language change, as `ShellActivity` clears the view models when it is re-created in another language (ASV-660).

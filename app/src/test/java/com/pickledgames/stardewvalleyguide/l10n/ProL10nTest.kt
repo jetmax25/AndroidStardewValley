@@ -1,5 +1,16 @@
 package com.pickledgames.stardewvalleyguide.l10n
 
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlin.coroutines.CoroutineContext
+import com.pickledgames.stardewvalleyguide.planner.FarmLayoutModel
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
+import android.os.Looper
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
@@ -390,6 +401,95 @@ class ProL10nTest {
         }
     }
 
+    /** The plans of the two goals with no deadline: their section titles, group names and row subtitles. */
+    @Test
+    fun goalPlannerPerfectionAndWalnutRoom() {
+        val goals = sweepOf("pro", "pro-goals", "component")
+        val route = "tab/Farm/goalPlanner"
+        check(farmId > 0)
+        val stored = GoalStore(store, farmId)
+        for (kind in listOf(GoalKind.PERFECTION, GoalKind.WALNUT_ROOM)) {
+            runBlocking {
+                stored.goals().first().forEach { stored.remove(it.id) }
+                stored.add(kind.raw, null, null)
+            }
+            goals.screen(open = { waitFor(hasTestTag(GoalPlannerTags.REMOVE)) }) { Planner(route) }
+        }
+    }
+
+    // What the planners store
+
+    /**
+     * A goal added and checked off, "Commit to farm" and a layout saved in German write what the same taps write in
+     * English.
+     */
+    @Test
+    fun plannerWritesInGermanStoreWhatEnglishStores() {
+        var generation by mutableStateOf(0)
+        var route by mutableStateOf<String?>(null)
+        compose.setContent {
+            key(generation) { route?.let { Planner(it) } }
+        }
+
+        fun show(next: String) {
+            compose.runOnUiThread {
+                route = next
+                generation++
+            }
+            compose.waitForIdle()
+        }
+
+        /** Every stored row of [id], without the ids and times made new on each write. */
+        fun rows(id: Long): List<String> = room.db.getTrackerProgressDao().allRows(id)
+            .map { "${it.domain}|${it.entityId}|${it.playerId}|${it.completed}|${it.intValue}|${it.textValue}" }
+            .map { it.replace(UUID, "<id>").replace(TIME, "<time>") }
+            .sorted()
+
+        fun write(language: String): List<String> {
+            if (language == "en") L10n.use("en", null) else L10nTestAssets.use(language)
+            val id = runBlocking { store.createFarm(language, FarmType.Standard).also { store.selectFarm(it) } }
+
+            fun await(changed: List<String>) = compose.waitUntil(TIMEOUT) { rows(id) != changed }
+
+            show("tab/Farm/goalPlanner")
+            var before = rows(id)
+            click(GoalPlannerTags.START)
+            await(before)
+            waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+            val box = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox)
+            waitFor(box)
+            before = rows(id)
+            compose.onAllNodes(box, useUnmergedTree = true)[0].performSemanticsAction(SemanticsActions.OnClick)
+            await(before)
+
+            show(PlannerRoutes.seasonPlan(ShellTab.Farm))
+            click(SeasonPlanTags.ADD_PLANTING)
+            click(SeasonPlanTags.ADD)
+            waitFor(hasTestTag(SeasonPlanTags.line(0)))
+            before = rows(id)
+            click(SeasonPlanTags.COMMIT)
+            await(before)
+            waitFor(hasTestTag(SeasonPlanTags.COMMITTED))
+
+            show(PlannerRoutes.layout(ShellTab.Farm))
+            waitFor(hasTestTag(FarmLayoutTags.GRID))
+            before = rows(id)
+            val grid = compose.onNodeWithTag(FarmLayoutTags.GRID).fetchSemanticsNode()
+            compose.runOnUiThread { grid.config[SemanticsActions.CustomActions].first().action() }
+            waitFor(hasTestTag(FarmLayoutTags.PROMPT))
+            compose.onNodeWithTag(FarmLayoutTags.CONFIRM).performClick()
+            await(before)
+            compose.waitForIdle()
+            return rows(id)
+        }
+
+        val english = write("en")
+        val german = write("de")
+
+        assertTrue(english.toString(), english.size >= 4)
+        assertEquals(english, german)
+    }
+
     /** The models outlive the screen's redraw: their rows are made again in the new language. */
     @Test
     fun plannerRowsFollowALanguageChange() {
@@ -429,6 +529,41 @@ class ProL10nTest {
         says("Planted Spring 1")
         switch("de")
         says("Gepflanzt")
+    }
+
+    /** A large layout is counted off the caller's thread; the same language again must not count it again. */
+    @Test
+    fun aLayoutIsCountedAgainOnlyForAnotherLanguage() {
+        val tasks = ArrayDeque<Runnable>()
+        val compute = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                tasks += block
+            }
+        }
+        val grid = CropGridStore(store)
+        val items = (0 until 30).map { CropGridItem(CoverageTool.DELUXE_SCARECROW.kind, it, it) }
+        runBlocking { grid.save(farmId, CropGridRecord(30, 30, items)) }
+        val farm = runBlocking { store.farms().first().single { it.id == farmId } }
+        val model = FarmLayoutModel(flowOf(farm), MutableStateFlow(true), {}, grid, scope, compute)
+
+        fun finishCounting() {
+            compose.waitUntil(TIMEOUT) {
+                while (tasks.isNotEmpty()) tasks.removeFirst().run()
+                shadowOf(Looper.getMainLooper()).idle()
+                model.state.value.isLoaded && !model.state.value.isCounting
+            }
+        }
+        finishCounting()
+
+        model.retranslate()
+        assertFalse("the same language: no recount", model.state.value.isCounting)
+        L10nTestAssets.use("de")
+        model.retranslate()
+        assertTrue("another language: a recount", model.state.value.isCounting)
+        finishCounting()
+        assertTrue(model.state.value.rows.first().title, "Vogelscheuche" in model.state.value.rows.first().title ||
+            "Scarecrow" in model.state.value.rows.first().title)
+        assertTrue(model.state.value.rows.first().subtitle, "Spalte" in model.state.value.rows.first().subtitle)
     }
 
     // Widgets
@@ -560,6 +695,53 @@ class ProL10nTest {
         assertEquals(emptySet<String>(), L10n.misses)
     }
 
+    /** Android keeps a channel's name until it is created again: a language change renames the one that exists. */
+    @Test
+    @Config(application = PurchasesManagerTest.NoAdsSdkApp::class)
+    fun aLanguageChangeRenamesTheReminderChannelThatExists() {
+        val app = ApplicationProvider.getApplicationContext<StardewApp>()
+        val notifications = app.getSystemService(NotificationManager::class.java)
+        fun name() = notifications.getNotificationChannel(ReminderScheduler.CHANNEL_ID)?.name?.toString()
+        L10n.install(app)
+        record()
+
+        RuntimeEnvironment.setQualifiers("+de")
+        app.onConfigurationChanged(app.resources.configuration)
+        assertNull("no channel is made where none was", name())
+
+        RuntimeEnvironment.setQualifiers("+en")
+        app.onConfigurationChanged(app.resources.configuration)
+        ReminderScheduler.createChannel(app)
+        assertEquals("Reminders", name())
+        RuntimeEnvironment.setQualifiers("+de")
+        app.onConfigurationChanged(app.resources.configuration)
+        assertEquals("Erinnerungen", name())
+    }
+
+    /** A process started after the change (the killed app) renames it as it starts. */
+    @Test
+    @Config(application = PurchasesManagerTest.NoAdsSdkApp::class)
+    fun aProcessStartedAfterALanguageChangeRenamesTheReminderChannel() {
+        val app = ApplicationProvider.getApplicationContext<StardewApp>()
+        val notifications = app.getSystemService(NotificationManager::class.java)
+        fun name() = notifications.getNotificationChannel(ReminderScheduler.CHANNEL_ID)?.name?.toString()
+        ReminderScheduler.createChannel(app)
+        assertEquals("Reminders", name())
+
+        RuntimeEnvironment.setQualifiers("+de")
+        app.onCreate()
+
+        assertEquals("Erinnerungen", name())
+    }
+
+    /** The manifest sends the system's language broadcast to the widgets' receiver. */
+    @Test
+    fun theLocaleReceiverIsRegisteredForTheLanguageBroadcast() {
+        val intent = Intent(Intent.ACTION_LOCALE_CHANGED).setPackage(context.packageName)
+        val receivers = context.packageManager.queryBroadcastReceivers(intent, 0).map { it.activityInfo.name }
+        assertTrue(receivers.toString(), LocaleChangedReceiver::class.java.name in receivers)
+    }
+
     // The redraw on a language change
 
     private val calls: MutableList<String> = Collections.synchronizedList(ArrayList())
@@ -605,5 +787,7 @@ class ProL10nTest {
 
     private companion object {
         const val TIMEOUT = 20_000L
+        val UUID = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+        val TIME = Regex("\\d{4}-\\d{2}-\\d{2}T[0-9:.]+Z?")
     }
 }

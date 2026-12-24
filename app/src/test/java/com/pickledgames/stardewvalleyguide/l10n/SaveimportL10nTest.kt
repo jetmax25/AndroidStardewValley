@@ -1,5 +1,10 @@
 package com.pickledgames.stardewvalleyguide.l10n
 
+import androidx.compose.ui.test.onNodeWithTag
+import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
+import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
+import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
 import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -127,10 +132,10 @@ class SaveimportL10nTest {
             IllegalStateException("x"),
         )
         for (error in errors) {
-            sweep.screen { Screen(remember { picked(dependencies(read = { throw error })) }) }
+            reaches(SaveImportTags.MESSAGE) { picked(dependencies(read = { throw error })) }
         }
-        sweep.screen { Screen(remember { model(dependencies()).also { it.handlePicked(Result.failure(Exception())) } }) }
-        sweep.screen { Screen(remember { picked(dependencies(farmExists = false)) }) }
+        reaches(SaveImportTags.MESSAGE) { model(dependencies()).also { it.handlePicked(Result.failure(Exception())) } }
+        reaches(SaveImportTags.MESSAGE) { picked(dependencies(farmExists = false)) }
     }
 
     @Test
@@ -144,17 +149,21 @@ class SaveimportL10nTest {
     }
 
     @Test
-    fun upToDate() = sweep.screen {
-        Screen(remember { picked(dependencies(read = { upToDateSnapshot() }, farm = upToDateFarm())) })
-    }
+    fun upToDate() =
+        reaches(SaveImportTags.UP_TO_DATE) { picked(dependencies(read = { upToDateSnapshot() }, farm = upToDateFarm())) }
 
     @Test
     fun appliedCreatedAndRefused() {
-        sweep.screen { Screen(remember { picked(dependencies()).also { it.applyToCurrentFarm() } }) }
-        sweep.screen { Screen(remember { picked(dependencies()).also { it.createNewFarm() } }) }
-        sweep.screen { Screen(remember { picked(dependencies(refuse = true)).also { it.applyToCurrentFarm() } }) }
-        sweep.screen { Screen(remember { picked(dependencies(refuse = true)).also { it.createNewFarm() } }) }
+        reaches(SaveImportTags.APPLIED) { picked(dependencies()).also { it.applyToCurrentFarm() } }
+        reaches(SaveImportTags.APPLIED) { picked(dependencies()).also { it.createNewFarm() } }
+        reaches(SaveImportTags.MESSAGE) { picked(dependencies(refuse = true)).also { it.applyToCurrentFarm() } }
+        reaches(SaveImportTags.MESSAGE) { picked(dependencies(refuse = true)).also { it.createNewFarm() } }
     }
+
+    /** Sweeps the screen over [build]'s model and fails unless each pass reached the phase that draws [tag]. */
+    private fun reaches(tag: String, build: () -> SaveImportModel) = sweep.screen(
+        open = { compose.onNodeWithTag(tag).assertExists() },
+    ) { Screen(remember { build() }) }
 
     // German words
 
@@ -269,12 +278,8 @@ class SaveimportL10nTest {
     @Test
     fun importingInGermanStoresWhatEnglishStores() {
         val context: Context = ApplicationProvider.getApplicationContext()
-        val store = FarmStore(
-            room.db.getFarmDao(),
-            room.db.getTrackerProgressDao(),
-            context.getSharedPreferences("save-import-l10n-test", Context.MODE_PRIVATE),
-            room.io,
-        )
+        val preferences = context.getSharedPreferences("save-import-l10n-test", Context.MODE_PRIVATE)
+        val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
         val guideData = GuideDataTestFiles.guideData()
 
         /** What farm [id] holds, without its own id and the import's time. */
@@ -290,9 +295,11 @@ class SaveimportL10nTest {
         val dates = mutableMapOf<String, String>()
         val notTracked = mutableMapOf<String, List<String>>()
         val germanNotes = mutableListOf<String>()
+        val rosters = mutableListOf<List<String>>()
 
         suspend fun import(language: String, items: List<SaveImportItem>): List<Any?> {
             if (language == "en") L10n.use("en", null) else L10nTestAssets.use(language)
+            /** With the museum and Ana switched off, as a player would on the preview. */
             suspend fun read(): SaveImportModel {
                 val model = SaveImportModel(
                     saveImportDependencies(store, guideData) {},
@@ -302,10 +309,15 @@ class SaveimportL10nTest {
                 assertEquals(SaveImportPhase.Preview, model.state.value.phase)
                 dates[language] = model.state.value.preview!!.facts[2]
                 notTracked[language] = model.state.value.preview!!.notTracked
+                model.setCategory(ImportCategory.MUSEUM, false)
+                model.setPlayer(CoopSaveFixture.ANA_ID, false)
                 return model
             }
             store.selectFarm(store.createFarm("Target", FarmType.Standard))
             val target = store.currentFarm().first()!!.id
+            // Ben already plays on this farm: the save's Ben is matched to them, not added again.
+            CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
+                .addPlayer(target, PlayerRecord("farmhand-ben", "Ben", uniqueMultiplayerId = CoopSaveFixture.BEN_ID))
             read().applyToCurrentFarm()!!.join()
             val applied = stored(target)
             // Against the new, still empty farm again, so "Create" has a preview.
@@ -313,6 +325,12 @@ class SaveimportL10nTest {
             val before = store.farms().first().map { it.id }.toSet()
             read().createNewFarm()!!.join()
             val created = store.farms().first().map { it.id }.single { it !in before }
+            assertTrue(
+                "the museum was switched off",
+                room.db.getTrackerProgressDao().allRows(target).none { it.domain == TrackerDomains.MUSEUM },
+            )
+            rosters += CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
+                .players(target).first().map { it.name }
             return listOf(applied, stored(created))
         }
 
@@ -329,6 +347,8 @@ class SaveimportL10nTest {
                     assertEquals(notTracked.getValue("en").size, notTracked.getValue("de").size)
                     germanNotes += notTracked.getValue("de")
                 }
+                // The co-op save: Ben once, Ana left out. The other save has no farmhand to add.
+                assertEquals(rosters.toString(), listOf("", "Ben"), rosters.last())
                 assertTrue(germanNotes.toString(), "Geheime Notiz #900" in germanNotes)
             }
         }

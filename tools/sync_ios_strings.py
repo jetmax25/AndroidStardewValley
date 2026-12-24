@@ -221,7 +221,7 @@ def find(ios_repo: Path, commit: str, english: str) -> int:
         data = language_file(catalogs(ios_repo, commit), language)
         differing.update(key for values in data["tables"].values() for key in values)
     for key, tables in sorted(matches.items()):
-        note = "  (translations differ between tables: use trc)" if key in differing else ""
+        note = "  (translations differ between tables: use trc, or trnc for a counted string)" if key in differing else ""
         print(f"{json.dumps(key, ensure_ascii=False)}  [{', '.join(tables)}]{note}")
     return 0
 

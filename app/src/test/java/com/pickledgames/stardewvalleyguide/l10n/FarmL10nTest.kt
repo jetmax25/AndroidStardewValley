@@ -188,8 +188,11 @@ class FarmL10nTest {
     /** For the screens that draw a season as iOS does, in English. */
     private val englishSeasons by lazy { sweepWith("farm-seasons") }
 
-    /** For the Farms list, whose type line is English as iOS's. */
-    private val englishTypeLines by lazy { sweepWith("farm-typelines") }
+    /** For the Farms list and editor, whose type line and type names are English as iOS's. */
+    private val englishTypeLines by lazy { sweepWith("farm-typelines", "farm-typenames") }
+
+    /** For Farm Settings: a season and the farm type names in English. */
+    private val settingsSweep by lazy { sweepWith("farm-seasons", "farm-typenames") }
 
     /** For the machine screens, which name the Keg. */
     private val machines by lazy { sweepWith("farm-keg") }
@@ -247,10 +250,15 @@ class FarmL10nTest {
 
     private fun sortAndFilter() = tap(hasContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true))
 
-    /** Types a query nothing matches into the screen's search field. */
+    /** Types a query nothing matches into the screen's search field and waits for the row that says so. */
     private fun search() {
+        type("zzz")
+        waitForText(StardewComponentStrings.NO_MATCHES)
+    }
+
+    private fun type(query: String) {
         waitFor(hasSetTextAction())
-        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("zzz")
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput(query)
         compose.waitForIdle()
     }
 
@@ -273,7 +281,7 @@ class FarmL10nTest {
         englishTypeLines.screen(open = {
             waitForTag(FarmEditorMetric.TYPE_TAG)
             tap(hasTestTag(FarmEditorMetric.TYPE_TAG))
-            waitForText(tr("Beach"))
+            waitForText("Beach")
         }) { Page { FarmEditorScreen(deps, ShellTab.Farm, id) } }
     }
 
@@ -290,23 +298,23 @@ class FarmL10nTest {
             waitForTag(FarmSettingsMetric.coopPlayerTag(2))
             waitForTag(FarmSettingsMetric.COOP_WARNING_TAG)
         }
-        englishSeasons.screen(open = ready, content = screen)
+        settingsSweep.screen(open = ready, content = screen)
         for (tag in listOf(FarmSettingsMetric.SEASON_TAG, FarmSettingsMetric.FARM_TYPE_TAG, FarmSettingsMetric.ROUTE_TAG)) {
-            englishSeasons.screen(open = { ready(); click(hasTestTag(tag)) }, content = screen)
+            settingsSweep.screen(open = { ready(); click(hasTestTag(tag)) }, content = screen)
         }
         // The add prompt, then a farmhand's menu (Rename, Remove Sam: drawn, never tapped) and the rename prompt.
-        englishSeasons.screen(open = { ready(); click(hasTestTag(FarmSettingsMetric.COOP_ADD_TAG)) }, content = screen)
+        settingsSweep.screen(open = { ready(); click(hasTestTag(FarmSettingsMetric.COOP_ADD_TAG)) }, content = screen)
         val row = hasTestTag(FarmSettingsMetric.coopPlayerTag(1))
-        englishSeasons.screen(open = { ready(); click(row) }, content = screen)
-        englishSeasons.screen(open = {
+        settingsSweep.screen(open = { ready(); click(row) }, content = screen)
+        settingsSweep.screen(open = {
             ready()
             click(row)
             tap(hasText(tr("Rename")))
         }, content = screen)
-        englishSeasons.screen(open = { ready(); click(hasTestTag(FarmSettingsMetric.coopPlayerTag(0))) }, content = screen)
+        settingsSweep.screen(open = { ready(); click(hasTestTag(FarmSettingsMetric.coopPlayerTag(0))) }, content = screen)
         // The roster's refusal alert, with each of its words.
         for (error in CoopRoster.WriteError.entries) {
-            englishSeasons.screen(open = { waitForTag(FarmSettingsMetric.PROMPT_TAG) }) {
+            settingsSweep.screen(open = { waitForTag(FarmSettingsMetric.PROMPT_TAG) }) {
                 Page {
                     FarmSettingsContent(
                         state = FarmSettingsState(id, "Pelican", FarmContext(), emptyList()),
@@ -405,7 +413,7 @@ class FarmL10nTest {
         }
         machines.screen(open = {
             waitForTag(ChainCalculatorMetric.EMPTY_TAG)
-            search()
+            type("zzz")
             waitForTag(ChainCalculatorMetric.NO_RESULTS_TAG)
         }) { Page { ChainCalculatorScreen(deps, null) } }
         machines.screen(open = { waitForTag(ChainCalculatorMetric.RAW_TAG) }) {
@@ -527,14 +535,6 @@ class FarmL10nTest {
     }
 
     @Test
-    fun hilltopIsNamedAsIosNamesHillTopInEveryLanguage() {
-        for (language in listOf("es", "pt-BR", "de", "fr", "zh-Hans", "ja")) {
-            L10nTestAssets.use(language)
-            assertEquals(language, tr("Hill-top"), tr("Hilltop"))
-        }
-    }
-
-    @Test
     fun seasonNamesAreEnglishWhereIosLeavesThem() {
         farm()
         L10nTestAssets.use("de")
@@ -552,6 +552,36 @@ class FarmL10nTest {
         waitFor(hasText("Summer"))
     }
 
+    /** iOS draws the type's English name in the creator and in Farm Settings (`Farm.swift:28-38`). */
+    @Test
+    fun theFarmTypeIsEnglishInTheEditorAndSettings() {
+        val id = farm()
+        timed { store.updateContext(id) { it.copy(farmType = FarmType.FourCorners) } }
+        L10nTestAssets.use("de")
+        show { FarmSettingsScreen(deps) }
+        waitForTag(FarmSettingsMetric.FARM_TYPE_TAG)
+        waitForText("Four Corners")
+        click(hasTestTag(FarmSettingsMetric.FARM_TYPE_TAG))
+        waitFor(hasText("Forest"))
+        show { FarmEditorScreen(deps, ShellTab.Farm, null) }
+        waitForTag(FarmEditorMetric.TYPE_TAG)
+        tap(hasTestTag(FarmEditorMetric.TYPE_TAG))
+        waitFor(hasText("Forest"))
+        waitFor(hasText("Four Corners"))
+    }
+
+    /** All four seasons in Notes' season menu are German, where iOS translates them. */
+    @Test
+    fun theSeasonMenuInNotesIsGerman() {
+        farm()
+        L10nTestAssets.use("de")
+        show { TodoEditorScreen(rememberEditorNotesSource(deps), null, farmDisplayName("Pelican"), {}) }
+        click(hasTestTag(NotesTags.DUE_DATE))
+        click(hasContentDescription(NotesText.SEASON) and hasClickAction())
+        for (season in listOf("Frühling", "Sommer", "Herbst", "Winter")) waitFor(hasText(season))
+        assertEquals(listOf("Frühling", "Sommer", "Herbst", "Winter"), Season.entries.map { NotesText.season(it) })
+    }
+
     @Test
     fun aOneSeasonCropsIconIsTheEnglishArtNameInGerman() {
         L10nTestAssets.use("de")
@@ -565,7 +595,7 @@ class FarmL10nTest {
     private fun makeFarm(): Long {
         val before = timed { store.farms().first() }.map { it.id }.toSet()
         tap(hasTestTag(FarmEditorMetric.TYPE_TAG))
-        tap(hasText(tr("Beach")))
+        tap(hasText("Beach"))
         tap(hasTestTag(FarmEditorMetric.SUBMIT_TAG))
         compose.waitUntil(TIMEOUT) { timed { store.farms().first() }.size == before.size + 1 }
         return timed { store.farms().first() }.map { it.id }.single { it !in before }

@@ -11,6 +11,7 @@ import com.pickledgames.stardewvalleyguide.ads.GmsAdSdk
 import com.pickledgames.stardewvalleyguide.dagger.*
 import com.pickledgames.stardewvalleyguide.farm.DailyDomainRegistrations
 import com.pickledgames.stardewvalleyguide.l10n.L10n
+import com.pickledgames.stardewvalleyguide.reminders.ReminderScheduler
 import com.pickledgames.stardewvalleyguide.review.PlayReviewRequester
 import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import com.pickledgames.stardewvalleyguide.widgets.WidgetRefresher
@@ -35,6 +36,8 @@ open class StardewApp : Application(), HasAndroidInjector, AdSdkProvider {
         super.onCreate()
         // First: widgets, reminders and receivers draw text in a process with no activity (ASV-660).
         L10n.install(this)
+        // A process started by a language change keeps the channel's old name until something posts.
+        ReminderScheduler.renameChannel(this)
         component.inject(this)
         registerDailyDomains()
         AndroidThreeTen.init(this)
@@ -47,7 +50,10 @@ open class StardewApp : Application(), HasAndroidInjector, AdSdkProvider {
         val before = L10n.language
         L10n.install(this)
         // Also here, not only in the manifest's receiver: whichever runs first redraws the widgets (ASV-668).
-        if (L10n.language != before) WidgetRefresher.languageChanged(this)
+        if (L10n.language != before) {
+            ReminderScheduler.renameChannel(this)
+            WidgetRefresher.languageChanged(this)
+        }
     }
 
     /**

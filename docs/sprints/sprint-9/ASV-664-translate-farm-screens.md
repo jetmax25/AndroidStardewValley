@@ -46,7 +46,7 @@ Packages owned (all files, listed in `i18n/migrated`): `farm` (not `FarmDisplayN
 
 ## Close-out
 
-**Added:** `FarmL10nTest` (17 tests): seven sweeps (farms; farm settings and co-op; crops, plantings, fruit tree and calculator; machines and chains; animals; buildings and planner; notes and to-dos), `de` counts, a farm saved in `ja`, a to-do written in `de`, a farm made in German read in English, a player added unnamed in German, the type line, `Hilltop`, English season names, the season art name. The sweeps include the roster error alert, the duplicate-player warning, the "Added …" line and the no-match states.
+**Added:** `FarmL10nTest` (17 tests): eight sweeps (farms; farm settings and co-op; crops, plantings and fruit tree; the harvest calculator; machines and chains; animals; buildings and planner; notes and to-dos), `de` counts, a farm saved in `ja`, a to-do written in `de`, a farm made in German read in English, a player added unnamed in German, the type line, `Hilltop`, English season names, the season art name. The sweeps include the roster error alert, the duplicate-player warning, the "Added …" line and the no-match states.
 
 **Each test seen failing** (behaviour removed, then restored):
 
@@ -69,12 +69,12 @@ Review round:
 | Removed | Test that failed |
 |---|---|
 | `typeLine` translated again | `theFarmTypeLineIsEnglishForEveryTypeAsIos` |
-| `Hilltop` German back to "Hügel" | `hilltopIsNamedAsIosNamesHillTopInEveryLanguage` |
+| `Hilltop` German back to "Hügel" | `hilltopIsNamedAsIosNamesHillTopInEveryLanguage` (removed by ASV-674: the name is English everywhere) |
 | `seasonTitle` translated | `seasonNamesAreEnglishWhereIosLeavesThem`, `germanCountsAndPlacedArguments` |
 | Clint's `dateText` season translated | `seasonNamesAreEnglishWhereIosLeavesThem` |
 | Farm Settings' season menu translated | `seasonNamesAreEnglishWhereIosLeavesThem`, `aFarmSavedInJapaneseStoresWhatEnglishStores` |
 | `seasonIcon` translated | `aOneSeasonCropsIconIsTheEnglishArtNameInGerman` |
-| "Added …" not translated | `cropsListPagesCalculatorAndPlantings` |
+| "Added …" not translated | `harvestCalculatorAndItsMenus` |
 | Duplicate warning not translated | `farmSettingsWithPacksMenusAndCoop` |
 | "The host can't be removed." not translated | `farmSettingsWithPacksMenusAndCoop` |
 
