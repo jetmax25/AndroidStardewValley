@@ -131,7 +131,11 @@ class ShellServices(
                     interstitials.onDetailLeft(kind, millis, session, activity, openPro)
                 }
                 dwell.attach()
-                onDispose { dwell.detach() }
+                columns?.contentTracker = dwell
+                onDispose {
+                    dwell.detach()
+                    columns?.contentTracker = null
+                }
             }
         }
         // ASV-671: the same timing for the pages in the detail columns, over the content column's top screen.

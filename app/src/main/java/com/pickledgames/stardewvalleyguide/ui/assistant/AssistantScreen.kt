@@ -39,6 +39,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
+import com.pickledgames.stardewvalleyguide.ui.calendar.CalendarDaySheetHandle
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -88,28 +91,33 @@ fun AssistantSheet(
     onOpenLink: (AssistantLink) -> Unit,
     sheetState: SheetState = rememberModalBottomSheetState(),
 ) {
+    val scope = rememberCoroutineScope()
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = sheetState,
         containerColor = StardewTheme.colors.surfaceScreen,
+        // Drawn in the content: Material's slot words its TalkBack actions in the device's language, not the app's.
+        dragHandle = null,
         contentWindowInsets = { WindowInsets.navigationBars.union(WindowInsets.ime) },
     ) {
         val keyboard = WindowInsets.isImeVisible
         LaunchedEffect(keyboard) { if (keyboard) sheetState.expand() }
         Box(Modifier.fillMaxSize()) {
-            AssistantScreen(
-                model,
-                engine,
-                onClose,
-                onOpenLink,
-                Modifier.layout { measurable, constraints ->
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.layout { measurable, constraints ->
                     // Null before the sheet has its anchors.
                     val offset = runCatching { sheetState.requireOffset() }.getOrNull()?.toInt() ?: 0
                     val height = (constraints.maxHeight - offset).coerceIn(0, constraints.maxHeight)
                     val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
                     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
                 },
-            )
+            ) {
+                CalendarDaySheetHandle(sheetState, scope) {
+                    scope.launch { sheetState.hide() }.invokeOnCompletion { onClose() }
+                }
+                AssistantScreen(model, engine, onClose, onOpenLink, Modifier.weight(1f))
+            }
         }
     }
 }

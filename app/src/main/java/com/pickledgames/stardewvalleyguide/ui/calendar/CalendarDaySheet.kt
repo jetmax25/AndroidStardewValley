@@ -121,7 +121,7 @@ fun CalendarDaySheetView(sheet: CalendarDaySheet, onPerform: (CalendarDaySheet.R
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CalendarDaySheetHandle(state: SheetState, scope: CoroutineScope, onDismiss: () -> Unit) {
+internal fun CalendarDaySheetHandle(state: SheetState, scope: CoroutineScope, onDismiss: () -> Unit) {
     val expandSheet = { scope.launch { state.expand() }; true }
     val collapseSheet = { scope.launch { state.partialExpand() }; true }
     BottomSheetDefaults.DragHandle(

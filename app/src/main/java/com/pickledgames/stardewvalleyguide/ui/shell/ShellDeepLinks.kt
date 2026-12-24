@@ -45,7 +45,7 @@ fun NavHostController.openDeepLink(link: WidgetDeepLink.Host, columns: DetailCol
  * for the tab so that the pop drops them; without it they stay held, and after a farm switch the old farm's screen can
  * come back.
  */
-private fun NavHostController.openTabRoot(tab: ShellTab) {
+internal fun NavHostController.openTabRoot(tab: ShellTab) {
     if (currentDestination?.hierarchy?.any { it.route == tab.route } != true) {
         navigate(tab.route) {
             popUpTo(graph.findStartDestination().id) { saveState = true }

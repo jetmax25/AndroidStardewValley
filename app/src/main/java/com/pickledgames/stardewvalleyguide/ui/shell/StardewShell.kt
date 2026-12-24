@@ -138,6 +138,14 @@ import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersDependenciesPro
 import com.pickledgames.stardewvalleyguide.ui.villagers.rememberVillagersDependencies
 import com.pickledgames.stardewvalleyguide.ui.villagers.villagerDestinations
 import com.pickledgames.stardewvalleyguide.ui.villagers.villagersTabDestinations
+import com.pickledgames.stardewvalleyguide.ui.assistant.AskBubble
+import com.pickledgames.stardewvalleyguide.ui.assistant.AskBubbleMetric
+import com.pickledgames.stardewvalleyguide.ui.assistant.AssistantChat
+import com.pickledgames.stardewvalleyguide.ui.design.BubbleClearance
+import com.pickledgames.stardewvalleyguide.ui.design.LocalBubbleClearance
+import com.pickledgames.stardewvalleyguide.ui.pro.ProRoutes
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * What sits between the screens and the tab strip: the ad banner (ASV-605, `ads/AdHost.kt`), which `ShellServices`
@@ -299,6 +307,17 @@ fun StardewShell(
     LaunchedEffect(selected) { detailColumns.shown(selected) }
     LaunchedEffect(detailColumns) { detailColumns.followContent() }
     val columnState = rememberSaveableStateHolder()
+    // ASV-682: the Ask bubble, the one door to the chat, is hidden only on the Pro page.
+    val onPro = isProRoute(entry?.destination?.route) || isProRoute(detailEntry?.destination?.route)
+    val keyboardShown = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    var chatOpen by rememberSaveable { mutableStateOf(false) }
+    // Outlives the sheet: a link closes it and then navigates.
+    val linkScope = rememberCoroutineScope()
+    val bubbleClearance = if (onPro) {
+        0.dp
+    } else {
+        BubbleClearance.of(LocalDensity.current.fontScale, AskBubbleMetric.MAXIMUM_FONT_SCALE)
+    }
     // The tab whose hub search Ctrl+F asked for, until that hub has focused it.
     var searchRequest by remember { mutableStateOf<ShellTab?>(null) }
     var bannerHeight by remember { mutableIntStateOf(0) }
@@ -380,77 +399,104 @@ fun StardewShell(
                     },
                 ),
         ) {
-            DetailArea(
-                open = detailOpen,
-                sideBySide = sideBySide,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .then(
-                        if (split) {
-                            // The screens end at the keyboard's top; the banner stays under it, never riding on it.
-                            Modifier.windowInsetsPadding(
-                                WindowInsets.ime.exclude(WindowInsets(bottom = bannerHeight))
-                                    .only(WindowInsetsSides.Bottom),
-                            )
-                        } else {
-                            Modifier
-                        },
-                    ),
-                content = {
-                    // ASV-671: while a detail is open, Back is the detail's alone (column first, then content), so
-                    // every handler under the content column stands down, and a content page's own "go back" pops
-                    // the content stack rather than asking the activity, which would answer with the detail.
-                    val back = rememberNavigationEventDispatcherOwner(enabled = !detailOpen)
-                    val pageBack: (() -> Unit)? = remember(detailOpen) {
-                        if (detailOpen) ({ navController.popBackStack(); Unit }) else null
-                    }
-                    CompositionLocalProvider(
-                        LocalNavigationEventDispatcherOwner provides back,
-                        LocalPageBack provides pageBack,
-                    ) {
-                        NavHost(
-                            navController = navController,
-                            startDestination = startTab.route,
-                            // No status-bar padding here: each destination insets its own content, so a backdrop
-                            // (the item screen's) can draw under the status bar, as iOS's ignores the safe area.
-                        ) {
-                            ShellTab.entries.forEach { tab ->
-                                navigation(route = tab.route, startDestination = tab.rootRoute) {
-                                    tabDestinations(tab, navigator, providers) {
-                                        if (tab == ShellTab.Today) {
-                                            if (todayRoot != null) {
-                                                todayRoot(navigator)
-                                            } else {
-                                                farmSwitch.Attach()
-                                                TodayRoute(navigator)
+            // The bubble stands over the screens, so it is above the banner and the strip and never over the sidebar.
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                CompositionLocalProvider(LocalBubbleClearance provides bubbleClearance) {
+                    DetailArea(
+                        open = detailOpen,
+                        sideBySide = sideBySide,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(
+                                if (split) {
+                                    // The screens end at the keyboard's top; the banner stays under it, never riding on it.
+                                    Modifier.windowInsetsPadding(
+                                        WindowInsets.ime.exclude(WindowInsets(bottom = bannerHeight))
+                                            .only(WindowInsetsSides.Bottom),
+                                    )
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                        content = {
+                            // ASV-671: while a detail is open, Back is the detail's alone (column first, then content), so
+                            // every handler under the content column stands down, and a content page's own "go back" pops
+                            // the content stack rather than asking the activity, which would answer with the detail.
+                            val back = rememberNavigationEventDispatcherOwner(enabled = !detailOpen)
+                            val pageBack: (() -> Unit)? = remember(detailOpen) {
+                                if (detailOpen) ({ navController.popBackStack(); Unit }) else null
+                            }
+                            CompositionLocalProvider(
+                                LocalNavigationEventDispatcherOwner provides back,
+                                LocalPageBack provides pageBack,
+                            ) {
+                                NavHost(
+                                    navController = navController,
+                                    startDestination = startTab.route,
+                                    // No status-bar padding here: each destination insets its own content, so a backdrop
+                                    // (the item screen's) can draw under the status bar, as iOS's ignores the safe area.
+                                ) {
+                                    ShellTab.entries.forEach { tab ->
+                                        navigation(route = tab.route, startDestination = tab.rootRoute) {
+                                            tabDestinations(tab, navigator, providers) {
+                                                if (tab == ShellTab.Today) {
+                                                    if (todayRoot != null) {
+                                                        todayRoot(navigator)
+                                                    } else {
+                                                        farmSwitch.Attach()
+                                                        TodayRoute(navigator)
+                                                    }
+                                                } else {
+                                                    ShellTabRoot(
+                                                        tab,
+                                                        farmName,
+                                                        navigator,
+                                                        focusSearch = searchRequest == tab,
+                                                        onSearchFocused = { searchRequest = null },
+                                                    ) { row -> navController.navigate(tab.hubRowRoute(row)) }
+                                                }
                                             }
-                                        } else {
-                                            ShellTabRoot(
-                                                tab,
-                                                farmName,
-                                                navigator,
-                                                focusSearch = searchRequest == tab,
-                                                onSearchFocused = { searchRequest = null },
-                                            ) { row -> navController.navigate(tab.hubRowRoute(row)) }
                                         }
                                     }
                                 }
                             }
-                        }
-                    }
-                },
-                column = {
-                    key(selected) { DetailColumnHost(detailColumns, selected, graphs[selected.ordinal], columnState) }
-                },
-            )
+                        },
+                        column = {
+                            key(selected) { DetailColumnHost(detailColumns, selected, graphs[selected.ordinal], columnState) }
+                        },
+                    )
+                }
+                if (!onPro && !keyboardShown) {
+                    AskBubble(
+                        onClick = { chatOpen = true },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = AskBubbleMetric.trailing, bottom = AskBubbleMetric.bottom),
+                    )
+                }
+            }
             Box(Modifier.onSizeChanged { bannerHeight = it.height }) { LocalShellBanner.current?.invoke() }
             if (!split) {
                 StardewWoodTabStrip(tabs = tabs, selectedIndex = selected.ordinal, onSelect = tap)
             }
         }
     }
+    if (chatOpen) {
+        // Read only here: a shell drawn with no ShellEnvironment (the hub screenshots) never builds one.
+        val environment = LocalShellEnvironment.current
+        AssistantChat(
+            onClose = { chatOpen = false },
+            onOpenLink = { link ->
+                linkScope.launch {
+                    val target = shellTargetOf(shellLinkOf(link.destination), environment.guideData)
+                    navController.openShellLink(target, detailColumns, navigator)
+                }
+            },
+        )
+    }
 }
+
+private fun isProRoute(route: String?): Boolean = ShellTab.entries.any { route == ProRoutes.pro(it) }
 
 /** How each feature's screens get their dependencies, pushing through one navigator. */
 private class TabProviders(

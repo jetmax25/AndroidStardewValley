@@ -89,6 +89,14 @@ class DetailColumns internal constructor(
     private val trackers = arrayOfNulls<DetailDwellTracker>(ShellTab.entries.size)
     private var lastTop: NavBackStackEntry? = null
 
+    /** The content column's own tracker, where the app has ads; `ShellServices` sets it. */
+    internal var contentTracker: DetailDwellTracker? = null
+
+    /** What takes the content column's page off next is not the player leaving it (ASV-682: a link in the chat). */
+    fun forgetContent() {
+        contentTracker?.forget()
+    }
+
     internal fun controller(tab: ShellTab): NavHostController = controllers[tab.ordinal]
 
     internal fun setTracker(tab: ShellTab, tracker: DetailDwellTracker?) {

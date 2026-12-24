@@ -7,6 +7,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.FishingRoutes
 import com.pickledgames.stardewvalleyguide.ui.crops.CropsRoutes
+import androidx.navigation.NavHostController
 
 /** Where a link in the app goes: iOS `AppShellRoute` at `034ccf35`. */
 sealed interface ShellLink {
@@ -96,3 +97,20 @@ private fun crops(itemId: String?) = ShellTarget(
     CropsRoutes.crops(ShellTab.Farm),
     itemId?.let { CropsRoutes.crop(ShellTab.Farm, it) },
 )
+
+/**
+ * Puts [target] on screen (iOS `AppNavigationCoordinator.open`): its tab, that tab's stack replaced by the list and
+ * then the detail. It is a link, not the player leaving a page: the tab's detail column closes and the page it takes
+ * off is not timed for an ad. Call it on the main thread, once the shell's graph is set.
+ */
+fun NavHostController.openShellLink(target: ShellTarget, columns: DetailColumns, navigator: ShellNavigator) {
+    if (target.pro) {
+        columns.openPro()
+        return
+    }
+    columns.close(target.tab, userLeft = false)
+    columns.forgetContent()
+    openTabRoot(target.tab)
+    target.list?.let(::navigate)
+    target.detail?.let(navigator::push)
+}
