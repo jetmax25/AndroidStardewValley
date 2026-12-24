@@ -5,6 +5,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.FestivalRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -64,7 +66,7 @@ class FestivalDetailModel private constructor(
     /** An item a bring row names: drawn as a chip, and a named action on the row ("Open Strawberry Seeds"). */
     data class ItemChip(val itemId: String, val name: String) {
         val id: String get() = itemId
-        val actionName: String get() = "Open $name"
+        val actionName: String get() = tr("Open %@", name)
     }
 
     /** A "Bring this" row: its box, its heading, the rule and note, the items it names. */
@@ -82,7 +84,7 @@ class FestivalDetailModel private constructor(
         val accessibilityLabel: String
             get() {
                 val items = chips.joinToString(", ") { it.name }
-                return (listOf(title) + lines + if (chips.isEmpty()) emptyList() else listOf("Items: $items"))
+                return (listOf(title) + lines + if (chips.isEmpty()) emptyList() else listOf(tr("Items: %@", items)))
                     .joinToString(", ")
             }
     }
@@ -145,10 +147,10 @@ class FestivalDetailModel private constructor(
     /** The gold shop (and any row paid in another currency, which names it): iOS `stockRows`. */
     val stockRows: List<StockRow> = festival.shopStock.mapIndexed { index, item ->
         val name = itemName(item.itemId) ?: item.itemId
-        val title = if (FestivalStockKind.fromRaw(item.kind) == FestivalStockKind.RECIPE) "$name recipe" else name
+        val title = if (FestivalStockKind.fromRaw(item.kind) == FestivalStockKind.RECIPE) tr("%@ recipe", name) else name
         val currency = item.currencyItemId?.let { FestivalText.plural(itemName(it) ?: it) }
         val price = currency?.let { "${item.price} $it" } ?: "${item.price}g"
-        val limit = item.limit?.let { " · up to $it" } ?: ""
+        val limit = item.limit?.let { tr(" · up to %@", it) } ?: ""
         StockRow(index, item.itemId, title, price + limit)
     }
 
@@ -198,10 +200,10 @@ class FestivalDetailModel private constructor(
          */
         const val FESTIVAL_BRING: String = "festivalBring"
 
-        const val BRING_TITLE: String = "Bring this"
-        const val SHOP_TITLE: String = "Shop"
-        const val TIPS_TITLE: String = "Tips"
-        const val SHOPS_CLOSED: String = "Town shops are closed that day"
+        val BRING_TITLE: String get() = tr("Bring this")
+        val SHOP_TITLE: String get() = trc("CalendarFeature", "Shop")
+        val TIPS_TITLE: String get() = tr("Tips")
+        val SHOPS_CLOSED: String get() = tr("Town shops are closed that day")
 
         /**
          * The bring-list id: `<festivalId>.<year>.<purpose raw value>` (iOS `bringID`). Never change it: saved per

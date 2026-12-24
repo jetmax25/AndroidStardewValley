@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.search.providers.buildingRows
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartsStepper
@@ -253,26 +254,27 @@ object VillagerRelationshipTags {
 
 /** The words the cards and the Children screen say. English only until the languages ticket (S9, decision D9). */
 object VillagerRelationshipStrings {
-    const val FRIENDSHIP: String = "Friendship"
-    const val MARRIAGE: String = "Marriage"
-    const val ROOMMATE: String = "Roommate"
-    const val CHILDREN: String = "Children"
+    val FRIENDSHIP: String get() = tr("Friendship")
+    val MARRIAGE: String get() = tr("Marriage")
+    val ROOMMATE: String get() = tr("Roommate")
+    val CHILDREN: String get() = tr("Children")
 
-    fun dating(hearts: Int, bouquet: String): String = "Dating: at $hearts hearts, give a $bouquet."
+    fun dating(hearts: Int, bouquet: String): String = tr("Dating: at %@ hearts, give a %@.", hearts, bouquet)
 
     fun proposal(roommate: Boolean, hearts: Int, pendant: String): String =
-        "${if (roommate) ROOMMATE else "Proposal"}: at $hearts hearts, give the $pendant."
+        tr("%@: at %@ hearts, give the %@.", if (roommate) ROOMMATE else tr("Proposal"), hearts, pendant)
 
-    fun first(building: String): String = "First: $building."
+    fun first(building: String): String = tr("First: %@.", building)
 
-    fun arrival(roommate: Boolean, days: Int): String = "${if (roommate) "Moves in" else "Wedding"} $days days after."
+    fun arrival(roommate: Boolean, days: Int): String = tr("%@ %@ days after.", if (roommate) tr("Moves in") else tr("Wedding"), days)
 
-    fun patio(patio: String): String = "Patio: $patio"
+    fun patio(patio: String): String = tr("Patio: %@", patio)
 
-    fun lasts(days: Int): String = "Lasts $days days."
+    fun lasts(days: Int): String = tr("Lasts %@ days.", days)
 
     fun needs(needs: ChildStageRow.Requirements, building: String): String =
-        "Needs: ${needs.spouseHearts} hearts with your spouse, married ${needs.marriedDays} days, the $building " +
-            "upgrade. Then a ${needs.chancePercent}% chance each night that your spouse asks; at most " +
-            "${needs.maxChildren} children."
+        tr(
+            "Needs: %@ hearts with your spouse, married %@ days, the %@ upgrade. Then a %@%% chance each night that your spouse asks; at most %@ children.",
+            needs.spouseHearts, needs.marriedDays, building, needs.chancePercent, needs.maxChildren,
+        )
 }

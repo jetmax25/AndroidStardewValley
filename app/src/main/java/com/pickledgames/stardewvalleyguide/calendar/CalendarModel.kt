@@ -7,6 +7,8 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.RecurringEventRow
 import com.pickledgames.stardewvalleyguide.guidedata.ShopClosureRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import kotlinx.coroutines.CoroutineScope
@@ -99,7 +101,7 @@ data class CalendarDaySheet(
     }
 
     companion object {
-        const val NOTHING: String = "Nothing on this day"
+        val NOTHING: String get() = tr("Nothing on this day")
     }
 }
 
@@ -380,7 +382,7 @@ class CalendarModel(
     private fun closureFact(shopName: String, day: CalendarDay): String {
         val shop = shopClosures.firstOrNull { it.shopName == shopName }
         val dated = shop?.extraClosures?.firstOrNull { it.season == day.season.raw && it.day == day.day }?.note
-        return listOfNotNull("$shopName closed", dated, shop?.note).filter { it.isNotEmpty() }.joinToString(" · ")
+        return listOfNotNull(tr("%@ closed", shopName), dated, shop?.note).filter { it.isNotEmpty() }.joinToString(" · ")
     }
 
     /** A fact's note (iOS `note(of:)`): fixed words for a rerun and the Bookseller, else the recurring event's own. */
@@ -453,23 +455,23 @@ class CalendarModel(
 
     /** What a cell, an upcoming row and TalkBack call an entry (iOS `name(of:)`). */
     fun name(entry: CalendarEntry): String = when (entry) {
-        is CalendarEntry.Birthday -> "${entry.villagerId}'s birthday"
+        is CalendarEntry.Birthday -> trc("CalendarFeature", "%@'s birthday", entry.villagerId)
         is CalendarEntry.Festival -> festivals.festival(entry.festivalId)?.name ?: entry.festivalId
-        is CalendarEntry.ShopClosure -> "${entry.shopName} closed"
+        is CalendarEntry.ShopClosure -> tr("%@ closed", entry.shopName)
         is CalendarEntry.QueenOfSauce -> entry.recipeItemId
-            ?.let { "Queen of Sauce: ${itemName(it) ?: it}" }
-            ?: "Queen of Sauce rerun"
-        CalendarEntry.Bookseller -> "Bookseller may visit"
-        CalendarEntry.TravelingCart -> "Traveling Cart"
-        CalendarEntry.KrobusSpecial -> "Krobus's special"
-        CalendarEntry.NightMarket -> "Night Market"
-        is CalendarEntry.Todo -> "To-do: ${entry.title}"
+            ?.let { tr("Queen of Sauce: %@", itemName(it) ?: it) }
+            ?: tr("Queen of Sauce rerun")
+        CalendarEntry.Bookseller -> tr("Bookseller may visit")
+        CalendarEntry.TravelingCart -> tr("Traveling Cart")
+        CalendarEntry.KrobusSpecial -> tr("Krobus's special")
+        CalendarEntry.NightMarket -> tr("Night Market")
+        is CalendarEntry.Todo -> tr("To-do: %@", entry.title)
     }
 
     /** "Spring 4, Thursday, today: Vera's birthday; Traveling Cart" (iOS `cellLabel`). */
     fun cellLabel(day: CalendarDay, isToday: Boolean): String {
         val date = "${CalendarText.season(day.season)} ${day.day}, ${CalendarText.weekday(day.weekday)}"
-        val head = if (isToday) "$date, today" else date
+        val head = if (isToday) tr("%@, today", date) else date
         if (day.entries.isEmpty()) return head
         return "$head: " + day.entries.joinToString("; ") { name(it) }
     }
@@ -483,7 +485,7 @@ class CalendarModel(
             .map { it to FestivalOccurrence.of(it, today) }
             .minWithOrNull(compareBy({ it.second.daysUntil }, { it.first.inGameOrder }))
             ?.let { (festival, occurrence) ->
-                "Next: ${festival.name} · ${FestivalText.countdown(occurrence, today.year)}"
+                tr("Next: %@ · %@", festival.name, FestivalText.countdown(occurrence, today.year))
             }
 
     /** Everything the screen shows, as iOS `reload()` (`:131-158`) leaves it. */
@@ -524,21 +526,21 @@ class CalendarModel(
         /** The list id the kind filters are saved under. Persisted: never change it (iOS `listID`). */
         const val LIST_ID: String = "calendar"
 
-        const val SCREEN_TITLE: String = "Calendar"
-        const val UPCOMING_TITLE: String = "Upcoming 7 days"
-        const val UPCOMING_EMPTY: String = "Nothing in the next 7 days"
-        const val PREVIOUS_TITLE: String = "Previous season"
-        const val NEXT_TITLE: String = "Next season"
-        const val TODAY_TITLE: String = "Back to today"
+        val SCREEN_TITLE: String get() = tr("Calendar")
+        val UPCOMING_TITLE: String get() = tr("Upcoming 7 days")
+        val UPCOMING_EMPTY: String get() = tr("Nothing in the next 7 days")
+        val PREVIOUS_TITLE: String get() = tr("Previous season")
+        val NEXT_TITLE: String get() = tr("Next season")
+        val TODAY_TITLE: String get() = tr("Back to today")
 
         /** A rerun's note: it names no recipe. */
-        const val RERUN_NOTE: String = "An earlier recipe, chosen at random"
+        val RERUN_NOTE: String get() = tr("An earlier recipe, chosen at random")
 
         /** The Bookseller's note: the data lists each season's possible days. */
-        const val BOOKSELLER_NOTE: String = "One of the season's possible days; the visit days are random"
+        val BOOKSELLER_NOTE: String get() = tr("One of the season's possible days; the visit days are random")
 
         /** The row that opens the festival list: its title is that screen's bar title. */
-        const val FESTIVALS_TITLE: String = FestivalsListModel.SCREEN_TITLE
+        val FESTIVALS_TITLE: String get() = FestivalsListModel.SCREEN_TITLE
 
         /** How many days after the farm's day "Upcoming" looks at. */
         const val UPCOMING_DAYS: Int = 7

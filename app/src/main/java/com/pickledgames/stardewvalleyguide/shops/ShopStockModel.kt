@@ -4,6 +4,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -152,11 +153,11 @@ class ShopStockModel internal constructor(
         /** The saved list id. Persisted: never change it (iOS `listID`, R17). */
         const val LIST_ID: String = "shops.stock"
 
-        const val PLACEHOLDER: String = "Search stock"
+        val PLACEHOLDER: String get() = tr("Search stock")
 
-        const val NO_STOCK_TEXT: String = "The app lists none of this shop's stock."
+        val NO_STOCK_TEXT: String get() = tr("The app lists none of this shop's stock.")
 
-        const val ROTATING_STOCK_TEXT: String = "Part of the stock changes from day to day and is not listed."
+        val ROTATING_STOCK_TEXT: String get() = tr("Part of the stock changes from day to day and is not listed.")
 
         /**
          * The page of shop [shopId] at [time], or null when the tables hold no such shop (iOS `init?`). [itemName] is
@@ -198,10 +199,10 @@ class ShopStockModel internal constructor(
             val closure = tables.closures.firstOrNull { it.id == shop.id }
             val days = tables.openWeekdays[shop.id] ?: FarmWeekday.entries
             val lines = mutableListOf(
-                "Run by ${shop.ownerName}, ${shop.location}",
-                "Hours: ${ShopTime.text(shop.open)} to ${ShopTime.text(shop.close)}",
-                "Open ${ShopsText.days(days)}",
-                "At ${ShopTime.text(time)}: ${status.text}",
+                tr("Run by %@, %@", shop.ownerName, shop.location),
+                tr("Hours: %@ to %@", ShopTime.text(shop.open), ShopTime.text(shop.close)),
+                tr("Open %@", ShopsText.days(days)),
+                tr("At %@: %@", ShopTime.text(time), status.text),
             )
             closure?.note?.let(lines::add)
             shop.note?.let(lines::add)

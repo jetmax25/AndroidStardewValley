@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
@@ -240,14 +241,14 @@ object HeartEventsMetric {
 /** The words Heart Events says. English only until the languages ticket (S9, decision D9). */
 object HeartEventsStrings {
     /** The whole list's bar (iOS `makeEventsScreen`'s title). */
-    const val TITLE: String = "Heart Events"
+    val TITLE: String get() = tr("Heart Events")
 
     /** iOS `StardewListHeaderView.Placeholder.heartEvents`. */
-    const val SEARCH_PLACEHOLDER: String = "Search by villager"
+    val SEARCH_PLACEHOLDER: String get() = tr("Search by villager")
 
     /** iOS `emptyMessage()`. */
-    const val NO_EVENTS: String = "No heart events listed in the guide yet."
+    val NO_EVENTS: String get() = tr("No heart events listed in the guide yet.")
 
     /** The bar: "Heart Events", or "Abigail's Events" for one villager's list (iOS `title`). */
-    fun title(villagerName: String?): String = villagerName?.let { "$it's Events" } ?: TITLE
+    fun title(villagerName: String?): String = villagerName?.let { tr("%@'s Events", it) } ?: TITLE
 }
